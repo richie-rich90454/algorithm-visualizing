@@ -723,6 +723,59 @@ const BLOG_POSTS: { slug: string; title: string; date: string; summary: string; 
     },
 ];
 
+/* ------------------------------------------------------------------ */
+/* Guides                                                              */
+/* ------------------------------------------------------------------ */
+
+/** Source lines for the minimal hand-written frame shown in the guide. */
+const VISUAL_FRAME_EXAMPLE = [
+    "import type { VisualEntity, VisualFrame } from \"./types/visual\";",
+    "",
+    "const entities: VisualEntity[] = [5, 2, 8].map((value, index) => ({",
+    "    id: `bar-${index}`,   // stable id: never changes between frames",
+    "    type: \"bar\",          // one of node | edge | cell | bar | character",
+    "    label: String(value), // text drawn on the shape",
+    "    value,                // kept for tooltips and hit-testing",
+    "    state: \"idle\",        // resolves to a color in the palette",
+    "    x: 24 + index * 64,   // logical CSS pixels; top-left for bars",
+    "    y: 40,",
+    "    width: 48,",
+    "    height: value * 10,",
+    "    metadata: { index },  // algorithm-specific flags",
+    "}));",
+    "",
+    "const frame: VisualFrame = {",
+    "    stepNumber: 0,",
+    "    entities,",
+    "    edges: [], // array layouts draw no edges",
+    "    description: \"Initial array; nothing has been compared yet.\",",
+    "    codeLineNumber: 0, // optional: pseudocode line to highlight",
+    "    layout: \"array\",",
+    "    meta: { comparisons: 0, swaps: 0 }, // MetaValues: scalars, arrays, or objects",
+    "};",
+];
+
+const visualFrameGuideBody = [
+    "Every algorithm in this catalog is a generator that yields `VisualFrame` objects. One frame is a complete description of a single moment: every drawable shape, every connection between shapes, a caption, and any statistics worth reporting. The step engine drains the generator once into a buffer, and playback is just a pointer moving over that buffer, which is why stepping backward is instant and deterministic.",
+    "Each frame declares a `layout`: one of `array`, `grid`, `tree`, `graph`, `text`, `matrix`, or `point`. The layout engine reads that field and positions the frame's entities before anything is drawn - an array becomes a row, a tree becomes levels, a graph gets a force-directed or layered arrangement. Renderers stay dumb on purpose: they paint shapes at the coordinates they are given, which is what lets one canvas serve sorting, DP tables, and graphs alike.",
+    "`entities` is the list of drawable objects. Every entity carries a stable `id` (it must not change between frames, so the renderer can follow a shape as it moves), a `type` from the set `node`, `edge`, `cell`, `bar`, `character`, a short `label`, the underlying `value` for tooltips, an `EntityState` such as `comparing`, `swapped`, or `sorted` that resolves to a palette color, and its geometry: `x`, `y`, `width`, and `height` in logical CSS pixels. Coordinates are the top-left corner for bars and cells, and the circle center for nodes.",
+    "`edges` connects entities. An edge has a `sourceId` and a `targetId` that must match two entity `id` values present in the same frame; the renderer silently skips an edge whose endpoints are missing. Set `directed` to draw an arrowhead at the target end, and `label` to print a weight near the midpoint.",
+    "Two metadata fields carry the rest. Per entity, `metadata` holds algorithm-specific flags such as `row`, `col`, `parentId`, or `depth`. Per frame, `meta` holds the statistics the side panels read: comparison and swap counters, distances, or whole matrices. Values are `MetaValue`s - a `MetaValue` is a number, string, boolean, or null, an array of `MetaValue`s, or an object mapping string keys to `MetaValue`s - so nested structures such as a DP table fit without extra types.",
+    "Here is a minimal hand-written frame: the first step of a three-element bubble sort.",
+    fence("ts", VISUAL_FRAME_EXAMPLE),
+    "The full contract lives in [`src/types/visual.ts`](https://github.com/richie-rich90454/algorithm-visualizing/blob/main/src/types/visual.ts), including the complete `EntityState` list. To see frames being produced in practice, read any module under `src/core/algo/`, for example [`sort/bubble-sort.ts`](https://github.com/richie-rich90454/algorithm-visualizing/blob/main/src/core/algo/sort/bubble-sort.ts).",
+].join("\n\n");
+
+const GUIDES: { slug: string; title: string; summary: string; body: string }[] = [
+    {
+        slug: "visual-frame",
+        title: "The VisualFrame contract",
+        summary:
+            "The data shape every algorithm yields and every renderer draws: layouts, entities, edges, and metadata.",
+        body: visualFrameGuideBody,
+    },
+];
+
 /** @returns Links to algorithm pages for a learning step. */
 function algorithmList(ids: string[]): string {
     const byId = new Map(MANIFEST.map((meta) => [meta.id, meta]));
@@ -785,6 +838,24 @@ function renderBlogPost(post: (typeof BLOG_POSTS)[number]): string {
     );
 }
 
+function renderGuideIndex(): string {
+    const cards = GUIDES.map(
+        (guide) => `## [${guide.title}](/guides/${guide.slug}/)\n\n${guide.summary}\n`,
+    ).join("\n");
+    return (
+        frontmatter("Guides", "Reference pages about the engine's data model.", []) +
+        `# Guides\n\n${cards}`
+    );
+}
+
+function renderGuide(guide: (typeof GUIDES)[number]): string {
+    return (
+        frontmatter(guide.title, guide.summary, []) +
+        `# ${guide.title}\n\n${guide.body}\n\n` +
+        `[Back to all guides](/guides/)\n`
+    );
+}
+
 /** @returns A plain-text map of the site for AI assistants (the llms.txt convention). */
 function renderLlmsTxt(categories: [string, AlgorithmMeta[]][]): string {
     const learning = LEARNING_PATHS.map(
@@ -792,6 +863,9 @@ function renderLlmsTxt(categories: [string, AlgorithmMeta[]][]): string {
     ).join("\n");
     const articles = BLOG_POSTS.map(
         (post) => `- [${post.title}](${DOCS_BASE_URL}blog/${post.slug}/): ${post.summary}`,
+    ).join("\n");
+    const guides = GUIDES.map(
+        (guide) => `- [${guide.title}](${DOCS_BASE_URL}guides/${guide.slug}/): ${guide.summary}`,
     ).join("\n");
     const categoryLines = categories
         .map(
@@ -814,6 +888,10 @@ ${learning}
 ## Articles
 
 ${articles}
+
+## Guides
+
+${guides}
 
 ## Categories
 
@@ -1100,8 +1178,16 @@ function verify(
         }
     }
 
+    // The landing page plus one index page per curated section (learn, blog,
+    // guides) on top of the algorithm and category pages.
     const expectedPages =
-        1 + categories.length + MANIFEST.length + LEARNING_PATHS.length + BLOG_POSTS.length + 2;
+        1 +
+        categories.length +
+        MANIFEST.length +
+        LEARNING_PATHS.length +
+        BLOG_POSTS.length +
+        GUIDES.length +
+        3;
     if (routes.size !== expectedPages) {
         problems.push(`generated ${routes.size} routes, expected ${expectedPages}`);
     }
@@ -1130,8 +1216,8 @@ async function main(): Promise<void> {
         routes.add(`/algorithms/${meta.id}/`);
     }
 
-    // Curated pages: learning paths and articles. They are additive to the
-    // generated catalog and are counted in the route verification below.
+    // Curated pages: learning paths, articles, and guides. They are additive
+    // to the generated catalog and are counted in the route verification below.
     files.set("learn/index.md", renderLearningIndex());
     routes.add("/learn/");
     for (const path of LEARNING_PATHS) {
@@ -1143,6 +1229,12 @@ async function main(): Promise<void> {
     for (const post of BLOG_POSTS) {
         files.set(`blog/${post.slug}/index.md`, renderBlogPost(post));
         routes.add(`/blog/${post.slug}/`);
+    }
+    files.set("guides/index.md", renderGuideIndex());
+    routes.add("/guides/");
+    for (const guide of GUIDES) {
+        files.set(`guides/${guide.slug}/index.md`, renderGuide(guide));
+        routes.add(`/guides/${guide.slug}/`);
     }
     files.set(
         "404.md",
@@ -1163,6 +1255,7 @@ async function main(): Promise<void> {
             ],
         },
         { text: "Articles", link: "/blog/" },
+        { text: "Guides", link: "/guides/" },
         { text: "Live visualizer", link: VISUALIZER_URL },
         { text: "GitHub", link: GITHUB_URL },
     ];
@@ -1186,6 +1279,16 @@ async function main(): Promise<void> {
             })),
         ],
     };
+    const guideSidebar = {
+        text: "Guides",
+        items: [
+            { text: "All guides", link: "/guides/" },
+            ...GUIDES.map((guide) => ({
+                text: guide.title,
+                link: `/guides/${guide.slug}/`,
+            })),
+        ],
+    };
     // A compact sidebar is deliberate: VitePress serializes the sidebar into
     // every page, so listing all 3,000 algorithms per page would add hundreds
     // of megabytes to the deploy. Category pages list every algorithm, and
@@ -1194,6 +1297,7 @@ async function main(): Promise<void> {
         { text: "Home", link: "/" },
         learnSidebar,
         articleSidebar,
+        guideSidebar,
         ...categories.map(([id, items]) => ({
             text: `${categoryLabel(id)} (${items.length})`,
             link: `/categories/${id}/`,
