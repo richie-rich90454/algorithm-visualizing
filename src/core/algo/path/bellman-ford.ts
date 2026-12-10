@@ -158,7 +158,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             relaxedAny
                 ? `Round ${round + 1} complete – distances improved, continuing relaxation.`
                 : `Round ${round + 1} complete – no changes, distances stabilizing.`,
-            3,
+            1,
         );
         step += 1;
     }
@@ -172,6 +172,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             break;
         }
     }
+
+    yield buildFrame(
+        hasNegativeCycle
+            ? "Extra pass found an improvement – a negative cycle is reachable."
+            : "Extra pass found no improvement – no negative cycle.",
+        3,
+    );
+    step += 1;
 
     // Reconstruct the shortest path (only when finite).
     const path: string[] = [];
@@ -205,7 +213,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : dist.get(target) === Infinity
               ? `${target} is unreachable from ${start}.`
               : `Shortest path ${start} → ${target}: ${path.join(" → ")} (cost ${dist.get(target)}).`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "graph",
         meta: {
             settled: vertices.length,
@@ -272,11 +280,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "dist[s] ← 0, dist[v] ← ∞ for v ≠ s",
-        "repeat V-1 rounds over all edges",
-        "for each edge u→v with weight w: relax edge",
+        "repeat V-1 rounds: for each edge u→v, relax it",
         "if dist[u]+w < dist[v]: update dist[v] via u",
-        "end of round: k-edge paths now correct",
-        "one more pass: improvement means negative cycle",
+        "after the rounds: one more pass detects a negative cycle",
         "done: reconstruct path to t via predecessors",
     ],
 };
