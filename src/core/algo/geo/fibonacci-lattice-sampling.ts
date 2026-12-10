@@ -64,7 +64,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const stride = Math.max(1, Math.floor(count / 30));
-    yield emit(0, false, 0);
+    yield emit(1, false, 0);
     for (let shown = stride; shown < count; shown += stride) {
         yield emit(shown, false, 1);
         yield emit(shown, false, 3);
@@ -117,3 +117,4 @@ const module: AlgorithmModule = {
 };
 
 export default module;
+
