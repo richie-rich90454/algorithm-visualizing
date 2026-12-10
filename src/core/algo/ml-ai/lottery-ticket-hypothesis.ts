@@ -166,10 +166,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the weights, prune rate and number of rounds",
         "mark every weight as active in a mask",
-        "for each round rank active weights by magnitude",
+        "for each round rank active weights by magnitude; then report the sparse winning ticket",
         "set the smallest-magnitude fraction to inactive",
         "keep surviving weights at their initial values",
-        "done: report the sparse winning ticket",
     ],
 };
 
