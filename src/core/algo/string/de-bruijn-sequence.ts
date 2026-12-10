@@ -122,7 +122,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeSequenceCharacters(path),
                 edges: [],
                 description: `Traversed edge ${traversed} of ${expectedCount}; current path "${path}".`,
-                codeLineNumber: 2,
+                codeLineNumber: 1,
                 layout: "text",
                 meta: {
                     alphabet: alphabet.join(""),
@@ -150,7 +150,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: [],
         description:
             `de Bruijn sequence B(${alphabet.length}, ${order}) of length ${sequence.length}: "${sequence}".`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "text",
         meta: {
             alphabet: alphabet.join(""),
@@ -198,14 +198,12 @@ const module: AlgorithmModule = {
     visualType: "text",
     run,
     pseudocode: [
-        "create one vertex for every string of length order minus one",
-        "create one edge per length-order string from prefix to suffix",
+        "create one vertex for every string of length order minus one; create one edge per length-order string from prefix to suffix",
         "start a Hierholzer walk at any vertex",
-        "follow unused edges and push the destination vertex",
         "when stuck, pop and prepend the edge label to the cycle",
-        "reverse the collected labels to obtain the Eulerian cycle",
+        "follow unused edges and push the destination vertex; reverse the collected labels to obtain the Eulerian cycle",
         "done: output the de Bruijn sequence of edge labels",
-    ],
+        ],
 };
 
 export default module;
