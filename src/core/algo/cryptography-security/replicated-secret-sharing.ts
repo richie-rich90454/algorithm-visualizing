@@ -125,7 +125,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(specs(secret, a, b, c, 3)),
         edges: [],
         description: `Any two parties recover all three values and xor them; results are ${recon12}, ${recon23}, and ${recon31}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "grid",
         meta: {
             secret,
@@ -145,7 +145,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(specs(secret, a, b, c, 3)),
         edges: [],
         description: `All pairwise sets reconstruct ${secret}: ${ok ? "verified" : "verification failed"}. A single party sees only two random values.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             secret,
@@ -198,11 +198,8 @@ const module: AlgorithmModule = {
         "choose two random values a and b",
         "set c so that a xor b xor c equals the secret",
         "give party one the pair (a, b)",
-        "give party two the pair (b, c)",
-        "give party three the pair (c, a)",
-        "any two parties combine their pairs to recover a, b, and c",
-        "xor the three values to reconstruct the secret",
-        "done: report all pairwise reconstructions",
+        "give party two the pair (b, c); give party three the pair (c, a); any two parties combine their pairs to recover a, b, and c",
+        "xor the three values to reconstruct the secret; done: report all pairwise reconstructions",
     ],
 };
 
