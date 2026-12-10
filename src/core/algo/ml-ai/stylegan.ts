@@ -137,7 +137,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(signature, layerStates),
         edges: [],
         description: `Style mixing uses w1 for layers 0..${crossover - 1} and w2 from layer ${crossover} onward.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "array",
         meta: { layers, crossover, w1: w1.slice(), w2: w2.slice(), mixed: mixed.flat(), signature },
     };
@@ -147,7 +147,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(signature, layerStates),
         edges: [],
         description: `Per-layer style signatures across ${layers} synthesis layers with crossover ${crossover}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { layers, crossover, w1: w1.slice(), w2: w2.slice(), mixed: mixed.flat(), signature },
     };
@@ -197,8 +197,7 @@ const module: AlgorithmModule = {
         "map the first latent into style w1",
         "map the second latent into style w2",
         "for each synthesis layer choose w1 before the crossover and w2 after",
-        "record the per-layer style signature",
-        "done: report the mapped styles and the mixing boundary",
+        "record the per-layer style signature and report the mapped styles and mixing boundary",
     ],
 };
 
