@@ -117,7 +117,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(steps, i, i),
             edges: [],
             description: `Step ${i}: ${s?.expression ?? ""}; carry this answer into the next step.`,
-            codeLineNumber: i === 1 ? 1 : 2,
+            codeLineNumber: i === 1 ? 1 : i === 3 ? 3 : 2,
             layout: "grid",
             meta: { ...metaBase, start, value: s?.value, values: steps.map((v) => v.value) },
         };
@@ -129,7 +129,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(steps, steps.length - 1, -1),
         edges: [],
         description: `Done: the chain of ${operations.length} steps yields ${(steps[steps.length - 1]?.value ?? start).toFixed(3)}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ...metaBase, start, final: steps[steps.length - 1]?.value, values: steps.map((v) => v.value), done: true },
     };
@@ -178,9 +178,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "record the starting value as step zero",
         "for each operation in the expression",
-        "apply it to the previous step's value",
+        "apply it to the previous step's value and carry it into the following step",
         "record the new value as the next reasoning step",
-        "carry that value into the following step",
         "done: report the final carried value",
     ],
 };
