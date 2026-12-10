@@ -91,6 +91,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     let kernel: Pt[] = pts.map((p) => [...p] as Pt);
     for (let e = 0; e < pts.length; e += 1) {
+        yield {
+            stepNumber: step,
+            entities: nodes(pts, new Map([[e, "active"], [(e + 1) % pts.length, "comparing"]])),
+            edges: boundary,
+            description: `Clip the candidate against edge ${e} half-plane.`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: { edge: e, kernel: kernel.length },
+        };
+        step += 1;
         kernel = clip(kernel, pts[e] as Pt, pts[(e + 1) % pts.length] as Pt);
         yield {
             stepNumber: step,
