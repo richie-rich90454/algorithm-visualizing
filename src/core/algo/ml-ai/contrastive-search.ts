@@ -199,9 +199,8 @@ const module: AlgorithmModule = {
         "read context vectors, candidates, logits and alpha",
         "turn the candidate logits into model probabilities",
         "for each candidate compute maximum cosine similarity to the context",
-        "score it as (1-alpha) times similarity plus alpha times probability",
+        "score it as (1-alpha) times similarity plus alpha times probability; then report the selected candidate and all scores",
         "pick the candidate with the highest score",
-        "done: report the selected candidate and all scores",
     ],
 };
 
