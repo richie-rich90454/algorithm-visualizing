@@ -175,7 +175,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(swapped, -1, false),
         edges: [],
         description: `CNOT applied; measuring the ancilla gives zero with probability ${p0.toFixed(4)} and one with probability ${p1.toFixed(4)}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "array",
         meta: metaFor(-1, "none", data, false),
     };
@@ -185,7 +185,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: toBars(out0, 0, false),
         edges: [],
         description: "Outcome zero: the data qubit already holds T times the input, so no correction is needed.",
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "array",
         meta: metaFor(0, "none", out0, false),
     };
@@ -195,7 +195,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: toBars(out1, 1, false),
         edges: [],
         description: "Outcome one: the data qubit holds T-dagger times the input up to a global phase.",
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "array",
         meta: metaFor(1, "pending", out1, false),
     };
@@ -205,7 +205,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: toBars(corrected1, 1, false),
         edges: [],
         description: "Apply an S correction on outcome one to convert T-dagger into T.",
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: metaFor(1, "S", corrected1, false),
     };
@@ -215,7 +215,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: toBars(target, -1, true),
         edges: [],
         description: `Both branches now match the ideal T gate; branch fidelities ${overlap(out0, target).toFixed(5)} and ${overlap(corrected1, target).toFixed(5)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "array",
         meta: metaFor(-1, "branch-dependent", target, true),
     };
@@ -260,13 +260,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "prepare the data qubit in the desired input state",
-        "prepare an ancilla in the T magic state",
-        "apply a CNOT from data to ancilla",
+        "prepare an ancilla in the T magic state; apply a CNOT from data to ancilla",
         "measure the ancilla in the computational basis",
         "if the outcome is zero, keep the data unchanged",
         "if the outcome is one, apply an S gate to the data",
-        "discard the ancilla and keep the corrected data",
-        "done: the data now holds the T gate applied to its input",
+        "discard the ancilla and keep the corrected data; done: the data now holds the T gate applied to its input",
     ],
 };
 
