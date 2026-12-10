@@ -179,7 +179,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(sortedLeft, sortedRight, i, j, "merge"),
             edges: [],
             description: `Comparing left key ${leftKey} with right key ${rightKey}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "grid",
             meta: { leftKeys: sortedLeft.map((r) => r.key), rightKeys: sortedRight.map((r) => r.key), i, j, matches: [...matches], matchLabels: [...matchLabels], comparisons, phase: "merge", complete: false },
         };
@@ -205,7 +205,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(sortedLeft, sortedRight, i, j, "merge"),
                 edges: [],
                 description: `Matched key ${leftKey}: emitted the cross product of the equal-key groups, now ${matchLabels.length} pair(s).`,
-                codeLineNumber: 5,
+                codeLineNumber: 3,
                 layout: "grid",
                 meta: { leftKeys: sortedLeft.map((r) => r.key), rightKeys: sortedRight.map((r) => r.key), i, j, matches: [...matches], matchLabels: [...matchLabels], comparisons, phase: "merge", complete: false },
             };
@@ -222,7 +222,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(sortedLeft, sortedRight, i, j, "done"),
         edges: [],
         description: `Sort-merge join complete after ${comparisons} comparison(s): ${matchLabels.length} matching row pair(s).`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { leftKeys: sortedLeft.map((r) => r.key), rightKeys: sortedRight.map((r) => r.key), i, j, matches, matchLabels, comparisons, phase: "done", complete: true },
     };
@@ -278,10 +278,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the left and right relations",
         "merge sort both relations by join key",
-        "set both cursors to the first row",
-        "while both cursors are inside their relation",
-        "if keys are equal emit the cross product of equal-key groups",
-        "otherwise advance the cursor with the smaller key",
+        "set both cursors to the first row; while both cursors are inside their relation",
+        "if keys are equal emit the cross product of equal-key groups; otherwise advance the cursor with the smaller key",
         "after the scan report the total matching pairs",
     ],
 };
