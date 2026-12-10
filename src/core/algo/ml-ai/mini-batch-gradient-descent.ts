@@ -179,8 +179,7 @@ const module: AlgorithmModule = {
         "sum the squared-error gradient over the current batch",
         "average the gradient by the batch size",
         "move w and b opposite the gradient times the learning rate",
-        "repeat until all batches and epochs are done",
-        "done: report final parameters and mean squared error",
+        "repeat until all batches and epochs are done; then report final parameters and mean squared error",
     ],
 };
 
