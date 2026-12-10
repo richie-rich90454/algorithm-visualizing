@@ -240,7 +240,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(samples, recovered, bits, -1, "comparing"),
         edges: [],
         description: `The ${samples.length} independent samples give rank ${rank}; solving the GF(2) system yields s = ${recovered.toString(2).padStart(bits, "0")}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { rows: samples.length + 1, cols: bits, bits, samples: [...samples], recovered, rank, valid: false },
     };
@@ -253,7 +253,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: valid
             ? `Verified f(x) = f(x xor s) for all ${size} inputs with s = ${recovered.toString(2).padStart(bits, "0")}.`
             : "The recovered mask failed the oracle check; this cannot happen with enough independent samples.",
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "grid",
         meta: { rows: samples.length + 1, cols: bits, bits, samples: [...samples], recovered, rank, valid },
     };
@@ -297,10 +297,8 @@ const module: AlgorithmModule = {
         "query the oracle and measure the second register",
         "apply Hadamard gates to the first register and measure y",
         "keep y only when it raises the rank of the sample set",
-        "repeat until n-1 independent samples are collected",
-        "solve the homogeneous system y dot s equals zero over GF(2)",
-        "check that f(x) equals f(x xor s) for every input",
-        "done: report the recovered hidden mask s",
+        "repeat until n-1 independent samples are collected; solve the homogeneous system y dot s equals zero over GF(2)",
+        "check that f(x) equals f(x xor s) for every input; done: report the recovered hidden mask s",
     ],
 };
 
