@@ -116,7 +116,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(arr, h),
             edges: [],
             description: `Scanning position ${step % Math.max(arr.length, 1)} holding value ${arr[step % Math.max(arr.length, 1)]} into place.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "array",
             meta: { comparisons, swaps },
         };
@@ -131,7 +131,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         edges: [],
         description: `Sorted in ${comparisons} comparisons and ${swaps} swaps.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { comparisons, swaps },
     };
@@ -167,8 +167,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with unsorted keys queued for the trie",
         "burst keys into trie buckets by leading bytes",
-        "sort keys inside each bucket",
-        "traverse buckets in order to collect output",
+        "sort keys inside each bucket and traverse the buckets in order to collect output",
         "scan collected keys into final order",
         "done: keys are in sorted order",
     ],
