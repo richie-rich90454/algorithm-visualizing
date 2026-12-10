@@ -117,10 +117,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     const milestones: Array<{ code: number; text: string; extra: Record<string, number> }> = [
-        { code: 2, text: `The derivative g'(mu) is ${derivative.toFixed(5)}.`, extra: { derivative } },
-        { code: 3, text: `Propagated variance is ${variance.toFixed(6)}.`, extra: { variance } },
-        { code: 4, text: `The standard error is ${se.toFixed(6)}.`, extra: { se } },
-        { code: 5, text: `g(xbar) is ${gBar.toFixed(5)} with interval [${lower.toFixed(5)}, ${upper.toFixed(5)}].`, extra: { lower, upper } },
+        { code: 1, text: `The derivative g'(mu) is ${derivative.toFixed(5)}.`, extra: { derivative } },
+        { code: 2, text: `Propagated variance is ${variance.toFixed(6)}.`, extra: { variance } },
+        { code: 3, text: `The standard error is ${se.toFixed(6)}.`, extra: { se } },
+        { code: 4, text: `g(xbar) is ${gBar.toFixed(5)} with interval [${lower.toFixed(5)}, ${upper.toFixed(5)}].`, extra: { lower, upper } },
     ];
     for (let i = 0; i < milestones.length; i += 1) {
         const item = milestones[i];
@@ -144,7 +144,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(values, labels, 4, statesFor(4)),
         edges: [],
         description: `Approximate ${z}-interval for g(mu): [${lower.toFixed(5)}, ${upper.toFixed(5)}].`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: { ...baseMeta, lower, upper },
     };
@@ -184,8 +184,7 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "read mean mu, standard deviation sigma, and sample size n",
-        "choose a smooth transform g and critical value z",
+        "read mean mu, standard deviation sigma, sample size n; choose a smooth transform g and critical value z",
         "compute the derivative g_prime at mu",
         "set variance to g_prime squared times sigma squared over n",
         "set standard error to the square root of variance",
