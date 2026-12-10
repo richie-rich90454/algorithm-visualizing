@@ -151,8 +151,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(variables, allValues, domains),
         edges: [],
-        description: `Initialized support sets over ${variables.length} variables; ${queue.length} value(s) start without support.`,
+        description: `Initialized domains over ${variables.length} variables.`,
         codeLineNumber: 0,
+        layout: "grid",
+        meta: { rows: variables.length, cols: allValues.length, variables: variables.length, removed: 0, queue: queue.length },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(variables, allValues, domains),
+        edges: [],
+        description: `Support sets built for every arc pair; ${queue.length} value(s) start without support.`,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { rows: variables.length, cols: allValues.length, variables: variables.length, removed: 0, queue: queue.length },
     };
@@ -163,6 +173,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const [deletedVariable, deletedValue] = queue.shift() as [string, number];
         (domains.get(deletedVariable) as Set<number>).delete(deletedValue);
         removed += 1;
+        const queuedBefore = pending.size;
         for (const variable of neighbors.get(deletedVariable) as Set<string>) {
             const table = support.get(`${variable}->${deletedVariable}`) as Map<number, Set<number>> | undefined;
             if (!table) continue;
@@ -174,12 +185,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             }
         }
+        if (pending.size > queuedBefore) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(variables, allValues, domains),
+                edges: [],
+                description: `Queued ${pending.size - queuedBefore} pair(s) whose support set just became empty.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: { rows: variables.length, cols: allValues.length, variables: variables.length, removed, queue: queue.length },
+            };
+            step += 1;
+        }
         yield {
             stepNumber: step,
             entities: makeCells(variables, allValues, domains),
             edges: [],
             description: `Removed ${deletedVariable}=${deletedValue}; ${queue.length} value(s) now await support checks.`,
-            codeLineNumber: 4,
+            codeLineNumber: 2,
             layout: "grid",
             meta: { rows: variables.length, cols: allValues.length, variables: variables.length, removed, queue: queue.length },
         };
@@ -191,7 +214,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(variables, allValues, domains),
         edges: [],
         description: `Done: arc consistency removed ${removed} value(s) from the domains.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { rows: variables.length, cols: allValues.length, variables: variables.length, removed, queue: 0 },
     };
@@ -237,12 +260,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize each domain from the input variables",
-        "for every binary constraint store allowed value pairs",
-        "build a support set for each pair on each incident arc",
-        "queue any pair whose support set is already empty",
+        "store allowed pairs and build a support set per arc; queue pairs already without support",
         "while the queue is not empty remove a queued pair",
-        "erase that value from all support sets that contain it",
-        "queue pairs whose support set just became empty",
+        "erase that value from all support sets and queue pairs that just became empty",
         "done: report the surviving arc-consistent domains",
     ],
 };
