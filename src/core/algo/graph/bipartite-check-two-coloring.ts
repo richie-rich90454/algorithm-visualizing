@@ -110,10 +110,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 });
                 step += 1;
                 break;
+            } else {
+                yield snap(`${nb} already colored ${color.get(nb)} – consistent with ${cur}.`, 2, {
+                    colored: color.size,
+                });
+                step += 1;
             }
         }
         setN(cur, cc === 0 ? "sorted" : "visited");
     }
+    yield snap(
+        ok ? "Queue drained – every edge respects the two colors." : "Stopped at the first conflicting edge.",
+        3,
+        { bipartite: ok },
+    );
+    step += 1;
     clr();
     for (const [v, c] of color) setN(v, c === 0 ? "sorted" : "visited");
     yield snap(
@@ -160,7 +171,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "color start 0 and enqueue start",
         "dequeue u; paint each uncolored neighbor the opposite color",
-        "edge joining equal colors proves an odd cycle: not bipartite",
+        "already-colored neighbor: opposite color is fine, equal color proves an odd cycle",
         "repeat until the queue is empty",
         "done: two color classes, or the conflicting odd-cycle edge",
     ],
