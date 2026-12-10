@@ -81,6 +81,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
         const w = blocked(i, j);
+        if (w < 0) kept.push([i, j]);
+        const ents = base.map((e, k) => ({
+            ...e,
+            state:
+                k === i || k === j
+                    ? ("comparing" as EntityState)
+                    : w === k
+                      ? ("swapped" as EntityState)
+                      : e.state,
+        }));
         yield {
             stepNumber: step,
             entities: ents.map((e) => ({ ...e })),
@@ -100,16 +110,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: { pair: [i, j], kept: kept.length },
         };
         step += 1;
-        if (w < 0) kept.push([i, j]);
-        const ents = base.map((e, k) => ({
-            ...e,
-            state:
-                k === i || k === j
-                    ? ("comparing" as EntityState)
-                    : w === k
-                      ? ("swapped" as EntityState)
-                      : e.state,
-        }));
         const edges = kept.map(([a, b]) => ({
             id: `g-${a}-${b}`,
             sourceId: `p-${a}`,
