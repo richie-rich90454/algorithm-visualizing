@@ -180,8 +180,7 @@ const module: AlgorithmModule = {
         "propose a symmetric random-walk move",
         "accept when a uniform draw is below min of one and the density ratio",
         "otherwise stay at the current state",
-        "record the current state as a sample",
-        "done: report accepted moves and the sample mean",
+        "record the current state as a sample; then report accepted moves and the sample mean",
     ],
 };
 
