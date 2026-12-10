@@ -330,11 +330,8 @@ const module: AlgorithmModule = {
         "walk down from the root along the matching path",
         "split an edge at the first mismatch and add a leaf",
         "record an internal node when a split occurs",
-        "link each internal node to the locus minus first character",
-        "resume later insertions through these suffix links",
-        "collect leaves in lexicographic order for the suffix array",
-        "report the tree and all suffix links",
-    ],
+        "link each internal node to the locus minus first character; resume later insertions through these suffix links; collect leaves in lexicographic order for the suffix array; report the tree and all suffix links",
+        ],
 };
 
 export default module;
