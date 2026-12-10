@@ -179,6 +179,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         new Map([[aStart, "pivot"]]),
         new Map([[bStart, "pivot"]]),
         [],
+        "Minkowski: orient both polygons counter-clockwise from lowest-leftmost.",
+        0,
+        { sum: sum.flat() },
+    );
+    yield emit(
+        sum,
+        new Map([[aStart, "pivot"]]),
+        new Map([[bStart, "pivot"]]),
+        [],
         "Minkowski: start at the sum of the lowest-leftmost vertices.",
         1,
         { sum: sum.flat() },
@@ -198,6 +207,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         guard += 1;
         const ea: Pt | null = i < A.length ? edge(A, i) : null;
         const eb: Pt | null = j < B.length ? edge(B, j) : null;
+        yield emit(
+            sum,
+            new Map(i < A.length ? [[i % A.length, "comparing"] as [number, EntityState]] : []),
+            new Map(j < B.length ? [[j % B.length, "comparing"] as [number, EntityState]] : []),
+            [],
+            `Minkowski: next edge vectors A=${ea ? `(${ea})` : "none"}, B=${eb ? `(${eb})` : "none"}.`,
+            2,
+            { stepVec: ea ?? eb, sumLength: sum.length },
+        );
         let stepVec: Pt;
         let usedA = false;
         let usedB = false;
@@ -214,6 +232,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 stepVec = [ea[0] + eb[0], ea[1] + eb[1]];
                 usedA = true;
                 usedB = true;
+                yield emit(
+                    sum,
+                    new Map([[i % A.length, "comparing"]]),
+                    new Map([[j % B.length, "comparing"]]),
+                    [],
+                    "Minkowski: equal polar angles, append the vector sum and advance both.",
+                    4,
+                    { stepVec, sumLength: sum.length },
+                );
             }
         } else if (ea) {
             stepVec = ea;
@@ -270,6 +297,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             3,
             { stepVec, sumLength: sum.length },
         );
+        yield emit(
+            sum,
+            aStates,
+            bStates,
+            sumEdges,
+            `Minkowski: repeat until both boundaries are exhausted.`,
+            5,
+            { stepVec, sumLength: sum.length },
+        );
     }
 
     // The last vertex duplicates the first after a full circuit.
@@ -298,7 +334,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         new Map(),
         finalEdges,
         `Minkowski: the sum polygon has ${sum.length} vertex(es).`,
-        5,
+        6,
         { sum: sum.flat() },
     );
 }
