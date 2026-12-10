@@ -89,12 +89,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    const buildFrame = (message: string): VisualFrame => ({
+    const buildFrame = (message: string, line = 2): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
         description: message,
-        codeLineNumber: 2,
+        codeLineNumber: line,
         layout: "tree",
         meta: { step, nodes: ids.length, root },
     });
@@ -110,7 +110,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (nodeEntity) {
             nodeEntity.state = "comparing";
         }
-        yield buildFrame(`Down pass: computing subtree stats of ${node}.`);
+        yield buildFrame(`Down pass: computing subtree stats of ${node}.`, 1);
         step += 1;
 
         let size = 1;
@@ -188,6 +188,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
         description: "Rerooting complete – each node shows the sum of distances to all others.",
+        codeLineNumber: 3,
+        layout: "tree",
+        meta: {
+            sums: ids.map((id) => `${id}:${answer.get(id) ?? 0}`),
+            count: ids.length,
+        },
+    };
+    yield {
+        stepNumber: step,
+        entities: nodes.map((n) => ({ ...n })),
+        edges: edges.map((e) => ({ ...e })),
+        description: "Done: every node's distance sum computed by rerooting.",
         codeLineNumber: 4,
         layout: "tree",
         meta: {
