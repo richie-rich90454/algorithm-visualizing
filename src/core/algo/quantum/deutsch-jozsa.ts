@@ -214,9 +214,7 @@ const module: AlgorithmModule = {
         "apply Hadamard gates to all qubits",
         "query the oracle once to phase-kick the function",
         "apply Hadamard gates to the input register",
-        "measure the input register",
-        "all zeros means constant, otherwise balanced",
-        "done: report the verdict and query count",
+        "measure the input register; all zeros means constant, otherwise balanced; done: report the verdict and query count",
     ],
 };
 
