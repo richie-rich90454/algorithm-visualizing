@@ -93,7 +93,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(state, [3], false),
         edges: [],
         description: "The controlled phase multiplies the |11> amplitude by exp(i theta), placing the target eigenvalue onto the control branch.",
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "array",
         meta: metaFor(state, true, false, false),
     };
@@ -111,7 +111,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(state, [1, 3], false),
         edges: [],
         description: "A Hadamard on the control converts the relative phase into different probabilities for measuring control zero or one.",
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "array",
         meta: metaFor(state, true, true, false),
     };
@@ -121,7 +121,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(state, [], true),
         edges: [],
         description: `Control-zero probability is ${((1 + ctheta) / 2).toFixed(4)}; the kickback angle is recovered from it exactly.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { ...metaFor(state, true, true, true), expectedControlProb0: (1 + ctheta) / 2 },
     };
@@ -162,11 +162,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "choose the eigenphase theta of the target phase gate",
         "prepare the control in the plus state and the target in |1>",
-        "apply the controlled phase gate to the two-qubit state",
-        "observe that the target factor is unchanged and the control carries the phase",
+        "apply the controlled phase gate to the two-qubit state; observe that the target factor is unchanged and the control carries the phase",
         "apply a Hadamard gate to the control qubit",
-        "compute the control measurement probability and invert it for theta",
-        "done: report the recovered kickback angle",
+        "compute the control measurement probability and invert it for theta; done: report the recovered kickback angle",
     ],
 };
 
