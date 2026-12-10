@@ -186,8 +186,7 @@ const module: AlgorithmModule = {
         "initialize network with capacities and scaling factor",
         "start delta phase with large bottleneck threshold",
         "augment only along paths with capacity at least delta",
-        "halve delta and repeat with smaller threshold value",
-        "continue until delta reaches one for exact optimum",
+        "halve delta and repeat until delta reaches one for exact optimum",
         "report maximum flow value across scaling phases",
     ],
 };
