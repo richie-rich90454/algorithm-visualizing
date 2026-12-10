@@ -207,9 +207,7 @@ const module: AlgorithmModule = {
         "for every other process wait while choosing[j] is true",
         "also wait while ticket j precedes ticket i in number and id order",
         "enter the critical section and do the protected work",
-        "release the ticket by setting number[i] to zero",
-        "repeat for the next visit when requested",
-        "done: every process visited without overlap",
+        "release the ticket by setting number[i] to zero; repeat for the next visit when requested; done: every process visited without overlap",
     ],
 };
 
