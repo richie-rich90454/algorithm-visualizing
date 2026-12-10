@@ -120,7 +120,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(babyValues),
         edges: [],
         description: `Baby steps computed: a^0..a^(${m - 1}) mod ${p}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { step },
     };
@@ -146,7 +146,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(babyValues, match),
                 edges: [],
                 description: `Giant step q=${q}: value ${value} matched baby step r=${match} → x = ${solution}.`,
-                codeLineNumber: 3,
+                codeLineNumber: 2,
                 layout: "grid",
                 meta: { solution },
             };
@@ -159,7 +159,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(babyValues),
             edges: [],
             description: `Giant step q=${q}: value ${value} not found in baby steps.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { step },
         };
@@ -176,7 +176,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             solution >= 0
                 ? `${a}^${solution} ≡ ${b} (mod ${p}).`
                 : `No solution found (${b} may not be in the subgroup of ${a}).`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { solution },
     };
@@ -214,13 +214,12 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "set m ← ⌈√p⌉ and state the goal a^x ≡ b (mod p)",
-        "precompute the factor a^(−m) mod p for giant leaps",
+        "set m ← ⌈√p⌉ and state the goal a^x ≡ b (mod p); precompute the factor a^(−m) mod p for giant leaps",
         "build the baby-step table a^0..a^(m−1) mod p",
         "match each giant target against the table → x = q·m + r",
         "on a miss advance q and try the next giant leap",
         "done: a^x ≡ b (mod p), or no solution exists",
-    ],
+        ],
 };
 
 export default module;
