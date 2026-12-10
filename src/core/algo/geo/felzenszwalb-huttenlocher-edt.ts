@@ -163,6 +163,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             1,
             zeros,
         );
+        yield emit(
+            labels,
+            (rr) => (rr === r ? "active" : rr < r ? "visited" : "unvisited"),
+            `Exact EDT: kept the stack of parabolas on the envelope for row ${r}.`,
+            2,
+            zeros,
+        );
     }
 
     const result = edt2d(grid, rows, cols);
@@ -180,8 +187,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield emit(
         result.map((row) => row.map((v) => String(v))),
         (r, c) => (grid[r]?.[c] ? "sorted" : "visited"),
-        `Exact EDT: every pixel carries its exact squared distance to a feature.`,
+        `Exact EDT: read the squared distance at each pixel from the column results.`,
         4,
+        result,
+    );
+    yield emit(
+        result.map((row) => row.map((v) => String(v))),
+        (r, c) => (grid[r]?.[c] ? "sorted" : "visited"),
+        `Exact EDT: every pixel carries its exact squared distance to a feature.`,
+        5,
         result,
     );
 }
