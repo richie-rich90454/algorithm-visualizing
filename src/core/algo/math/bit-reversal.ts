@@ -44,6 +44,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: bars(rev),
+        edges: [],
+        description: `Derived every reversed index with rev[i] = (rev[i >> 1] >> 1) | ((i & 1) << ${k - 1}).`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { n, k, reversible: rev.slice(), swapped: 0 },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: bars(arr),
         edges: [],
         description: `Start with ${n} elements in index order; the index width is k=${k} bits.`,
@@ -64,6 +75,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             arr[i] = arr[j]!;
             arr[j] = tmp;
             swapped += 1;
+            yield {
+                stepNumber: step,
+                entities: bars(arr, states),
+                edges: [],
+                description: `Swap positions ${i} and ${j}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: { n, k, index: i, reversed: j, swapped },
+            };
+            step += 1;
         }
         yield {
             stepNumber: step,
@@ -82,7 +103,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(arr, new Map(arr.map((_, i) => [i, "sorted" as EntityState]))),
         edges: [],
         description: `Done: the bit-reversed order is [${arr.join(", ")}] after ${swapped} swap(s).`,
-        codeLineNumber: 2,
+        codeLineNumber: 4,
         layout: "array",
         meta: { n, k, order: arr.slice(), swapped, reversible: rev.slice() },
     };
