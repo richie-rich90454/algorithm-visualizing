@@ -229,9 +229,7 @@ const module: AlgorithmModule = {
         "xor password and salt bytes cyclically into the state",
         "repeat two to the cost times",
         "encrypt a block and overwrite state pairs with the output",
-        "encrypt a fixed plaintext sixty-four times under the final state",
-        "concatenate the two halves into the stored hash",
-        "done: report the hash with a security disclaimer",
+        "encrypt a fixed plaintext sixty-four times under the final state; concatenate the two halves into the stored hash; done: report the hash with a security disclaimer",
     ],
 };
 
