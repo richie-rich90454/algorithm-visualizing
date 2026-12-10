@@ -130,10 +130,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const e = table.get(item);
         if (e) {
             e.count += 1;
-            yield emit(i, `Saw "${item}" again: count ${e.count}, error ${e.error}.`, 2);
+            yield emit(i, `Saw "${item}" again: count ${e.count}, error ${e.error}.`, 1);
         } else {
             table.set(item, { count: 1, error: bucket - 1 });
-            yield emit(i, `New item "${item}" starts at count 1 with error ${bucket - 1}.`, 3);
+            yield emit(i, `New item "${item}" starts at count 1 with error ${bucket - 1}.`, 2);
         }
         if ((i + 1) % width === 0) {
             const pruned: string[] = [];
@@ -144,7 +144,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             }
             bucket += 1;
-            yield emit(i, `Bucket boundary: pruned ${pruned.length} entry(ies); now bucket ${bucket}.`, 4, false, pruned);
+            yield emit(i, `Bucket boundary: pruned ${pruned.length} entry(ies); now bucket ${bucket}.`, 3, false, pruned);
         }
     }
     const threshold = epsilon * stream.length;
@@ -152,7 +152,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield emit(
         stream.length,
         `Candidates above the ${threshold.toFixed(2)} threshold: ${candidates.join(", ") || "none"}.`,
-        5,
+        4,
         true,
         [],
         { candidates },
@@ -196,13 +196,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "width = ceil(1/epsilon), bucket = 1, table empty",
-        "for each item at position i in the stream",
-        "if item is in the table: increment its count",
+        "for each item at position i: if it is in the table increment its count",
         "else insert (count=1, error=bucket-1)",
         "if (i+1) is a multiple of width: prune count+error <= bucket, bucket++",
-        "after the stream, set threshold = epsilon * N",
-        "report entries whose count exceeds the threshold",
-        "done: candidates include every truly frequent item",
+        "done: report entries whose count exceeds epsilon * N; candidates include every truly frequent item",
     ],
 };
 
