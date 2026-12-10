@@ -118,10 +118,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const preds = (inAdj[v] ?? []).filter((p) => reachable.has(p));
             let next: Set<number> | null = null;
             for (const p of preds) {
-                const reachable: Set<string> = dom[p] ?? new Set<string>();
+                const reachable: Set<number> = dom[p] ?? new Set<number>();
                 if (next === null) next = new Set(reachable);
                 else {
-                    const previous: Set<string> = next;
+                    const previous: Set<number> = next;
                     next = new Set([...previous].filter((x) => reachable.has(x)));
                 }
             }
