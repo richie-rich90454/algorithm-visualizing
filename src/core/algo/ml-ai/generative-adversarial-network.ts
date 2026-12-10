@@ -142,7 +142,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars([wNew, bNew, gBiasNew], ["sorted", "sorted", "sorted"]),
         edges: [],
         description: `After one step: w=${wNew.toFixed(4)}, b=${bNew.toFixed(4)}, generator shift=${gBiasNew.toFixed(4)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: { dReal: dReal.slice(), dFake: dFake.slice(), dLoss, gLoss, dDw, dDb, dGbias, wNew, bNew, gBiasNew },
     };
@@ -193,8 +193,7 @@ const module: AlgorithmModule = {
         "score real and fake samples with the discriminator",
         "compute discriminator and generator cross-entropy losses",
         "differentiate the losses with respect to each parameter",
-        "apply one gradient step to both networks",
-        "done: report the losses and updated parameters",
+        "apply one gradient step to both networks and report the losses and updated parameters",
     ],
 };
 
