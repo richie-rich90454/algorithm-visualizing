@@ -113,7 +113,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(M),
                 edges: [],
                 description: "Zero pivot encountered – halting (educational).",
-                codeLineNumber: 2,
+                codeLineNumber: 1,
                 layout: "matrix",
                 meta: { rows: n, cols: n },
             };
@@ -122,13 +122,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         // Highlight the pivot.
+        yield {
+            stepNumber: step,
+            entities: makeCells(M),
+            edges: [],
+            description: `Pivot ${pivot} at (${k}, ${k}) is nonzero – continue.`,
+            codeLineNumber: 1,
+            layout: "matrix",
+            meta: { rows: n, cols: n },
+        };
+        step += 1;
         const pivotStates = new Map<string, EntityState>([[`${k},${k}`, "comparing"]]);
         yield {
             stepNumber: step,
             entities: makeCells(M, pivotStates),
             edges: [],
             description: `Pivot ${pivot} at (${k}, ${k}).`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "matrix",
             meta: { rows: n, cols: n },
         };
@@ -157,7 +167,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(M, elimStates),
             edges: [],
             description: `Updated the (${k + 1}..n)×(${k + 1}..n) submatrix.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "matrix",
             meta: { rows: n, cols: n },
         };
@@ -181,7 +191,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(M, finalStates),
         edges: [],
         description: `Fraction-free determinant = ${det}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "matrix",
         meta: { rows: n, cols: n, determinant: det },
     };
@@ -226,12 +236,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "load the integer matrix A for fraction-free elimination",
-        "use the previous pivot as the exact divisor",
         "a zero pivot stops the run with determinant zero",
-        "pick the pivot A[k][k]",
+        "use the previous pivot as the exact divisor; pick the pivot A[k][k]",
         "rewrite the lower-right block: (a·pivot − row·col) / prev",
         "done: the last diagonal entry is det(A)",
-    ],
+        ],
 };
 
 export default module;
