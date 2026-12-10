@@ -161,8 +161,7 @@ const module: AlgorithmModule = {
         "expand with one by one filters and keep that branch",
         "expand with three by three filters and keep that branch",
         "concatenate the two expansion branches",
-        "count the weights in each branch and sum them",
-        "done: report the output width and the parameter reduction",
+        "count the weights in each branch and sum them; then report the output width and the parameter reduction",
     ],
 };
 
