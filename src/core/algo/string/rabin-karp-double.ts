@@ -88,7 +88,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeText(text),
             edges: [],
             description: `Empty pattern "" – nothing to search for in "${text}".`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "text",
             meta: { comparisons, matches: 0 },
         };
@@ -129,7 +129,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeText(text, states),
             edges: [],
             description: `Window [${i}..${i + m - 1}] "${text.slice(i, i + m)}" hashes to (${win1}, ${win2}) (want (${pat1}, ${pat2})).`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "text",
             meta: { comparisons, matches: matches.length },
         };
@@ -148,7 +148,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeText(text, foundStates),
                 edges: [],
                 description: `Double hash matched – pattern at index ${i}!`,
-                codeLineNumber: 3,
+                codeLineNumber: 2,
                 layout: "text",
                 meta: { comparisons, matches: matches.length },
             };
@@ -182,7 +182,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             matches.length === 0
                 ? `"${pattern}" does not occur in the text.`
                 : `"${pattern}" occurs at ${matches.join(", ")}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "text",
         meta: { comparisons, matches: matches.length },
     };
@@ -219,14 +219,12 @@ const module: AlgorithmModule = {
     visualType: "text",
     run,
     pseudocode: [
-        "compute double hash of pattern with two moduli",
-        "compute initial window hash for text start",
+        "compute double hash of pattern with two moduli; compute initial window hash for text start",
         "compare hash pairs at current alignment",
         "verify characters on hash collision to confirm",
-        "roll both hashes removing leftmost character",
-        "advance window by one position rightward",
+        "roll both hashes removing leftmost character; advance window by one position rightward",
         "report all verified match positions",
-    ],
+        ],
 };
 
 export default module;
