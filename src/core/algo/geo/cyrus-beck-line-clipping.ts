@@ -66,6 +66,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let t1 = 1;
     let rejected = false;
     let step = 0;
+    yield {
+        stepNumber: step,
+        entities: [],
+        edges: [],
+        description: `Start with the interval t in [0, 1] along the segment direction.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { t0, t1, rejected },
+    };
+    step += 1;
 
     const baseEntities = (highlight: number, clipped: boolean): VisualEntity[] => {
         const entities = [
@@ -115,6 +125,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         // Inside means n dot (p0 + t*d - a) <= 0, i.e. numer + t*denom <= 0.
         const numer = n[0] * (p0[0] - a[0]) + n[1] * (p0[1] - a[1]);
         const EPS = 1e-12;
+        yield {
+            stepNumber: step,
+            entities: baseEntities(i, false),
+            edges: polygonEdges(pts, i),
+            description: `Half-plane in t: ${numer.toFixed(2)} + t*${denom.toFixed(2)} <= 0.`,
+            codeLineNumber: 3,
+            layout: "point",
+            meta: { t0, t1, rejected, edge: i },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: baseEntities(i, false),
+            edges: polygonEdges(pts, i),
+            description: `Parallel-edge check: denominator ${denom.toFixed(3)}.`,
+            codeLineNumber: 5,
+            layout: "point",
+            meta: { t0, t1, rejected, edge: i },
+        };
+        step += 1;
         if (Math.abs(denom) < EPS) {
             if (numer > EPS) rejected = true;
         } else {
@@ -122,6 +152,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (denom < 0) t0 = Math.max(t0, t);
             else t1 = Math.min(t1, t);
         }
+        yield {
+            stepNumber: step,
+            entities: baseEntities(i, !rejected && t0 <= t1),
+            edges: polygonEdges(pts, i),
+            description: `Bounds now [${t0.toFixed(3)}, ${t1.toFixed(3)}]${denom < 0 ? " after raising the lower bound" : " after lowering the upper bound"}.`,
+            codeLineNumber: 4,
+            layout: "point",
+            meta: { t0, t1, rejected, edge: i },
+        };
+        step += 1;
         const clipped = !rejected && t0 <= t1;
         yield {
             stepNumber: step,
