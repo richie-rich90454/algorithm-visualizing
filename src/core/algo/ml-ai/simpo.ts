@@ -186,9 +186,8 @@ const module: AlgorithmModule = {
         "divide each log probability by its response length",
         "scale the values by beta to form the two rewards",
         "subtract the rejected reward from the chosen reward",
-        "subtract the target margin gamma",
+        "subtract the target margin gamma; then report the mean SimPO loss",
         "take the negative log sigmoid of the result",
-        "done: report the mean SimPO loss",
     ],
 };
 
