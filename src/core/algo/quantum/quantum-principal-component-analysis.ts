@@ -157,7 +157,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(probabilitiesOf(state), -1, false),
             edges: [],
             description: `Applied controlled exp(2 pi i rho times ${2 ** k}) on the counting qubit for bit ${k}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "array",
             meta: metaFor(state, false),
         };
@@ -185,7 +185,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(probs, probs.indexOf(Math.max(...probs)), false),
         edges: [],
         description: "The inverse Fourier transform converts eigenphases into a peaked distribution over measurement outcomes.",
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "array",
         meta: metaFor(state, false),
     };
@@ -195,7 +195,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(probs, -1, true),
         edges: [],
         description: `The peak at outcome ${metaFor(state, true).peak} estimates the principal eigenvalue as ${metaFor(state, true).estimate.toFixed(4)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: metaFor(state, true),
     };
@@ -236,11 +236,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "choose the entries of a two-by-two density matrix",
         "compute its eigenvalues and principal eigenvector analytically",
-        "prepare a uniform counting register and place the eigenvector in the system qubit",
-        "for each counting bit apply the controlled exponential exp(2 pi i rho 2^k)",
+        "prepare a uniform counting register and place the eigenvector in the system qubit; for each counting bit apply the controlled exponential exp(2 pi i rho 2^k)",
         "apply the inverse Fourier transform to the counting register",
-        "find the peak outcome of the measurement distribution",
-        "done: report the eigenvalue estimate and its error",
+        "find the peak outcome of the measurement distribution; done: report the eigenvalue estimate and its error",
     ],
 };
 
