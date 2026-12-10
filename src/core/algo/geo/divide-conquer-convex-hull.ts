@@ -135,7 +135,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     const hull = low.concat(up.slice(1, -1).reverse());
-    yield makeFrame(points, hull, step, 4, `Convex hull complete with ${hull.length} vertices after joining upper and lower chains.`, { complete: true, hullSize: hull.length });
+    yield makeFrame(points, hull.slice(0, -1), step, 4, "Drop the shared leftmost and rightmost endpoints from the upper chain.", { phase: "merge" });
+    step += 1;
+    yield makeFrame(points, hull, step, 5, "Concatenate the lower chain with the reversed upper interior.", { phase: "concat" });
+    step += 1;
+    yield makeFrame(points, hull, step, 6, `Convex hull complete with ${hull.length} vertices after joining upper and lower chains.`, { complete: true, hullSize: hull.length });
 }
 
 const module: AlgorithmModule = {
