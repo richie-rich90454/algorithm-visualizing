@@ -212,6 +212,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
+    yield {
+        stepNumber: step,
+        entities: nodes.map((n) => ({ ...n })),
+        edges: edges.map((e) => ({ ...e })),
+        description: `Sink ${sink} unreachable – no more augmenting paths.`,
+        codeLineNumber: 1,
+        layout: "graph",
+        meta: { flow: totalFlow, augmentations },
+    };
+    step += 1;
+
     // Color saturated edges.
     resetEdgeStates();
     for (let i = 0; i < edgeList.length; i += 1) {
@@ -232,7 +243,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
         description: `Maximum flow from ${source} to ${sink} is ${totalFlow} (${augmentations} augmentations).`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "graph",
         meta: { flow: totalFlow, augmentations },
     };
@@ -285,7 +296,6 @@ const module: AlgorithmModule = {
         "while BFS finds a shortest augmenting path from s to t",
         "compute bottleneck capacity along the shortest path",
         "augment flow along the path and update residual capacities",
-        "continue until sink is unreachable in residual graph",
         "report maximum flow value and augmentation count",
     ],
 };
