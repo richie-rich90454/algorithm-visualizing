@@ -172,7 +172,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(grid, states),
             edges: [],
             description: `Filled (${row}, ${col}) with ${newColor}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { filled },
         };
@@ -182,9 +182,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const [dr, dc] of DIRS) {
             yield* fill(row + dr, col + dc);
         }
+        yield {
+            stepNumber: step,
+            entities: makeCells(grid, new Map([[key, "visited" as EntityState]])),
+            edges: [],
+            description: `Recursed into the matching neighbors of (${row}, ${col}).`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { filled },
+        };
+        step += 1;
     }
 
     yield* fill(startRow, startCol);
+    yield {
+        stepNumber: step,
+        entities: makeCells(grid),
+        edges: [],
+        description: "Depth-first recursion returned from all cells outside the region or already visited.",
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { filled },
+    };
+    step += 1;
 
     // Final frame: the region is recolored.
     yield {
