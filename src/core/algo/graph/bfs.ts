@@ -145,6 +145,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
+    // The queue is empty: the do-while loop condition (line 3) fails here.
+    yield {
+        stepNumber: step,
+        entities: nodes.map((n) => ({ ...n })),
+        edges: edges.map((e) => ({ ...e })),
+        description: "Queue is empty – every reachable vertex has been visited.",
+        codeLineNumber: 3,
+        layout: "graph",
+        meta: { visits },
+    };
+    step += 1;
+
     yield {
         stepNumber: step,
         entities: nodes.map((n) => ({ ...n })),
