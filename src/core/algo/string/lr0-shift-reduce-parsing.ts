@@ -133,9 +133,8 @@ const module: AlgorithmModule = {
         "shift input symbol onto stack on action shift",
         "reduce completed production popping right side",
         "goto next state after reduction push",
-        "repeat until accept or error action reached",
-        "report acceptance and reduction sequence",
-    ],
+        "repeat until accept or error action reached; report acceptance and reduction sequence",
+        ],
 };
 
 export default module;
