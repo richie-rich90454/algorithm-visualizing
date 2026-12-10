@@ -93,6 +93,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     for (let i = 0; i < m; i += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(dp),
+            edges: [],
+            description: `Row ${i}: fill left to right.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { m, cols, row: i },
+        };
+        step += 1;
         for (let j = 0; j < cols; j += 1) {
             if ((matrix[i]?.[j] ?? "0") === "1") {
                 dp[i][j] =
@@ -105,6 +115,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                               dp[i - 1]?.[j - 1] ?? 0,
                           );
                 if ((dp[i]?.[j] ?? 0) > side) side = dp[i]?.[j] ?? side;
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(dp, new Map<string, EntityState>([[`${i},${j}`, "comparing"]])),
+                    edges: [],
+                    description: `One-cell at (${i}, ${j}) extends min(top, left, diagonal) to side ${dp[i]?.[j]}.`,
+                    codeLineNumber: 3,
+                    layout: "grid",
+                    meta: { m, cols, i, j },
+                };
+                step += 1;
             }
         }
         const states = new Map<string, EntityState>([[`${i},${cols - 1}`, "comparing"]]);
