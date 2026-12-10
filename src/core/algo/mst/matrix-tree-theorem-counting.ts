@@ -149,7 +149,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             N(verts),
             ME(list, new Map(list.map((_, i) => [i, "sorted"] as [number, EntityState]))),
             `Triangle graph has exactly ${det} spanning trees, total weight ${det} (Cayley: 3^(3-2) = 3).`,
-            5,
+            4,
         ),
         meta: { count: det, totalWeight: det, accepted: list.length },
     };
@@ -196,8 +196,7 @@ const module: AlgorithmModule = {
         "delete the last row and column to form the minor",
         "run fraction-free elimination on the minor matrix",
         "take the determinant of the reduced minor matrix",
-        "read the cofactor as the spanning tree count",
-        "done: cofactor equals the total number of spanning trees",
+        "read the cofactor as the spanning tree count; done: it equals the total number of spanning trees",
     ],
 };
 export default module;
