@@ -238,8 +238,7 @@ const module: AlgorithmModule = {
         "rho: rotate each lane by its fixed offset",
         "pi: move lane (x,y) to (y, 2x+3y mod 5)",
         "chi: xor each lane with not-neighbor and next-neighbor",
-        "iota: xor the round constant into lane zero",
-        "done: report the state after one round",
+        "iota: xor the round constant into lane zero; done: report the state after one round",
     ],
 };
 
