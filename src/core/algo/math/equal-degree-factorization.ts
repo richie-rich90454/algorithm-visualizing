@@ -147,7 +147,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells([deg(current), deg(T), deg(g), factors.length], ["deg f", "deg T", "deg gcd", "found"], 2),
                 edges: [],
                 description: `Split attempt ${attempts}: trace has degree ${deg(T)}, gcd has degree ${deg(g)}.`,
-                codeLineNumber: 3,
+                codeLineNumber: 1,
                 layout: "grid",
                 meta: { step, attempts, traceDegree: deg(T), gcdDegree: deg(g) },
             };
@@ -171,7 +171,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         edges: [],
         description: `Equal-degree factorization complete with ${factors.length} irreducible factor(s).`,
-        codeLineNumber: 5,
+        codeLineNumber: 2,
         layout: "grid",
         meta: {
             step,
@@ -218,14 +218,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "input a squarefree polynomial f with all factors of degree d",
-        "place f on a work stack",
-        "while the stack is nonempty",
-        "pop a polynomial g; if deg(g) = d record it",
-        "otherwise pick random h and form the trace sum",
-        "compute gcd(trace, g) and split when it is proper",
+        "while the stack is nonempty; place f on a work stack; pop a polynomial g; if deg(g) = d record it",
+        "otherwise pick random h and form the trace sum; compute gcd(trace, g) and split when it is proper",
         "push both pieces back onto the stack",
         "done: the irreducible factors",
-    ],
+        ],
 };
 
 export default module;
