@@ -41,6 +41,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         return;
     }
+    yield {
+        stepNumber: step,
+        entities: pts.map(([x, y], i) => node(`p-${i}`, x, y, String(i), "unvisited")),
+        edges: [],
+        description: `Start from three non-collinear points.`,
+        codeLineNumber: 0,
+        layout: "point",
+        meta: { points: pts.length },
+    };
+    step += 1;
     const [[x1, y1], [x2, y2], [x3, y3]] = pts as [
         [number, number],
         [number, number],
