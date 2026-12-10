@@ -98,7 +98,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield {
             stepNumber: step,
             entities: makeBars(
-                moved,
+                arr,
                 new Map<number, EntityState>([
                     [from, "highlight"],
                     [to, "comparing"],
@@ -106,7 +106,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ),
             edges: [],
             description: `Candidate arrangement after moving ${value} from ${from} to ${to}: ${candidate} inversion(s) (was ${disorder}).`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "array",
             meta: { attempts, accepted, inversions: disorder, movedValue: value, from, to },
         };
