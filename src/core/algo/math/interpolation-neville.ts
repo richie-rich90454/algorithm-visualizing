@@ -108,7 +108,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(table, j + 1, false, n),
             edges: [],
             description: `Filled diagonal ${j}: each P[i][${j}] combines two entries from diagonal ${j - 1}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { rows: n, cols: n, columns: j + 1, n, x },
         };
@@ -120,7 +120,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(table, n, true, n),
         edges: [],
         description: `Done: the interpolating polynomial evaluated at x=${fmt(x)} is ${fmt(answer)}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { rows: n, cols: n, columns: n, n, x, value: answer },
     };
@@ -140,12 +140,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set P[i][0] to y[i] for every node i",
-        "for each diagonal j from 1 to n-1",
-        "for each row i from j to n-1",
+        "for each diagonal j from 1 to n-1; for each row i from j to n-1",
         "set P[i][j] to ((x-x[i-j])P[i][j-1] - (x-x[i])P[i-1][j-1])/(x[i]-x[i-j])",
         "the entry P[n-1][n-1] is the interpolated value at x",
         "done: report the interpolated value",
-    ],
+        ],
     education: {
         intuition:
             "Rather than solving for polynomial coefficients, Neville's algorithm recursively combines small interpolants. P[i][j] is the degree-j polynomial that passes through nodes i-j through i. Two neighbouring degree-j polynomials are blended into a degree-(j+1) polynomial that also passes through one more node.",
