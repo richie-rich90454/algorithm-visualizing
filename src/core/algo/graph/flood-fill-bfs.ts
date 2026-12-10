@@ -147,6 +147,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             continue;
         }
         const [row, col] = cell;
+        yield {
+            stepNumber: step,
+            entities: makeCells(grid),
+            edges: [],
+            description: `Dequeued (${row}, ${col}) from the queue.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { filled },
+        };
+        step += 1;
 
         // Recolor and record.
         const key = `${row},${col}`;
@@ -159,13 +169,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(grid, states),
             edges: [],
             description: `Filled (${row}, ${col}) with ${newColor}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "grid",
             meta: { filled },
         };
         step += 1;
 
         // Enqueue matching, unvisited neighbors for the next level.
+        const queuedBefore = queue.length;
         for (const [dr, dc] of DIRS) {
             const nr = row + dr;
             const nc = col + dc;
@@ -184,6 +195,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             visited.add(neighborKey);
             queue.push([nr, nc]);
         }
+        yield {
+            stepNumber: step,
+            entities: makeCells(grid),
+            edges: [],
+            description: `Enqueued ${queue.length - queuedBefore} matching neighbor(s) of (${row}, ${col}).`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { filled },
+        };
+        step += 1;
     }
 
     yield {
@@ -241,8 +262,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "target ← start color; enqueue the start cell",
         "dequeue the oldest cell",
-        "enqueue matching unvisited orthogonal neighbors",
         "recolor the cell with the new color",
+        "enqueue matching unvisited orthogonal neighbors",
         "done: the whole connected region wears the new color",
     ],
 };
