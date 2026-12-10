@@ -150,9 +150,8 @@ const module: AlgorithmModule = {
         "read chosen and rejected log-ratios and beta",
         "subtract rejected from chosen to get the log margin",
         "multiply the margin by beta",
-        "evaluate softplus of the negated margin for the loss",
+        "evaluate softplus of the negated margin for the loss; then larger positive margins give smaller loss",
         "report the margin and loss",
-        "done: larger positive margins give smaller loss",
     ],
 };
 
