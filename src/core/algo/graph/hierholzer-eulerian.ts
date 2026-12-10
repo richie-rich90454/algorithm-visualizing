@@ -137,6 +137,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             // classic Hierholzer final step).
             stack.pop();
             circuit.push(current);
+            yield buildFrame(`Backtrack ${current} into the circuit.`, 2);
+            step += 1;
             continue;
         }
 
@@ -160,6 +162,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         stack.push(nextNeighbor);
     }
+
+    yield buildFrame("Every edge consumed – the circuit is complete.", 3);
+    step += 1;
 
     // The circuit built by popping is reversed; reverse it for display order.
     const orderedCircuit = [...circuit].reverse();
