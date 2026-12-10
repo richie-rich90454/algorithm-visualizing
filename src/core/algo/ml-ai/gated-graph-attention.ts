@@ -247,9 +247,8 @@ const module: AlgorithmModule = {
         "build each node's neighbor list and add a self-loop",
         "score every neighbor with a leaky function",
         "normalize scores with a softmax over neighbors",
-        "aggregate neighbor values into a message",
+        "aggregate neighbor values into a message; then report each node's gated output",
         "compute a sigmoid gate and blend message with the node value",
-        "done: report each node's gated output",
     ],
 };
 
