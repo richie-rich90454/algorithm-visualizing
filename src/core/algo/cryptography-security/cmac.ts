@@ -229,9 +229,7 @@ const module: AlgorithmModule = {
         "double L in the field to obtain K1, then double K1 to obtain K2",
         "for each message block except the last, chain by encrypting its xor with the previous chain",
         "if the last block is full xor it with K1",
-        "otherwise pad it with a one bit and xor it with K2",
-        "encrypt the xor of the chain and the prepared last block",
-        "done: report that final ciphertext as the tag",
+        "otherwise pad it with a one bit and xor it with K2; encrypt the xor of the chain and the prepared last block; done: report that final ciphertext as the tag",
     ],
 };
 
