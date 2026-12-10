@@ -181,6 +181,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     let residual = target.slice();
+    yield {
+        stepNumber: step,
+        entities: [
+            ...latticeNodes(new Map()),
+            node("target", tx, ty, "target", "pivot"),
+            node("residual", residual[0] ?? 0, residual[1] ?? 0, "r", "active"),
+        ],
+        edges: [],
+        description: `Walk i from the last basis vector down to the first, rounding one projection at a time.`,
+        codeLineNumber: 2,
+        layout: "point",
+        meta: { step, residual: residual.slice() },
+    };
+    step += 1;
     for (let i = basis.length - 1; i >= 0; i -= 1) {
         const c = result.coefficients[i] ?? 0;
         residual = sub(residual, scale(basis[i] ?? [], c));
@@ -193,7 +207,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ],
             edges: [],
             description: `Round the projection on b*${i} to ${c}; subtract ${c} times basis vector ${i}. Residual is now (${(residual[0] ?? 0).toFixed(2)}, ${(residual[1] ?? 0).toFixed(2)}).`,
-            codeLineNumber: 2,
+            codeLineNumber: 3,
             layout: "point",
             meta: { step, index: i, coefficient: c, residualDistance: norm(residual) },
         };
@@ -228,7 +242,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         ],
         description: `Nearest plane returns lattice point (${px.toFixed(2)}, ${py.toFixed(2)}) at distance ${norm(result.residual).toFixed(3)} from the target.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "point",
         meta: {
             step,
