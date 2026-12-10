@@ -161,7 +161,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(rows, true, rows.length),
         edges: [],
         description: `Done: the residues [${rows.map((r) => r.residue).join(",")}] reconstruct to ${answer}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { rows: rows.length, cols: 4, M, x, recovered: answer, residues: rows.map((r) => r.residue) },
     };
@@ -179,10 +179,9 @@ const module: AlgorithmModule = {
         "choose pairwise coprime moduli and let M be their product",
         "represent x by the residues r[i] = x mod m[i]",
         "compute basis M[i] = M / m[i] and its inverse y[i] modulo m[i]",
-        "sum r[i] times M[i] times y[i] for every modulus",
-        "reduce the sum modulo M to recover x",
+        "sum r[i] times M[i] times y[i] for every modulus; reduce the sum modulo M to recover x",
         "done: report the reconstructed value",
-    ],
+        ],
     education: {
         intuition:
             "Instead of storing a number directly, store its remainders under several coprime moduli. Small operations like addition and multiplication become independent per residue, which is attractive in hardware and cryptography. The Chinese remainder theorem guarantees that the tuple identifies exactly one value within the product of the moduli.",
