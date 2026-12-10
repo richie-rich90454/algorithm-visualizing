@@ -112,16 +112,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const cells: P2[][] = [];
     for (let i = 0; i < sites.length; i += 1) {
+        yield frame(sites.map((s, k) => siteNode(s, k, k === i ? "active" : "unvisited")), [], `Site ${i}: start its cell as the bounding rectangle.`, 1);
+        step += 1;
         let poly = bounds.map((p) => [p[0], p[1]] as P2);
         for (let j = 0; j < sites.length; j += 1) {
             if (i === j) continue;
             const [a, b, c] = bisector(sites[i]!, sites[j]!);
+            yield frame(sites.map((s, k) => siteNode(s, k, k === i || k === j ? "comparing" : "unvisited")), [], `Bisector of sites ${i} and ${j}: ${a.toFixed(2)}x + ${b.toFixed(2)}y = ${c.toFixed(2)}.`, 2);
+            step += 1;
             poly = clip(poly, a, b, c);
+            yield frame(sites.map((s, k) => siteNode(s, k, k === i ? "comparing" : "unvisited")), [], `Clip cell ${i} by the half-plane where site ${i} wins: ${poly.length} vertices.`, 3);
+            step += 1;
             if (poly.length === 0) break;
         }
         cells.push(poly);
         const st = sites.map((s, k) => siteNode(s, k, k === i ? "comparing" : "unvisited"));
-        yield frame(st, [], `Clipped cell for site ${i}: ${poly.length} vertices.`, 1, {
+        yield frame(st, [], `Store the convex cell for site ${i}: ${poly.length} vertices.`, 4, {
             current: i,
             vertexCounts: cells.map((p) => p.length),
         });
@@ -154,9 +160,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield frame(
         sites.map((s, i) => siteNode(s, i, "sorted")),
+        [],
+        `Pairwise shared boundaries detected: ${edges.length} adjacency(ies).`,
+        5,
+        { adjacency: edges.map((e) => `${e.sourceId}-${e.targetId}`) },
+    );
+    step += 1;
+    yield frame(
+        sites.map((s, i) => siteNode(s, i, "sorted")),
         edges,
         `Power diagram complete: ${cells.filter((c) => c.length > 0).length} cells, ${edges.length} adjacencies.`,
-        3,
+        6,
         {
             cells: cells.map((poly) =>
                 poly.map(([x, y]) => `${x.toFixed(4)},${y.toFixed(4)}`).join(";"),
