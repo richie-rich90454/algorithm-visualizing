@@ -299,9 +299,8 @@ const module: AlgorithmModule = {
         "set C11 to M1 + M4 - M5 + M7",
         "set C12 to M3 + M5",
         "set C21 to M2 + M4",
-        "set C22 to M1 - M2 + M3 + M6",
-        "done: return the assembled product matrix",
-    ],
+        "set C22 to M1 - M2 + M3 + M6; done: return the assembled product matrix",
+        ],
 };
 
 export default module;
