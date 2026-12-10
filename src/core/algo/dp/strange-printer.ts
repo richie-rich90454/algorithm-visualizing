@@ -120,6 +120,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let len = 2; len <= n; len += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(dp),
+            edges: [],
+            description: `Length ${len}: expand intervals so inner parts are final.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { rows: n, cols: n, len },
+        };
+        step += 1;
         for (let i = 0; i + len - 1 < n; i += 1) {
             const j = i + len - 1;
             dp[i][j] = (dp[i + 1]?.[j] ?? 0) + 1;
