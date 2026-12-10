@@ -119,6 +119,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         if (found) break;
         if (limit >= labels.length) break;
+        yield snap(`No path at depth limit ${limit} – raising the limit.`, 3, { limit });
+        step += 1;
     }
     clr();
     if (found) {
