@@ -173,7 +173,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars([svd.s1, svd.s2, 0, 0], ["active", "active", "idle", "idle"]),
         edges: [],
         description: `Singular values are ${svd.s1.toFixed(3)} and ${svd.s2.toFixed(3)}, the square roots of the Gram matrix eigenvalues.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "array",
         meta: { ...common, phase: "singular-values" },
     };
@@ -183,7 +183,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars([svd.s1, svd.s2, f1, f2], ["visited", "visited", "comparing", "comparing"]),
         edges: [],
         description: `The polynomial maps the singular values to ${f1.toFixed(3)} and ${f2.toFixed(3)}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "array",
         meta: { ...common, phase: "polynomial" },
     };
@@ -193,7 +193,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(transformed, ["sorted", "sorted", "sorted", "sorted"]),
         edges: [],
         description: `Reassembled matrix U f(Sigma) V-transpose has entries [${transformed.map((x) => x.toFixed(3)).join(", ")}].`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "array",
         meta: { ...common, phase: "transformed-matrix" },
     };
@@ -203,7 +203,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars([svd.s1, svd.s2, f1, f2], ["sorted", "sorted", "sorted", "sorted"]),
         edges: [],
         description: `Transformation complete: singular values ${svd.s1.toFixed(3)}, ${svd.s2.toFixed(3)} become ${f1.toFixed(3)}, ${f2.toFixed(3)}. ${limit}`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { ...common, phase: "done" },
     };
@@ -243,10 +243,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read a real two-by-two matrix and an odd polynomial",
-        "form the Gram matrix A transpose times A",
-        "take square roots of its eigenvalues for the singular values",
-        "form V from its eigenvectors and U from A times V over the singular values",
-        "evaluate the polynomial on each singular value",
+        "form the Gram matrix A transpose times A; take square roots of its eigenvalues for the singular values",
+        "form V from its eigenvectors and U from A times V over the singular values; evaluate the polynomial on each singular value",
         "reassemble U f(Sigma) V transpose",
         "done: report the transformed singular values and matrix",
     ],
