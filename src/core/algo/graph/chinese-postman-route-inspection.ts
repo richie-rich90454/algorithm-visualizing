@@ -138,6 +138,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
     circ.reverse();
+    yield snap(`Backtracking complete – every edge appears exactly once in the circuit.`, 3, {
+        cost,
+    });
+    step += 1;
     clr();
     for (let i = 0; i + 1 < circ.length && i < 6; i += 1) {
         const a = circ[i] as string;
