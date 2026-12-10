@@ -161,7 +161,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
         description: `Tarjan complete – found ${components.length} strongly connected component(s).`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "graph",
         meta: { components: components.length },
     };
@@ -212,8 +212,7 @@ const module: AlgorithmModule = {
         "visit v: stamp index/lowlink and push v onto the stack",
         "back edge to a stacked vertex: lower lowlink[v]",
         "lowlink[v] equals index[v]: pop one SCC off the stack",
-        "repeat from every unvisited vertex",
-        "done: all SCCs such as {A,B,C}, {D,E}, and {F}",
+        "repeat from every unvisited vertex; done: all SCCs such as {A,B,C}, {D,E}, and {F}",
     ],
 };
 
