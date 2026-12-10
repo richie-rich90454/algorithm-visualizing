@@ -256,11 +256,9 @@ const module: AlgorithmModule = {
         "choose a base and split each operand into three limbs",
         "view each operand as a polynomial in that base",
         "evaluate both polynomials at five integer points",
-        "multiply the sampled values pairwise",
+        "multiply the sampled values pairwise; recombine coefficients at the base to form the product; done: report the exact integer product",
         "interpolate the four product coefficients with exact fractions",
-        "recombine coefficients at the base to form the product",
-        "done: report the exact integer product",
-    ],
+            ],
 };
 
 export default module;
