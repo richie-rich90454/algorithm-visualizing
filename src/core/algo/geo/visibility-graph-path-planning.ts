@@ -156,9 +156,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit(`Placed ${n} graph nodes (start, goal, and obstacle vertices); testing pairwise visibility.`, 1, new Set(), new Set(), { vertices: n, obstacles: obstacles.length });
+    yield emit(`Placed ${n} graph nodes (start, goal, and obstacle vertices); testing pairwise visibility.`, 0, new Set(), new Set(), { vertices: n, obstacles: obstacles.length });
+
+    yield emit(`For every pair of nodes, check the connecting segment.`, 1, new Set(), new Set(), { vertices: n });
+
+    yield emit(`Accepted edges cross no obstacle edge interior.`, 2, new Set(), new Set(), { vertices: n });
 
     yield emit(`Built the visibility graph with ${adjacency.reduce((s, a) => s + a.length, 0) / 2} edges crossing no obstacle.`, 3, new Set(), new Set(), { vertices: n, edges: adjacency.reduce((s, a) => s + a.length, 0) / 2 });
+
+    yield emit(`Initialize distances to infinity and the start node to zero.`, 4, new Set(new Set([0])), new Set(), { vertices: n });
 
     for (let i = 0; i < order.length; i += 1) {
         const u = order[i] as number;
@@ -166,6 +172,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const length = best[1] as number;
+    yield emit(`Stop: the goal is settled or no node remains.`, 6, new Set(path.map((p) => `v-${p}`)), new Set(order), { reachable: length !== Infinity, path });
     yield emit(
         length === Infinity ? "No collision-free path reaches the goal." : `Shortest path found with length ${length.toFixed(2)} through ${path.length} node(s).`,
         7,
