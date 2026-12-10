@@ -80,7 +80,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: cells(modPow(g, start, p), 0, h, 0, false),
             edges: [],
             description: `No meeting found within the search budget; increase the bound or step limit.`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { p, g, h, bound, found: false },
         };
@@ -111,7 +111,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(tame, td, wild, wd, true),
         edges: [],
         description: `Done: the kangaroos met at ${tame}; x = ${start} + ${td} - ${wd} = ${chosenX}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { p, g, h, bound, salt: chosenSalt, result: chosenX, verified: modPow(g, chosenX, p) === h },
     };
@@ -128,11 +128,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "let h = g^x mod p with x in [0,bound]; set start = floor(bound/2)",
         "place tame kangaroo at g^start and wild kangaroo at h",
-        "each kangaroo jumps by a pseudorandom distance from its current position",
-        "track each kangaroo's total distance traveled",
+        "each kangaroo jumps by a pseudorandom distance from its current position; track each kangaroo's total distance traveled",
         "when the two positions meet, set x = start + tameDistance - wildDistance",
         "done: verify g^x = h and return x",
-    ],
+        ],
     education: {
         intuition:
             "When the secret exponent is known to be in a short interval, two walkers can find it faster than trying every value. One starts at the interval midpoint and one at the target; both hop by pseudorandom step sizes, and the difference in the distances they have traveled when they collide reveals the offset to the secret.",
