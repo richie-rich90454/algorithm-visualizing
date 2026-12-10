@@ -174,12 +174,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "store the sample x and y values",
         "copy the y values into a divided-difference array",
-        "for each order from one to n minus one",
+        "for each order from one to n minus one; evaluate the nested form at the query point; done: report coefficients and interpolated value",
         "sweep backward and divide differences by x spacing",
         "read the Newton coefficients from the array",
-        "evaluate the nested form at the query point",
-        "done: report coefficients and interpolated value",
-    ],
+            ],
 };
 
 export default module;
