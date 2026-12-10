@@ -87,8 +87,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     for (let i = 1; i <= n; i += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells([[...C]], new Map<string, EntityState>([[`0,${i}`, "active"]])),
+            edges: [],
+            description: `Build C[${i}] from the smaller Catalan counts.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { n, i },
+        };
+        step += 1;
         let total = 0;
-        for (let j = 0; j < i; j += 1) total += (C[j] ?? 0) * (C[i - 1 - j] ?? 0);
+        for (let j = 0; j < i; j += 1) {
+            const left = C[j] ?? 0;
+            const right = C[i - 1 - j] ?? 0;
+            total += left * right;
+            yield {
+                stepNumber: step,
+                entities: makeCells([[...C]], new Map<string, EntityState>([[`0,${i}`, "comparing"]])),
+                edges: [],
+                description: `Split ${j} + ${i - 1 - j}: ${left} * ${right} = ${left * right} structures.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: { n, i, j },
+            };
+            step += 1;
+        }
         C[i] = total;
         const states = new Map<string, EntityState>([[`0,${i}`, "comparing"]]);
         yield {
