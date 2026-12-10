@@ -183,8 +183,7 @@ const module: AlgorithmModule = {
         "form the mirror draw one minus u",
         "evaluate the payoff at u and at the mirror",
         "store the average of the two payoffs as the pair value",
-        "compare paired variance against unpaired variance",
-        "done: report the antithetic mean and both variances",
+        "compare paired variance against unpaired variance; then report the antithetic mean and both variances",
     ],
 };
 
