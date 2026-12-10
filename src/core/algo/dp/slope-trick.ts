@@ -132,7 +132,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 largest !== undefined && largest > value
                     ? `Value ${value} falls below largest breakpoint ${largest}: add ${largest - value} to the cost and replace ${largest}.`
                     : `Value ${value} is at least the largest breakpoint: add one breakpoint at ${value}.`,
-            codeLineNumber: largest !== undefined && largest > value ? 3 : 2,
+            codeLineNumber: largest !== undefined && largest > value ? 3 : 4,
             layout: "array",
             meta: {
                 processed: i + 1,
@@ -148,6 +148,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < breakpoints.length; i += 1) {
         finalStates.set(i, "sorted");
     }
+    yield {
+        stepNumber: step,
+        entities: makeBars(breakpoints, finalStates),
+        edges: [],
+        description: `Largest remaining breakpoint ${breakpoints[breakpoints.length - 1] ?? 0} starts the flat optimum.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { processed: arr.length, answer },
+    };
+    step += 1;
     yield {
         stepNumber: step,
         entities: makeBars(breakpoints, finalStates),
