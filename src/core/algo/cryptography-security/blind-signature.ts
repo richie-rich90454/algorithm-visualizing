@@ -204,9 +204,7 @@ const module: AlgorithmModule = {
         "pick a blinding factor invertible modulo the modulus",
         "blind the message by multiplying by factor to the public exponent",
         "have the signer raise the blinded value to the private exponent",
-        "unblind by multiplying by the inverse of the factor",
-        "verify by raising the signature to the public exponent",
-        "done: report the acceptance verdict",
+        "unblind by multiplying by the inverse of the factor; verify by raising the signature to the public exponent; done: report the acceptance verdict",
     ],
 };
 
