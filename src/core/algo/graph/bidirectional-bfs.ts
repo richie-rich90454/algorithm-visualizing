@@ -168,6 +168,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
+    yield buildFrame(
+        met
+            ? "Frontiers met – stopping the alternating expansion."
+            : "Both queues drained – stopping the search.",
+        3,
+    );
+    step += 1;
+
     // Paint the meeting vertex (if any) green.
     if (met) {
         for (const v of vertices) {
