@@ -165,8 +165,7 @@ const module: AlgorithmModule = {
         "try the longest piece that matches at this position",
         "use the continuation form past the first character",
         "emit the match and advance past it",
-        "on no match emit an unknown token and advance one character",
-        "done: report all emitted subword pieces",
+        "on no match emit an unknown token and advance one character; then report all emitted subword pieces",
     ],
 };
 
