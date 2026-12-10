@@ -103,7 +103,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(c, -1, block, block),
         edges: [],
         description: `Done: the blocked product of the two ${n} by ${n} matrices is complete.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { rows: n, cols: n, n, block, product: c.flat(), blocks: blockIndex },
     };
@@ -133,12 +133,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "zero the output matrix C",
-        "for each output block row and column",
-        "for each k block accumulate the product of the A and B blocks",
+        "for each output block row and column; for each k block accumulate the product of the A and B blocks",
         "within a block use the ordinary triple loop",
         "advance to the next output block",
         "done: report the completed product matrix C",
-    ],
+        ],
     education: {
         intuition:
             "Matrix multiplication is a long sequence of multiply-adds. Grouping the work into square blocks lets a whole tile of A and B stay in fast cache while many products are accumulated into a tile of C. The arithmetic is identical to the textbook triple loop; only the loop order changes.",
