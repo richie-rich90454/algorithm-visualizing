@@ -137,10 +137,8 @@ const module: AlgorithmModule = {
         "set active state to all ones for backward scan",
         "scan window backward updating state with masks",
         "fall back when state becomes zero with no factor",
-        "record last prefix position as shift anchor",
-        "shift window by m minus anchor or full length",
-        "report all match positions found",
-    ],
+        "record last prefix position as shift anchor; shift window by m minus anchor or full length; report all match positions found",
+        ],
 };
 
 export default module;
