@@ -171,8 +171,7 @@ const module: AlgorithmModule = {
         "for each outcome i",
         "add P(i) times log2(P(i)/M(i)) to the first accumulator",
         "add Q(i) times log2(Q(i)/M(i)) to the second accumulator",
-        "set the outcome contribution to half the sum of the two terms",
-        "done: report half of each accumulator added together",
+        "set the outcome contribution to half the sum of the two terms; then report half of each accumulator added together",
     ],
 };
 
