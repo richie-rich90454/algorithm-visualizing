@@ -153,7 +153,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(rows, true, rows.length),
         edges: [],
         description: `Done: by Lucas' theorem C(${n}, ${k}) mod ${p} = ${product}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { rows: length, cols: 4, n, k, p, shown: rows.length, result: product },
     };
@@ -171,11 +171,9 @@ const module: AlgorithmModule = {
         "write n and k in base p as digit arrays",
         "start the product at one",
         "for each digit position i",
-        "if k_i is greater than n_i set the factor to zero",
-        "otherwise set the factor to C(n_i, k_i) modulo p",
-        "multiply the factor into the product modulo p",
+        "if k_i is greater than n_i set the factor to zero; otherwise set the factor to C(n_i, k_i) modulo p; multiply the factor into the product modulo p",
         "done: report the product as C(n,k) modulo p",
-    ],
+        ],
     education: {
         intuition:
             "Computing a huge binomial coefficient directly overflows, but only its residue modulo a prime p is often needed. Lucas' theorem says the answer factors digit by digit in base p: reduce n and k to their base-p digits, take the small binomial of each digit pair, and multiply the results modulo p.",
