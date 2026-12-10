@@ -74,6 +74,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     for (let i = 1; i < nums.length; i += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeBars(dp),
+            edges: [],
+            description: `Iterate house ${i} left to right.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { n: nums.length, i },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(dp, new Map<number, EntityState>([[i, "active"]])),
+            edges: [],
+            description: `House ${i}: pick max(skip ${dp[i - 1]}, take ${i > 1 ? (dp[i - 2] ?? 0) : 0} + ${nums[i]}).`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { n: nums.length, i },
+        };
+        step += 1;
         if (i > 1) dp[i] = Math.max(dp[i - 1] ?? 0, (dp[i - 2] ?? 0) + (nums[i] ?? 0));
         const states = new Map<number, EntityState>([[i, "comparing"]]);
         yield {
