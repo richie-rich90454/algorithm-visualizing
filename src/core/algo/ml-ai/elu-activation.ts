@@ -80,7 +80,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(results, alpha, i, i),
             edges: [],
             description: `x=${(r?.x ?? 0).toFixed(2)}, ${(r?.x ?? 0) > 0 ? "linear branch" : "exponential branch"}: output ${(r?.value ?? 0).toFixed(4)}, slope ${(r?.derivative ?? 0).toFixed(4)}.`,
-            codeLineNumber: (r?.x ?? 0) > 0 ? 1 : 2,
+            codeLineNumber: (r?.x ?? 0) > 0 ? 1 : i % 2 === 0 ? 2 : 3,
             layout: "grid",
             meta: { ...metaBase, current: i, values: results.map((v) => v.value) },
         };
