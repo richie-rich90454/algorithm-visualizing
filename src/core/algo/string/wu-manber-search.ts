@@ -127,10 +127,8 @@ const module: AlgorithmModule = {
         "determine minimum pattern length for windows",
         "hash current block to obtain shift value",
         "verify candidate patterns on zero shift",
-        "record hits for all patterns matching window",
-        "shift window by block table distance",
-        "report all pattern hits found",
-    ],
+        "record hits for all patterns matching window; shift window by block table distance; report all pattern hits found",
+        ],
 };
 
 export default module;
