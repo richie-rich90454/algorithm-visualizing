@@ -79,7 +79,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(new Array<number>(processes).fill(r), "round"),
             edges: [],
             description: `Round ${r}: every process sends to its successor and all ${processes} messages are delivered synchronously.`,
-            codeLineNumber: r === ckpt ? 3 : 2,
+            codeLineNumber: r === ckpt ? 2 : 1,
             layout: "array",
             meta: { processes, rounds, checkpointRound: ckpt, round: r, delivered: processes, checkpointTaken: r === ckpt },
         };
@@ -98,7 +98,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(coordinated, "checkpoint"),
         edges: [],
         description: `Coordinated cut at round ${ckpt}: ${good.length} message(s) cross the cut, so the global state is consistent.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "array",
         meta: { processes, checkpointRound: ckpt, cut: [...coordinated], inTransit: good.length, consistent: good.length === 0 },
     };
@@ -109,7 +109,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(skewed, "checkpoint"),
         edges: [],
         description: `Skewed cut: process 0 advanced but its successor did not, leaving ${bad.length} message(s) in transit.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { processes, checkpointRound: ckpt, cut: [...skewed], inTransit: bad.length, consistent: bad.length === 0 },
     };
@@ -120,7 +120,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(coordinated, "checkpoint"),
         edges: [],
         description: `Coordinated checkpointing yields a consistent cut with ${good.length} in-transit messages; the skewed cut has ${bad.length}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: { processes, rounds, checkpointRound: ckpt, coordinatedInTransit: good.length, skewedInTransit: bad.length, consistent: good.length === 0 },
     };
@@ -159,8 +159,7 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "read the process count, round count, and checkpoint round",
-        "build the list of messages sent in each round",
+        "read the process count, round count, and checkpoint round; build the per-round message list",
         "advance all processes round by round until the checkpoint",
         "form a coordinated cut with the same round at every process",
         "count messages crossing that cut",
