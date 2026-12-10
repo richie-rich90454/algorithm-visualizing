@@ -157,6 +157,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: [
                 ...pts.map((p, k) =>
+                    node(`v-${k}`, p, k === i ? "active" : "unvisited", String(k)),
+                ),
+                node("centroid", centroid, "pivot", "C"),
+            ],
+            edges: polygonEdges(pts),
+            description: `Edge ${i}: consider this polygon edge.`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: { edge: i },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: [
+                ...pts.map((p, k) =>
                     node(`v-${k}`, p, states.get(k) ?? "unvisited", String(k)),
                 ),
                 node("centroid", centroid, "pivot", "C"),
@@ -170,10 +185,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: { edge: i, edgeDistances: distances.slice(0, i + 1) },
         };
         step += 1;
+        yield {
+            stepNumber: step,
+            entities: pts.map((p, k) => node(`v-${k}`, p, k === i ? "comparing" : "unvisited", String(k))),
+            edges: polygonEdges(pts),
+            description: `Inner radius candidate: keep min(${inner.toFixed(2)}, ${distances[i]!.toFixed(2)}).`,
+            codeLineNumber: 3,
+            layout: "point",
+            meta: { innerRadius: inner, edge: i },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: pts.map((p, k) => node(`v-${k}`, p, k === i ? "comparing" : "unvisited", String(k))),
+            edges: polygonEdges(pts),
+            description: `Outer radius candidate: keep max(${outer.toFixed(2)}, ${distances[i]!.toFixed(2)}).`,
+            codeLineNumber: 4,
+            layout: "point",
+            meta: { outerRadius: outer, edge: i },
+        };
+        step += 1;
     }
 
     const innerRing = ringEntities(centroid, inner, "inner", "sorted");
     const outerRing = ringEntities(centroid, outer, "outer", "path");
+    yield {
+        stepNumber: step,
+        entities: [
+            ...pts.map((p, i) => node(`v-${i}`, p, "unvisited", String(i))),
+            node("centroid", centroid, "pivot", "C"),
+        ],
+        edges: polygonEdges(pts),
+        description: `Draw the two circles centered at C with radii ${inner.toFixed(2)} and ${outer.toFixed(2)}.`,
+        codeLineNumber: 5,
+        layout: "point",
+        meta: { innerRadius: inner, outerRadius: outer },
+    };
+    step += 1;
     yield {
         stepNumber: step,
         entities: [
@@ -186,7 +234,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ],
         edges: [...polygonEdges(pts), ...innerRing.edges, ...outerRing.edges],
         description: `Done: inner radius ${inner.toFixed(2)} (edge ${nearest}), outer radius ${outer.toFixed(2)} (edge ${farthest}).`,
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "point",
         meta: {
             centroidX: centroid[0],
