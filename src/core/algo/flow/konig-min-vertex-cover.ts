@@ -201,8 +201,7 @@ const module: AlgorithmModule = {
         "compute maximum matching with augmenting path search",
         "run alternating BFS from all unmatched left vertices",
         "collect reachable set Z through alternating edges",
-        "build cover from left outside Z plus right inside Z",
-        "report minimum vertex cover equal to matching size",
+        "build cover from left outside Z plus right inside Z and report the minimum vertex cover",
     ],
 };
 export default module;
