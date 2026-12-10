@@ -69,11 +69,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     dp[0] = 1;
+    yield frame(step++, dp, 0, -1, `Allocate ways[0..${n}] and start at zero.`, 0);
     yield frame(step++, dp, 0, -1, `Base case: ways(0) = 1 for ${n} stairs.`, 1);
     dp[1] = 1;
     yield frame(step++, dp, 1, 1, "Base case: ways(1) = 1 (a single one-step move).", 2);
 
     for (let k = 2; k <= n; k += 1) {
+        yield frame(step++, dp, k, k, `For k = ${k}, extend the two prior counts.`, 3);
         dp[k] = (dp[k - 1] ?? 0) + (dp[k - 2] ?? 0);
         yield frame(
             step++,
@@ -81,7 +83,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             k,
             k,
             `ways(${k}) = ways(${k - 1}) + ways(${k - 2}) = ${dp[k - 1]} + ${dp[k - 2]} = ${dp[k]}.`,
-            3,
+            4,
         );
     }
 
