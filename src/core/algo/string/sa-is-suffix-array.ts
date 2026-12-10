@@ -276,10 +276,8 @@ const module: AlgorithmModule = {
         "classify each position as small type or large type",
         "collect left-to-small transition positions",
         "induce sort those positions with bucket scans",
-        "rename the transition substrings and solve recursively",
-        "induce the full suffix array from the sorted order",
-        "drop the sentinel and report the suffix array",
-    ],
+        "rename the transition substrings and solve recursively; induce the full suffix array from the sorted order; drop the sentinel and report the suffix array",
+        ],
 };
 
 export default module;
