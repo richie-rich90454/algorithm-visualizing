@@ -148,7 +148,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(state, [], true),
         edges: [],
         description: `Measured ancilla-zero probability ${metaFor(state, true, true).ancillaZeroProb.toFixed(4)} gives squared overlap ${metaFor(state, true, true).overlapSquared.toFixed(4)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: metaFor(state, true, true),
     };
@@ -191,9 +191,7 @@ const module: AlgorithmModule = {
         "place the ancilla qubit in the plus state",
         "apply a controlled swap of the two data qubits",
         "apply a Hadamard gate to the ancilla",
-        "measure the probability that the ancilla reads zero",
-        "set the squared overlap to twice that probability minus one",
-        "done: report the estimated fidelity of the two states",
+        "measure the probability that the ancilla reads zero; set the squared overlap to twice that probability minus one; done: report the estimated fidelity of the two states",
     ],
 };
 
