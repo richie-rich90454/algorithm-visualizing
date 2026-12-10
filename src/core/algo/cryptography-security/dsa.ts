@@ -191,10 +191,7 @@ const module: AlgorithmModule = {
         "set public key y to g to the x mod p",
         "hash the message to an exponent below q",
         "pick a nonce k and compute r from g to the k",
-        "compute s as k inverse times hash plus x times r",
-        "verify by recomputing v from r s and y",
-        "accept the signature only when v equals r",
-        "done: report every signature verdict",
+        "compute s as k inverse times hash plus x times r; verify by recomputing v from r s and y; accept the signature only when v equals r; done: report every signature verdict",
     ],
 };
 
