@@ -90,10 +90,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let i = 0; i < count; i += 1) {
+        yield frame(i, `Digit ${position + i}: sum the four denominator families with modular exponentiation.`, 1, i);
+        step += 1;
+        yield frame(i, `Add the short tail for k > n and keep the fractional part.`, 2, i);
+        step += 1;
         yield frame(
             i + 1,
             `Digit ${position + i} is ${digits[i]!.toString(16).toUpperCase()} from the fractional part times sixteen.`,
-            2,
+            3,
             i,
         );
         step += 1;
@@ -137,10 +141,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the hexadecimal position n and how many digits to extract",
-        "for each denominator family j in {1, 4, 5, 6}",
-        "for k from zero to n add 16^(n-k) mod (8k+j) over (8k+j)",
-        "add the short tail for k greater than n and keep the fractional part",
-        "combine the four families with weights 4, -2, -1, -1; multiply the fractional part by sixteen and take the floor; done: report the requested run of hexadecimal digits",
+        "for each denominator family, sum the modular terms",
+        "add the short tail and keep the fractional part",
+        "multiply the fractional part by sixteen and take the floor",
+        "done: report the requested run of hexadecimal digits",
         ],
 };
 
