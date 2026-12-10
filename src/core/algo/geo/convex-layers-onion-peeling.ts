@@ -93,6 +93,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: nodes(pts),
         edges: [],
+        description: `Start from the full point set of ${pts.length} points.`,
+        codeLineNumber: 0,
+        layout: "point",
+        meta: { points: pts.length },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: nodes(pts),
+        edges: [],
         description: `Onion peeling on ${pts.length} points – extracting hulls.`,
         codeLineNumber: 2,
         layout: "point",
@@ -104,6 +114,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const states = new Map<number, EntityState>();
     const palette: EntityState[] = ["active", "sorted", "highlight", "comparing"];
     while (rest.length > 0 && layers.length < 4) {
+        yield {
+            stepNumber: step,
+            entities: nodes(pts, new Map(states)),
+            edges: [],
+            description: `Compute the convex hull of the ${rest.length} remaining point(s).`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: { remaining: [...rest] },
+        };
+        step += 1;
         const h = rest.length <= 2 ? [...rest] : hullOf(pts, rest);
         layers.push(h);
         const li = layers.length - 1;
