@@ -156,10 +156,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the input sequence and the four scalar parameters",
         "initialize the hidden state to zero",
-        "for each input token update state to a times state plus b times input",
+        "for each input token update state to a times state plus b times input; then report the full output sequence",
         "compute output as c times state plus d times input",
         "record the state and output for this step",
-        "done: report the full output sequence",
     ],
 };
 
