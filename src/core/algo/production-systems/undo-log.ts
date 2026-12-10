@@ -113,7 +113,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: buildEntities(pageKeys, db, log, changed, activeLog, activePage),
             edges: [],
             description: `Update ${i + 1}: forced undo record for ${update.page} (old ${oldValue}), then wrote ${update.value}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
             meta: {
                 rows: 2,
@@ -133,7 +133,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: buildEntities(pageKeys, db, log, changed, activeLog, activePage),
         edges: [],
         description: `Transaction aborts. Replaying ${log.length} undo record(s) in reverse order.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { rows: 2, cols: Math.max(pageKeys.length, log.length, 1), db: { ...db }, logSize: log.length, phase: "abort" },
     };
@@ -150,7 +150,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: buildEntities(pageKeys, db, log, changed, activeLog, activePage),
             edges: [],
             description: `Undo record ${i}: restored ${item.page} to its before-image ${item.oldValue}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "grid",
             meta: {
                 rows: 2,
@@ -169,7 +169,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: buildEntities(pageKeys, db, log, changed, -1, null),
         edges: [],
         description: `Undo complete: database ${restored ? "matches" : "does not match"} its original state.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { rows: 2, cols: Math.max(pageKeys.length, log.length, 1), db: { ...db }, original: { ...original }, logSize: log.length, phase: "done", restored },
     };
@@ -216,10 +216,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "copy the database pages into working memory",
-        "for each update in the transaction",
-        "append a log record holding the page's old value",
-        "apply the new value to the page",
-        "on abort, scan the log from the last record to the first",
+        "for each update in the transaction; append a log record holding the page's old value",
+        "apply the new value to the page; on abort, scan the log from the last record to the first",
         "restore each page to the old value in its record",
         "done: every page equals its pre-transaction value",
     ],
