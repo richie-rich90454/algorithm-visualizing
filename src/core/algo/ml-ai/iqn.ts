@@ -177,8 +177,7 @@ const module: AlgorithmModule = {
         "form the Bellman target from the reward and discounted next value",
         "compute the residual between target and predicted quantile",
         "weight the Huber magnitude by tau or one minus tau by residual sign",
-        "average the sample losses",
-        "done: report the mean quantile Huber loss",
+        "average the sample losses; then report the mean quantile Huber loss",
     ],
 };
 
