@@ -180,7 +180,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(grid, states),
                 edges: [],
                 description: `Window at (${r},${c}) – checking pattern "${pattern.map((row) => row.join("")).join("/")}" hash.`,
-                codeLineNumber: 2,
+                codeLineNumber: 1,
                 layout: "grid",
                 meta: { comparisons: step, shifts: 0, rows, cols, matches: matches.length },
             };
@@ -221,7 +221,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             matches.length === 0
                 ? `"2x2 pattern" not found in the 4x4 grid.`
                 : `Pattern found at ${matches.map(([r, c]) => `(${r},${c})`).join(", ")}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { comparisons: step, shifts: 0, rows, cols, matches: matches.length },
     };
@@ -269,14 +269,12 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "build two-dimensional prefix hash for grid",
-        "compute hash of pattern submatrix target",
-        "slide window over all valid grid positions",
-        "compare window hash with pattern hash value",
+        "build two-dimensional prefix hash for grid; compute hash of pattern submatrix target",
+        "slide window over all valid grid positions; compare window hash with pattern hash value",
         "verify characters on hash collision exactly",
         "record verified top-left coordinates",
         "report all match coordinates found",
-    ],
+        ],
 };
 
 export default module;
