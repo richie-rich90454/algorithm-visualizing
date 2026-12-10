@@ -123,9 +123,8 @@ const module: AlgorithmModule = {
         "concatenate fragments linking accept to start",
         "wrap fragment with epsilon loop for star",
         "assign unique numbers to all NFA states",
-        "connect transitions preserving regex order",
-        "report complete NFA state graph",
-    ],
+        "connect transitions preserving regex order; report complete NFA state graph",
+        ],
 };
 
 export default module;
