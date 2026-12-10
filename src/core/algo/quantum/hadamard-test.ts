@@ -99,7 +99,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(probsOf(state), [0, 1, 2, 3]),
         edges: [],
         description: `Apply a Hadamard to the ancilla, creating a uniform superposition over the two ancilla branches.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "array",
         meta: { theta, phi, phase: 1 },
     };
@@ -113,7 +113,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(probsOf(state), [3]),
         edges: [],
         description: `Apply controlled-U with phase ${theta.toFixed(3)} on the system only in the ancilla-one branch.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "array",
         meta: { theta, phi, phase: 2 },
     };
@@ -136,7 +136,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(probs, [0, 1]),
         edges: [],
         description: `Apply the final Hadamard and read the ancilla: p0 is ${p0.toFixed(4)}, so the real expectation is ${estimate.toFixed(4)}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "array",
         meta: { theta, phi, phase: 3, p0, p1, estimate, directValue },
     };
@@ -147,7 +147,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(probs, [0, 1]),
         edges: [],
         description: `The Hadamard test returns ${estimate.toFixed(4)}, matching the direct expectation ${directValue.toFixed(4)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { theta, phi, p0, p1, estimate, directValue, error: Math.abs(estimate - directValue) },
     };
@@ -187,12 +187,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "prepare the system state and set the ancilla to zero",
-        "apply a Hadamard gate to the ancilla",
-        "apply the unitary controlled on the ancilla being one",
+        "apply a Hadamard gate to the ancilla; apply the unitary controlled on the ancilla being one",
         "apply a second Hadamard gate to the ancilla",
         "compute the probability of measuring ancilla zero",
-        "return twice that probability minus one",
-        "compare against the directly computed expectation",
+        "return twice that probability minus one; compare against the directly computed expectation",
     ],
 };
 
