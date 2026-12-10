@@ -196,8 +196,7 @@ const module: AlgorithmModule = {
         "exponentiate log scales to obtain positive scales",
         "map each coordinate to its latent by subtracting mean and dividing by scale",
         "sum the log scales with a negative sign for the log determinant",
-        "reconstruct each coordinate in order using the latent and its parameters",
-        "done: return latent codes and log determinant",
+        "reconstruct each coordinate in order using the latent and its parameters; then return latent codes and log determinant",
     ],
 };
 
