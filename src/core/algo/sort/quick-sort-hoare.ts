@@ -125,6 +125,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             // Pointers crossed: every element is on its correct side.
             if (i >= j) {
+                yield {
+                    stepNumber: step,
+                    entities: makeBars(arr, new Map([[mid, "pivot"]])),
+                    edges: [],
+                    description: `Pointers crossed at i=${i}, j=${j} – every element is on its correct side.`,
+                    codeLineNumber: 1,
+                    layout: "array",
+                    meta: { comparisons, swaps },
+                };
+                step += 1;
                 break;
             }
 
@@ -166,6 +176,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         const boundary = yield* partition(lo, hi);
+        yield {
+            stepNumber: step,
+            entities: makeBars(arr),
+            edges: [],
+            description: `Recursing on [${lo}..${boundary}] and [${boundary + 1}..${hi}].`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { comparisons, swaps },
+        };
+        step += 1;
         yield* quickSort(lo, boundary);
         yield* quickSort(boundary + 1, hi);
     }
