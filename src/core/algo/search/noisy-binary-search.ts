@@ -104,7 +104,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(arr, states),
             edges: [],
             description: `Round ${round + 1}: probed index ${mid} (${value}) with ${flips} flipped vote(s); majority says ${decidedLess ? "go left" : "go right"}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "array",
             meta: {
                 comparisons,
@@ -126,6 +126,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         if (decidedLess) lo = mid + 1;
         else hi = mid - 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(
+                arr,
+                new Map<number, EntityState>([[lo, "highlight"], [hi, "highlight"]]),
+            ),
+            edges: [],
+            description: `Majority says ${decidedLess ? "larger" : "smaller"} – searching [${lo}..${hi}].`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                comparisons,
+                repeats,
+                target,
+                mid,
+                flips,
+                decidedLess,
+                lessVotes,
+                wrongVotes,
+                lo,
+                hi,
+                round,
+                votes: [...votesLog],
+            },
+        };
+        step += 1;
         round += 1;
     }
 
@@ -138,7 +164,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: found >= 0
             ? `Found ${target} at index ${found} after ${round + 1} noisy round(s) and ${comparisons} comparisons.`
             : `${target} is absent after ${round + 1} noisy round(s) and ${comparisons} comparisons.`,
-        codeLineNumber: found >= 0 ? 5 : 6,
+        codeLineNumber: found >= 0 ? 3 : 4,
         layout: "array",
         meta: {
             comparisons,
@@ -190,13 +216,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set lo to zero and hi to the last index",
-        "while lo is at most hi choose the middle index mid",
-        "compare A[mid] with target repeats times and count votes",
+        "while lo is at most hi choose mid and compare A[mid] with target repeats times",
         "let the majority vote decide which half can contain the target",
         "if A[mid] equals target record the match and stop",
-        "if majority says A[mid] is smaller set lo to mid plus one",
-        "otherwise set hi to mid minus one",
-        "report the found index or absence and the comparison count",
+        "otherwise shrink to the decided half; done: report the index or absence",
     ],
 };
 
