@@ -151,8 +151,7 @@ const module: AlgorithmModule = {
         "add the prediction to the first sum and the truth to the second",
         "compute the union as the two sums minus the overlap",
         "compute intersection over union as overlap divided by union",
-        "set the loss to one minus that ratio",
-        "done: report the IoU and Jaccard loss",
+        "set the loss to one minus that ratio; then report the IoU and Jaccard loss",
     ],
 };
 
