@@ -110,10 +110,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     for (let j = 0; j < n; j += 1) {
         const job = jobs[j] as Job;
+        yield {
+            stepNumber: step,
+            entities: makeCells([[...dp]]),
+            edges: [],
+            description: `Job ${j}: process in end-time order.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { n, j },
+        };
+        step += 1;
         const take =
             job.w +
             (prev[j] !== undefined && (prev[j] as number) >= 0 ? (dp[prev[j] as number] ?? 0) : 0);
         const skip = j > 0 ? (dp[j - 1] ?? 0) : 0;
+        yield {
+            stepNumber: step,
+            entities: makeCells([[...dp]]),
+            edges: [],
+            description: `Job ${j}: take ${take} with compatible prefix ${prev[j]}, or skip ${skip}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { n, j, take, skip },
+        };
+        step += 1;
         dp[j] = Math.max(take, skip);
         const states = new Map<string, EntityState>([[`0,${j}`, "comparing"]]);
         yield {
