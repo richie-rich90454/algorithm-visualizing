@@ -127,6 +127,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         p[m] = total;
+        yield {
+            stepNumber: step,
+            entities: makeCells([p]),
+            edges: [],
+            description: `p(${m}) = ${total} from the signed pentagonal sum over [${sources.join(", ")}].`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { n, m, value: total },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells([p]),
+            edges: [],
+            description: `Pentagonal theorem supplies the sparse signed series for p(${m}).`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { n, m, value: total },
+        };
+        step += 1;
 
         const states = new Map<string, EntityState>([["0," + m, "comparing"]]);
         for (const source of sources) {
