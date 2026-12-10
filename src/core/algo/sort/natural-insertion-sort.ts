@@ -79,7 +79,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             runExtensions += 1;
             yield snap(
                 `${current} is not smaller than ${previous}; the ascending run extends to position ${i}.`,
-                2,
+                1,
                 sortedPrefix(i + 1, new Map([[i, "highlight"]])),
             );
             step += 1;
@@ -88,7 +88,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         yield snap(
             `Inversion found: ${current} is smaller than ${previous}, so insert it leftward.`,
-            3,
+            2,
             sortedPrefix(i, new Map([[i, "active"]])),
         );
         step += 1;
@@ -99,7 +99,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             shifts += 1;
             yield snap(
                 `Shifting ${arr[j]} one slot right to open a gap for ${current}.`,
-                4,
+                3,
                 sortedPrefix(i, new Map([[j, "swapped"], [i, "active"]])),
             );
             step += 1;
@@ -108,7 +108,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         arr[j + 1] = current;
         yield snap(
             `Placed ${current} at position ${j + 1}.`,
-            5,
+            4,
             sortedPrefix(i + 1, new Map([[j + 1, "active"]])),
         );
         step += 1;
@@ -116,7 +116,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const all = new Map<number, EntityState>();
     for (let i = 0; i < n; i += 1) all.set(i, "sorted");
-    yield snap(`Sorted with ${shifts} shift(s) and ${runExtensions} run extension(s).`, 7, all);
+    yield snap(`Sorted with ${shifts} shift(s) and ${runExtensions} run extension(s).`, 5, all);
 }
 
 const module: AlgorithmModule = {
@@ -153,12 +153,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "treat the first element as a sorted prefix of length one",
-        "for i from 1 to n-1",
-        "if array[i] is at least array[i-1], extend the run and continue",
+        "for i from 1 to n-1: if array[i] is at least array[i-1], extend the run and continue",
         "otherwise hold array[i] as the value to insert",
         "shift each larger element in the prefix one position right",
-        "place the held value in the opened gap",
-        "advance to the next element",
+        "place the held value in the opened gap and advance to the next element",
         "done: the whole array is sorted",
     ],
 };
