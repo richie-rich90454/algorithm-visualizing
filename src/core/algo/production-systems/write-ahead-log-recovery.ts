@@ -183,7 +183,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(names, values, null, "done"),
         edges: [],
         description: `Recovery complete: committed updates kept, uncommitted ones rolled back. Final pages ${names.map((name, i) => `${name}=${values[i] ?? 0}`).join(", ")}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: buildMeta("done", null),
     };
@@ -237,8 +237,7 @@ const module: AlgorithmModule = {
         "analysis: mark committed and uncommitted transactions",
         "redo: replay committed updates in log order",
         "undo: revert uncommitted updates in reverse order",
-        "restore each changed page to its before-image on undo",
-        "done: report the recovered page values",
+        "restore each changed page to its before-image on undo; done: report the recovered page values",
     ],
 };
 
