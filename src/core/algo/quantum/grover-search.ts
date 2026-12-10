@@ -95,7 +95,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(amplitudes, marked, "superposition"),
         edges: [],
         description: "Hadamard gates create an equal superposition over all N items.",
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "array",
         meta: { qubits, n, marked, iterations, amplitudes: [...amplitudes], probabilities: probabilities(amplitudes), gateCount: qubits, markedProbability: amplitudes[marked] ** 2 },
     };
@@ -110,7 +110,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(amplitudes, marked, "oracle"),
             edges: [],
             description: `Iteration ${iteration + 1}: the oracle flips the sign of the marked amplitude to ${(amplitudes[marked] ?? 0).toFixed(4)}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 2,
             layout: "array",
             meta: { qubits, n, marked, iterations, iteration: iteration + 1, amplitudes: [...amplitudes], probabilities: probabilities(amplitudes), gateCount, markedProbability: amplitudes[marked] ** 2 },
         };
@@ -126,7 +126,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(amplitudes, marked, "diffusion"),
             edges: [],
             description: `Diffusion reflects amplitudes about their mean ${mean.toFixed(4)}, amplifying the marked state.`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "array",
             meta: { qubits, n, marked, iterations, iteration: iteration + 1, amplitudes: [...amplitudes], probabilities: probabilities(amplitudes), gateCount, markedProbability: amplitudes[marked] ** 2 },
         };
@@ -139,7 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(amplitudes, marked, "done"),
         edges: [],
         description: `After ${iterations} Grover iteration(s), measuring returns the marked index ${marked} with probability ${(markedProbability * 100).toFixed(1)} percent. Ideal simulator only; no hardware noise or error correction.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "array",
         meta: { qubits, n, marked, iterations, amplitudes: [...amplitudes], probabilities: probabilities(amplitudes), gateCount, markedProbability, note: "ideal small simulator, not fault-tolerant hardware" },
     };
@@ -180,13 +180,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize the state vector with amplitude one on the zero state",
-        "apply Hadamard gates to form the uniform superposition",
-        "compute the optimal number of Grover iterations",
-        "for each iteration flip the marked amplitude with the oracle",
-        "compute the mean of all amplitudes",
+        "apply Hadamard gates to form the uniform superposition; compute the optimal number of Grover iterations",
+        "for each iteration flip the marked amplitude with the oracle; compute the mean of all amplitudes",
         "reflect every amplitude about the mean with diffusion",
-        "measure: the marked state has the largest probability",
-        "done: report the marked index and its success probability",
+        "measure: the marked state has the largest probability; done: report the marked index and its success probability",
     ],
 };
 
