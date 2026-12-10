@@ -221,11 +221,9 @@ const module: AlgorithmModule = {
         "write n minus one as k times two to the m with k odd",
         "verify k is odd and less than two to the m",
         "set the exponent to n minus one over two",
-        "for each small base a coprime to n",
+        "for each small base a coprime to n; if r equals n minus one, report prime; after all bases, report composite or inconclusive",
         "compute r equals a^exponent mod n",
-        "if r equals n minus one, report prime",
-        "after all bases, report composite or inconclusive",
-    ],
+        ],
 };
 
 export default module;
