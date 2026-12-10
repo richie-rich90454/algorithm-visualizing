@@ -83,7 +83,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(pmf, k, false),
             edges: [],
             description: `Coefficient p_${k} = C(${n}, ${k}) * p^${k} * (1-p)^${n - k} = ${pmf[k]!.toFixed(5)}.`,
-            codeLineNumber: k === 0 ? 1 : 3,
+            codeLineNumber: k === 0 ? 1 : 2,
             layout: "array",
             meta: { n, p, s, pmf: [...pmf], gOfS: 0, gOfOne: 0, mean: 0, variance: 0, derivativeMean: 0 },
         };
@@ -96,7 +96,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(pmf, n, false),
         edges: [],
         description: `Evaluating the polynomial at s = ${s} gives G(s) = ${gOfS.toFixed(6)}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "array",
         meta: { n, p, s, pmf: [...pmf], gOfS, gOfOne: 0, mean: 0, variance: 0, derivativeMean: 0 },
     };
@@ -112,7 +112,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(pmf, n, false),
         edges: [],
         description: `G(1) = ${gOfOne.toFixed(6)}. The first derivative at one gives mean ${mean.toFixed(4)} and the second gives variance ${variance.toFixed(4)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { n, p, s, pmf: [...pmf], gOfS, gOfOne, mean, variance, derivativeMean },
     };
@@ -123,7 +123,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(pmf, n, true),
         edges: [],
         description: `Done: G(1) = 1, mean ${mean.toFixed(4)} matches n*p, variance ${variance.toFixed(4)} matches n*p*(1-p).`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: { n, p, s, pmf: [...pmf], gOfS, gOfOne, mean, variance, derivativeMean, expectedMean: meanExpected, expectedVariance: varianceExpected },
     };
@@ -165,8 +165,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the binomial parameters n and p and a value s",
         "initialize the coefficient for k zero to one",
-        "for each k update the binomial coefficient",
-        "multiply by p to the k and one minus p to the n minus k",
+        "for each k update the binomial coefficient and multiply by p to the k and one minus p to the n minus k",
         "evaluate the polynomial at s with Horner's rule",
         "differentiate at one to read mean and variance",
         "done: report G(s), G(1), and the moments",
