@@ -178,8 +178,7 @@ const module: AlgorithmModule = {
         "for each z compute t as one plus xi times z",
         "set cumulative to exp of minus t raised to minus one over xi, or Gumbel when xi is zero",
         "set density to the derivative of the cumulative divided by sigma",
-        "compute quantiles by inverting the cumulative at 0.1, 0.5, and 0.9",
-        "done: emit the density, cumulative, and quantiles",
+        "compute quantiles by inverting the cumulative at 0.1, 0.5, and 0.9; then emit the density, cumulative, and quantiles",
     ],
 };
 
