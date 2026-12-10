@@ -132,16 +132,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 };
                 return;
             }
+            let requeued = 0;
             for (const [xk, xm] of ARCS) {
-                if (xm === xi && xk !== xj) queue.push([xk, xm]);
+                if (xm === xi && xk !== xj) {
+                    queue.push([xk, xm]);
+                    requeued += 1;
+                }
             }
+            yield {
+                stepNumber: step,
+                entities: makeCells(domains, new Map([[xi, "highlight"]])),
+                edges: [],
+                description: `Checked arcs pointing at ${xi}: ${requeued} re-queued after the revision.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: { revisions },
+            };
+            step += 1;
         } else {
             yield {
                 stepNumber: step,
                 entities: makeCells(domains, new Map([[xi, "highlight"]])),
                 edges: [],
                 description: `Arc ${xi}→${xj} already consistent – no change.`,
-                codeLineNumber: 4,
+                codeLineNumber: 3,
                 layout: "grid",
                 meta: { revisions },
             };
@@ -156,7 +170,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(domains, done),
         edges: [],
         description: `Arc consistent after ${revisions} revision(s): ${VARS.map((v) => `${v}={${(domains.get(v) ?? []).join(",")}}`).join(" ")}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { revisions },
     };
@@ -192,9 +206,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with all domains and a queue holding every directed arc",
-        "pop arc (Xi, Xj) and drop values in Xi with no support in Xj",
+        "pop arc (Xi, Xj) and drop values in Xi with no support in Xj; halt if Xi empties",
         "if Xi lost a value: re-queue every neighbor arc pointing at Xi",
-        "if a revision empties Xi: halt and report unsatisfiable",
         "if the arc was already consistent: leave it and continue",
         "done: return arc-consistent domains with revision count",
     ],
