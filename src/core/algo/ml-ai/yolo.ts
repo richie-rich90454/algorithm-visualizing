@@ -241,8 +241,7 @@ const module: AlgorithmModule = {
         "initialize kept and suppressed lists as empty",
         "for each detection in sorted order",
         "if it overlaps a kept box of the same class suppress it",
-        "otherwise add it to the kept list",
-        "done: return the surviving detections",
+        "otherwise add it to the kept list; then return the surviving detections",
     ],
 };
 
