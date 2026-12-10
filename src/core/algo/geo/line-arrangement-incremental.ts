@@ -68,6 +68,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "point" as const,
         meta,
     });
+    yield {
+        stepNumber: step,
+        entities: [node("o", 0, 0, "0", "idle")],
+        edges: [],
+        description: "Start with an empty arrangement.",
+        codeLineNumber: 0,
+        layout: "point",
+        meta: { vertices: [] },
+    };
+    step += 1;
     for (let i = 0; i < lines.length; i += 1) {
         const L = lines[i]!;
         ents.push(node(`l-${i}-0`, X0, L.m * X0 + L.b, "", "idle"));
@@ -81,12 +91,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             directed: false,
         });
         for (let j = 0; j < i; j += 1) {
+            yield emit(`Intersect newcomer line ${i + 1} with older line ${j + 1}.`, 2, { line: i + 1, older: j + 1 });
+            step += 1;
             const p = inter(lines[j]!, L);
             if (p) {
                 vertices.push([Math.round(p[0] * 100) / 100, Math.round(p[1] * 100) / 100]);
                 ents.push(node(`v-${vertices.length - 1}`, p[0], p[1], "×", "comparing"));
             }
         }
+        yield emit(`Recorded ${vertices.length} arrangement vertex(es).`, 3, { line: i + 1, vertices: vertices.length });
+        step += 1;
         yield emit(
             `Inserted line ${i + 1}/${lines.length}; ${vertices.length} vertices so far.`,
             1,
