@@ -128,7 +128,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(amplitudes, marked, "setup"),
             edges: [],
             description: `Round ${rounds}: current best is ${bestValue}; ${M} entr${M === 1 ? "y is" : "ies are"} better, so use ${iterations} amplification iteration(s).`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "array",
             meta: meta("setup", amplitudes, marked, iterations, false),
         };
@@ -145,7 +145,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(amplitudes, marked, "oracle"),
                 edges: [],
                 description: `Iteration ${k + 1}: the oracle flips the sign of each marked amplitude.`,
-                codeLineNumber: 4,
+                codeLineNumber: 2,
                 layout: "array",
                 meta: meta("oracle", amplitudes, marked, iterations, false),
             };
@@ -160,7 +160,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(amplitudes, marked, "diffusion"),
                 edges: [],
                 description: `Iteration ${k + 1}: diffusion reflects amplitudes about their mean, boosting the marked entries.`,
-                codeLineNumber: 5,
+                codeLineNumber: 3,
                 layout: "array",
                 meta: meta("diffusion", amplitudes, marked, iterations, false),
             };
@@ -188,7 +188,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(amplitudes, marked, "measured"),
             edges: [],
             description: `Measurement returns index ${measured} with value ${values[measured]}; the new best is ${bestValue}.`,
-            codeLineNumber: 7,
+            codeLineNumber: 4,
             layout: "array",
             meta: meta("measured", amplitudes, marked, iterations, false),
         };
@@ -200,7 +200,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(Array.from({ length: N }, (_, i) => (i === bestIndex ? 1 : 0)), Array.from({ length: N }, () => false), "done"),
         edges: [],
         description: `Minimum found: ${bestValue} at index ${bestIndex} after ${rounds} amplification round(s) and ${totalQueries} oracle queries.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "array",
         meta: meta("done", Array.from({ length: N }, (_, i) => (i === bestIndex ? 1 : 0)), Array.from({ length: N }, () => false), 0, true),
     };
@@ -241,13 +241,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set the current best to the first value",
-        "mark every entry whose value is below the current best",
-        "start all N amplitudes in an equal superposition",
-        "repeat the oracle sign flip and diffusion for the planned iteration count",
-        "measure and take the marked entry with the largest probability",
+        "mark every entry whose value is below the current best; start all N amplitudes in an equal superposition",
+        "repeat the oracle sign flip and diffusion for the planned iteration count; measure and take the marked entry with the largest probability",
         "if that entry improves the best then adopt it and repeat",
-        "stop when no entry is better than the current best",
-        "done: report the minimum value and its index",
+        "stop when no entry is better than the current best; done: report the minimum value and its index",
     ],
 };
 
