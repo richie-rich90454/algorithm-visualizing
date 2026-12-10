@@ -260,10 +260,7 @@ const module: AlgorithmModule = {
         "load the session key and frame counter into all registers",
         "clock 100 times without recording output",
         "for each output bit compute the majority of clocking bits",
-        "clock each register whose clocking bit matches the majority",
-        "emit the XOR of the three register output bits",
-        "group the emitted bits into keystream bytes",
-        "done: report the generated keystream",
+        "clock each register whose clocking bit matches the majority; emit the XOR of the three register output bits; group the emitted bits into keystream bytes; done: report the generated keystream",
     ],
 };
 
