@@ -137,11 +137,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         events.push({ x: right[0], kind: "delete", seg: i });
     });
     events.sort((a, b) => a.x - b.x || (a.kind === b.kind ? a.seg - b.seg : a.kind === "insert" ? -1 : 1));
-
     let step = 0;
     const active = new Set<number>();
     let pair: [number, number] | null = null;
     let processed = 0;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(segs, active, -1, null),
+        edges: makeEdges(segs, active, -1, null),
+        description: `Sorted ${events.length} insert/delete events by increasing x.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { events: events.length },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,
@@ -190,6 +200,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             active.delete(current);
         }
         processed += 1;
+        if (event.kind === "delete") {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(segs, active, current, pair),
+                edges: makeEdges(segs, active, current, pair),
+                description: `Delete segment ${current}: checked its predecessor and successor before removing it.`,
+                codeLineNumber: 3,
+                layout: "point",
+                meta: { activeCount: active.size, pair: pair ? pair[0] * segs.length + pair[1] : -1 },
+            };
+            step += 1;
+        }
         yield {
             stepNumber: step,
             entities: makeEntities(segs, active, current, pair),
@@ -215,9 +237,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(segs, active, -1, pair),
         edges: makeEdges(segs, active, -1, pair),
         description: pair
+            ? `Tested pair ${pair[0]}-${pair[1]} intersects: report the crossing and stop.`
+            : `No tested neighbor pair intersects.`,
+        codeLineNumber: 5,
+        layout: "point",
+        meta: { hasIntersection: pair !== null, pair: pair ? pair[0] * segs.length + pair[1] : -1 },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeEntities(segs, active, -1, pair),
+        edges: makeEdges(segs, active, -1, pair),
+        description: pair
             ? `Done: segments ${pair[0]} and ${pair[1]} intersect, detected after ${processed} sweep event(s).`
             : `Done: no two of the ${segs.length} segments intersect.`,
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "point",
         meta: {
             hasIntersection: pair !== null,
