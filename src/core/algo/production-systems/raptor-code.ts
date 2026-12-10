@@ -262,10 +262,7 @@ const module: AlgorithmModule = {
         "compute sparse repair symbols with the outer precode",
         "for each requested droplet choose a small random subset",
         "xor those symbols into the droplet value",
-        "collect droplets until the equation system has full rank",
-        "eliminate variables over xor to find each pivot",
-        "read off the recovered source symbols",
-        "done: report the decoded block and success verdict",
+        "collect droplets until the equation system has full rank; eliminate variables over xor to find each pivot; read off the recovered source symbols; done: report the decoded block and success verdict",
     ],
 };
 
