@@ -197,7 +197,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
         description: `Gabow complete – found ${components.length} strongly connected component(s).`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "graph",
         meta: { components: components.length },
     };
@@ -248,8 +248,7 @@ const module: AlgorithmModule = {
         "follow a tree edge: index the neighbor and push it on both stacks",
         "back edge to a stacked vertex: pop the path stack past it",
         "finished path-stack top: pop one SCC off the vertex stack",
-        "repeat for every unvisited vertex",
-        "done: every strongly connected component listed",
+        "repeat for every unvisited vertex; done: every strongly connected component listed",
     ],
 };
 
