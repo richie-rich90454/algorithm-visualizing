@@ -30,7 +30,7 @@ type Domains = Record<string, number[]>;
 type Assignment = Record<string, number>;
 
 interface SearchEvent {
-    kind: "assign" | "prune" | "backtrack" | "solution" | "fail";
+    kind: "assign" | "prune" | "backtrack" | "solution" | "fail" | "choose";
     domains: Domains;
     assignment: Assignment;
     focus: string;
@@ -98,6 +98,13 @@ function solve(
     assignment: Assignment,
 ): boolean {
     if (!enforce(domains, assignment, constraints, result)) return false;
+    result.events.push({
+        kind: "prune",
+        domains: structuredClone(domains),
+        assignment: { ...assignment },
+        focus: "",
+        value: 0,
+    });
     const open = vars.filter((v) => assignment[v] === undefined);
     if (open.length === 0) {
         result.sat = true;
@@ -114,6 +121,13 @@ function solve(
     // Minimum-remaining-values choice picks the most constrained variable.
     open.sort((a, b) => (domains[a]?.length ?? 0) - (domains[b]?.length ?? 0));
     const next = open[0] as string;
+    result.events.push({
+        kind: "choose",
+        domains: structuredClone(domains),
+        assignment: { ...assignment },
+        focus: next,
+        value: domains[next]?.length ?? 0,
+    });
     for (const value of [...(domains[next] ?? [])]) {
         const childDomains: Domains = structuredClone(domains);
         const childAssign: Assignment = { ...assignment, [next]: value };
@@ -215,6 +229,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         else if (event.kind === "backtrack") states.set(event.focus, "swapped");
         else if (event.kind === "solution") for (const v of vars) states.set(v, "sorted");
         else if (event.kind === "fail") for (const v of vars) states.set(v, "error");
+        else if (event.kind === "choose") states.set(event.focus, "comparing");
+        else if (event.kind === "prune") {
+            for (const v of vars) {
+                if ((event.domains[v]?.length ?? 0) < (domains[v]?.length ?? 0)) states.set(v, "swapped");
+            }
+        }
         const label =
             event.kind === "assign"
                 ? `Assigned ${event.focus}=${event.value}; enforcing arc consistency prunes unsupported values.`
@@ -222,13 +242,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                   ? `${event.focus}=${event.value} led to a conflict – backtracking and restoring domains.`
                   : event.kind === "solution"
                     ? `Consistent solution found: ${vars.map((v) => `${v}=${(event.assignment as Assignment)[v]}`).join(", ")}.`
-                    : "Every branch failed – the constraint problem is unsatisfiable.";
+                    : event.kind === "choose"
+                      ? `Chose ${event.focus} with the fewest remaining values (${event.value}).`
+                      : event.kind === "prune"
+                        ? "Arc consistency enforced; unsupported values pruned."
+                        : "Every branch failed – the constraint problem is unsatisfiable.";
         yield {
             stepNumber: step,
             entities: makeCells(vars, event.domains, event.assignment, states),
             edges: [],
             description: label,
-            codeLineNumber: event.kind === "assign" ? 2 : event.kind === "solution" ? 5 : 4,
+            codeLineNumber:
+                event.kind === "prune"
+                    ? 1
+                    : event.kind === "fail"
+                      ? 2
+                      : event.kind === "choose"
+                        ? 3
+                        : event.kind === "assign"
+                          ? 4
+                          : event.kind === "solution"
+                            ? 5
+                            : 6,
             layout: "grid",
             meta: {
                 propagations: result.propagations,
@@ -251,7 +286,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: result.sat
             ? `Solved after ${result.backtracks} backtrack(s) and ${result.propagations} domain revision(s).`
             : `No solution after ${result.propagations} domain revision(s).`,
-        codeLineNumber: 6,
+        codeLineNumber: 7,
         layout: "grid",
         meta: {
             sat: result.sat,
