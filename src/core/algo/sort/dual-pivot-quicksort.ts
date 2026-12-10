@@ -93,6 +93,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         const lp = arr[lo] as number;
         const rp = arr[hi] as number;
+        yield frame(`Pivots are ${lp} at ${lo} and ${rp} at ${hi}.`, new Map(), [lo, hi], 1);
         let lt = lo + 1;
         let i = lo + 1;
         let gt = hi - 1;
@@ -119,17 +120,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 `Partition [${lo}..${hi}] with pivots ${lp} and ${rp}: scanning index ${i}.`,
                 states,
                 [lo, hi],
-                3,
+                2,
             );
         }
 
         swap(lo, lt - 1);
         swap(hi, gt + 1);
         yield frame(
-            `Placed pivot ${lp} at ${lt - 1} and pivot ${rp} at ${gt + 1}.`,
+            `Placed pivot ${lp} at ${lt - 1} and pivot ${rp} at ${gt + 1}; recursing on the three ranges.`,
             new Map(),
             [lt - 1, gt + 1],
-            4,
+            3,
         );
 
         yield* sort(lo, lt - 2);
@@ -144,7 +145,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         `Array sorted with ${comparisons} comparisons and ${swaps} swaps.`,
         sortedStates,
         [],
-        9,
+        4,
     );
 }
 
@@ -182,14 +183,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with a range [lo..hi] of the array",
-        "if A[lo] > A[hi], swap the two end values",
-        "set lp to A[lo] and rp to A[hi] as the two pivots",
+        "if A[lo] > A[hi] swap the end values; set lp=A[lo], rp=A[hi] as the two pivots",
         "partition the middle into below-lp, between, above-rp",
-        "swap pivots into the boundaries of their regions",
-        "recurse on the range left of the small pivot",
-        "recurse on the middle range between the pivots",
-        "recurse on the range right of the large pivot",
-        "skip any range of zero or one element",
+        "swap pivots into the boundaries of their regions and recurse on the three ranges",
         "done: the whole array is sorted",
     ],
 };
