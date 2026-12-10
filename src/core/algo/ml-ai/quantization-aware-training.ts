@@ -155,8 +155,7 @@ const module: AlgorithmModule = {
         "multiply the integer level back by the scale to get the fake-quantized weight",
         "record the squared difference as the quantization error",
         "on a training step pass the gradient through the rounding unchanged",
-        "subtract the learning rate times the gradient from each real weight",
-        "done: report the error and the updated weights",
+        "subtract the learning rate times the gradient from each real weight; then report the error and the updated weights",
     ],
 };
 
