@@ -187,7 +187,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(values, result.owners, -1, false),
         edges: [],
         description: `Superstep 2: all-gather of ${p} local sum(s) using ${result.supersteps[1]!.messages} message(s), then barrier; offsets are ${result.offsets.join(", ")}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "array",
         meta: baseMeta(result, 2, result.supersteps[1]!.messages),
     };
@@ -214,7 +214,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(visible, result.owners, proc, false),
             edges: [],
             description: `Superstep 3, processor ${proc}: local scan adds offset ${offset}, producing ${chunk.map((_, j) => visible[start + j]).join(", ")}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "array",
             meta: { ...baseMeta(result, 3, 0), activeProcessor: proc, visible: [...visible] },
         };
@@ -225,7 +225,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(result.result, result.owners, -1, true),
         edges: [],
         description: `Scan complete after three supersteps: ${result.result.join(", ")}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "array",
         meta: { ...baseMeta(result, 3, 0), result: result.result },
     };
@@ -267,12 +267,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "partition the array into one contiguous block per processor",
         "superstep one: each processor locally sums its block",
-        "barrier: make every local sum visible",
-        "superstep two: all-gather the sums and compute each block's offset",
-        "barrier: ensure all offsets are known before proceeding",
-        "superstep three: each processor scans its block and adds its offset",
-        "barrier: make the final block results visible",
-        "done: concatenate the blocks into the global prefix sum",
+        "barrier: make every local sum visible; superstep two: all-gather the sums and compute each block's offset",
+        "barrier: ensure all offsets are known before proceeding; superstep three: each processor scans its block and adds its offset",
+        "barrier: make the final block results visible; done: concatenate the blocks into the global prefix sum",
     ],
 };
 
