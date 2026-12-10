@@ -206,8 +206,7 @@ const module: AlgorithmModule = {
         "measure the mean absolute error against the paired target",
         "score the generated output with the discriminator sigmoid",
         "compute the mean negative log real-probability as the adversarial loss",
-        "add lambda times the L1 loss to the adversarial loss",
-        "done: report the generator, loss terms, and combined objective",
+        "add lambda times the L1 loss to the adversarial loss; then report the generator, loss terms, and combined objective",
     ],
 };
 
