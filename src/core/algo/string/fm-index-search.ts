@@ -144,10 +144,8 @@ const module: AlgorithmModule = {
         "compute occurrence counts for each character",
         "initialize search interval to full BWT range",
         "update interval backward with LF-mapping counts",
-        "narrow range using first occurrence plus rank",
-        "repeat for each pattern character right to left",
-        "report interval size as match count",
-    ],
+        "narrow range using first occurrence plus rank; repeat for each pattern character right to left; report interval size as match count",
+        ],
 };
 
 export default module;
