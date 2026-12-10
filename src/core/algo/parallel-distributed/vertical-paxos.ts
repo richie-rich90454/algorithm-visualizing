@@ -111,7 +111,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(state, "comparing", config.primary),
                 edges: [],
                 description: `Configuration master publishes quorum [${quorum.join(", ")}] with primary ${config.primary}; intersection ${intersection}.`,
-                codeLineNumber: 2,
+                codeLineNumber: 1,
                 layout: "array",
                 meta: metaBase(configIndex, config, chosen, chosen, intersection),
             };
@@ -134,7 +134,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(state, "comparing", config.primary),
             edges: [],
             description: `Primary ${config.primary} prepares at ballot ${ballot} and recovers value ${recovered}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "array",
             meta: metaBase(configIndex, config, recovered, chosen, intersection),
         };
@@ -157,7 +157,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(state, "sorted", config.primary),
             edges: [],
             description: `Quorum accepts ${installed}; the requested ${desired} is superseded when an older value was recovered.`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "array",
             meta: metaBase(configIndex, config, recovered, chosen, intersection),
         };
@@ -169,7 +169,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(state, "sorted", -1),
         edges: [],
         description: `Chosen value ${chosen} survives all configuration changes.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: metaBase(configs.length - 1, configs[configs.length - 1]!, chosen, chosen, 1),
     };
@@ -216,11 +216,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize every acceptor with no accepted ballot or value",
-        "for each configuration published by the master",
-        "send prepare from the primary and read the highest-ballot value",
+        "for each configuration published by the master; send prepare from the primary and read the highest-ballot value",
         "fall back to the requested value only when no prior value exists",
-        "send accept and install that value across the quorum",
-        "carry the chosen value into the next configuration",
+        "send accept and install that value across the quorum; carry the chosen value into the next configuration",
         "done: report the chosen value and the quorum intersections",
     ],
 };
