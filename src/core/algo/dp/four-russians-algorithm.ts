@@ -163,6 +163,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: { n, blockSize: t, blocks, c: product.flat() },
         };
         step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(n, product, i),
+            edges: [],
+            description: `Wrote the ${n} bits of result mask into row ${i}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { n, blockSize: t, blocks, c: product.flat() },
+        };
+        step += 1;
     }
 
     yield {
