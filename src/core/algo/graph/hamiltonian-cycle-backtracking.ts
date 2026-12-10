@@ -120,9 +120,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (path.length === 0) break;
         }
     }
+    yield snap(done ? "Cycle closed – stopping the search." : "Search space exhausted – stopping.", 3, {});
+    step += 1;
     if (!done) {
         clr();
         yield snap("No Hamiltonian cycle exists from this start.", 4, {});
+    } else {
+        yield snap("Done: Hamiltonian cycle found.", 4, {});
     }
 }
 
