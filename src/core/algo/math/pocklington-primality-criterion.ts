@@ -217,11 +217,9 @@ const module: AlgorithmModule = {
         "factor a part F of n minus one using small primes",
         "stop the proof if F does not exceed the square root of n",
         "for each prime q in the factorization of F",
-        "find a with a to the n minus one congruent to one modulo n",
-        "require gcd of a to the (n-1)/q minus one and n to be one",
+        "find a with a to the n minus one congruent to one modulo n; require gcd of a to the (n-1)/q minus one and n to be one; done: declare prime when every witness is found",
         "declare composite if any prime q has no such witness",
-        "done: declare prime when every witness is found",
-    ],
+            ],
 };
 
 export default module;
