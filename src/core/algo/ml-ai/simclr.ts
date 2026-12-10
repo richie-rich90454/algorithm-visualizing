@@ -148,8 +148,7 @@ const module: AlgorithmModule = {
         "divide every similarity by the temperature",
         "exponentiate each logit with a max shift for stability",
         "divide the positive exponential by their sum",
-        "take the negative logarithm as the loss",
-        "done: return the normalized temperature-scaled loss",
+        "take the negative logarithm as the loss; then return the normalized temperature-scaled loss",
     ],
 };
 
