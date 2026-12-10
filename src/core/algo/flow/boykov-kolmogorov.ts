@@ -187,7 +187,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: meetPoint
                 ? `The two trees met at ${meetPoint} – augmenting path found.`
                 : "Trees cannot meet – the flow is maximal.",
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "graph",
             meta: { flow: totalFlow },
         };
@@ -240,7 +240,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodes.map((n) => ({ ...n })),
             edges: edges.map((e) => ({ ...e })),
             description: `Augmenting along ${path.join(" → ")} – bottleneck ${bottleneck}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "graph",
             meta: { flow: totalFlow },
         };
@@ -269,7 +269,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodes.map((n) => ({ ...n })),
             edges: edges.map((e) => ({ ...e })),
             description: `Pushed ${bottleneck} – total flow ${totalFlow}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "graph",
             meta: { flow: totalFlow, augmentations },
         };
@@ -296,7 +296,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
         description: `Maximum flow from ${source} to ${sink} is ${totalFlow} (${augmentations} augmentations).`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "graph",
         meta: { flow: totalFlow, augmentations },
     };
@@ -346,8 +346,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize zero flow with source tree and sink tree",
-        "grow source tree forward and sink tree backward",
-        "check whether the two search trees meet at a vertex",
+        "grow source tree forward and sink tree backward, checking whether the two search trees meet",
         "augment bottleneck flow along the meeting path",
         "rebuild trees locally and repeat until trees cannot meet",
         "report maximum flow value and total augmentations",
