@@ -82,7 +82,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeText(text),
             edges: [],
             description: "An empty pattern or text gives an empty relative LCP array.",
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "text",
             meta: { rlcpArray: [], textLength: n, patternLength: m },
         };
@@ -132,7 +132,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeText(text, finalStates),
         edges: [],
         description: `Done: relative LCP array is [${rlcp.join(", ")}].`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "text",
         meta: { rlcpArray: [...rlcp], textLength: n, patternLength: m },
     };
@@ -175,10 +175,9 @@ const module: AlgorithmModule = {
         "form the combined string pattern plus separator plus text",
         "compute the Z-function of the combined string",
         "for each text start position from 0 to n minus one",
-        "read the Z value at the position after pattern and separator",
-        "cap that value at the pattern length and store it",
+        "read the Z value at the position after pattern and separator; cap that value at the pattern length and store it",
         "done: report the full relative LCP array",
-    ],
+        ],
 };
 
 export default module;
