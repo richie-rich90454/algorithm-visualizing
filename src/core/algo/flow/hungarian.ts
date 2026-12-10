@@ -134,7 +134,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(matrix, states),
             edges: [],
             description: `Subtracted row minimum ${rowMin} from row ${row}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "matrix",
             meta: { rows: n, cols: n },
         };
@@ -168,7 +168,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(matrix, states),
             edges: [],
             description: `Subtracted column minimum ${colMin} from column ${col}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "matrix",
             meta: { rows: n, cols: n },
         };
@@ -220,7 +220,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(matrix, greedyStates),
             edges: [],
             description: `Assigned ${greedyCount} row(s) to zero cells.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "matrix",
             meta: { rows: n, cols: n, assigned: greedyCount },
         };
@@ -275,7 +275,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             assignment.length === n
                 ? `Optimal assignment with total cost ${totalCost}.`
                 : `Partial assignment (${assignment.length} of ${n}) – full Hungarian line-cover iteration would complete it.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "matrix",
         meta: { rows: n, cols: n, assigned: assignment.length, totalCost },
     };
@@ -319,8 +319,7 @@ const module: AlgorithmModule = {
     visualType: "matrix",
     run,
     pseudocode: [
-        "initialize cost matrix for rows assigned to columns",
-        "subtract row minima then column minima to create zeros",
+        "initialize cost matrix for rows assigned to columns, subtracting row then column minima to create zeros",
         "subtract row minimum from each row to expose zeros",
         "subtract column minimum from each column to expose zeros",
         "greedily assign rows to zero cells with free columns",
