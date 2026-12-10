@@ -112,7 +112,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells([0], ["0"]),
             edges: [],
             description: "An empty factor gives the zero polynomial.",
-            codeLineNumber: 1,
+            codeLineNumber: 2,
             layout: "grid",
             meta: { step, result: [] },
         };
@@ -135,7 +135,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(magnitudes(reA, imA), reA.map((_, i) => `A(w^${i})`), 0),
         edges: [],
         description: `Forward FFT of A completed at ${n} roots of unity.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { step, n },
     };
@@ -152,7 +152,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(magnitudes(reProd, imProd), reProd.map((_, i) => `P(w^${i})`), 0),
         edges: [],
         description: "Pointwise product of the two spectra computed.",
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { step, n },
     };
@@ -170,7 +170,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(result, result.map((v, i) => `c${i}=${v}`), 0),
         edges: [],
         description: `Product coefficients: [${result.join(", ")}].`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { step, result, n },
     };
@@ -210,14 +210,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "input coefficient arrays a and b",
-        "choose power-of-two transform length n",
         "zero-pad a and b to length n",
-        "compute the forward FFT of each array",
+        "choose power-of-two transform length n; compute the forward FFT of each array",
         "multiply the two spectra pointwise",
-        "compute the inverse FFT of the product",
-        "round the first deg(a)+deg(b)+1 coefficients",
-        "done: the product polynomial coefficients",
-    ],
+        "compute the inverse FFT of the product; done: the product polynomial coefficients; round the first deg(a)+deg(b)+1 coefficients",
+            ],
 };
 
 export default module;
