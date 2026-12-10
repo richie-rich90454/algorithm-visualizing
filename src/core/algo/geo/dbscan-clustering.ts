@@ -77,6 +77,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: nodes(pts),
         edges: [],
+        description: `Start from ${pts.length} points with radius ${eps} and minPts ${minPts}.`,
+        codeLineNumber: 0,
+        layout: "point",
+        meta: { points: pts.length },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: nodes(pts),
+        edges: [],
         description: `DBSCAN: eps=${eps}, minPts=${minPts} on ${pts.length} points.`,
         codeLineNumber: 2,
         layout: "point",
@@ -87,6 +97,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < pts.length; i += 1) {
         if (label[i] !== -1) continue;
         const seeds = region(i);
+        yield {
+            stepNumber: step,
+            entities: nodes(pts, toStates()),
+            edges: [],
+            description: `Count neighbors of point ${i} inside eps: ${seeds.length}.`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: { point: i, neighbors: seeds.length },
+        };
+        step += 1;
         if (seeds.length < minPts) {
             label[i] = -2;
             yield {
