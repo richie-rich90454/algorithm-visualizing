@@ -170,6 +170,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield emit(
         new Map(),
         [],
+        `Hough: initialize an empty accumulator over theta and rho bins.`,
+        0,
+        { thetaBins: THETA_BINS, featureCount: points.length },
+        null,
+    );
+    yield emit(
+        new Map(),
+        [],
         `Hough: voting over ${THETA_BINS} angle bins for ${points.length} feature points.`,
         1,
         { thetaBins: THETA_BINS, featureCount: points.length },
@@ -200,6 +208,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     line = lineEndpoints(peak.theta, peak.rho, bounds);
     const peakVoters: VisualEdge[] = lineEdge();
+    yield emit(
+        new Map(),
+        peakVoters,
+        `Hough: peak bin is theta ${peak.theta}, rho ${peak.rho} with ${peak.votes} vote(s).`,
+        4,
+        { peakTheta: peak.theta, peakRho: peak.rho, peakVotes: peak.votes, accumulatorSize: accumulator.size },
+        line,
+    );
+    yield emit(
+        new Map(),
+        peakVoters,
+        `Hough: convert theta ${peak.theta} and rho ${peak.rho} back into line endpoints ${line?.[0]} to ${line?.[1]}.`,
+        5,
+        { peakTheta: peak.theta, peakRho: peak.rho, peakVotes: peak.votes },
+        line,
+    );
 
     // Show periodic previews of the accumulator as it sweeps angles.
     for (let theta = 0; theta < THETA_BINS; theta += previewEvery) {
@@ -212,6 +236,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 states.set(i, "active");
             }
         }
+        yield emit(
+            states,
+            lineEdge(),
+            `Hough: compute rho = x cos ${theta} + y sin ${theta} and round for each point.`,
+            2,
+            { theta, rho: bestAtTheta.rho, votes: bestAtTheta.votes, accumulatorSize: accumulator.size },
+            line,
+        );
         yield emit(
             states,
             lineEdge(),
@@ -238,7 +270,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         finalStates,
         peakVoters,
         `Hough: detected line theta ${peak.theta} degrees, rho ${peak.rho}, with ${peak.votes} vote(s).`,
-        5,
+        6,
         {
             peakTheta: peak.theta,
             peakRho: peak.rho,
