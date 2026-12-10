@@ -131,12 +131,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    const buildFrame = (message: string): VisualFrame => ({
+    const buildFrame = (message: string, line = 2): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
         description: message,
-        codeLineNumber: 2,
+        codeLineNumber: line,
         layout: "tree",
         meta: { answered: answers.size },
     });
@@ -156,7 +156,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
                 edge.state = "active";
             }
-            yield buildFrame(`Descending into ${child}.`);
+            yield buildFrame(`Descending into ${child}.`, 1);
             step += 1;
 
             yield* dfs(child);
@@ -164,6 +164,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             // Merge the child's component into the current node's.
             uf.union(node, child);
             ancestor.set(uf.find(node), node);
+            yield buildFrame(`Merged ${child}'s set into ${node}'s.`, 2);
+            step += 1;
         }
 
         // Mark the node finished.
@@ -172,7 +174,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (nodeEntity) {
             nodeEntity.state = "comparing";
         }
-        yield buildFrame(`Finished ${node}.`);
+        yield buildFrame(`Finished ${node}.`, 1);
         step += 1;
 
         // Answer every query that touches this node and whose other endpoint
@@ -186,7 +188,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (lcaEntity) {
                     lcaEntity.state = "sorted";
                 }
-                yield buildFrame(`Query (${other}, ${node}) answered: LCA = ${lca}.`);
+                yield buildFrame(`Query (${other}, ${node}) answered: LCA = ${lca}.`, 3);
                 step += 1;
             }
         }
