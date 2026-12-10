@@ -151,7 +151,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: verified
             ? `The ${exponent}-th root reveals the message ${root.toString()}.`
             : "The CRT value is not a perfect power, so the attack was inconclusive.",
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             moduli: moduli.map(String),
@@ -201,10 +201,8 @@ const module: AlgorithmModule = {
         "compute each c_i := m^e mod n_i",
         "set x := 0 and product := 1",
         "for each recipient i",
-        "choose t so x + product*t is congruent to c_i mod n_i",
-        "set x := x + product*t and product := product*n_i",
-        "compute the integer e-th root of x and verify it",
-    ],
+        "set x := x + product*t and product := product*n_i; choose t so x + product*t is congruent to c_i mod n_i; compute the integer e-th root of x and verify it",
+        ],
 };
 
 export default module;
