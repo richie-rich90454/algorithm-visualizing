@@ -103,6 +103,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     for (let k = 1; k <= n; k += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(show()),
+            edges: [],
+            description: `Worker ${k - 1}: process every mask with popcount ${k}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { n, k },
+        };
+        step += 1;
         for (let mask = 0; mask < size; mask += 1) {
             if (popcount(mask) !== k) continue;
             let best = INF;
@@ -113,6 +123,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             }
             dp[mask] = best;
+            yield {
+                stepNumber: step,
+                entities: makeCells(show(), new Map<string, EntityState>([[`0,${mask}`, "comparing"]])),
+                edges: [],
+                description: `dp[${mask}] = ${best >= INF ? "inf" : best}: best cost assigning ${k} workers to the jobs in this mask.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: { n, mask, k },
+            };
+            step += 1;
         }
         const states = new Map<string, EntityState>([[`0,${size - 1}`, "comparing"]]);
         yield {
@@ -120,7 +140,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(show(), states),
             edges: [],
             description: `Worker ${k - 1} placed: dp[${size - 1}] = ${dp[size - 1] >= INF ? "inf" : dp[size - 1]}.`,
-            codeLineNumber: 1,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { n },
         };
