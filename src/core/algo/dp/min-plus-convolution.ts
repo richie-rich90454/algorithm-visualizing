@@ -139,7 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let k = 0; k < size; k += 1) {
             yield {
                 stepNumber: step,
-                entities: makeCells([result.slice(0, k)]),
+                entities: makeCells([result.slice(0, k + 1)]),
                 edges: [],
                 description: `k = ${k}: compute the cheapest split.`,
                 codeLineNumber: 1,
@@ -154,7 +154,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             yield {
                 stepNumber: step,
-                entities: makeCells([result.slice(0, k)]),
+                entities: makeCells([result.slice(0, k + 1)]),
                 edges: [],
                 description: `Clamp pointer to i = ${i} within [${lo}, ${hi}].`,
                 codeLineNumber: 2,
@@ -167,7 +167,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             yield {
                 stepNumber: step,
-                entities: makeCells([result.slice(0, k)]),
+                entities: makeCells([result.slice(0, k + 1)]),
                 edges: [],
                 description: `Advance while the next split is no worse: i = ${i}.`,
                 codeLineNumber: 3,
