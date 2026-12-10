@@ -159,7 +159,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: bars(candidates, i, Boolean(result)),
             edges: [],
             description: `Testing convergent ${i + 1}: k = ${convergent.k.toString()}${result ? " reconstructs the factorization" : " fails the phi test"}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "array",
             meta: {
                 n: n.toString(),
@@ -177,7 +177,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: found
             ? `Recovered d = ${found.d.toString()} and factors ${found.p.toString()} times ${found.q.toString()}.`
             : "No convergent exposed a factorization for this key.",
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             n: n.toString(),
@@ -224,15 +224,12 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "compute n := p times q and phi := (p-1)(q-1)",
-        "set e := inverse of d modulo phi",
+        "compute n := p times q and phi := (p-1)(q-1); set e := inverse of d modulo phi",
         "expand e/n as a continued fraction",
         "for each convergent h/k",
-        "if k is positive and (e*k - 1) is divisible by h",
-        "phi' := (e*k - 1)/h and s := n - phi' + 1",
         "if s^2 - 4n is a square, factor n and recover d",
-        "report the recovered private exponent",
-    ],
+        "phi' := (e*k - 1)/h and s := n - phi' + 1; if k is positive and (e*k - 1) is divisible by h; report the recovered private exponent",
+        ],
 };
 
 export default module;
