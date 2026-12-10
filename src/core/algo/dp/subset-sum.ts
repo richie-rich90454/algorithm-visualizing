@@ -110,6 +110,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // Fill the table.
     for (let i = 1; i <= numbers.length; i += 1) {
         const num = numbers[i - 1] ?? 0;
+        yield {
+            stepNumber: step,
+            entities: makeCells(dp),
+            edges: [],
+            description: `Item ${i} (value ${num}): iterate sums from 0 to ${target}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { rows, cols, i },
+        };
+        step += 1;
         for (let s = 0; s <= target; s += 1) {
             const skip = dp[i - 1]?.[s] ?? 0;
             let reachable = skip;
@@ -130,6 +140,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             };
             step += 1;
         }
+        yield {
+            stepNumber: step,
+            entities: makeCells(dp),
+            edges: [],
+            description: `Item ${i}: skip and take transitions offered for every sum.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { rows, cols, i },
+        };
+        step += 1;
     }
 
     const solvable = dp[numbers.length]?.[target] === 1;
