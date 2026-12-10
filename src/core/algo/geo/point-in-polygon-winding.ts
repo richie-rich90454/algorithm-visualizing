@@ -105,6 +105,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < polygon.length; i += 1) {
         const a = polygon[i] ?? [0, 0];
         const b = polygon[(i + 1) % polygon.length] ?? [0, 0];
+        yield {
+            stepNumber: step,
+            entities: entities.map((e) => ({ ...e })),
+            edges: edges.map((e) => ({ ...e })),
+            description: `Measure edge ${i}'s signed angle contribution around the query.`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: { winding, edge: i },
+        };
+        step += 1;
 
         // Standard winding algorithm (integer arithmetic).
         if (a[1] <= point[1]) {
@@ -140,6 +150,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const inside = winding !== 0;
+
+    yield {
+        stepNumber: step,
+        entities: entities.map((e) => ({ ...e })),
+        edges: edges.map((e) => ({ ...e })),
+        description: `Nonzero winding ${winding} means the point is ${inside ? "inside" : "outside"}.`,
+        codeLineNumber: 3,
+        layout: "point",
+        meta: { winding, inside },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,
