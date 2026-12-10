@@ -172,7 +172,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(a, b, null, "encrypt-a"),
         edges: [],
         description: `Encrypt a=${a}: g^a * r^n mod n^2 = ${ca}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "array",
         meta: { n: Number(keys.n), n2: Number(keys.n2), lambda: Number(keys.lambda), mu: Number(keys.mu), a, b, cipherA: ca.toString(), cipherB: "", cipherProduct: "", decryptedSum: -1 },
     };
@@ -183,7 +183,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(a, b, null, "encrypt-b"),
         edges: [],
         description: `Encrypt b=${b}: g^b * r^n mod n^2 = ${cb}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "array",
         meta: { n: Number(keys.n), n2: Number(keys.n2), lambda: Number(keys.lambda), mu: Number(keys.mu), a, b, cipherA: ca.toString(), cipherB: cb.toString(), cipherProduct: "", decryptedSum: -1 },
     };
@@ -194,7 +194,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(a, b, null, "multiply"),
         edges: [],
         description: `Homomorphic multiplication: E(a) * E(b) mod n^2 = ${product}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "array",
         meta: { n: Number(keys.n), n2: Number(keys.n2), lambda: Number(keys.lambda), mu: Number(keys.mu), a, b, cipherA: ca.toString(), cipherB: cb.toString(), cipherProduct: product.toString(), decryptedSum: -1 },
     };
@@ -205,7 +205,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(a, b, Number(sum), "decrypt"),
         edges: [],
         description: `Decrypt the product: L(c^lambda mod n^2) * mu mod n = ${sum}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "array",
         meta: { n: Number(keys.n), n2: Number(keys.n2), lambda: Number(keys.lambda), mu: Number(keys.mu), a, b, cipherA: ca.toString(), cipherB: cb.toString(), cipherProduct: product.toString(), decryptedSum: Number(sum), expected: Number(expected) },
     };
@@ -216,7 +216,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(a, b, Number(sum), "done"),
         edges: [],
         description: `Additive homomorphism verified: decrypt(E(a) * E(b)) = ${sum} = (${a} + ${b}) mod ${keys.n}. This toy is not secure.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { n: Number(keys.n), n2: Number(keys.n2), lambda: Number(keys.lambda), mu: Number(keys.mu), a, b, cipherA: ca.toString(), cipherB: cb.toString(), cipherProduct: product.toString(), decryptedSum: Number(sum), expected: Number(expected), note: "toy parameters, not secure" },
     };
@@ -257,13 +257,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "choose small primes p and q and set n to their product",
-        "set lambda to the least common multiple of p minus one and q minus one",
-        "set g to n plus one and mu to the inverse of lambda modulo n",
-        "encrypt a as g to the a times r to the n, modulo n squared",
-        "encrypt b the same way",
+        "set lambda to the least common multiple of p minus one and q minus one; set g to n plus one and mu to the inverse of lambda modulo n",
+        "encrypt a as g to the a times r to the n, modulo n squared; encrypt b the same way",
         "multiply the two ciphertexts modulo n squared",
-        "decrypt the product to obtain the sum of the plaintexts",
-        "done: report the decrypted sum and the homomorphism check",
+        "decrypt the product to obtain the sum of the plaintexts; done: report the decrypted sum and the homomorphism check",
     ],
 };
 
