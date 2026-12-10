@@ -208,10 +208,8 @@ const module: AlgorithmModule = {
         "initialize Z-box left and right boundaries",
         "reuse mirror Z-value when inside current box",
         "extend match by direct character comparison",
-        "update box when match exceeds right edge",
-        "record full pattern length as match found",
-        "report all match positions found",
-    ],
+        "update box when match exceeds right edge; report all match positions found; record full pattern length as match found",
+            ],
 };
 
 export default module;
