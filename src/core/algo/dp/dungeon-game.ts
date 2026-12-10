@@ -92,6 +92,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     for (let i = m - 1; i >= 0; i -= 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(need),
+            edges: [],
+            description: `Row ${i}: fill bottom-up from the right edge.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { m, cols, i },
+        };
+        step += 1;
         for (let j = cols - 1; j >= 0; j -= 1) {
             const d = dungeon[i]?.[j] ?? 0;
             if (i === m - 1 && j === cols - 1) need[i][j] = Math.max(1, 1 - d);
@@ -99,6 +109,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const down = i + 1 < m ? (need[i + 1]?.[j] ?? 1) : Number.MAX_SAFE_INTEGER;
                 const right = j + 1 < cols ? (need[i]?.[j + 1] ?? 1) : Number.MAX_SAFE_INTEGER;
                 need[i][j] = Math.max(1, Math.min(down, right) - d);
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(need, new Map<string, EntityState>([[`${i},${j}`, "comparing"]])),
+                    edges: [],
+                    description: `Cell (${i}, ${j}): cheaper exit ${Math.min(down, right)}, then subtract ${d}.`,
+                    codeLineNumber: 3,
+                    layout: "grid",
+                    meta: { m, cols, i, j },
+                };
+                step += 1;
             }
         }
         const states = new Map<string, EntityState>([[`${i},0`, "comparing"]]);
