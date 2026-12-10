@@ -166,8 +166,7 @@ const module: AlgorithmModule = {
         "sum the squares of activations inside the local window",
         "form the denominator from k plus alpha over the window width times that sum",
         "raise the denominator to beta",
-        "divide the activation by the denominator",
-        "done: report the locally normalized activations",
+        "divide the activation by the denominator; then report the locally normalized activations",
     ],
 };
 
