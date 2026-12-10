@@ -173,8 +173,7 @@ const module: AlgorithmModule = {
     "at each beta form the tempered distribution prior times likelihood^beta",
     "compute the expected log likelihood under that tempered law",
     "integrate the expectations over beta with Simpson's rule",
-    "exponentiate the integral to obtain the model evidence",
-    "done: compare the estimate with the closed-form Gaussian evidence",
+    "exponentiate the integral to obtain the model evidence; then compare the estimate with the closed-form Gaussian evidence",
   ],
 };
 
