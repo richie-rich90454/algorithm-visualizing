@@ -138,6 +138,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { triangles: 0, phase: "start" },
     };
     step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeNodes(vertices, new Set()),
+        edges: outlineEdges(upper, lower),
+        description: `Set upper index 1 and lower index 1 to start the merge.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { triangles: 0, phase: "indices" },
+    };
+    step += 1;
 
     const triangles: V[][] = [];
     const pushTriangle = (tri: V[], note: string, codeLine: number): void => {
@@ -154,6 +164,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (iu >= p && il >= q) {
             break;
         }
+        yield {
+            stepNumber: step,
+            entities: makeNodes(vertices, new Set([U(iu).index, L(il).index])),
+            edges: [],
+            description: `Compute the orientation of the next upper vertex about frontier (${iu}, ${il}).`,
+            codeLineNumber: 3,
+            layout: "point",
+            meta: { iu, il, triangles: triangles.length },
+        };
+        step += 1;
         if (iu >= p) {
             if (il + 1 >= q) {
                 break;
@@ -164,7 +184,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (iu + 1 >= p) {
                 break;
             }
-            pushTriangle([U(iu), U(iu + 1), U(p)], "Fan the upper chain to the rightmost vertex.", 6);
+            pushTriangle([U(iu), U(iu + 1), U(p)], "Fan the upper chain to the rightmost vertex.", 5);
             iu += 1;
         } else {
             const turn = cross(L(il).p, U(iu).p, U(iu + 1).p);
@@ -198,7 +218,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(vertices, new Set(vertices.map((v) => v.index))),
         edges: allEdges,
         description: `Triangulation complete: ${triangles.length} triangles for ${vertices.length} vertices.`,
-        codeLineNumber: 7,
+        codeLineNumber: 6,
         layout: "point",
         meta: { triangles: triangles.length, vertices: vertices.length, complete: true },
     };
@@ -244,8 +264,7 @@ const module: AlgorithmModule = {
         "set the upper index and lower index to one",
         "while both chains still have vertices",
         "compute the orientation of the upper next vertex about the frontier",
-        "if the inside diagonal reaches the lower next vertex, emit and advance lower",
-        "otherwise emit and advance the upper chain",
+        "the inside diagonal advances the lower chain, otherwise the upper chain",
         "fan any remaining chain vertices to the rightmost vertex",
         "done: report the n minus two triangles",
     ],
