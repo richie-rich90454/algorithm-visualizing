@@ -87,16 +87,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let i = 0; i < n; i += 1) dp[i]![i] = costs[i] ?? 0;
     yield frame(null, false, "A single candidate costs exactly that guess once.", 2, null);
+    yield frame(null, false, `${n} candidate(s): proceed with the interval DP.`, 1, null);
 
     for (let len = 2; len <= n; len += 1) {
         for (let i = 0; i + len <= n; i += 1) {
             const j = i + len - 1;
+            yield frame([i, j], false, `Range [${i}, ${j}] of length ${len}.`, 4, null);
             let best = Infinity;
             let chosen = i;
             for (let g = i; g <= j; g += 1) {
+                yield frame([i, j], false, `Guess g = ${g}.`, 5, null);
                 const left = g === i ? 0 : (dp[i]?.[g - 1] ?? 0);
                 const right = g === j ? 0 : (dp[g + 1]?.[j] ?? 0);
                 const worst = (costs[g] ?? 0) + Math.max(left, right);
+                yield frame([i, j], false, `Worst case for g = ${g}: fee ${costs[g]} + max(${left}, ${right}) = ${worst}.`, 6, null);
                 if (worst < best) {
                     best = worst;
                     chosen = g;
@@ -104,6 +108,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             dp[i]![j] = best;
             bestGuess[i]![j] = chosen;
+            yield frame([i, j], false, `dp[${i}][${j}] = ${best}, best guess ${chosen}.`, 7, best);
         }
         yield frame(
             [0, len - 1],
@@ -115,7 +120,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const answer = dp[0]?.[n - 1] ?? 0;
-    const finalFrame = frame(null, true, `Minimum worst-case guessing cost is ${answer}.`, 7, null);
+    const finalFrame = frame(null, true, `Minimum worst-case guessing cost is ${answer}.`, 8, null);
     finalFrame.meta["answer"] = answer;
     finalFrame.meta["firstGuess"] = bestGuess[0]?.[n - 1] ?? 0;
     yield finalFrame;
