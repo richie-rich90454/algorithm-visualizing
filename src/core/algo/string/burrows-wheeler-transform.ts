@@ -129,10 +129,8 @@ const module: AlgorithmModule = {
         "sort rotations lexicographically to build matrix",
         "take last column as transformed string",
         "record primary index of original rotation",
-        "output transformed string and primary index",
-        "verify inversion restores original input",
-        "report BWT string and primary row",
-    ],
+        "output transformed string and primary index; verify inversion restores original input; report BWT string and primary row",
+        ],
 };
 
 export default module;
