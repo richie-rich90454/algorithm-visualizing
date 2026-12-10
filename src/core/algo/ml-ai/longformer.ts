@@ -175,10 +175,9 @@ const module: AlgorithmModule = {
         "read tokens, window radius and global token indices",
         "for each pair allow attention if close or either token is global",
         "compute scaled dot-product scores for allowed pairs",
-        "set disallowed scores to negative infinity",
+        "set disallowed scores to negative infinity; then report the sparse attention output",
         "apply softmax over allowed scores only",
         "average values with the resulting weights",
-        "done: report the sparse attention output",
     ],
 };
 
