@@ -137,7 +137,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(coset, support),
         edges: [],
         description: `Query the oracle and read the coset representative ${y}; the first register collapses onto a uniform coset of size ${d}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "array",
         meta: { n, k, d, step: 1, y },
     };
@@ -148,7 +148,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(measured, support),
         edges: [],
         description: `Apply the Fourier transform over Z_${n}: only ${support.length} labels carry probability, all multiples of ${common}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "array",
         meta: { n, k, d, step: 2, support: support.join(","), common },
     };
@@ -159,7 +159,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(measured, support),
         edges: [],
         description: `Measuring returns a label orthogonal to the hidden subgroup; the labels share greatest common divisor ${common}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "array",
         meta: { n, k, d, step: 3, common, support: support.join(","), total: measured.reduce((a, b) => a + b, 0) },
     };
@@ -170,7 +170,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(measured, support),
         edges: [],
         description: `Recovered generator ${recoveredK}: the hidden subgroup is {${subgroup.join(", ")}} inside Z_${n}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { n, k, d, step: 4, recoveredK, subgroup: subgroup.join(","), correct: recoveredK === k ? 1 : 0 },
     };
@@ -210,13 +210,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "choose a cyclic group Z_N and a hidden generator k dividing N",
-        "prepare the uniform superposition over all group elements",
-        "query the oracle f(x) = x mod k and read its register",
+        "prepare the uniform superposition over all group elements; query the oracle f(x) = x mod k and read its register",
         "collapse the first register onto the measured coset",
         "apply the Fourier transform over Z_N",
-        "measure a label j that is orthogonal to the hidden subgroup",
-        "gcd of N and sampled labels reveals the dual subgroup size",
-        "recover the generator k and report the hidden subgroup",
+        "measure a label j that is orthogonal to the hidden subgroup; gcd of N and sampled labels reveals the dual subgroup size; recover the generator k and report the hidden subgroup",
     ],
 };
 
