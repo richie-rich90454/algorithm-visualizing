@@ -83,7 +83,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(sorted),
             edges: [],
             description: "Too many values would be clamped, so the winsorized mean is undefined.",
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "array",
             meta: { n, proportion, k, result: 0, valid: false },
         };
@@ -106,7 +106,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(winsorized, clampStates),
         edges: [],
         description: `Clamp the ${k} smallest values to ${low} and the ${k} largest to ${high}; the sample size stays ${n}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "array",
         meta: { n, k, low, high },
     };
@@ -122,7 +122,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(winsorized, states),
             edges: [],
             description: `Add winsorized value ${winsorized[i]} to the sum (running sum ${sum}).`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "array",
             meta: { n, k, index: i, sum },
         };
@@ -135,7 +135,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(winsorized, clampStates),
         edges: [],
         description: `Winsorized mean = ${sum} / ${n} = ${result.toFixed(4)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { n, proportion, k, low, high, sum, result, valid: true },
     };
@@ -176,8 +176,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "sort the values in nondecreasing order",
-        "let k be floor(proportion times n)",
-        "if two k reaches or exceeds n, report undefined",
+        "let k be floor(proportion times n); if two k reaches or exceeds n, report undefined",
         "set the first k values to the value at rank k",
         "set the last k values to the value at rank n minus k minus one",
         "sum all n values and divide by n; then report the winsorized mean",
