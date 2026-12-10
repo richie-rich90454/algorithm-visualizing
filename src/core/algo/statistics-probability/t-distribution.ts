@@ -179,8 +179,7 @@ const module: AlgorithmModule = {
         "for each grid point x compute density as the constant times (1 + x squared over df) to the minus (df + 1) over 2",
         "integrate the density on a fine grid to obtain cumulative values",
         "record density and cumulative for each displayed point",
-        "report mean zero when df exceeds one and variance df over df minus two when df exceeds two",
-        "done: emit the density and cumulative curves",
+        "report mean zero when df exceeds one and variance df over df minus two when df exceeds two; then emit the density and cumulative curves",
     ],
 };
 
