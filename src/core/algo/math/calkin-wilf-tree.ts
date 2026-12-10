@@ -143,7 +143,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodeEntities(nodes.slice(0, lastIndex), depth),
             edges: edgesFor(nodes.slice(0, lastIndex)),
             description: `Expand level ${depth}: each a/b grows a/(a+b) on the left and (a+b)/b on the right.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "tree",
             meta: { step, depth, nodesShown: lastIndex },
         };
@@ -164,7 +164,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     found >= 0
                         ? `Target ${ta}/${tb} is node ${found}, reached by the path ${path || "(root)"}.`
                         : `Target ${ta}/${tb} has path ${path || "(root)"} but lies beyond the first ${count} nodes.`,
-                codeLineNumber: 4,
+                codeLineNumber: 1,
                 layout: "tree",
                 meta: { step, target: `${ta}/${tb}`, path, index: found },
             };
@@ -183,7 +183,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         })),
         edges: edgesFor(nodes),
         description: `Breadth-first sequence: ${fractions.slice(0, 8).join(", ")}${fractions.length > 8 ? ", ..." : ""}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 3,
         layout: "tree",
         meta: {
             step,
@@ -228,15 +228,12 @@ const module: AlgorithmModule = {
     visualType: "tree",
     run,
     pseudocode: [
-        "start the tree with the root fraction 1/1",
-        "for each node a/b expand its two children",
-        "left child is a over a plus b",
-        "right child is a plus b over b",
-        "continue breadth first until enough nodes exist",
+        "start the tree with the root fraction 1/1; for each node a/b expand its two children",
+        "left child is a over a plus b; right child is a plus b over b; continue breadth first until enough nodes exist",
         "to locate a fraction subtract smaller from larger",
         "record left or right at each backward step",
         "done: the enumerated rationals and the target path",
-    ],
+        ],
 };
 
 export default module;
