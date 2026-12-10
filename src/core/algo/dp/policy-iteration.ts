@@ -138,6 +138,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 break;
             }
         }
+        yield {
+            stepNumber: step,
+            entities: makeCells(qTable(V), policy, nS, nA),
+            edges: [],
+            description: `Policy evaluation converged: values ${V.map((v) => v.toFixed(3)).join(", ")}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { rows: nS, cols: nA, V: [...V], policy: [...policy], iteration },
+        };
+        step += 1;
 
         const q = qTable(V);
         yield {
@@ -145,7 +155,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(q, policy, nS, nA),
             edges: [],
             description: `Iteration ${iteration}: evaluated policy, then improved actions from the action values.`,
-            codeLineNumber: 1,
+            codeLineNumber: 2,
             layout: "grid",
             meta: {
                 rows: nS,
@@ -175,6 +185,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let s = 0; s < nS; s += 1) {
             policy[s] = nextPolicy[s] ?? 0;
         }
+        yield {
+            stepNumber: step,
+            entities: makeCells(q, nextPolicy, nS, nA),
+            edges: [],
+            description: `Policy improvement: best action per state; ${stable ? "unchanged, optimum reached" : "changed"}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { rows: nS, cols: nA, V: [...V], policy: [...nextPolicy], iteration, stable },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(q, policy, nS, nA),
+            edges: [],
+            description: stable ? "Converged: stop iterating." : "Repeat evaluation and improvement.",
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: { rows: nS, cols: nA, V: [...V], policy: [...policy], iteration, stable },
+        };
+        step += 1;
     }
 
     const finalQ = qTable(V);
@@ -183,7 +213,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(finalQ, policy, nS, nA),
         edges: [],
         description: `Converged after ${iteration} iteration(s) with state values ${V.map((v) => v.toFixed(3)).join(", ")}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 5,
         layout: "grid",
         meta: {
             rows: nS,
