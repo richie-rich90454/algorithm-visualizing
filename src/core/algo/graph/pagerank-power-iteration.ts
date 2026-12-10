@@ -91,20 +91,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         rank = next;
         clr();
+        yield snap(`Iteration ${k}: ranks updated from incoming shares.`, 1, { iteration: k });
+        step += 1;
         const mx = Math.max(...rank.values());
         for (const [v, r] of rank) setN(v, r === mx ? "comparing" : "visited");
         yield snap(
             `Iteration ${k}: ${labels.map((v) => `${v}=${(rank.get(v) as number).toFixed(3)}`).join(", ")}.`,
-            1,
+            2,
             { iteration: k },
         );
         step += 1;
     }
     yield snap(
         `PageRank converged: ${labels.map((v) => `${v}≈${(rank.get(v) as number).toFixed(3)}`).join(", ")} (uniform on a symmetric cycle).`,
-        4,
+        3,
         { ranks: labels.map((v) => `${v}:${(rank.get(v) as number).toFixed(3)}`) },
     );
+    yield snap(`Done: ranks settled after ${iters} iteration(s).`, 4, {});
 }
 
 const module: AlgorithmModule = {
