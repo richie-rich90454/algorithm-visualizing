@@ -171,11 +171,10 @@ const module: AlgorithmModule = {
         "read dimension, base, scale, and original context length",
         "compute the NTK-aware base from the scale and dimension",
         "for each frequency pair compute the original inverse frequency",
-        "compute the wavelength and the number of training rotations",
+        "compute the wavelength and the number of training rotations; then report every frequency and ramp value",
         "clamp the interpolation ramp between zero and one",
         "blend the original and rescaled inverse frequencies",
         "divide by the scale to get the final frequency",
-        "done: report every frequency and ramp value",
     ],
 };
 
