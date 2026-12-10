@@ -173,7 +173,7 @@ describe("Link Clustering", () => {
         const frames = collect(mod.defaultInput);
         const final = frames[frames.length - 1];
         const labels = (final?.meta.bestClusters as string[]) ?? [];
-        const edges = edgeList(mod.defaultInput.graph as Record<string, string[]>);
+        const edges = edgeList((mod.defaultInput as { graph: Record<string, string[]> }).graph);
         const clusters = labels.map((entry) =>
             entry.split(",").map((label) => Number(label.replace(/^e(\d+).*$/, "$1"))),
         );

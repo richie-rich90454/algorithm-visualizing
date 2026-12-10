@@ -173,7 +173,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             examined += 1;
             paint(core);
 
-            const ideal = pairs.map(([u, v]) => (coreSet.has(u) || coreSet.has(v) ? 1 : 0));
+            const ideal: number[] = pairs.map(([u, v]) => (coreSet.has(u) || coreSet.has(v) ? 1 : 0));
             const ones = ideal.reduce((sum, value) => sum + value, 0);
             yield snap(`Candidate core {${core.join(", ")}} gives an ideal matrix with ${ones} one(s).`, 2, {
                 core,
