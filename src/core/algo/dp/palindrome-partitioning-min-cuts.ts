@@ -108,8 +108,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } else {
             let best = n;
             for (let j = 1; j <= i; j += 1) {
-                if ((isPal[j]?.[i] ?? 0) === 1 && (cuts[j - 1] ?? 0) + 1 < best)
+                if ((isPal[j]?.[i] ?? 0) === 1 && (cuts[j - 1] ?? 0) + 1 < best) {
                     best = (cuts[j - 1] ?? 0) + 1;
+                    yield {
+                        stepNumber: step,
+                        entities: makeCells([[...cuts]], new Map<string, EntityState>([[`0,${i}`, "comparing"]])),
+                        edges: [],
+                        description: `Palindrome suffix ${j}..${i}: cuts[${j - 1}] + 1 = ${best}.`,
+                        codeLineNumber: 3,
+                        layout: "grid",
+                        meta: { n, i, j },
+                    };
+                    step += 1;
+                }
             }
             cuts[i] = best;
         }
