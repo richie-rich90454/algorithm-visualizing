@@ -162,6 +162,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { serialized },
     );
     step += 1;
+    yield emit(
+        Object.fromEntries(ids.map((id) => [id, "visited" as EntityState])),
+        `Rebuilt ${rebuilt.size} node(s) from tokens level by level.`,
+        3,
+        { nodes: rebuilt.size },
+    );
+    step += 1;
     const fstates: Record<string, EntityState> = {};
     for (const id of ids) fstates[id] = "sorted";
     yield emit(
