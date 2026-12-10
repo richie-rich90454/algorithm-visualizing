@@ -198,9 +198,8 @@ const module: AlgorithmModule = {
         "store the chain start and its endpoint in a table",
         "to invert a target, hash it repeatedly until an endpoint is found",
         "replay the matching chain from its start to the position before the target",
-        "verify that one more hash gives the target",
-        "done: return the predecessor or report failure",
-    ],
+        "verify that one more hash gives the target; done: return the predecessor or report failure",
+        ],
 };
 
 export default module;
