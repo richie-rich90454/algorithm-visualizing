@@ -148,10 +148,8 @@ const module: AlgorithmModule = {
         "initialize worklist with smaller initial block",
         "split blocks by predecessor behavior on each symbol",
         "replace split blocks and update worklist",
-        "repeat until worklist empties with stable partition",
-        "merge equivalent states within each block",
-        "report minimized automaton blocks",
-    ],
+        "repeat until worklist empties with stable partition; merge equivalent states within each block; report minimized automaton blocks",
+        ],
 };
 
 export default module;
