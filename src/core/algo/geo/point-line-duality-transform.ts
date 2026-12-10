@@ -46,6 +46,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: base.map((e) => ({ ...e })),
         edges: [],
+        description: `Start from primal points (a,b).`,
+        codeLineNumber: 0,
+        layout: "point",
+        meta: { points: points.length },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: base.map((e) => ({ ...e })),
+        edges: [],
         description: `Primal: ${points.length} points. Dual maps (a,b) to y=${"ax−b"}.`,
         codeLineNumber: 1,
         layout: "point",
@@ -79,6 +89,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ...e,
             state: e.id === `p-${i}` ? ("comparing" as EntityState) : e.state,
         }));
+        yield {
+            stepNumber: step,
+            entities: ent,
+            edges: edges.map((e) => ({ ...e })),
+            description: `Plot dual line y=${d.m}x${d.b < 0 ? d.b : "+" + d.b} for p-${i}.`,
+            codeLineNumber: 2,
+            layout: "point",
+            meta: { m: d.m, b: d.b },
+        };
+        step += 1;
         yield {
             stepNumber: step,
             entities: ent,
