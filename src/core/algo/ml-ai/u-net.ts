@@ -224,8 +224,7 @@ const module: AlgorithmModule = {
         "record the bottleneck convolutions at the deepest level",
         "for each decoder level upsample and restore the previous size",
         "concatenate the skip feature map and record two convolutions",
-        "apply the final output convolution to get class channels",
-        "done: return the level shapes and total parameter count",
+        "apply the final output convolution to get class channels; then return the level shapes and total parameter count",
     ],
 };
 
