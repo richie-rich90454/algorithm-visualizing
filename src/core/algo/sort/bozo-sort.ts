@@ -87,6 +87,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const left = arr[i] as number;
         const right = arr[j] as number;
         const inverted = left > right;
+        yield {
+            stepNumber: step,
+            entities: makeBars(
+                arr,
+                new Map<number, EntityState>([
+                    [i, "comparing"],
+                    [j, "comparing"],
+                ]),
+            ),
+            edges: [],
+            description: `Drew positions ${i} and ${j}: ${left} and ${right}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { attempts, swaps, sorted: false, i, j },
+        };
+        step += 1;
         if (inverted) {
             arr[i] = right;
             arr[j] = left;
@@ -101,7 +117,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(arr, states),
             edges: [],
             description: `Attempt ${attempts}: positions ${i} and ${j} held ${left} and ${right} - ${inverted ? "swapped them" : "already in order"}.`,
-            codeLineNumber: inverted ? 2 : 1,
+            codeLineNumber: inverted ? 2 : 3,
             layout: "array",
             meta: { attempts, swaps, sorted: false, i, j },
         };
@@ -117,7 +133,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: done
             ? `Sorted after ${attempts} random pair draw(s) and ${swaps} swap(s).`
             : `Stopped after ${maxAttempts} attempt(s) before reaching sorted order.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "array",
         meta: { attempts, swaps, sorted: done, maxAttempts },
     };
@@ -157,8 +173,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "copy the input and seed the random generator",
-        "while the array is not sorted and attempts remain",
-        "draw two distinct positions at random",
+        "while the array is not sorted: draw two distinct positions at random",
         "if the left value exceeds the right value, swap them",
         "record the attempt and repeat",
         "done: report the final order and the swap count",
