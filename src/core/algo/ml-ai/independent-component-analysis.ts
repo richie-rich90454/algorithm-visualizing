@@ -198,9 +198,8 @@ const module: AlgorithmModule = {
         "for each iteration compute projections of all samples",
         "form the cubic non-Gaussianity gradient",
         "subtract the scaled old weight and deflate against earlier components",
-        "normalize the new weight to unit length",
+        "normalize the new weight to unit length; then report the separated component directions",
         "stop when the direction changes less than the tolerance",
-        "done: report the separated component directions",
     ],
 };
 
