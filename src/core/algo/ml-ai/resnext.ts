@@ -117,7 +117,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(paramLabels, paramValues, paramValues.map((_, i) => (i === 2 ? "sorted" : "active"))),
         edges: [],
         description: `Done: cardinality ${groups} cuts the weight count by a factor of ${reduction.toFixed(2)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { phase: "done", inChannels, outChannels, groups, kernel, inPerGroup, outPerGroup, shapes: shapeValues, params: [perGroupParams, totalParams, denseParams], reduction },
     };
@@ -159,8 +159,7 @@ const module: AlgorithmModule = {
         "read the input width, output width, kernel size and cardinality",
         "divide both channel counts by the number of groups",
         "count the weights inside one parallel path",
-        "multiply by the number of paths to get the grouped total",
-        "count the weights of a dense convolution with the same output",
+        "multiply by the number of paths to get the grouped total, and count the weights of a dense convolution with the same output",
         "compare the two totals to get the reduction factor; then report the channel splits and parameter counts",
     ],
 };
