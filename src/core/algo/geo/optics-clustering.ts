@@ -72,7 +72,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         core: core.map((c) => (Number.isFinite(c) ? c : "inf")),
     });
     step += 1;
-
+    yield frame(nodes(pts), `Every point starts unprocessed with infinite reachability.`, 1, {});
+    step += 1;
     const reach = new Array<number>(pts.length).fill(Infinity);
     const processed = new Array<boolean>(pts.length).fill(false);
     const order: number[] = [];
@@ -80,6 +81,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let guard = 0;
     for (let start = 0; start < pts.length; start += 1) {
         if (processed[start]) continue;
+        yield frame(nodes(pts), `Pick unprocessed point ${start} and seed its neighbors.`, 2, {});
+        step += 1;
         processed[start] = true;
         order.push(start);
         reachability.push(Infinity);
@@ -96,6 +99,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         };
         propagate(start);
+        yield frame(nodes(pts), `Updated neighbors of ${start} when a shorter reachability was found.`, 4, { reach: reach.map((r) => (Number.isFinite(r) ? r : "inf")) });
+        step += 1;
         while (seeds.size > 0 && guard++ < 100000) {
             let best = -1;
             let bestReach = Infinity;
@@ -125,8 +130,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
     }
-    const palette: EntityState[] = ["sorted", "active", "highlight", "comparing"];
+    yield frame(nodes(pts), `No seeds remain for any start point.`, 5, {});
+    step += 1;
     let cluster = -1;
+    const palette: EntityState[] = ["sorted", "active", "highlight", "comparing"];
     let previousReach = Infinity;
     const labels = new Array<number>(pts.length).fill(-1);
     for (let k = 0; k < order.length; k += 1) {
@@ -141,7 +148,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         nodes(pts, finalStates),
         `OPTICS order [${order.join(", ")}] yields ${cluster + 1} cluster(s) at eps=${eps}.`,
-        5,
+        6,
         {
             order,
             reachability: reachability.map((r) => (Number.isFinite(r) ? r : "inf")),
