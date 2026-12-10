@@ -109,6 +109,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 dp[w] = Math.max(dp[w] ?? 0, take);
             }
 
+            yield {
+                stepNumber: step,
+                entities: makeCells(dp, new Map<number, EntityState>([[w, "active"]])),
+                edges: [],
+                description: `Bounded copy loop: at most ${count} copies of item ${i}; dp[${w}] = ${dp[w]}.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: { capacity, i, w },
+            };
+            step += 1;
+
             const states = new Map<number, EntityState>([[w, "comparing"]]);
             yield {
                 stepNumber: step,
