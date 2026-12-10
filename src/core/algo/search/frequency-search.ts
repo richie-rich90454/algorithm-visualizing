@@ -178,7 +178,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         orderedHeights,
         new Map(ordered.map((_, index) => [index, "sorted" as EntityState])),
         `Frequency order used ${comparisons} comparison(s) versus ${naiveComparisons} in original order.`,
-        6,
+        5,
         { found: true, position, comparisons, naiveComparisons, saved: naiveComparisons - comparisons },
     );
 }
