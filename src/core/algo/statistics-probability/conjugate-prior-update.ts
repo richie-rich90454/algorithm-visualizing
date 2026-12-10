@@ -201,8 +201,7 @@ const module: AlgorithmModule = {
         "for each observed Bernoulli outcome",
         "add one to alpha for success or one to beta for failure",
         "recompute the posterior Beta density on the grid",
-        "compute the posterior mean and predictive probability",
-        "done: report the final posterior parameters",
+        "compute the posterior mean and predictive probability; then report the final posterior parameters",
     ],
 };
 
