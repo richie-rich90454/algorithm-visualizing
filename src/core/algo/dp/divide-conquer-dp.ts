@@ -193,6 +193,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step += 1;
 
             // Recurse on both halves with the restricted split ranges.
+            yield {
+                stepNumber: step,
+                entities: makeCells(dp, new Map([[`${g},${mid}`, "sorted"]])),
+                edges: [],
+                description: `Recurse: left [${l}, ${mid - 1}] with k <= ${bestK}; right [${mid + 1}, ${r}] with k >= ${bestK}.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: { rows: m + 1, cols: n },
+            };
+            step += 1;
             yield* solve(l, mid - 1, optL, bestK);
             yield* solve(mid + 1, r, bestK, optR);
         };
