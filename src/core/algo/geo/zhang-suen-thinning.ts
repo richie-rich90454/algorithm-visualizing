@@ -117,9 +117,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame([], `Thinning a ${rows}x${cols} binary image with Zhang-Suen.`, 0);
     step += 1;
     let iteration = 0;
-    while (iteration < maxIterations && step < 14) {
+    let coreFrames = 0;
+    while (iteration < maxIterations && coreFrames < 14) {
         let changed = false;
         for (const substep of [1, 2] as const) {
+            yield frame([], `Subiteration ${substep}: count the eight neighbors of each foreground pixel.`, 1, { substep });
+            step += 1;
+            yield frame([], `Subiteration ${substep}: measure zero-to-one transitions around the neighbor ring.`, 2, { substep });
+            step += 1;
             const marked = markForDeletion(grid, substep);
             if (marked.length > 0) {
                 for (const [r, c] of marked) grid[r]![c] = 0;
@@ -128,16 +133,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield frame(
                 marked,
                 `Subiteration ${substep} removed ${marked.length} pixel(s) at iteration ${iteration + 1}.`,
-                substep,
+                substep === 1 ? 3 : 4,
                 { iteration: iteration + 1, substep, removed: marked.length },
             );
             step += 1;
-            if (step >= 14) break;
+            yield frame(
+                marked,
+                `Applied subiteration ${substep}'s deletions simultaneously.`,
+                5,
+                { iteration: iteration + 1, substep, removed: marked.length },
+            );
+            step += 1;
+            coreFrames += 1;
+            if (coreFrames >= 14) break;
         }
         iteration += 1;
+        yield frame([], changed ? `Deletions happened: repeat the iteration.` : `No deletion in this iteration: stop.`, 6, { iterations: iteration });
+        step += 1;
         if (!changed) break;
     }
-    yield frame([], `Skeleton has ${count()} foreground pixel(s) after ${iteration} iteration(s).`, 5, {
+    yield frame([], `Skeleton has ${count()} foreground pixel(s) after ${iteration} iteration(s).`, 7, {
         iterations: iteration,
         remaining: count(),
         grid: grid.map((row) => row.join("")),
