@@ -140,10 +140,8 @@ const module: AlgorithmModule = {
         "for each denominator family j in {1, 4, 5, 6}",
         "for k from zero to n add 16^(n-k) mod (8k+j) over (8k+j)",
         "add the short tail for k greater than n and keep the fractional part",
-        "combine the four families with weights 4, -2, -1, -1",
-        "multiply the fractional part by sixteen and take the floor",
-        "done: report the requested run of hexadecimal digits",
-    ],
+        "combine the four families with weights 4, -2, -1, -1; multiply the fractional part by sixteen and take the floor; done: report the requested run of hexadecimal digits",
+        ],
 };
 
 export default module;
