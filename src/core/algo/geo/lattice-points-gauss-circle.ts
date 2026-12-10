@@ -53,6 +53,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: [node("o", 0, 0, "r=" + r, "highlight")],
         edges: [],
+        description: `Start from radius ${r} and area estimate ${(Math.PI * r * r).toFixed(2)}.`,
+        codeLineNumber: 0,
+        layout: "point",
+        meta: { radius: r },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: [node("o", 0, 0, "r=" + r, "highlight")],
+        edges: [],
+        description: `Scanned the bounding square: ${inside.length} point(s) inside, ${outside.length} outside.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { radius: r, inside: inside.length },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: [node("o", 0, 0, "r=" + r, "highlight")],
+        edges: [],
         description: `Counting lattice points with x²+y²≤${r}² (πr²≈${(Math.PI * r * r).toFixed(2)}).`,
         codeLineNumber: 2,
         layout: "point",
@@ -74,6 +94,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
+    yield {
+        stepNumber: step,
+        entities: [...shown.map((e) => ({ ...e })), node("o", 0, 0, "r=" + r, "highlight")],
+        edges: [],
+        description: `All shells tallied outward from the origin.`,
+        codeLineNumber: 4,
+        layout: "point",
+        meta: { shellCount: keys.length, inside: shown.length },
+    };
+    step += 1;
     yield {
         stepNumber: step,
         entities: [...shown.map((e) => ({ ...e })), node("o", 0, 0, "r=" + r, "highlight")],
