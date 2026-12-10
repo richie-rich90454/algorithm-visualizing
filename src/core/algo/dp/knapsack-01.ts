@@ -109,6 +109,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Fill the table.
     for (let i = 1; i <= weights.length; i += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(dp),
+            edges: [],
+            description: `Item ${i}: iterate capacities outer, item ${i} inner.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { rows, cols, i },
+        };
+        step += 1;
         for (let w = 0; w <= capacity; w += 1) {
             const weight = weights[i - 1] ?? 0;
             const value = values[i - 1] ?? 0;
@@ -117,6 +127,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (weight > w) {
                 // The item does not fit – carry the previous row.
                 dp[i][w] = skip;
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(dp, new Map<string, EntityState>([[`${i},${w}`, "comparing"]])),
+                    edges: [],
+                    description: `Item ${i} weighs ${weight} > capacity ${w}: skip and carry dp[${i - 1}][${w}] = ${skip}.`,
+                    codeLineNumber: 3,
+                    layout: "grid",
+                    meta: { rows, cols, i, w },
+                };
+                step += 1;
             } else {
                 const take = (dp[i - 1]?.[w - weight] ?? 0) + value;
                 dp[i][w] = Math.max(skip, take);
