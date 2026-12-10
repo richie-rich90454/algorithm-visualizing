@@ -135,6 +135,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (node) {
             node.state = "sorted";
         }
+        yield buildFrame(`Marked ${best} done in the LBFS order.`, 3);
+        step += 1;
 
         yield buildFrame(`Updated neighbor labels after selecting ${best}.`);
         step += 1;
