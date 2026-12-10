@@ -226,6 +226,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             logLikelihood: Math.log(probability > 0 ? probability : Number.MIN_VALUE),
         },
     };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(K, T, gamma, -1, new Set(Array.from({ length: T }, (_, t) => t))),
+        edges: [],
+        description: `Done: posterior states and ${xi.length} transition layer(s) reported.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { rows: K, cols: T, phase: "done", probability },
+    };
 }
 
 const module: AlgorithmModule = {
