@@ -270,8 +270,7 @@ const module: AlgorithmModule = {
         "backward: beta at the last position is zero",
         "for each earlier position add the log-sum-exp of transition, emission and beta",
         "marginal of a state is exp(alpha + beta - partition)",
-        "viterbi keeps the best predecessor of each state at each position",
-        "done: report the partition, the marginals and the best path",
+        "viterbi keeps the best predecessor of each state at each position; then report the partition, the marginals and the best path",
     ],
 };
 
