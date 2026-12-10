@@ -186,8 +186,7 @@ const module: AlgorithmModule = {
         "for each node collect its neighbor set",
         "average the neighbor features into one message",
         "combine the node's own feature with the neighbor message",
-        "apply ReLU to obtain the updated embedding",
-        "done: emit the updated node embeddings",
+        "apply ReLU to obtain the updated embedding; then emit the updated node embeddings",
     ],
 };
 
