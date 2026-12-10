@@ -74,14 +74,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let k = j + 1; k < pts.length; k += 1) {
                 const cc = circumcenter(pts[i] as Pt, pts[j] as Pt, pts[k] as Pt);
                 if (!cc) continue;
+                yield {
+                    stepNumber: step++,
+                    entities: [...base.map((e) => ({ ...e })), ...centers.map((e) => ({ ...e }))],
+                    edges: [],
+                    description: `Triple (${i},${j},${k}): circumcenter (${cc.o[0].toFixed(2)}, ${cc.o[1].toFixed(2)}), r=${cc.r.toFixed(3)}.`,
+                    codeLineNumber: 1,
+                    layout: "point",
+                    meta: { triple: [i, j, k], r: cc.r },
+                };
                 const [x0, x1, y0, y1] = box;
-                if (
+                const insideBox = !(
                     cc.o[0] < x0 - 1e-9 ||
                     cc.o[0] > x1 + 1e-9 ||
                     cc.o[1] < y0 - 1e-9 ||
                     cc.o[1] > y1 + 1e-9
-                )
-                    continue;
+                );
+                yield {
+                    stepNumber: step++,
+                    entities: [...base.map((e) => ({ ...e })), ...centers.map((e) => ({ ...e }))],
+                    edges: [],
+                    description: insideBox
+                        ? `Circle stays inside the bounding box.`
+                        : `Circle escapes the bounding box: skip it.`,
+                    codeLineNumber: 2,
+                    layout: "point",
+                    meta: { triple: [i, j, k], r: cc.r, insideBox },
+                };
+                if (!insideBox) continue;
                 const empty = pts.every(
                     (p) => Math.hypot(p[0] - cc.o[0], p[1] - cc.o[1]) >= cc.r - 1e-9,
                 );
@@ -89,8 +109,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 centers.push(
                     node(id, cc.o, empty ? "comparing" : "visited", `r=${cc.r.toFixed(2)}`),
                 );
-                if (empty && (!best || cc.r > best.r))
+                if (empty && (!best || cc.r > best.r)) {
                     best = { o: cc.o, r: cc.r, triple: [i, j, k] };
+                    yield {
+                        stepNumber: step++,
+                        entities: [...base.map((e) => ({ ...e })), ...centers.map((e) => ({ ...e }))],
+                        edges: [],
+                        description: `New biggest empty circle: r=${cc.r.toFixed(3)}.`,
+                        codeLineNumber: 4,
+                        layout: "point",
+                        meta: { triple: [i, j, k], r: cc.r },
+                    };
+                }
                 if (empty) {
                     shown += 1;
                     yield {
