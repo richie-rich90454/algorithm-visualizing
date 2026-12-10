@@ -165,8 +165,7 @@ const module: AlgorithmModule = {
         "build a grid of trial frequencies up to the maximum",
         "for each frequency compute the offset tau from doubled-angle sums",
         "sum mean-centered values against cosine and sine at shifted times",
-        "set power to half of the cosine and sine ratios divided by variance",
-        "done: report the spectrum and the frequency with the largest power",
+        "set power to half of the cosine and sine ratios divided by variance; then report the spectrum and the frequency with the largest power",
     ],
 };
 
