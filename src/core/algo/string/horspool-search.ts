@@ -134,10 +134,8 @@ const module: AlgorithmModule = {
         "align pattern at start of text window",
         "compare pattern right to left within window",
         "record match when all characters align",
-        "shift by table value of last window character",
-        "repeat until window passes text end",
-        "report all match positions found",
-    ],
+        "shift by table value of last window character; repeat until window passes text end; report all match positions found",
+        ],
 };
 
 export default module;
