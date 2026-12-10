@@ -50,7 +50,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { count?: number } | null) ?? {};
     const count = Math.max(1, Math.min(256, Math.floor(task.count ?? 16)));
     let step = 0;
-    const emit = (shown: number, final: boolean): VisualFrame => {
+    const emit = (shown: number, final: boolean, line?: number): VisualFrame => {
         const points: number[] = [];
         for (let i = 0; i < shown; i += 1) {
             const p = haltonPoint(i);
@@ -67,14 +67,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: final
                 ? `Halton: placed ${shown} points with radical inverse in bases 2 and 3.`
                 : `Halton: add point ${shown - 1} at (${haltonPoint(shown - 1)[0].toFixed(3)}, ${haltonPoint(shown - 1)[1].toFixed(3)}).`,
-            codeLineNumber: final ? 4 : 2,
+            codeLineNumber: line ?? (final ? 4 : 2),
             layout: "point",
             meta: { points, count: shown, bases: [2, 3] },
         };
     };
 
-    yield emit(1, false);
-    for (let i = 2; i <= count; i += 1) {
+    yield emit(0, false, 0);
+    for (let i = 1; i <= count; i += 1) {
+        yield emit(i, false, 1);
+        yield emit(i, false, 3);
         yield emit(i, false);
     }
     yield emit(count, true);
