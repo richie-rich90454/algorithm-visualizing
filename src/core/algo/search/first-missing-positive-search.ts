@@ -130,6 +130,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const atHome = missing - 1 < n;
     yield {
         stepNumber: step,
+        entities: atHome ? makeBars(arr, new Map([[missing - 1, "highlight"]])) : makeBars(arr),
+        edges: [],
+        description: atHome
+            ? `First gap: index ${missing - 1} holds ${arr[missing - 1]} instead of ${missing}.`
+            : `Every index 0..${n - 1} is home, so the gap is ${missing}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { swaps, missing },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
         entities: atHome ? makeBars(arr, new Map([[missing - 1, "sorted"]])) : makeBars(arr),
         edges: [],
         description: `First missing positive is ${missing} after ${swaps} swap(s).`,
