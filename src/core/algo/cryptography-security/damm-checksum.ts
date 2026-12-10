@@ -88,7 +88,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(digits, i),
             edges: [],
             description: `Folding digit ${digit} from row ${previous} sets the interim to ${interim}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "array",
             meta: { interim, checkDigit: 0, valid: false, phase: "generate", digits: digits.join("") },
         };
@@ -102,7 +102,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(full, digits.length),
         edges: [],
         description: `The check digit is ${checkDigit}; the full code is ${full.join("")}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "array",
         meta: { interim, checkDigit, valid: false, phase: "appended", digits: full.join("") },
     };
@@ -118,7 +118,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(full, i),
             edges: [],
             description: `Validating digit ${digit}: row ${previous} and column ${digit} give ${verify}.`,
-            codeLineNumber: 6,
+            codeLineNumber: 3,
             layout: "array",
             meta: { interim: verify, checkDigit, valid: false, phase: "validate", digits: full.join("") },
         };
@@ -133,7 +133,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: valid
             ? `Code ${full.join("")} is valid: folding ends at zero.`
             : `Code ${full.join("")} fails the Damm check.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "array",
         meta: { interim: verify, checkDigit, valid, phase: "final", digits: full.join("") },
     };
@@ -174,12 +174,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set the interim digit to zero",
-        "for each data digit",
-        "replace the interim by table lookup of interim and digit",
-        "the final interim is the check digit",
-        "append the check digit to the number",
-        "fold all digits again to validate",
-        "the code is valid when the final interim is zero",
+        "for each data digit; replace the interim by table lookup of interim and digit",
+        "the final interim is the check digit; append the check digit to the number",
+        "fold all digits again to validate; the code is valid when the final interim is zero",
         "done: report the check digit and validity",
     ],
 };
