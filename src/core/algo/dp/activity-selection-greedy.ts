@@ -96,20 +96,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let count = 0;
     for (let i = 0; i < n; i += 1) {
         const [s, e] = intervals[i] as [number, number];
-        if ((s ?? 0) >= lastFinish) {
+        yield {
+            stepNumber: step,
+            entities: makeCells([[...picked]], new Map<string, EntityState>([["0," + i, "comparing"]])),
+            edges: [],
+            description: `[${s},${e}]: compare start ${s} with last finish ${lastFinish}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { n },
+        };
+        step += 1;
+        const compatible = (s ?? 0) >= lastFinish;
+        if (compatible) {
             picked[i] = 1;
             lastFinish = e ?? 0;
             count += 1;
         }
         const states = new Map<string, EntityState>([
-            [`0,${i}`, picked[i] === 1 ? "sorted" : "comparing"],
+            [`0,${i}`, picked[i] === 1 ? "sorted" : "idle"],
         ]);
         yield {
             stepNumber: step,
             entities: makeCells([[...picked]], states),
             edges: [],
-            description: `[${s},${e}]: ${picked[i] === 1 ? `take (count ${count})` : `skip (overlaps, last finish ${lastFinish})`}.`,
-            codeLineNumber: 1,
+            description: compatible ? `take [${s},${e}] (count ${count}).` : `skip [${s},${e}] (overlaps, last finish ${lastFinish}).`,
+            codeLineNumber: compatible ? 2 : 3,
             layout: "grid",
             meta: { n },
         };
