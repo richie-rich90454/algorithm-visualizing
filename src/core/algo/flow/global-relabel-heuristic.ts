@@ -141,7 +141,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             -1,
             -1,
             `Global relabel (${reason}): ${lowered} height(s) lowered to exact residual distances.`,
-            6,
+            4,
             { lowered, reachable: queue.length },
         );
     };
@@ -171,7 +171,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             flow[arc.edgeIndex] = amount;
         }
         pushes += 1;
-        emit(arc.to, arc.edgeIndex, `Preflow saturated the source arc into ${vertices[arc.to]}.`, 2);
+        emit(arc.to, arc.edgeIndex, `Preflow saturated the source arc into ${vertices[arc.to]}.`, 1);
     }
     globalRelabel("initial preflow");
 
@@ -218,7 +218,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     }
                     pushes += 1;
                     enqueue(arc.to);
-                    emit(u, arc.edgeIndex, `Pushed ${amount} from ${vertices[u]} to ${vertices[arc.to]}.`, 4);
+                    emit(u, arc.edgeIndex, `Pushed ${amount} from ${vertices[u]} to ${vertices[arc.to]}.`, 2);
                     pushed = true;
                     if ((excess[u] ?? 0) === 0) {
                         break;
@@ -242,7 +242,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             current[u] = 0;
             relabels += 1;
             relabelsSincePass += 1;
-            emit(u, -1, `Relabeled ${vertices[u]} from ${oldHeight} to ${height[u]}.`, 5);
+            emit(u, -1, `Relabeled ${vertices[u]} from ${oldHeight} to ${height[u]}.`, 3);
             if (relabelsSincePass >= period) {
                 relabelsSincePass = 0;
                 globalRelabel("relabel threshold");
@@ -256,7 +256,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    emit(-1, -1, `Maximum flow is ${Math.max(0, excess[sink] ?? 0)} after ${pushes} pushes.`, 7, {
+    emit(-1, -1, `Maximum flow is ${Math.max(0, excess[sink] ?? 0)} after ${pushes} pushes.`, 5, {
         maxFlow: Math.max(0, excess[sink] ?? 0),
     });
     yield* frames;
@@ -282,11 +282,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize residual arcs and zero heights and excess",
         "saturate source arcs to form the preflow",
-        "run a reverse BFS from the sink over residual arcs",
-        "lower every height that exceeds its exact residual distance",
-        "discharge active vertices in first-in-first-out order",
-        "push along admissible arcs and relabel when stuck",
-        "repeat the reverse BFS after a fixed number of relabels",
+        "discharge active vertices FIFO, pushing along admissible arcs",
+        "relabel a stuck vertex and repeat",
+        "run reverse BFS periodically to reset heights",
         "report the flow accumulated at the sink",
     ],
     education: {
