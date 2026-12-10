@@ -99,14 +99,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         step += 1;
     }
+    yield snap("Every vertex taken or skipped – the sweep is complete.", 2, { size: taken.size });
+    step += 1;
     clr();
     for (const v of taken) setN(v, "path");
     for (const v of labels) if (!taken.has(v)) setN(v, "visited");
     yield snap(
         `Maximal independent set {${[...taken].sort().join(",")}} – every outsider touches it.`,
-        4,
+        3,
         { size: taken.size },
     );
+    yield snap(`Done: maximal independent set of size ${taken.size}.`, 4, { size: taken.size });
 }
 
 const module: AlgorithmModule = {
