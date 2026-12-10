@@ -230,6 +230,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
+    yield {
+        stepNumber: step,
+        entities: nodes.map((n) => ({ ...n })),
+        edges: edges.map((e) => ({ ...e })),
+        description: `Sink ${sink} unreachable – no more augmenting paths.`,
+        codeLineNumber: 1,
+        layout: "graph",
+        meta: { flow: totalFlow, augmentations },
+    };
+    step += 1;
+
     // Color fully-saturated original edges.
     resetEdgeStates();
     for (let i = 0; i < edgeList.length; i += 1) {
@@ -250,7 +261,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
         description: `Maximum flow from ${source} to ${sink} is ${totalFlow} (${augmentations} augmentations).`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "graph",
         meta: { flow: totalFlow, augmentations },
     };
@@ -300,10 +311,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize zero flow and build residual graph with reverse edges",
-        "while an augmenting path from s to t exists in residual graph",
+        "while an augmenting path from s to t exists: find it with BFS",
         "find bottleneck capacity along the augmenting path",
         "augment bottleneck flow and update residual capacities",
-        "repeat until sink is unreachable from source",
         "report maximum flow value and total augmentations",
     ],
 };
