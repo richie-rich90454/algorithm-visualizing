@@ -115,8 +115,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // Solve backwards from target-1 down to 0.
     // E[k] = 1 + ½·E[k+1] + ½·E[0] for k < target.
     for (let k = target - 1; k >= 0; k -= 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(E),
+            edges: [],
+            description: `Solve backward: state k = ${k}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { target, k },
+        };
+        step += 1;
         const nextStreak = E[k + 1] ?? 0;
         const reset = E[0] ?? 0;
+        yield {
+            stepNumber: step,
+            entities: makeCells(E, new Map<number, EntityState>([[k + 1, "highlight"], [0, "highlight"]])),
+            edges: [],
+            description: `Heads advances to E[${k + 1}] = ${nextStreak}, tails resets to E[0] = ${reset}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { target, k },
+        };
+        step += 1;
         E[k] = 1 + 0.5 * nextStreak + 0.5 * reset;
 
         const states = new Map<number, EntityState>([
