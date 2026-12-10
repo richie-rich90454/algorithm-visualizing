@@ -247,9 +247,7 @@ const module: AlgorithmModule = {
         "for each of N cost units store the current block",
         "replace it by BlockMix of its xor with the expanded block",
         "for each of N cost units derive an index from the block",
-        "BlockMix the block xored with the referenced stored block",
-        "hash the mixed block with PBKDF2 under the original password",
-        "done: report the derived words with a security disclaimer",
+        "BlockMix the block xored with the referenced stored block; hash the mixed block with PBKDF2 under the original password; done: report the derived words with a security disclaimer",
     ],
 };
 
