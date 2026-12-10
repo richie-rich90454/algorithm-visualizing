@@ -210,8 +210,7 @@ const module: AlgorithmModule = {
         "compute the log probability and its derivative at each outcome",
         "add the probability times the squared derivative to the total",
         "compare the total with the known closed-form value",
-        "record the parameter with the smallest information",
-        "done: report all information values and the maximum discrepancy",
+        "record the parameter with the smallest information; then report all information values and the maximum discrepancy",
     ],
 };
 
