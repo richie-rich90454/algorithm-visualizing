@@ -95,6 +95,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const last = Math.min((b + 1) * block - 1, arr.length - 1);
         const lastVal = arr[last] as number;
         comparisons += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(arr),
+            edges: [],
+            description: `Block ${b} covers [${b * block}..${last}] and ends at ${lastVal}; comparing with ${target}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { comparisons, target },
+        };
+        step += 1;
         if (lastVal >= target) {
             candidate = b;
             const states = new Map<number, EntityState>();
@@ -130,17 +140,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = start; i <= end && step < 13; i += 1) {
         const v = arr[i] as number;
         comparisons += 1;
-        if (v === target) break;
+        const hit = v === target;
         yield {
             stepNumber: step,
             entities: makeBars(arr, new Map([[i, "comparing"]])),
             edges: [],
-            description: `Scanning block ${candidate} [${start}..${end}]: ${v} at index ${i} is not ${target}.`,
+            description: `Scanning block ${candidate} [${start}..${end}]: ${v} at index ${i} ${hit ? "equals" : "is not"} ${target}.`,
             codeLineNumber: 4,
             layout: "array",
             meta: { comparisons, target },
         };
         step += 1;
+        if (hit) break;
     }
     const verified = arr.indexOf(target);
     if (verified >= 0) {
