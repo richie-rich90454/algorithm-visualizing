@@ -158,8 +158,7 @@ const module: AlgorithmModule = {
         "subtract the observation from the total and divide by n minus one",
         "store the resulting leave-one-out mean",
         "average the stored replicates for the jackknife mean",
-        "multiply the average squared replicate deviation by (n-1)/n",
-        "done: report the jackknife mean and variance",
+        "multiply the average squared replicate deviation by (n-1)/n; then report the jackknife mean and variance",
     ],
 };
 
