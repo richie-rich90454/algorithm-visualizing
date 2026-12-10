@@ -85,6 +85,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const stack: Array<[string, number, string[]]> = [[start, 0, [start]]];
     while (stack.length > 0 && step < 12) {
         const [current, cost, path] = stack.pop() as [string, number, string[]];
+        yield {
+            stepNumber: step,
+            entities: makeNodes(new Map([[current, "comparing"]])),
+            edges: [],
+            description: `Popped ${path.join("→")} with cost ${cost}.`,
+            codeLineNumber: 1,
+            layout: "graph",
+            meta: { bound: bound === Number.POSITIVE_INFINITY ? "inf" : bound, pruned, start, goal },
+        };
+        step += 1;
         if (cost >= bound) {
             pruned += 1;
             yield {
@@ -92,7 +102,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeNodes(new Map([[current, "swapped"]])),
                 edges: [],
                 description: `Pruning ${current}: partial cost ${cost} ≥ bound ${bound}.`,
-                codeLineNumber: 2,
+                codeLineNumber: 3,
                 layout: "graph",
                 meta: { bound, pruned, start, goal },
             };
@@ -107,7 +117,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeNodes(new Map([[goal, "highlight"]])),
                 edges: [],
                 description: `New best path ${path.join("→")} with cost ${cost}. Bound drops to ${bound}.`,
-                codeLineNumber: 3,
+                codeLineNumber: 2,
                 layout: "graph",
                 meta: { bound, pruned, start, goal },
             };
@@ -119,7 +129,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(new Map([[current, "comparing"]])),
             edges: [],
             description: `Branching from ${current} (cost ${cost}, bound ${bound === Number.POSITIVE_INFINITY ? "∞" : bound}).`,
-            codeLineNumber: 1,
+            codeLineNumber: 3,
             layout: "graph",
             meta: {
                 bound: bound === Number.POSITIVE_INFINITY ? "inf" : bound,
@@ -143,7 +153,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             bestPath.length > 0
                 ? `Optimal path ${bestPath.join("→")} costs ${bound}; pruned ${pruned} branch(es).`
                 : `Goal ${goal} is unreachable; pruned ${pruned} branch(es) with no solution.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "graph",
         meta: { bound: bound === Number.POSITIVE_INFINITY ? "inf" : bound, pruned, start, goal },
     };
@@ -180,9 +190,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with bound ← ∞ and an empty best path",
         "pop a partial path with cost from the depth-first stack",
-        "if cost ≥ bound: prune the branch and count it",
         "if node = goal: bound ← cost and record the new best path",
-        "else branch to each unvisited neighbor with cost+edge",
+        "else branch to each unvisited neighbor with cost+edge; prune branches at or above the bound",
         "done: return best path and bound or report goal unreachable",
     ],
 };
