@@ -98,16 +98,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             swapped.set(lo + i, "swapped");
             swapped.set(lo + i + m, "swapped");
         }
-        yield emit(`Swapped the two middle quarters of [${lo}, ${hi}).`, 4, swapped, { lo, hi, m });
+        yield emit(`Swapped the two middle quarters of [${lo}, ${hi}).`, 2, swapped, { lo, hi, m });
         yield* franken(lo, lo + 2 * m);
         yield* franken(lo + 2 * m, hi);
         yield* franken(lo + m, lo + 3 * m);
+        yield emit(`Re-sorted both halves and the middle block of [${lo}, ${hi}).`, 3, new Map(), { lo, hi, m });
     }
 
     yield emit("FrankenSort starts: recursively sort, swap the middle, then sort again.", 1);
     yield* franken(0, a.length);
     const all = new Map<number, EntityState>(a.map((_, i) => [i, "sorted" as EntityState]));
-    yield emit(`Sorted: [${a.join(", ")}].`, 8, all, { sorted: true });
+    yield emit(`Sorted: [${a.join(", ")}].`, 4, all, { sorted: true });
 }
 
 const module: AlgorithmModule = {
@@ -144,13 +145,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "if block size n <= 5: selection sort the block",
-        "let m = ceil(n/4), split the block into two halves",
-        "franken sort the first half",
-        "franken sort the second half",
+        "let m = ceil(n/4) and sort both halves recursively",
         "for i from m to 2m-1: swap A[i] with A[i+m]",
-        "franken sort the first half again",
-        "franken sort the second half again",
-        "franken sort the middle block A[m..3m]",
+        "re-sort both halves and the middle block A[m..3m]",
         "done: the whole array is sorted",
     ],
 };
