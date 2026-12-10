@@ -99,6 +99,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap(`ecc[${s}] = ${e} (farthest reachable distance).`, 1, { ecc: e });
         step += 1;
     }
+    yield snap(`All ${labels.length} vertex eccentricities computed.`, 2, {});
+    step += 1;
     const radius = Math.min(...ecc.values());
     const diameter = Math.max(...ecc.values());
     const center = labels.filter((v) => ecc.get(v) === radius);
@@ -109,9 +111,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const v of labels) if (!center.includes(v) && !periph.includes(v)) setN(v, "visited");
     yield snap(
         `Radius ${radius} (center {${center.join(",")}}), diameter ${diameter} (periphery {${periph.join(",")}}).`,
-        4,
+        3,
         { radius, diameter },
     );
+    yield snap(`Done: center and periphery identified.`, 4, { radius, diameter });
 }
 
 const module: AlgorithmModule = {
