@@ -92,6 +92,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const anchors = [...new Set([0, 1, 2])].filter((a) => a < pts.length);
     for (const a of anchors) {
+        yield {
+            stepNumber: step++,
+            entities: base.map((e, k) => ({
+                ...e,
+                state: k === a ? ("comparing" as EntityState) : e.state,
+            })),
+            edges: [],
+            description: `Anchor point ${a} and hash slopes to every other point.`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: { anchor: a },
+        };
         const slopes = new Map<string, number>();
         for (let j = 0; j < pts.length; j += 1) {
             if (j === a) continue;
@@ -109,6 +121,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         let top = 0;
         for (const v of slopes.values()) top = Math.max(top, v);
+        yield {
+            stepNumber: step++,
+            entities: base.map((e, k) => ({
+                ...e,
+                state: k === a ? ("comparing" as EntityState) : e.state,
+            })),
+            edges: [],
+            description: `Anchor ${a}: duplicate-normalized slopes counted; best group ${top} plus anchor.`,
+            codeLineNumber: 2,
+            layout: "point",
+            meta: { anchor: a, best: top + 1 },
+        };
         yield {
             stepNumber: step++,
             entities: base.map((e, k) => ({
