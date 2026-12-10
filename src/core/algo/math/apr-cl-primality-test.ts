@@ -209,7 +209,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: [cell(0, n, `${n} composite`, "error")],
             edges: [],
             description: `No Lucas certificate exists for ${n}; it is composite.`,
-            codeLineNumber: 6,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { n, verdict: "composite", step },
         };
@@ -222,7 +222,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: factors.map((f, i) => cell(i, f, `q=${f}`, "comparing")),
         edges: [],
         description: `Factor n+1 = ${n + 1}: distinct prime divisors ${factors.join(", ")}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { n, factors, step },
     };
@@ -237,7 +237,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ],
         edges: [],
         description: `Chose discriminant D = ${result.discriminant} with Jacobi(D, n) = -1 (P = 1, Q = ${result.q}).`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { n, discriminant: result.discriminant ?? 0, q: result.q ?? 0, step },
     };
@@ -248,7 +248,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: [cell(0, result.uMain ?? -1, `U_${n + 1}=0`, "sorted")],
         edges: [],
         description: `Lucas congruence holds: U_${n + 1} = ${result.uMain} = 0 (mod ${n}).`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { n, uMain: result.uMain ?? -1, step },
     };
@@ -267,7 +267,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         edges: [],
         description: `For each q dividing n+1, gcd(U_${n + 1}/q, n) = 1: all ${divisors.length} conditions pass.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { n, checks: divisors.map((d) => (d.ok ? 1 : 0)), step },
     };
@@ -278,7 +278,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: [cell(0, n, `${n} prime`, "sorted")],
         edges: [],
         description: `Certificate verified: ${n} is provably prime (APR-CL Lucas core).`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "grid",
         meta: { n, verdict: "prime", discriminant: result.discriminant ?? 0, step },
     };
@@ -318,14 +318,12 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "input candidate n, reject even and small n",
-        "handle n = 2 or n = 3 as known primes",
-        "factor n+1 into distinct primes q",
+        "handle n = 2 or n = 3 as known primes; factor n+1 into distinct primes q",
         "search discriminants D with Jacobi(D, n) = -1",
         "compute Lucas term U_(n+1) modulo n",
-        "require U_(n+1) = 0 modulo n",
-        "for each q require gcd(U_((n+1)/q), n) = 1",
+        "require U_(n+1) = 0 modulo n; for each q require gcd(U_((n+1)/q), n) = 1",
         "done: prime when a full certificate exists, else composite",
-    ],
+        ],
 };
 
 export default module;
