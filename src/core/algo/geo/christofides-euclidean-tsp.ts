@@ -103,6 +103,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "point",
         meta: { cities: pts.length },
     };
+    yield {
+        stepNumber: step++,
+        entities: base.map((e) => ({ ...e })),
+        edges: [],
+        description: `Input has ${pts.length} cities: proceed with MST, matching, and shortcut.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { cities: pts.length },
+    };
     if (pts.length < 3) {
         yield {
             stepNumber: step++,
