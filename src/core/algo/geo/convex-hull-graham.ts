@@ -104,7 +104,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: entities.map((e) => ({ ...e })),
         edges: [],
         description: "Graham scan – computing the convex hull.",
-        codeLineNumber: 2,
+        codeLineNumber: 0,
         layout: "point",
         meta: { count: points.length },
     };
@@ -133,7 +133,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: entities.map((e) => ({ ...e })),
         edges: [],
         description: `Pivot is point ${pivotIndex} (${points[pivotIndex]?.join(", ")}).`,
-        codeLineNumber: 3,
+        codeLineNumber: 1,
         layout: "point",
         meta: { pivot: pivotIndex },
     };
@@ -163,6 +163,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // Graham scan with a stack.
     const stack: number[] = [pivotIndex, order[0] ?? pivotIndex];
 
+    yield {
+        stepNumber: step,
+        entities: entities.map((e) => ({ ...e })),
+        edges: [],
+        description: `Sorted by polar angle around pivot: [${order.join(", ")}].`,
+        codeLineNumber: 2,
+        layout: "point",
+        meta: { pivot: pivotIndex, order },
+    };
+    step += 1;
+
     for (let i = 1; i < order.length; i += 1) {
         const candidate = order[i];
         if (candidate === undefined) {
@@ -182,6 +193,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (poppedNode) {
                     poppedNode.state = "swapped";
                 }
+                yield {
+                    stepNumber: step,
+                    entities: entities.map((e) => ({ ...e })),
+                    edges: [],
+                    description: `Non-left turn at ${next}-${top}-${candidate}: pop ${popped}.`,
+                    codeLineNumber: 4,
+                    layout: "point",
+                    meta: { popped, hull: [...stack] },
+                };
+                step += 1;
             } else {
                 break;
             }
@@ -201,7 +222,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: entities.map((e) => ({ ...e })),
             edges: [],
             description: `Hull stack after point ${candidate}: [${stack.join(", ")}].`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "point",
             meta: { candidate, hull: stack },
         };
@@ -209,6 +230,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     // Build the hull edge entities.
+    yield {
+        stepNumber: step,
+        entities: entities.map((e) => ({ ...e })),
+        edges: [],
+        description: `Close the stack back at the pivot ${pivotIndex}.`,
+        codeLineNumber: 5,
+        layout: "point",
+        meta: { hull: stack },
+    };
+    step += 1;
     const edges: VisualEdge[] = [];
     for (let i = 0; i < stack.length; i += 1) {
         const from = stack[i];
