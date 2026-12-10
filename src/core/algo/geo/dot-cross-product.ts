@@ -104,7 +104,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: entities.map((e) => ({ ...e })),
         edges: edges.map((e) => ({ ...e })),
         description: `u·v = ${u[0]}·${v[0]} + ${u[1]}·${v[1]} = ${dot}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "point",
         meta: { dot },
     };
@@ -115,6 +115,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: entities.map((e) => ({ ...e })),
         edges: edges.map((e) => ({ ...e })),
         description: `u×v = ${u[0]}·${v[1]} − ${u[1]}·${v[0]} = ${cross} (${cross > 0 ? "counterclockwise" : cross < 0 ? "clockwise" : "collinear"}).`,
+        codeLineNumber: 2,
+        layout: "point",
+        meta: { dot, cross },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: entities.map((e) => ({ ...e })),
+        edges: edges.map((e) => ({ ...e })),
+        description: `Sign ${cross > 0 ? "positive: counterclockwise" : cross < 0 ? "negative: clockwise" : "zero: collinear"}.`,
+        codeLineNumber: 3,
+        layout: "point",
+        meta: { dot, cross },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: entities.map((e) => ({ ...e })),
+        edges: edges.map((e) => ({ ...e })),
+        description: `Done: dot ${dot} measures alignment, cross ${cross} measures turning.`,
         codeLineNumber: 4,
         layout: "point",
         meta: { dot, cross },
