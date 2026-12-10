@@ -136,7 +136,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ]),
         edges: [],
         description: `Total objective = forward ${cycleLossA.toFixed(3)} + backward ${cycleLossB.toFixed(3)} + ${lambda} times identity ${identityLoss.toFixed(3)} = ${total.toFixed(3)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: { ab: ab.slice(), aba: aba.slice(), ba: ba.slice(), bab: bab.slice(), cycleLossA, cycleLossB, identityLoss, total },
     };
@@ -188,8 +188,7 @@ const module: AlgorithmModule = {
         "translate them back and measure the forward cycle loss",
         "translate domain B samples back and forth for the backward cycle loss",
         "apply each generator to its own domain for the identity loss",
-        "sum both cycle losses plus lambda times the identity loss",
-        "done: report the three losses and the total objective",
+        "sum both cycle losses plus lambda times the identity loss and report the three losses and total objective",
     ],
 };
 
