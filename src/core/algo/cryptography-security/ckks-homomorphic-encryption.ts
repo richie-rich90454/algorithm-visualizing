@@ -161,7 +161,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(flatten([ctA.c0, ctA.c1]), (v) => String(v)),
         edges: [],
         description: `Ciphertext A adds a secret-masked mask and tiny noise: c0 ${ctA.c0.join(", ")}, c1 ${ctA.c1.join(", ")}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { ...base, phase: "encrypt", c0: ctA.c0, c1: ctA.c1, decAdd: [], decMul: [], addError: 0, mulError: 0 },
     };
@@ -172,7 +172,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(decAdd, (v) => v.toFixed(4)),
         edges: [],
         description: `Homomorphic add gives ${decAdd.map((v) => v.toFixed(4)).join(", ")}; expected ${expectedAdd.join(", ")}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { ...base, phase: "add", decAdd, decMul: [], addError, mulError: 0 },
     };
@@ -183,7 +183,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(decMul, (v) => v.toFixed(4)),
         edges: [],
         description: `Homomorphic multiply with relinearization gives ${decMul.map((v) => v.toFixed(4)).join(", ")}; expected ${expectedMul.join(", ")}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { ...base, phase: "mul", decAdd, decMul, addError, mulError },
     };
@@ -194,7 +194,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(decMul, (v) => v.toFixed(4)),
         edges: [],
         description: `Done: largest add error ${addError.toExponential(2)}, multiply error ${mulError.toExponential(2)}. This toy is not secure.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             ...base,
@@ -244,12 +244,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "scale each real slot by the fixed power-of-two scale",
-        "encrypt by masking with secret times random and adding tiny noise",
-        "store the ciphertext as two component vectors",
+        "encrypt by masking with secret times random and adding tiny noise; store the ciphertext as two component vectors",
         "add ciphertexts componentwise",
         "multiply ciphertexts and relinearize to two components",
-        "decrypt by removing the mask and dividing by the scale level",
-        "done: report plaintext results and approximation error",
+        "decrypt by removing the mask and dividing by the scale level; done: report plaintext results and approximation error",
     ],
 };
 
