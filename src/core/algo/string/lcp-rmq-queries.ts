@@ -121,10 +121,8 @@ const module: AlgorithmModule = {
         "precompute sparse table over LCP intervals",
         "map query positions to ranks in suffix array",
         "query minimum over LCP range between ranks",
-        "return range minimum as longest common prefix",
-        "verify by direct substring comparison",
-        "report LCP length and matched substring",
-    ],
+        "return range minimum as longest common prefix; verify by direct substring comparison; report LCP length and matched substring",
+        ],
 };
 
 export default module;
