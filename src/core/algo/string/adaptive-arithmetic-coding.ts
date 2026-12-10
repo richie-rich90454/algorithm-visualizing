@@ -108,6 +108,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     push([["message", text], ["alphabet", alphabet.join("")]], `Encoding "${text}" adaptively.`, 0);
+    push([["interval", "0 .. 1"]], "Initialize the interval to [0, 1).", 1);
     if (alphabet.length === 0) {
         push([["message", "empty"]], "Empty message - nothing to encode.", 5);
         for (const frame of frames) yield frame;
@@ -142,6 +143,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const result = encodeAdaptive(text, alphabet);
     const decoded = decodeAdaptive(result.code, text.length, alphabet);
+    push(
+        [["code", result.code.toFixed(6)], ["interval", `${result.low.toFixed(4)} .. ${result.high.toFixed(4)}`]],
+        `Encode: the message is the interval midpoint ${result.code.toFixed(6)}.`,
+        3,
+        new Map([[0, "active"]]),
+        result.code,
+    );
     push(
         [["code", result.code.toFixed(6)], ["decoded", decoded], ["symbols", String(alphabet.length)], ["match", decoded === text ? "yes" : "no"]],
         `Decoded interval midpoint back to "${decoded}".`,
@@ -201,10 +209,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "collect the message alphabet and start every count at one",
         "initialize the interval to [0, 1)",
-        "for each symbol, split the interval by cumulative frequencies",
-        "narrow the interval to the symbol's share",
-        "increase that symbol's count by one",
-        "encode with the interval midpoint and decode by replaying the splits",
+        "for each symbol: split the interval by cumulative frequencies, narrow to its share, and bump its count",
+        "encode the message as the interval midpoint",
+        "decode by replaying the interval splits",
         "done: report the code and the recovered message",
     ],
 };
