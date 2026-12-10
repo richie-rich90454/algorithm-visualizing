@@ -145,8 +145,7 @@ const module: AlgorithmModule = {
         "convert each log variance to a variance",
         "compute each KL term from mean and log variance",
         "sum the KL terms into the total KL",
-        "form the weighted objective reconstruction plus beta times KL",
-        "done: report the objective and the per-dimension terms",
+        "form the weighted objective reconstruction plus beta times KL; then report the objective and the per-dimension terms",
     ],
 };
 
