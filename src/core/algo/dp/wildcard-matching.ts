@@ -104,9 +104,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let j = 1; j <= m; j += 1) {
         for (let i = 1; i <= n; i += 1) {
             const pc = p[j - 1];
-            if (pc === "*")
+            if (pc === "*") {
                 dp[i][j] = (dp[i]?.[j - 1] ?? 0) === 1 || (dp[i - 1]?.[j] ?? 0) === 1 ? 1 : 0;
-            else if (pc === "?" || pc === s[i - 1]) dp[i][j] = dp[i - 1]?.[j - 1] ?? 0;
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(dp, new Map<string, EntityState>([[`${i},${j}`, "comparing"]])),
+                    edges: [],
+                    description: `Star at (${i}, ${j}): combine empty ${dp[i]?.[j - 1]}, consume-one ${dp[i - 1]?.[j]}.`,
+                    codeLineNumber: 3,
+                    layout: "grid",
+                    meta: { n, m, i, j },
+                };
+                step += 1;
+            } else if (pc === "?" || pc === s[i - 1]) dp[i][j] = dp[i - 1]?.[j - 1] ?? 0;
             else dp[i][j] = 0;
         }
         const states = new Map<string, EntityState>([[`${n},${j}`, "comparing"]]);
