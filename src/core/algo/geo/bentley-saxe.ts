@@ -89,6 +89,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 0;
+    const frameAt = (
+        line: number,
+        description: string,
+        focus: number[],
+        found: Array<[number, number]>,
+    ): VisualFrame => ({
+        stepNumber: step,
+        entities: entityFor(focus, found),
+        edges: [],
+        description,
+        codeLineNumber: line,
+        layout: "grid",
+        meta: { rows: 1, cols: rectangles.length, pairs: pairs.length },
+    });
     yield {
         stepNumber: step,
         entities: entityFor([], []),
@@ -99,9 +113,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { rows: 1, cols: rectangles.length, rectangles: rectangles.length, pairs: 0 },
     };
     step += 1;
+    yield frameAt(1, `Events sorted by x, enters before exits at the same x.`, [], []);
+    step += 1;
 
     for (let i = 0; i < steps.length; i += 1) {
         const s = steps[i]!;
+        if (s.event.type === "enter") {
+            yield frameAt(2, `Enter R${s.event.id}: scan the ${s.active.length} active rectangle(s).`, [s.event.id], []);
+            step += 1;
+            if (s.found.length > 0) {
+                yield frameAt(
+                    3,
+                    `Y-interval overlaps found: ${s.found.map(([a, b]) => `R${a}-R${b}`).join(", ")}.`,
+                    [s.event.id],
+                    s.found,
+                );
+                step += 1;
+            }
+        } else {
+            yield frameAt(5, `Exit R${s.event.id}: remove it from the active set.`, [s.event.id], []);
+            step += 1;
+        }
         yield {
             stepNumber: step,
             entities: entityFor([s.event.id], s.found),
@@ -123,6 +155,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
+
+    yield frameAt(6, `All ${steps.length} events processed.`, [], pairs);
+    step += 1;
 
     yield {
         stepNumber: step,
