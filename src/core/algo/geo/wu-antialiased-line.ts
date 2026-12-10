@@ -92,9 +92,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const pixels = wuLine(from, to);
     yield frame([], `Drawing an antialiased line from (${from}) to (${to}).`, 0, { pixels: 0 });
     step += 1;
+    yield frame([], `Slope = ${(Math.abs(to[1] - from[1]) / Math.max(1, Math.abs(to[0] - from[0]))).toFixed(3)} on the stepping axis.`, 1, { pixels: 0 });
+    step += 1;
     const chunk = Math.max(2, Math.ceil(pixels.length / 4));
     for (let i = 0; i < pixels.length; i += chunk) {
         const part = pixels.slice(0, Math.min(i + chunk, pixels.length));
+        yield frame(part, `Light the lower pixel of each column with weight one minus the fraction.`, 3, { plotted: part.length });
+        step += 1;
+        yield frame(part, `Light the upper pixel with weight equal to the fraction.`, 4, { plotted: part.length });
+        step += 1;
+        yield frame(part, `Advance the ideal coordinate by the slope.`, 5, { plotted: part.length });
+        step += 1;
         yield frame(part, `Plotted ${part.length} of ${pixels.length} weighted pixel samples.`, 2, {
             plotted: part.length,
         });
@@ -104,7 +112,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         pixels,
         `Done: ${pixels.length} pixel samples with total coverage ${totalIntensity.toFixed(2)}.`,
-        4,
+        6,
         {
             pixels: pixels.map(([x, y, intensity]) => `${x},${y}:${intensity.toFixed(2)}`),
             totalIntensity,
