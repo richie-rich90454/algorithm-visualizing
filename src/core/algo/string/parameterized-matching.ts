@@ -187,9 +187,8 @@ const module: AlgorithmModule = {
         "build the predecessor encoding of the current window",
         "compare the window encoding with the pattern encoding",
         "record a match when every encoded value agrees",
-        "advance the window by one position",
-        "done: report all parameterized match positions",
-    ],
+        "advance the window by one position; done: report all parameterized match positions",
+        ],
 };
 
 export default module;
