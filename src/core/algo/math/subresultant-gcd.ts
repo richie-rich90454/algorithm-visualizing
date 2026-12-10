@@ -226,9 +226,8 @@ const module: AlgorithmModule = {
         "while R1 is not constant and not zero",
         "compute the integer pseudo-remainder prem(R0, R1)",
         "set R2 := prem(R0, R1) divided by its content",
-        "shift R0 := R1 and R1 := R2",
-        "make R1 primitive and report it as the gcd",
-    ],
+        "shift R0 := R1 and R1 := R2; make R1 primitive and report it as the gcd",
+        ],
 };
 
 export default module;
