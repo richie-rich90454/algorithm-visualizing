@@ -176,9 +176,8 @@ const module: AlgorithmModule = {
         "compute each gradient's cosine alignment with the direction",
         "rank the examples from largest to smallest alignment",
         "select the budget highest ranked examples",
-        "flip the label of each selected example to the target",
+        "flip the label of each selected example to the target; then report the alignments and the poisoned labels",
         "leave all unselected labels unchanged",
-        "done: report the alignments and the poisoned labels",
     ],
 };
 
