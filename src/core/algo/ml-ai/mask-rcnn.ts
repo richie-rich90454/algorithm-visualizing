@@ -254,8 +254,7 @@ const module: AlgorithmModule = {
         "bilinearly interpolate the feature map at each point",
         "average the samples to fill one aligned cell",
         "feed the aligned grid to the mask branch",
-        "choose the highest scoring class at every position",
-        "done: return the aligned grid and predicted mask",
+        "choose the highest scoring class at every position; then return the aligned grid and predicted mask",
     ],
 };
 
