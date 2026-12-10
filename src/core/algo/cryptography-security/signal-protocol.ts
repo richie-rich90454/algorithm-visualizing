@@ -168,9 +168,7 @@ const module: AlgorithmModule = {
         "for each message derive a message key from the current chain key",
         "advance the chain key with a separate derivation label",
         "encrypt the plaintext by XOR with the message key",
-        "if a message arrives early, store its key until the gap is filled",
-        "when the counter reaches a stored index, retrieve and use that key",
-        "done: report the derived keys and delivered messages",
+        "if a message arrives early, store its key until the gap is filled; when the counter reaches a stored index, retrieve and use that key; done: report the derived keys and delivered messages",
     ],
 };
 
