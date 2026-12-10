@@ -65,7 +65,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeText(text),
             edges: [],
             description: "A string shorter than two characters has no repeated substring.",
-            codeLineNumber: 6,
+            codeLineNumber: 4,
             layout: "text",
             meta: { longestRepeated: "", bestLength: 0, occurrences: [] },
         };
@@ -105,7 +105,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeText(text, states),
             edges: [],
             description: `Comparing suffixes at ${a} and ${b}: their common prefix has length ${length}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "text",
             meta: { suffixA: a, suffixB: b, lcp: length, bestLength },
         };
@@ -123,7 +123,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeText(text, spanStates),
                 edges: [],
                 description: `New longest repeat of length ${length}: "${text.slice(a, a + length)}".`,
-                codeLineNumber: 4,
+                codeLineNumber: 3,
                 layout: "text",
                 meta: { bestLength, candidate: text.slice(a, a + length), bestStart: a },
             };
@@ -154,7 +154,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             longest.length > 0
                 ? `Done: longest repeated substring is "${longest}" at positions [${occurrences.join(", ")}].`
                 : "Done: no character repeats in this string.",
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "text",
         meta: { longestRepeated: longest, bestLength: longest.length, occurrences: [...occurrences] },
     };
@@ -195,13 +195,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "list every starting position of the text",
-        "sort the positions by their suffixes to form the suffix array",
-        "for each adjacent pair of suffixes in the array",
+        "sort the positions by their suffixes to form the suffix array; for each adjacent pair of suffixes in the array",
         "compute the length of their longest common prefix",
         "remember the pair with the largest common prefix",
-        "collect all occurrences of that longest substring",
-        "done: report the substring and its positions",
-    ],
+        "collect all occurrences of that longest substring; done: report the substring and its positions",
+        ],
 };
 
 export default module;
