@@ -201,7 +201,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 ),
                 edges: [],
                 description: `${name} ladder bit ${ladderStep.bit}: swap ${ladderStep.swap}, x2 ${ladderStep.x2}, z2 ${ladderStep.z2}.`,
-                codeLineNumber: 3,
+                codeLineNumber: 1,
                 layout: "grid",
                 meta: {
                     ...metaBase,
@@ -237,7 +237,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ),
             edges: [],
             description: `${name}'s public u-coordinate is ${trace.result}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 2,
             layout: "grid",
             meta: {
                 ...metaBase,
@@ -271,7 +271,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         edges: [],
         description: `Alice derives shared u-coordinate ${aliceShared} from Bob's public key.`,
-        codeLineNumber: 6,
+        codeLineNumber: 3,
         layout: "grid",
         meta: {
             ...metaBase,
@@ -303,7 +303,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         edges: [],
         description: `Done: both sides agree on ${aliceShared} (toy field, no security).`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             ...metaBase,
@@ -354,11 +354,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "fix a public prime, curve constant, and base point",
-        "each party picks a secret scalar",
-        "for each scalar bit run one ladder differential step",
-        "conditionally swap the working registers",
-        "publish the resulting public u-coordinate",
-        "multiply the other party's public value by your secret",
+        "each party picks a secret scalar; for each scalar bit run one ladder differential step; conditionally swap the working registers",
+        "publish the resulting public u-coordinate; multiply the other party's public value by your secret",
         "both sides obtain the same shared u-coordinate",
         "done: report the agreed shared value",
     ],
