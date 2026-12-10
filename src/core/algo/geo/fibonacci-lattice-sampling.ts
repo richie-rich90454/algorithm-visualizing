@@ -42,7 +42,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { count?: number } | null) ?? {};
     const count = Math.max(1, Math.min(400, Math.floor(task.count ?? 60)));
     let step = 0;
-    const emit = (shown: number, final: boolean): VisualFrame => {
+    const emit = (shown: number, final: boolean, line?: number): VisualFrame => {
         const points: number[] = [];
         const entities: VisualEntity[] = [];
         for (let i = 0; i < shown; i += 1) {
@@ -57,17 +57,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: final
                 ? `Fibonacci lattice: ${shown} area-uniform points on the unit disk.`
                 : `Fibonacci lattice: add sample ${shown - 1} at radius ${Math.sqrt((shown - 0.5) / count).toFixed(3)}.`,
-            codeLineNumber: final ? 4 : 2,
+            codeLineNumber: line ?? (final ? 4 : 2),
             layout: "point",
             meta: { points, count: shown, angle: GOLDEN_ANGLE, radius: 1 },
         };
     };
 
     const stride = Math.max(1, Math.floor(count / 30));
+    yield emit(0, false, 0);
     for (let shown = stride; shown < count; shown += stride) {
+        yield emit(shown, false, 1);
+        yield emit(shown, false, 3);
         yield emit(shown, false);
     }
-    yield emit(count, true);
+    yield emit(count, true, 4);
+    yield emit(count, true, 5);
 }
 
 const module: AlgorithmModule = {
