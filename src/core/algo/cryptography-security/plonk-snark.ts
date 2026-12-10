@@ -166,7 +166,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: coeffBars(zCoeffs, h, [], 0),
         edges: [],
         description: `Domain is the fourth roots of unity ${domain.join(", ")}; its vanishing polynomial is Z(X) = X^4 - 1.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "array",
         meta: { ...baseMeta, fCoeffs: [] },
     };
@@ -177,7 +177,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: coeffBars(zCoeffs, h, fCoeffs, 1),
         edges: [],
         description: `Form f(X) = h(X) Z(X) as a coefficient convolution modulo ${P}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "array",
         meta: { ...baseMeta, domainEvals: [] },
     };
@@ -188,7 +188,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: coeffBars(zCoeffs, h, fCoeffs, 3),
         edges: [],
         description: `Evaluate f on the domain: ${domainEvals.join(", ")}; all must be zero for the identity to hold.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "array",
         meta: { ...baseMeta, vanishes, pointMatches: false, accept: false },
     };
@@ -199,7 +199,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: coeffBars(zCoeffs, h, fCoeffs, 3),
         edges: [],
         description: `At zeta = ${zeta}, f(zeta) = ${left} and h(zeta)Z(zeta) = ${right}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { ...baseMeta, vanishes, left, right, pointMatches, accept: false },
     };
@@ -212,7 +212,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: accept
             ? `Accepted: f vanishes on the domain and the identity holds at zeta.`
             : `Rejected: the polynomial identity fails on the domain or at zeta.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { ...baseMeta, vanishes, left, right, pointMatches, accept },
     };
@@ -253,12 +253,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "fix a prime field and a four-point evaluation domain",
-        "build the vanishing polynomial Z(X) = X^4 - 1",
-        "read the quotient polynomial h and form f = h * Z",
+        "build the vanishing polynomial Z(X) = X^4 - 1; read the quotient polynomial h and form f = h * Z",
         "evaluate f at every domain point and require zero",
         "choose a random-looking point zeta in the field",
-        "check f(zeta) equals h(zeta) * Z(zeta)",
-        "accept only when both checks pass",
+        "check f(zeta) equals h(zeta) * Z(zeta); accept only when both checks pass",
     ],
 };
 
