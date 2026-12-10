@@ -107,6 +107,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             break;
         }
     }
+    yield emit({}, new Set(), `Kept ${bestKept} edges without exceeding degree 2.`, 2);
+    step += 1;
     const adj = new Map(ids.map((id) => [id, [] as string[]]));
     for (let k = 0; k < m; k += 1) {
         if (bestMask & (1 << k)) {
@@ -183,7 +185,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const p of paths.slice(0, i)) {
             for (const v of p) states[v] = "visited";
         }
-        yield emit(states, new Set(), `Path ${i + 1}: ${(shown[i] as string[]).join(" → ")}.`, 2);
+        yield emit(states, new Set(), `Path ${i + 1}: ${(shown[i] as string[]).join(" → ")}.`, 3);
         step += 1;
         if (step > 11) break;
     }
