@@ -109,7 +109,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: countEntities(observations, observations.map(() => 0), -1),
             edges: [],
             description: `Arrival ${i + 1} at time ${(arrivals[i] as number).toFixed(3)}; the next gap is exponential with mean ${(1 / lambda).toFixed(3)}.`,
-            codeLineNumber: 1,
+            codeLineNumber: i % 2 === 0 ? 1 : 2,
             layout: "array",
             meta: { lambda, horizon, seed, phase: "arrival", arrivalIndex: i, arrivalTime: arrivals[i], arrivalCount: arrivals.length },
         };
@@ -122,7 +122,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: countEntities(observations, counts, i),
             edges: [],
             description: `At time ${(observations[i] as number).toFixed(2)} the count is N(t) = ${counts[i]}, the number of arrivals at or before t.`,
-            codeLineNumber: 2,
+            codeLineNumber: 3,
             layout: "array",
             meta: {
                 lambda,
@@ -142,7 +142,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: countEntities(observations, counts, -1),
         edges: [],
         description: `Generated ${arrivals.length} arrivals on [0, ${horizon}]; N(${horizon}) = ${counts[counts.length - 1] ?? 0}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             lambda,
