@@ -239,8 +239,7 @@ const module: AlgorithmModule = {
         "scale it into the interval used by Chebyshev polynomials",
         "set T_0 to the identity and T_1 to the scaled Laplacian",
         "for each further order apply the three-term recurrence",
-        "multiply each polynomial by the features and its weight and add",
-        "done: report the summed node output features",
+        "multiply each polynomial by the features and its weight and add; then report the summed node output features",
     ],
 };
 
