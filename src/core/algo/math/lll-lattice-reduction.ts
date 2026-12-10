@@ -144,7 +144,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: makeCells(basis, new Map([[k, "comparing" as EntityState]]), k),
                     edges: [],
                     description: `Size reduction: b_${k} <- b_${k} - ${q}*b_${j}.`,
-                    codeLineNumber: 2,
+                    codeLineNumber: 1,
                     layout: "grid",
                     meta: { reducedBasis: matrixString(basis), transform: matrixString(U), reductions, swaps, k, j, quotient: q },
                 };
@@ -173,7 +173,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(basis, new Map([[k, "active" as EntityState], [k - 1, "active" as EntityState]]), -1),
                 edges: [],
                 description: `Lovasz condition failed: swap b_${k} with b_${k - 1} and step back.`,
-                codeLineNumber: 3,
+                codeLineNumber: 2,
                 layout: "grid",
                 meta: { reducedBasis: matrixString(basis), transform: matrixString(U), reductions, swaps, k },
             };
@@ -198,7 +198,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(basis, new Map(basis.map((_, i) => [i, "sorted" as EntityState])), -1),
         edges: [],
         description: `LLL produced a reduced basis with shortest squared norm ${Math.min(...finalGs.norm).toFixed(2)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             reducedBasis: matrixString(basis),
@@ -248,13 +248,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "compute the Gram-Schmidt lengths and projection coefficients of the basis",
-        "for each vector k from one to n-1",
-        "subtract the nearest integer multiple of every earlier vector",
+        "for each vector k from one to n-1; subtract the nearest integer multiple of every earlier vector",
         "if the Lovasz inequality holds advance to the next vector",
         "otherwise swap vectors k and k-1 and repeat from the previous index",
-        "record each operation in the unimodular transform matrix",
-        "done: return the reduced basis and the transform",
-    ],
+        "record each operation in the unimodular transform matrix; done: return the reduced basis and the transform",
+        ],
 };
 
 export default module;
