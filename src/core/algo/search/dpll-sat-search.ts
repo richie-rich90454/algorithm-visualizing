@@ -100,6 +100,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const v of order) {
         if (step >= 12) break;
         if (assign.has(v)) continue;
+        yield {
+            stepNumber: step,
+            entities: makeCells(assign, new Map([[v, "highlight"]])),
+            edges: [],
+            description: `Next unassigned variable ${v}: looking for a unit clause.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { decisions },
+        };
+        step += 1;
         let forced: boolean | null = null;
         for (const clause of CLAUSES) {
             if (clauseStatus(clause, assign) === "unit") {
@@ -157,7 +167,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(assign, done),
             edges: [],
             description: `SAT after ${decisions} decision(s): ${VARS.map((v) => `${v}=${assign.get(v) === true ? "T" : "F"}`).join(", ")}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { decisions, solution: [...assign.entries()].map(([k, v]) => `${k}=${v}`) },
         };
@@ -167,7 +177,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(assign),
             edges: [],
             description: "Formula not yet decided after this pass; deeper search would follow.",
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { decisions },
         };
@@ -214,8 +224,7 @@ const module: AlgorithmModule = {
         "while unassigned variables remain: look for a unit clause",
         "if a unit clause exists: propagate its forced literal",
         "else split on the next variable with a decision value",
-        "if a clause turns unsat: halt with a conflict at this branch",
-        "done: return satisfying assignment or deeper-search notice",
+        "done: return satisfying assignment, a conflict, or deeper-search notice",
     ],
 };
 
