@@ -217,7 +217,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(compare(pred0), (rr, cc) => (compare(pred0)[rr]?.[cc] ?? 0).toFixed(2), 2),
         edges: [],
         description: `Forward with frozen Wq: predictions ${pred0.map((v) => v.toFixed(3)).join(", ")} versus targets ${y.join(", ")}; loss ${grad.loss.toFixed(4)}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "grid",
         meta: {
             rows: 2,
@@ -240,7 +240,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(A, (rr, cc) => (A[rr]?.[cc] ?? 0).toFixed(2), r),
         edges: [],
         description: `Adapter A gradient row(s) ${flatten(grad.dA).map((v) => v.toFixed(3)).join(", ")}; update with learning rate ${lr}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: {
             rows: r,
@@ -263,7 +263,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(B, (rr, cc) => (B[rr]?.[cc] ?? 0).toFixed(2), m),
         edges: [],
         description: `Adapter B gradient ${flatten(grad.dB).map((v) => v.toFixed(3)).join(", ")}; the low-rank product B*A is the only trained weight change.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: m,
@@ -286,7 +286,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(compare(pred1), (rr, cc) => (compare(pred1)[rr]?.[cc] ?? 0).toFixed(2), 2),
         edges: [],
         description: `Done: after one step predictions are ${pred1.map((v) => v.toFixed(3)).join(", ")} and loss fell from ${grad.loss.toFixed(4)} to ${lossAfter.toFixed(4)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "grid",
         meta: {
             rows: 2,
@@ -353,8 +353,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "quantize the frozen base weight matrix to 4-bit codes",
         "dequantize the codes to obtain the fixed matrix Wq",
-        "compute prediction as Wq x plus B times A times x",
-        "form the error against the target and its squared loss",
+        "compute prediction as Wq x plus B times A times x, then form the error against the target and its squared loss",
         "derive the gradient of A from the backpropagated error",
         "derive the gradient of B from the adapter input",
         "take one learning-rate step on A and B; then report the new predictions and the reduced loss",
