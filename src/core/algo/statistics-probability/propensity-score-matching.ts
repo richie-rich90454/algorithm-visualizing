@@ -184,7 +184,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     entities: makeNodes("match", -1, propensity),
     edges: edges.map((e) => ({ ...e })),
     description: `ATT from ${pairs.length} matched pairs is ${att.toFixed(4)}, versus a raw group gap of ${(rawTreated - rawControl).toFixed(4)}.`,
-    codeLineNumber: 5,
+    codeLineNumber: 4,
     layout: "point",
     meta: {
       b0,
@@ -233,8 +233,7 @@ const module: AlgorithmModule = {
     "input units with covariate, treatment flag, and outcome",
     "fit logistic model by gradient steps on the log loss",
     "compute each unit's propensity from the fitted coefficients",
-    "sort treated units and find the nearest unused control by propensity",
-    "remove each matched control and record the outcome difference",
+    "sort treated units and find the nearest unused control by propensity, removing it and recording the outcome difference",
     "average the paired differences to estimate the treatment effect",
   ],
 };
