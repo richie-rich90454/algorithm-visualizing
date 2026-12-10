@@ -205,12 +205,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         cumulative += perCubeTriangles[c]!;
         yield emit(
             cumulative,
+            `Marching cubes: mark the eight corners of cell ${c + 1} inside or outside iso ${iso}.`,
+            1,
+            false,
+        );
+        yield emit(
+            cumulative,
             `Marching cubes: processed cell ${c + 1} of ${crossingCounts.length}, ${cumulative} triangles so far.`,
             2,
             false,
         );
     }
-    yield emit(allTriangles.length, `Marching cubes: extracted ${allTriangles.length} triangles.`, 5, true);
+    yield emit(allTriangles.length, `Marching cubes: connect crossing points around each cube face.`, 3, false);
+    yield emit(allTriangles.length, `Marching cubes: walk the resulting loops and fan-triangulate them.`, 4, false);
+    yield emit(allTriangles.length, `Marching cubes: emit the triangles as the extracted surface.`, 5, false);
+    yield emit(allTriangles.length, `Marching cubes: done, the triangles approximate the iso surface.`, 6, true);
 }
 
 const module: AlgorithmModule = {
