@@ -126,9 +126,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let pass = 0; pass < words.length; pass += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(words, dist),
+            edges: [],
+            description: `Pass ${pass + 1}: relax along the word graph.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { rows: 1, cols, path: [], length: -1, relaxations, pass: pass + 1 },
+        };
+        step += 1;
         let changed = false;
         for (let u = 0; u < words.length; u += 1) {
             if (!Number.isFinite(dist[u])) continue;
+            yield {
+                stepNumber: step,
+                entities: makeCells(words, dist, new Map<number, EntityState>([[u, "visited"]])),
+                edges: [],
+                description: `Explore neighbors of ${words[u]}.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: { rows: 1, cols, path: [], length: -1, relaxations, u },
+            };
+            step += 1;
             for (const v of graph[u] ?? []) {
                 const candidate = (dist[u] ?? 0) + 1;
                 if (candidate < (dist[v] ?? Infinity)) {
@@ -146,7 +166,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         entities: makeCells(words, dist, states),
                         edges: [],
                         description: `Pass ${pass + 1}: relaxing ${words[u]} -> ${words[v]} sets distance ${candidate}.`,
-                        codeLineNumber: 3,
+                        codeLineNumber: 4,
                         layout: "grid",
                         meta: { rows: 1, cols, path: [], length: -1, relaxations },
                     };
@@ -154,7 +174,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             }
         }
-        if (!changed) break;
+        if (!changed) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(words, dist),
+                edges: [],
+                description: "Nothing improved this pass: stop early.",
+                codeLineNumber: 6,
+                layout: "grid",
+                meta: { rows: 1, cols, path: [], length: -1, relaxations },
+            };
+            step += 1;
+            break;
+        }
 
         const settled = new Map<number, EntityState>();
         for (let i = 0; i < words.length; i += 1) {
@@ -194,9 +226,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(words, dist, finalStates),
         edges: [],
         description: path.length > 0
+            ? `Followed predecessors from "${target}" back to "${start}": ${path.join(" -> ")}.`
+            : `No predecessor chain reaches "${target}" from "${start}".`,
+        codeLineNumber: 7,
+        layout: "grid",
+        meta: { rows: 1, cols, path, length: path.length > 0 ? path.length - 1 : -1, relaxations },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(words, dist, finalStates),
+        edges: [],
+        description: path.length > 0
             ? `Shortest ladder has ${path.length - 1} steps: ${path.join(" -> ")}.`
             : `No ladder connects "${start}" to "${target}" in this dictionary.`,
-        codeLineNumber: path.length > 0 ? 7 : 8,
+        codeLineNumber: 8,
         layout: "grid",
         meta: {
             rows: 1,
