@@ -145,6 +145,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
+        description: "Stack is empty – the depth-first traversal is complete.",
+        codeLineNumber: 3,
+        layout: "graph",
+        meta: { visits },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: nodes.map((n) => ({ ...n })),
+        edges: edges.map((e) => ({ ...e })),
         description: `Iterative DFS complete – visited ${visits} node(s).`,
         codeLineNumber: 4,
         layout: "graph",
