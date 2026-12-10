@@ -79,7 +79,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(values, "comparing"),
         edges: [],
         description: `Batch mean = ${mean.toFixed(4)}, variance = ${variance.toFixed(4)}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "array",
         meta: { rows: 1, cols: n, mean, variance, gamma, beta },
     };
@@ -90,7 +90,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(normalized, "active"),
         edges: [],
         description: `Normalize each value: (x - mean) / sqrt(variance + eps), giving zero mean and unit variance.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "array",
         meta: { rows: 1, cols: n, mean, variance, gamma, beta, normalized },
     };
@@ -101,7 +101,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(output, "sorted"),
         edges: [],
         description: `Apply the learnable scale and shift: y = gamma * xhat + beta with gamma ${gamma}, beta ${beta}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "array",
         meta: { rows: 1, cols: n, mean, variance, gamma, beta, normalized, output },
     };
@@ -112,7 +112,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(output, "sorted"),
         edges: [],
         description: `Done: ${n} standardized values rescaled to mean ${beta.toFixed(3)} and standard deviation ${Math.abs(gamma).toFixed(3)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { rows: 1, cols: n, mean, variance, gamma, beta, normalized, output, count: n },
     };
@@ -153,11 +153,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the mini-batch values and the parameters gamma and beta",
-        "compute the batch mean",
-        "compute the batch variance",
+        "compute the batch mean and variance",
         "standardize each value using mean and variance plus epsilon",
-        "scale and shift each standardized value by gamma and beta",
-        "collect the rescaled values for the next layer",
+        "scale and shift each standardized value by gamma and beta, collecting them for the next layer",
         "done: emit the normalized batch for the next layer",
     ],
 };
