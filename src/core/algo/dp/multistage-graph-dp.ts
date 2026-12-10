@@ -152,6 +152,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: { source, sink, answer: 0, path: [], vertex: u, cost: cost.get(u) ?? 0 },
         };
         step += 1;
+        if (bestTo >= 0) {
+            const stored = makeEntities(info, edges, cost, computed, bestTo, new Set([`${u}-${bestTo}`]));
+            yield {
+                stepNumber: step,
+                entities: stored.entities,
+                edges: stored.edges,
+                description: `Stored successor ${bestTo} for vertex ${u}.`,
+                codeLineNumber: 2,
+                layout: "graph",
+                meta: { source, sink, answer: 0, path: [], vertex: u, successor: bestTo },
+            };
+            step += 1;
+        }
     }
 
     const path: number[] = [];
@@ -168,6 +181,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (cursor === sink) path.push(sink);
     const answer = cost.get(source) ?? 1e15;
     const final = makeEntities(info, edges, cost, computed, -1, pathEdges);
+    yield {
+        stepNumber: step,
+        entities: final.entities,
+        edges: final.edges,
+        description: `Followed stored successors to recover the path [${path.join(", ")}].`,
+        codeLineNumber: 3,
+        layout: "graph",
+        meta: { source, sink, path },
+    };
+    step += 1;
     yield {
         stepNumber: step,
         entities: final.entities,
