@@ -104,7 +104,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: couponBars(counts, type, firstSeen),
             edges: [],
             description: `Draw ${drawsUsed} produced coupon C${type + 1}${isNew ? ", a new type" : ", a duplicate"}; ${seen} of ${n} types seen.`,
-            codeLineNumber: isNew ? 2 : 1,
+            codeLineNumber: isNew ? (seen === n ? 3 : 2) : 1,
             layout: "array",
             meta: { n, seed, phase: "draw", drawsUsed, type, isNew, seen, expected },
         };
@@ -116,7 +116,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: couponBars(counts, -1, firstSeen),
         edges: [],
         description: `All ${n} types collected after ${drawsUsed} draws; the exact expectation is ${expected.toFixed(2)}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             n,
