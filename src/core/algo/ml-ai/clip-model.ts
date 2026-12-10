@@ -193,8 +193,7 @@ const module: AlgorithmModule = {
         "accumulate negative log probability of the matching text",
         "for each text column apply softmax over all images",
         "accumulate negative log probability of the matching image",
-        "average the two directional losses",
-        "done: return the logits and symmetric contrastive loss",
+        "average the two directional losses; then return the logits and symmetric contrastive loss",
     ],
 };
 
