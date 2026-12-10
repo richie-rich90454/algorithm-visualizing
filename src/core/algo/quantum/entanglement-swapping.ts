@@ -250,9 +250,7 @@ const module: AlgorithmModule = {
         "apply controlled-NOT from qubit one to qubit two",
         "apply Hadamard to qubit one",
         "measure qubits one and two in the computational basis",
-        "collapse the four-qubit state onto the outcome",
-        "apply X to qubit three when the second bit is one",
-        "done: qubits zero and three share a Bell state",
+        "collapse the four-qubit state onto the outcome; apply X to qubit three when the second bit is one; done: qubits zero and three share a Bell state",
     ],
 };
 
