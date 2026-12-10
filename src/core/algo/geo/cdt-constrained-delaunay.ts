@@ -215,6 +215,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const c = adjacent[0]!.find((x) => x !== a && x !== b);
             const d = adjacent[1]!.find((x) => x !== a && x !== b);
             if (c === undefined || d === undefined) break;
+            yield {
+                stepNumber: step,
+                entities: points.map((p, i) =>
+                    pointNode(p, i, i === a || i === b ? "error" : i === u || i === v ? "highlight" : "idle")),
+                edges: [
+                    ...uniqueEdges(tris).map(([x, y]) => edgeEntity(x, y, "idle")),
+                    ...constraints.map(([x, y]) => edgeEntity(x, y, "highlight")),
+                ],
+                description: `Triangles (${a}, ${b}, ${c}) and (${a}, ${b}, ${d}) share the crossing edge (${a}, ${b}).`,
+                codeLineNumber: 3,
+                layout: "point",
+                meta: { n: points.length, crossing: [a, b] },
+            };
+            step += 1;
             const eps = 1e-9;
             const o1 = orient(points[a]!, points[c]!, points[b]!);
             const o2 = orient(points[c]!, points[b]!, points[d]!);
@@ -238,12 +252,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     edgeEntity(c, d, "path"),
                 ],
                 description: `Flip edge (${a}, ${b}) to (${c}, ${d}), removing one crossing of constraint (${u}, ${v}).`,
-                codeLineNumber: 3,
+                codeLineNumber: 4,
                 layout: "point",
                 meta: { n: points.length, flipped: [a, b], added: [c, d], flips },
             };
             step += 1;
         }
+        yield {
+            stepNumber: step,
+            entities: points.map((p, i) => pointNode(p, i, "idle")),
+            edges: [
+                ...uniqueEdges(tris).map(([a, b]) => edgeEntity(a, b, "idle")),
+                ...constraints.map(([a, b]) => edgeEntity(a, b, "highlight")),
+            ],
+            description: `Constraint (${u}, ${v}) has no crossing edge left.`,
+            codeLineNumber: 5,
+            layout: "point",
+            meta: { n: points.length, constraint: [u, v], flips },
+        };
+        step += 1;
     }
 
     const finalEdges = uniqueEdges(tris);
@@ -258,7 +285,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: satisfied
             ? `Constrained Delaunay triangulation complete with ${finalEdges.length} edges after ${flips} flip(s).`
             : `Triangulation complete but ${constraints.length - finalEdges.filter(([a, b]) => constraintKeys.has(edgeKey(a, b))).length} constraint(s) are not explicit edges.`,
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "point",
         meta: {
             n: points.length,
