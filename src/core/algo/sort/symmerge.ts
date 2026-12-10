@@ -118,12 +118,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const mid = Math.min(left + width, a.length);
             const hi = Math.min(left + 2 * width, a.length);
             if (mid >= hi) continue;
+            yield emit(`Merging adjacent runs [${left}, ${mid}) and [${mid}, ${hi}).`, 1, new Map(), { left, mid, hi, width });
             symMergeRange(a, left, mid, hi, leq);
             const states = new Map<number, EntityState>();
             for (let i = left; i < hi; i += 1) states.set(i, "sorted");
-            yield emit(`SymMerge merged [${left}, ${mid}) with [${mid}, ${hi}) using rotations.`, 3, states, { left, mid, hi, width });
+            yield emit(`SymMerge merged [${left}, ${mid}) with [${mid}, ${hi}) using rotations.`, 2, states, { left, mid, hi, width });
         }
         width *= 2;
+        yield emit(`Run width doubled to ${width}.`, 3, new Map(), { width });
     }
     const all = new Map<number, EntityState>(a.map((_, idx) => [idx, "sorted" as EntityState]));
     yield emit(`Sorted stably: [${a.join(", ")}].`, 4, all, { sorted: true });
@@ -164,9 +166,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with runs of width one",
         "for each pair of adjacent sorted runs [lo, mid) and [mid, hi)",
-        "find the split by symmetric binary comparisons",
-        "rotate the block that must change sides",
-        "recursively merge the two resulting smaller pairs",
+        "find the split by symmetric comparisons; rotate the block and recurse on the smaller pairs",
         "double the run width and repeat",
         "done: the whole array is stably sorted",
     ],
