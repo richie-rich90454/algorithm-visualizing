@@ -122,7 +122,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(probabilities(amplitudes), "comparing"),
         edges: [],
         description: `Controlled-Z gates create the two small graph states from ${edges.length} edge(s).`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "array",
         meta: { qubits, count: dimension, phase: "resources", fused: false, fidelity: 0, edges: edges.flat() },
     };
@@ -134,7 +134,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(probabilities(amplitudes), "comparing"),
         edges: [],
         description: `The fusion controlled-Z links qubits ${fuse[0]} and ${fuse[1]} across the resources.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "array",
         meta: { qubits, count: dimension, phase: "link", fused: false, fidelity: 0, edges: [...edges.flat(), fuse[0], fuse[1]] },
     };
@@ -146,7 +146,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(probabilities(reduced), "comparing"),
         edges: [],
         description: `An X-basis fusion measurement removes qubits ${fuse[0]} and ${fuse[1]}; ${remaining.length} qubits survive.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "array",
         meta: { qubits, count: 1 << remaining.length, phase: "fused", fused: true, fidelity: 0, edges: remaining.flatMap((node) => remaining.filter((other) => other > node).flatMap((other) => [node, other])) },
     };
@@ -163,7 +163,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(probabilities(reduced), "sorted"),
         edges: [],
         description: `Fused resource matches the target graph state with fidelity ${fidelity.toFixed(6)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             qubits,
@@ -211,13 +211,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize all qubits in the uniform plus state",
-        "apply controlled-Z gates for each resource edge",
-        "add a controlled-Z across the two fusion qubits",
+        "apply controlled-Z gates for each resource edge; add a controlled-Z across the two fusion qubits",
         "project the fusion qubits onto the plus state",
         "renormalize the amplitudes of the surviving qubits",
-        "build the target graph state on the survivors",
-        "compute the overlap fidelity with the target",
-        "done: report the fused state and fidelity",
+        "build the target graph state on the survivors; compute the overlap fidelity with the target; done: report the fused state and fidelity",
     ],
 };
 
