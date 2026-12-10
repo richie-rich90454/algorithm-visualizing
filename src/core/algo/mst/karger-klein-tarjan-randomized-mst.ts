@@ -179,7 +179,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             N(verts),
             ME(list, new Map(mst.map((i) => [i, "sorted"] as [number, EntityState]))),
             `Verified MST weight ${weight}, total weight ${weight}: ${mst.map((i) => `${(list[i] as E3).a}–${(list[i] as E3).b}(${(list[i] as E3).w})`).join(", ")} — matches Kruskal exactly.`,
-            5,
+            4,
         ),
         meta: { weight, totalWeight: weight, accepted: mst.length },
     };
@@ -227,8 +227,7 @@ const module: AlgorithmModule = {
         "run a few Boruvka rounds to shrink the components",
         "randomly sample about half of the remaining edges",
         "recursively find the minimum forest of the sample",
-        "filter out heavy edges useless against the sample forest",
-        "recursively solve the contracted graph of survivors",
+        "filter out heavy edges useless against the sample forest, recursing on the contracted survivors",
         "done: survivors form the MST with minimum total weight",
     ],
 };
