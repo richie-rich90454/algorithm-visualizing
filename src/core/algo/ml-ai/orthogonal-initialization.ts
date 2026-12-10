@@ -179,8 +179,7 @@ const module: AlgorithmModule = {
         "subtract the projection onto every earlier orthonormal column",
         "divide the result by its length to unit scale",
         "multiply every entry by the chosen gain",
-        "record the Gram matrix error",
-        "done: report the orthonormal matrix",
+        "record the Gram matrix error; then report the orthonormal matrix",
     ],
 };
 
