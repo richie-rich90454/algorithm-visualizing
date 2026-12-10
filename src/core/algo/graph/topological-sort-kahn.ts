@@ -148,6 +148,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
+    yield buildFrame("Queue drained – every reachable vertex emitted.", 3);
+    step += 1;
+
     // If the order is shorter than the vertex count, a cycle blocked progress.
     const hasCycle = order.length < vertices.length;
     yield {
