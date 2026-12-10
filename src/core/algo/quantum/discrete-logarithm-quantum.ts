@@ -154,7 +154,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(outcomes.length, highlighted, false),
         edges: [],
         description: `The Fourier transforms give ${q} equally likely outcomes; each j has probability ${usableQ ? (1 / q).toFixed(4) : "undefined"}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "array",
         meta: { p, g, h, q, t, fourierSize, usable: usableQ, chosenJ: highlighted, c: chosen?.c ?? -1, d: chosen?.d ?? -1, recovered: -1, verified: false, distribution: outcomes.map((o) => o.probability), secret },
     };
@@ -166,7 +166,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: chosen
             ? `Outcome j = ${chosen.j} gives c = ${chosen.c} and d = ${chosen.d}, so d/s = ${chosen.d / stride} = (j x) mod ${q}.`
             : "No invertible Fourier outcome is available for this group order.",
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "array",
         meta: { p, g, h, q, t, fourierSize, usable: usableQ, chosenJ: highlighted, c: chosen?.c ?? -1, d: chosen?.d ?? -1, recovered: -1, verified: false, distribution: outcomes.map((o) => o.probability), secret },
     };
@@ -178,7 +178,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: verified
             ? `Recovered x = ${recovered}, and g^${recovered} mod ${p} = ${h}, so the exponent is correct.`
             : `Could not verify an exponent for p = ${p} with this Fourier size.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "array",
         meta: { p, g, h, q, t, fourierSize, usable: usableQ, chosenJ: highlighted, c: chosen?.c ?? -1, d: chosen?.d ?? -1, recovered, verified, distribution: outcomes.map((o) => o.probability), secret },
     };
@@ -221,12 +221,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read prime p, generator g, and h = g^x mod p",
         "set q = p-1 and choose a Fourier size divisible by q",
-        "prepare uniform superpositions over exponents a and b",
-        "apply controlled multiplication by g and h",
-        "apply Fourier transforms to both exponent registers",
-        "sample outcome j giving c and d with d = c x mod 2^t",
-        "recover x as (d/s) times inverse(j) modulo q",
-        "done: verify g^x mod p equals h",
+        "prepare uniform superpositions over exponents a and b; apply controlled multiplication by g and h",
+        "apply Fourier transforms to both exponent registers; sample outcome j giving c and d with d = c x mod 2^t",
+        "recover x as (d/s) times inverse(j) modulo q; done: verify g^x mod p equals h",
     ],
 };
 
