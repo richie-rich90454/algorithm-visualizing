@@ -70,7 +70,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield emit(0, false, 0);
+    yield emit(1, false, 0);
     for (let i = 1; i <= count; i += 1) {
         yield emit(i, false, 1);
         yield emit(i, false, 3);
@@ -121,3 +121,4 @@ const module: AlgorithmModule = {
 };
 
 export default module;
+
