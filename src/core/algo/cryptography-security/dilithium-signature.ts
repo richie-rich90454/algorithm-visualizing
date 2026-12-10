@@ -120,7 +120,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(reveal(3)),
         edges: [],
         description: `Commitment w = a times y mod q = ${commitment}; message challenge c = ${c}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "array",
         meta: { q, t, w: commitment, c, z: -1, lhs: -1, rhs: -1, verified: false },
     };
@@ -131,7 +131,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(reveal(4)),
         edges: [],
         description: `Response z = y plus c times s mod q = ${z}${withinBound ? " (within bound)" : " (too large)"}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "array",
         meta: { q, t, w: commitment, c, z, lhs: -1, rhs: -1, verified: false },
     };
@@ -144,7 +144,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description:
             `Verify a*z = ${left} and w + c*t = ${right} modulo ${q}; ` +
             (verified ? "the signature verifies." : "the signature is rejected."),
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { q, t, w: commitment, c, z, lhs: left, rhs: right, verified },
     };
@@ -186,11 +186,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "choose a modulus, public a, short secret s, and mask y",
         "set public value t to a times s modulo q",
-        "set commitment w to a times y modulo q",
-        "derive a small challenge c from w and the message",
+        "set commitment w to a times y modulo q; derive a small challenge c from w and the message",
         "set response z to y plus c times s modulo q",
-        "check a times z against w plus c times t modulo q",
-        "done: report whether the signature verifies",
+        "check a times z against w plus c times t modulo q; done: report whether the signature verifies",
     ],
 };
 
