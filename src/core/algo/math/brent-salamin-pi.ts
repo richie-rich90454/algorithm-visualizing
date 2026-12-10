@@ -165,9 +165,8 @@ const module: AlgorithmModule = {
         "replace a by the arithmetic mean (a+b)/2",
         "replace b by the geometric mean sqrt(a*b)",
         "replace t by t - p times (old a - new a) squared, and p by 2p",
-        "estimate pi as (a+b) squared divided by 4t",
-        "done: report the final pi estimate",
-    ],
+        "estimate pi as (a+b) squared divided by 4t; done: report the final pi estimate",
+        ],
     education: {
         intuition:
             "The arithmetic-geometric mean converges extremely quickly. Brent and Salamin noticed that the same iteration also produces pi: track the means a and b, an auxiliary sum t that collects the squared differences, and a doubler p. Combining them yields pi with a number of correct digits that roughly doubles at each step.",
