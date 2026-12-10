@@ -155,8 +155,7 @@ const module: AlgorithmModule = {
         "enumerate cuts to find global minimum cut value",
         "record each singleton cut against optimum value",
         "fold all minimum cuts into compact cactus cycles",
-        "verify every cactus cut matches optimum weight",
-        "report cactus with minimum cut value and cut count",
+        "verify every cactus cut matches the optimum and report the cactus cut value and count",
     ],
 };
 export default module;
