@@ -181,9 +181,8 @@ const module: AlgorithmModule = {
         "while p is positive: let d be the ceiling of q over p",
         "append 1/d and subtract it from p over q",
         "reduce the remainder by the greatest common divisor",
-        "repeat until the remainder is zero or a term limit is hit",
-        "done: the unit fractions sum back to the original",
-    ],
+        "repeat until the remainder is zero or a term limit is hit; done: the unit fractions sum back to the original",
+        ],
 };
 
 export default module;
