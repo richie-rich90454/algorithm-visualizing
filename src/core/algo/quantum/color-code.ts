@@ -128,7 +128,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: errorQubit >= 0
             ? `A single ${type} error occurs on qubit ${errorQubit}.`
             : "No error occurred; the syndrome will be zero.",
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "array",
         meta: meta("error", 0, -1, false, false),
     };
@@ -141,7 +141,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: syndrome === 0
             ? `All ${type} checks read even parity; no error is flagged.`
             : `${type} plaquette checks report syndrome bits ${syndrome.toString(2).padStart(3, "0")}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "array",
         meta: meta("syndrome", syndrome, -1, false, false),
     };
@@ -154,7 +154,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: identified >= 0
             ? `The syndrome pattern maps uniquely to qubit ${identified}.`
             : "Zero syndrome needs no correction.",
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "array",
         meta: meta("identify", syndrome, identified, false, false),
     };
@@ -168,7 +168,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: after === 0
             ? `Applied ${type} correction on qubit ${identified}; all checks read zero and the state is restored.`
             : "Correction did not clear the syndrome.",
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: meta("corrected", after, identified, identified >= 0, true),
     };
@@ -209,13 +209,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize all stabilizers to even parity",
-        "introduce a single X or Z error on one data qubit",
-        "measure the three matching plaquette checks",
-        "form the syndrome bitmask from odd-parity checks",
-        "look up the qubit whose incidence matches that mask",
+        "introduce a single X or Z error on one data qubit; measure the three matching plaquette checks",
+        "form the syndrome bitmask from odd-parity checks; look up the qubit whose incidence matches that mask",
         "apply the same Pauli correction to the identified qubit",
-        "remeasure to confirm the syndrome is zero",
-        "done: report the syndrome and correction result",
+        "remeasure to confirm the syndrome is zero; done: report the syndrome and correction result",
     ],
 };
 
