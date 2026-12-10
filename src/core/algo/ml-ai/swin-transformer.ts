@@ -140,7 +140,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(shiftedGrid, "shifted-grid", false),
         edges: [],
         description: `Cyclically shifted the feature map by ${shift} row(s) and column(s).`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "array",
         meta: { stage: "shifted-grid", windows: regular.length, values: shiftedGrid.map((v) => Number(v.toFixed(6))) },
     };
@@ -150,7 +150,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(shifted.flat(), "shifted-windows", false),
         edges: [],
         description: `Shifted partition produced ${shifted.length} new windows crossing old boundaries.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { stage: "shifted-windows", windows: shifted.length, values: shifted.flat().map((v) => Number(v.toFixed(6))) },
     };
@@ -160,7 +160,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(shiftedOutput.flat(), "shifted-attention", true),
         edges: [],
         description: `Local attention on shifted windows let features mix across regular window edges.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: { stage: "shifted-attention", windows: shifted.length, values: shiftedOutput.flat().map((v) => Number(v.toFixed(6))) },
     };
@@ -205,8 +205,7 @@ const module: AlgorithmModule = {
         "apply local self-attention inside each regular window",
         "cyclically shift the map by half a window",
         "partition the shifted map into new windows",
-        "apply local self-attention inside each shifted window",
-        "emit the cross-window mixed features",
+        "apply local self-attention inside each shifted window and emit the cross-window mixed features",
     ],
 };
 
