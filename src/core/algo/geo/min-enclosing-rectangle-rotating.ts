@@ -81,6 +81,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: nodes(pts),
         edges: [],
+        description: `Start from the ${h.length}-edge convex hull of the points.`,
+        codeLineNumber: 0,
+        layout: "point",
+        meta: { hullEdges: h.length },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: nodes(pts),
+        edges: [],
         description: `Rotating calipers over ${h.length} hull edges.`,
         codeLineNumber: 2,
         layout: "point",
@@ -91,6 +101,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let e = 0; e < h.length; e += 1) {
         const a = pts[h[e] as number] as Pt;
         const b = pts[h[(e + 1) % h.length] as number] as Pt;
+        yield {
+            stepNumber: step,
+            entities: nodes(pts, new Map([[h[e] as number, "active"], [h[(e + 1) % h.length] as number, "comparing"]])),
+            edges: [],
+            description: `Align the calipers with hull edge ${e}.`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: { edge: e },
+        };
+        step += 1;
         const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
         const cos = Math.cos(-ang);
         const sin = Math.sin(-ang);
@@ -131,6 +151,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const corners = best.corners.map(
         ([x, y]) => [Math.round(x * 100) / 100, Math.round(y * 100) / 100] as Pt,
     );
+    yield {
+        stepNumber: step,
+        entities: nodes(pts, new Map(pts.map((_, i) => [i, "sorted"] as [number, EntityState]))),
+        edges: [],
+        description: `Rebuild the rectangle corners at the best angle: [${corners.map(([x, y]) => `${x},${y}`).join("; ")}].`,
+        codeLineNumber: 4,
+        layout: "point",
+        meta: { corners, area: best.area },
+    };
+    step += 1;
     const entities: VisualEntity[] = [
         ...nodes(pts, new Map(pts.map((_, i) => [i, "sorted"] as [number, EntityState]))),
         ...corners.map(([x, y], i) => ({
