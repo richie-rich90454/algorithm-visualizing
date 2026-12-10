@@ -150,7 +150,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(components, "sorted", "loss"),
         edges: [],
         description: `Done: generator loss ${totalLoss.toFixed(5)} = adversarial ${advLoss.toFixed(5)} plus ${lambdaL1} times L1 ${l1Loss.toFixed(5)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { ...commonMeta, phase: "done", converged: true },
     };
@@ -204,8 +204,7 @@ const module: AlgorithmModule = {
         "read the paired source and target vectors and both networks",
         "compute the generator output as weights times the source plus bias",
         "measure the mean absolute error against the paired target",
-        "score the generated output with the discriminator sigmoid",
-        "compute the mean negative log real-probability as the adversarial loss",
+        "score the generated output with the discriminator sigmoid and take the mean negative log real-probability as the adversarial loss",
         "add lambda times the L1 loss to the adversarial loss; then report the generator, loss terms, and combined objective",
     ],
 };
