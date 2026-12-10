@@ -119,7 +119,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeText(text),
             edges: [],
             description: `Empty pattern "" – nothing to search for in "${text}".`,
-            codeLineNumber: 6,
+            codeLineNumber: 5,
             layout: "text",
             meta: { comparisons, matches: 0 },
         };
@@ -139,7 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeText(text, failStates),
                 edges: [],
                 description: `Mismatch: text[${i}]="${text[i]}" breaks the run; falling back to prefix length ${j}.`,
-                codeLineNumber: 3,
+                codeLineNumber: 2,
                 layout: "text",
                 meta: { comparisons, matches: matches.length },
             };
@@ -162,7 +162,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeText(text, matchStates),
             edges: [],
             description: `text[${i}]="${text[i]}" extends the run; matched prefix length ${j} ends at ${i}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "text",
             meta: { comparisons, matches: matches.length },
         };
@@ -182,7 +182,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeText(text, foundStates),
                 edges: [],
                 description: `Pattern found at index ${start}!`,
-                codeLineNumber: 5,
+                codeLineNumber: 4,
                 layout: "text",
                 meta: { comparisons, matches: matches.length },
             };
@@ -209,7 +209,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             matches.length === 0
                 ? `"${pattern}" does not occur in the text.`
                 : `"${pattern}" occurs at ${matches.join(", ")}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "text",
         meta: { comparisons, matches: matches.length },
     };
@@ -247,13 +247,12 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "build prefix function for pattern self-overlaps",
-        "initialize text index and pattern length counters",
-        "scan text extending current matched prefix",
+        "initialize text index and pattern length counters; scan text extending current matched prefix",
         "fall back along prefix function on mismatch",
         "extend matched prefix on character equality",
         "record match at i minus m plus one on full align",
         "report all match positions found",
-    ],
+        ],
 };
 
 export default module;
