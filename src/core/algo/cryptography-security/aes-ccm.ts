@@ -258,11 +258,7 @@ const module: AlgorithmModule = {
         "for each counter value encrypt the counter block into keystream",
         "xor the plaintext with the keystream to form ciphertext",
         "chain block encryptions over associated data and plaintext for the tag",
-        "transmit ciphertext, associated data, and the short tag",
-        "on receipt decrypt with the regenerated keystream",
-        "recompute the tag over the recovered plaintext",
-        "accept only if the two tags are equal",
-        "done: report the verification verdict",
+        "transmit ciphertext, associated data, and the short tag; on receipt decrypt with the regenerated keystream; recompute the tag over the recovered plaintext; accept only if the two tags are equal; done: report the verification verdict",
     ],
 };
 
