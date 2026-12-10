@@ -110,11 +110,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     for (let i = 1; i <= n; i += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(dp),
+            edges: [],
+            description: `Row ${i}: fill columns over "${s2}".`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { n, m, i },
+        };
+        step += 1;
         for (let j = 1; j <= m; j += 1) {
             const k = i + j - 1;
             const fromS1 = dp[i - 1]?.[j] === 1 && s1[i - 1] === s3[k] ? 1 : 0;
             const fromS2 = dp[i]?.[j - 1] === 1 && s2[j - 1] === s3[k] ? 1 : 0;
             dp[i][j] = fromS1 === 1 || fromS2 === 1 ? 1 : 0;
+            yield {
+                stepNumber: step,
+                entities: makeCells(dp, new Map<string, EntityState>([[`${i},${j}`, "comparing"]])),
+                edges: [],
+                description: `Cell (${i}, ${j}): top ${fromS1}, left ${fromS2} for s3[${k}] = "${s3[k]}".`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: { n, m, i, j },
+            };
+            step += 1;
         }
         const states = new Map<string, EntityState>([[`${i},${m}`, "comparing"]]);
         yield {
