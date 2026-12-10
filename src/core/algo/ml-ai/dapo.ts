@@ -230,9 +230,8 @@ const module: AlgorithmModule = {
         "drop groups whose reward spread is below epsilon",
         "standardize rewards to advantages inside each kept group",
         "compute the probability ratio of new over old log probability",
-        "clip the ratio into the asymmetric window and take the smaller surrogate",
+        "clip the ratio into the asymmetric window and take the smaller surrogate; then report kept groups and the token-level policy loss",
         "average surrogates by total tokens and negate for the loss",
-        "done: report kept groups and the token-level policy loss",
     ],
 };
 
