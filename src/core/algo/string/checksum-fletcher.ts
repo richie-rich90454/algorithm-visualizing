@@ -107,7 +107,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(bytes, i, false),
             edges: [],
             description: `Absorbed byte ${i} (${byte}): s1=${s1}, s2=${s2}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
             meta: {
                 rows: 1,
@@ -129,7 +129,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(bytes, -1, true),
         edges: [],
         description: `Fletcher checksum = ${checksum} (s1=${s1}, s2=${s2}).`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "grid",
         meta: {
             rows: 1,
@@ -180,13 +180,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize the first sum s1 and the second sum s2 to zero",
-        "for each byte of the message",
-        "add the byte to s1 and reduce modulo the modulus",
-        "add the new s1 to s2 and reduce modulo the modulus",
+        "for each byte of the message; add the byte to s1 and reduce modulo the modulus; add the new s1 to s2 and reduce modulo the modulus",
         "record both sums after the byte",
         "pack s2 in the high byte and s1 in the low byte",
         "done: report the packed Fletcher checksum",
-    ],
+        ],
 };
 
 export default module;
