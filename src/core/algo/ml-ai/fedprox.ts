@@ -188,8 +188,7 @@ const module: AlgorithmModule = {
         "for each communication round",
         "send the global weights to every selected client",
         "each client takes local gradient steps with an added mu times its distance from the global weights",
-        "the server averages the client models into the new global weights",
-        "done: report the final global model and its mean loss",
+        "the server averages the client models into the new global weights; then report the final global model and its mean loss",
     ],
 };
 
