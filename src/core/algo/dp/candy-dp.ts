@@ -83,10 +83,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(-1, true, "No children, so zero candies are needed.", 7);
         return;
     }
+    yield frame(-1, false, "Give every child one candy.", 1);
 
     for (let i = 1; i < n; i += 1) {
         if ((ratings[i] ?? 0) > (ratings[i - 1] ?? 0)) {
             candies[i] = (candies[i - 1] ?? 0) + 1;
+            yield frame(i, false, `Rise: candies[${i}] = candies[${i - 1}] + 1 = ${candies[i]}.`, 3);
         }
         yield frame(i, false, `Left sweep at child ${i}: compare ratings ${ratings[i - 1]} and ${ratings[i]}.`, 2);
     }
@@ -94,12 +96,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = n - 2; i >= 0; i -= 1) {
         if ((ratings[i] ?? 0) > (ratings[i + 1] ?? 0)) {
             candies[i] = Math.max(candies[i] ?? 1, (candies[i + 1] ?? 0) + 1);
+            yield frame(i, false, `Rise: candies[${i}] = max(own, candies[${i + 1}] + 1) = ${candies[i]}.`, 5);
         }
         yield frame(i, false, `Right sweep at child ${i}: keep the larger of both neighbor constraints.`, 4);
     }
 
     const total = candies.reduce((a, b) => a + b, 0);
-    const finalFrame = frame(-1, true, `Minimum candies needed: ${total}.`, 6);
+    yield frame(-1, false, `Sum the candy counts: ${total}.`, 6);
+    const finalFrame = frame(-1, true, `Minimum candies needed: ${total}.`, 7);
     finalFrame.meta["answer"] = total;
     yield finalFrame;
 }
