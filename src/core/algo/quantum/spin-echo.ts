@@ -171,9 +171,7 @@ const module: AlgorithmModule = {
         "let each spin accumulate phase 2 delta tau",
         "apply an instantaneous pi pulse at time tau",
         "let each spin accumulate phase minus 2 delta tau",
-        "average the complex coherences over the ensemble",
-        "compare echo coherence with free induction",
-        "done: report refocused ensemble coherence",
+        "average the complex coherences over the ensemble; compare echo coherence with free induction; done: report refocused ensemble coherence",
     ],
 };
 
