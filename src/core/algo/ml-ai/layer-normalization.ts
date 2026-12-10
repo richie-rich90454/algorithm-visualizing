@@ -164,8 +164,7 @@ const module: AlgorithmModule = {
         "compute the variance of all features",
         "subtract the mean and divide by the standard deviation",
         "multiply each value by its learned scale",
-        "add the learned shift to each value",
-        "done: report the normalized vector",
+        "add the learned shift to each value; then report the normalized vector",
     ],
 };
 
