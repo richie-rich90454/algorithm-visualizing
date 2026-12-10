@@ -253,9 +253,8 @@ const module: AlgorithmModule = {
         "apply Sinkhorn iterations to obtain balanced soft assignments",
         "build log-softmax scores for each view over the prototypes",
         "score each assignment against the other view's distribution",
-        "average the two swapped directions into the loss",
+        "average the two swapped directions into the loss; then report the mean swapped-prediction loss",
         "record the assignment matrix and per-sample losses",
-        "done: report the mean swapped-prediction loss",
     ],
 };
 
