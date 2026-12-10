@@ -127,6 +127,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (sumI < sumFirst) first = i;
     }
     let medoids = [first];
+    yield emit(medoids, totalCost(medoids, dist), `PAM: pairwise distance matrix ready over ${points.length} points.`, 0, false);
     yield emit(medoids, totalCost(medoids, dist), `PAM: first medoid is point ${first}, the most central point.`, 1, false);
 
     while (medoids.length < k) {
@@ -147,6 +148,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // SWAP: repeatedly apply the single best improving medoid/candidate swap.
     let currentCost = totalCost(medoids, dist);
     for (let iteration = 0; iteration < maxIterations; iteration += 1) {
+        yield emit(medoids, currentCost, `PAM: evaluate every medoid/candidate swap (iteration ${iteration + 1}).`, 3, false);
         let bestFrom = -1;
         let bestTo = -1;
         let bestCost = currentCost;
@@ -163,7 +165,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             }
         }
-        if (bestFrom < 0) break;
+        if (bestFrom < 0) {
+            yield emit(medoids, currentCost, `No single swap improves the medoid set: stop.`, 4, false);
+            break;
+        }
         medoids = [...medoids];
         medoids[bestFrom] = bestTo;
         currentCost = bestCost;
