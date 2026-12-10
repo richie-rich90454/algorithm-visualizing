@@ -176,10 +176,8 @@ const module: AlgorithmModule = {
         "expand the fraction by the Euclidean algorithm",
         "drop the integer part, keeping the continued-fraction terms",
         "for each term add it to the running exponent sum",
-        "add or subtract a power of two with alternating sign",
-        "reduce the accumulated dyadic fraction",
-        "done: report the question mark value as an exact fraction",
-    ],
+        "add or subtract a power of two with alternating sign; reduce the accumulated dyadic fraction; done: report the question mark value as an exact fraction",
+        ],
 };
 
 export default module;
