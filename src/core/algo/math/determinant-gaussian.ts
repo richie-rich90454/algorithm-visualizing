@@ -134,7 +134,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(matrix, col, col, false),
                 edges: [],
                 description: `Column ${col}: swapped rows ${col} and ${pivot} to bring the largest pivot into place, flipping the sign.`,
-                codeLineNumber: 4,
+                codeLineNumber: 2,
                 layout: "grid",
                 meta: {
                     rows: n,
@@ -155,7 +155,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(matrix, col, col, false),
                 edges: [],
                 description: `Column ${col} has a zero pivot, so the matrix is singular and its determinant is zero.`,
-                codeLineNumber: 3,
+                codeLineNumber: 2,
                 layout: "grid",
                 meta: { rows: n, cols: n, matrix: flatten(matrix), det: 0, swaps, pivot: col },
             };
@@ -165,7 +165,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(matrix, -1, -1, true),
                 edges: [],
                 description: "Done: the zero pivot makes the determinant exactly zero.",
-                codeLineNumber: 7,
+                codeLineNumber: 4,
                 layout: "grid",
                 meta: { rows: n, cols: n, matrix: flatten(matrix), det: 0, swaps, pivot: -1 },
             };
@@ -185,7 +185,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(matrix, -1, -1, false),
             edges: [],
             description: `Column ${col}: pivot ${pivotValue.toFixed(2)}, multiplied into the product and eliminated below; partial product ${(product * sign).toFixed(4)}.`,
-            codeLineNumber: 6,
+            codeLineNumber: 3,
             layout: "grid",
             meta: {
                 rows: n,
@@ -205,7 +205,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(matrix, -1, -1, true),
         edges: [],
         description: `Done: the triangular diagonal product ${Math.abs(product).toFixed(4)} with ${swaps} row swap(s) gives determinant ${determinant.toFixed(4)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: n,
@@ -259,13 +259,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "copy the matrix and set the product and sign to one",
         "for each column from left to right",
-        "select the largest magnitude entry as the pivot",
-        "if the pivot is zero, the determinant is zero",
-        "if rows were swapped, negate the sign",
-        "multiply the running product by the pivot value",
-        "eliminate every entry below the pivot with row operations",
+        "if the pivot is zero, the determinant is zero; select the largest magnitude entry as the pivot; if rows were swapped, negate the sign",
+        "multiply the running product by the pivot value; eliminate every entry below the pivot with row operations",
         "done: report the product times the sign as the determinant",
-    ],
+        ],
 };
 
 export default module;
