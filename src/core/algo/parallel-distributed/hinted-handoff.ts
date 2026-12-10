@@ -198,7 +198,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(state, active, new Set()),
             edges: edges.map((edge) => ({ ...edge })),
             description: `Write ${write.key}=${write.value} goes to replicas ${replicas.join(", ")}; down replicas receive a hint.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "graph",
             meta: {
                 nodes: nodeIds.length,
@@ -218,7 +218,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(state, new Set(), new Set()),
         edges: edges.map((edge) => ({ ...edge })),
         description: `${hintCount(state)} hint(s) are waiting for the ${state.down.size} failed node(s).`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "graph",
         meta: { nodes: nodeIds.length, down: [...state.down], replicationFactor, writes: writes.length, hints: hintCount(state) },
     };
@@ -230,7 +230,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(state, new Set(), recovered),
         edges: edges.map((edge) => ({ ...edge })),
         description: `Node(s) ${[...recovered].join(", ")} recovered; all hints were replayed and the hint store is empty.`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "graph",
         meta: { nodes: nodeIds.length, down: [], replicationFactor, writes: writes.length, hints: 0, replayed: [...recovered] },
     };
@@ -240,7 +240,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(state, new Set(), recovered),
         edges: edges.map((edge) => ({ ...edge })),
         description: "Replicas have converged: every preference list holds the latest value for each key.",
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "graph",
         meta: {
             nodes: nodeIds.length,
@@ -300,10 +300,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "choose replica nodes for the key from its preference list",
-        "for each replica that is available, write the value locally",
-        "for each replica that is down, store a hint for that node",
-        "continue accepting writes while the node is unavailable",
-        "when the node recovers, deliver every queued hint to it",
+        "for each replica that is available, write the value locally; for each replica that is down, store a hint for that node",
+        "continue accepting writes while the node is unavailable; when the node recovers, deliver every queued hint to it",
         "clear the hint store after successful replay",
         "done: all replicas hold the latest value for each key",
     ],
