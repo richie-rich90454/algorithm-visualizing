@@ -165,7 +165,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodes.map((n) => ({ ...n })),
             edges: edges.map((e) => ({ ...e })),
             description: `BFS phase ${phases + 1} – sink level is ${level.get(sink) ?? "∞"}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "graph",
             meta: { flow: totalFlow, phases },
         };
@@ -253,7 +253,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: nodes.map((n) => ({ ...n })),
                 edges: edges.map((e) => ({ ...e })),
                 description: `Pushed ${amount} in phase ${phases} – total flow ${totalFlow}.`,
-                codeLineNumber: 3,
+                codeLineNumber: 2,
                 layout: "graph",
                 meta: { flow: totalFlow, phases },
             };
@@ -262,6 +262,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         resetEdgeStates();
     }
+
+    yield {
+        stepNumber: step,
+        entities: nodes.map((n) => ({ ...n })),
+        edges: edges.map((e) => ({ ...e })),
+        description: `No augmenting path remains – stopping after ${phases} phase(s) with flow ${totalFlow}.`,
+        codeLineNumber: 3,
+        layout: "graph",
+        meta: { flow: totalFlow, phases },
+    };
+    step += 1;
 
     // Color saturated edges.
     for (let i = 0; i < edgeList.length; i += 1) {
@@ -282,7 +293,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
         description: `Maximum flow from ${source} to ${sink} is ${totalFlow} across ${phases} phase(s).`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "graph",
         meta: { flow: totalFlow, phases },
     };
@@ -334,8 +345,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize zero flow and residual graph with reverse edges",
-        "run BFS from source to build level graph distances",
-        "BFS builds level graph and stops if sink is unreachable",
+        "run BFS from source to build level graph; stop if sink unreachable",
         "push blocking flow with DFS along level edges",
         "repeat BFS phases until sink is unreachable",
         "report maximum flow value across all phases",
