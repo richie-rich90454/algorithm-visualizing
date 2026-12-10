@@ -152,6 +152,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if ((dp[cell.r]?.[cell.c] ?? 0) > best) {
             best = dp[cell.r]?.[cell.c] ?? 1;
             bestKey = key;
+            yield {
+                stepNumber: step,
+                entities: makeCells(grid, dp, states),
+                edges: [],
+                description: `New largest memo value ${best} at cell ${key}.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: { rows, cols, best, cellsComputed },
+            };
+            step += 1;
         }
         cellsComputed += 1;
         yield {
