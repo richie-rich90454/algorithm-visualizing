@@ -175,8 +175,7 @@ const module: AlgorithmModule = {
         "sum over k of B[i,k] times A[k,j] to get the low-rank delta",
         "set merged[i,j] to W[i,j] plus that delta",
         "continue until every cell has been merged",
-        "compare full parameter count with LoRA parameter count",
-        "done: return the merged weight for inference",
+        "compare full parameter count with LoRA parameter count; then return the merged weight for inference",
     ],
 };
 
