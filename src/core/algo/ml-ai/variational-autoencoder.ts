@@ -175,8 +175,7 @@ const module: AlgorithmModule = {
         "sample the latent code by reparameterization",
         "decode the sample back to the input space",
         "measure squared reconstruction error",
-        "compute the KL divergence to the standard normal",
-        "done: report the ELBO as negative reconstruction minus KL",
+        "compute the KL divergence to the standard normal; then report the ELBO as negative reconstruction minus KL",
     ],
 };
 
