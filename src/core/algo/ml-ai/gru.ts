@@ -210,8 +210,7 @@ const module: AlgorithmModule = {
         "compute the reset gate with a sigmoid",
         "form the candidate with tanh over the reset state and input",
         "blend old state and candidate with the update gate",
-        "advance to the next input step",
-        "done: report the final hidden state and trajectory",
+        "advance to the next input step; then report the final hidden state and trajectory",
     ],
 };
 
