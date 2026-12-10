@@ -108,7 +108,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(logs, primary, alive, 0, opCount),
                 edges: [],
                 description: crash,
-                codeLineNumber: 3,
+                codeLineNumber: 2,
                 layout: "grid",
                 meta: meta(crash, 0),
             };
@@ -119,7 +119,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(logs, primary, alive, 1, opCount),
                 edges: [],
                 description: promote,
-                codeLineNumber: 4,
+                codeLineNumber: 3,
                 layout: "grid",
                 meta: meta(promote, 1),
             };
@@ -135,7 +135,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(logs, primary, alive, primary, opCount),
             edges: [],
             description: desc,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
             meta: meta(desc, primary),
         };
@@ -150,7 +150,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(logs, primary, alive, -1, opCount),
         edges: [],
         description: done,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: meta(done, -1),
     };
@@ -190,13 +190,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "elect one replica as the primary",
-        "for each client operation in order do",
-        "append it to the primary log and forward to backups",
+        "for each client operation in order do; append it to the primary log and forward to backups",
         "backups append and acknowledge the entry",
         "if the primary crashes, promote a backup with the longest log",
-        "the new primary continues appending remaining operations",
-        "on recovery, copy the full log to the old primary",
-        "done: all replicas hold the identical log",
+        "the new primary continues appending remaining operations; on recovery, copy the full log to the old primary; done: all replicas hold the identical log",
     ],
 };
 
