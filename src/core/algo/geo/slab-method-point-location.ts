@@ -95,12 +95,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit(`Polygon with ${polygon.length} vertices split into ${slabs.length} vertical slabs by vertex x-coordinates.`, 1, new Map(), new Map(), { vertices: polygon.length, slabs: slabs.length, queries: queries.length });
+    yield emit(`Polygon with ${polygon.length} vertices split into ${slabs.length} vertical slabs by vertex x-coordinates.`, 0, new Map(), new Map(), { vertices: polygon.length, slabs: slabs.length, queries: queries.length });
 
     for (let i = 0; i < slabs.length; i += 1) {
         const slab = slabs[i] as { left: number; right: number; crossing: Edge[] };
         const states = new Map<string, EntityState>();
         slab.crossing.forEach((e) => states.set(e.id, "active"));
+        yield emit(
+            `Slab ${i + 1}: collect the ${slab.crossing.length} edge(s) spanning x in [${slab.left}, ${slab.right}].`,
+            1,
+            states,
+            new Map(),
+            { slab: i + 1, crossing: slab.crossing.length },
+        );
+        yield emit(
+            `Slab ${i + 1}: edges sorted by height at the mid x-coordinate.`,
+            2,
+            states,
+            new Map(),
+            { slab: i + 1, crossing: slab.crossing.length },
+        );
         yield emit(
             `Slab ${i + 1} spans x in [${slab.left}, ${slab.right}] with ${slab.crossing.length} crossing edge(s) in fixed vertical order.`,
             3,
@@ -128,6 +142,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         const isInside = !outsideX && below % 2 === 1;
         inside.push(isInside);
+        yield emit(
+            `Query ${qi + 1}: ${below} slab edge(s) lie below y = ${qy} at x = ${qx}.`,
+            4,
+            states,
+            new Map([[`q-${qi}`, "comparing"]]),
+            { query: qi, slab: slabIndex + 1, edgesBelow: below },
+        );
         yield emit(
             `Query ${qi + 1} at (${qx}, ${qy}) lies ${isInside ? "inside" : "outside"}: ${below} edge(s) below it.`,
             isInside ? 6 : 5,
