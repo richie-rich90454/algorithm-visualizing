@@ -124,7 +124,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: pointCells(accumulator, `p=${p}`, "comparing"),
             edges: [],
             description: `Multiplied the point by prime power ${power} for p=${p} (${primeIndex} primes processed); no factor yet.`,
-            codeLineNumber: 2,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { n, B1, p, power, factor: 0 },
         };
@@ -138,7 +138,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: factor
             ? `Done: denominator gcd gave factor ${factor}; ${n} = ${factor} * ${n / factor}.`
             : `Done: no nontrivial factor found for B1=${B1}; increase the bound.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { n, a, b, B1, k, factor, cofactor: factor ? n / factor : 0 },
     };
@@ -155,11 +155,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "choose curve y^2 = x^3 + a*x + b mod n and point P on it",
         "let k be the product of prime powers up to the bound B1",
-        "compute Q = k*P by repeated point addition and doubling",
         "when a denominator d has gcd(d,n) between 1 and n, that gcd is a factor",
-        "otherwise increase B1 and try another curve",
+        "compute Q = k*P by repeated point addition and doubling; otherwise increase B1 and try another curve",
         "done: report the nontrivial factor and its cofactor",
-    ],
+        ],
     education: {
         intuition:
             "Reducing an elliptic-curve group operation modulo n usually needs an inverse. When the denominator shares a factor with n, the inverse does not exist and the gcd exposes that factor. Multiplying a point by a highly composite k makes many denominators appear, so the chance of hitting a factor of the smallest prime divisor grows quickly.",
