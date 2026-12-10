@@ -159,7 +159,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(system, rhs, true),
         edges: [],
         description: `Done: numerator ${p.map((v) => v.toFixed(4)).join(", ")} and denominator ${q.map((v) => v.toFixed(4)).join(", ")} match order ${order} within ${maxMismatch.toExponential(2)}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { rows: n + 1, cols: Math.max(n + 1, m + 1), m, n, order, numerator: p, denominator: q, maxMismatch, solved: true },
     };
@@ -175,12 +175,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "write the exponential series coefficients c0 through c(m+n)",
-        "for i = 1..n set row i of the system to c(m+i-j) for j = 1..n",
-        "set the right-hand side of row i to minus c(m+i)",
+        "for i = 1..n set row i of the system to c(m+i-j) for j = 1..n; set the right-hand side of row i to minus c(m+i)",
         "solve the system by Gaussian elimination for q1 through qn with q0 = 1",
         "form pk = sum over j of c(k-j) times qj for k = 0..m",
         "done: report the numerator p and denominator q",
-    ],
+        ],
     education: {
         intuition:
             "A Taylor polynomial matches a function's derivatives at one point, but a rational function can do better with the same number of terms. A Padé approximant chooses a numerator and denominator so that their quotient agrees with the series as far out as possible, effectively reusing higher-order information hidden in the lower coefficients.",
