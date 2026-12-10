@@ -191,7 +191,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(left, right, "join", result, -1),
         edges: [],
         description: `Done: ${result.pairs.length} joined pair(s) from ${result.reduced.length} reduced tuple(s).`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: 2,
@@ -254,9 +254,7 @@ const module: AlgorithmModule = {
         "send the key set to the site holding the left relation",
         "discard left tuples whose key is not in the set",
         "ship the reduced left relation back",
-        "for each reduced tuple pair it with equal-key right tuples",
-        "collect each matching pair into the result",
-        "done: report the reduced side and the joined pairs",
+        "for each reduced tuple pair it with equal-key right tuples; collect each matching pair into the result; done: report the reduced side and the joined pairs",
     ],
 };
 
