@@ -89,12 +89,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    const buildFrame = (message: string): VisualFrame => ({
+    const buildFrame = (message: string, line = 1): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
         description: message,
-        codeLineNumber: 1,
+        codeLineNumber: line,
         layout: "tree",
         meta: { step },
     });
@@ -115,6 +115,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         subDist.set(node, dist);
         return [size, dist];
     };
+    yield buildFrame("First pass: gather subtree sizes and down sums.", 2);
+    step += 1;
     yield* down(root);
 
     yield buildFrame("Down pass complete – subtree sizes and distances.");
@@ -152,6 +154,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield* up(child);
         }
     };
+    yield buildFrame("Second pass: push parent contributions to each child.", 3);
+    step += 1;
     yield* up(root);
 
     // Mark all answered nodes green.
