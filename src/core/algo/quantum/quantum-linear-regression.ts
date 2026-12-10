@@ -103,7 +103,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(gram, -1, false),
         edges: [],
         description: `Normal equations: Gram matrix [[${g00}, ${g01}], [${g01}, ${g11}]], target [${c0}, ${c1}].`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "array",
         meta: { n, x: x.slice(0, n), y: y.slice(0, n), gram, c, eigenvalues: [], inverses: [], projections: [], weights: [], predictions: [], done: false },
     };
@@ -123,7 +123,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(eigenvalues, -1, false),
         edges: [],
         description: `Eigenvalues of the Gram matrix are ${lambda1.toFixed(4)} and ${lambda2.toFixed(4)}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "array",
         meta: { n, x: x.slice(0, n), y: y.slice(0, n), gram, c, eigenvalues, eigenvectors: [v1, v2], inverses: [], projections: [], weights: [], predictions: [], done: false },
     };
@@ -135,7 +135,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(inverses, -1, false),
         edges: [],
         description: `Inverse eigenvalues used by the spectral rotation: ${inverses.map((value) => value.toFixed(4)).join(", ")}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "array",
         meta: { n, x: x.slice(0, n), y: y.slice(0, n), gram, c, eigenvalues, inverses, projections: [], weights: [], predictions: [], done: false },
     };
@@ -151,7 +151,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(projections, -1, false),
         edges: [],
         description: `Projected target onto each eigenvector and applied the inverse eigenvalue scaling.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { n, x: x.slice(0, n), y: y.slice(0, n), gram, c, eigenvalues, inverses, projections: [beta[0], beta[1]], scaled: projections, weights: [], predictions: [], done: false },
     };
@@ -166,7 +166,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars([weights[0], weights[1]], -1, false),
         edges: [],
         description: `Fitted coefficients: intercept ${weights[0].toFixed(6)}, slope ${weights[1].toFixed(6)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { n, x: x.slice(0, n), y: y.slice(0, n), gram, c, eigenvalues, inverses, projections: [beta[0], beta[1]], weights: [weights[0], weights[1]], predictions: [], done: false },
     };
@@ -182,7 +182,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(predictions, -1, true),
         edges: [],
         description: `Predictions match the observations with residual sum of squares ${residual.toExponential(3)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { n, x: x.slice(0, n), y: y.slice(0, n), gram, c, eigenvalues, inverses, projections: [beta[0], beta[1]], weights: [weights[0], weights[1]], predictions, residual, done: true },
     };
@@ -225,10 +225,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the observations and form the design matrix",
-        "assemble the normal equations G equals A transpose A and c equals A transpose y",
-        "diagonalize the symmetric two by two Gram matrix",
-        "project c onto each eigenvector",
-        "scale each projection by the inverse of its eigenvalue",
+        "assemble the normal equations G equals A transpose A and c equals A transpose y; diagonalize the symmetric two by two Gram matrix",
+        "project c onto each eigenvector; scale each projection by the inverse of its eigenvalue",
         "rotate the scaled components back to coefficient space",
         "predict the response at each input and report the fit",
     ],
