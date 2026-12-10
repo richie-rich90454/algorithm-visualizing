@@ -35,6 +35,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     function* sortSegment(lo: number, hi: number): Generator<VisualFrame, void, unknown> {
         if (hi - lo <= 1) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(arr),
+                edges: [],
+                description: `Segment [${lo}, ${hi}) holds one value – already sorted.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: { merges, segment: `${lo}-${hi}` },
+            };
+            step += 1;
             return;
         }
         const span = hi - lo;
@@ -79,6 +89,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let k = 0; k < merged.length; k += 1) {
             arr[lo + k] = merged[k] as number;
         }
+        yield {
+            stepNumber: step,
+            entities: makeBars(arr),
+            edges: [],
+            description: `Merged run written back over [${lo}, ${hi}).`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { merges, segment: `${lo}-${hi}`, merged: merged.length },
+        };
+        step += 1;
         merges += 1;
 
         const states = new Map<number, EntityState>();
