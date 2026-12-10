@@ -150,10 +150,9 @@ const module: AlgorithmModule = {
         "factor n into distinct prime powers p^e",
         "set the product to one",
         "for each prime p multiply by p^(e*k) - p^((e-1)*k)",
-        "the product is J_k(n), counted as coprime k-tuples",
-        "the case k = 1 equals Euler's totient phi(n)",
+        "the product is J_k(n), counted as coprime k-tuples; the case k = 1 equals Euler's totient phi(n)",
         "return the product",
-    ],
+        ],
     education: {
         intuition:
             "Euler's totient counts single numbers coprime to n. Jordan's function asks the same question for a whole tuple: how many k-tuples have no prime factor in common with n? Because conditions factor across primes, the answer is a product of simple local terms, one for each prime dividing n.",
