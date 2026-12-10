@@ -146,8 +146,7 @@ const module: AlgorithmModule = {
         "for each x set cumulative to x^k / (s^k + x^k)",
         "set density to k/s times (x/s)^(k-1) over (1+(x/s)^k)^2",
         "compute quantiles as s times (p/(1-p))^(1/k)",
-        "compute the mean when k exceeds one and set the median to s",
-        "done: report the density, cumulative, quantiles, and moments",
+        "compute the mean when k exceeds one and set the median to s; then report the density, cumulative, quantiles, and moments",
     ],
 };
 
