@@ -110,10 +110,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let i = 1; i < n; i += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(dp),
+            edges: [],
+            description: `Slide to position ${i}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { n, k, i },
+        };
+        step += 1;
         // Remove indices outside the window from the front.
         while (deque.length > 0 && (deque[0] ?? 0) < i - k) {
             deque.shift();
         }
+        yield {
+            stepNumber: step,
+            entities: makeCells(dp),
+            edges: [],
+            description: `Dropped indices outside window ${i - k}..${i}; deque [${deque.join(", ")}].`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { n, k, i, deque: [...deque] },
+        };
+        step += 1;
 
         // The best predecessor is the deque front.
         const best = deque[0] ?? 0;
@@ -127,6 +147,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             deque.pop();
         }
         deque.push(i);
+        yield {
+            stepNumber: step,
+            entities: makeCells(dp, new Map<number, EntityState>([[i, "sorted"]])),
+            edges: [],
+            description: `Popped worse backs and pushed ${i}; deque stays increasing [${deque.join(", ")}].`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: { n, k, i, deque: [...deque] },
+        };
+        step += 1;
 
         const states = new Map<number, EntityState>([
             [i, "comparing"],
