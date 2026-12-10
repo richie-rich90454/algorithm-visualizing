@@ -25,7 +25,7 @@
  *   - The final frame reports the positive-negative goodness margin.
  */
 
-import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
+import type { AlgorithmModule, EntityState, MetaValue, VisualEntity, VisualFrame } from "@/types";
 
 export type Matrix = number[][];
 
@@ -143,7 +143,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 0;
-    const emit = (current: [number, number], description: string, codeLineNumber: number, extra: Record<string, number | number[]>): VisualFrame => ({
+    const emit = (current: [number, number], description: string, codeLineNumber: number, extra: Record<string, MetaValue>): VisualFrame => ({
         stepNumber: step++,
         entities: makeCells(weights, current),
         edges: [],
