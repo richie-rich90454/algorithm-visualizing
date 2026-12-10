@@ -137,10 +137,8 @@ const module: AlgorithmModule = {
         "extend snake while characters match diagonally",
         "record furthest x for each diagonal k",
         "increase edit distance D expanding frontier",
-        "trace back from end through saved frontiers",
-        "emit keep insert and delete operations",
-        "report shortest edit script and distance",
-    ],
+        "trace back from end through saved frontiers; emit keep insert and delete operations; report shortest edit script and distance",
+        ],
 };
 
 export default module;
