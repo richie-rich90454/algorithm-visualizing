@@ -89,13 +89,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let i = 0; i < n; i += 1) dp[i]![i] = scores[i] ?? 0;
     yield frame(null, false, "A single-element interval gives that score to the player to move.", 2, null);
+    yield frame(null, false, `${n} score(s): play the interval game.`, 1, null);
 
     for (let len = 2; len <= n; len += 1) {
         for (let i = 0; i + len <= n; i += 1) {
             const j = i + len - 1;
+            yield frame([i, j], false, `Range [${i}, ${j}].`, 4, null);
             const takeLeft = (scores[i] ?? 0) - (dp[i + 1]?.[j] ?? 0);
+            yield frame([i, j], false, `Left = scores[${i}] - dp[${i + 1}][${j}] = ${takeLeft}.`, 5, null);
             const takeRight = (scores[j] ?? 0) - (dp[i]?.[j - 1] ?? 0);
+            yield frame([i, j], false, `Right = scores[${j}] - dp[${i}][${j - 1}] = ${takeRight}.`, 6, null);
             dp[i]![j] = Math.max(takeLeft, takeRight);
+            yield frame([i, j], false, `dp[${i}][${j}] = max(left, right) = ${dp[i]![j]}.`, 7, null);
         }
         yield frame(
             [0, len - 1],
@@ -115,7 +120,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : answer < 0
                 ? `Second player wins by ${-answer}.`
                 : "With optimal play the game is a tie.",
-        6,
+        8,
         null,
     );
     finalFrame.meta["answer"] = answer;
