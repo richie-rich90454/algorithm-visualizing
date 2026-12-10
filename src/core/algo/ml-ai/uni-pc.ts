@@ -173,11 +173,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read lambda, initial value, step size and step count",
         "take one second-order starting step to seed the history",
-        "for each later step predict with the multistep extrapolator",
+        "for each later step predict with the multistep extrapolator; then report the integrated trajectory",
         "evaluate the derivative at the predicted value",
         "correct with the implicit multistep formula",
         "store the accepted value and continue",
-        "done: report the integrated trajectory",
     ],
 };
 
