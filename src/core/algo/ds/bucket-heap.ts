@@ -134,10 +134,8 @@ const module: AlgorithmModule = {
         "initialize empty bucket heap with buckets per priority",
         "insert key into bucket indexed by priority",
         "track minimum occupied bucket pointer",
-        "extract minimum by scanning to first nonempty bucket",
-        "compare bucket minima to maintain global minimum",
-        "count items across buckets",
-        "done: bucket heap holds keys with minimum extracted",
+        "extract minimum by scanning to first nonempty bucket, comparing bucket minima",
+        "done: bucket heap holds keys with minimum extracted and items counted",
     ],
 };
 
