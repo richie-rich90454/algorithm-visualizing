@@ -88,12 +88,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     for (let len = 1; len <= n; len += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(dp),
+            edges: [],
+            description: `Length ${len}: fill every interval of this length.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { n, len },
+        };
+        step += 1;
         let desc = "";
         for (let l = 0; l + len - 1 < n; l += 1) {
             const r = l + len - 1;
             let best = 0;
             let bestK = l;
             for (let k = l; k <= r; k += 1) {
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(dp, new Map<string, EntityState>([[`${l},${r}`, "comparing"]])),
+                    edges: [],
+                    description: `Try k=${k} as the last balloon burst in [${l}, ${r}].`,
+                    codeLineNumber: 3,
+                    layout: "grid",
+                    meta: { n, l, r, k },
+                };
+                step += 1;
                 const left = k > l ? (dp[l]?.[k - 1] ?? 0) : 0;
                 const right = k < r ? (dp[k + 1]?.[r] ?? 0) : 0;
                 const gain = (val[l] ?? 1) * (val[k + 1] ?? 1) * (val[r + 2] ?? 1);
