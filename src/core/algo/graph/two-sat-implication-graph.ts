@@ -137,6 +137,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     void clauses;
     for (const [v, val] of assign) setN(v, val ? "sorted" : "highlight");
+    yield snap(`Assigned ${assign.size} variable(s) from SCC order.`, 3, { assigned: assign.size });
+    step += 1;
     const asg = [...assign.entries()].map(([v, val]) => `${v}=${val ? "T" : "F"}`).join(", ");
     yield snap(
         sat
