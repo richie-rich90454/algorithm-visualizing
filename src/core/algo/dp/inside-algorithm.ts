@@ -193,8 +193,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(n, inside, grammar.start, n, -1),
         edges: [],
-        description: `Probability that the start symbol derives "${word}" is ${probability.toFixed(6)}.`,
+        description: `All spans up to length ${n} are computed; the start symbol covers the whole word.`,
         codeLineNumber: 3,
+        layout: "grid",
+        meta: { n, rows: n, cols: n, probability, nts: nts.join(","), ntCount: nts.length, inside: flatInside() },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(n, inside, grammar.start, n, -1),
+        edges: [],
+        description: `Probability that the start symbol derives "${word}" is ${probability.toFixed(6)}.`,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { n, rows: n, cols: n, probability, nts: nts.join(","), ntCount: nts.length, inside: flatInside() },
     };
