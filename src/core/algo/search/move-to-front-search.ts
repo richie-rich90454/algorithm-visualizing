@@ -77,6 +77,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let q = 0; q < queries.length; q += 1) {
         const query = queries[q] as number;
         let foundAt = -1;
+        yield snap(`Serving query ${query} (${q + 1} of ${queries.length}).`, 1, new Map(), q, query, false);
+        step += 1;
         for (let i = 0; i < list.length; i += 1) {
             comparisons += 1;
             const isMatch = (list[i] as number) === query;
@@ -92,12 +94,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step += 1;
             if (isMatch) {
                 foundAt = i;
+                yield snap(`Query ${query}: match at position ${i}; stopping the scan.`, 3, states, q, query, true);
+                step += 1;
                 break;
             }
         }
 
         if (foundAt < 0) {
             yield snap(`Query ${query}: not in the list; order is unchanged.`, 5, new Map(), q, query, false);
+            step += 1;
+            yield snap(`Query ${query}: recorded as a miss.`, 6, new Map(), q, query, false);
             step += 1;
             continue;
         }
@@ -118,9 +124,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield snap(`Query ${query}: found at the front after promotion.`, 5, new Map([[0, "sorted"]]), q, query, true);
         step += 1;
+        yield snap(`Query ${query}: recorded as a hit.`, 6, new Map([[0, "sorted"]]), q, query, true);
+        step += 1;
     }
 
-    yield snap(`Served ${queries.length} queries, ${hits} hit(s), ${comparisons} comparison(s).`, 6, new Map(), queries.length, -1, false);
+    yield snap(`Served ${queries.length} queries, ${hits} hit(s), ${comparisons} comparison(s).`, 7, new Map(), queries.length, -1, false);
 }
 
 const module: AlgorithmModule = {
