@@ -141,7 +141,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             push(
                 runStates,
                 `Sorted ${starts.length} runs of at most ${runSize} items each; the funnel will now merge them.`,
-                2,
+                1,
                 { phase: "runs", runCount: starts.length, runSize },
             );
 
@@ -167,11 +167,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 push(
                     mergeStates,
                     `Funnel pass merged ${runs.length} runs into ${next.length} with a two-way buffer at each node.`,
-                    3,
+                    2,
                     { phase: "merge", runCount: next.length, mergedFrom: runs.length },
                 );
                 runs = next;
             }
+            const doneStates = new Map<number, EntityState>();
+            markRange(doneStates, lo, hi, "sorted");
+            push(doneStates, `Funnel complete: [${lo}, ${hi}) is one sorted run.`, 3, { phase: "merged", runCount: 1 });
         };
 
         sortRange(0, arr.length);
@@ -179,7 +182,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const finalStates = new Map<number, EntityState>();
     markRange(finalStates, 0, arr.length, "sorted");
-    push(finalStates, "All runs merged; the array is in nondecreasing order.", 5, { phase: "done", runCount: 1 });
+    push(finalStates, "All runs merged; the array is in nondecreasing order.", 4, { phase: "done", runCount: 1 });
 
     for (const frame of frames) {
         yield frame;
@@ -221,8 +224,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "if the range has at most one item, return it",
-        "let r be the ceiling of the square root of the range size",
-        "split the range into r runs and sort each run recursively",
+        "split the range into r = ceil(sqrt) runs and sort each run recursively",
         "merge adjacent sorted runs pairwise through a binary funnel",
         "repeat the merge passes until one sorted run remains",
         "return the single sorted run as the result",
