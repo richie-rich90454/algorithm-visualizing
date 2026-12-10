@@ -152,7 +152,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield* emit(
                 splitStates,
                 `Merge path split ${part}: (${splitLeft}, ${splitRight}) on diagonal ${diagonal}.`,
-                2,
+                1,
             );
 
             while (leftIndex < splitLeft || rightIndex < splitRight) {
@@ -173,7 +173,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 arr[lo + leftIndex + rightIndex - 1] = next;
                 writes += 1;
                 const states = new Map<number, EntityState>([[lo + leftIndex + rightIndex - 1, "swapped"]]);
-                yield* emit(states, `Write ${next} at position ${lo + leftIndex + rightIndex - 1}.`, 4);
+                yield* emit(states, `Write ${next} at position ${lo + leftIndex + rightIndex - 1}.`, 2);
             }
         }
     }
@@ -195,7 +195,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 roundStates.set(p, "sorted");
             }
         }
-        yield* emit(roundStates, `Width ${width * 2} runs are now sorted.`, 5);
+        yield* emit(roundStates, `Width ${width * 2} runs are now sorted.`, 3);
     }
 
     // Final frame: the whole array is sorted.
@@ -206,7 +206,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(arr, sortedStates),
         edges: [],
         description: `Array sorted with ${comparisons} comparisons, ${writes} writes and ${chunks} merge-path chunks.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { comparisons, writes, chunks, values: [...arr] },
     };
@@ -223,9 +223,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start: bottom-up merge with run width 1, 2, 4, ...",
-        "for each pair of runs A and B: choose chunk boundaries",
-        "binary search the k-th diagonal i + j = k for the merge-path crossing",
-        "move right while A[i] < B[j-1], move left while B[j] < A[i-1]",
+        "for each pair of runs: binary search the k-th diagonal i+j=k for the merge-path crossing, moving right while A[i] < B[j-1] and left while B[j] < A[i-1]",
         "merge each chunk sequentially between consecutive split points",
         "double the run width and repeat",
         "done: one sorted run covers the array",
