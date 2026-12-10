@@ -334,11 +334,8 @@ const module: AlgorithmModule = {
         "for suffix starts from last to first",
         "walk down from the root matching the suffix",
         "split an edge at the first mismatch and add a leaf",
-        "after all insertions label each node by its path string",
-        "link each internal node to the locus minus its first character",
-        "collect leaves in lexicographic order for the suffix array",
-        "report the tree and its suffix links",
-    ],
+        "after all insertions label each node by its path string; link each internal node to the locus minus its first character; collect leaves in lexicographic order for the suffix array; report the tree and its suffix links",
+        ],
 };
 
 export default module;
