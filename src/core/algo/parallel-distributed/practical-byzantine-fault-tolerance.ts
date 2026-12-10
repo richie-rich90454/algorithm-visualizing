@@ -127,7 +127,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         edges: [],
         description: `Primary 0 broadcasts PRE-PREPARE with sequence number 1 and digest ${requestDigest}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { ...baseMeta, phase: "pre-prepare", decision: "" },
     };
@@ -145,7 +145,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: prepared
             ? `Each honest replica gathers ${honest} matching PREPARE messages, meeting the quorum of ${quorum}.`
             : `Only ${honest} honest PREPARE messages exist, below the quorum of ${quorum}; no replica is prepared.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "grid",
         meta: {
             ...baseMeta,
@@ -168,7 +168,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: prepared
             ? `Prepared replicas gather ${honest} matching COMMIT messages, meeting the quorum of ${quorum}.`
             : "Without a prepare quorum no correct replica sends COMMIT, so nothing can commit.",
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "grid",
         meta: {
             ...baseMeta,
@@ -191,7 +191,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: decision
             ? `Decision reached: all ${honest} honest replicas execute "${request}".`
             : "No decision: the configuration cannot tolerate this many faulty replicas safely.",
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ...baseMeta, phase: "done", decision: decision ?? "", safe, executed: decision !== null },
     };
@@ -232,10 +232,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "compute quorum as two f plus one and mark faulty replicas",
-        "primary assigns a sequence number and broadcasts PRE-PREPARE",
-        "each honest replica broadcasts PREPARE with the request digest",
-        "a replica is prepared after quorum matching PREPARE messages",
-        "prepared replicas broadcast COMMIT with the same digest",
+        "primary assigns a sequence number and broadcasts PRE-PREPARE; each honest replica broadcasts PREPARE with the request digest",
+        "a replica is prepared after quorum matching PREPARE messages; prepared replicas broadcast COMMIT with the same digest",
         "a replica commits after quorum matching COMMIT messages",
         "done: execute the request if a decision was reached",
     ],
