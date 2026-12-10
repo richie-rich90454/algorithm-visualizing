@@ -80,6 +80,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         build(lo + mid, m - mid);
     };
     build(0, arr.length);
+    yield {
+        stepNumber: step,
+        entities: makeBars(arr),
+        edges: [],
+        description: `Bose-Nelson network built with ${comps.length} comparator(s).`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { comparisons, swaps },
+    };
+    step += 1;
     for (const [x, y] of comps) {
         const a = arr[x] ?? 0;
         const b = arr[y] ?? 0;
@@ -129,13 +139,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
     }
-    while (step < 4) {
-        const h = new Map<number, EntityState>([[step % Math.max(arr.length, 1), "highlight"]]);
+    for (let scan = 0; scan < 4; scan += 1) {
+        const h = new Map<number, EntityState>([[scan % Math.max(arr.length, 1), "highlight"]]);
         yield {
             stepNumber: step,
             entities: makeBars(arr, h),
             edges: [],
-            description: `Scanning position ${step % Math.max(arr.length, 1)} holding value ${arr[step % Math.max(arr.length, 1)]} into place.`,
+            description: `Scanning position ${scan % Math.max(arr.length, 1)} holding value ${arr[scan % Math.max(arr.length, 1)]} into place.`,
             codeLineNumber: 3,
             layout: "array",
             meta: { comparisons, swaps },
