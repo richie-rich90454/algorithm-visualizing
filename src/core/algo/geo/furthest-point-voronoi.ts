@@ -150,10 +150,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     yield emit(0, `Farthest Voronoi: ${hull.length} hull vertices can own cells among ${points.length} sites.`, 0, false);
+    yield emit(0, `Farthest Voronoi: interior sites never win, so keep only the ${hull.length} hull vertices.`, 1, false);
     for (let i = 0; i < segments.length; i += 1) {
+        yield emit(i + 1, `Farthest Voronoi: clip bisector ${i + 1} to the padded bounding box.`, 3, false);
         yield emit(i + 1, `Farthest Voronoi: bisector ${i + 1} separates two neighboring hull cells.`, 2, false);
+        yield emit(i + 1, `Farthest Voronoi: draw clipped bisector ${i + 1} as a cell boundary.`, 4, false);
     }
-    yield emit(segments.length, `Farthest Voronoi: ${segments.length} supporting bisectors bound the unbounded cells.`, 4, true);
+    yield emit(segments.length, `Farthest Voronoi: done, only hull vertices own unbounded cells.`, 5, true);
 }
 
 const module: AlgorithmModule = {
