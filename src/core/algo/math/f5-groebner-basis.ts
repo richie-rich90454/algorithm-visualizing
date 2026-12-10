@@ -322,7 +322,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBasisEntities(basis, pair.a, states),
                 edges: [],
                 description: `Discard pair (${pair.a},${pair.b}): signature is divisible by an earlier leading monomial.`,
-                codeLineNumber: 3,
+                codeLineNumber: 1,
                 layout: "grid",
                 meta: { basisSize: basis.length, skipped, additions, pair: [pair.a, pair.b] },
             };
@@ -338,7 +338,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBasisEntities(basis, pair.a, new Map([[pair.a, "path" as EntityState]])),
                 edges: [],
                 description: `Pair (${pair.a},${pair.b}) reduces to zero and adds no basis element.`,
-                codeLineNumber: 5,
+                codeLineNumber: 3,
                 layout: "grid",
                 meta: { basisSize: basis.length, skipped, additions, pair: [pair.a, pair.b] },
             };
@@ -357,7 +357,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBasisEntities(basis, index, new Map([[index, "sorted" as EntityState]])),
             edges: [],
             description: `Add a new basis element from pair (${pair.a},${pair.b}); basis size is now ${basis.length}.`,
-            codeLineNumber: 6,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { basisSize: basis.length, skipped, additions, pair: [pair.a, pair.b] },
         };
@@ -370,7 +370,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBasisEntities(basis, -1, new Map(basis.map((_, i) => [i, "sorted" as EntityState]))),
         edges: [],
         description: `F5 finished with a ${basis.length}-element Groebner basis; ${skipped} pair(s) discarded by the signature criterion.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             basisSize: basis.length,
@@ -428,15 +428,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "tag each input generator with signature e_k and add it to the basis",
-        "queue every critical pair ordered by signature degree",
-        "take the pair with the smallest signature",
-        "discard it if an earlier leading monomial divides its signature",
+        "take the pair with the smallest signature; queue every critical pair ordered by signature degree; discard it if an earlier leading monomial divides its signature",
         "otherwise form the S-polynomial of the pair",
         "reduce it using only earlier signature-safe generators",
-        "if the remainder is nonzero append it with its signature",
-        "queue new pairs formed with the new basis element",
-        "done: return the basis of polynomials",
-    ],
+        "if the remainder is nonzero append it with its signature; queue new pairs formed with the new basis element; done: return the basis of polynomials",
+        ],
 };
 
 export default module;
