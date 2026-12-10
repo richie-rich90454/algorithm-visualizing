@@ -115,9 +115,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(values, weights, ratios, order, taken, -1),
+        edges: [],
+        description: `Sorted by value-to-weight ratio: [${order.join(", ")}].`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { totalValue: 0, capacity, taken: [...taken], order: [...order] },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(values, weights, ratios, order, taken, -1),
+        edges: [],
+        description: `Remaining capacity starts at ${remaining}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { totalValue: 0, capacity, remaining, taken: [...taken], order: [...order] },
+    };
+    step += 1;
+
     for (const item of order) {
         const weight = weights[item] as number;
         if (remaining <= 1e-9) break;
+        yield {
+            stepNumber: step,
+            entities: makeBars(values, weights, ratios, order, taken, item),
+            edges: [],
+            description: `Consider item ${item} (weight ${weight}, value ${values[item]}).`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { totalValue, remaining, taken: [...taken], order: [...order] },
+        };
+        step += 1;
         if (weight <= 0) {
             taken[item] = 1;
             totalValue += values[item] as number;
@@ -136,7 +167,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(values, weights, ratios, order, taken, item),
             edges: [],
             description: `Item ${item}: took ${(taken[item] as number).toFixed(2)}, value now ${totalValue.toFixed(2)}, capacity left ${remaining.toFixed(2)}.`,
-            codeLineNumber: (taken[item] as number) >= 1 - 1e-9 ? 3 : 4,
+            codeLineNumber: (taken[item] as number) >= 1 - 1e-9 ? 4 : 5,
             layout: "array",
             meta: {
                 totalValue: Number(totalValue.toFixed(6)),
@@ -146,6 +177,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+        if (remaining <= 1e-9) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(values, weights, ratios, order, taken, -1),
+                edges: [],
+                description: `Capacity exhausted: total value ${totalValue.toFixed(2)}, stop.`,
+                codeLineNumber: 6,
+                layout: "array",
+                meta: { totalValue: Number(totalValue.toFixed(6)), remaining: 0, taken: [...taken], order: [...order] },
+            };
+            step += 1;
+        }
     }
 
     yield {
