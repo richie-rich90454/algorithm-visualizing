@@ -93,6 +93,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         return;
     }
+    yield {
+        stepNumber: step++,
+        entities: base.map((e) => ({ ...e })),
+        edges: outline.map((e) => ({ ...e })),
+        description: `Fan out from vertex 0 to frame the wedge.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { fan: [0, 1, poly.length - 1] },
+    };
     const p0 = poly[0] as Pt,
         p1 = poly[1] as Pt,
         plast = poly[poly.length - 1] as Pt;
