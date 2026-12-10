@@ -224,8 +224,7 @@ const module: AlgorithmModule = {
         "apply softmax to each row of scores to get attention weights",
         "multiply the weights by the values to get the head output",
         "concatenate all head outputs",
-        "project the concatenation to the model dimension",
-        "done: report attention maps and output tokens",
+        "project the concatenation to the model dimension; then report attention maps and output tokens",
     ],
 };
 
