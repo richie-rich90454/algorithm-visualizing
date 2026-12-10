@@ -103,7 +103,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(values, -1, -1, -1, -1),
             edges: [],
             description: "No values or no valid queries are present, so there is nothing to answer.",
-            codeLineNumber: 8,
+            codeLineNumber: 4,
             layout: "array",
             meta: { n, block, queryCount: queries.length, answers: answers.slice() },
         };
@@ -118,12 +118,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         return blockA % 2 === 0 ? a.hi - b.hi : b.hi - a.hi;
     });
+    yield {
+        stepNumber: step,
+        entities: makeBars(values, -1, -1, -1, -1),
+        edges: [],
+        description: `Queries sorted by left block (size ${block}) with alternating right ends.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { n, block, queryCount: queries.length, answers: answers.slice() },
+    };
+    step += 1;
 
     const frequency = new Map<number, number>();
     let distinct = 0;
     let moves = 0;
     let curL = 0;
     let curR = -1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(values, curL, curR, -1, -1),
+        edges: [],
+        description: "Starting from an empty window with a zero distinct count.",
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { n, block, queryCount: queries.length, answers: answers.slice() },
+    };
+    step += 1;
 
     const add = (index: number): void => {
         const value = values[index] as number;
@@ -170,7 +190,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(values, curL, curR, query.lo, query.hi),
             edges: [],
             description: `Query [${query.lo}, ${query.hi}] answered with ${distinct} distinct value(s); the window moved ${moves} time(s).`,
-            codeLineNumber: 7,
+            codeLineNumber: 3,
             layout: "array",
             meta: {
                 n,
@@ -194,7 +214,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(values, -1, -1, -1, -1),
         edges: [],
         description: `All ${queries.length} queries answered after ${moves} window moves in sorted Mo order.`,
-        codeLineNumber: 8,
+        codeLineNumber: 4,
         layout: "array",
         meta: { n, block, queryCount: queries.length, answers: answers.slice(), moves },
     };
@@ -239,13 +259,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the array and all offline range queries",
-        "set the block size to the square root of the array length",
-        "sort queries by left block, then by right end in alternating order",
+        "set the block size to sqrt(n) and sort queries by left block, then by right end alternating",
         "start with an empty window and a zero distinct-value count",
-        "for each query in sorted order",
-        "slide the two ends until the window matches the query range",
-        "add a value when the window grows, remove it when the window shrinks",
-        "store the distinct count at the query's original position",
+        "for each query: slide both ends, adding or removing values, and store the distinct count at its original position",
         "done: return all answers in the original query order",
     ],
 };
