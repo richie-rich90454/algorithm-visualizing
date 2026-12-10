@@ -242,6 +242,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let worstAngle = 0;
 
     for (; iterations < budget && tris.length > 0; iterations += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeEntities(pts, seedCount, edgesOf(tris), null),
+            edges: makeEdges(edgesOf(tris), null),
+            description: `Repeat until the angle bound holds or the budget runs out (iteration ${iterations + 1}).`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: { seedPoints: seedCount, steinerPoints: pts.length - seedCount, triangles: tris.length, minAngleDeg: worstAngle, iterations },
+        };
+        step += 1;
         let worstIndex = -1;
         let worst = Infinity;
         for (let i = 0; i < tris.length; i += 1) {
@@ -257,6 +267,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         worstAngle = worstIndex < 0 ? target : worst;
+        yield {
+            stepNumber: step,
+            entities: makeEntities(pts, seedCount, edgesOf(tris), worstIndex >= 0 ? tris[worstIndex] ?? null : null),
+            edges: makeEdges(edgesOf(tris), null),
+            description: worstIndex < 0
+                ? `No triangle below the angle bound: stop.`
+                : `Worst triangle ${worstIndex} has minimum angle ${worst.toFixed(1)} degrees.`,
+            codeLineNumber: 2,
+            layout: "point",
+            meta: { seedPoints: seedCount, steinerPoints: pts.length - seedCount, triangles: tris.length, minAngleDeg: worst, iterations },
+        };
+        step += 1;
         if (worstIndex < 0 || worst >= target - 1e-6) {
             break;
         }
@@ -313,6 +335,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             codeLineNumber: 3,
             layout: "point",
             meta: { seedPoints: seedCount, steinerPoints: pts.length - seedCount, triangles: tris.length, minAngleDeg: worst, iterations: iterations + 1, converged: false, flatTriangles: tris.flat() },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeEntities(pts, seedCount, edgesOf(tris), null),
+            edges: makeEdges(edgesOf(tris), null),
+            description: `Rebuilt the Delaunay triangulation around the new point: ${tris.length} triangle(s).`,
+            codeLineNumber: 4,
+            layout: "point",
+            meta: { seedPoints: seedCount, steinerPoints: pts.length - seedCount, triangles: tris.length, minAngleDeg: worst, iterations: iterations + 1 },
         };
         step += 1;
     }
@@ -384,7 +416,6 @@ const module: AlgorithmModule = {
         "find the triangle with the smallest minimum angle",
         "if its circumcenter is inside the domain and new, insert it; otherwise split its longest edge",
         "rebuild the Delaunay triangulation around the new point",
-        "otherwise skip this triangle and try the next worst one",
         "done: report the refined mesh and its smallest angle",
     ],
 };
