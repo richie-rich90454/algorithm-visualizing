@@ -145,11 +145,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the feature, class weight, scale and angular margin",
         "normalize both vectors to unit length",
-        "compute cos(theta) as their dot product",
+        "compute cos(theta) as their dot product; then report the logit and intermediate angles",
         "set theta to arccos of the clamped cosine",
         "compute cos(theta + margin) via the angle addition identity",
         "multiply by the scale to get the target logit",
-        "done: report the logit and intermediate angles",
     ],
 };
 
