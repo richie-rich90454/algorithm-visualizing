@@ -154,6 +154,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 pred = next;
             }
             const link = R.get(pred) ?? thread.get(pred) ?? null;
+            yield frame(`Found predecessor ${pred} of ${cur}.`, 2, {
+                current: cur,
+                predecessor: pred,
+            });
+            step += 1;
             if (link === null) {
                 // First pass: create the thread, visit, then go left.
                 thread.set(pred, cur);
@@ -162,7 +167,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 states.set(pred, "comparing");
                 yield frame(
                     `Thread ${pred}->${cur}; visit ${cur} first (preorder); go left to ${lc}.`,
-                    2,
+                    3,
                     { preorder: [...order], threadFrom: pred, current: cur },
                 );
                 step += 1;
@@ -173,7 +178,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 // Second pass: remove the thread and continue right.
                 thread.delete(pred);
                 states.set(pred, "comparing");
-                yield frame(`Remove thread ${pred}->${cur}; left subtree done, go right.`, 3, {
+                yield frame(`Remove thread ${pred}->${cur}; left subtree done, go right.`, 4, {
                     preorder: [...order],
                     threadFrom: pred,
                 });
@@ -186,9 +191,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     for (const id of ids) states.set(id, "sorted");
+    yield frame("cur is null – the traversal ends.", 5, { preorder: [...order] });
+    step += 1;
     yield frame(
         `Preorder complete [${order.join(",")}]; visited ${order.length} of ${ids.length} nodes.`,
-        4,
+        6,
         { preorder: order, visited: order.length, threadsRemaining: thread.size },
     );
 }
