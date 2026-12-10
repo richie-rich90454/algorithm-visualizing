@@ -134,10 +134,9 @@ const module: AlgorithmModule = {
         "let distance be zero",
         "for each position i up to the length of the strings",
         "compare the character of the first string with the second",
-        "when they differ: add one to distance",
+        "when they differ: add one to distance; done: distance is the count of differing positions",
         "record the index of every mismatch",
-        "done: distance is the count of differing positions",
-    ],
+        ],
 };
 
 export default module;
