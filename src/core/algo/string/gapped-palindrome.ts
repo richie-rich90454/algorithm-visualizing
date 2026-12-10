@@ -139,7 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description:
                   `Inner pair ${innerLeft},${innerRight}: arms of length ${length}, gap ${item.gap}, ` +
                   `spanning ${item.leftStart} to ${item.rightEnd}.`,
-                codeLineNumber: 2,
+                codeLineNumber: 1,
                 layout: "text",
                 meta: {
                     count: palindromes.length,
@@ -164,7 +164,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             palindromes.length === 0
                 ? `No gapped palindrome with arms of length ${minArm} or more in "${text}".`
                 : `Found ${palindromes.length} maximal gapped palindrome(s) in "${text}".`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "text",
         meta: {
             count: palindromes.length,
@@ -215,13 +215,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "for each pair of positions i less than j",
-        "skip the pair when the two characters differ",
-        "extend the two arms outward while mirror characters match",
-        "record the maximal arms and the gap between them",
+        "skip the pair when the two characters differ; extend the two arms outward while mirror characters match; record the maximal arms and the gap between them",
         "discard palindromes with arms shorter than the minimum",
         "remove duplicates that share the same span and arm length",
         "done: report all maximal gapped palindromes",
-    ],
+        ],
 };
 
 export default module;
