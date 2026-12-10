@@ -157,7 +157,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodes.map((n) => ({ ...n })),
             edges: edges.map((e) => ({ ...e })),
             description: `Considering edge ${a}–${b} (weight ${edgeList[index]?.[2]}).`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "graph",
             meta: {
                 accepted: accepted.length,
@@ -175,7 +175,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: nodes.map((n) => ({ ...n })),
                 edges: edges.map((e) => ({ ...e })),
                 description: `Adding ${a}–${b} (weight ${edgeList[index]?.[2]}) to the MST.`,
-                codeLineNumber: 3,
+                codeLineNumber: 2,
                 layout: "graph",
                 meta: {
                     accepted: accepted.length,
@@ -190,7 +190,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: nodes.map((n) => ({ ...n })),
                 edges: edges.map((e) => ({ ...e })),
                 description: `Rejected ${a}–${b} (weight ${edgeList[index]?.[2]}) – it would create a cycle.`,
-                codeLineNumber: 4,
+                codeLineNumber: 3,
                 layout: "graph",
                 meta: {
                     accepted: accepted.length,
@@ -209,7 +209,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
         description: `Minimum spanning tree complete – ${accepted.length} edges, total weight ${totalWeight}: ${accepted.map((i) => `${edgeList[i]?.[0]}–${edgeList[i]?.[1]}(${edgeList[i]?.[2]})`).join(", ")}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "graph",
         meta: { accepted: accepted.length, totalWeight },
     };
@@ -259,12 +259,10 @@ const module: AlgorithmModule = {
     visualType: "graph",
     run,
     pseudocode: [
-        "sort all edges by increasing weight",
-        "make a single vertex set for each vertex",
+        "sort edges by increasing weight, one set per vertex",
         "for each edge u–v in sorted order: examine it",
-        "if u and v are in different sets: add the edge",
+        "if u and v are in different sets: add edge, union sets",
         "skip the edge when it would form a cycle",
-        "union the two sets after adding an edge",
         "done: accepted edges form the MST with minimum total weight",
     ],
 };
