@@ -88,7 +88,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(slot),
         edges: [],
         description: `Inserting "${key}": home ${home}, probe ${k} checks slot ${slot}, which is ${taken ? "occupied" : "free"}.`,
-        codeLineNumber: taken ? 2 : 3,
+        codeLineNumber: taken ? 1 : 2,
         layout: "grid",
         meta: { phase: "insert", key, home, k, slot, occupied: taken },
       };
@@ -126,7 +126,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
       entities: makeCells(slot),
       edges: [],
       description: `Lookup "${probe}": probe ${k} checks slot ${slot}, holding ${value === null || value === undefined ? "an empty slot" : '"' + value + '"'}.`,
-      codeLineNumber: 6,
+      codeLineNumber: 4,
       layout: "grid",
       meta: { phase: "lookup", key: probe, home, k, slot, value: value ?? "", found: value === probe },
     };
@@ -147,7 +147,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     entities: makeCells(-1),
     edges: [],
     description: `"${probe}" ${found ? "found in slot " + endedAt : "not found"} after ${probes} probe(s) in a ${size}-slot table.`,
-    codeLineNumber: 6,
+    codeLineNumber: 4,
     layout: "grid",
     meta: { found, probes, size, table: table.map((v) => v ?? ""), loadFactor: keys.length / size },
   };
@@ -187,11 +187,9 @@ const module: AlgorithmModule = {
   run,
   pseudocode: [
     "start with an empty table of prime size m",
-    "for each key compute home = hash(key) modulo m",
-    "probe slot (home + k*k) modulo m for k = 0, 1, 2, ...",
+    "for each key compute home = hash(key) modulo m and probe slot (home + k*k) modulo m for k = 0, 1, 2, ...",
     "place the key in the first empty slot on that sequence",
-    "to look up a key replay the same probe sequence",
-    "stop on a matching key or on the first empty slot",
+    "to look up a key replay the same probe sequence; stop on a matching key or the first empty slot",
     "done: report whether the key was found and the probe count",
   ],
 };
