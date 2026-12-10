@@ -181,9 +181,8 @@ const module: AlgorithmModule = {
         "compute the supervised negative log likelihood of the chosen answer",
         "convert each probability to log odds",
         "subtract the reference odds margin from the policy odds margin",
-        "compute the negative log sigmoid of that margin",
+        "compute the negative log sigmoid of that margin; then report the mean ORPO loss",
         "add the weighted odds term to the likelihood term",
-        "done: report the mean ORPO loss",
     ],
 };
 
