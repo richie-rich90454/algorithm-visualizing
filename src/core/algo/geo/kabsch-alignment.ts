@@ -235,10 +235,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield emit(0, `Kabsch: ${p.length} paired points in three dimensions.`, 0, false);
     yield emit(1, "Kabsch: subtract the centroid of each point set.", 1, false);
     yield emit(2, "Kabsch: form the cross-covariance and take its SVD.", 2, false);
+    yield emit(2, "Kabsch: singular value decomposition of the covariance is ready.", 3, false);
     const transform = kabsch(p, q);
-    yield emit(3, "Kabsch: recover the rotation and reject any reflection.", 3, false, transform);
-    yield emit(4, "Kabsch: translate by the difference between the two centroids.", 4, false, transform);
-    yield emit(5, "Kabsch: the rigid transform overlays P on Q.", 5, true, transform);
+    yield emit(3, "Kabsch: recover the rotation and reject any reflection.", 4, false, transform);
+    yield emit(4, "Kabsch: translate by the difference between the two centroids.", 5, false, transform);
+    yield emit(5, "Kabsch: the rigid transform overlays P on Q.", 6, true, transform);
 }
 
 const module: AlgorithmModule = {
