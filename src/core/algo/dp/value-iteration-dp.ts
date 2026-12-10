@@ -114,6 +114,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let iteration = 1; iteration <= iterations; iteration += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeBars(v, -1, bestActions),
+            edges: [],
+            description: `Iteration ${iteration}: for each state try every available action.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { iteration, delta: 0, values: [...v], actions: [...bestActions] },
+        };
+        step += 1;
         const next = new Array<number>(states).fill(0);
         const nextActions = new Array<number>(states).fill(-1);
         let delta = 0;
@@ -139,6 +149,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         v = next;
         bestActions = nextActions;
+        yield {
+            stepNumber: step,
+            entities: makeBars(v, changed, bestActions),
+            edges: [],
+            description: `Largest change across states: ${delta.toExponential(2)}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { delta, changed, values: [...v], actions: [...bestActions] },
+        };
+        step += 1;
         yield {
             stepNumber: step,
             entities: makeBars(v, changed, bestActions),
