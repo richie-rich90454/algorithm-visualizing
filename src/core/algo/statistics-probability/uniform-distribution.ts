@@ -176,8 +176,7 @@ const module: AlgorithmModule = {
         "for each grid x set density to 1/width inside, else zero",
         "set the CDF to the clipped fraction (x - lower)/width",
         "for each draw pick uniform u and set x = lower + width * u",
-        "accumulate the mean and variance of the draws",
-        "done: report the density curve and sampled moments",
+        "accumulate the mean and variance of the draws; then report the density curve and sampled moments",
     ],
 };
 
