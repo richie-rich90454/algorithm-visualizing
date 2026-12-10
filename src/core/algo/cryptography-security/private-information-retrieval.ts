@@ -119,7 +119,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(database, query1, query2, index, 2),
         edges: [],
         description: `The client sends a random subset to server one and that subset with index ${index} toggled to server two.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { ...baseMeta, answer1: 0, answer2: 0, result: 0 },
     };
@@ -129,7 +129,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(database, query1, query2, index, 3),
         edges: [],
         description: `Server one xors the bits in its subset and returns ${answer1}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { ...baseMeta, answer1, answer2: 0, result: 0 },
     };
@@ -139,7 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(database, query1, query2, index, 3),
         edges: [],
         description: `Server two xors the bits in its subset and returns ${answer2}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { ...baseMeta, answer1, answer2, result: 0 },
     };
@@ -149,7 +149,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(database, query1, query2, index, 3),
         edges: [],
         description: `Xoring the answers cancels every unrequested bit and leaves database[${index}] = ${result}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ...baseMeta, answer1, answer2, result },
     };
@@ -190,10 +190,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "draw a uniform random subset of database indices",
-        "form the second subset by toggling the requested index",
-        "send each subset to a different server",
-        "server one xors the bits in its subset",
-        "server two xors the bits in its subset",
+        "form the second subset by toggling the requested index; send each subset to a different server",
+        "server one xors the bits in its subset; server two xors the bits in its subset",
         "xor the two answers to cancel shared indices",
         "done: report the retrieved database item",
     ],
