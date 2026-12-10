@@ -121,6 +121,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     const order = list.map((_, i) => i).sort((x, y) => (list[y] as E3).w - (list[x] as E3).w);
     const kept = new Set<number>(list.map((_, i) => i));
+    yield {
+        ...FR(
+            step++,
+            N(verts),
+            ME(list),
+            `Edges sorted from heaviest to lightest: ${order.map((i) => `${(list[i] as E3).a}–${(list[i] as E3).b}(${(list[i] as E3).w})`).join(", ")}.`,
+            1,
+        ),
+        meta: { kept: kept.size, removed: 0, accepted: kept.size, totalWeight: 0 },
+    };
     for (const idx of order) {
         const e = list[idx] as E3;
         const rest = [...kept].filter((i) => i !== idx).map((i) => list[i] as E3);
@@ -132,7 +142,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     N(verts),
                     ME(list, new Map([[idx, "swapped"]])),
                     `Removing ${e.a}–${e.b} (weight ${e.w}): endpoints stay connected without it.`,
-                    3,
+                    2,
                 ),
                 meta: {
                     kept: kept.size,
@@ -148,7 +158,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     N(verts),
                     ME(list, new Map([[idx, "highlight"]])),
                     `Keeping ${e.a}–${e.b} (weight ${e.w}): it is a bridge, removal would disconnect the graph.`,
-                    4,
+                    3,
                 ),
                 meta: {
                     kept: kept.size,
@@ -171,7 +181,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             N(verts, allV),
             ME(list, fin),
             `Reverse-Delete MST weight ${weight}, total weight ${weight}: ${mst.map((e) => `${e.a}–${e.b}(${e.w})`).join(", ")}.`,
-            5,
+            4,
         ),
         meta: { weight, totalWeight: weight, kept: kept.size, accepted: kept.size },
     };
@@ -218,9 +228,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with every edge kept as a candidate",
         "sort all edges by decreasing weight",
-        "for each edge u–v from heaviest to lightest: test it",
-        "if u and v stay connected without it: delete the edge",
-        "else keep the edge because it is a bridge",
+        "for each edge heaviest first: delete it if endpoints stay connected",
+        "otherwise keep it because it is a bridge",
         "done: surviving edges form the MST with minimum total weight",
     ],
 };
