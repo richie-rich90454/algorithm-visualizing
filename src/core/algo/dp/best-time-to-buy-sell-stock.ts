@@ -92,23 +92,63 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let day = 1; day < n; day += 1) {
         const price = prices[day] as number;
         const profit = price - minPrice;
+        yield {
+            stepNumber: step,
+            entities: makeBars(prices, day, minDay, buyDay, sellDay),
+            edges: [],
+            description: `Day ${day}: consider the price ${price}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { day, minPrice, bestProfit },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(prices, day, minDay, buyDay, sellDay),
+            edges: [],
+            description: `Profit if selling today: ${price} - ${minPrice} = ${profit}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { day, minPrice, profit },
+        };
+        step += 1;
         if (profit > bestProfit) {
             bestProfit = profit;
             buyDay = minDay;
             sellDay = day;
+            yield {
+                stepNumber: step,
+                entities: makeBars(prices, day, minDay, buyDay, sellDay),
+                edges: [],
+                description: `New best trade: buy day ${buyDay}, sell day ${sellDay}, profit ${bestProfit}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: { day, minPrice, bestProfit },
+            };
+            step += 1;
         }
         if (price < minPrice) {
             minPrice = price;
             minDay = day;
+            yield {
+                stepNumber: step,
+                entities: makeBars(prices, day, minDay, buyDay, sellDay),
+                edges: [],
+                description: `New minimum price ${minPrice} on day ${minDay}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: { day, minPrice, bestProfit },
+            };
+            step += 1;
         }
         yield {
             stepNumber: step,
             entities: makeBars(prices, day, minDay, buyDay, sellDay),
             edges: [],
-            description: `Day ${day}: price ${price}, cheapest so far ${minPrice}, best profit ${bestProfit}.`,
-            codeLineNumber: profit > 0 ? 3 : 5,
+            description: `Move to day ${day + 1}.`,
+            codeLineNumber: 5,
             layout: "array",
-            meta: { profit: bestProfit, buyDay, sellDay, minPrice, day },
+            meta: { day, minPrice, bestProfit },
         };
         step += 1;
     }
