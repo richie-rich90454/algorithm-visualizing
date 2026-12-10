@@ -118,7 +118,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: [],
             edges: [],
             description: "No sequences were supplied, so there is nothing to align.",
-            codeLineNumber: 8,
+            codeLineNumber: 5,
             layout: "grid",
             meta: { sequences: [], rows: 0, cols: 0 },
         };
@@ -161,7 +161,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         entities: makeText(reference, states),
                         edges: [],
                         description: `Sequence ${i}: word "${reference.slice(p, p + k)}" matches on diagonal ${diagonal}.`,
-                        codeLineNumber: 2,
+                        codeLineNumber: 1,
                         layout: "text",
                         meta: { sequenceIndex: i, refPosition: p, seqPosition: q, diagonal, wordCount: count },
                     };
@@ -174,7 +174,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeText(reference),
             edges: [],
             description: `Sequence ${i}: best anchor is diagonal ${bestDiagonal} with ${bestCount} word match(es).`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "text",
             meta: { sequenceIndex: i, bestDiagonal, bestCount },
         };
@@ -190,7 +190,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeGrid(aligned, -1, referenceIndex),
         edges: [],
         description: "Starting the progressive alignment with the longest sequence as reference.",
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { rows: 1, cols: reference.length, alignedCount: 1, referenceIndex, sequences: [...aligned] },
     };
@@ -207,7 +207,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeGrid(aligned, i, referenceIndex),
             edges: [],
             description: `Aligned sequence ${i} to the reference; ${processed} of ${sequences.length} rows are placed.`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "grid",
             meta: {
                 rows: sequences.length,
@@ -225,7 +225,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeGrid(aligned, -1, referenceIndex),
         edges: [],
         description: `Done: ${sequences.length} sequences aligned into ${reference.length} columns.`,
-        codeLineNumber: 8,
+        codeLineNumber: 5,
         layout: "grid",
         meta: {
             rows: sequences.length,
@@ -271,16 +271,13 @@ const module: AlgorithmModule = {
     visualType: "text",
     run,
     pseudocode: [
-        "choose the longest sequence as the reference",
-        "for each other sequence find all shared k-tuple word matches",
+        "choose the longest sequence as the reference; for each other sequence find all shared k-tuple word matches",
         "record diagonal offsets and keep the best anchor",
         "initialize the multiple alignment with the reference row",
         "for each other sequence align it to the reference by dynamic programming",
         "insert its gap-padded row at the matching reference columns",
-        "repeat until every sequence has a row",
-        "count the final columns and confirm every row is complete",
-        "done: report the full aligned matrix",
-    ],
+        "count the final columns and confirm every row is complete; repeat until every sequence has a row; done: report the full aligned matrix",
+        ],
 };
 
 export default module;
