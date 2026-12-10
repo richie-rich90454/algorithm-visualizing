@@ -161,8 +161,7 @@ const module: AlgorithmModule = {
         "count the weights inside one parallel path",
         "multiply by the number of paths to get the grouped total",
         "count the weights of a dense convolution with the same output",
-        "compare the two totals to get the reduction factor",
-        "done: report the channel splits and parameter counts",
+        "compare the two totals to get the reduction factor; then report the channel splits and parameter counts",
     ],
 };
 
