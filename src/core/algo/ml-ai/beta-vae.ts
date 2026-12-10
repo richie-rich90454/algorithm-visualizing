@@ -91,7 +91,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 2,
         entities: bars(klTerms, new Array<EntityState>(n).fill("active")),
         edges: [],
-        description: `Per-dimension KL divergences sum to ${kl.toFixed(4)}.`,
+        description: "Per-dimension KL divergences from mean and log variance.",
         codeLineNumber: 2,
         layout: "array",
         meta: { mu: mu.slice(), logvar: logvar.slice(), klTerms: klTerms.slice(), kl, recon, beta, objective },
@@ -99,6 +99,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: 3,
+        entities: bars([kl], ["sorted"]),
+        edges: [],
+        description: `Sum the per-dimension terms into the total KL ${kl.toFixed(4)}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { mu: mu.slice(), logvar: logvar.slice(), klTerms: klTerms.slice(), kl, recon, beta, objective },
+    };
+
+    yield {
+        stepNumber: 4,
         entities: bars([objective], ["sorted"]),
         edges: [],
         description: `Weighted objective = reconstruction ${recon.toFixed(3)} + beta ${beta.toFixed(2)} times KL ${kl.toFixed(3)} = ${objective.toFixed(4)}.`,
