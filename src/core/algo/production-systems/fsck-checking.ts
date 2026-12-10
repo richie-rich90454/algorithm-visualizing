@@ -171,7 +171,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: cells(block, "scan"),
                 edges: [],
                 description: `Inode ${inode.id} references block ${block}; incrementing its reference count.`,
-                codeLineNumber: 2,
+                codeLineNumber: 1,
                 layout: "grid",
                 meta: { ...commonMeta, phase: "scan", inode: inode.id, block },
             };
@@ -183,7 +183,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(result.multiply[0] ?? -1, "multiply"),
         edges: [],
         description: `Found ${result.multiply.length} cross-linked block(s): [${result.multiply.join(",")}].`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { ...commonMeta, phase: "multiply", multiply: result.multiply },
     };
@@ -193,7 +193,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(result.orphan[0] ?? -1, "orphan"),
         edges: [],
         description: `Found ${result.orphan.length} orphan block(s): [${result.orphan.join(",")}]; returning them to the free list.`,
-        codeLineNumber: 6,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { ...commonMeta, phase: "orphan", orphan: result.orphan, freeAfterRepair: result.freeAfterRepair },
     };
@@ -203,7 +203,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(-1, "missing"),
         edges: [],
         description: `Found ${result.missing.length} out-of-range block reference(s): [${result.missing.join(",")}].`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ...commonMeta, phase: "missing", missing: result.missing },
     };
@@ -214,7 +214,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(-1, "final"),
         edges: [],
         description: `Consistency check complete: ${problemCount} problem(s); repaired free list [${result.freeAfterRepair.join(",")}].`,
-        codeLineNumber: 8,
+        codeLineNumber: 5,
         layout: "grid",
         meta: {
             ...commonMeta,
@@ -271,12 +271,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "zero the reference count of every block",
-        "for each inode and each block it references",
-        "increment that block's count if the block is in range",
-        "record any out-of-range reference as missing",
-        "flag blocks whose count exceeds one as cross-links",
-        "flag unclaimed blocks absent from the free list as orphans",
-        "flag claimed blocks that are also free as double-free",
+        "for each inode and each block it references; increment that block's count if the block is in range",
+        "record any out-of-range reference as missing; flag blocks whose count exceeds one as cross-links",
+        "flag unclaimed blocks absent from the free list as orphans; flag claimed blocks that are also free as double-free",
         "add each orphan back to the free list",
         "done: report all problems and the repaired free list",
     ],
