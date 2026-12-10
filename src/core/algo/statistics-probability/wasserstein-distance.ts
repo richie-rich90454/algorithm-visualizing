@@ -225,8 +225,7 @@ const module: AlgorithmModule = {
         "at each breakpoint evaluate both empirical cumulative distribution functions",
         "between consecutive breakpoints add the CDF gap times the interval width",
         "accumulate the total area to obtain the Wasserstein-1 distance",
-        "when sample sizes agree also compute the mean absolute rank difference",
-        "done: report the distance and the per-interval contributions",
+        "when sample sizes agree also compute the mean absolute rank difference; then report the distance and the per-interval contributions",
     ],
 };
 
