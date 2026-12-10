@@ -190,7 +190,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(H, m, n),
         edges: [],
         description: `Done: H has rank ${pivotRow} and det(U) = ${determinant(U)} with H = U*A.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { rows: m, cols: n, m, n, phase: "done", rank: pivotRow, Hflat: H.flat().map((v) => (v === 0 ? 0 : v)), Uflat: U.flat().map((v) => (v === 0 ? 0 : v)), detU: determinant(U) },
     };
@@ -212,13 +212,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "copy A into H and set U to the identity matrix",
-        "for each column find a nonzero pivot row at or below the current row",
-        "swap that row into place, recording the swap in U",
-        "use extended gcd on two rows to zero the pivot column below the pivot",
-        "reduce entries above the pivot modulo the pivot value",
+        "for each column find a nonzero pivot row at or below the current row; swap that row into place, recording the swap in U",
+        "use extended gcd on two rows to zero the pivot column below the pivot; reduce entries above the pivot modulo the pivot value",
         "negate the pivot row if its pivot is negative",
         "done: report H and the unimodular matrix U with H = U*A",
-    ],
+        ],
     education: {
         intuition:
             "The Hermite normal form is a canonical triangular version of an integer matrix obtained by reversible integer row operations. Think of it as Gaussian elimination restricted to integer steps: instead of dividing by arbitrary numbers, extended gcd combines two rows to create a gcd pivot and a zero, which keeps every entry integral.",
