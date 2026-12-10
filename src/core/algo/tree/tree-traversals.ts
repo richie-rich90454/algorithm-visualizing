@@ -96,6 +96,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         level.push(u);
         q.push(...(kids.get(u) ?? []));
     }
+    yield frame(`Level-order walk [${level.join(",")}] using the queue.`, 3, { level });
+    step += 1;
     for (const id of ids) st.set(id, "sorted");
     yield frame(`Level order [${level.join(",")}]; all ${ids.length} nodes visited.`, 4, {
         preorder: pre,
