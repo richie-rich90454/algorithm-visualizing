@@ -166,10 +166,8 @@ const module: AlgorithmModule = {
         "for each cell i j with both indices positive",
         "set delete to dp[i-1][j] plus deleteCost",
         "set insert to dp[i][j-1] plus insertCost",
-        "set substitute to dp[i-1][j-1] plus the substitution price",
-        "store the minimum of the three as dp[i][j]",
-        "report the bottom-right cell as the minimum cost",
-    ],
+        "set substitute to dp[i-1][j-1] plus the substitution price; store the minimum of the three as dp[i][j]; report the bottom-right cell as the minimum cost",
+        ],
 };
 
 export default module;
