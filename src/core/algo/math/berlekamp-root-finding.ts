@@ -246,7 +246,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const f = trim(coefficients.map((c) => ((c % p) + p) % p));
+    yield {
+        stepNumber: step,
+        entities: makeBars(f, -1),
+        edges: [],
+        description: `Reduce modulo ${p} and intersect with x^${p} - x by taking the gcd.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { p, phase: "reduce", coefficients: f.slice() },
+    };
+    step += 1;
     const { roots, steps } = findRoots(f, p);
+    yield {
+        stepNumber: step,
+        entities: makeBars(f, -1),
+        edges: [],
+        description: `Try each field element in GF(${p}) as a splitting candidate.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { p, phase: "candidates" },
+    };
+    step += 1;
     for (const split of steps) {
         yield {
             stepNumber: step,
