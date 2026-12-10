@@ -140,10 +140,8 @@ const module: AlgorithmModule = {
         "output numbers directly to output queue",
         "push operators respecting precedence rules",
         "pop higher precedence operators to output",
-        "handle parentheses by stack push and pop",
-        "drain remaining operators to output queue",
-        "report reverse Polish notation output",
-    ],
+        "handle parentheses by stack push and pop; drain remaining operators to output queue; report reverse Polish notation output",
+        ],
 };
 
 export default module;
