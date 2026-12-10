@@ -110,7 +110,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells([0], ["0"]),
             edges: [],
             description: "Zero has root zero.",
-            codeLineNumber: 1,
+            codeLineNumber: 0,
             layout: "grid",
             meta: { step, root: 0 },
         };
@@ -122,7 +122,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells([av], ["a"]),
             edges: [],
             description: `${a} is not an ${r}-th power residue mod ${p}; no root exists.`,
-            codeLineNumber: 2,
+            codeLineNumber: 0,
             layout: "grid",
             meta: { step, root: -1 },
         };
@@ -141,7 +141,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells([r, e, s, p - 1], ["r", "e", "s", "p-1"]),
         edges: [],
         description: `Factored p-1 = ${p - 1} = ${r}^${e} * ${s}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { step, r, e, s },
     };
@@ -178,7 +178,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells([i, digit, kPartial], ["i", "digit", "k"], 1),
             edges: [],
             description: `r-Sylow digit ${i} of k is ${digit}; partial k = ${kPartial}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 2,
             layout: "grid",
             meta: { step, digit, kPartial },
         };
@@ -203,7 +203,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells([j, s], ["j", "s"], 0),
         edges: [],
         description: `Order-s component: a^(r^e) = (g^(r^e))^${j}, so j = ${j} mod ${s}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { step, j, s },
     };
@@ -229,7 +229,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells([root, verified ? 1 : 0], ["x", "verified"], 0),
         edges: [],
         description: `${root}^${r} mod ${p} = ${powMod(root, r, p)}; root ${verified ? "verified" : "not verified"}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { step, root, x: X, verified, digits, j },
     };
@@ -268,15 +268,12 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "state residue a, prime r, and prime p",
-        "reject non-residues using Euler's criterion",
-        "factor p-1 = r^e * s with r not dividing s",
+        "state residue a, prime r, and prime p; reject non-residues using Euler's criterion; factor p-1 = r^e * s with r not dividing s",
         "choose a primitive root g and set zeta = g^(r*s)",
         "read the r-adic digits of k from the r-Sylow subgroup",
         "find j = log of a^(r^e) in the order-s subgroup",
-        "recombine k and j with the Chinese remainder theorem",
-        "done: the root x = g^X",
-    ],
+        "recombine k and j with the Chinese remainder theorem; done: the root x = g^X",
+        ],
 };
 
 export default module;
