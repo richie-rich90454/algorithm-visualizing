@@ -98,6 +98,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { query: point },
     };
     step += 1;
+    yield {
+        stepNumber: step,
+        entities: entities.map((e) => ({ ...e })),
+        edges: edges.map((e) => ({ ...e })),
+        description: `Cast a horizontal ray rightward from the query point.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { query: point },
+    };
+    step += 1;
 
     // Ray casting: count edge crossings of the ray y = point.y going right.
     let crossings = 0;
@@ -123,6 +133,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     edges: edges.map((e) => ({ ...e })),
                     description: `Ray crosses edge ${i} at x=${xIntersect.toFixed(1)} → crossings=${crossings}.`,
                     codeLineNumber: 2,
+                    layout: "point",
+                    meta: { crossings },
+                };
+                step += 1;
+                yield {
+                    stepNumber: step,
+                    entities: entities.map((e) => ({ ...e })),
+                    edges: edges.map((e) => ({ ...e })),
+                    description: `Toggle inside state: now ${crossings % 2 === 1 ? "inside" : "outside"}.`,
+                    codeLineNumber: 3,
                     layout: "point",
                     meta: { crossings },
                 };
