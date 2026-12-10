@@ -145,12 +145,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: snapshot(frame.ids),
             edges: edges.map((e) => ({ ...e })),
             description: `${frame.label} = ${frame.value} (cross-product sign).`,
-            codeLineNumber: 3,
+            codeLineNumber: frame.label.startsWith("o1") ? 1 : 2,
             layout: "point",
             meta: { label: frame.label, value: frame.value },
         };
         step += 1;
     }
+    yield {
+        stepNumber: step,
+        entities: snapshot(["a", "b", "c", "d"]),
+        edges: edges.map((e) => ({ ...e })),
+        description: `Opposite signs on both pairs (${o1}, ${o2}) and (${o3}, ${o4}) mean a proper crossing.`,
+        codeLineNumber: 3,
+        layout: "point",
+        meta: { o1, o2, o3, o4 },
+    };
+    step += 1;
 
     let intersects = false;
     if (o1 !== o2 && o3 !== o4) {
@@ -170,6 +180,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
+    yield {
+        stepNumber: step,
+        entities: entities.map((e) => ({ ...e })),
+        edges: edges.map((e) => ({ ...e })),
+        description: `Zero-sign fallback checks on-segment containment (${o1 === 0 || o2 === 0 || o3 === 0 || o4 === 0 ? "some zero sign" : "no zero signs"}).`,
+        codeLineNumber: 4,
+        layout: "point",
+        meta: { intersects },
+    };
+    step += 1;
     yield {
         stepNumber: step,
         entities: entities.map((e) => ({ ...e })),
