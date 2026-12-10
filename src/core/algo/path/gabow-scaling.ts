@@ -343,8 +343,7 @@ const module: AlgorithmModule = {
         "  if the top bit: run Dijkstra on the 0/1 weights",
         "  else: reduced cost(u,v) ← w(u,v) + dist[u] − dist[v] ≥ 0",
         "  run Dijkstra on reduced costs to get r[v]",
-        "  repair distances: dist[v] ← r[v] + dist[v]",
-        "done: dist holds exact shortest distances",
+        "  repair distances: dist[v] ← r[v] + dist[v], done: dist holds exact shortest distances",
     ],
 };
 
