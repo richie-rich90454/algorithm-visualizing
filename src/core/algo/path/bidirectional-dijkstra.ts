@@ -159,7 +159,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         setN(meet, "visited");
         yield snap(
             `Round ${round + 1}: forward settles ${u} at distance ${df.get(u)}, backward settles ${w} at distance ${db.get(w)}; best via ${meet} costs ${best}.`,
-            2,
+            1,
             { best, settled: sf.size + sb.size, visits: round + 1 },
         );
         step += 1;
@@ -168,6 +168,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (fu !== null && bw !== null && (df.get(fu) as number) + (db.get(bw) as number) >= best)
             break;
     }
+    yield snap(`Search stopped: best meeting vertex ${meet} costs ${best}.`, 3, {
+        best,
+        settled: sf.size + sb.size,
+        visits: sf.size + sb.size,
+    });
+    step += 1;
     const fwd: string[] = [];
     let c: string | null = meet;
     while (c !== null) {
@@ -178,7 +184,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const v of fwd) setN(v, "sorted");
     yield snap(
         `Forward settled {${[...sf].join(", ")}}, backward settled {${[...sb].join(", ")}} with frontiers overlapping at ${meet}.`,
-        4,
+        2,
         { best, settled: sf.size + sb.size, visits: sf.size + sb.size },
     );
     step += 1;
@@ -195,7 +201,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         setE(path[i] as string, path[i + 1] as string, "path");
     yield snap(
         `Frontiers met at ${meet}: shortest path ${start} to ${target} costs ${best} via ${path.join(" → ")}.`,
-        6,
+        4,
         {
             distance: best,
             path: path.join("→"),
@@ -259,12 +265,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "distF[s] ← 0, distB[t] ← 0, both frontiers open",
-        "pop u from forward frontier with smallest distance",
-        "pop w from backward frontier with smallest distance",
-        "relax edges out of u and into w on each side",
+        "pop the closest vertex from each frontier and relax its edges",
         "update best meeting vertex minimizing distF+distB",
-        "stop when frontiers cannot beat the best cost",
-        "done: rebuild full path through meeting vertex",
+        "stop when the frontiers cannot beat the best cost",
+        "done: rebuild the path through the meeting vertex",
     ],
 };
 
