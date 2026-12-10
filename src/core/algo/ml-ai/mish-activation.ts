@@ -150,8 +150,7 @@ const module: AlgorithmModule = {
         "compute the gate as tanh of the softplus value",
         "multiply x by the gate to obtain the Mish value",
         "compute the slope as the gate plus x times sigmoid of x times one minus gate squared",
-        "store the value and slope for the visualization",
-        "done: report all activated values",
+        "store the value and slope for the visualization; then report all activated values",
     ],
 };
 
