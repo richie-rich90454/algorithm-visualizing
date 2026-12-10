@@ -114,7 +114,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeChars(item.start, item.period),
             edges: [],
             description: `Found repetition "${text.slice(item.start, item.start + item.period)}" twice starting at ${item.start}, period ${item.period}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 1,
             layout: "text",
             meta: { phase: "found", text, repetitions: [...found.keys()].join(" "), count: found.size, start: item.start, period: item.period },
         };
@@ -130,7 +130,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeChars(-1, 0),
         edges: [],
         description: `Found ${found.size} repetition(s) in "${text}".`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "text",
         meta: { phase: "done", text, repetitions, count: found.size },
     };
@@ -170,14 +170,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "build the longest-common-suffix table for the text",
-        "split the current range at its midpoint",
-        "for each boundary in the range",
-        "for each period that straddles the midpoint",
-        "if the two blocks match, record the repetition",
+        "for each boundary in the range; split the current range at its midpoint; for each period that straddles the midpoint; if the two blocks match, record the repetition",
         "recurse on the left and right halves",
         "collect every distinct repetition found",
         "done: report the repetitions and their count",
-    ],
+        ],
 };
 
 export default module;
