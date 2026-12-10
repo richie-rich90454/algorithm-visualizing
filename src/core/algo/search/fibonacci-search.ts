@@ -136,6 +136,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         matched = offset + 1;
     }
     const verified = arr.indexOf(target);
+    yield {
+        stepNumber: step,
+        entities: makeBars(arr),
+        edges: [],
+        description: `Verifying the candidate: indexOf(${target}) = ${verified}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { comparisons, target, verified },
+    };
+    step += 1;
     if (verified >= 0) {
         yield {
             stepNumber: step,
@@ -152,7 +162,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(arr),
             edges: [],
             description: `Target ${target} is absent after ${comparisons} Fibonacci probes.`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "array",
             meta: { comparisons, target },
         };
@@ -190,9 +200,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "set up Fibonacci numbers with smallest F(k) covering n; offset ← -1",
         "build F(k) by repeated addition until F(k) ≥ n",
-        "probe i ← min(offset+F(k-2), n-1); compare A[i] with target",
-        "if A[i] < target: shift offset ← i and step down one level",
-        "if A[i] > target: step down two Fibonacci levels",
+        "probe i ← min(offset+F(k-2), n-1); compare A[i], shifting the offset or stepping down levels",
+        "verify the candidate index against the array",
         "done: return found index or report target absent",
     ],
 };
