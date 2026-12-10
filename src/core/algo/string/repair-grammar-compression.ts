@@ -168,11 +168,8 @@ const module: AlgorithmModule = {
         "count every adjacent pair in the current sequence",
         "choose the pair that occurs most often at least twice",
         "create a new rule expanding to that pair",
-        "replace all disjoint occurrences with the new rule name",
-        "record the rule and keep its expansion for decoding",
-        "repeat until no pair occurs twice",
-        "report the grammar and verify it regenerates the input",
-    ],
+        "replace all disjoint occurrences with the new rule name; record the rule and keep its expansion for decoding; repeat until no pair occurs twice; report the grammar and verify it regenerates the input",
+        ],
 };
 
 export default module;
