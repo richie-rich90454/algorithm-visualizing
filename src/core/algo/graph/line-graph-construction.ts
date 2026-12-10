@@ -118,7 +118,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const lgEdges = makeGraphEdges(lgAdj);
     yield snap(
-        `Line-graph adjacencies: ${[...lgAdj.entries()].map(([v, ns]) => `${v}-[${ns.join(",")}]`).join(" ")}.`,
+        `Line-graph adjacencies: ${Object.entries(lgAdj).map(([v, ns]) => `${v}-[${ns.join(",")}]`).join(" ")}.`,
         2,
         { vertices: lgNodes.length },
     );
