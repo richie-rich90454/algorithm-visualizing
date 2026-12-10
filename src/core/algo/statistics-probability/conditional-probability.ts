@@ -116,7 +116,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(table, givenColumn, "row", r),
             edges: [],
             description: `P(row ${r} | column ${givenColumn}) = ${numerator} / ${columnTotal} = ${value.toFixed(4)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: r % 2 === 0 ? 2 : 3,
             layout: "grid",
             meta: { rows, cols, givenColumn, columnTotal, conditionals: [...conditionals] },
         };
