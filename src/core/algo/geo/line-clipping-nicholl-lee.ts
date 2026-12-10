@@ -233,10 +233,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: finalEntities,
         edges: finalEdges,
+        description: `Accept only when both an entry and an exit exist: ${accepted ? "accepted" : "rejected"}.`,
+        codeLineNumber: 4,
+        layout: "point",
+        meta: { region0, region1, entry: entry ? [entry[0], entry[1]] : [], exit: exit ? [exit[0], exit[1]] : [], accepted },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: finalEntities,
+        edges: finalEdges,
         description: accepted
             ? `Segment accepted: clipped from (${(entry as Pt)[0].toFixed(2)}, ${(entry as Pt)[1].toFixed(2)}) to (${(exit as Pt)[0].toFixed(2)}, ${(exit as Pt)[1].toFixed(2)}).`
             : "Segment lies completely outside the window and is rejected.",
-        codeLineNumber: 4,
+        codeLineNumber: 5,
         layout: "point",
         meta: {
             region0,
