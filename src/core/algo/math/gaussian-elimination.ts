@@ -135,7 +135,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(M, states),
                 edges: [],
                 description: `Swapped row ${pivotRow} up to row ${col} (pivot row).`,
-                codeLineNumber: 2,
+                codeLineNumber: 1,
                 layout: "matrix",
                 meta: { rows: n, cols: n + 1 },
             };
@@ -160,7 +160,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(M, states),
             edges: [],
             description: `Normalized pivot row ${col}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "matrix",
             meta: { rows: n, cols: n + 1 },
         };
@@ -184,7 +184,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(M, elimStates),
                 edges: [],
                 description: `Eliminated x${col} from row ${row}.`,
-                codeLineNumber: 4,
+                codeLineNumber: 3,
                 layout: "matrix",
                 meta: { rows: n, cols: n + 1 },
             };
@@ -212,7 +212,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(M),
         edges: [],
         description: `Row-echelon form reached. Solution: x = [${solution.map((v) => v.toFixed(1)).join(", ")}].`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "matrix",
         meta: { rows: n, cols: n + 1, solution },
     };
@@ -258,12 +258,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "load the augmented matrix [A | b]",
-        "scan the column for the best pivot row",
         "swap the pivot row into place",
-        "normalize the pivot row to leading 1",
+        "scan the column for the best pivot row; normalize the pivot row to leading 1",
         "eliminate x_col from every other row",
         "done: row-echelon form gives solution x",
-    ],
+        ],
 };
 
 export default module;
