@@ -121,7 +121,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells([b, d], 1),
         edges: [],
         description: `Chose b = ${b}; d = b^2 - a = ${d} is a non-residue, so work in F_${p}(sqrt(${d})).`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { step, b, d },
     };
@@ -139,7 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells([result[0], result[1], exp], 0),
                 edges: [],
                 description: `Exponent bit set: accumulator = ${result[0]} + ${result[1]}*sqrt(${d}), exp ${exp}.`,
-                codeLineNumber: 4,
+                codeLineNumber: 3,
                 layout: "grid",
                 meta: { step, real: result[0], imag: result[1] },
             };
@@ -155,7 +155,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells([root], 0),
         edges: [],
         description: `sqrt(${a}) mod ${p} = ${root} because ${root}^2 mod ${p} = ${modPow(root, 2, p)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { step, root, b, d, squared: modPow(root, 2, p) },
     };
@@ -196,11 +196,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "state residue n and odd prime p",
         "if n is zero return zero",
-        "reject non-residues using Euler's criterion",
-        "find b so that b^2 - n is a non-residue",
+        "reject non-residues using Euler's criterion; find b so that b^2 - n is a non-residue",
         "raise b + sqrt(b^2 - n) to (p+1)/2 in F_p(sqrt(b^2 - n))",
         "done: the result is a square root of n",
-    ],
+        ],
 };
 
 export default module;
