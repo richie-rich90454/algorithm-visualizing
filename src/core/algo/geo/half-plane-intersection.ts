@@ -121,6 +121,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // line is kept when it is not strictly redundant given its angular
     // neighbors. For teaching, we keep lines whose angle differs from both
     // neighbors (approximating the redundancy removal).
+    yield {
+        stepNumber: step,
+        entities: entities.map((e) => ({ ...e })),
+        edges: edges.map((e) => ({ ...e })),
+        description: `Sorted lines by angle: [${order.join(", ")}]; dropped near-duplicate directions.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { order },
+    };
+    step += 1;
     const kept = new Set<number>();
     for (let k = 0; k < order.length; k += 1) {
         const idx = order[k];
@@ -147,6 +157,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             codeLineNumber: 2,
             layout: "point",
             meta: { line: idx, angle: deg },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: entities.map((e) => ({ ...e })),
+            edges: frameEdges,
+            description: `Cut the deque from the back and front as needed while keeping L${idx}.`,
+            codeLineNumber: 3,
+            layout: "point",
+            meta: { line: idx, angle: deg, kept: kept.size },
         };
         step += 1;
     }
