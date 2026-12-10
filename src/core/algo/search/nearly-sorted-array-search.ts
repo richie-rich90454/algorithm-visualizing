@@ -87,13 +87,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             window.map((idx) => [idx, "comparing"] as [number, EntityState]),
         );
         const values = window.map((idx) => `${arr[idx]}@${idx}`).join(", ");
-        if (window.some((idx) => arr[idx] === target)) break;
+        if (window.some((idx) => arr[idx] === target)) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(arr, states),
+                edges: [],
+                description: `Window centered at ${i} holds ${values}: it contains ${target}, stopping the scan.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { comparisons, target, k, center: i },
+            };
+            step += 1;
+            break;
+        }
         yield {
             stepNumber: step,
             entities: makeBars(arr, states),
             edges: [],
-            description: `Window centered at ${i} holds ${values}: no match for ${target}, jumping two ahead.`,
-            codeLineNumber: 2,
+            description: `Window centered at ${i} holds ${values}: no match for ${target}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { comparisons, target, k, center: i },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(arr, states),
+            edges: [],
+            description: `Advancing the scan by two to center ${i + 2}.`,
+            codeLineNumber: 3,
             layout: "array",
             meta: { comparisons, target, k, center: i },
         };
@@ -153,8 +175,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start at i ← 0 knowing each element is within k slots",
-        "build window W ← {i-1, i, i+1} clipped to [0, n-1]",
-        "compare every element of W with target",
+        "build window W ← {i-1, i, i+1} clipped to [0, n-1] and compare every element with target",
         "if target is in W: return its index as the match",
         "advance i ← i+2 and repeat while i < n",
         "done: return found index or report target absent",
