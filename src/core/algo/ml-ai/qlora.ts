@@ -357,8 +357,7 @@ const module: AlgorithmModule = {
         "form the error against the target and its squared loss",
         "derive the gradient of A from the backpropagated error",
         "derive the gradient of B from the adapter input",
-        "take one learning-rate step on A and B",
-        "done: report the new predictions and the reduced loss",
+        "take one learning-rate step on A and B; then report the new predictions and the reduced loss",
     ],
 };
 
