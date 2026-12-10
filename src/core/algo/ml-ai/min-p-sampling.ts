@@ -192,10 +192,9 @@ const module: AlgorithmModule = {
         "read the logits, the base fraction p and a random seed",
         "compute the softmax probabilities of all tokens",
         "set the cutoff to p times the maximum probability",
-        "keep every token whose probability reaches the cutoff",
+        "keep every token whose probability reaches the cutoff; then report the selected token",
         "divide the kept probabilities by their total to renormalize",
         "draw a uniform number and walk the cumulative distribution",
-        "done: report the selected token",
     ],
 };
 
