@@ -69,6 +69,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     let last = -1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(arr),
+        edges: [],
+        description: "Start just before the array: the last kept index is -1.",
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { target, probes, last },
+    };
+    step += 1;
     for (let k = 0; k < strides.length; k += 1) {
         const stride = strides[k] as number;
         const j = last + stride;
@@ -96,10 +106,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
         if (accepted) {
             last = j;
+            yield {
+                stepNumber: step,
+                entities: makeBars(arr, new Map<number, EntityState>([[j, "sorted"]])),
+                edges: [],
+                description: `Probe value ${arr[j]} is at most the target – keeping index ${j}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: { target, probes, last, kept: j },
+            };
+            step += 1;
         }
     }
 
     const found = last >= 0 && arr[last] === target;
+    yield {
+        stepNumber: step,
+        entities: makeBars(arr),
+        edges: [],
+        description: `All strides used – comparing the kept value at index ${last} with ${target}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { target, probes, last },
+    };
+    step += 1;
     const states = new Map<number, EntityState>();
     if (found) {
         states.set(last, "path");
@@ -112,7 +142,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             found
                 ? `Found ${target} at index ${last} after ${probes} probe(s).`
                 : `${target} is not in the array after ${probes} probe(s).`,
-        codeLineNumber: 4,
+        codeLineNumber: 5,
         layout: "array",
         meta: { target, probes, found, index: found ? last : -1 },
     };
