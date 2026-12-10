@@ -207,7 +207,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(avgRanks, -1, false),
         edges: [],
         description: `Assigned pooled ranks ${ranks.join(", ")}; ${tieSizes.length} tie group(s) share averaged ranks.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "array",
         meta: meta("ranks", -1),
     };
@@ -219,7 +219,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(avgRanks, g, false),
             edges: [],
             description: `Group ${g + 1}: rank sum ${rankSums[g]} over ${sizes[g]} observations, average rank ${avgRanks[g]!.toFixed(2)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "array",
             meta: meta("rankSums", g),
         };
@@ -231,7 +231,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(avgRanks, -1, false),
         edges: [],
         description: `Uncorrected statistic H = ${h.toFixed(4)} from the squared rank sums.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "array",
         meta: meta("statistic", -1),
     };
@@ -242,7 +242,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(avgRanks, -1, false),
         edges: [],
         description: `Tie correction ${tieCorrection.toFixed(5)} gives corrected H = ${hCorrected.toFixed(4)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: meta("tieCorrection", -1),
     };
@@ -253,7 +253,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(avgRanks, -1, true),
         edges: [],
         description: `With ${df} degree(s) of freedom, p = ${pValue.toFixed(5)}; ${reject ? "reject" : "do not reject"} equal distributions at 5 percent.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: meta("done", -1),
     };
@@ -297,8 +297,7 @@ const module: AlgorithmModule = {
         "sum the ranks within each group",
         "form H from the squared rank sums and group sizes",
         "divide H by the tie correction factor",
-        "look up the upper tail of chi-square with k minus one degrees of freedom",
-        "done: report H, the tie correction, p, and the verdict",
+        "look up the upper tail of chi-square with k minus one degrees of freedom and report H, the tie correction, p, and the verdict",
     ],
 };
 
