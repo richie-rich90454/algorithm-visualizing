@@ -90,6 +90,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     for (let i = 1; i <= n; i += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells([[...dp]]),
+            edges: [],
+            description: `End position ${i}: check dictionary words ending here.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { n, i },
+        };
+        step += 1;
         let total = 0;
         let piece = "";
         for (let j = 0; j < i; j += 1) {
@@ -97,6 +107,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (words.has(sub)) {
                 total += dp[j] ?? 0;
                 piece = sub;
+                yield {
+                    stepNumber: step,
+                    entities: makeCells([[...dp]], new Map<string, EntityState>([[`0,${i}`, "comparing"]])),
+                    edges: [],
+                    description: `Word "${sub}" ends at ${i}: extend ${dp[j]} segmentation(s) from ${j}.`,
+                    codeLineNumber: 3,
+                    layout: "grid",
+                    meta: { n, i, j, total },
+                };
+                step += 1;
             }
         }
         dp[i] = total;
