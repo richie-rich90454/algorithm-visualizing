@@ -189,8 +189,7 @@ const module: AlgorithmModule = {
         "compute the mean absorption time by backward recursion",
         "for each grid x set vector alpha and Poisson weight exp(-theta x)",
         "add weight times sum of vector to the survival total",
-        "multiply vector by P and advance the Poisson weight",
-        "done: report cumulative probability one minus survival",
+        "multiply vector by P and advance the Poisson weight; then report cumulative probability one minus survival",
     ],
 };
 
