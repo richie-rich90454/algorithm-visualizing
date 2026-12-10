@@ -124,7 +124,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeText(text, bStates),
         edges: [],
         description: `Sorted the mod-1/mod-2 suffixes of "${text}": [${groupB.join(", ")}].`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "text",
         meta: { comparisons: groupB.length, shifts: 0, matches: [] },
     };
@@ -167,7 +167,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeText(text),
         edges: [],
         description: `Suffix array (DC3): [${suffixArray.join(", ")}] – ${suffixArray.map((i) => `"${text.slice(i)}"`).join(", ")}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "text",
         meta: {
             comparisons: suffixArray.length,
@@ -210,13 +210,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "group suffixes by index modulo three",
-        "sort mod-one and mod-two groups recursively",
-        "sort mod-zero group using ranks of groups",
-        "merge all groups with linear comparison",
+        "sort mod-one and mod-two groups recursively; sort mod-zero group using ranks of groups; merge all groups with linear comparison",
         "assign final lexicographic order to suffixes",
         "verify order by adjacent suffix compares",
         "report complete suffix array",
-    ],
+        ],
 };
 
 export default module;
