@@ -236,10 +236,8 @@ const module: AlgorithmModule = {
         "pad both limb lists to a power of two at least their combined length",
         "evaluate each limb polynomial at the roots of unity with an FFT",
         "multiply the two evaluation vectors pointwise",
-        "apply the inverse FFT and round to obtain convolution coefficients",
-        "propagate carries in base B and rebuild the integer",
-        "done: return the exact product",
-    ],
+        "apply the inverse FFT and round to obtain convolution coefficients; propagate carries in base B and rebuild the integer; done: return the exact product",
+        ],
 };
 
 export default module;
