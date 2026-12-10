@@ -202,8 +202,7 @@ const module: AlgorithmModule = {
         "compute the ordinary weight gradient",
         "add damping and invert A and S",
         "multiply the gradient by inv S on the left",
-        "multiply the result by inv A on the right",
-        "done: report the natural-gradient matrix",
+        "multiply the result by inv A on the right; then report the natural-gradient matrix",
     ],
 };
 
