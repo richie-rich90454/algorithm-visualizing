@@ -199,7 +199,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(result.coefficients, -1),
         edges: [],
         description: `Split into base-256 digits; transform length ${result.length} over the ring modulo 2^${result.ringBits} plus one.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "array",
         meta: { length: result.length, ringBits: result.ringBits, coefficients: result.coefficients.slice() },
     };
@@ -210,7 +210,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(result.coefficients, result.coefficients.length - 1),
         edges: [],
         description: `Pointwise products transformed back give the convolution coefficients; carrying recreates ${result.product.toString()}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             a: a.toString(),
@@ -258,13 +258,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "split each integer into base-256 digit vectors",
         "choose a transform length that is a power of two",
-        "pick the ring exponent so coefficients fit and a root exists",
-        "forward transform both digit vectors over the ring",
+        "pick the ring exponent so coefficients fit and a root exists; forward transform both digit vectors over the ring",
         "multiply corresponding transform values pointwise",
-        "inverse transform to recover the convolution digits",
-        "carry the digits back into a base-256 integer",
-        "done: report the exact product",
-    ],
+        "carry the digits back into a base-256 integer; inverse transform to recover the convolution digits; done: report the exact product",
+        ],
 };
 
 export default module;
