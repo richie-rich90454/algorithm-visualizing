@@ -233,8 +233,7 @@ const module: AlgorithmModule = {
         "soften the student logits without temperature for the hard loss",
         "compute temperature-weighted KL divergence to the teacher",
         "compute cross-entropy to the true label",
-        "blend the two losses and take a student gradient step",
-        "done: report the blended loss and updated student",
+        "blend the two losses and take a student gradient step; then report the blended loss and updated student",
     ],
 };
 
