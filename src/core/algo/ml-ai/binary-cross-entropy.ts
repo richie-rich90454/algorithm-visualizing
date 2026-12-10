@@ -140,8 +140,7 @@ const module: AlgorithmModule = {
         "if the label is one take the negative log of p",
         "if the label is zero take the negative log of one minus p",
         "combine both cases as minus y log p plus one minus y log one minus p",
-        "accumulate the losses over the batch",
-        "done: report the mean binary cross-entropy",
+        "accumulate the losses over the batch; then report the mean binary cross-entropy",
     ],
 };
 
