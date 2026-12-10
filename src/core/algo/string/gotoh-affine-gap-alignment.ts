@@ -215,11 +215,8 @@ const module: AlgorithmModule = {
         "seed boundary cells with cumulative affine gap costs",
         "for each cell set M from substitution of the best predecessor",
         "set X from closing a gap in the second sequence",
-        "set Y from closing a gap in the first sequence",
-        "take the maximum of M X and Y at the last cell",
-        "trace back through the chosen states to build the alignment",
-        "report the aligned strings and optimal score",
-    ],
+        "set Y from closing a gap in the first sequence; take the maximum of M X and Y at the last cell; trace back through the chosen states to build the alignment; report the aligned strings and optimal score",
+        ],
 };
 
 export default module;
