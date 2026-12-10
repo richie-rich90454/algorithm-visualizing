@@ -150,10 +150,8 @@ const module: AlgorithmModule = {
         "build parsing table from productions and lookahead",
         "push start symbol onto parsing stack",
         "expand nonterminal using table entry for lookahead",
-        "match terminal against current input symbol",
-        "advance input on successful terminal match",
-        "report acceptance and derivation steps",
-    ],
+        "match terminal against current input symbol; advance input on successful terminal match; report acceptance and derivation steps",
+        ],
 };
 
 export default module;
