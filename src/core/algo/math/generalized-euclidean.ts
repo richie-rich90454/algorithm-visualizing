@@ -112,9 +112,8 @@ const module: AlgorithmModule = {
         "for each remaining input a",
         "run extended gcd on g and a to get s, t, and new g",
         "multiply every existing coefficient by s",
-        "append t as the coefficient of a",
-        "done: report g and the coefficients with sum of coefficient times input equal to g",
-    ],
+        "append t as the coefficient of a; done: report g and the coefficients with sum of coefficient times input equal to g",
+        ],
     education: {
         intuition:
             "The Euclidean algorithm finds the gcd of two numbers, but a list of numbers has a gcd too. Compute it incrementally: keep the gcd of everything seen so far, then combine it with the next number using the extended Euclidean algorithm. The Bezout coefficients are updated at the same time so the gcd stays expressible as a combination of all inputs.",
