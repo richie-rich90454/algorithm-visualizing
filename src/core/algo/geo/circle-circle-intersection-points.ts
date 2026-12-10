@@ -57,6 +57,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         return;
     }
+    yield {
+        stepNumber: step,
+        entities: base(),
+        edges: [],
+        description: `Centers differ (d=${d.toFixed(2)}), so the concentric case does not apply.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { centerDistance: d },
+    };
+    step += 1;
     const a = (r0 * r0 - r1 * r1 + d * d) / (2 * d);
     yield {
         stepNumber: step,
@@ -81,6 +91,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         return;
     }
+    yield {
+        stepNumber: step,
+        entities: base(),
+        edges: [],
+        description: `h^2 = ${h2.toFixed(2)} >= 0, so the circles intersect.`,
+        codeLineNumber: 3,
+        layout: "point",
+        meta: { h2 },
+    };
+    step += 1;
     const h = Math.sqrt(Math.max(0, h2));
     const mx = c0[0] + (a * (c1[0] - c0[0])) / d;
     const my = c0[1] + (a * (c1[1] - c0[1])) / d;
@@ -93,7 +113,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: base(),
         edges: [],
         description: `Height h=${h.toFixed(2)} across the center line.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "point",
         meta: { height: h },
     };
