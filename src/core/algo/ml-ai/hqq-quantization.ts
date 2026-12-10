@@ -196,10 +196,9 @@ const module: AlgorithmModule = {
         "read the weights, bit width, lambda, beta and iteration count",
         "build a uniform grid from the observed minimum and maximum",
         "project every weight onto its nearest grid point",
-        "repeat for the given number of rounds",
+        "repeat for the given number of rounds; then report the reconstruction and its mean squared error",
         "soft-threshold the grid values to form the auxiliary variable",
         "fuse weights with the auxiliary value and re-project onto the grid",
-        "done: report the reconstruction and its mean squared error",
     ],
 };
 
