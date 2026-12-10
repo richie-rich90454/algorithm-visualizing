@@ -92,10 +92,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
     const pts = sample(W, H, R, 123456789);
+    yield {
+        stepNumber: step++,
+        entities: pts.slice(0, Math.min(6, pts.length)).map((p, i) => node(`p-${i}`, p, "active", String(i))),
+        edges: [],
+        description: `Start from an active front of ${pts.length} spaced samples.`,
+        codeLineNumber: 0,
+        layout: "point",
+        meta: { count: pts.length },
+    };
     const groups = Math.min(6, pts.length);
     const per = Math.max(1, Math.floor(pts.length / Math.max(1, groups)));
     for (let g = 0; g < groups; g += 1) {
         const shown = pts.slice(0, g === groups - 1 ? pts.length : (g + 1) * per);
+        yield {
+            stepNumber: step++,
+            entities: shown.map((p, i) => node(`p-${i}`, p, "comparing", String(i))),
+            edges: [],
+            description: `Propose random candidates around active front points.`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: { accepted: shown.length },
+        };
         yield {
             stepNumber: step++,
             entities: shown.map((p, i) =>
@@ -109,6 +127,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             edges: [],
             description: `Accepted ${shown.length}/${pts.length} samples; active-front expansion.`,
             codeLineNumber: 2,
+            layout: "point",
+            meta: { accepted: shown.length },
+        };
+        yield {
+            stepNumber: step++,
+            entities: shown.map((p, i) => node(`p-${i}`, p, "visited", String(i))),
+            edges: [],
+            description: `Retire exhausted fronts and grow new ones (${shown.length} kept).`,
+            codeLineNumber: 3,
             layout: "point",
             meta: { accepted: shown.length },
         };
