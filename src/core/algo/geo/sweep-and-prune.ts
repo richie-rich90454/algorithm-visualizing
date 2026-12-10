@@ -67,14 +67,60 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { pairs: [], count: 0, boxes: boxes.length },
     };
 
+    yield {
+        stepNumber: step++,
+        entities: boxes.map((b) => entityFor(b, "idle")),
+        edges: [],
+        description: `Sorted boxes by minimum x: [${sorted.map((b) => b.id).join(", ")}].`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { pairs: [], boxes: boxes.length },
+    };
+    yield {
+        stepNumber: step++,
+        entities: boxes.map((b) => entityFor(b, "idle")),
+        edges: [],
+        description: `Active set and candidate pair list start empty.`,
+        codeLineNumber: 2,
+        layout: "point",
+        meta: { pairs: [], boxes: boxes.length },
+    };
+
     for (const box of sorted) {
         for (let i = active.length - 1; i >= 0; i -= 1) {
             if ((active[i] as Box).x2 < box.x1) active.splice(i, 1);
         }
+        yield {
+            stepNumber: step++,
+            entities: boxes.map((b) => entityFor(b, active.some((a) => a.id === b.id) ? "comparing" : "idle")),
+            edges: [],
+            description: `Pruned active boxes left of x = ${box.x1}; ${active.length} remain active.`,
+            codeLineNumber: 4,
+            layout: "point",
+            meta: { pairs: pairs.map((p) => `${p[0]}-${p[1]}`), active: active.map((b) => b.id) },
+        };
+        yield {
+            stepNumber: step++,
+            entities: boxes.map((b) => entityFor(b, b.id === box.id ? "active" : active.some((a) => a.id === b.id) ? "comparing" : "idle")),
+            edges: [],
+            description: `Compare box ${box.id}'s y interval with every active box.`,
+            codeLineNumber: 5,
+            layout: "point",
+            meta: { pairs: pairs.map((p) => `${p[0]}-${p[1]}`), box: box.id },
+        };
         for (const other of active) {
             if (other.y1 <= box.y2 && box.y1 <= other.y2) {
                 const pair: Pair = [Math.min(other.id, box.id), Math.max(other.id, box.id)];
                 pairs.push(pair);
+                yield {
+                    stepNumber: step++,
+                    entities: boxes.map((b) => entityFor(b, b.id === box.id || b.id === other.id ? "active" : "idle")),
+                    edges: [],
+                    description: `Recorded candidate pair (${pair[0]}, ${pair[1]}): both axes overlap.`,
+                    codeLineNumber: 6,
+                    layout: "point",
+                    meta: { pairs: pairs.map((p) => `${p[0]}-${p[1]}`), pair },
+                };
             }
         }
         active.push(box);
