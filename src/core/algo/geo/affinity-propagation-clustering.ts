@@ -139,16 +139,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 (r[i] as number[])[k] = (S[i] as number[])[k] as number - best;
             }
         }
-        yield {
-            stepNumber: step,
-            entities: points.map((p, i) => node(`p-${i}`, p, "unvisited", String(i), -1)),
-            edges: [],
-            description: "Responsibility of every point for every candidate exemplar updated.",
-            codeLineNumber: 3,
-            layout: "point",
-            meta: { iteration: iterations + 1 },
-        };
-        step += 1;
+        if (iterations === 0) {
+            yield {
+                stepNumber: step,
+                entities: points.map((p, i) => node(`p-${i}`, p, "unvisited", String(i), -1)),
+                edges: [],
+                description: "Responsibility of every point for every candidate exemplar updated.",
+                codeLineNumber: 3,
+                layout: "point",
+                meta: { iteration: iterations + 1 },
+            };
+            step += 1;
+        }
         for (let k = 0; k < n; k += 1) {
             let incomingSelf = 0;
             for (let i2 = 0; i2 < n; i2 += 1) {
@@ -170,26 +172,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     damping * ((a[i] as number[])[k] as number) + (1 - damping) * target;
             }
         }
-        yield {
-            stepNumber: step,
-            entities: points.map((p, i) => node(`p-${i}`, p, "unvisited", String(i), -1)),
-            edges: [],
-            description: "Availability of every point updated from its supporting points.",
-            codeLineNumber: 4,
-            layout: "point",
-            meta: { iteration: iterations + 1 },
-        };
-        step += 1;
-        yield {
-            stepNumber: step,
-            entities: points.map((p, i) => node(`p-${i}`, p, "unvisited", String(i), -1)),
-            edges: [],
-            description: `Damping ${damping} applied to stabilize the messages.`,
-            codeLineNumber: 5,
-            layout: "point",
-            meta: { iteration: iterations + 1 },
-        };
-        step += 1;
+        if (iterations === 0) {
+            yield {
+                stepNumber: step,
+                entities: points.map((p, i) => node(`p-${i}`, p, "unvisited", String(i), -1)),
+                edges: [],
+                description: "Availability of every point updated from its supporting points.",
+                codeLineNumber: 4,
+                layout: "point",
+                meta: { iteration: iterations + 1 },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: points.map((p, i) => node(`p-${i}`, p, "unvisited", String(i), -1)),
+                edges: [],
+                description: `Damping ${damping} applied to stabilize the messages.`,
+                codeLineNumber: 5,
+                layout: "point",
+                meta: { iteration: iterations + 1 },
+            };
+            step += 1;
+        }
 
         const exemplars: number[] = [];
         for (let k = 0; k < n; k += 1) {
