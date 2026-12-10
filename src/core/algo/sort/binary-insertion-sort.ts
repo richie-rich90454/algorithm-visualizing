@@ -60,6 +60,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         let lo = 0;
         let hi = i;
+        yield frame(new Map([[i, "highlight"]]), `Binary-searching [0..${i}) for the slot of ${key}.`, 2, { i });
+        step += 1;
         while (lo < hi) {
             const mid = (lo + hi) >> 1;
             const probe = arr[mid];
@@ -116,7 +118,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         done,
         `Sorted ${arr.length} values with ${comparisons} binary comparisons and ${shifts} shifts.`,
-        7,
+        6,
     );
 }
 
@@ -154,12 +156,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with the prefix A[0] trivially sorted",
-        "key ← A[i], the next element to place",
+        "key ← A[i], the next element to place; repeat for every element",
         "set lo ← 0 and hi ← i for the sorted prefix",
         "probe mid; move lo or hi to bracket the key",
         "shift values from the insertion slot right by one",
         "write key into the slot and grow the prefix",
-        "repeat for every element of the array",
         "done: array is sorted and equal keys keep their order",
     ],
 };
