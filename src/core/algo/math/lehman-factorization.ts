@@ -174,9 +174,8 @@ const module: AlgorithmModule = {
         "for k from one to the limit",
         "for a from the square root of k n to the square root of (k+1) n",
         "if a squared minus k n is a perfect square b squared",
-        "let g be the gcd of a minus b and n; if it is nontrivial return it",
-        "done: return the discovered factor and its cofactor",
-    ],
+        "let g be the gcd of a minus b and n; if it is nontrivial return it; done: return the discovered factor and its cofactor",
+        ],
 };
 
 export default module;
