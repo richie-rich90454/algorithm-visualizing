@@ -177,9 +177,8 @@ const module: AlgorithmModule = {
         "read the token stream and sharing period",
         "build one causal kernel shared by all attention layers",
         "for a recurrence layer run the state-space update",
-        "for a shared layer apply the reused causal kernel",
+        "for a shared layer apply the reused causal kernel; then report the final token stream",
         "store each layer output and continue",
-        "done: report the final token stream",
     ],
 };
 
