@@ -153,8 +153,7 @@ const module: AlgorithmModule = {
         "divide both sums by the count to get the mean resultant vector",
         "set R to the length of the mean resultant",
         "set circular variance to one minus R",
-        "set the mean direction to the angle of the resultant",
-        "done: report R, variance, mean direction, and circular standard deviation",
+        "set the mean direction to the angle of the resultant; then report R, variance, mean direction, and circular standard deviation",
     ],
 };
 
