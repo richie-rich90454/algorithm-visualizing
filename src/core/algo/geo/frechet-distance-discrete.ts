@@ -162,6 +162,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Interior recurrence.
     for (let i = 1; i < m; i += 1) {
+        yield emit(`Row ${i}: for j from 1 to ${n - 1} compute the coupling cost.`, 3, { i });
         for (let j = 1; j < n; j += 1) {
             const direct = dist(p[i] as Pt, q[j] as Pt);
             const best = Math.min(
