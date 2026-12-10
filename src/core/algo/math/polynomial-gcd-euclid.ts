@@ -210,9 +210,8 @@ const module: AlgorithmModule = {
         "while the divisor is not the zero polynomial",
         "compute the remainder of the dividend divided by the divisor",
         "replace the pair by the divisor and that remainder",
-        "when the remainder is zero the last divisor is the gcd",
-        "scale it to be monic and return it",
-    ],
+        "when the remainder is zero the last divisor is the gcd; scale it to be monic and return it",
+        ],
     education: {
         intuition:
             "The Euclidean algorithm works for polynomials just as it does for integers. Dividing one polynomial by another leaves a remainder of smaller degree; repeatedly swapping divisor and remainder shrinks the degree until it cannot shrink further, and that last divisor is the greatest common divisor.",
