@@ -203,7 +203,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(arr),
         edges: [],
         description: `${target} is not in the array after ${comparisons} comparisons.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { comparisons, target },
     };
@@ -244,8 +244,7 @@ const module: AlgorithmModule = {
         "while bound < n and A[bound] < target: probe then bound ← bound×2",
         "bracket the target in window [bound/2, min(bound, n-1)]",
         "binary-search the window: mid ← ⌊(lo+hi)/2⌋ and compare A[mid]",
-        "if A[mid] = target: return mid as the match",
-        "done: return found index or report target absent",
+        "done: if A[mid] = target return mid as the match; otherwise report target absent",
     ],
 };
 
