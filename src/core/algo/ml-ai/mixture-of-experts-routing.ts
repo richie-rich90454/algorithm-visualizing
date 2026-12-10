@@ -252,8 +252,7 @@ const module: AlgorithmModule = {
         "set capacity from the capacity factor and expert count",
         "dispatch in token order, dropping tokens whose expert is full",
         "apply each accepted expert to its token",
-        "combine outputs with renormalized router probabilities",
-        "done: report assignments, drops, and combined outputs",
+        "combine outputs with renormalized router probabilities; then report assignments, drops, and combined outputs",
     ],
 };
 
