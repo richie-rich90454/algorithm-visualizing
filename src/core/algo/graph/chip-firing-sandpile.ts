@@ -139,6 +139,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             break;
         }
         const degree = adjacency[victim].length;
+        paint(victim);
+        yield snap(`Unstable ${victim}: ${chips.get(victim)} chip(s) ≥ degree ${degree}.`, 1, {
+            topplings,
+        });
+        step += 1;
         chips.set(victim, (chips.get(victim) as number) - degree);
         for (const u of adjacency[victim]) chips.set(u, (chips.get(u) as number) + 1);
         topplings += 1;
@@ -156,6 +161,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
+    paint(null);
+    yield snap(
+        stable ? "No unstable vertex remains – stabilization complete." : "Toppling guard reached – stopping.",
+        3,
+        { topplings, stable },
+    );
+    step += 1;
     paint(null);
     yield snap(
         stable
