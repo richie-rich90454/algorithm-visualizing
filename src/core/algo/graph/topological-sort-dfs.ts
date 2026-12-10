@@ -159,7 +159,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: hasCycle
             ? "Cycle detected – no topological order exists."
             : `Topological order: ${order.join(" → ")}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "graph",
         meta: { outputSize: order.length, hasCycle },
     };
@@ -203,8 +203,7 @@ const module: AlgorithmModule = {
         "gray v and explore each successor",
         "successor gray: back edge and a cycle; white: descend into it",
         "finish v: blacken it and prepend it to the order",
-        "repeat from every white vertex",
-        "done: topological order, or a cycle verdict",
+        "repeat from every white vertex; done: topological order, or a cycle verdict",
     ],
 };
 
