@@ -143,7 +143,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(inDist, ood),
         edges: [],
         description: `Done: total loss ${loss.toFixed(4)} equals the Bellman error plus alpha times the conservative penalty.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { rows: 1, cols: all.length, alpha, lse: Number(lse.toFixed(6)), penalty: Number(penalty.toFixed(6)), mse: Number(mse.toFixed(6)), loss: Number(loss.toFixed(6)) },
     };
@@ -191,8 +191,7 @@ const module: AlgorithmModule = {
         "compute log-sum-exp over all candidate Q-values",
         "subtract the mean dataset Q-value for the penalty",
         "compute the Bellman mean-squared error on the data",
-        "add alpha times the penalty to the Bellman error",
-        "done: return the conservative Q-learning loss",
+        "add alpha times the penalty to the Bellman error and return the conservative Q-learning loss",
     ],
 };
 
