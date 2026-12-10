@@ -68,7 +68,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const path: Cell[] = [start];
     let step = 0;
 
-    const frameFor = (current: Cell, done: boolean): VisualFrame => {
+    const frameFor = (current: Cell, done: boolean, line?: number): VisualFrame => {
         const pathSet = new Set(path.map(([r, c]) => `${r},${c}`));
         const entities: VisualEntity[] = [];
         for (let r = 0; r < rows; r += 1) {
@@ -100,7 +100,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: done
                 ? `Final: ${path.length} cell(s), ${reached ? "goal reached" : "stopped before the goal"}.`
                 : `Step ${step}: at (${current[0]}, ${current[1]}), potential ${potential(current, goal, obstacles, rho, kAtt, kRep).toFixed(2)}.`,
-            codeLineNumber: done ? 6 : 3,
+            codeLineNumber: line ?? (done ? 6 : 3),
             layout: "grid",
             meta: {
                 rows,
@@ -120,6 +120,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
+    yield frameFor(start, false, 0);
+    step += 1;
+    yield frameFor(start, false, 1);
+    step += 1;
+    yield frameFor(start, false, 2);
+    step += 1;
     yield frameFor(start, false);
     step += 1;
 
@@ -142,13 +148,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             }
         }
-        if (next === null) break;
+        if (next === null) {
+            yield frameFor(current, false, 5);
+            step += 1;
+            break;
+        }
+        yield frameFor(current, false, 4);
+        step += 1;
         current = next;
         path.push(current);
         yield frameFor(current, false);
         step += 1;
     }
 
+    yield frameFor(current, false, 5);
+    step += 1;
     yield frameFor(current, true);
 }
 
@@ -205,7 +219,7 @@ const module: AlgorithmModule = {
         "start at the initial cell",
         "while the goal is not reached",
         "move to the free neighbor with lowest potential",
-        "stop if no neighbor lowers the potential",
+        "stop when the goal is reached or no neighbor lowers the potential",
         "done: report the descending path",
     ],
 };
