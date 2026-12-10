@@ -89,8 +89,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Fill the DP.
     for (let i = 1; i <= steps; i += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(ways),
+            edges: [],
+            description: `Iterate stair ${i} up to ${steps}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { steps, i },
+        };
+        step += 1;
         const from1 = ways[i - 1] ?? 0;
         const from2 = i >= 2 ? (ways[i - 2] ?? 0) : 0;
+        yield {
+            stepNumber: step,
+            entities: makeCells(ways, new Map<number, EntityState>([
+                [i - 1, "highlight"],
+                ...(i >= 2 ? [[i - 2, "highlight"] as [number, EntityState]] : []),
+            ])),
+            edges: [],
+            description: `Extend climbs ending one or two below: ${from1} + ${from2}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { steps, i },
+        };
+        step += 1;
         ways[i] = from1 + from2;
 
         const states = new Map<number, EntityState>([
