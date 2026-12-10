@@ -62,6 +62,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const [u, w, s] of steps) {
         if (s > e) break;
         if (!have.includes(u) || !have.includes(w)) break;
+        yield {
+            stepNumber: step,
+            entities: have.map((x, i) => C(0, i, `${x}`, x, i === have.length - 1 ? "comparing" : "sorted")),
+            edges: [],
+            description: `Pick u = ${u} and w = ${w} from the chain.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { step },
+        };
+        step += 1;
         have.push(s);
         yield {
             stepNumber: step,
@@ -70,7 +80,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ),
             edges: [],
             description: `${s} = ${u} + ${w} (uses previous ${u}).`,
-            codeLineNumber: 1,
+            codeLineNumber: 2,
             layout: "grid",
             meta: { step },
         };
@@ -90,12 +100,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
     yield {
         stepNumber: step,
+        entities: have.map((x, i) => C(0, i, `${x}`, x, valid ? "sorted" : "highlight")),
+        edges: [],
+        description: valid
+            ? `Star check passed: every entry reuses the previous element.`
+            : `Star check failed: chain [${have}] is not a star chain.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { chain: have, valid },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
         entities: have.map((x, i) => C(0, i, `${x}`, x, "sorted")),
         edges: [],
         description: valid
             ? `Star chain [${have}] reaches ${e} in ${have.length - 1} mults.`
             : `Chain [${have}] – stopping honestly.`,
-        codeLineNumber: 2,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { chain: have, valid },
     };
@@ -131,9 +153,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with chain [1] for exponent e",
-        "pick u from the chain and w ≤ u, append s ← u + w",
-        "done: e in the chain after length − 1 multiplications",
-        "every step reuses the previous element (star shape)",
+        "pick u from the chain and w ≤ u",
+        "append s ← u + w to the chain",
+        "check that every step reuses the previous element (star shape)",
         "done: shortest star chain reaches a^e",
     ],
 };
