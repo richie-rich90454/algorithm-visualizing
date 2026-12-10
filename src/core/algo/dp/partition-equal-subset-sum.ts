@@ -83,6 +83,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(dp, rows, cols, 0, 0, false),
         edges: [],
+        description: `Total ${total}: target half-sum is ${target}.`,
+        codeLineNumber: 0,
+        layout: "grid",
+        meta: { rows, cols, target, canPartition: false, cellsComputed: 1 },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(dp, rows, cols, 0, 0, false),
+        edges: [],
         description: `Total is ${total}; target half-sum is ${target}. Cell (0,0) starts reachable.`,
         codeLineNumber: 2,
         layout: "grid",
@@ -96,6 +106,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(dp, rows, cols, 0, 0, false),
             edges: [],
             description: `Total ${total} is odd, so no equal split can exist.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { rows, cols, target, canPartition: false, cellsComputed: 1 },
+        };
+        step += 1;
+    } else {
+        yield {
+            stepNumber: step,
+            entities: makeCells(dp, rows, cols, 0, 0, false),
+            edges: [],
+            description: `Total ${total} is even, so an equal split is possible in principle.`,
             codeLineNumber: 1,
             layout: "grid",
             meta: { rows, cols, target, canPartition: false, cellsComputed: 1 },
