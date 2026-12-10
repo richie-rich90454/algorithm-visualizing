@@ -157,7 +157,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(result.chirpedInput.map(magnitude), "comparing"),
         edges: [],
         description: `Multiply the signal by the chirp exp(-i*pi*n^2/N) to form the convolution input.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "array",
         meta: { step, phase: "chirp" },
     };
@@ -168,7 +168,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(signal.map(magnitude), "unvisited"),
         edges: [],
         description: `Build the symmetric chirp kernel and pad the convolution to length ${result.paddedLength}, a power of two.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "array",
         meta: { step, paddedLength: result.paddedLength, kernelLength: 2 * n - 1 },
     };
@@ -179,7 +179,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(signal.map(magnitude), "active"),
         edges: [],
         description: `Evaluate the padded convolution with a radix-2 FFT, multiply pointwise, and invert.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "array",
         meta: { step, phase: "convolution" },
     };
@@ -192,7 +192,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(magnitudes, "sorted", peak),
         edges: [],
         description: `Spectrum ready: ${n} bins from the ${result.paddedLength}-point convolution, peak at bin ${peak}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             step,
@@ -239,14 +239,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "input a signal of arbitrary length N",
-        "multiply sample n by exp(-i*pi*n^2/N)",
-        "build chirp kernel exp(i*pi*m^2/N) for m from -(N-1) to N-1",
+        "multiply sample n by exp(-i*pi*n^2/N); build chirp kernel exp(i*pi*m^2/N) for m from -(N-1) to N-1",
         "pad input and kernel to a power of two at least 2N-1",
-        "FFT both, multiply pointwise, and inverse FFT",
-        "take the first N convolution samples",
-        "multiply bin k by exp(-i*pi*k^2/N)",
-        "done: the length-N discrete Fourier spectrum",
-    ],
+        "FFT both, multiply pointwise, and inverse FFT; take the first N convolution samples",
+        "multiply bin k by exp(-i*pi*k^2/N); done: the length-N discrete Fourier spectrum",
+        ],
 };
 
 export default module;
