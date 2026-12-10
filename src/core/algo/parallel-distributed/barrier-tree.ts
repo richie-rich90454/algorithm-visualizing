@@ -156,7 +156,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(nodes, arrived, released, leaf),
             edges: makeEdges(nodes, hot),
             description: `Process ${p} arrives at the barrier and signals its parent ${parent ?? "none"}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "tree",
             meta: { processes, height, phase: "arrival", arrived: arrived.size, released: 0 },
         };
@@ -179,7 +179,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeEntities(nodes, arrived, released, node.id),
                 edges: makeEdges(nodes, hot),
                 description: `Node ${node.id} has heard from all children and forwards the arrival upward.`,
-                codeLineNumber: 3,
+                codeLineNumber: 2,
                 layout: "tree",
                 meta: { processes, height, phase: "arrival", arrived: arrived.size, released: 0 },
             };
@@ -205,7 +205,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(nodes, arrived, released, ""),
             edges: makeEdges(nodes, hot),
             description: `Barrier released at tree level ${(byId.get(frontier[0] as string) as BarrierNode).level}; release signal travels to children.`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "tree",
             meta: { processes, height, phase: "release", arrived: arrived.size, released: released.size },
         };
@@ -218,7 +218,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(nodes, arrived, released, ""),
         edges: makeEdges(nodes, new Set()),
         description: `Barrier complete: all ${processes} processes were released after every process arrived.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "tree",
         meta: { processes, height, phase: "done", arrived: arrived.size, released: released.size, complete: released.size === nodes.length },
     };
@@ -258,13 +258,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "arrange processes as leaves of a binary tree",
-        "each arriving process signals its parent",
-        "a node waits until all children have arrived",
+        "each arriving process signals its parent; a node waits until all children have arrived",
         "then the node signals its own parent",
-        "when the root is reached all processes have arrived",
-        "the root releases and signals its children",
-        "each node forwards release to its children",
-        "done: every process continues past the barrier",
+        "when the root is reached all processes have arrived; the root releases and signals its children",
+        "each node forwards release to its children; done: every process continues past the barrier",
     ],
 };
 
