@@ -200,8 +200,7 @@ const module: AlgorithmModule = {
         "set log P to log(n!) minus the sum of log(N_i!)",
         "add N_i times log(p_i) for every category",
         "for each sampled vector pick n categories by inverse CDF",
-        "tally the counts and divide by the total trials",
-        "done: report the PMF and the empirical proportions",
+        "tally the counts and divide by the total trials; then report the PMF and the empirical proportions",
     ],
 };
 
