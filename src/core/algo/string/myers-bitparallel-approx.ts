@@ -136,10 +136,8 @@ const module: AlgorithmModule = {
         "initialize bit vectors for edit distance zero",
         "update vectors with bit-parallel edit operations",
         "derive current distance from horizontal delta",
-        "record match when distance within threshold k",
-        "advance window by one text character",
-        "report approximate match positions",
-    ],
+        "record match when distance within threshold k; advance window by one text character; report approximate match positions",
+        ],
 };
 
 export default module;
