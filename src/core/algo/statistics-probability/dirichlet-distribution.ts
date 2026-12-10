@@ -136,7 +136,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars([...gammas], i, false),
             edges: [],
             description: `Category ${i}: drew Gamma(alpha ${(safeAlphas[i] ?? 0).toFixed(2)}) = ${draw.toFixed(4)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "array",
             meta: meta("gamma", [...gammas], [], 0),
         };
@@ -151,7 +151,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(sample, -1, true),
         edges: [],
         description: `Normalized the gammas: the sample sums to ${sampleSum.toFixed(4)} and lies on the simplex.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "array",
         meta: meta("sample", [...gammas], sample, sampleSum),
     };
@@ -162,7 +162,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(mean, -1, true),
         edges: [],
         description: `Analytic mean alpha_i / alpha_0 computed from alpha_0 = ${alpha0.toFixed(3)}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "array",
         meta: meta("moments", [...gammas], sample, sampleSum),
     };
@@ -173,7 +173,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(posterior, -1, true),
         edges: [],
         description: `Multinomial observations (${counts.join(", ")}) update the prior to (${posterior.join(", ")}).`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: meta("posterior", [...gammas], sample, sampleSum),
     };
@@ -212,8 +212,7 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "read the concentration vector alpha and the observed counts",
-        "initialize a seeded random generator",
+        "read the concentration vector alpha and the observed counts; initialize a seeded generator",
         "for each category draw a Gamma(alpha_i, 1) variate",
         "divide each draw by the total to obtain a sample on the simplex",
         "compute the closed-form mean and variance",
