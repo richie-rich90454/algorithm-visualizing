@@ -131,7 +131,7 @@ function solve(
         if (solution) return true;
         if (index >= variables.length) {
             solution = { ...assignment };
-            record("solution", "", "All variables assigned consistently - solution found.", 7);
+            record("solution", "", "All variables assigned consistently - solution found.", 4);
             return true;
         }
         const v = variables[index]!;
@@ -139,7 +139,7 @@ function solve(
             if (solution) return true;
             if (!consistent(v, value)) continue;
             assignment[v] = value;
-            record("assign", v, `Assign ${v} = ${value}.`, 2);
+            record("assign", v, `Assign ${v} = ${value}.`, 1);
 
             const saved = copyDomains();
             let conflict = "";
@@ -161,12 +161,12 @@ function solve(
 
             if (conflict) {
                 prunes += 1;
-                record("conflict", conflict, `Forward check empties the domain of ${conflict}.`, 4);
+                record("conflict", conflict, `Forward check empties the domain of ${conflict}.`, 2);
                 domains[v] = saved[v]!;
                 for (const key of Object.keys(saved)) domains[key] = saved[key]!;
                 delete assignment[v];
                 backtracks += 1;
-                record("backtrack", v, `Backtrack: undo the assignment of ${v}.`, 6);
+                record("backtrack", v, `Backtrack: undo the assignment of ${v}.`, 2);
                 continue;
             }
 
@@ -176,16 +176,17 @@ function solve(
                     "prune",
                     shrunk.join(","),
                     `Forward check shrinks ${shrunk.join(", ")} after ${v} = ${value}.`,
-                    3,
+                    2,
                 );
             }
 
+            record("assign", v, `Recursing on the remaining variables with ${v} = ${value}.`, 3);
             if (dfs(index + 1)) return true;
 
             for (const key of Object.keys(saved)) domains[key] = saved[key]!;
             delete assignment[v];
             backtracks += 1;
-            record("backtrack", v, `Backtrack: undo the assignment of ${v}.`, 6);
+            record("backtrack", v, `Backtrack: undo the assignment of ${v}.`, 2);
         }
         return false;
     };
@@ -193,7 +194,7 @@ function solve(
     record("start", "", "Begin forward-checking search over the variables.", 0);
     dfs(0);
     if (!solution) {
-        record("solution", "", "No consistent assignment exists - problem is unsatisfiable.", 7);
+        record("solution", "", "No consistent assignment exists - problem is unsatisfiable.", 4);
     }
     return { events, sat: solution !== null, solution };
 }
@@ -331,12 +332,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "domains ← one list of legal values per variable",
-        "for each value of the next unassigned variable v",
-        "assign v ← value when it agrees with assigned neighbors",
-        "for each unassigned neighbor w, remove unsupported values from domain(w)",
-        "if any neighbor domain is empty, report a conflict",
+        "for each value of the next unassigned variable v: assign v ← value when it agrees with assigned neighbors",
+        "for each unassigned neighbor w remove unsupported values; on an empty domain report a conflict and backtrack",
         "otherwise recurse on the remaining variables",
-        "on failure restore all domains and unassign v",
         "stop when a full consistent assignment is found",
     ],
 };
