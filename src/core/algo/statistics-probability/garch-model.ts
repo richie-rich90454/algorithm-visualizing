@@ -256,8 +256,7 @@ const module: AlgorithmModule = {
         "set variance to omega plus alpha times the previous shock squared plus beta times the previous variance",
         "add the Gaussian log density of the shock under this variance",
         "advance the previous shock and previous variance",
-        "report persistence, long-run variance, and total log likelihood",
-        "done: return the full conditional variance path",
+        "report persistence, long-run variance, and total log likelihood; then return the full conditional variance path",
     ],
 };
 
