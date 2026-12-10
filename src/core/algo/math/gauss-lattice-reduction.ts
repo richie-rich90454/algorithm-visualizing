@@ -140,7 +140,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: view.entities,
                 edges: view.edges,
                 description: `Swap: the second vector is shorter, so it becomes b1.`,
-                codeLineNumber: 1,
+                codeLineNumber: 0,
                 layout: "point",
                 meta: { b1: [...b1], b2: [...b2], norm1: sqNorm(b1), norm2: sqNorm(b2), swaps, sizeReductions },
             };
@@ -157,7 +157,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: view.entities,
                 edges: view.edges,
                 description: `Size reduction: b2 <- b2 - ${q}*b1, giving (${b2[0]},${b2[1]}).`,
-                codeLineNumber: 2,
+                codeLineNumber: 1,
                 layout: "point",
                 meta: { b1: [...b1], b2: [...b2], norm1: sqNorm(b1), norm2: sqNorm(b2), swaps, sizeReductions, quotient: q },
             };
@@ -173,7 +173,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: view.entities,
         edges: view.edges,
         description: `Gauss-reduced basis: shortest vector (${b1[0]},${b1[1]}) has squared length ${sqNorm(b1)}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "point",
         meta: {
             b1: [...b1],
@@ -223,13 +223,12 @@ const module: AlgorithmModule = {
     visualType: "point",
     run,
     pseudocode: [
-        "input two integer vectors b1 and b2 in the plane",
-        "if the squared length of b2 is smaller, swap b1 and b2",
+        "input two integer vectors b1 and b2 in the plane; if the squared length of b2 is smaller, swap b1 and b2",
         "compute q as the nearest integer to the dot product of b2 and b1 over the norm of b1",
         "replace b2 by b2 minus q times b1",
         "repeat swapping and reducing until q is zero and b1 is no longer than b2",
         "done: return the reduced basis and the shortest squared length",
-    ],
+        ],
 };
 
 export default module;
