@@ -311,6 +311,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         if (iterations < 15 || iterations % 100 === 0) {
+            yield emit(
+                `Iteration ${iterations}: formed X = sum u_i [p_i;1][p_i;1]^T.`,
+                1,
+                null,
+                { iteration: iterations, maxValue },
+            );
             const ellipse = ellipseFromWeights(points, u);
             if (ellipse) {
                 yield emit(
@@ -328,12 +334,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         if (maxValue <= target) {
             converged = true;
+            yield emit(
+                `Max value ${maxValue.toFixed(5)} is within the target ${target.toFixed(5)}: stop.`,
+                3,
+                ellipseFromWeights(points, u) ? ellipseVisuals((ellipseFromWeights(points, u) as { c: Pt; A: Mat2 }).c, (ellipseFromWeights(points, u) as { c: Pt; A: Mat2 }).A, "sorted") : null,
+                { maxValue, target },
+            );
             break;
         }
 
         const stepSize = (maxValue - 3) / (3 * (maxValue - 1));
         u = u.map((value) => (1 - stepSize) * value);
         u[j] = (u[j] ?? 0) + stepSize;
+        if (iterations < 15) {
+            yield emit(
+                `Moved weight ${stepSize.toFixed(5)} toward point ${j}.`,
+                4,
+                null,
+                { iteration: iterations, stepSize, maxValue },
+            );
+        }
     }
 
     const ellipse = ellipseFromWeights(points, u);
@@ -345,8 +365,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const axes = semiAxes(ellipse.A);
     const area = ellipseArea(ellipse.A);
     yield emit(
+        `From weights u: center c = sum u_i p_i and shape A = inverse(covariance)/2.`,
+        5,
+        ellipseVisuals(ellipse.c, ellipse.A, "comparing"),
+        { center: ellipse.c, area, iterations, converged, maxValue, semiAxes: axes },
+    );
+    yield emit(
         `Minimum enclosing ellipse: center (${ellipse.c[0].toFixed(3)}, ${ellipse.c[1].toFixed(3)}), semi-axes ${axes[0].toFixed(3)} × ${axes[1].toFixed(3)}, area ${area.toFixed(4)} after ${iterations} iteration(s).`,
-        4,
+        6,
         ellipseVisuals(ellipse.c, ellipse.A, "sorted"),
         {
             center: ellipse.c,
