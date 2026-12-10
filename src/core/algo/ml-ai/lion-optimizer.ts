@@ -164,8 +164,7 @@ const module: AlgorithmModule = {
         "m = beta2 * m + (1 - beta2) * g",
         "theta = theta - lr * sign(c) - lr * weightDecay * theta",
         "record the parameter vector and current loss",
-        "repeat until all gradients are consumed",
-        "done: report the final parameters",
+        "repeat until all gradients are consumed; then report the final parameters",
     ],
 };
 
