@@ -135,8 +135,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: bars(guided[T - 1] ?? [], "sorted", "guided"),
         edges: [],
-        description: `Done: ${T} guided means computed; the final shift magnitude is scale times the final classifier gradient.`,
+        description: `Componentwise addition: guided mean = base mean plus scale times gradient.`,
         codeLineNumber: 3,
+        layout: "array",
+        meta: { ...commonMeta, t: T - 1 },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(guided[T - 1] ?? [], "sorted", "guided"),
+        edges: [],
+        description: `Done: ${T} guided means computed; the final shift magnitude is scale times the final classifier gradient.`,
+        codeLineNumber: 4,
         layout: "array",
         meta: { ...commonMeta, t: T, converged: true },
     };
@@ -192,8 +203,8 @@ const module: AlgorithmModule = {
         "read the base means, current samples, and classifier parameters",
         "for each denoising step evaluate the classifier gradient at the sample",
         "multiply the gradient by the guidance scale",
-        "add it componentwise to the base mean; then report the guided means and final shift",
-        "record the guided mean as the next sampler prediction",
+        "add it componentwise to the base mean",
+        "report the guided means and the final shift",
     ],
 };
 
