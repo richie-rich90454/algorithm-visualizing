@@ -116,7 +116,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeTokenCells(tokens, new Set([i])),
             edges: [],
             description: `Map: token ${i} "${tokens[i]}" emits the pair (${tokens[i]}, 1).`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { rows: 1, cols: Math.max(1, tokens.length), phase: "map", emitted: i + 1 },
         };
@@ -128,7 +128,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeTokenCells(tokens, new Set()),
         edges: [],
         description: `Shuffle: group the ${tokens.length} pairs into ${distinct.length} key group(s).`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { rows: 1, cols: Math.max(1, tokens.length), phase: "shuffle", emitted: tokens.length },
     };
@@ -151,7 +151,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCountCells(distinct, totals, i + 1),
             edges: [],
             description: `Reduce: key "${key}" has total ${counts.get(key) ?? 0}.`,
-            codeLineNumber: 6,
+            codeLineNumber: 3,
             layout: "grid",
             meta: {
                 rows: Math.max(1, distinct.length),
@@ -170,7 +170,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCountCells(distinct, finals, distinct.length),
         edges: [],
         description: `Job complete: ${distinct.length} key(s) reduced from ${tokens.length} pair(s).`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: Math.max(1, distinct.length),
@@ -217,12 +217,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "split every line into lowercase words",
-        "for each word emit the pair (word, 1)",
-        "collect all emitted pairs",
-        "group pairs by their key",
-        "for each distinct key form its group",
-        "sum the ones in the group",
-        "emit the key with its total",
+        "for each word emit the pair (word, 1); collect all emitted pairs",
+        "group pairs by their key; for each distinct key form its group",
+        "sum the ones in the group; emit the key with its total",
         "done: report the count for every key",
     ],
 };
