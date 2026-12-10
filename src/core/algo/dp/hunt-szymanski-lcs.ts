@@ -109,6 +109,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const positions = matchList.get(a[i] as string) ?? [];
         for (let p = positions.length - 1; p >= 0; p -= 1) {
             const j = positions[p] as number;
+            yield {
+                stepNumber: step,
+                entities: makeCells(m, n, matches, new Set()),
+                edges: [],
+                description: `Visit match position ${j} for a[${i}] in decreasing order.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: { rows: m, cols: n, lcsLength: L, threshold: [...threshold], matches: matches.size, i, j },
+            };
+            step += 1;
             let k = 0;
             for (let t = L; t >= 0; t -= 1) {
                 if ((threshold[t] as number) < j) {
@@ -126,6 +136,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     threshold[newLen] = j;
                 }
             }
+            yield {
+                stepNumber: step,
+                entities: makeCells(m, n, matches, new Set()),
+                edges: [],
+                description: `Largest k with threshold < ${j} is ${k}: extend to length ${newLen}, threshold length now ${L}.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: { rows: m, cols: n, lcsLength: L, threshold: [...threshold], matches: matches.size, i, j, k },
+            };
+            step += 1;
         }
         yield {
             stepNumber: step,
@@ -154,8 +174,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(m, n, matches, path),
         edges: [],
+        description: `Backtracked the link chain to recover "${lcs}".`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { rows: m, cols: n, lcsLength: L, lcs, threshold: [...threshold], matches: matches.size },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(m, n, matches, path),
+        edges: [],
         description: `LCS length ${L}; one longest common subsequence is "${lcs}".`,
-        codeLineNumber: 3,
+        codeLineNumber: 5,
         layout: "grid",
         meta: { rows: m, cols: n, lcsLength: L, lcs, threshold: [...threshold], matches: matches.size },
     };
