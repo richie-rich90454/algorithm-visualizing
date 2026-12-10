@@ -151,8 +151,7 @@ const module: AlgorithmModule = {
         "for each trial probability p",
         "extend the row by one state and set all entries to zero",
         "add (1-p) times the old entry and p times the shifted old entry",
-        "accumulate the mean and variance of the trials",
-        "done: report the final sum distribution",
+        "accumulate the mean and variance of the trials; then report the final sum distribution",
     ],
 };
 
