@@ -168,7 +168,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(pay, "", true),
         edges: [],
         description: `Row indifference gives p = ${p.toFixed(3)}; column indifference gives q = ${q.toFixed(3)}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { rows: 2, cols: 2, p, q, rowHeads: rowPays[0] ?? 0, rowTails: rowPays[1] ?? 0 },
     };
@@ -179,7 +179,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(pay, "", true),
         edges: [],
         description: `At this profile both pure actions pay ${rowPays[0]?.toFixed(3)} for the row player and ${colPays[0]?.toFixed(3)} for the column player, so neither can gain by deviating.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: 2,
@@ -199,7 +199,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(pay, "", true),
         edges: [],
         description: `The unique mixed Nash equilibrium is heads with probability ${p.toFixed(3)} for both players, with game value ${value.toFixed(3)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "grid",
         meta: { rows: 2, cols: 2, p, q, value, pureNE: pure.length, equilibriumCount: 1 },
     };
@@ -241,10 +241,8 @@ const module: AlgorithmModule = {
         "write the two by two row payoff matrix",
         "for each profile test both players' unilateral deviations",
         "collect profiles with no profitable deviation as pure equilibria",
-        "solve the row indifference equation for the mixing probability p",
-        "solve the column indifference equation for the mixing probability q",
-        "compute the expected game value from p and q",
-        "verify that each player is indifferent between the pure actions",
+        "solve the row indifference equation for the mixing probability p; solve the column indifference equation for the mixing probability q",
+        "compute the expected game value from p and q; verify that each player is indifferent between the pure actions",
         "report the equilibria and the value of the game",
     ],
 };
