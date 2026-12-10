@@ -174,8 +174,7 @@ const module: AlgorithmModule = {
         "keep the code with the smallest distance",
         "set the quantized vector to that code",
         "form the encoder commitment term",
-        "add beta times the reverse commitment term",
-        "done: report the chosen code and total commitment loss",
+        "add beta times the reverse commitment term; then report the chosen code and total commitment loss",
     ],
 };
 
