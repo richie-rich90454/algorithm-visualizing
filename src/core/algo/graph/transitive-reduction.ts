@@ -111,14 +111,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step += 1;
         }
     }
+    yield snap("Every edge tested – reduction complete.", 2, {
+        kept: kept.length,
+        dropped: dropped.length,
+    });
+    step += 1;
     clr();
     for (const [u, v] of kept) setE(u, v, "path");
     for (const [u, v] of dropped) setE(u, v, "swapped");
     yield snap(
         `Reduction keeps ${kept.map(([u, v]) => `${u}→${v}`).join(", ") || "∅"}; drops ${dropped.map(([u, v]) => `${u}→${v}`).join(", ") || "∅"}.`,
-        4,
+        3,
         { kept: kept.length },
     );
+    yield snap("Done: transitive reduction is the kept skeleton.", 4, { kept: kept.length });
 }
 
 const module: AlgorithmModule = {
