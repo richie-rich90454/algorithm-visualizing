@@ -104,12 +104,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    const buildFrame = (message: string): VisualFrame => ({
+    const buildFrame = (message: string, line = 2): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
         description: message,
-        codeLineNumber: 2,
+        codeLineNumber: line,
         layout: "tree",
         meta: { step, remaining: remaining.size },
     });
@@ -142,7 +142,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             remaining.delete(leaf);
             removed.add(leaf);
         }
-        yield buildFrame(`Peeling leaves: [${leaves.join(", ")}] – ${remaining.size} remain.`);
+        yield buildFrame(`Peeling leaves: [${leaves.join(", ")}] – ${remaining.size} remain.`, 1);
         step += 1;
 
         // Mark peeled leaves as gone.
@@ -157,6 +157,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         step += 1;
     }
+    yield buildFrame(`Peeling stops – ${remaining.size} node(s) remain as the center.`, 3);
+    step += 1;
 
     // The remaining one or two vertices are the center(s).
     const centers = [...remaining];
