@@ -119,12 +119,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 bc = nc;
             }
         }
+        yield {
+            stepNumber: step,
+            entities: makeCells(
+                matrix,
+                new Map<string, EntityState>([
+                    [`${r},${c}`, "comparing"],
+                    [`${br},${bc}`, "highlight"],
+                ]),
+            ),
+            edges: [],
+            description: `Examined the neighbors of (${r},${c}); the largest is ${best} at (${br},${bc}).`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { comparisons, row: r, col: c },
+        };
+        step += 1;
         if (br === r && bc === c) {
             yield {
                 stepNumber: step,
                 entities: makeCells(matrix, new Map([[`${r},${c}`, "sorted"]])),
                 edges: [],
-                description: `Peak ${cur} at row ${r} column ${c} beats all four neighbors after ${comparisons} checks.`,
+                description: `No neighbor beats ${cur}: (${r},${c}) is a 2D peak.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: { comparisons, peak: [r, c], value: cur },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeCells(matrix, new Map([[`${r},${c}`, "sorted"]])),
+                edges: [],
+                description: `Done: returning peak coordinates (${r},${c}) and value ${cur}.`,
                 codeLineNumber: 4,
                 layout: "grid",
                 meta: { comparisons, peak: [r, c], value: cur },
