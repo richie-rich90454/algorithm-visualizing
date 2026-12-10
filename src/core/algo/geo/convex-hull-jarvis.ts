@@ -103,7 +103,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: entities.map((e) => ({ ...e })),
         edges: [],
         description: "Jarvis march – wrapping the hull around the point set.",
-        codeLineNumber: 2,
+        codeLineNumber: 0,
         layout: "point",
         meta: { count: points.length },
     };
@@ -124,6 +124,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const hull: number[] = [start];
     let current = start;
+    yield {
+        stepNumber: step,
+        entities: entities.map((e) => ({ ...e })),
+        edges: [],
+        description: `Start the hull at the leftmost point ${start}; pick the most counterclockwise next.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { start, hull: [...hull] },
+    };
+    step += 1;
 
     // Gift wrapping loop.
     for (;;) {
@@ -150,6 +160,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 node.state = "sorted";
             }
         }
+        yield {
+            stepNumber: step,
+            entities: entities.map((e) => ({ ...e })),
+            edges: [],
+            description: `Tested every candidate with the cross-product turn check; winner is ${next}.`,
+            codeLineNumber: 2,
+            layout: "point",
+            meta: { current, next },
+        };
+        step += 1;
         const nextNode = nodeById.get(`p-${next}`);
         if (nextNode) {
             nextNode.state = "comparing";
@@ -166,6 +186,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
 
         if (next === start) {
+            yield {
+                stepNumber: step,
+                entities: entities.map((e) => ({ ...e })),
+                edges: [],
+                description: `March returned to start ${start}: stop.`,
+                codeLineNumber: 4,
+                layout: "point",
+                meta: { hull: [...hull] },
+            };
+            step += 1;
             break;
         }
         hull.push(next);
