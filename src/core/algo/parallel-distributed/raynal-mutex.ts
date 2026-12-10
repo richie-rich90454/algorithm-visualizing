@@ -163,7 +163,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(n, queue, inCS, waiting),
             edges: requestEdges(n, request.proc),
             description: `S${request.proc} stamps its request ${request.time} and multicasts it; the local queue now has ${queue.length} entry(ies).`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "point",
             meta: meta("requested"),
         };
@@ -173,7 +173,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(n, queue, inCS, waiting),
             edges: ackEdges(request.proc, ackFrom),
             description: `Only predecessor sites {${ackFrom.join(", ")}} send ACK to S${request.proc}; Lamport would need ${n - 1} replies.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "point",
             meta: meta("acknowledged"),
         };
@@ -185,7 +185,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(n, queue, inCS, waiting),
             edges: [],
             description: `Its request is first in the queue and ${acksNeeded} predecessor ACK(s) arrived, so S${request.proc} enters the critical section.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "point",
             meta: meta("entered"),
         };
@@ -197,7 +197,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(n, queue, inCS, waiting),
             edges: [],
             description: `S${request.proc} releases the section while its stamped request stays in the queue as a predecessor for later requests.`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "point",
             meta: meta("released"),
         };
@@ -208,7 +208,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(n, queue, inCS, waiting),
         edges: [],
         description: `All ${grantOrder.length} requests were granted in stamp order: ${grantOrder.map((p) => `S${p}`).join(" -> ")}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "point",
         meta: meta("done"),
     };
@@ -248,13 +248,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "keep an ordered request queue at every site",
-        "on request, stamp it and multicast to all sites",
-        "insert each incoming request in (time, site) order",
+        "on request, stamp it and multicast to all sites; insert each incoming request in (time, site) order",
         "wait until your request is first in the queue",
         "wait for ACKs only from sites listed before you",
         "enter the critical section when both conditions hold",
-        "on exit, multicast RELEASE and keep the stamp as a predecessor",
-        "done: report the grant order and messages saved",
+        "on exit, multicast RELEASE and keep the stamp as a predecessor; done: report the grant order and messages saved",
     ],
 };
 
