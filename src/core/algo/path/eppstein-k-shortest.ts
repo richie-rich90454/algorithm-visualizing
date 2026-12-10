@@ -340,7 +340,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const results = eppsteinKShortest(graph, start, target, k);
     if (results.length === 0) {
-        yield snap(`${target} is unreachable from ${start}; no paths exist.`, 6, {
+        yield snap(`${target} is unreachable from ${start}; no paths exist.`, 5, {
             paths: 0,
             costs: [] as number[],
         });
@@ -360,7 +360,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         pathStrings.push(result.vertices.join(" -> "));
         yield snap(
             `Path ${i + 1}: ${result.vertices.join(" -> ")} with cost ${result.cost}, the cheapest unexplored detour combination.`,
-            i === 0 ? 4 : 5,
+            i === 0 ? 3 : 4,
             {
                 paths: costs.length,
                 costs: [...costs],
@@ -375,7 +375,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const v of (results[0] as PathResult).vertices) setN(v, "path");
     yield snap(
         `${results.length} shortest path(s) from ${start} to ${target}: costs ${costs.join(", ")}.`,
-        6,
+        5,
         {
             paths: results.length,
             costs,
@@ -445,8 +445,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "run Dijkstra from the source to get the distance d(v) of every vertex",
         "give each edge (u,v) the nonnegative detour d(u)+w(u,v)-d(v)",
-        "put the empty path at the source with detour zero in a min-heap",
-        "pop the path with the smallest accumulated detour",
+        "put the empty path at the source in a min-heap, popping the smallest accumulated detour",
         "if that path ends at the target, accept it as the next shortest path",
         "otherwise append each edge to an unused neighbor, adding its detour",
         "discard paths that revisit a vertex and stop after k accepted paths",
