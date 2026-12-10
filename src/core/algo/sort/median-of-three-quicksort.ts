@@ -84,7 +84,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const pivotStates = new Map<number, EntityState>([[hi - 1, "pivot"]]);
         yield emit(
             `Subarray [${lo}, ${hi}): median of ${candidates.join(", ")} is ${pivot}, moved to the end.`,
-            2,
+            1,
             pivotStates,
             { lo, hi, pivotValue: pivot, candidates },
         );
@@ -94,7 +94,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const compareStates = new Map<number, EntityState>(pivotStates);
             compareStates.set(j, "comparing");
             compareStates.set(hi - 1, "pivot");
-            yield emit(`Compare A[${j}]=${a[j]} with pivot ${pivot}.`, 4, compareStates, { lo, hi, pivotValue: pivot, j });
+            yield emit(`Compare A[${j}]=${a[j]} with pivot ${pivot}.`, 2, compareStates, { lo, hi, pivotValue: pivot, j });
             if ((a[j] as number) <= pivot) {
                 i += 1;
                 const t = a[i] as number;
@@ -104,7 +104,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     const swapStates = new Map<number, EntityState>(pivotStates);
                     swapStates.set(i, "swapped");
                     swapStates.set(j, "swapped");
-                    yield emit(`A[${j}] <= pivot, swap into the low region at ${i}.`, 4, swapStates, { lo, hi, pivotValue: pivot });
+                    yield emit(`A[${j}] <= pivot, swap into the low region at ${i}.`, 2, swapStates, { lo, hi, pivotValue: pivot });
                 }
             }
         }
@@ -113,7 +113,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         a[final] = a[hi - 1] as number;
         a[hi - 1] = t;
         const placeStates = new Map<number, EntityState>([[final, "pivot"]]);
-        yield emit(`Pivot ${pivot} placed at index ${final}; left and right remain to sort.`, 5, placeStates, { lo, hi, pivotValue: pivot, pivotIndex: final });
+        yield emit(`Pivot ${pivot} placed at index ${final}; left and right remain to sort.`, 3, placeStates, { lo, hi, pivotValue: pivot, pivotIndex: final });
+        yield emit(`Recursing on both sides of pivot index ${final}.`, 4, placeStates, { lo, hi, pivotIndex: final });
         yield* quick(lo, final);
         yield* quick(final + 1, hi);
     }
@@ -121,7 +122,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield emit("Median-of-three quicksort begins.", 0);
     yield* quick(0, a.length);
     const all = new Map<number, EntityState>(a.map((_, idx) => [idx, "sorted" as EntityState]));
-    yield emit(`Sorted: [${a.join(", ")}].`, 8, all, { sorted: true });
+    yield emit(`Sorted: [${a.join(", ")}].`, 5, all, { sorted: true });
 }
 
 const module: AlgorithmModule = {
@@ -158,13 +159,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "quicksort(A, lo, hi): if hi - lo <= 1 return",
-        "mid = floor((lo + hi) / 2)",
         "pivot = median of A[lo], A[mid], A[hi-1]; swap it to hi-1",
-        "i = lo - 1",
-        "for j from lo to hi-2: if A[j] <= pivot: i++, swap A[i], A[j]",
+        "i = lo - 1; for j from lo to hi-2: if A[j] <= pivot: i++, swap A[i], A[j]",
         "swap A[i+1], A[hi-1]; p = i+1",
-        "quicksort(A, lo, p)",
-        "quicksort(A, p+1, hi)",
+        "quicksort(A, lo, p) and quicksort(A, p+1, hi)",
         "done: the whole array is sorted",
     ],
 };
