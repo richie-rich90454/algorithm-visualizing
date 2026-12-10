@@ -171,8 +171,7 @@ const module: AlgorithmModule = {
         "vMax = max(vMax, v) taken coordinatewise",
         "mHat = m / (1 - beta1^t)",
         "theta = theta - lr * mHat / (sqrt(vMax) + eps)",
-        "record the parameter vector and vMax",
-        "done: report the final parameters",
+        "record the parameter vector and vMax; then report the final parameters",
     ],
 };
 
