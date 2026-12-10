@@ -101,7 +101,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let k = lo + 1; k < i; k += 1) {
                 states.set(k, item.value < pivot.value ? "highlight" : "visited");
             }
-            yield frame(items, states, `Compare ${item.value} with pivot ${pivot.value}; append to a buffer.`, 2);
+            yield frame(
+                items,
+                states,
+                `Compare ${item.value} with pivot ${pivot.value}; append to the ${item.value < pivot.value ? "less" : "greater-or-equal"} buffer.`,
+                item.value < pivot.value ? 2 : 3,
+            );
             step += 1;
             if (item.value < pivot.value) less.push(item);
             else greaterEqual.push(item);
@@ -126,7 +131,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             items,
             placed,
             `Wrote ${less.length} smaller key(s), pivot, then ${greaterEqual.length} key(s) in original order.`,
-            3,
+            4,
         );
         step += 1;
         return pivotIndex;
@@ -135,6 +140,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     function* quickSort(lo: number, hi: number): Generator<VisualFrame, void, unknown> {
         if (lo >= hi) return;
         const p = yield* partition(lo, hi);
+        yield frame(
+            items,
+            new Map<number, EntityState>([[p, "pivot"]]),
+            `Recursing on [${lo}..${p - 1}] and [${p + 1}..${hi}].`,
+            5,
+        );
+        step += 1;
         yield* quickSort(lo, p - 1);
         yield* quickSort(p + 1, hi);
     }
