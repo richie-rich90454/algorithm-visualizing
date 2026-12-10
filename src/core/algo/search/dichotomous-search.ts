@@ -79,6 +79,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let hi = arr.length - 1;
     let step = 0;
     let found = -1;
+    let probeShown = false;
 
     yield {
         stepNumber: step,
@@ -93,6 +94,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     while (lo <= hi) {
         const result = probeStep(arr, target, lo, hi);
+        if (!probeShown) {
+            probeShown = true;
+            yield {
+                stepNumber: step,
+                entities: makeBars(arr, new Map(), lo, hi),
+                edges: [],
+                description: `Probes are ${result.p1} and ${result.p2} inside [${lo}..${hi}].`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: { lo, hi, p1: result.p1, p2: result.p2, kind: result.kind, found, probes: step },
+            };
+            step += 1;
+        }
         const states = new Map<number, EntityState>();
         if (result.p1 >= 0) {
             states.set(result.p1, "comparing");
@@ -116,7 +130,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     : result.kind === "between"
                       ? `Key lies between probes ${result.p1} and ${result.p2}; the key cannot be present.`
                       : `Probes ${result.p1} and ${result.p2}: discard the ${result.kind} half, new interval ${result.nextLo} to ${result.nextHi}.`,
-            codeLineNumber: result.kind === "found" ? 6 : result.kind === "between" ? 5 : 4,
+            codeLineNumber: result.kind === "found" ? 2 : result.kind === "between" ? 4 : 3,
             layout: "array",
             meta: { lo, hi, p1: result.p1, p2: result.p2, kind: result.kind, found, probes: step },
         };
@@ -138,7 +152,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(arr, finalStates, 0, arr.length - 1),
         edges: [],
         description: found >= 0 ? `Search succeeded at index ${found}.` : `Key ${target} is not in the array.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "array",
         meta: { found, present: found >= 0, probes: Math.max(0, step - 1), target },
     };
@@ -178,14 +192,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set lo to 0 and hi to n minus 1",
-        "while lo is at most hi",
-        "choose two middle probes p and p plus one",
+        "while lo is at most hi: choose two middle probes p and p plus one",
         "if either probe equals the key report that index",
-        "if the key is smaller than the left probe set hi to p minus 1",
-        "if the key is larger than the right probe set lo to p plus 2",
-        "otherwise the key lies between probes and is absent",
-        "report that the key was not found",
-        "done: report the index or absence",
+        "if the key is smaller than the left probe set hi to p-1; if larger than the right probe set lo to p+2",
+        "otherwise the key lies between probes and is absent; done: report index or absence",
     ],
 };
 
