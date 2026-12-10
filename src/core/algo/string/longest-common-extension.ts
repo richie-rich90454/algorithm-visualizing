@@ -145,7 +145,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeEntities(text, i, j, mid),
                 edges: [],
                 description: `Query ${q + 1}: probe length ${mid} - substrings ${same ? "match" : "differ"}; search range [${low}, ${top}].`,
-                codeLineNumber: 4,
+                codeLineNumber: 2,
                 layout: "text",
                 meta: { query: q + 1, i, j, low, high: top, results: [...results] },
             };
@@ -158,7 +158,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(text, i, j, low),
             edges: [],
             description: `Query ${q + 1}: longest common extension of suffixes at ${i} and ${j} is ${low}.`,
-            codeLineNumber: 6,
+            codeLineNumber: 3,
             layout: "text",
             meta: { query: q + 1, i, j, answer: low, results: [...results] },
         };
@@ -170,7 +170,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCharacters(text),
         edges: [],
         description: `All queries answered: LCE results ${results.join(", ") || "(none)"}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "text",
         meta: { textLength: n, queries: queries.length, results },
     };
@@ -221,13 +221,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "build double prefix-hash and power arrays for the text",
         "for each query with start positions i and j",
-        "set low to zero and high to the shorter remaining length",
-        "while low is less than high choose the midpoint length",
-        "compare the two hashed substrings of that length",
-        "if they match set low to midpoint else set high below it",
-        "record low as the longest common extension",
+        "while low is less than high choose the midpoint length; set low to zero and high to the shorter remaining length; compare the two hashed substrings of that length",
+        "if they match set low to midpoint else set high below it; record low as the longest common extension",
         "done: report every query answer",
-    ],
+        ],
 };
 
 export default module;
