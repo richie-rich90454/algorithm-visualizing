@@ -94,7 +94,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         edges: [],
         description: `Convolution complete for n = 1 to ${N}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { step, N, table: h.slice(1), h1: h[1], hN: h[N] },
     };
@@ -135,11 +135,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "input bound N and functions f and g",
         "initialize result table h of zeros",
-        "for each n from 1 to N",
-        "for each divisor d of n add f(d)*g(n/d) to h(n)",
+        "for each n from 1 to N; for each divisor d of n add f(d)*g(n/d) to h(n)",
         "store the accumulated h(n)",
         "done: the convolution table h",
-    ],
+        ],
 };
 
 export default module;
