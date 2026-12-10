@@ -86,12 +86,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    const buildFrame = (message: string): VisualFrame => ({
+    const buildFrame = (message: string, line = 3): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
         description: message,
-        codeLineNumber: 2,
+        codeLineNumber: line,
         layout: "tree",
         meta: { step, paths: pathIndex, nodes: ids.length },
     });
@@ -110,6 +110,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return total;
     };
     yield* computeSizes(root);
+    yield {
+        stepNumber: step,
+        entities: nodes.map((n) => ({ ...n })),
+        edges: edges.map((e) => ({ ...e })),
+        description: "Subtree sizes computed in one post-order pass.",
+        codeLineNumber: 1,
+        layout: "tree",
+        meta: { step, nodes: ids.length },
+    };
+    step += 1;
 
     // Heavy child of each node = the child with the largest subtree.
     const heavyChild = new Map<string, string | null>();
@@ -125,6 +135,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         heavyChild.set(id, heaviest);
     }
+    yield {
+        stepNumber: step,
+        entities: nodes.map((n) => ({ ...n })),
+        edges: edges.map((e) => ({ ...e })),
+        description: `Heavy child chosen for each of ${ids.length} node(s).`,
+        codeLineNumber: 2,
+        layout: "tree",
+        meta: { step, nodes: ids.length },
+    };
+    step += 1;
 
     // ------------------------------------------------------------------
     // Pass 2: decompose into heavy paths and color them.
