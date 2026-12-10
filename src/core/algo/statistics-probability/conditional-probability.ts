@@ -178,8 +178,7 @@ const module: AlgorithmModule = {
         "sum that column to obtain the denominator",
         "for each row take the cell in the conditioning column as the numerator",
         "divide the numerator by the denominator to get the conditional",
-        "collect the conditionals into a distribution over rows",
-        "done: report the conditional distribution and its total",
+        "collect the conditionals into a distribution over rows; then report the conditional distribution and its total",
     ],
 };
 
