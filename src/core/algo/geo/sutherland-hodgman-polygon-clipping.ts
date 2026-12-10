@@ -147,8 +147,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         poly = out;
         yield show(
             poly,
-            1,
+            k + 1,
             `After ${E.name}: ${poly.length} vertices.`,
+            { edge: E.name, vertices: poly.length },
+            false,
+        );
+        step += 1;
+        yield show(
+            poly,
+            5,
+            `Carry survivors plus crossings from ${E.name} to the next edge.`,
             { edge: E.name, vertices: poly.length },
             false,
         );
@@ -156,7 +164,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield show(
         poly,
-        2,
+        6,
         `Clipped polygon: ${poly.length} vertices inside the window.`,
         { clipped: poly.map(([x, y]) => `${x},${y}`) },
         true,
