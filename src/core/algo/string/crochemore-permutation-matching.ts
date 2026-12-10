@@ -92,7 +92,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeText(text, -1, 0, new Set()),
             edges: [],
             description: "Pattern is empty or longer than the text, so there are no windows to check.",
-            codeLineNumber: 6,
+            codeLineNumber: 3,
             layout: "text",
             meta: { matches: [], textLength: n, patternLength: m },
         };
@@ -108,7 +108,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeText(text, i, m, new Set()),
             edges: [],
             description: `Window ${i}: "${text.slice(i, i + m)}" has signature difference ${diff}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "text",
             meta: { position: i, difference: diff, window: text.slice(i, i + m), matches: [...matches] },
         };
@@ -125,7 +125,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeText(text, i, m, matchedChars),
                 edges: [],
                 description: `Anagram found at position ${i}: "${text.slice(i, i + m)}" is a permutation of "${pattern}".`,
-                codeLineNumber: 4,
+                codeLineNumber: 2,
                 layout: "text",
                 meta: { position: i, matched: true, matches: [...matches] },
             };
@@ -165,7 +165,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeText(text, -1, 0, allMatched),
         edges: [],
         description: `Done: found ${matches.length} permutation match(es) at positions [${matches.join(", ")}].`,
-        codeLineNumber: 6,
+        codeLineNumber: 3,
         layout: "text",
         meta: { matches: [...matches], matchCount: matches.length },
     };
@@ -205,16 +205,12 @@ const module: AlgorithmModule = {
     visualType: "text",
     run,
     pseudocode: [
-        "build the target frequency table of the pattern",
-        "build the frequency table of the first text window",
+        "build the target frequency table of the pattern; build the frequency table of the first text window",
         "for each window position from 0 to n minus m",
-        "compare the two tables and count differing characters",
-        "report a match when the difference count is zero",
-        "remove the outgoing character from the window table",
-        "add the incoming character to the window table",
-        "update the difference count for those two changes",
+        "compare the two tables and count differing characters; report a match when the difference count is zero",
+        "remove the outgoing character from the window table; add the incoming character to the window table; update the difference count for those two changes",
         "done: report every matching start position",
-    ],
+        ],
 };
 
 export default module;
