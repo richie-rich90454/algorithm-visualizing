@@ -213,6 +213,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(variables, allValues, domains),
         edges: [],
+        description: "Queue empty – no pair is left to propagate.",
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { rows: variables.length, cols: allValues.length, variables: variables.length, removed, queue: 0 },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(variables, allValues, domains),
+        edges: [],
+        description: "Every surviving pair has support on every arc: the domains are arc-consistent.",
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { rows: variables.length, cols: allValues.length, variables: variables.length, removed, queue: 0 },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(variables, allValues, domains),
+        edges: [],
         description: `Done: arc consistency removed ${removed} value(s) from the domains.`,
         codeLineNumber: 4,
         layout: "grid",
@@ -261,8 +281,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize each domain from the input variables",
         "store allowed pairs and build a support set per arc; queue pairs already without support",
-        "while the queue is not empty remove a queued pair",
-        "erase that value from all support sets and queue pairs that just became empty",
+        "while the queue is not empty: remove a pair, erase it from support sets and queue newly unsupported pairs",
+        "if nothing is queued, the domains are already arc-consistent",
         "done: report the surviving arc-consistent domains",
     ],
 };
