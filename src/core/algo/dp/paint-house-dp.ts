@@ -95,6 +95,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(-1, [], true, "No houses to paint, so the minimum cost is zero.", 1);
         return;
     }
+    yield frame(-1, [], false, "n is non-zero: proceed with the DP.", 1);
 
     for (let c = 0; c < 3; c += 1) {
         choice[0]![c] = c;
@@ -102,6 +103,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(0, [], false, "House 0 can take any color at its own cost.", 2);
 
     for (let i = 1; i < n; i += 1) {
+        yield frame(i, [], false, `House ${i}: try every color.`, 3);
         for (let c = 0; c < 3; c += 1) {
             let best = Infinity;
             let from = -1;
@@ -115,13 +117,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             dp[i]![c] = best;
             choice[i]![c] = from;
+            yield frame(i, [], false, `dp[${i}][${c}] = ${best} from house ${i - 1} color ${from}.`, 4);
         }
         yield frame(
             i,
             [],
             false,
             `House ${i}: each color takes the cheapest different color of house ${i - 1} plus its own cost.`,
-            3,
+            5,
         );
     }
 
@@ -139,7 +142,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         chosen[i] = cursor;
         cursor = choice[i]?.[cursor] ?? -1;
     }
-    const finalFrame = frame(-1, chosen, true, `Minimum painting cost is ${answer}.`, 5);
+    yield frame(-1, [], false, `The answer is the smallest value in the last row: ${answer}.`, 6);
+    yield frame(-1, chosen, false, `Backtracked predecessor colors [${chosen.join(", ")}].`, 7);
+    const finalFrame = frame(-1, chosen, true, `Minimum painting cost is ${answer}.`, 8);
     finalFrame.meta["answer"] = answer;
     finalFrame.meta["choice"] = chosen;
     yield finalFrame;
