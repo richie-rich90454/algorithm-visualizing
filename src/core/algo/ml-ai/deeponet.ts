@@ -155,9 +155,8 @@ const module: AlgorithmModule = {
         "read the branch vector, query trunk vectors and a bias",
         "encode the input function with the branch network",
         "for each query encode its location with the trunk network",
-        "multiply branch and trunk features elementwise",
+        "multiply branch and trunk features elementwise; then report the predicted outputs at all queries",
         "sum the products and add the bias for that query",
-        "done: report the predicted outputs at all queries",
     ],
 };
 
