@@ -32,7 +32,7 @@
  *   - Extensions are ungapped: they follow one diagonal.
  */
 
-import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
+import type { AlgorithmModule, EntityState, MetaValue, VisualEntity, VisualFrame } from "@/types";
 import { makeCharacters } from "../string/string-util";
 
 const MATCH = 2;
@@ -76,7 +76,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         dStates: Map<number, EntityState>,
         description: string,
         codeLineNumber: number,
-        extra: Record<string, number | string | number[]> = {},
+        extra: Record<string, MetaValue> = {},
     ): VisualFrame => ({
         stepNumber: step++,
         entities: makeRows(query, database, qStates, dStates),

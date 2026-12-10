@@ -123,7 +123,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(new Map(), `Sparse sampling from state ${stateNames[start] ?? start} with horizon ${horizon}.`, 0);
 
-    function* sample(state: number, depth: number): Generator<VisualFrame, { value: number; action: number }, void> {
+    function* sample(state: number, depth: number): Generator<VisualFrame, { value: number; action: number }, unknown> {
         const options = actions[state] ?? [];
         if (depth === 0 || options.length === 0) {
             leaves += 1;
