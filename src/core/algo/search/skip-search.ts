@@ -107,7 +107,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = k; i < n; i += 1) {
         const character = chars[i] as string;
         const offsets = positions.get(character) ?? [];
-        if (offsets.length === 0) continue;
+        if (offsets.length === 0) {
+            if (frames < 40) {
+                yield emit(new Map(), `Text[${i}]='${character}' has no recorded offsets – skipped.`, 2, {
+                    matches: [...matches],
+                    k,
+                });
+                step += 1;
+                frames += 1;
+            }
+            continue;
+        }
 
         for (const j of offsets) {
             const start = i - j;
@@ -121,7 +131,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 yield emit(
                     window,
                     `Text[${i}]='${character}' suggests an alignment starting at ${start}.`,
-                    2,
+                    3,
                     { matches: [...matches], k },
                 );
                 step += 1;
@@ -136,12 +146,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     break;
                 }
             }
+            if (frames < 40) {
+                yield emit(
+                    window,
+                    `Verified window at ${start}: ${equal ? "every character matches" : "a character differs"}.`,
+                    4,
+                    { matches: [...matches], k },
+                );
+                step += 1;
+                frames += 1;
+            }
             if (equal) {
                 matches.add(start);
                 const found = new Map<number, EntityState>();
                 for (let t = start; t < start + m; t += 1) found.set(t, "sorted");
                 if (frames < 40) {
-                    yield emit(found, `Verified a full match of "${pattern}" at index ${start}.`, 3, {
+                    yield emit(found, `Verified a full match of "${pattern}" at index ${start}.`, 5, {
                         matches: [...matches].sort((a, b) => a - b),
                         k,
                     });
