@@ -280,13 +280,64 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeEntities(subject, clip, intersections.slice(0, i + 1), []),
             edges: makeEdges(subject, clip, []),
-            description: `Found edge intersection ${i + 1} of ${intersections.length}; split both boundaries.`,
-            codeLineNumber: 2,
+            description: `Intersection ${i + 1}: split both boundaries at the crossing.`,
+            codeLineNumber: 1,
             layout: "point",
             meta: { intersections: i + 1, phase: "intersections" },
         };
         step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeEntities(subject, clip, intersections.slice(0, i + 1), []),
+            edges: makeEdges(subject, clip, []),
+            description: `Intersection ${i + 1}: link the paired crossings with cross references.`,
+            codeLineNumber: 2,
+            layout: "point",
+            meta: { intersections: i + 1, phase: "linking" },
+        };
+        step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(subject, clip, intersections, []),
+        edges: makeEdges(subject, clip, []),
+        description: `Classify every vertex as inside or outside the other polygon.`,
+        codeLineNumber: 3,
+        layout: "point",
+        meta: { intersections: intersections.length, phase: "classify" },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeEntities(subject, clip, intersections, []),
+        edges: makeEdges(subject, clip, []),
+        description: `Start where the subject boundary enters the clip polygon.`,
+        codeLineNumber: 4,
+        layout: "point",
+        meta: { intersections: intersections.length, phase: "start" },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeEntities(subject, clip, intersections, []),
+        edges: makeEdges(subject, clip, []),
+        description: `Walk forward until an intersection is reached.`,
+        codeLineNumber: 5,
+        layout: "point",
+        meta: { intersections: intersections.length, phase: "walk" },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeEntities(subject, clip, intersections, result),
+        edges: makeEdges(subject, clip, result),
+        description: `Hop to the paired intersection on the other boundary and continue.`,
+        codeLineNumber: 6,
+        layout: "point",
+        meta: { intersections: intersections.length, phase: "hop" },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,
@@ -295,7 +346,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: result.length > 0
             ? `Clip complete: the intersection polygon has ${result.length} vertices.`
             : "The polygons do not overlap; the intersection is empty.",
-        codeLineNumber: 6,
+        codeLineNumber: 7,
         layout: "point",
         meta: { intersections: intersections.length, outputVertices: result.length, complete: true, output: JSON.stringify(result) },
     };
