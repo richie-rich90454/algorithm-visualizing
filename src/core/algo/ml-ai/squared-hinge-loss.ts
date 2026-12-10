@@ -142,8 +142,7 @@ const module: AlgorithmModule = {
         "if the margin is at least one set the loss to zero",
         "otherwise compute the hinge as one minus the margin",
         "square the hinge to obtain the squared loss",
-        "accumulate the losses over the batch",
-        "done: report the mean squared hinge loss",
+        "accumulate the losses over the batch; then report the mean squared hinge loss",
     ],
 };
 
