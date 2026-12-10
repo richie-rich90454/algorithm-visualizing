@@ -234,7 +234,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: posterior states and ${xi.length} transition layer(s) reported.`,
         codeLineNumber: 5,
         layout: "grid",
-        meta: { rows: K, cols: T, phase: "done", probability },
+        meta: { rows: K, cols: T, phase: "done", probability, gamma: gamma.flat(), xi: xi.flat(2) },
     };
 }
 
