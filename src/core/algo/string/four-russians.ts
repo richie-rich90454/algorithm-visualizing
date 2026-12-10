@@ -201,7 +201,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(dp, i, false),
             edges: [],
             description: `Row ${i}: ${result.blockSize}-column block lookups give LCS prefix length ${result.rowLengths[i]}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 2,
             layout: "grid",
             meta: {
                 rows,
@@ -223,7 +223,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(dp, -1, true),
         edges: [],
         description: `LCS length ${result.length} obtained with ${result.entries} precomputed block transitions.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows,
@@ -272,14 +272,12 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "choose a block size t and prepare the transition table",
-        "for every match mask and incoming state simulate one block",
+        "choose a block size t and prepare the transition table; for every match mask and incoming state simulate one block",
         "store the resulting increment bits and carry",
-        "initialize the first row state to zero increments",
-        "for each row split the other string into blocks of t",
+        "initialize the first row state to zero increments; for each row split the other string into blocks of t",
         "form the match mask and replace the state by a table lookup",
         "sum the increment bits and report the final LCS length",
-    ],
+        ],
 };
 
 export default module;
