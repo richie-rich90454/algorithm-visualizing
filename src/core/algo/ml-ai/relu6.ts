@@ -94,7 +94,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(results, cap, results.length - 1, -1),
         edges: [],
         description: `Done: outputs are confined to the interval from zero to ${cap}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ...metaBase, values: results.map((r) => r.value), done: true },
     };
@@ -137,8 +137,7 @@ const module: AlgorithmModule = {
         "if x is at most zero then output zero and slope zero",
         "otherwise if x is at least the cap then output the cap and slope zero",
         "otherwise output x and slope one",
-        "store the output and slope for the visualization",
-        "done: report all activated values",
+        "store the output and slope for the visualization and report all activated values",
     ],
 };
 
