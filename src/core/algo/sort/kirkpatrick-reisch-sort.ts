@@ -242,7 +242,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         sorted,
         new Map(sorted.map((_, index) => [index, "sorted" as EntityState])),
         `Trie walk produced ${sorted.length} keys in ascending order.`,
-        6,
+        5,
         { comparisons: 0, output: sorted },
     );
 }
@@ -285,8 +285,7 @@ const module: AlgorithmModule = {
         "pin the smallest leaf of each subtree as its first child",
         "collect the remaining half-width keys and sort them recursively",
         "reattach every child in the order given by the sorted keys",
-        "walk the trie left to right, recombining high and low halves",
-        "done: keys are in ascending order",
+        "walk the trie left to right, recombining high and low halves; done: keys are in ascending order",
     ],
 };
 
