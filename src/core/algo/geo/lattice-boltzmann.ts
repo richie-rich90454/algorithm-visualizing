@@ -135,7 +135,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         for (let i = 0; i < 9; i += 1) f[i] = next[i]!;
-        yield frameFor(step++, `Time step ${iteration}: collision and streaming moved the wave outward.`, 4);
+        yield frameFor(step++, `Time step ${iteration}: begin collision and streaming.`, 1);
+        yield frameFor(step++, `Summed distributions to get density and momentum at each cell.`, 2);
+        yield frameFor(step++, `Computed the local equilibrium distribution.`, 3);
+        yield frameFor(step++, `Relaxed each population toward equilibrium using tau ${tau}.`, 4);
+        yield frameFor(step++, `Streamed populations along their lattice velocities.`, 5);
+        yield frameFor(step++, `Wrapped populations that left the periodic grid.`, 6);
     }
 
     const final = frameFor(step, `Simulation finished after ${steps} step(s); mass is conserved.`, 7);
