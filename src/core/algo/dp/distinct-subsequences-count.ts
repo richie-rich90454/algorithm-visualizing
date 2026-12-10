@@ -90,9 +90,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     for (let j = 1; j <= m; j += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(dp),
+            edges: [],
+            description: `Column ${j}: fill rows over "${s}" for target char "${t[j - 1]}".`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { n, m, j },
+        };
+        step += 1;
         for (let i = 1; i <= n; i += 1) {
             dp[i][j] = dp[i - 1]?.[j] ?? 0;
-            if (s[i - 1] === t[j - 1]) dp[i][j] += dp[i - 1]?.[j - 1] ?? 0;
+            if (s[i - 1] === t[j - 1]) {
+                dp[i][j] += dp[i - 1]?.[j - 1] ?? 0;
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(dp, new Map<string, EntityState>([[`${i},${j}`, "comparing"]])),
+                    edges: [],
+                    description: `Match "${s[i - 1]}" at (${i}, ${j}): add use-it dp[${i - 1}][${j - 1}] to skip-it.`,
+                    codeLineNumber: 3,
+                    layout: "grid",
+                    meta: { n, m, i, j },
+                };
+            } else {
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(dp, new Map<string, EntityState>([[`${i},${j}`, "idle"]])),
+                    edges: [],
+                    description: `Mismatch at (${i}, ${j}): carry the skip-it value dp[${i - 1}][${j}].`,
+                    codeLineNumber: 4,
+                    layout: "grid",
+                    meta: { n, m, i, j },
+                };
+            }
+            step += 1;
         }
         const states = new Map<string, EntityState>([[`${n},${j}`, "comparing"]]);
         yield {
