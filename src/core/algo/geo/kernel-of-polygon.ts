@@ -84,7 +84,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodes(pts),
         edges: boundary,
         description: `Kernel: clipping against ${pts.length} edge half-planes.`,
-        codeLineNumber: 1,
+        codeLineNumber: 0,
         layout: "point",
         meta: { edges: pts.length },
     };
@@ -92,6 +92,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let kernel: Pt[] = pts.map((p) => [...p] as Pt);
     for (let e = 0; e < pts.length; e += 1) {
         kernel = clip(kernel, pts[e] as Pt, pts[(e + 1) % pts.length] as Pt);
+        yield {
+            stepNumber: step,
+            entities: nodes(pts, new Map([[e, "active"], [(e + 1) % pts.length, "comparing"]])),
+            edges: boundary,
+            description: `Dropped the part outside edge ${e}; ${kernel.length} candidate(s) remain.`,
+            codeLineNumber: 2,
+            layout: "point",
+            meta: { edge: e, kernel: kernel.length },
+        };
+        step += 1;
         const ents: VisualEntity[] = [
             ...nodes(
                 pts,
