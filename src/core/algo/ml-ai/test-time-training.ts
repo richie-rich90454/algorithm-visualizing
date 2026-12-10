@@ -181,8 +181,7 @@ const module: AlgorithmModule = {
         "predict the target from the current hidden state",
         "take one gradient step on the squared prediction error",
         "produce the output from the updated hidden state",
-        "move to the next token",
-        "done: report the final state and all losses",
+        "move to the next token; then report the final state and all losses",
     ],
 };
 
