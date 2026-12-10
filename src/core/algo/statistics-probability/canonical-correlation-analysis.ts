@@ -110,7 +110,7 @@ function jacobiSvd(matrix: number[][]): { u: number[][]; s: number[]; v: number[
     const rows = matrix.length;
     const columns = matrix[0]?.length ?? 0;
     const u = matrix.map((row) => [...row]);
-    const v = Array.from({ length: columns }, (_unused, i) =>
+    const v: number[][] = Array.from({ length: columns }, (_unused, i) =>
         Array.from({ length: columns }, (_unused2, j) => (i === j ? 1 : 0)),
     );
     for (let sweep = 0; sweep < 60; sweep += 1) {
@@ -315,7 +315,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     for (let component = 1; component <= components; component += 1) {
-        const current = m ?? [];
+        const current: number[][] = m ?? [];
         const svd = jacobiSvd(current);
         const sigma = Math.max(0, Math.min(1, svd.s[0] ?? 0));
         const u = svd.u.map((row) => row[0] ?? 0);
