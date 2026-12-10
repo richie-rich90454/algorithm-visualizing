@@ -95,6 +95,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     for (let c = 0; c < cols; c += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(dp),
+            edges: [],
+            description: `Column ${c}: expand every plug state.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { ...gridMeta, column: c },
+        };
+        step += 1;
         for (let mask = 0; mask < S; mask += 1) {
             const ways = dp[c]?.[mask] ?? 0;
             if (ways === 0) continue;
@@ -114,6 +124,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             };
             dfs(0, mask, 0);
         }
+        yield {
+            stepNumber: step,
+            entities: makeCells(dp),
+            edges: [],
+            description: `Column ${c}: each cell branched on place-right, place-down, or fill.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { ...gridMeta, column: c },
+        };
+        step += 1;
         const states = new Map<string, EntityState>([[`${c + 1},0`, "comparing"]]);
         yield {
             stepNumber: step,
