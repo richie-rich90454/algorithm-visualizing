@@ -93,7 +93,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: entities.map((e) => ({ ...e })),
         edges: [],
         description: `Closest pair of ${points.length} points – divide and conquer.`,
-        codeLineNumber: 2,
+        codeLineNumber: 0,
         layout: "point",
         meta: { count: points.length },
     };
@@ -124,8 +124,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 stepNumber: step,
                 entities: entities.map((e) => ({ ...e })),
                 edges: [],
-                description: `Comparing points ${i} and ${j}: distance ${d.toFixed(2)}.`,
-                codeLineNumber: 3,
+                description: `Compare pair (${i}, ${j}).`,
+                codeLineNumber: 1,
+                layout: "point",
+                meta: { bestDist },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: entities.map((e) => ({ ...e })),
+                edges: [],
+                description: `Comparing points ${i} and ${j}: distance ${d.toFixed(2)} against best ${bestDist.toFixed(2)}.`,
+                codeLineNumber: 2,
                 layout: "point",
                 meta: { bestDist },
             };
@@ -134,6 +144,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (d < bestDist) {
                 bestDist = d;
                 best = [i, j];
+                yield {
+                    stepNumber: step,
+                    entities: entities.map((e) => ({ ...e })),
+                    edges: [],
+                    description: `New smallest distance ${d.toFixed(2)} for pair (${i}, ${j}).`,
+                    codeLineNumber: 3,
+                    layout: "point",
+                    meta: { bestDist },
+                };
+                step += 1;
             }
         }
     }
@@ -156,6 +176,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         state: "path",
         directed: false,
     };
+
+    yield {
+        stepNumber: step,
+        entities: entities.map((e) => ({ ...e })),
+        edges: [],
+        description: `Reset highlights and mark the winning pair (${best[0]}, ${best[1]}).`,
+        codeLineNumber: 4,
+        layout: "point",
+        meta: { best, bestDist },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,
