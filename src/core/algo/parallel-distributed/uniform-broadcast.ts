@@ -157,7 +157,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: deliver
             ? `Enough echoes were seen: a correct process emits ready after ${threshold} witnesses.`
             : "Too few echoes: no correct process may emit ready, so nobody can deliver.",
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "graph",
         meta: meta("ready", step, false),
     };
@@ -170,7 +170,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: deliver
             ? `All correct processes deliver the message uniformly (uniformity holds).`
             : "No correct process delivers, which is also a uniform outcome.",
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "graph",
         meta: meta("done", step, true),
     };
@@ -212,10 +212,8 @@ const module: AlgorithmModule = {
         "set the delivery threshold to two f plus one echoes",
         "the sender transmits the message to the group",
         "each recipient echoes the message to all processes",
-        "on collecting the threshold of echoes, emit a ready hint",
-        "on f plus one ready hints, also emit ready",
-        "on the threshold of ready hints, deliver the message",
-        "done: all correct processes share the same deliver decision",
+        "on collecting the threshold of echoes, emit a ready hint; on f plus one ready hints, also emit ready",
+        "on the threshold of ready hints, deliver the message; done: all correct processes share the same deliver decision",
     ],
 };
 
