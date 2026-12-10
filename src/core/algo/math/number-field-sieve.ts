@@ -162,7 +162,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells([{ label: "relations", value: relations.length }, { label: "X", value: X }, { label: "N", value: N }], 2),
         edges: [],
         description: `GF(2) dependency: ${relations.length} relations, rational square root X=${X}, norm square root N=${N}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { n, B, relations: relations.length, X, N },
     };
@@ -173,7 +173,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: factor
             ? `Done: the congruence of squares gave factor ${factor}; ${n} = ${factor} * ${n / factor}.`
             : `Done: no factor found with B=${B}; increase the smoothness bound.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { n, B, m, r, factor, cofactor: factor ? n / factor : 0 },
     };
@@ -190,12 +190,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "choose m = floor(sqrt(n)) and r = n - m^2, so f(x)=x^2+r has f(m)=0 mod n",
         "build a factor base of small primes",
-        "collect coprime pairs (a,b) where a-b*m and norm a^2+b^2*r are both smooth",
-        "record parity vectors for the rational and algebraic factorizations",
+        "collect coprime pairs (a,b) where a-b*m and norm a^2+b^2*r are both smooth; record parity vectors for the rational and algebraic factorizations",
         "find a dependency over GF(2) so both products are squares",
-        "compute square roots X and N and set factor <- gcd(X-N, n)",
-        "done: return a nontrivial factor or increase the bound",
-    ],
+        "compute square roots X and N and set factor <- gcd(X-N, n); done: return a nontrivial factor or increase the bound",
+        ],
     education: {
         intuition:
             "Instead of one polynomial x^2-n, the number field sieve works in a ring where n has a known root, here x^2+r with root m. Smoothness is required on two sides at once: an ordinary integer a-b*m and an algebraic norm a^2+b^2*r. Combining dependencies on both sides produces a congruence of squares modulo n.",
