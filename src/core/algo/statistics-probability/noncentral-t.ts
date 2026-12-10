@@ -183,8 +183,7 @@ const module: AlgorithmModule = {
         "create a symmetric grid of t values",
         "for each t loop over chi-square nodes v with weight w",
         "add w times sqrt(v/nu) times the normal density at t sqrt(v/nu) minus delta",
-        "record the accumulated density for this t",
-        "done: report the density curve and its mean and variance",
+        "record the accumulated density for this t; then report the density curve and its mean and variance",
     ],
 };
 
