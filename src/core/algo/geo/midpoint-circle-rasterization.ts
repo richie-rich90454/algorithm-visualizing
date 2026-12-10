@@ -36,6 +36,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         return;
     }
+    yield {
+        stepNumber: step,
+        entities: [node("c", cx, cy, "c", "highlight")],
+        edges: [],
+        description: `Start at (0, r=${r}) with decision value ${1 - r}.`,
+        codeLineNumber: 0,
+        layout: "point",
+        meta: { center: [cx, cy], radius: r },
+    };
+    step += 1;
     const oct: Array<[number, number]> = [];
     let x = 0,
         y = r,
@@ -97,8 +107,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: ents,
             edges: [],
-            description: `Octant step ${Math.min(k + per, oct.length)}/${oct.length}: (${done[done.length - 1]}) mirrored ×8.`,
+            description: `Light the current octant pixel (${done[done.length - 1]}).`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: { octantStep: Math.min(k + per, oct.length), total: oct.length },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: ents,
+            edges: [],
+            description: `Decision value updated for the chosen east or southeast step.`,
             codeLineNumber: 3,
+            layout: "point",
+            meta: { octantStep: Math.min(k + per, oct.length), total: oct.length },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: ents,
+            edges: [],
+            description: `Octant step ${Math.min(k + per, oct.length)}/${oct.length}: (${done[done.length - 1]}) mirrored ×8.`,
+            codeLineNumber: 4,
             layout: "point",
             meta: { octantStep: Math.min(k + per, oct.length), total: oct.length },
         };
