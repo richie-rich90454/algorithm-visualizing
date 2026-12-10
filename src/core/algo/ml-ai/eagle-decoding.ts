@@ -261,8 +261,7 @@ const module: AlgorithmModule = {
         "accept the drafted token when it matches the prediction",
         "descend to that node's child and repeat",
         "stop a branch at the first mismatch",
-        "keep the longest accepted chain and add the target bonus token",
-        "done: return the verified output sequence",
+        "keep the longest accepted chain and add the target bonus token; then return the verified output sequence",
     ],
 };
 
