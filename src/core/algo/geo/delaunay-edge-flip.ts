@@ -275,6 +275,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: entities(new Map([[illegal.z, "highlight" as EntityState]])),
             edges: edgesFor(initial.triangles, highlight),
+            description: `In-circle test: opposite vertex ${illegal.z} against circumcircle of ${illegal.u}-${illegal.v}.`,
+            codeLineNumber: 2,
+            layout: "point",
+            meta: { triangles: initial.triangles.flat(), flips, flipEdge: highlight },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: entities(new Map([[illegal.z, "error" as EntityState]])),
+            edges: edgesFor(initial.triangles, highlight),
+            description: `Edge ${illegal.u}-${illegal.v} is illegal.`,
+            codeLineNumber: 3,
+            layout: "point",
+            meta: { triangles: initial.triangles.flat(), flips, flipEdge: highlight },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: entities(new Map([[illegal.z, "highlight" as EntityState]])),
+            edges: edgesFor(initial.triangles, highlight),
             description: `Flip ${flips + 1}: edge ${illegal.u}-${illegal.v} violates the in-circle test.`,
             codeLineNumber: 4,
             layout: "point",
@@ -283,7 +303,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
         flip(initial.triangles, illegal, pts);
         flips += 1;
+        yield {
+            stepNumber: step,
+            entities: entities(new Map(pts.map((_, i) => [i, "sorted" as EntityState]))),
+            edges: edgesFor(initial.triangles, null),
+            description: `Diagonal replaced; repeat until no illegal edge remains.`,
+            codeLineNumber: 5,
+            layout: "point",
+            meta: { triangles: initial.triangles.flat(), flips },
+        };
+        step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: entities(new Map(pts.map((_, i) => [i, "sorted" as EntityState]))),
+        edges: edgesFor(initial.triangles, null),
+        description: `Collected the final triangle list (${initial.triangles.length}).`,
+        codeLineNumber: 6,
+        layout: "point",
+        meta: { triangles: initial.triangles.flat(), flips },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,
