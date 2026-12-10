@@ -92,12 +92,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     for (let i = 0; i < m; i += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(dp),
+            edges: [],
+            description: `Row ${i}: first row/column edges, then interior cells.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { m, cols, row: i },
+        };
+        step += 1;
         for (let j = 0; j < cols; j += 1) {
             const g = grid[i]?.[j] ?? 0;
             if (i === 0 && j === 0) dp[i][j] = g;
             else if (i === 0) dp[i][j] = g + (dp[i]?.[j - 1] ?? 0);
             else if (j === 0) dp[i][j] = g + (dp[i - 1]?.[j] ?? 0);
             else dp[i][j] = g + Math.min(dp[i - 1]?.[j] ?? 0, dp[i]?.[j - 1] ?? 0);
+            if (i === 0 || j === 0) {
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(dp, new Map<string, EntityState>([[`${i},${j}`, "comparing"]])),
+                    edges: [],
+                    description: `Edge cell (${i}, ${j}) propagates the straight-line sum ${dp[i]?.[j]}.`,
+                    codeLineNumber: 3,
+                    layout: "grid",
+                    meta: { m, cols, i, j },
+                };
+                step += 1;
+            }
         }
         const states = new Map<string, EntityState>([[`${i},${cols - 1}`, "comparing"]]);
         yield {
