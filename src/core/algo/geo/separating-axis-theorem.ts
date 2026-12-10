@@ -143,8 +143,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const edgeX = p2[0] - p1[0];
             const edgeY = p2[1] - p1[1];
             const axis: Point = [-edgeY, edgeX];
+            yield {
+                stepNumber: step,
+                entities: makeNodes(polygonA, polygonB, i, polygonFlag),
+                edges: makeEdges(polygonA, polygonB),
+                description: `Axis perpendicular to polygon ${polygonFlag === 0 ? "A" : "B"} edge ${i}: (${axis[0].toFixed(2)}, ${axis[1].toFixed(2)}).`,
+                codeLineNumber: 1,
+                layout: "point",
+                meta: { axis, polygonFlag, edge: i },
+            };
+            step += 1;
             const [minA, maxA] = project(polygonA, axis);
             const [minB, maxB] = project(polygonB, axis);
+            yield {
+                stepNumber: step,
+                entities: makeNodes(polygonA, polygonB, i, polygonFlag),
+                edges: makeEdges(polygonA, polygonB),
+                description: `Projections onto the axis: A [${minA.toFixed(1)}, ${maxA.toFixed(1)}], B [${minB.toFixed(1)}, ${maxB.toFixed(1)}].`,
+                codeLineNumber: 2,
+                layout: "point",
+                meta: { minA, maxA, minB, maxB },
+            };
+            step += 1;
             const separated = maxA < minB || maxB < minA;
 
             yield {
