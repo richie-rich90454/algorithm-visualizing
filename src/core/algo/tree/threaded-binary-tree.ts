@@ -147,7 +147,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             th.to === null
                 ? `${th.from}'s null ${th.side} link threads to the header (no ${th.side === "left" ? "predecessor" : "successor"}).`
                 : `${th.from}'s null ${th.side} link threads to ${th.to}.`,
-            2,
+            th.side === "left" ? 2 : 3,
         );
         step += 1;
     }
