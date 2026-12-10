@@ -157,9 +157,7 @@ const module: AlgorithmModule = {
         "blinded ← g raised to r times hash(x) modulo p",
         "client sends blinded to the server",
         "server responds with blinded raised to its secret key k",
-        "client computes r inverse modulo the group order",
-        "result ← response raised to the r inverse",
-        "result equals g raised to k times hash(x), the PRF value",
+        "client computes r inverse modulo the group order; result ← response raised to the r inverse; result equals g raised to k times hash(x), the PRF value",
     ],
     education: {
         intuition:
