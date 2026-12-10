@@ -168,6 +168,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         `Trie built with ${patterns.length} pattern(s): ${patterns.map((p) => `"${p}"`).join(", ")}.`,
         -1,
         0,
+        0,
+    );
+    step += 1;
+
+    yield buildFrame(
+        `Failure links and merged outputs built with BFS over ${nodeCount} node(s).`,
+        -1,
+        0,
         1,
     );
     step += 1;
@@ -201,7 +209,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 : `At text[${i}]: ${matches.map((m) => `"${m.pattern}"@${m.index}`).join(", ")}`,
             node,
             matches.length,
-            matches.length === 0 ? 3 : 4,
+            matches.length === 0 ? 2 : 3,
         );
         step += 1;
     }
@@ -212,7 +220,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : `Found ${matches.length} match(es): ${matches.map((m) => `"${m.pattern}"@${m.index}`).join(", ")}.`,
         -1,
         matches.length,
-        6,
+        4,
     );
 }
 
@@ -247,10 +255,8 @@ const module: AlgorithmModule = {
     visualType: "tree",
     run,
     pseudocode: [
-        "initialize trie root with empty children and failure links",
-        "insert each pattern into the trie marking terminal nodes",
-        "build failure links with breadth-first search",
-        "merge output lists along failure links",
+        "insert each pattern into the trie, marking terminal nodes (root children and failure links start empty)",
+        "build failure links with breadth-first search and merge output lists",
         "scan text following edges and failure fallbacks",
         "record every pattern ending at current node",
         "report all matches with start positions",
