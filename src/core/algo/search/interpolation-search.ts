@@ -119,6 +119,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             break;
         }
 
+        yield {
+            stepNumber: step,
+            entities: makeBars(arr),
+            edges: [],
+            description: `Interval [${low}..${high}] is valid – interpolating a probe.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { comparisons, target, low, high },
+        };
+        step += 1;
+
         // The heart of the algorithm: interpolate the probe position between
         // the two endpoints, scaled by how far the target sits between them.
         const pos = low + Math.floor(((target - lowVal) * (high - low)) / (highVal - lowVal));
@@ -159,6 +170,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 layout: "array",
                 meta: { comparisons, target, foundIndex: mid },
             };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeBars(arr, foundStates),
+                edges: [],
+                description: `Done: ${target} located at index ${mid}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: { comparisons, target, foundIndex: mid },
+            };
             return;
         }
 
@@ -167,6 +188,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } else {
             high = mid - 1;
         }
+        yield {
+            stepNumber: step,
+            entities: makeBars(
+                arr,
+                new Map<number, EntityState>([[low, "highlight"], [high, "highlight"]]),
+            ),
+            edges: [],
+            description: `Shrunk to [${low}..${high}] on the ${midValue < target ? "right" : "left"} of ${midValue}.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: { comparisons, target, low, high },
+        };
+        step += 1;
     }
 
     yield {
@@ -214,8 +248,8 @@ const module: AlgorithmModule = {
         "set lo ← 0 and hi ← n-1 over the sorted uniform array",
         "while lo ≤ hi and target is inside A[lo]..A[hi]",
         "pos ← lo+⌊((target-A[lo])×(hi-lo))/(A[hi]-A[lo])⌋; compare A[pos]",
-        "if A[pos] = target: return pos else shrink lo ← pos+1 or hi ← pos-1",
-        "done: return found index or report target absent",
+        "if A[pos] = target: return pos; else shrink lo ← pos+1 or hi ← pos-1",
+        "done: report the found index or that the target is absent",
     ],
 };
 
