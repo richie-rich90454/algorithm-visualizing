@@ -115,6 +115,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     yield emit(`Relative neighborhood graph over ${n} point(s).`, 0, { points: n, edges: 0 });
+    yield emit(`For every unordered pair of points, test the open lune.`, 1, { points: n, edges: 0 });
 
     for (let i = 0; i < n; i += 1) {
         for (let j = i + 1; j < n; j += 1) {
