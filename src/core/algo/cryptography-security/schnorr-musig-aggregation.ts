@@ -258,9 +258,7 @@ const module: AlgorithmModule = {
         "derive each public key from its secret exponent",
         "hash the signer list to weight each public key",
         "multiply weighted keys into an aggregated key",
-        "derive nonces, combine them, and hash a challenge",
-        "sum the weighted partial signatures",
-        "done: verify with one group equation",
+        "derive nonces, combine them, and hash a challenge; sum the weighted partial signatures; done: verify with one group equation",
     ],
 };
 
