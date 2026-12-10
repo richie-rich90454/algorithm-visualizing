@@ -122,7 +122,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars([recon, kl, -elbo], ["active", "active", "sorted"]),
         edges: [],
         description: `ELBO = -${recon.toFixed(3)} reconstruction minus ${kl.toFixed(3)} KL = ${elbo.toFixed(4)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { mu, logvar, z, xHat: xHat.slice(), recon, kl, elbo },
     };
@@ -173,8 +173,7 @@ const module: AlgorithmModule = {
         "read the input and the encoder and decoder weights",
         "compute the latent mean and log variance",
         "sample the latent code by reparameterization",
-        "decode the sample back to the input space",
-        "measure squared reconstruction error",
+        "decode the sample back to the input space and measure the squared reconstruction error",
         "compute the KL divergence to the standard normal; then report the ELBO as negative reconstruction minus KL",
     ],
 };
