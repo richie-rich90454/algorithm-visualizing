@@ -207,9 +207,7 @@ const module: AlgorithmModule = {
         "on end, the thread becomes inactive again",
         "on retire, record the object with the current global epoch",
         "on advance, increment the global epoch",
-        "compute the minimum epoch over active threads (or global + 1 if none)",
-        "free every retired object whose epoch is below that minimum",
-        "done: report reclaimed objects",
+        "compute the minimum epoch over active threads (or global + 1 if none); free every retired object whose epoch is below that minimum; done: report reclaimed objects",
     ],
 };
 
