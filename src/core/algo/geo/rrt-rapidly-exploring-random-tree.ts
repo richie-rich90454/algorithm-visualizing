@@ -106,7 +106,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         b[0] >= bounds[0] && b[0] <= bounds[2] && b[1] >= bounds[1] && b[1] <= bounds[3];
 
     let goalNode = -1;
-    const chunk = Math.max(1, Math.ceil(iterations / 4));
+    yield frame(points, makeEdges(), `Repeat for up to ${iterations} iterations.`, 1);
+    nodeStep += 1;
+    const chunk = 1;
     for (let i = 0; i < iterations; i += 1) {
         const sample: Pt = rand() < 0.12
             ? goal
@@ -137,13 +139,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             break;
         }
         if ((i + 1) % chunk === 0 && nodeStep < 12) {
-            yield frame(points, makeEdges(), `Iteration ${i + 1}: tree has ${points.length} node(s).`, 3, {
+            yield frame(points, makeEdges(), `Sample (${sample[0].toFixed(2)}, ${sample[1].toFixed(2)}) with occasional goal bias.`, 2, {
+                iteration: i + 1,
+                nodes: points.length,
+            });
+            nodeStep += 1;
+            yield frame(points, makeEdges(), `Nearest tree node is ${nearest}.`, 3, {
+                iteration: i + 1,
+                nodes: points.length,
+            });
+            nodeStep += 1;
+            yield frame(points, makeEdges(), `Step toward the sample by at most ${step.toFixed(2)} to (${next[0].toFixed(2)}, ${next[1].toFixed(2)}).`, 4, {
+                iteration: i + 1,
+                nodes: points.length,
+            });
+            nodeStep += 1;
+            yield frame(points, makeEdges(), `Iteration ${i + 1}: added the free segment; tree has ${points.length} node(s).`, 5, {
                 iteration: i + 1,
                 nodes: points.length,
             });
             nodeStep += 1;
         }
     }
+
+    yield frame(points, makeEdges(), goalNode >= 0 ? `Goal region reached with a clear segment: stop.` : `No goal within ${iterations} iteration(s): stop.`, 6, {
+        nodes: points.length,
+        found: goalNode >= 0,
+    });
+    nodeStep += 1;
+    yield frame(points, makeEdges(), `Trace parent links from the goal back to the start.`, 7, {
+        nodes: points.length,
+        found: goalNode >= 0,
+    });
+    nodeStep += 1;
 
     const path: number[] = [];
     if (goalNode >= 0) {
@@ -174,7 +202,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             goalNode >= 0
                 ? `Goal reached after ${nodeStep} frames; path has ${path.length} node(s).`
                 : `No collision-free path found within ${iterations} samples; tree has ${points.length} node(s).`,
-        codeLineNumber: goalNode >= 0 ? 6 : 7,
+        codeLineNumber: 7,
         layout: "point",
         meta: { nodes: points.length, found: goalNode >= 0, path, obstacles: obstacles.length },
     };
