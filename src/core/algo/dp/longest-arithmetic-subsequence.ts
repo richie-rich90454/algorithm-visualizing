@@ -91,6 +91,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     let best = 2;
     for (let j = 1; j < n; j += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(dp),
+            edges: [],
+            description: `End index ${j}: check every start i < ${j}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { n, j },
+        };
+        step += 1;
         for (let i = 0; i < j; i += 1) {
             for (let k = 0; k < i; k += 1) {
                 if ((nums[i] ?? 0) - (nums[k] ?? 0) === (nums[j] ?? 0) - (nums[i] ?? 0)) {
@@ -101,6 +111,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     }
                 }
             }
+            yield {
+                stepNumber: step,
+                entities: makeCells(dp, new Map<string, EntityState>([[`0,${i}`, "comparing"]])),
+                edges: [],
+                description: `Pair (${i}, ${j}) with difference ${(nums[j] ?? 0) - (nums[i] ?? 0)}: chain length ${dp[i]?.[j] ?? 2}.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: { n, i, j },
+            };
+            step += 1;
             if ((dp[i]?.[j] ?? 2) > best) best = dp[i]?.[j] ?? best;
         }
         const states = new Map<string, EntityState>([[`0,${j}`, "comparing"]]);
