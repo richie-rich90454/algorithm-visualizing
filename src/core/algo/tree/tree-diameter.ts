@@ -103,12 +103,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    const buildFrame = (message: string): VisualFrame => ({
+    const buildFrame = (message: string, line = 1): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
         description: message,
-        codeLineNumber: 2,
+        codeLineNumber: line,
         layout: "tree",
         meta: { step, nodes: ids.length },
     });
@@ -162,6 +162,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const pass2 = bfs(pass1.farthest);
+    yield buildFrame(`Pass 2 complete – farthest vertex from ${pass1.farthest} is ${pass2.farthest}.`, 2);
+    step += 1;
 
     // Reconstruct the A→B path.
     let cursor: string | null = pass2.farthest;
@@ -169,6 +171,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         diameter.push(cursor);
         cursor = pass2.parent.get(cursor) ?? null;
     }
+    yield buildFrame(`Parent chain from ${pass2.farthest} back to ${pass1.farthest} rebuilt.`, 3);
+    step += 1;
 
     // Color the diameter path cyan.
     for (const node of nodes) {
