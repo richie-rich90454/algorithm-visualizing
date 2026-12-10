@@ -142,8 +142,7 @@ const module: AlgorithmModule = {
         "for each denoising step",
         "compute the difference cond minus uncond componentwise",
         "set guided to uncond plus scale times that difference",
-        "advance to the next step",
-        "done: report all guided prediction vectors",
+        "advance to the next step; then report all guided prediction vectors",
     ],
 };
 
