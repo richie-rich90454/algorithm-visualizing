@@ -203,8 +203,7 @@ const module: AlgorithmModule = {
         "for each x set density to x^(k-1) exp(-x^2/2) / (2^(k/2-1) Gamma(k/2))",
         "accumulate the cumulative area with the trapezoid rule",
         "invert the cumulative curve at 0.1, 0.5, and 0.9 for quantiles",
-        "draw sample vectors, take their lengths, and accumulate moments",
-        "done: report the density curve, quantiles, and theoretical moments",
+        "draw sample vectors, take their lengths, and accumulate moments; then report the density curve, quantiles, and theoretical moments",
     ],
 };
 
