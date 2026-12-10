@@ -153,10 +153,9 @@ const module: AlgorithmModule = {
         "read the transition matrix and choose a starting distribution",
         "normalize the starting distribution to sum to one",
         "for each iteration multiply the distribution by the transition matrix",
-        "compute the largest change across all states as the residual",
+        "compute the largest change across all states as the residual; then report the limiting distribution and its residual",
         "replace the distribution with the new one",
         "stop after the requested number of iterations",
-        "done: report the limiting distribution and its residual",
     ],
 };
 
