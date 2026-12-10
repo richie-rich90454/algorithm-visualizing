@@ -102,14 +102,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
         setN(v, "sorted");
     }
+    yield snap("Every vertex colored – the sweep is complete.", 2, {
+        colors: Math.max(...color.values()) + 1,
+    });
+    step += 1;
     const palette: EntityState[] = ["sorted", "visited", "highlight", "comparing", "active"];
     for (const [v, c] of color) setN(v, palette[c % palette.length] as EntityState);
     const k = Math.max(...color.values()) + 1;
     yield snap(
         `Colored with ${k} colors: ${order.map((v) => `${v}=${color.get(v)}`).join(", ")}.`,
-        4,
+        3,
         { colors: k },
     );
+    yield snap(`Done: proper coloring with ${k} color(s).`, 4, { colors: k });
 }
 
 const module: AlgorithmModule = {
