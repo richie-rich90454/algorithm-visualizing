@@ -138,10 +138,8 @@ const module: AlgorithmModule = {
         "initialize scan position at start of text",
         "scan backward while factor oracle accepts substring",
         "record longest accepted factor length for shift",
-        "verify full window equals pattern on factor hit",
-        "shift by factor length or full pattern length",
-        "report all match positions found",
-    ],
+        "verify full window equals pattern on factor hit; shift by factor length or full pattern length; report all match positions found",
+        ],
 };
 
 export default module;
