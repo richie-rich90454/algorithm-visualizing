@@ -56,13 +56,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
 
     dp[0] = 1;
-    yield frame(step++, dp, 0, -1, "With nobody to call there is one empty arrangement.", 1);
+    yield frame(step++, dp, 0, -1, "With nobody to call there is one empty arrangement.", 0);
     if (n >= 1) {
         dp[1] = 1;
-        yield frame(step++, dp, 1, 1, "One person cannot place a call, so T(1) = 1.", 2);
+        yield frame(step++, dp, 1, 1, "One person cannot place a call, so T(1) = 1.", 1);
     }
 
     for (let k = 2; k <= n; k += 1) {
+        yield frame(step++, dp, k, k, `Iterate k = ${k} from 2 to ${n}.`, 2);
         dp[k] = (dp[k - 1] ?? 0) + (k - 1) * (dp[k - 2] ?? 0);
         yield frame(
             step++,
@@ -71,6 +72,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             k,
             `T(${k}) = T(${k - 1}) + ${k - 1} * T(${k - 2}) = ${dp[k - 1]} + ${k - 1} * ${dp[k - 2]} = ${dp[k]}.`,
             3,
+        );
+        yield frame(
+            step++,
+            dp,
+            k,
+            k,
+            `Two cases: person ${k} stays silent (T(${k - 1})) or calls one of ${k - 1} partner(s) (${k - 1} * T(${k - 2})).`,
+            4,
         );
     }
 
