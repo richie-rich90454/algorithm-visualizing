@@ -107,13 +107,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
         step += 1;
     }
+    yield snap(`All ${labels.length} source(s) processed – comparing closeness scores.`, 2, {});
+    step += 1;
     const mx = Math.max(...close.values());
     for (const [v, c] of close) setN(v, c === mx ? "sorted" : "visited");
     yield snap(
         `Closeness: ${labels.map((v) => `${v}=${close.get(v)}`).join(", ")} – center A reaches all in 1 hop.`,
-        4,
+        3,
         { scores: labels.map((v) => `${v}:${close.get(v)}`), max: mx },
     );
+    yield snap(`Done: closeness ranking complete.`, 4, { max: mx });
 }
 
 const module: AlgorithmModule = {
