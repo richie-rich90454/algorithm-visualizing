@@ -294,7 +294,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: coefficientEntities(s.rows, s.phase === "matrix" ? -1 : s.rows.length - 1),
             edges: [],
             description: s.description,
-            codeLineNumber: s.phase === "matrix" ? 2 : s.phase === "nullspace" ? 4 : 6,
+            codeLineNumber: s.phase === "matrix" ? 1 : s.phase === "nullspace" ? 2 : 3,
             layout: "grid",
             meta: { step, phase: s.phase },
         };
@@ -306,7 +306,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: coefficientEntities(factors, -1),
         edges: [],
         description: `Factorization complete: ${factors.length} irreducible factor(s) of degrees ${factors.map(degree).join(", ")}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             step,
@@ -351,12 +351,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "input a monic square-free polynomial f over GF(p)",
-        "for i from 0 to n-1 compute x^(p*i) modulo f",
-        "form the matrix of those rows minus the identity",
+        "form the Berlekamp matrix from x^(p*i) minus x^i modulo f",
         "compute a basis for the nullspace of that matrix",
-        "for each nonconstant nullspace polynomial g",
-        "for each field element c compute gcd(g - c, current)",
-        "when the gcd is proper, split current into two factors",
+        "for each nonconstant nullspace polynomial g and field element c, compute gcd(g - c, current) and split current when it is proper",
         "done: the list of irreducible factors",
     ],
 };
