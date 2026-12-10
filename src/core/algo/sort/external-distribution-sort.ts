@@ -146,6 +146,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: { pass, reads, writes, runs: runs.length },
         };
         step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(runs.flat(), passStates),
+            edges: [],
+            description: `Digit ${pass} done – repeating for the next decimal place.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { pass, reads, writes, runs: runs.length },
+        };
+        step += 1;
     }
 
     // Final frame: concatenating the runs gives the sorted file.
@@ -157,7 +167,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(sorted, sortedStates),
         edges: [],
         description: `External sort finished after ${pass} passes, ${reads} reads and ${writes} writes.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "array",
         meta: { pass, reads, writes, runs: runs.length, values: [...sorted] },
     };
