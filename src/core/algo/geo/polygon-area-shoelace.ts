@@ -103,6 +103,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < n; i += 1) {
         const a = polygon[i] ?? [0, 0];
         const b = polygon[(i + 1) % n] ?? [0, 0];
+        yield {
+            stepNumber: step,
+            entities: entities.map((e) => ({ ...e })),
+            edges: edges.map((e) => ({ ...e })),
+            description: `Edge ${i}: form cross term x_${i}·y_${(i + 1) % n} − x_${(i + 1) % n}·y_${i}.`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: { sum },
+        };
+        step += 1;
         const term = a[0] * b[1] - b[0] * a[1];
         sum += term;
         terms.push(term);
@@ -126,6 +136,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const area = Math.abs(sum) / 2;
     const orientation = sum > 0 ? "counterclockwise" : sum < 0 ? "clockwise" : "degenerate";
+
+    yield {
+        stepNumber: step,
+        entities: entities.map((e) => ({ ...e })),
+        edges: edges.map((e) => ({ ...e })),
+        description: `Halve the absolute sum: |${sum}| / 2 = ${area}.`,
+        codeLineNumber: 3,
+        layout: "point",
+        meta: { sum, area },
+    };
+    step += 1;
 
     for (const edge of edges) {
         edge.state = "sorted";
