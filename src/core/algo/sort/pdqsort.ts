@@ -120,7 +120,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         while (hi - lo > 16) {
             if (budget.v <= 0) {
                 heapSort(a, lo, hi);
-                yield emit(`Bad-partition budget exhausted: heapsort range [${lo}, ${hi}).`, 7, new Map(), { lo, hi, fallback: true });
+                yield emit(`Bad-partition budget exhausted: heapsort range [${lo}, ${hi}).`, 1, new Map(), { lo, hi, fallback: true });
                 return;
             }
             let asc = true;
@@ -142,7 +142,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     a[i] = a[j] as number;
                     a[j] = t;
                 }
-                yield emit(`Range [${lo}, ${hi}) was descending; reversed it in one pass.`, 2, green, { lo, hi, pattern: "descending" });
+                yield emit(`Range [${lo}, ${hi}) was descending; reversed it in one pass.`, 1, green, { lo, hi, pattern: "descending" });
                 return;
             }
             const pIdx = hi - lo > 50 ? ninther(a, lo, hi) : medianOfThree(a, lo, lo + Math.floor((hi - lo) / 2), hi - 1);
@@ -170,7 +170,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const partStates = new Map<number, EntityState>();
             for (let k = lo; k < lt; k += 1) partStates.set(k, "swapped");
             for (let k = lt; k < gt; k += 1) partStates.set(k, "pivot");
-            yield emit(`Three-way partition around ${pivot}: less [${lo}, ${lt}), equal [${lt}, ${gt}), greater [${gt}, ${hi}).`, 4, partStates, { lo, hi, lt, gt, pivotValue: pivot });
+            yield emit(`Three-way partition around ${pivot}: less [${lo}, ${lt}), equal [${lt}, ${gt}), greater [${gt}, ${hi}).`, 1, partStates, { lo, hi, lt, gt, pivotValue: pivot });
             const leftSize = lt - lo;
             const rightSize = hi - gt;
             if (leftSize < (hi - lo) / 8 || rightSize < (hi - lo) / 8) budget.v -= 1;
@@ -182,17 +182,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 hi = lt;
             }
         }
+        yield emit(`Range [${lo}, ${hi}) has at most 16 elements – pattern detection and partitioning are not needed.`, 1, new Map(), { lo, hi });
         insertionSort(a, lo, hi);
         const small = new Map<number, EntityState>();
         for (let i = lo; i < hi; i += 1) small.set(i, "sorted");
-        yield emit(`Insertion-sorted the small range [${lo}, ${hi}).`, 8, small, { lo, hi, insertion: true });
+        yield emit(`Insertion-sorted the small range [${lo}, ${hi}).`, 2, small, { lo, hi, insertion: true });
+        yield emit(`Inserted every key in [${lo}, ${hi}); the range is ordered.`, 3, small, { lo, hi });
     }
 
     yield emit("Pattern-defeating quicksort begins.", 0);
     const budget = { v: 2 * Math.floor(Math.log2(Math.max(2, a.length))) };
     yield* pdq(0, a.length, budget);
     const all = new Map<number, EntityState>(a.map((_, idx) => [idx, "sorted" as EntityState]));
-    yield emit(`Sorted: [${a.join(", ")}].`, 9, all, { sorted: true });
+    yield emit(`Sorted: [${a.join(", ")}].`, 4, all, { sorted: true });
 }
 
 const module: AlgorithmModule = {
@@ -228,15 +230,10 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "pdqsort(A, lo, hi): if hi - lo <= 16 go to insertion sort",
-        "if the range is already ascending: return",
-        "if the range is descending: reverse it and return",
-        "choose a pivot by median-of-three (ninther for large ranges)",
-        "partition into less, equal, and greater with a three-way scan",
-        "record whether the partition was unbalanced",
-        "recurse on the smaller side and loop on the larger side",
-        "if the bad-partition budget runs out: heapsort the range",
-        "insertion sort any small remaining range",
+        "pdqsort(A, lo, hi): sort the range in place",
+        "while the range exceeds 16: detect runs, pick a pivot, partition three ways, recurse, heapsort on budget exhaustion",
+        "insertion sort the small remaining range",
+        "insert each key into its ordered prefix",
         "done: the whole array is sorted",
     ],
 };
