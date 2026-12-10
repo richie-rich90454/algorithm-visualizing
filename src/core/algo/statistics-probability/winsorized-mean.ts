@@ -180,8 +180,7 @@ const module: AlgorithmModule = {
         "if two k reaches or exceeds n, report undefined",
         "set the first k values to the value at rank k",
         "set the last k values to the value at rank n minus k minus one",
-        "sum all n values and divide by n",
-        "done: report the winsorized mean",
+        "sum all n values and divide by n; then report the winsorized mean",
     ],
 };
 
