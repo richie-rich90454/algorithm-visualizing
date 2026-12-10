@@ -133,9 +133,8 @@ const module: AlgorithmModule = {
         "for each remaining bit from most to least significant",
         "if the bit is zero update R1 = R0*R1 and R0 = R0*R0",
         "if the bit is one update R0 = R0*R1 and R1 = R1*R1",
-        "reduce both products modulo the modulus",
-        "done: report R0 as base raised to the exponent",
-    ],
+        "reduce both products modulo the modulus; done: report R0 as base raised to the exponent",
+        ],
     education: {
         intuition:
             "Exponentiation by squaring skips work depending on whether a secret bit is zero or one, which can leak information through timing. The Montgomery ladder performs the same two operations at every bit, only swapping which accumulator receives the multiplication and which receives the squaring. The invariant R1 equals R0 times base to the power of the processed prefix keeps both values useful.",
