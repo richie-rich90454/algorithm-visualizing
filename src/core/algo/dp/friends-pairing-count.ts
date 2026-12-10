@@ -75,7 +75,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     for (let i = 1; i <= n; i += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeBars(f),
+            edges: [],
+            description: `Iterate i = ${i} using f[${i - 1}] and f[${i - 2}].`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { n, i },
+        };
+        step += 1;
         if (i >= 2) f[i] = (f[i - 1] ?? 0) + (i - 1) * (f[i - 2] ?? 0);
+        yield {
+            stepNumber: step,
+            entities: makeBars(f, new Map<number, EntityState>([[i, "comparing"]])),
+            edges: [],
+            description: `Friend ${i}: stay single (${f[i - 1]}) or pair with one of ${Math.max(0, i - 1)} partner(s).`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { n, i },
+        };
+        step += 1;
         const states = new Map<number, EntityState>([[i, "comparing"]]);
         const how = i < 2 ? "base" : `${f[i - 1]} + ${i - 1}*${f[i - 2]} = ${f[i]}`;
         yield {
