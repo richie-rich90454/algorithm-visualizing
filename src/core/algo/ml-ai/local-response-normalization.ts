@@ -111,7 +111,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(values, sums, outputs, i),
             edges: [],
             description: `Position ${i}: squared window sum ${(sums[i] ?? 0).toFixed(3)} divides activation ${(values[i] ?? 0).toFixed(3)} down to ${(outputs[i] ?? 0).toFixed(4)}.`,
-            codeLineNumber: i % 2 === 0 ? 1 : 2,
+            codeLineNumber: i % 3 === 2 ? 3 : i % 2 === 0 ? 1 : 2,
             layout: "grid",
             meta: { ...metaBase, current: i, outputs },
         };
