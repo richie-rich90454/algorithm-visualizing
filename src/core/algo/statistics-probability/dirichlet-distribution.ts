@@ -217,8 +217,7 @@ const module: AlgorithmModule = {
         "for each category draw a Gamma(alpha_i, 1) variate",
         "divide each draw by the total to obtain a sample on the simplex",
         "compute the closed-form mean and variance",
-        "add the counts to alpha for the conjugate posterior",
-        "done: report the sample, moments, and posterior",
+        "add the counts to alpha for the conjugate posterior; then report the sample, moments, and posterior",
     ],
 };
 
