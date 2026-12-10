@@ -216,8 +216,7 @@ const module: AlgorithmModule = {
         "set s to one over twice the midpoint time",
         "solve (I plus sH) times new c equals (I minus sH)c plus sB times the two samples",
         "use forward substitution because I plus sH is triangular",
-        "record the updated coefficient memory",
-        "done: return the compressed history vector",
+        "record the updated coefficient memory; then return the compressed history vector",
     ],
 };
 
