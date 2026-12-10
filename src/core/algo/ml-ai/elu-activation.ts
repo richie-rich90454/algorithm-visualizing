@@ -135,8 +135,7 @@ const module: AlgorithmModule = {
         "if x is positive then output x and slope one",
         "otherwise compute exp of x",
         "set output to alpha times exp of x minus one",
-        "set slope to alpha times exp of x",
-        "done: report all activated values",
+        "set slope to alpha times exp of x; then report all activated values",
     ],
 };
 
