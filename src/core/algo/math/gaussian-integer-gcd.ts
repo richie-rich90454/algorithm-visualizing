@@ -121,7 +121,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ],
             edges: [],
             description: `Divide ${format(dividend)} by ${format(divisor)}: quotient ${format(quotient)}, remainder ${format(next)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "point",
             meta: {
                 iterations,
@@ -145,7 +145,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ],
         edges: [],
         description: `The gcd is ${format(gcd)} with norm ${norm(gcd)}, after ${iterations} division step(s).`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "point",
         meta: { gcd: format(gcd), gcdRe: gcd[0], gcdIm: gcd[1], norm: norm(gcd), steps: iterations },
     };
@@ -184,14 +184,12 @@ const module: AlgorithmModule = {
     visualType: "point",
     run,
     pseudocode: [
-        "given Gaussian integers a and b",
-        "while b is not zero",
-        "q := nearest Gaussian integer to a divided by b",
-        "r := a minus q times b",
+        "given Gaussian integers a and b; while b is not zero",
+        "q := nearest Gaussian integer to a divided by b; r := a minus q times b",
         "set a := b and b := r",
         "canonicalize a by multiplying by a suitable unit",
         "report a as the gcd",
-    ],
+        ],
 };
 
 export default module;
