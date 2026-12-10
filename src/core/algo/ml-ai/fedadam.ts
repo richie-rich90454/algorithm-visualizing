@@ -198,8 +198,7 @@ const module: AlgorithmModule = {
         "compute the average delta of the client updates",
         "accumulate the first and second moments of that delta",
         "bias-correct both moments by the round number",
-        "add learning rate times corrected first moment over square root corrected second moment plus tau",
-        "done: report the final server model",
+        "add learning rate times corrected first moment over square root corrected second moment plus tau; then report the final server model",
     ],
 };
 
