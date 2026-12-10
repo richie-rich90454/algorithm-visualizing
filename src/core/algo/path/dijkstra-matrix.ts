@@ -177,7 +177,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             yield buildFrame(
                 `Relaxing edge ${current} → ${neighbor} (weight ${weight}), new distance ${dist.get(neighbor)}.`,
-                3,
+                2,
             );
             step += 1;
         }
@@ -187,7 +187,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield buildFrame(
             `${current} settled with final distance ${bestDist}, continuing to next minimum.`,
-            5,
+            3,
         );
         step += 1;
     }
@@ -224,7 +224,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             dist.get(target) === Infinity
                 ? `${target} is unreachable from ${start}.`
                 : `Shortest path ${start} → ${target}: ${path.join(" → ")} (cost ${dist.get(target)}).`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "graph",
         meta: {
             settled: settledCount,
@@ -291,10 +291,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "dist[s] ← 0, dist[v] ← ∞ for v ≠ s",
-        "pick unsettled u with smallest distance",
-        "if none reachable then stop scanning",
-        "for each edge u→v with weight w: relax edge",
-        "if dist[u]+w < dist[v]: update dist[v] via u",
+        "pick unsettled u with smallest distance, stop if none reachable",
+        "for each edge u→v: relax, updating dist[v] via u if better",
         "mark u settled, repeat until all settled",
         "done: reconstruct path to t via predecessors",
     ],
