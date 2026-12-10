@@ -213,7 +213,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             yield buildFrame(
                 `Relaxing edge ${vertex} → ${neighbor} (weight ${weight}), new distance ${dist.get(neighbor)}.`,
-                3,
+                2,
             );
             step += 1;
         }
@@ -221,7 +221,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (node) {
             node.state = "sorted";
         }
-        yield buildFrame(`${vertex} settled with final distance ${d}, O(1) decrease-keys done.`, 5);
+        yield buildFrame(`${vertex} settled with final distance ${d}, O(1) decrease-keys done.`, 3);
         step += 1;
     }
 
@@ -256,7 +256,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             dist.get(target) === Infinity
                 ? `${target} is unreachable from ${start}.`
                 : `Shortest path ${start} → ${target}: ${path.join(" → ")} (cost ${dist.get(target)}).`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "graph",
         meta: {
             settled: settledCount,
@@ -323,10 +323,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "dist[s] ← 0, dist[v] ← ∞ for v ≠ s, heap holds (0,s)",
-        "extract u with minimum distance (skip stale entries)",
-        "settle u as final if not already settled",
-        "for each edge u→v with weight w: relax edge",
-        "if dist[u]+w < dist[v]: decrease-key v to dist[u]+w",
+        "extract u with minimum distance, skipping stale or settled entries",
+        "for each edge u→v: relax, decrease-key v to dist[u]+w if better",
         "mark u settled, repeat until heap is empty",
         "done: reconstruct path to t via predecessors",
     ],
