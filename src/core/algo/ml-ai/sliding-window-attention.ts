@@ -215,9 +215,8 @@ const module: AlgorithmModule = {
         "for each query position i set the window start to max(0, i-w+1)",
         "score query i against keys in the window only",
         "apply softmax to the in-window scores",
-        "write zero weights to every masked position",
+        "write zero weights to every masked position; then emit all local attention outputs",
         "multiply the weights by the values in the window",
-        "done: emit all local attention outputs",
     ],
 };
 
