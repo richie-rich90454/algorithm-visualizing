@@ -161,7 +161,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeGrid(i, j, holds ? "holds" : "failed"),
                 edges: [],
                 description: `pi=${primes[i]}, rho=${primes[j]}: [pi/rho] = ${CHAR_LABEL[left ?? 0]}, [rho/pi] = ${CHAR_LABEL[right ?? 0]}, reciprocity ${holds ? "holds" : "fails"}.`,
-                codeLineNumber: 3,
+                codeLineNumber: 2,
                 layout: "grid",
                 meta: {
                     rows: primes.length,
@@ -184,7 +184,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeGrid(-1, -1, failures === 0 ? "verified" : "failed"),
         edges: [],
         description: `Cubic reciprocity verified on ${pairs} prime pairs with ${failures} failure(s).`,
-        codeLineNumber: 6,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { rows: primes.length, cols: primes.length, pairs, failures, verified: failures === 0 },
     };
@@ -200,14 +200,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "represent Eisenstein integers as a + b*omega",
-        "for each rational prime p = 1 mod 3 find a primary prime pi above p",
         "for each pair (pi, rho) of primary primes",
-        "map Z[omega] into the field mod norm(rho) sending omega to a cube root",
-        "raise pi to the power (norm(rho)-1)/3 to get [pi/rho]",
-        "raise rho to the power (norm(pi)-1)/3 to get [rho/pi]",
-        "compare the two cubic character values",
+        "for each rational prime p = 1 mod 3 find a primary prime pi above p; map Z[omega] into the field mod norm(rho) sending omega to a cube root",
+        "raise rho to the power (norm(pi)-1)/3 to get [rho/pi]; raise pi to the power (norm(rho)-1)/3 to get [pi/rho]; compare the two cubic character values",
         "done: report whether the reciprocity law held on all pairs",
-    ],
+        ],
     education: {
         intuition:
             "Cubic residues live in the Eisenstein integers rather than the ordinary integers. Just as quadratic reciprocity compares two Legendre symbols, cubic reciprocity compares two cubic residue characters. Writing each prime in a canonical primary form removes the ambiguity from multiplication by the six units.",
