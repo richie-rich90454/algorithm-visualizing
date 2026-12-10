@@ -56,6 +56,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: nodes(pts),
         edges,
+        description: `Start from polygon vertices in order.`,
+        codeLineNumber: 0,
+        layout: "point",
+        meta: { vertices: pts.length },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: nodes(pts),
+        edges,
         description: `Shoelace: accumulating cross terms over ${pts.length} edges.`,
         codeLineNumber: 1,
         layout: "point",
@@ -72,6 +82,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         cross2 += cr;
         cx += (a[0] + b[0]) * cr;
         cy += (a[1] + b[1]) * cr;
+        yield {
+            stepNumber: step,
+            entities: nodes(pts, new Map([[i, "active"], [(i + 1) % pts.length, "comparing"]])),
+            edges,
+            description: `Weight midpoint of edge ${i} by its cross term ${cr}.`,
+            codeLineNumber: 2,
+            layout: "point",
+            meta: { edge: i, cross: cr, cx, cy },
+        };
+        step += 1;
         yield {
             stepNumber: step,
             entities: nodes(
