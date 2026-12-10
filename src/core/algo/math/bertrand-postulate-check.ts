@@ -90,6 +90,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "grid",
         meta: { witness: w },
     };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: [C(0, 0, `p=${w}`, w, "sorted")],
+        edges: [],
+        description: `Done: Bertrand's postulate holds at n=${n} with witness p=${w}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { witness: w, done: true },
+    };
 }
 const module: AlgorithmModule = {
 
