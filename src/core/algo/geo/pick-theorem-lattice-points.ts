@@ -67,7 +67,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodes(pts),
         edges,
         description: `Pick's theorem on a lattice ${pts.length}-gon.`,
-        codeLineNumber: 1,
+        codeLineNumber: 0,
         layout: "point",
         meta: { vertices: pts.length },
     };
@@ -91,9 +91,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ),
             edges,
             description: `Edge ${i}→${(i + 1) % pts.length}: gcd=${g}, running B=${b}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 1,
             layout: "point",
             meta: { edge: i, boundary: b },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: nodes(pts, new Map([[i, "active"], [(i + 1) % pts.length, "comparing"]])),
+            edges,
+            description: `Shoelace term ${p[0]}*${q[1]} - ${q[0]}*${p[1]}; doubled area so far ${cross2}.`,
+            codeLineNumber: 2,
+            layout: "point",
+            meta: { edge: i, cross2 },
         };
         step += 1;
     }
@@ -103,7 +113,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodes(pts, new Map(pts.map((_, i) => [i, "sorted"] as [number, EntityState]))),
         edges,
         description: `Shoelace area A=${area}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "point",
         meta: { area },
     };
@@ -114,9 +124,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodes(pts, new Map(pts.map((_, i) => [i, "sorted"] as [number, EntityState]))),
         edges,
         description: `I = A − B/2 + 1 = ${area} − ${b}/2 + 1 = ${interior}. Total lattice points = ${interior + b}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "point",
         meta: { boundary: b, area, interior },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: nodes(pts, new Map(pts.map((_, i) => [i, "sorted"] as [number, EntityState]))),
+        edges,
+        description: `Done: ${interior + b} lattice points = ${interior} interior + ${b} boundary.`,
+        codeLineNumber: 5,
+        layout: "point",
+        meta: { boundary: b, area, interior, total: interior + b },
     };
 }
 
