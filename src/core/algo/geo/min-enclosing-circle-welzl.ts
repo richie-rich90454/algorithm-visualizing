@@ -231,6 +231,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: entities.map((e) => ({ ...e })),
         edges: [],
         description: `Welzl boundary set: 0 points – defined circle is empty (center (0.00, 0.00), radius 0.00).`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { boundary: 0 },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: entities.map((e) => ({ ...e })),
+        edges: [],
+        description: `Welzl boundary set: 0 points – defined circle is empty (center (0.00, 0.00), radius 0.00).`,
         codeLineNumber: 2,
         layout: "point",
         meta: { boundary: 0 },
@@ -271,6 +281,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 node.state = "comparing";
             }
         }
+        yield {
+            stepNumber: step,
+            entities: [...entities.map((e) => ({ ...e })), ...drawn2.nodes],
+            edges: drawn2.edges,
+            description: `Welzl boundary set: 2 points – use their diametral circle (center (${circle2.x.toFixed(2)}, ${circle2.y.toFixed(2)}), radius ${circle2.r.toFixed(2)}).`,
+            codeLineNumber: 3,
+            layout: "point",
+            meta: { boundary: [b1, second], radius: circle2.r },
+        };
+        step += 1;
         yield {
             stepNumber: step,
             entities: [...entities.map((e) => ({ ...e })), ...drawn2.nodes],
