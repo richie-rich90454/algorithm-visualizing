@@ -154,7 +154,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield buildFrame(
             `Processing ${current} in topological order (final distance ${currentDist}).`,
-            3,
+            2,
         );
         step += 1;
 
@@ -182,7 +182,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             yield buildFrame(
                 `Relaxing edge ${current} → ${neighbor} (weight ${weight}), new distance ${dist.get(neighbor)}.`,
-                4,
+                3,
             );
             step += 1;
         }
@@ -222,7 +222,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             dist.get(target) === Infinity
                 ? `${target} is unreachable from ${start}.`
                 : `Shortest path ${start} → ${target}: ${path.join(" → ")} (cost ${dist.get(target)}).`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "graph",
         meta: {
             settled: topo.length,
@@ -287,10 +287,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "dist[s] ← 0, dist[v] ← ∞ for v ≠ s",
         "compute topological order via Kahn's algorithm",
-        "process next vertex u in topological order",
-        "for each edge u→v with weight w: relax edge",
-        "if dist[u]+w < dist[v]: update dist[v] via u",
-        "all predecessors done, so dist[u] is final",
+        "process each vertex u in topological order",
+        "for each edge u→v: if dist[u]+w < dist[v], update dist[v]",
         "done: reconstruct path to t via predecessors",
     ],
 };
