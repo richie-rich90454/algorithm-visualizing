@@ -195,8 +195,7 @@ const module: AlgorithmModule = {
         "mask every position that lies in the future",
         "apply softmax to obtain causal attention weights",
         "multiply the weights by the value vectors to form outputs",
-        "use the final output to predict the next action",
-        "done: report the attention matrix and outputs",
+        "use the final output to predict the next action; then report the attention matrix and outputs",
     ],
 };
 
