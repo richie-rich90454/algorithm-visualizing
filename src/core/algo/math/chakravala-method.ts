@@ -94,7 +94,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(a, 0, 1),
             edges: [],
             description: `${D} is a perfect square: the trivial solution is x=${a}, y=0.`,
-            codeLineNumber: 6,
+            codeLineNumber: 4,
             layout: "array",
             meta: { D, x: a, y: 0, k: 1 },
         };
@@ -143,7 +143,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description:
                 `Composition ${iteration + 1}: choose m=${bestM} so a + b*m is divisible by ${k}; ` +
                 `invariant a squared minus ${D} b squared = ${k}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "array",
             meta: { D, x: a, y: b, k, m: bestM, iteration: iteration + 1 },
         };
@@ -158,7 +158,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(a, b, k),
             edges: [],
             description: `New triple (${a}, ${b}, ${k}) still satisfies a squared minus ${D} b squared = ${k}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 2,
             layout: "array",
             meta: { D, x: a, y: b, k, iteration: iteration + 1 },
         };
@@ -173,7 +173,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             k === 1
                 ? `Reached k=1: x=${a}, y=${b} solves ${D} Pell equation since ${a} squared minus ${D} times ${b} squared = 1.`
                 : `No solution reached within the iteration limit for D=${D}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { D, x: a, y: b, k, solved: k === 1 },
     };
@@ -213,14 +213,12 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "set a = ceil(sqrt(D)), b = 1, k = a squared minus D",
-        "while k is not 1",
+        "set a = ceil(sqrt(D)), b = 1, k = a squared minus D; while k is not 1",
         "choose m with a + b*m divisible by k, minimizing |m squared minus D|",
-        "set a = (a*m + D*b)/|k| and b = (a + b*m)/|k|",
-        "set k = (m squared minus D)/k",
+        "set a = (a*m + D*b)/|k| and b = (a + b*m)/|k|; set k = (m squared minus D)/k",
         "repeat until k = 1",
         "done: x = a and y = b solve the Pell equation",
-    ],
+        ],
 };
 
 export default module;
