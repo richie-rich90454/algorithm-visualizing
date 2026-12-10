@@ -20,7 +20,7 @@ function collect(input: unknown): VisualFrame[] {
 }
 
 function finalRectangles(frames: VisualFrame[]): Rect[] {
-    return (frames[frames.length - 1]?.meta["rectangles"] as Rect[]) ?? [];
+    return (frames[frames.length - 1]?.meta["rectangles"] as unknown as Rect[]) ?? [];
 }
 
 describe("GreedyMeshing", () => {

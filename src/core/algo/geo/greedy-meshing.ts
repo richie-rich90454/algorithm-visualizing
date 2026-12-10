@@ -49,12 +49,12 @@ const DEFAULT_GRID: Grid = [
     [0, 0, 0, 0, 0, 0],
 ];
 
-interface Rectangle {
+type Rectangle = {
     row: number;
     col: number;
     height: number;
     width: number;
-}
+};
 
 /**
  * Build the grid cells for one frame.
