@@ -151,6 +151,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step++,
             entities: snap(),
             edges: snapE(),
+            description: `Support points: A${ai} farthest along +dir, B${bi} along -dir.`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: { iter: it },
+        };
+        yield {
+            stepNumber: step++,
+            entities: snap(),
+            edges: snapE(),
+            description: `Simplex point is the Minkowski difference A${ai} − B${bi} = (${(pa[0] - pb[0]).toFixed(2)}, ${(pa[1] - pb[1]).toFixed(2)}).`,
+            codeLineNumber: 2,
+            layout: "point",
+            meta: { iter: it },
+        };
+        yield {
+            stepNumber: step++,
+            entities: snap(),
+            edges: snapE(),
             description: `Iter ${it}: support A${ai}(${pa[0]},${pa[1]}) − B${bi}(${pb[0]},${pb[1]}) along (${dx.toFixed(2)},${dy.toFixed(2)}).`,
             codeLineNumber: 3,
             layout: "point",
