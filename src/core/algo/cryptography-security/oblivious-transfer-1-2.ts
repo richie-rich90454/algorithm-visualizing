@@ -130,7 +130,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(m0, m1, v, null, null, choice, false),
         edges: [],
         description: `Receiver blinds x${choice} with secret k=${k}: v = (x${choice} + k^e mod N) mod N = ${v}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "array",
         meta: { ...common, v, k0: 0, k1: 0, c0: 0, c1: 0, recovered: -1 },
     };
@@ -141,7 +141,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(m0, m1, v, c0, c1, choice, false),
         edges: [],
         description: `Sender derives both RSA roots and returns masked messages c0=${c0}, c1=${c1}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "array",
         meta: { ...common, v, k0, k1, c0, c1, recovered: -1 },
     };
@@ -152,7 +152,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(m0, m1, v, c0, c1, choice, true),
         edges: [],
         description: `Receiver unmasks the chosen message with k and obtains ${chosen}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "array",
         meta: { ...common, v, k0, k1, c0, c1, recovered: chosen, otherMessage: other },
     };
@@ -163,7 +163,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(m0, m1, v, c0, c1, choice, true),
         edges: [],
         description: `Done: receiver learned message ${choice} (${chosen}) and not message ${1 - choice}. The sender never saw the choice. Toy parameters are not secure.`,
-        codeLineNumber: 8,
+        codeLineNumber: 5,
         layout: "array",
         meta: { ...common, v, k0, k1, c0, c1, recovered: chosen, otherMessage: other, note: "toy parameters, not secure" },
     };
@@ -205,12 +205,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "sender chooses two random public anchors x0 and x1",
         "receiver picks a secret k and a choice bit b",
-        "receiver sends v equal to x sub b plus k to the e modulo N",
-        "sender computes both RSA roots of v minus each anchor",
-        "sender masks each message with the corresponding root and sends both",
-        "receiver subtracts k from the chosen ciphertext to recover message b",
-        "the unchosen message stays hidden and the sender learns nothing",
-        "note that a real deployment needs secure parameters",
+        "receiver sends v equal to x sub b plus k to the e modulo N; sender computes both RSA roots of v minus each anchor",
+        "sender masks each message with the corresponding root and sends both; receiver subtracts k from the chosen ciphertext to recover message b",
+        "the unchosen message stays hidden and the sender learns nothing; note that a real deployment needs secure parameters",
         "done: report the recovered message",
     ],
 };
