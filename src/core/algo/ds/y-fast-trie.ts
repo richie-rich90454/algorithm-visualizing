@@ -177,11 +177,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with empty buckets of bounded capacity",
-        "group sorted keys into buckets keeping representatives",
+        "group sorted keys into buckets keeping representatives, splitting and merging to stay near target size",
         "index representatives in a small x-fast trie",
         "predecessor search first finds the representative bucket",
         "then scan inside the small bucket linearly",
-        "splits and merges keep every bucket near target size",
         "done: buckets plus representatives answer the query neighbor",
     ],
 };
