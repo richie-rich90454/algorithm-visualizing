@@ -258,8 +258,7 @@ const module: AlgorithmModule = {
         "compute the sample mean and sample variance",
         "exponential: set lambda to one over the mean",
         "uniform: set theta to twice the mean; normal: use mean and variance",
-        "gamma: set scale to variance over mean and shape to mean squared over variance",
-        "done: report the parameter estimates for the chosen family",
+        "gamma: set scale to variance over mean and shape to mean squared over variance; then report the parameter estimates for the chosen family",
     ],
 };
 
