@@ -104,6 +104,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             }
         }
+        yield snap(`BFS from ${s} built the shortest-path layers.`, 1, { source: s });
+        step += 1;
         const dep = new Map(labels.map((v) => [v, 0]));
         while (stack.length > 0) {
             const w = stack.pop() as string;
@@ -120,7 +122,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         clr();
         setN(s, "highlight");
         for (const v of labels) if (v !== s) setN(v, "visited");
-        yield snap(`Source ${s}: dependencies pushed back through its shortest-path DAG.`, 1, {
+        yield snap(`Source ${s}: dependencies pushed back through its shortest-path DAG.`, 2, {
             source: s,
         });
         step += 1;
@@ -130,9 +132,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const [v, c] of cb) setN(v, c === mx ? "comparing" : "visited");
     yield snap(
         `Betweenness (undirected): ${labels.map((v) => `${v}=${cb.get(v)}`).join(", ")}.`,
-        4,
+        3,
         { scores: labels.map((v) => `${v}:${cb.get(v)}`), count: labels.length },
     );
+    yield snap(`Done: Brandes betweenness computed for all sources.`, 4, {
+        count: labels.length,
+    });
 }
 
 const module: AlgorithmModule = {
