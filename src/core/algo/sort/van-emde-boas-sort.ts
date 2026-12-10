@@ -239,9 +239,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     while (!vanEmdeBoas.isEmpty()) {
         const valueRank = vanEmdeBoas.min;
         const value = sortedUnique[valueRank] as number;
+        const readStates = new Map<number, EntityState>();
+        output.forEach((_, index) => readStates.set(index, "sorted"));
+        yield {
+            stepNumber: step,
+            entities: makeBars([...output, ...remaining], readStates),
+            edges: [],
+            description: `Extract-min: the vEB minimum rank is ${valueRank} (${value}).`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { operations, universe },
+        };
+        step += 1;
         counts[valueRank] -= 1;
         if (counts[valueRank] === 0) {
             vanEmdeBoas.delete(valueRank);
+            const deletedStates = new Map<number, EntityState>();
+            output.forEach((_, index) => deletedStates.set(index, "sorted"));
+            yield {
+                stepNumber: step,
+                entities: makeBars([...output, ...remaining], deletedStates),
+                edges: [],
+                description: `Multiplicity of rank ${valueRank} hit zero – deleted it from the vEB.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: { operations, universe },
+            };
+            step += 1;
         }
         operations += 1;
 
@@ -292,11 +316,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start: map values to ranks, build an empty vEB over [0, 2^k)",
-        "for each value: insert its rank (with multiplicity); vEB insert: update min/max, split x into high and low parts",
-        "if that cluster was empty, insert high into the summary",
-        "recurse into the cluster with the low part; extract-min: read the vEB minimum rank",
+        "for each value: insert its rank (with multiplicity); update min/max, split x into high and low, insert high into the summary when its cluster was empty",
+        "extract-min: read the vEB minimum rank",
         "emit that value once and decrement its multiplicity",
-        "if the multiplicity hits zero, delete the rank from the vEB; done: emitted values are in sorted order",
+        "if the multiplicity hits zero, delete the rank from the vEB",
+        "done: emitted values are in sorted order",
     ],
     education: {
         intuition:
