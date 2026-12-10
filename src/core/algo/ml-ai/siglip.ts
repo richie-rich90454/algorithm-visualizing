@@ -198,8 +198,7 @@ const module: AlgorithmModule = {
         "compute softplus of minus label times logit for each pair",
         "average all pair losses over the batch matrix",
         "highlight the matching logits and their contributions",
-        "record the logit matrix and the mean loss",
-        "done: report the sigmoid pretraining loss",
+        "record the logit matrix and the mean loss; then report the sigmoid pretraining loss",
     ],
 };
 
