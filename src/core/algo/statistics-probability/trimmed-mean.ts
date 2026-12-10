@@ -172,8 +172,7 @@ const module: AlgorithmModule = {
         "mark the first k and last k values as discarded",
         "if no values remain, report an undefined mean",
         "sum the values from index k through n minus k minus one",
-        "divide the sum by the number of retained values",
-        "done: report the trimmed mean",
+        "divide the sum by the number of retained values; then report the trimmed mean",
     ],
 };
 
