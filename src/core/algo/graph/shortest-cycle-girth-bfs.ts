@@ -122,7 +122,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield snap(`From ${s}: no cycle found (tree-like view).`, 1, { best: -1 });
         }
         step += 1;
+        yield snap(
+            `Best through ${s}: ${best < Infinity ? best : "none"}; global girth ${girth < Infinity ? girth : "infinite"}.`,
+            2,
+            { best, girth: girth < Infinity ? girth : -1 },
+        );
+        step += 1;
     }
+    yield snap("Every source processed – the global minimum is final.", 3, {
+        girth: girth < Infinity ? girth : -1,
+    });
+    step += 1;
     clr();
     if (witness !== "") {
         const [a, b] = witness.split("–") as [string, string];
