@@ -138,10 +138,8 @@ const module: AlgorithmModule = {
         "count required common grams from error bound",
         "slide window across text extracting grams",
         "count shared grams between window and pattern",
-        "verify windows meeting threshold by direct compare",
-        "record verified window as true match",
-        "report all match positions found",
-    ],
+        "verify windows meeting threshold by direct compare; record verified window as true match; report all match positions found",
+        ],
 };
 
 export default module;
