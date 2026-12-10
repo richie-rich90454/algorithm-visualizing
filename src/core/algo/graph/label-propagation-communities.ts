@@ -120,6 +120,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (!groups.has(l)) groups.set(l, []);
         (groups.get(l) as string[]).push(v);
     }
+    yield snap(`Grouped vertices by label into ${groups.size} community(ies).`, 3, {
+        communities: groups.size,
+    });
+    step += 1;
     clr();
     const palette: EntityState[] = ["sorted", "visited", "highlight"];
     let gi = 0;
