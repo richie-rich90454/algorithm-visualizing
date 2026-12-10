@@ -154,6 +154,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     while (root !== -1) {
         const minValue = values[root] as number;
+        yield {
+            stepNumber: step,
+            entities: makeBars(display, sorted.length, root),
+            edges: [],
+            description: `The tree root holds the minimum ${minValue}; extracting it next.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { count: sorted.length, sorted: [...sorted] },
+        };
+        step += 1;
         const l = left[root] as number;
         const r = right[root] as number;
         if (l !== -1) parent[l] = -1;
