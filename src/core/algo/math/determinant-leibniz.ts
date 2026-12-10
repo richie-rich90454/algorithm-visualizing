@@ -187,9 +187,8 @@ const module: AlgorithmModule = {
         "for every permutation p of the column indices 0..n-1",
         "compute the sign from the parity of inversions of p",
         "add sign times the product over rows of matrix[row][p[row]]",
-        "continue until all n factorial permutations are used",
-        "return the accumulated sum as the determinant",
-    ],
+        "continue until all n factorial permutations are used; return the accumulated sum as the determinant",
+        ],
     education: {
         intuition:
             "The determinant can be read straight from its definition. Pick one entry from each row and column according to a permutation, multiply those entries, and attach a plus or minus sign depending on whether the permutation is even or odd. Adding all such signed products gives the determinant.",
