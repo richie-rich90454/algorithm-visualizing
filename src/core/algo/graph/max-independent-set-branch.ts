@@ -238,7 +238,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             new Set(),
             new Set(),
             "The graph is empty, so the maximum independent set is empty.",
-            6,
+            5,
             { bestSize: 0, bestSet: [], prunes: 0, nodesExplored: 1 },
         );
         return;
@@ -252,7 +252,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         new Set(),
         new Set(),
         `Maximum independent set {${bestSet.join(", ")}} has size ${bestSize} after ${nodesExplored} node(s).`,
-        6,
+        5,
         { bestSize, bestSet, prunes, nodesExplored },
     );
 }
@@ -303,8 +303,7 @@ const module: AlgorithmModule = {
         "build the undirected neighbor sets of every vertex",
         "if chosen count plus remaining count is at most best, prune",
         "if no candidates remain, update the best set and stop",
-        "pick the remaining vertex with the most remaining neighbors",
-        "branch one: take it and drop it with all its neighbors",
+        "pick the remaining vertex with the most remaining neighbors; branch one: take it and drop it with all its neighbors",
         "branch two: skip it and keep the other candidates",
         "done: report the largest independent set found",
     ],
