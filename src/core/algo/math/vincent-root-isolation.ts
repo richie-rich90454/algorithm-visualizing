@@ -157,7 +157,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(coeffs, a, b, intervals, -1),
         edges: [],
         description: `Done: isolated ${intervals.length} real root(s) inside disjoint intervals.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "point",
         meta: { rows: 1, cols: 41, degree, a, b, intervalCount: intervals.length, intervals: intervals.flat() },
     };
@@ -174,11 +174,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "transform p on interval [a,b] into q(t) = (1+t)^d p((a+bt)/(1+t))",
         "count the sign changes of the coefficients of q",
-        "if there are no sign changes the interval contains no root",
-        "if there is one sign change the interval isolates one root",
+        "if there are no sign changes the interval contains no root; if there is one sign change the interval isolates one root",
         "otherwise split at the midpoint and recurse on both halves",
         "done: return the disjoint isolating intervals",
-    ],
+        ],
     education: {
         intuition:
             "A polynomial's coefficient signs bound how many positive roots it can have. By bending the interval into the positive axis with a fractional substitution, Descartes' rule can be applied to any interval. If the bent polynomial has a single sign change, that interval traps exactly one root; otherwise the interval is split and the test repeats.",
