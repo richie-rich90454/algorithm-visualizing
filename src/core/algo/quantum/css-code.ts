@@ -268,7 +268,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(hx, hz, result.distanceWitness, false),
             edges: [],
             description: `X stabilizer ${index}: apply X on qubits ${row.map((bit, col) => (bit % 2 ? col : -1)).filter((col) => col >= 0).join(", ")}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { rows, cols: n, n, k: 0, d: 0, xRank: 0, zRank: 0, commuting: false, witness: "", check: `X ${binaryString(row.reduce((value, bit, col) => value | ((bit % 2) << col), 0), n)}` },
         };
@@ -281,7 +281,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(hx, hz, result.distanceWitness, false),
             edges: [],
             description: `Z stabilizer ${index}: apply Z on qubits ${row.map((bit, col) => (bit % 2 ? col : -1)).filter((col) => col >= 0).join(", ")}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "grid",
             meta: { rows, cols: n, n, k: 0, d: 0, xRank: 0, zRank: 0, commuting: false, witness: "", check: `Z ${binaryString(row.reduce((value, bit, col) => value | ((bit % 2) << col), 0), n)}` },
         };
@@ -292,7 +292,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(hx, hz, result.distanceWitness, false),
         edges: [],
         description: `Commutation check: every X row has even overlap with every Z row - ${result.commuting ? "all commute" : "conflict found"}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { rows, cols: n, n, k: result.k, d: 0, xRank: result.xRank, zRank: result.zRank, commuting: result.commuting, witness: "" },
     };
@@ -305,7 +305,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: witness
             ? `Lowest-weight nontrivial commuting Pauli has weight ${witness.weight}: X pattern ${binaryString(witness.xPart, n)}, Z pattern ${binaryString(witness.zPart, n)}.`
             : "No nontrivial commuting Pauli found.",
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { rows, cols: n, n, k: result.k, d: result.d, xRank: result.xRank, zRank: result.zRank, commuting: result.commuting, witness: witness ? `X ${binaryString(witness.xPart, n)} Z ${binaryString(witness.zPart, n)}` : "" },
     };
@@ -315,7 +315,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(hx, hz, result.distanceWitness, true),
         edges: [],
         description: `CSS parameters: [[${n}, ${result.k}, ${result.d}]] with ${result.xRank} X checks and ${result.zRank} Z checks.`,
-        codeLineNumber: 8,
+        codeLineNumber: 5,
         layout: "grid",
         meta: {
             rows,
@@ -367,14 +367,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "choose binary check matrices hx and hz with orthogonal rows",
-        "build X stabilizers from the rows of hx",
-        "build Z stabilizers from the rows of hz",
+        "build X stabilizers from the rows of hx; build Z stabilizers from the rows of hz",
         "verify every X row overlaps every Z row evenly",
         "compute ranks of hx and hz over GF(2)",
-        "set the logical qubit count to n minus both ranks",
-        "enumerate commuting Paulis and find the lightest non-stabilizer",
-        "that lightest weight is the code distance",
-        "done: report the code parameters n k d",
+        "set the logical qubit count to n minus both ranks; enumerate commuting Paulis and find the lightest non-stabilizer",
+        "that lightest weight is the code distance; done: report the code parameters n k d",
     ],
 };
 
