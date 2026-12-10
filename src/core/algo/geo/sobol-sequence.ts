@@ -100,6 +100,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let i = 0; i < count; i += 1) {
         const [x, y] = points[i] as [number, number];
+        if (i === 0) {
+            yield emit(`For each point index from zero upward.`, 2, 1, { count, placed: 1 });
+            yield emit(`Start the coordinate at zero and scan the index bits.`, 3, 1, { count, placed: 1 });
+            yield emit(`For every set bit XOR in the matching direction number.`, 4, 1, { count, placed: 1 });
+            yield emit(`Divide the 32-bit result by two to the 32 to get a fraction.`, 5, 1, { count, placed: 1 });
+        }
         yield emit(
             `Point ${i}: index ${i} has set bits selecting direction numbers, giving (${x.toFixed(4)}, ${y.toFixed(4)}).`,
             i === 0 ? 1 : 4,
@@ -108,7 +114,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
     }
 
-    yield emit(`Done: ${count} Sobol points spread evenly over the unit square with low discrepancy.`, 6, count, { count, placed: count, xs: points.map((p) => p[0]), ys: points.map((p) => p[1]) });
+    yield emit(`Placed all ${count} points at their two coordinates.`, 6, count, { count, placed: count });
+    yield emit(`Done: ${count} Sobol points spread evenly over the unit square with low discrepancy.`, 7, count, { count, placed: count, xs: points.map((p) => p[0]), ys: points.map((p) => p[1]) });
 }
 
 const module: AlgorithmModule = {
