@@ -144,8 +144,7 @@ const module: AlgorithmModule = {
         "for each success count k from 0 to n",
         "compute log C(n,k) plus log B(k+a, n-k+b) minus log B(a,b)",
         "exponentiate to obtain the probability mass",
-        "accumulate the closed-form mean and variance",
-        "done: report the full mass function",
+        "accumulate the closed-form mean and variance; then report the full mass function",
     ],
 };
 
