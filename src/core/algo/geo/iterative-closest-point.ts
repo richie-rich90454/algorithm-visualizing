@@ -149,6 +149,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield emit(angle, tx, ty, `ICP: ${source.length} source points against ${target.length} target points.`, 0, false);
 
     for (let iteration = 0; iteration < maxIterations; iteration += 1) {
+        yield emit(angle, tx, ty, `Apply the current transform to every source point.`, 1, false);
         const moved = source.map((p) => transformPoint(p, angle, tx, ty));
         const matched: Pt[] = [];
         let squared = 0;
@@ -168,22 +169,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const error = Math.sqrt(squared / source.length);
         const previous = errors[errors.length - 1];
         errors.push(error);
+        yield emit(angle, tx, ty, `Paired each moved point with its nearest target; RMS ${error.toFixed(4)}.`, 2, false);
         const fit = rigidFit(source, matched);
+        yield emit(fit.angle, fit.tx, fit.ty, `Centered both sets and solved the optimal rotation and translation.`, 3, false);
         angle = fit.angle;
         tx = fit.tx;
         ty = fit.ty;
+        yield emit(angle, tx, ty, `Replaced the current transform with the fitted one.`, 4, false);
         yield emit(
             angle,
             tx,
             ty,
             `ICP: round ${iteration + 1} fitted rotation ${angle.toFixed(3)} and error ${error.toFixed(4)}.`,
-            2,
+            5,
             false,
         );
         if (previous !== undefined && Math.abs(previous - error) < 1e-10) break;
     }
 
-    yield emit(angle, tx, ty, `ICP: converged after ${errors.length} rounds with RMS error ${errors[errors.length - 1]!.toFixed(6)}.`, 5, true);
+    yield emit(angle, tx, ty, `ICP: converged after ${errors.length} rounds with RMS error ${errors[errors.length - 1]!.toFixed(6)}.`, 6, true);
 }
 
 const module: AlgorithmModule = {
