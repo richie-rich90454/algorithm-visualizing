@@ -218,9 +218,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let found: { angle: number; offset: number } | null = null;
     let tested = 0;
     for (const angle of candidates) {
+        yield {
+            stepNumber: step,
+            entities: makeEntities(a, b, null),
+            edges: [],
+            description: `Critical direction ${angle.toFixed(3)}: process it.`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: { found: false, angle, tested, candidates: candidates.length },
+        };
+        step += 1;
         const offset = medianOffset(a, angle);
         tested += 1;
+        yield {
+            stepNumber: step,
+            entities: makeEntities(a, b, null),
+            edges: [],
+            description: `Project set A on the normal and place its median line at offset ${offset.toFixed(3)}.`,
+            codeLineNumber: 2,
+            layout: "point",
+            meta: { found: false, angle, offset, tested, candidates: candidates.length },
+        };
+        step += 1;
         const ok = bisects(b, angle, offset);
+        yield {
+            stepNumber: step,
+            entities: makeEntities(a, b, null),
+            edges: [],
+            description: `Count set B points on each open side: ${ok ? "balanced" : "not balanced"}.`,
+            codeLineNumber: 3,
+            layout: "point",
+            meta: { found: false, angle, offset, tested, candidates: candidates.length },
+        };
+        step += 1;
         if (tested % 6 === 0 || ok) {
             const cut = lineSegment(all, angle, offset);
             yield {
@@ -238,8 +268,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         if (ok) {
             found = { angle, offset };
+            yield {
+                stepNumber: step,
+                entities: makeEntities(a, b, lineSegment(all, angle, offset)),
+                edges: cutEdge(lineSegment(all, angle, offset)),
+                description: `Accepted direction ${angle.toFixed(3)}: stop rotating.`,
+                codeLineNumber: 5,
+                layout: "point",
+                meta: { found: true, angle, offset, tested, candidates: candidates.length },
+            };
+            step += 1;
             break;
         }
+        yield {
+            stepNumber: step,
+            entities: makeEntities(a, b, null),
+            edges: [],
+            description: `Not accepted: rotate to the next critical direction.`,
+            codeLineNumber: 5,
+            layout: "point",
+            meta: { found: false, angle, offset, tested, candidates: candidates.length },
+        };
+        step += 1;
     }
 
     const chosen = found ?? { angle: 0, offset: medianOffset(a, 0) };
@@ -253,7 +303,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: found
             ? `Ham sandwich cut found: set A split ${belowA}/${aboveA}, set B split ${belowB}/${aboveB}.`
             : "No exact cut was found among the sampled directions.",
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "point",
         meta: {
             found: found !== null,
@@ -307,7 +357,7 @@ const module: AlgorithmModule = {
         "project the first set onto the normal and place its median line",
         "count how many second-set points fall on each open side",
         "if neither side holds more than half, accept this line",
-        "otherwise rotate to the next critical direction",
+        "stop when a direction works, otherwise rotate to the next",
         "done: report the bisecting line and both side counts",
     ],
 };
