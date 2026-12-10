@@ -217,7 +217,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(values, 7),
         edges: [],
         description: `Encrypt bit ${message}: u = r^T*A = [${data.u.join(", ")}], v = r^T*b + m*floor(q/2) = ${data.v}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: {
             rows: ROWS.length,
@@ -241,7 +241,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(values, 9),
         edges: [],
         description: `Decrypt: v - u*s has residual noise ${data.noise}, so the recovered bit is ${data.decrypted}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: ROWS.length,
@@ -263,7 +263,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(values, -1),
         edges: [],
         description: `Done: bit ${message} encrypted and recovered as ${data.decrypted} (toy parameters, no security).`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "grid",
         meta: {
             rows: ROWS.length,
@@ -321,10 +321,8 @@ const module: AlgorithmModule = {
         "choose modulus q, dimension n, and a small secret vector s",
         "sample a short error vector e",
         "publish public key A and b = A times s plus e modulo q",
-        "to encrypt a bit choose a short random vector r",
-        "send u = r transposed times A and v = r transposed times b plus half q",
-        "decrypt by centering v minus u dot s modulo q",
-        "round to zero or one according to the q/4 threshold",
+        "to encrypt a bit choose a short random vector r; send u = r transposed times A and v = r transposed times b plus half q",
+        "decrypt by centering v minus u dot s modulo q; round to zero or one according to the q/4 threshold",
         "done: report the recovered bit",
     ],
 };
