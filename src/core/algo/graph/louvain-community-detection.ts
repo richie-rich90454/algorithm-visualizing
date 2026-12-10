@@ -134,6 +134,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         if (step > 12) break;
     }
+    yield snap("No community move improves modularity – phase 1 converged.", 2, {
+        modularity: Math.round(q() * 1000) / 1000,
+    });
+    step += 1;
     const groups = new Map<string, string[]>();
     for (const v of labels) {
         const c = comm.get(v) as string;
@@ -149,9 +153,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield snap(
         `Phase 2 aggregate: ${[...groups.values()].map((x) => `{${x.sort().join(",")}}`).join(" ")} at Q=${q().toFixed(3)}.`,
-        4,
+        3,
         { communities: groups.size },
     );
+    yield snap("Done: aggregated communities at their modularity.", 4, {
+        communities: groups.size,
+    });
 }
 
 const module: AlgorithmModule = {
