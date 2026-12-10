@@ -118,7 +118,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: scan.entities,
             edges: [],
             description: `Scanning point (${points[i]?.[0]}, ${points[i]?.[1]}); discard it when it bends above the lower chain.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "point",
             meta: { prime: p, points, hull: [], active: points[i] },
         };
@@ -134,7 +134,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: done.entities,
         edges: done.edges,
         description: `Newton polygon has ${hull.length} vertex/vertices with slopes ${slopes.join(", ") || "none"}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "point",
         meta: { prime: p, points, hull, slopes },
     };
@@ -174,13 +174,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "given a prime p and polynomial coefficients a_i",
-        "for each nonzero coefficient compute v_p(a_i)",
-        "form the point (i, v_p(a_i)) for each nonzero coefficient",
+        "for each nonzero coefficient compute v_p(a_i); form the point (i, v_p(a_i)) for each nonzero coefficient",
         "sort the points by their index coordinate",
-        "build the lower convex hull with a monotone chain",
-        "pop the middle point while the chain bends upward",
+        "build the lower convex hull with a monotone chain; pop the middle point while the chain bends upward",
         "report the hull vertices and their side slopes",
-    ],
+        ],
 };
 
 export default module;
