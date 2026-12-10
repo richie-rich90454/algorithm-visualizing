@@ -152,13 +152,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     setN(by, "highlight");
     yield snap(
         `Sensor update: edge ${bx} to ${by} with prior cost is now blocked (cost infinite). Vertex ${by} becomes inconsistent.`,
-        2,
+        1,
         { settled: 1, visits: 1 },
     );
     step += 1;
     yield snap(
         `Inconsistent subtree rooted at ${by}: rhs values no longer match distances g, so repair starts there.`,
-        3,
+        2,
         { settled: 1, visits: 1 },
     );
     step += 1;
@@ -169,7 +169,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const v of repaired.path) setN(v, "comparing");
         yield snap(
             `Repair propagates through inconsistent vertices: new route ${repaired.path.join(" → ")} with cost ${repaired.cost}.`,
-            4,
+            3,
             { cost: repaired.cost, settled: repaired.path.length, visits: repaired.path.length },
         );
         step += 1;
@@ -179,7 +179,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         repaired
             ? `Replanned path ${repaired.path.join(" → ")} costs ${repaired.cost} (was ${initial.cost}). Only the affected subtree was repaired.`
             : "No route survives the blockage.",
-        6,
+        4,
         {
             cost: repaired ? repaired.cost : -1,
             path: repaired ? repaired.path.join("→") : "",
@@ -236,12 +236,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "plan shortest path from s to t with A* search",
-        "move agent along path until sensor reports change",
-        "mark edge as blocked, flag affected vertices inconsistent",
+        "move agent until sensor reports change; mark edge blocked, flag inconsistent",
         "push inconsistent vertices with rhs not equal to g",
-        "repair subtree by propagating improved rhs values",
-        "extract updated shortest path through repaired tree",
-        "done: agent follows repaired optimal route",
+        "repair subtree, extracting the updated shortest path",
+        "done: agent follows the repaired optimal route",
     ],
 };
 
