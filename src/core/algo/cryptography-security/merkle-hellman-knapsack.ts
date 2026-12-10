@@ -142,7 +142,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(weights, publicKeys, bits, i, 2),
             edges: [],
             description: `Bit ${i} is ${bits[i]}; cumulative public subset sum is ${ciphertext}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { rows: 3, cols: n, modulus, multiplier, inverse, ciphertext, recovered: "", n },
         };
@@ -155,7 +155,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(weights, publicKeys, bits, -1, 1),
         edges: [],
         description: `Private multiplier gives reduced sum ${reduced} on the easy knapsack.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { rows: 3, cols: n, modulus, multiplier, inverse, ciphertext, reduced, recovered: "", n },
     };
@@ -173,7 +173,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(weights, publicKeys, recovered, i, 0),
             edges: [],
             description: `Greedy test on weight ${weight}: bit ${i} = ${recovered[i]}, remainder ${reduced}.`,
-            codeLineNumber: 6,
+            codeLineNumber: 3,
             layout: "grid",
             meta: {
                 rows: 3,
@@ -195,7 +195,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(weights, publicKeys, recovered, -1, -1),
         edges: [],
         description: `Recovered message ${recovered.join("")} from ciphertext ${ciphertext}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: 3,
@@ -251,12 +251,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with a superincreasing private weight list",
-        "choose a modulus larger than the weight sum and a coprime multiplier",
-        "publish each weight multiplied by the multiplier modulo the modulus",
-        "encrypt by summing public weights where the message bit is one",
-        "decrypt by multiplying the ciphertext by the inverse multiplier",
-        "scan private weights from largest to smallest",
-        "subtract a weight and set the bit when it fits the remainder",
+        "choose a modulus larger than the weight sum and a coprime multiplier; publish each weight multiplied by the multiplier modulo the modulus",
+        "encrypt by summing public weights where the message bit is one; decrypt by multiplying the ciphertext by the inverse multiplier",
+        "scan private weights from largest to smallest; subtract a weight and set the bit when it fits the remainder",
         "done: report the ciphertext and recovered message",
     ],
 };
