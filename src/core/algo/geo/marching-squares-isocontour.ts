@@ -53,6 +53,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "point",
         meta: { iso },
     };
+    yield {
+        stepNumber: step++,
+        entities: grid.map((e) => ({ ...e })),
+        edges: [],
+        description: `Mark grid corners at or above iso ${iso}.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { iso },
+    };
     if (rows < 2 || cols < 2) {
         yield {
             stepNumber: step++,
@@ -119,6 +128,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
     const all = () => [...grid.map((e) => ({ ...e })), ...cross.map((e) => ({ ...e }))];
+    yield {
+        stepNumber: step++,
+        entities: all(),
+        edges: segEdges.map((e) => ({ ...e })),
+        description: `Classified ${cells.length} cell(s) into 4-bit case indices [${cells.map((x) => x.idx).join(", ")}].`,
+        codeLineNumber: 2,
+        layout: "point",
+        meta: { cells: cells.length },
+    };
     // One frame per cell row-band to stay within 5–15 frames.
     const perRow = new Map<number, typeof cells>();
     for (const cell of cells) {
