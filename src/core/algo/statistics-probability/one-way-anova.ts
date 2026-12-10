@@ -237,7 +237,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(groupMeans, -1, "done"),
         edges: [],
         description: `F = MSB / MSW = ${f.toFixed(3)} with p approximately ${pValue.toFixed(5)}; ${pValue < 0.05 ? "reject" : "do not reject"} equal means at the 5 percent level.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: { ...meta, phase: "done", rejectAtFivePercent: pValue < 0.05 },
     };
@@ -282,8 +282,7 @@ const module: AlgorithmModule = {
         "accumulate the within-groups sum of squares",
         "divide each sum of squares by its degrees of freedom",
         "form F as the ratio of the two mean squares",
-        "convert F to an upper-tail p value",
-        "done: report F, p, and the significance verdict",
+        "convert F to an upper-tail p value and report F, p, and the significance verdict",
     ],
 };
 
