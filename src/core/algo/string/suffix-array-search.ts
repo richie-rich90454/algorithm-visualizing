@@ -115,11 +115,9 @@ const module: AlgorithmModule = {
         "build suffix array of text in sorted order",
         "set binary search bounds over suffix array",
         "compare pattern with middle suffix string",
-        "narrow bounds based on lexicographic order",
+        "narrow bounds based on lexicographic order; collect consecutive matches around bound; report all match positions found",
         "repeat until interval collapses to lower bound",
-        "collect consecutive matches around bound",
-        "report all match positions found",
-    ],
+        ],
 };
 
 export default module;
