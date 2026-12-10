@@ -238,7 +238,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             yield buildFrame(
                 `Relaxing edge ${vertex} → ${neighbor} (weight ${weight}), new distance ${dist.get(neighbor)}.`,
-                3,
+                2,
             );
             step += 1;
         }
@@ -248,7 +248,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield buildFrame(
             `${vertex} settled with final distance ${d}, continuing until heap is empty.`,
-            5,
+            3,
         );
         step += 1;
     }
@@ -284,7 +284,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             dist.get(target) === Infinity
                 ? `${target} is unreachable from ${start}.`
                 : `Shortest path ${start} → ${target}: ${path.join(" → ")} (cost ${dist.get(target)}).`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "graph",
         meta: {
             settled: settledCount,
@@ -350,10 +350,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "dist[s] ← 0, dist[v] ← ∞ for v ≠ s, push (0,s)",
-        "pop u with smallest distance (skip stale entries)",
-        "if u already settled then skip it",
-        "for each edge u→v with weight w: relax edge",
-        "if dist[u]+w < dist[v]: update dist[v], push (dist[v],v)",
+        "pop u with smallest distance, skipping stale or settled entries",
+        "for each edge u→v: relax, updating dist and pushing if better",
         "mark u settled, repeat until heap is empty",
         "done: reconstruct path to t via predecessors",
     ],
