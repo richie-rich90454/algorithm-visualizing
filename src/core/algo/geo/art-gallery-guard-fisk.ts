@@ -68,7 +68,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: base.map((e) => ({ ...e })),
         edges: boundEdges.map((e) => ({ ...e })),
         description: `Gallery with n=${n} walls – Fisk bound ⌊n/3⌋=${Math.floor(n / 3)}.`,
-        codeLineNumber: 1,
+        codeLineNumber: 0,
         layout: "point",
         meta: { walls: n, bound: Math.floor(n / 3) },
     };
@@ -88,7 +88,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 ...diagonals.slice(0, k + 1).map((e) => ({ ...e })),
             ],
             description: `Triangulating: diagonal ${k + 1}/${diagonals.length} (fan from vertex 0).`,
-            codeLineNumber: 3,
+            codeLineNumber: 1,
             layout: "point",
             meta: { diagonal: k + 1, total: diagonals.length },
         };
@@ -108,9 +108,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: base.map((e, i) => ({ ...e, state: stateOf(i) })),
         edges: [...boundEdges.map((e) => ({ ...e })), ...diagonals.map((e) => ({ ...e }))],
         description: `3-colored: sizes ${classes.map((c) => c.length).join("/")}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "point",
         meta: { coloring: classes.map((c) => c.join(",")) },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: base.map((e, i) => ({ ...e, state: stateOf(i) })),
+        edges: [...boundEdges.map((e) => ({ ...e })), ...diagonals.map((e) => ({ ...e }))],
+        description: `Each color class guards every triangle at once: red, green, blue cover the fan.`,
+        codeLineNumber: 3,
+        layout: "point",
+        meta: { coloring: classes.map((c) => c.join(",")) },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: base.map((e, i) => ({ ...e, state: stateOf(i) })),
+        edges: [...boundEdges.map((e) => ({ ...e })), ...diagonals.map((e) => ({ ...e }))],
+        description: `Smallest color class is ${colorName[smallest]} with ${classes[smallest]?.length ?? 0} vertex(es).`,
+        codeLineNumber: 4,
+        layout: "point",
+        meta: { smallest, size: classes[smallest]?.length ?? 0 },
     };
     step += 1;
     const guards = classes[smallest] ?? [];
