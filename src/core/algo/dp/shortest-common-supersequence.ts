@@ -112,6 +112,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Fill the table.
     for (let i = 1; i <= a.length; i += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(dp),
+            edges: [],
+            description: `Row ${i}: fill the table against "${b}".`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { rows, cols, i },
+        };
+        step += 1;
         for (let j = 1; j <= b.length; j += 1) {
             if (a[i - 1] === b[j - 1]) {
                 const diag = dp[i - 1]?.[j - 1] ?? 0;
@@ -148,6 +158,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             chars.unshift(a[i - 1] as string);
             i -= 1;
             j -= 1;
+            yield {
+                stepNumber: step,
+                entities: makeCells(dp, backStates),
+                edges: [],
+                description: `Merge shared character "${a[i]}": both prefixes shrink.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: { rows, cols, i, j, scs: chars.join("") },
+            };
+            step += 1;
         } else if ((dp[i - 1]?.[j] ?? 0) <= (dp[i]?.[j - 1] ?? 0)) {
             chars.unshift(a[i - 1] as string);
             i -= 1;
@@ -166,6 +186,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const scs = chars.join("");
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(dp, backStates),
+        edges: [],
+        description: `Appended leftover characters from the longer prefix: "${scs}".`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { rows, cols, scs },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,
