@@ -182,8 +182,7 @@ const module: AlgorithmModule = {
         "sweep thresholds from high to low by distinct score",
         "record true-positive and false-positive rates at each threshold",
         "append the endpoints (0, 0) and (1, 1)",
-        "integrate the curve with trapezoids to get the area",
-        "done: report the AUC value",
+        "integrate the curve with trapezoids to get the area; then report the AUC value",
     ],
 };
 
