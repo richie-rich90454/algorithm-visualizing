@@ -170,8 +170,7 @@ const module: AlgorithmModule = {
         "take an Euler predictor step to the interval end",
         "compute the drift at the predicted sample with the next sigma",
         "average the two slopes and take the corrected step",
-        "store the sample for this noise level",
-        "done: return the full sampling trajectory",
+        "store the sample for this noise level; then return the full sampling trajectory",
     ],
 };
 
