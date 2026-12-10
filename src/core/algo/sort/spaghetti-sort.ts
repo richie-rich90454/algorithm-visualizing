@@ -68,6 +68,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 1;
 
     while (plucked.size < values.length) {
+        yield {
+            stepNumber: step,
+            entities: makeBars(values, plucked, -1),
+            edges: [],
+            description: `Scanning the remaining strands for the tallest.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { count: values.length, hand: 0, order: [...order] },
+        };
+        step += 1;
         let bestIndex = -1;
         let bestValue = -Infinity;
         for (let i = 0; i < values.length; i += 1) {
@@ -84,7 +94,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(values, plucked, bestValue),
             edges: [],
             description: `Hand at length ${bestValue}: pluck strand ${bestIndex} (the tallest remaining); ${plucked.size} of ${values.length} removed.`,
-            codeLineNumber: 1,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { count: values.length, hand: bestValue, order: [...order] },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(values, plucked, bestValue),
+            edges: [],
+            description: `Appended ${bestValue} to the output order.`,
+            codeLineNumber: 3,
             layout: "array",
             meta: { count: values.length, hand: bestValue, order: [...order] },
         };
@@ -96,7 +116,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(values, plucked, -1),
         edges: [],
         description: `All strands plucked: longest-to-shortest order [${order.join(", ")}].`,
-        codeLineNumber: 2,
+        codeLineNumber: 4,
         layout: "array",
         meta: { count: values.length, hand: 0, order: [...order], sorted: true },
     };
