@@ -157,7 +157,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: [],
             edges: [],
             description: "No reads to assemble; the assembled string is empty.",
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "graph",
             meta: { reads: 0, nodes: 0, k, assembled: "", edgesUsed: 0, startMer: "", done: true },
         };
@@ -201,7 +201,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: graph.entities,
                 edges: graph.edges,
                 description: `Traversed read "${edge.read}" (${edgesUsed} of ${reads.length}); walk ends in "${merLabels[edge.to] ?? ""}".`,
-                codeLineNumber: 2,
+                codeLineNumber: 1,
                 layout: "graph",
                 meta: {
                     reads: reads.length,
@@ -235,7 +235,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             edgesUsed === reads.length
                 ? `Assembly complete using all ${reads.length} reads: "${assembled}".`
                 : `Assembly used ${edgesUsed} of ${reads.length} reads: "${assembled}".`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "graph",
         meta: {
             reads: reads.length,
@@ -283,14 +283,12 @@ const module: AlgorithmModule = {
     visualType: "graph",
     run,
     pseudocode: [
-        "build a node for each distinct read prefix and suffix",
-        "add one directed edge per read from prefix to suffix",
+        "build a node for each distinct read prefix and suffix; add one directed edge per read from prefix to suffix",
         "choose the start node whose out-degree exceeds its in-degree",
         "walk unused edges with a Hierholzer stack",
-        "append the final symbol of each traversed read",
-        "splice side paths into the circuit when stuck",
+        "append the final symbol of each traversed read; splice side paths into the circuit when stuck",
         "done: report the assembled string and reads used",
-    ],
+        ],
 };
 
 export default module;
