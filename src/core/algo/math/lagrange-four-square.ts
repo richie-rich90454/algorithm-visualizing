@@ -161,9 +161,8 @@ const module: AlgorithmModule = {
         "for b from a to root while the partial sum is at most n",
         "for c from b to root while the partial sum is at most n",
         "let d be the integer square root of n minus the three squares",
-        "if d squared equals that residual output a b c d and stop",
-        "done: return four squares summing to n",
-    ],
+        "if d squared equals that residual output a b c d and stop; done: return four squares summing to n",
+        ],
 };
 
 export default module;
