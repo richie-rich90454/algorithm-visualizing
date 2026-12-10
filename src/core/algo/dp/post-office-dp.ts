@@ -65,7 +65,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     (dp[0] as number[])[0] = 0;
     const choice: number[][] = Array.from({ length: n + 1 }, () => new Array<number>(cols).fill(-1));
-
     let step = 0;
     const cellId = (row: number, col: number): string => `cell-${row}-${col}`;
     const snap = (
@@ -108,7 +107,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         0,
     );
     step += 1;
+    yield snap("Village positions sorted and median block costs precomputed.", 1);
+    step += 1;
+    yield snap("Base: dp[0][0] = 0 for zero villages and zero offices.", 2);
+    step += 1;
     for (let used = 1; used < cols; used += 1) {
+        yield snap(`Office count ${used}: fill village prefixes in increasing order.`, 3);
+        step += 1;
         for (let m = used; m <= n; m += 1) {
             let best = Infinity;
             let bestSplit = -1;
@@ -121,11 +126,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     bestSplit = i;
                 }
             }
+            yield snap(
+                `Tried every split for dp[${m}][${used}]: best ${best} from village ${bestSplit}.`,
+                4,
+                [m, used],
+            );
+            step += 1;
             (dp[m] as number[])[used] = best;
             (choice[m] as number[])[used] = bestSplit;
             yield snap(
                 `dp[${m}][${used}] = ${best} using a block that starts after village ${bestSplit}.`,
-                3,
+                5,
                 [m, used],
             );
             step += 1;
