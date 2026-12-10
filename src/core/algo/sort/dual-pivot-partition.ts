@@ -130,7 +130,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     [n - 1, "pivot"],
                 ]),
                 `${v} lies between the pivots: leave it in the middle region.`,
-                4,
+                3,
                 { p, q, i, lt, gt },
             );
             step += 1;
@@ -158,7 +158,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         regions,
         `Partition done: p=${p} at ${lowPivot}, q=${q} at ${highPivot}; three regions formed.`,
-        6,
+        4,
         {
             p,
             q,
@@ -206,12 +206,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with the full array as one unclassified region",
         "choose endpoints as pivots p <= q, swapping if needed",
-        "if value < p: swap into the low region and advance its frontier",
-        "if value > q: swap into the high region and move its frontier left",
-        "otherwise leave the value in the middle region",
-        "stop when the scan meets the high frontier",
-        "swap the pivots onto the two region boundaries",
-        "done: three regions separated by p and q",
+        "if value < p swap into the low region, else if value > q swap into the high region",
+        "advance the respective frontier; otherwise leave the value in the middle region",
+        "stop when the scan meets the high frontier; swap pivots onto the boundaries; done",
     ],
 };
 
