@@ -121,8 +121,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { distance: 0, path: [0, 1], edges: 0 },
     };
     step += 1;
-
-    // Build the visibility graph.
+    yield {
+        stepNumber: step,
+        entities: makeNodes(points),
+        edges: [],
+        description: `Test every node pair for blocking obstacles.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { distance: 0, path: [0, 1], edges: 0 },
+    };
+    step += 1;
     const visible: boolean[][] = Array.from({ length: k }, () => new Array<boolean>(k).fill(false));
     let edgeCount = 0;
     for (let i = 0; i < k; i += 1) {
@@ -150,6 +158,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: makeEdges(points, visible),
         description: `Visibility graph built with ${edgeCount} edges between mutually visible points.`,
         codeLineNumber: 2,
+        layout: "point",
+        meta: { distance: 0, path: [0, 1], edges: edgeCount },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeNodes(points),
+        edges: makeEdges(points, visible),
+        description: `Initialize distances to infinity and the start node to zero.`,
+        codeLineNumber: 3,
         layout: "point",
         meta: { distance: 0, path: [0, 1], edges: edgeCount },
     };
@@ -208,10 +226,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeNodes(points, path),
         edges: makeEdges(points, visible, path),
+        description: `Reconstructed the route from goal back to start: [${path.join(", ")}].`,
+        codeLineNumber: 5,
+        layout: "point",
+        meta: { distance: dist[1] ?? 0, path, edges: edgeCount },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeNodes(points, path),
+        edges: makeEdges(points, visible, path),
         description: Number.isFinite(dist[1])
             ? `Shortest path length ${(dist[1] as number).toFixed(2)} via nodes [${path.join(", ")}].`
             : `No visible route from start to goal.`,
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "point",
         meta: { distance: dist[1] ?? 0, path, edges: edgeCount },
     };
