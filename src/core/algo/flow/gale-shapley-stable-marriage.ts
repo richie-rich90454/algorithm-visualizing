@@ -219,8 +219,7 @@ const module: AlgorithmModule = {
         "each free proposer applies to next choice on list",
         "receiver keeps best offer and rejects the other suitor",
         "rejected proposer continues with next ranked choice",
-        "repeat until no free proposer remains unmatched",
-        "report stable matching with zero blocking pairs",
+        "repeat until no free proposer remains unmatched, then report the stable matching",
     ],
 };
 export default module;
