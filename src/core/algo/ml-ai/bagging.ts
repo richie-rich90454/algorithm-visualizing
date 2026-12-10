@@ -153,8 +153,7 @@ const module: AlgorithmModule = {
         "for each replicate draw rows with replacement from the data",
         "fit the base estimator, here the mean of the sampled rows",
         "collect one prediction from every bootstrap replicate",
-        "average all replicate predictions into the bagged estimate",
-        "done: emit replicate predictions and the aggregate",
+        "average all replicate predictions into the bagged estimate; then emit replicate predictions and the aggregate",
     ],
 };
 
