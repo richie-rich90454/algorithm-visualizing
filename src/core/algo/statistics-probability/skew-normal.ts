@@ -173,8 +173,7 @@ const module: AlgorithmModule = {
         "for each x compute z and set density to 2 phi(z) Phi(alpha z) / omega",
         "accumulate the cumulative area with the trapezoid rule and normalize",
         "invert the cumulative curve at 0.1, 0.5, and 0.9 for quantiles",
-        "compute delta and from it the closed-form mean and variance",
-        "done: report the density curve, quantiles, and moments",
+        "compute delta and from it the closed-form mean and variance; then report the density curve, quantiles, and moments",
     ],
 };
 
