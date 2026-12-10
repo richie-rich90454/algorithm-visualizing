@@ -123,20 +123,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let verified = -1;
     for (let i = Math.max(bridge - 1, 0); i < b.length && step < 12; i += 1) {
         comparisons += 1;
-        if (b[i] === target) {
-            verified = a.length + i;
-            break;
-        }
+        const hit = b[i] === target;
         yield {
             stepNumber: step,
             entities: makeBars(labels, new Map([[a.length + i, "comparing"]])),
             edges: [],
-            description: `Walking B: ${b[i]} at ${i} is not ${target}.`,
+            description: `Walking B: ${b[i]} at ${i} ${hit ? "matches" : "is not"} ${target}.`,
             codeLineNumber: 3,
             layout: "array",
             meta: { comparisons, target },
         };
         step += 1;
+        if (hit) {
+            verified = a.length + i;
+            break;
+        }
     }
     if (verified < 0) {
         const inA = a.indexOf(target);
@@ -158,7 +159,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(labels),
             edges: [],
             description: `${target} sits in neither list after ${comparisons} comparisons.`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "array",
             meta: { comparisons, target },
         };
@@ -198,8 +199,7 @@ const module: AlgorithmModule = {
         "while lo ≤ hi: binary-search A for the lower bound of target",
         "follow the bridge pointer from position pos in A into B",
         "walk B forward a few steps comparing each entry with target",
-        "if target found in A or B: return its position as the match",
-        "done: return found position or report target in neither list",
+        "if target found in A or B: return its position as the match; done: report target in neither list",
     ],
 };
 
