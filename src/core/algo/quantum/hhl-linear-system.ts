@@ -146,7 +146,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(solution, "idle", false),
         edges: [],
         description: "Recombine the scaled eigenvectors to form the solution register.",
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             b: [...b],
@@ -163,7 +163,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(solution, "sorted", false),
         edges: [],
         description: `Solution is (${solution[0]?.toFixed(4)}, ${solution[1]?.toFixed(4)}); A x reproduces b.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "array",
         meta: {
             b: [...b],
@@ -213,10 +213,8 @@ const module: AlgorithmModule = {
         "compute the eigenvalues of A",
         "project b onto each eigenvector",
         "apply a rotation by one over each eigenvalue",
-        "uncompute to isolate the solution register",
-        "recombine the scaled eigencomponents",
-        "report the solution vector",
-        "done: verify that A x equals b",
+        "uncompute to isolate the solution register; recombine the scaled eigencomponents",
+        "report the solution vector; done: verify that A x equals b",
     ],
 };
 
