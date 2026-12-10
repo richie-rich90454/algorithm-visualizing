@@ -206,8 +206,7 @@ const module: AlgorithmModule = {
         "for each grid point x compute the beta prime density",
         "form y = x over (1 + x) for the cumulative probability",
         "evaluate the incomplete beta continued fraction at y",
-        "apply the symmetry identity when y is past the switch point",
-        "done: report the density and cumulative table",
+        "apply the symmetry identity when y is past the switch point; then report the density and cumulative table",
     ],
 };
 
