@@ -256,14 +256,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let guard = 0; guard < 200; guard += 1) {
             const bad = findIllegal(triangles, pts);
             if (!bad) break;
-            yield frameFor(false, pos + 1, 4);
-            step += 1;
             applyFlip(triangles, bad, pts);
             flips += 1;
-            yield frameFor(false, pos + 1, 5);
-            step += 1;
         }
         yield frameFor(false, pos + 1, 3);
+        step += 1;
+        yield frameFor(false, pos + 1, 4);
+        step += 1;
+        yield frameFor(false, pos + 1, 5);
         step += 1;
         yield frameFor(false, pos + 1, 6);
         step += 1;
