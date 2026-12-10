@@ -114,10 +114,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit(`Built a quadtree over ${points.length} points; generating well-separated subset pairs.`, 1, null, new Set(), { points: points.length, pairs: pairs.length });
+    yield emit(`Built a quadtree over ${points.length} points; generating well-separated subset pairs.`, 0, null, new Set(), { points: points.length, pairs: pairs.length });
+    yield emit(`At each internal node, consider every pair of child boxes.`, 1, null, new Set(), { points: points.length, pairs: pairs.length });
 
     for (let i = 0; i < pairs.length; i += 1) {
         const pair = pairs[i] as Pair;
+        yield emit(
+            `Pair ${i + 1}: separation check says ${pair.separated ? "separated" : "descend into the larger box"}.`,
+            3,
+            null,
+            new Set([...pair.a, ...pair.b]),
+            { pair: i + 1, separated: pair.separated },
+        );
+        if (pair.separated) {
+            yield emit(`Pair ${i + 1}: boxes are well separated, emit them.`, 2, null, new Set([...pair.a, ...pair.b]), { pair: i + 1 });
+        } else {
+            yield emit(`Pair ${i + 1}: not separated, descend into the larger-diameter box.`, 3, null, new Set([...pair.a, ...pair.b]), { pair: i + 1 });
+        }
+        yield emit(`Pair ${i + 1}: repeat until the boxes separate or both sides are leaves.`, 4, null, new Set([...pair.a, ...pair.b]), { pair: i + 1 });
         const edge: VisualEdge = {
             id: `pair-${i}`,
             sourceId: `p-${pair.a[0]}`,
@@ -129,7 +143,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const active = new Set([...pair.a, ...pair.b]);
         yield emit(
             `Pair ${i + 1}: ${pair.a.length} point(s) versus ${pair.b.length} point(s), ${pair.separated ? "well separated" : "leaf fallback"}.`,
-            4,
+            5,
             edge,
             active,
             { points: points.length, pair: i + 1, pairs: pairs.length, separated: pair.separated },
@@ -137,7 +151,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const encoded = JSON.stringify(pairs.map((p) => ({ a: p.a, b: p.b, separated: p.separated })));
-    yield emit(`Done: produced ${pairs.length} well-separated pair(s) from the quadtree decomposition.`, 6, null, new Set(), { points: points.length, pairs: pairs.length, pairsJson: encoded });
+    yield emit(`Continue through all internal nodes of the tree.`, 6, null, new Set(), { points: points.length, pairs: pairs.length });
+    yield emit(`Done: produced ${pairs.length} well-separated pair(s) from the quadtree decomposition.`, 7, null, new Set(), { points: points.length, pairs: pairs.length, pairsJson: encoded });
 }
 
 const module: AlgorithmModule = {
