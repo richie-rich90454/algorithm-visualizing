@@ -249,10 +249,8 @@ const module: AlgorithmModule = {
         "for each rotation compute gcd of n and its shift",
         "for each reflection count its vertex or edge cycles",
         "add colors raised to the cycle count for each element",
-        "sum the fixed-coloring counts over the whole group",
-        "divide the sum by the group size",
-        "done: the number of distinct colorings",
-    ],
+        "sum the fixed-coloring counts over the whole group; divide the sum by the group size; done: the number of distinct colorings",
+        ],
 };
 
 export default module;
