@@ -226,9 +226,7 @@ const module: AlgorithmModule = {
         "for each 512-bit block read sixteen little-endian words",
         "for round 0 to 3 and step 0 to 15 do",
         "mix a with a nonlinear function of b, c, d, a constant, and a message word",
-        "rotate the sum left by the scheduled amount and swap the state words",
-        "after 64 steps add the original state words back",
-        "emit the four state words as a 128-bit digest",
+        "rotate the sum left by the scheduled amount and swap the state words; after 64 steps add the original state words back; emit the four state words as a 128-bit digest",
     ],
 };
 
