@@ -146,6 +146,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         )
             ptr += 1;
         answers.push(chtEval(hull[ptr] as ChtLine, x));
+        yield {
+            stepNumber: step,
+            entities: makeCells(table),
+            edges: [],
+            description: `Query x = ${x}: current best line is hull[${ptr}] with value ${answers[answers.length - 1]}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { n: lines.length, x, ptr },
+        };
+        step += 1;
     }
     const marks = new Map<string, EntityState>();
     for (let q = 0; q < queries.length; q += 1) {
