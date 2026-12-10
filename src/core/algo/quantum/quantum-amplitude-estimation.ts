@@ -160,7 +160,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(phaseProbabilities, -1, false),
         edges: [],
         description: "Controlled powers of the Grover operator imprint the eigenphase on the counting register.",
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "array",
         meta: { t, k, dimension, phase, amplitude: trueAmplitude, estimate: 0, probability: 0 },
     };
@@ -176,7 +176,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(probabilities, measured, false),
         edges: [],
         description: `The inverse quantum Fourier transform concentrates probability on outcome ${measured}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "array",
         meta: {
             t,
@@ -194,7 +194,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(probabilities, measured, true),
         edges: [],
         description: `Measured ${measured}, giving the phase estimate ${(measured / dimension).toFixed(6)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "array",
         meta: {
             t,
@@ -213,7 +213,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(probabilities, measured, true),
         edges: [],
         description: `Amplitude estimate ${estimate.toFixed(6)} versus true amplitude ${trueAmplitude.toFixed(6)} (success probability ${probabilities[measured]!.toFixed(4)}).`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             t,
@@ -263,13 +263,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "choose theta so that sin squared theta is the amplitude",
-        "prepare a uniform superposition on t counting qubits",
-        "apply controlled powers of the Grover operator",
-        "kick back the eigenphase into the counting register",
-        "apply the inverse quantum Fourier transform",
+        "prepare a uniform superposition on t counting qubits; apply controlled powers of the Grover operator",
+        "kick back the eigenphase into the counting register; apply the inverse quantum Fourier transform",
         "measure the counting register as an integer m",
-        "set the amplitude estimate to sin squared of pi times m over 2 to the t",
-        "done: report the estimate and the success probability",
+        "set the amplitude estimate to sin squared of pi times m over 2 to the t; done: report the estimate and the success probability",
     ],
 };
 
