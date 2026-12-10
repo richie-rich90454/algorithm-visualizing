@@ -174,8 +174,7 @@ const module: AlgorithmModule = {
         "choose n minus k failures from the remaining N minus K",
         "divide the product of choices by the total number of samples",
         "store the probability for k and accumulate the total",
-        "accumulate the mean and variance of the distribution",
-        "done: report the full probability mass function",
+        "accumulate the mean and variance of the distribution; then report the full probability mass function",
     ],
 };
 
