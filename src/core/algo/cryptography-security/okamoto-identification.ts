@@ -152,7 +152,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(transcript, "t"),
         edges: [],
         description: `The prover commits to t = g1^r1 * g2^r2 with fresh nonces and sends it first.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "array",
         meta: { p: transcript.p, t: transcript.t, c: transcript.c, accepted: transcript.accepted },
     };
@@ -163,7 +163,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(transcript, "c"),
         edges: [],
         description: `The verifier sends challenge c = ${transcript.c}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "array",
         meta: { p: transcript.p, c: transcript.c, accepted: transcript.accepted },
     };
@@ -174,7 +174,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(transcript, "s1"),
         edges: [],
         description: `The prover replies with s1 = r1 + c*w1 modulo the group order.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "array",
         meta: { p: transcript.p, c: transcript.c, s1: transcript.s1, s2: transcript.s2, accepted: transcript.accepted },
     };
@@ -185,7 +185,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(transcript, "left"),
         edges: [],
         description: `The verifier computes g1^s1 * g2^s2 = ${transcript.left} on one side.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { p: transcript.p, left: transcript.left, accepted: transcript.accepted },
     };
@@ -196,7 +196,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(transcript, "right"),
         edges: [],
         description: `The verifier computes t * v^c = ${transcript.right} and compares the two sides.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: { p: transcript.p, right: transcript.right, accepted: transcript.accepted },
     };
@@ -209,7 +209,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: transcript.accepted
             ? "The two sides match: the verifier accepts the proof of knowledge."
             : "The two sides differ: the verifier rejects the proof.",
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: { p: transcript.p, accepted: transcript.accepted, left: transcript.left, right: transcript.right },
     };
@@ -249,8 +249,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "publish the public value v equals g1 to the w1 times g2 to the w2",
-        "choose fresh nonces r1 and r2 and compute the commitment t",
-        "send t to the verifier and receive a challenge c",
+        "choose fresh nonces r1 and r2 and compute the commitment t; send t to the verifier and receive a challenge c",
         "reply with s1 equals r1 plus c times w1 modulo the order",
         "reply with s2 equals r2 plus c times w2 modulo the order",
         "check that g1 to s1 times g2 to s2 equals t times v to c",
