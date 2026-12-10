@@ -127,7 +127,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(phi, finalStates),
         edges: [],
         description: `Computed phi(1..${n}); phi(${n}) = ${phi[n]} using ${primes.length} primes.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { n, phi: phi.slice(1), phiN: phi[n], primes: primes.length },
     };
@@ -168,12 +168,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize phi[k] = k for k = 1..n",
-        "for each i from 2 to n, if i unmarked make it a prime with phi = i - 1",
-        "for each known prime p while i*p <= n mark the composite i*p",
+        "for each i from 2 to n, if i unmarked make it a prime with phi = i - 1; for each known prime p while i*p <= n mark the composite i*p",
         "if p divides i set phi[i*p] = phi[i]*p, else phi[i]*(p-1)",
         "record the freshly computed phi values",
         "done: phi(1..n) is the full totient table",
-    ],
+        ],
 };
 
 export default module;
