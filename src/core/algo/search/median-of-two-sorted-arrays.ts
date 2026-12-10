@@ -72,7 +72,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(merged),
             edges: [],
             description: "Both arrays are empty, so no median exists here.",
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "array",
             meta: { comparisons },
         };
@@ -97,18 +97,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(merged),
             edges: [],
             description: `Partition i=${i}, j=${j}: maxLeft=${Math.max(l1, l2)}, minRight=${Math.min(r1, r2)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "array",
             meta: { comparisons, i, j },
         };
         step += 1;
         if (l1 <= r2 && l2 <= r1) {
             cut = i;
+            yield {
+                stepNumber: step,
+                entities: makeBars(merged),
+                edges: [],
+                description: `maxLeft ${Math.max(l1, l2)} ≤ minRight ${Math.min(r1, r2)} – the partition is correct.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { comparisons, i, j },
+            };
+            step += 1;
             break;
         }
         if (l1 > r2) hi = i - 1;
         else lo = i + 1;
         cut = lo;
+        yield {
+            stepNumber: step,
+            entities: makeBars(merged),
+            edges: [],
+            description: `Narrowing the partition search to lo=${lo}, hi=${hi}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { comparisons, lo, hi },
+        };
+        step += 1;
     }
     const total = m + n;
     let median: number;
@@ -130,7 +150,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(merged, states),
         edges: [],
         description: `Partition locked (cut ${cut}) – median is ${median}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { comparisons, median, cut },
     };
@@ -166,8 +186,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with lo ← 0 and hi ← m over the shorter array",
-        "while lo ≤ hi: cut shorter at i and longer at j to split evenly",
-        "compare maxLeft ← max(A[i-1], B[j-1]) with minRight ← min(A[i], B[j])",
+        "while lo ≤ hi: cut shorter at i and longer at j to split evenly; compare maxLeft ← max(A[i-1], B[j-1]) with minRight ← min(A[i], B[j])",
         "if maxLeft ≤ minRight: the partition is correct, stop searching",
         "if A[i-1] > B[j]: hi ← i-1 else lo ← i+1 and repeat",
         "done: return middle value (or average of two) as the median",
