@@ -114,10 +114,8 @@ const module: AlgorithmModule = {
         "count adjacent pair frequencies across tokens",
         "select most frequent pair as next merge",
         "merge all occurrences into new token",
-        "repeat merging until target vocabulary reached",
-        "record merge order and final token list",
-        "report tokenized output and merge history",
-    ],
+        "repeat merging until target vocabulary reached; record merge order and final token list; report tokenized output and merge history",
+        ],
 };
 
 export default module;
