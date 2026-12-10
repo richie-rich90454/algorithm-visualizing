@@ -192,9 +192,8 @@ const module: AlgorithmModule = {
         "read the base means, current samples, and classifier parameters",
         "for each denoising step evaluate the classifier gradient at the sample",
         "multiply the gradient by the guidance scale",
-        "add it componentwise to the base mean",
+        "add it componentwise to the base mean; then report the guided means and final shift",
         "record the guided mean as the next sampler prediction",
-        "done: report the guided means and final shift",
     ],
 };
 
