@@ -195,10 +195,8 @@ const module: AlgorithmModule = {
         "initialize last row and column to zero",
         "compare characters from ends toward starts",
         "extend diagonal value by one on character match",
-        "take zero on mismatch ending common prefix",
-        "track maximum length across all cells",
-        "report longest prefix length and pair",
-    ],
+        "take zero on mismatch ending common prefix; report longest prefix length and pair; track maximum length across all cells",
+            ],
 };
 
 export default module;
