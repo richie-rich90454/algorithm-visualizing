@@ -170,8 +170,7 @@ const module: AlgorithmModule = {
         "score every fake sample with the critic",
         "set the Wasserstein estimate to real mean minus fake mean",
         "take a gradient step on the critic weight",
-        "clip the weight back into the allowed interval",
-        "done: report the distance and generator loss",
+        "clip the weight back into the allowed interval; then report the distance and generator loss",
     ],
 };
 
