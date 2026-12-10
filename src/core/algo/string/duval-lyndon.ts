@@ -94,7 +94,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeText(text, states),
                 edges: [],
                 description: `Comparing text[${k}]="${a}" with text[${j}]="${b}".`,
-                codeLineNumber: 2,
+                codeLineNumber: 1,
                 layout: "text",
                 meta: {
                     comparisons,
@@ -150,7 +150,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeText(text, doneStates),
             edges: [],
             description: `Emitted factor ${factors.length}: "${text.slice(factors[factors.length - 1]?.[0], (factors[factors.length - 1]?.[1] ?? 0) + 1)}".`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "text",
             meta: {
                 comparisons,
@@ -169,7 +169,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeText(text),
         edges: [],
         description: `Lyndon factorization: "${factorStrings.join(" | ")}".`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "text",
         meta: {
             comparisons,
@@ -211,14 +211,12 @@ const module: AlgorithmModule = {
     visualType: "text",
     run,
     pseudocode: [
-        "initialize factor start i at beginning of text",
-        "set pointers j and k for Lyndon comparison",
+        "initialize factor start i at beginning of text; set pointers j and k for Lyndon comparison",
         "compare characters while maintaining order",
         "advance on equal characters extending run",
-        "emit factor when smaller character breaks order",
-        "reset pointers past emitted factor boundary",
+        "emit factor when smaller character breaks order; reset pointers past emitted factor boundary",
         "report list of Lyndon factors",
-    ],
+        ],
 };
 
 export default module;
