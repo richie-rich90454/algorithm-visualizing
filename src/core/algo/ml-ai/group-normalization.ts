@@ -178,8 +178,7 @@ const module: AlgorithmModule = {
         "subtract the mean and divide by the square root of variance plus epsilon",
         "multiply by the per-channel scale and add the per-channel shift",
         "store the normalized values for the sample",
-        "repeat for every sample",
-        "done: report the normalized activations",
+        "repeat for every sample; then report the normalized activations",
     ],
 };
 
