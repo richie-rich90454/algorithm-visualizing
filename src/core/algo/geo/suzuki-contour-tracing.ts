@@ -261,16 +261,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     const totalBorderPixels = labels.size;
+    let step = 0;
     yield {
-        stepNumber: 0,
-        entities: cellsFromGrid(grid, labels),
+        stepNumber: step++,
+        entities: cellsFromGrid(grid, labels).map((e, i) => (i === 0 ? { ...e, state: "highlight" as EntityState } : e)),
         edges: [],
         description: `Scanning a ${rows} by ${cols} binary image for component and hole borders.`,
         codeLineNumber: 0,
         layout: "grid",
         meta: { rows, cols, borders: ordered.length, borderPixels: 0, borderSizes: [], outerBorders: borderOuter.filter(Boolean).length },
     };
-    let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: cellsFromGrid(grid, labels).map((e, i) => (i === 0 ? { ...e, state: "highlight" as EntityState } : e)),
+        edges: [],
+        description: `Foreground components flood-filled: ${componentCount}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows, cols, components: componentCount },
+    };
+    yield {
+        stepNumber: step++,
+        entities: cellsFromGrid(grid, labels).map((e, i) => (i === 1 ? { ...e, state: "highlight" as EntityState } : e)),
+        edges: [],
+        description: `Background regions flood-filled with four-connectivity: ${regionCount}.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { rows, cols, regions: regionCount },
+    };
+    yield {
+        stepNumber: step++,
+        entities: cellsFromGrid(grid, labels).map((e, i) => (i === 2 ? { ...e, state: "highlight" as EntityState } : e)),
+        edges: [],
+        description: `Grouped foreground cells touching each background region: ${borderSets.size} border set(s).`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { rows, cols, borders: borderSets.size },
+    };
 
     for (let borderIndex = 0; borderIndex < ordered.length; borderIndex += 1) {
         const border = ordered[borderIndex];
@@ -293,7 +320,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: cellsFromGrid(grid, labels, "", true),
+        entities: cellsFromGrid(grid, labels, "", true).map((e, i) => (i === 0 ? { ...e, state: "highlight" as EntityState } : e)),
+        edges: [],
+        description: `Walked every border cycle until it closed back on itself.`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: { rows, cols, borders: ordered.length },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: cellsFromGrid(grid, labels, "", true).map((e, i) => (i === 0 ? { ...e, state: "highlight" as EntityState } : e)),
         edges: [],
         description: `Traced ${ordered.length} border(s) covering ${totalBorderPixels} cell(s); ${borderOuter.filter(Boolean).length} outer, ${ordered.length - borderOuter.filter(Boolean).length} inner.`,
         codeLineNumber: 7,
