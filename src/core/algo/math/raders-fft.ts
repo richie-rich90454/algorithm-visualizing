@@ -224,11 +224,9 @@ const module: AlgorithmModule = {
         "find a primitive root g modulo the prime p",
         "reorder samples by powers of g for the nonzero indices",
         "build twiddle factors indexed by those same powers",
-        "compute the cyclic convolution of samples and twiddles",
-        "set frequency zero to the sum of all samples",
-        "unmap convolution outputs back to frequency indices",
+        "compute the cyclic convolution of samples and twiddles; set frequency zero to the sum of all samples; unmap convolution outputs back to frequency indices",
         "done: report the real and imaginary frequency samples",
-    ],
+        ],
 };
 
 export default module;
