@@ -169,7 +169,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: valid
             ? `Verified: g^s = ${lhs} equals R*y^e = ${rhs}; the signature is valid.`
             : `Rejected: g^s = ${lhs} differs from R*y^e = ${rhs}; the signature is invalid.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: { p: P, q: Q, g: G, message, secret, y, nonce, R, e, s, lhs, rhs, valid },
     };
@@ -214,8 +214,7 @@ const module: AlgorithmModule = {
         "choose nonce r and commit with R = g^r mod p",
         "compute challenge e = H(R, y, message) mod q",
         "compute response s = r + e*x mod q",
-        "verify that g^s equals R * y^e mod p",
-        "accept when the two sides match",
+        "verify that g^s equals R * y^e mod p; accept when the two sides match",
     ],
 };
 
