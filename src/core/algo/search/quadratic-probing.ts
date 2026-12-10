@@ -126,7 +126,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
       entities: makeCells(slot),
       edges: [],
       description: `Lookup "${probe}": probe ${k} checks slot ${slot}, holding ${value === null || value === undefined ? "an empty slot" : '"' + value + '"'}.`,
-      codeLineNumber: 4,
+      codeLineNumber: 3,
       layout: "grid",
       meta: { phase: "lookup", key: probe, home, k, slot, value: value ?? "", found: value === probe },
     };
