@@ -105,7 +105,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: [],
         description:
             "Legal Sprouts opening curve complete; play continues until no live spot pair admits a curve, and the last mover wins.",
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { spots: spots.length, lives: total, winner: "undecided" },
     };
@@ -145,8 +145,7 @@ const module: AlgorithmModule = {
         "a move joins two live spots or loops one, then adds a spot",
         "each curve spends 2 endpoint lives and refunds 1 on the newcomer",
         "play the opening loop on S1 and birth the 1-life newcomer",
-        "count remaining lives to bound the curves still possible",
-        "winner is the player drawing the last legal curve on the map",
+        "count remaining lives to bound the curves still possible; winner is the player drawing the last legal curve on the map",
     ],
 };
 
