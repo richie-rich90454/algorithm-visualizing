@@ -156,8 +156,7 @@ const module: AlgorithmModule = {
     "sort the p-values in increasing order and keep original indices",
     "for each rank k from 1 to m compare p(k) with k*q/m",
     "track the largest rank whose p-value clears its line",
-    "reject every hypothesis up to that largest qualifying rank",
-    "done: report the p-value cutoff and the rejected hypotheses",
+    "reject every hypothesis up to that largest qualifying rank; then report the p-value cutoff and the rejected hypotheses",
   ],
 };
 
