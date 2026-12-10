@@ -101,6 +101,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const value = matrix[r]?.[c];
         if (value === undefined) break;
         comparisons += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(matrix, new Map([[`${r},${c}`, "comparing"]])),
+            edges: [],
+            description: `Comparing cell (${r},${c}) = ${value} with ${target}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { comparisons, target },
+        };
+        step += 1;
         if (value === target) {
             yield {
                 stepNumber: step,
@@ -108,6 +118,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 edges: [],
                 description: `Found ${target} at (${r},${c}) after ${comparisons} comparisons.`,
                 codeLineNumber: 2,
+                layout: "grid",
+                meta: { comparisons, target, found: [r, c] },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeCells(matrix, new Map([[`${r},${c}`, "sorted"]])),
+                description: `Done: returning (${r},${c}) as the match.`,
+                codeLineNumber: 5,
                 layout: "grid",
                 meta: { comparisons, target, found: [r, c] },
             };
