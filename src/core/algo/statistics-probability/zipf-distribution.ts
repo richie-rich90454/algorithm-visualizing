@@ -147,8 +147,7 @@ const module: AlgorithmModule = {
         "set the cumulative sum and mean rank to zero",
         "for each rank k set mass to k to the minus s divided by the normalizer",
         "add the mass to the cumulative sum and k times mass to the mean",
-        "record the cumulative probability at rank k",
-        "done: report the mass function, cumulative function, and mean rank",
+        "record the cumulative probability at rank k; then report the mass function, cumulative function, and mean rank",
     ],
 };
 
