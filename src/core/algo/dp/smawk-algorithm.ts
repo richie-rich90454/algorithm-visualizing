@@ -191,6 +191,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         if (oddRows.length > 0) {
+            emit(new Map(), `Recurse on ${oddRows.length} odd-indexed row(s) over ${reduced.length} reduced column(s).`, 2);
             yield* solve(oddRows, reduced, depth + 1);
         }
 
@@ -231,7 +232,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
 
     const minima = Array.from({ length: r }, (_, i) => answers.get(i) ?? -1);
-    emit(new Map(), `Row minima: [${minima.join(", ")}].`, 5, { minima });
+    emit(new Map(), `Every bracket was scanned; row minima fixed.`, 5, { minima });
+    emit(new Map(), `Row minima: [${minima.join(", ")}].`, 6, { minima });
     yield* frames;
 }
 
