@@ -75,10 +75,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let curEnd = 0;
     let farthest = 0;
     for (let i = 0; i < nums.length - 1; i += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeBars(nums, new Map<number, EntityState>([[i, "active"]])),
+            edges: [],
+            description: `Scan index ${i} of the current jump window.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { n: nums.length, i },
+        };
+        step += 1;
         farthest = Math.max(farthest, i + (nums[i] ?? 0));
         if (i === curEnd) {
             jumps += 1;
             curEnd = farthest;
+            yield {
+                stepNumber: step,
+                entities: makeBars(nums, new Map<number, EntityState>([[i, "sorted"]])),
+                edges: [],
+                description: `Jump ${jumps} closes at index ${i}: open the window up to ${curEnd}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: { n: nums.length, i, jumps },
+            };
+            step += 1;
         }
         const states = new Map<number, EntityState>([[i, "comparing"]]);
         yield {
