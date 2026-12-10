@@ -180,9 +180,8 @@ const module: AlgorithmModule = {
         "if remainder is zero emit digit zero",
         "if remainder is one emit digit plus one",
         "if remainder is two emit minus one and increment quotient",
-        "set n to the adjusted quotient",
-        "done: reverse the digits and verify the reconstruction",
-    ],
+        "set n to the adjusted quotient; done: reverse the digits and verify the reconstruction",
+        ],
 };
 
 export default module;
