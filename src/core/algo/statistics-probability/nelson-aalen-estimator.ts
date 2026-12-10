@@ -138,8 +138,7 @@ const module: AlgorithmModule = {
         "for each distinct time count subjects still at risk",
         "count events occurring exactly at that time",
         "add events over at risk to the running cumulative hazard",
-        "set survival to the exponential of the negative hazard",
-        "done: report hazard and survival at every distinct time",
+        "set survival to the exponential of the negative hazard; then report hazard and survival at every distinct time",
     ],
 };
 
