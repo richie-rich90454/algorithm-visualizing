@@ -75,7 +75,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: entities(pts, assign, cents),
         edges: [],
         description: `Lloyd k=2: seeds μ0=${cents[0]}, μ1=${cents[1]}.`,
-        codeLineNumber: 1,
+        codeLineNumber: 0,
         layout: "point",
         meta: { seeds: cents.map((c) => `(${(c as Pt)[0]},${(c as Pt)[1]})`).join(" ") },
     };
@@ -92,7 +92,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: entities(pts, assign, cents),
             edges: [],
             description: `Iter ${it + 1}: assigned [${assign.join(", ")}].`,
-            codeLineNumber: 3,
+            codeLineNumber: 1,
             layout: "point",
             meta: { iter: it + 1, assignment: assign },
         };
@@ -114,13 +114,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: entities(pts, assign, cents),
             edges: [],
             description: `Iter ${it + 1}: means μ0=${cents[0].map((v) => Math.round(v * 100) / 100)}, μ1=${cents[1].map((v) => Math.round(v * 100) / 100)}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 2,
             layout: "point",
             meta: { iter: it + 1, centroids: cents.map((c) => `(${c[0]},${c[1]})`).join(" ") },
         };
         step += 1;
+        yield {
+            stepNumber: step,
+            entities: entities(pts, assign, cents),
+            edges: [],
+            description: `Repeat assign and update until means stop moving (shift ${moved.toFixed(4)}).`,
+            codeLineNumber: 3,
+            layout: "point",
+            meta: { iter: it + 1, moved },
+        };
+        step += 1;
         if (moved < 1e-9) break;
     }
+    yield {
+        stepNumber: step,
+        entities: entities(pts, assign, cents),
+        edges: [],
+        description: `Freeze the final assignment of every point.`,
+        codeLineNumber: 4,
+        layout: "point",
+        meta: { assignment: assign, centroids: cents.map(([x, y]) => `${x},${y}`) },
+    };
+    step += 1;
     yield {
         stepNumber: step,
         entities: entities(pts, assign, cents),
