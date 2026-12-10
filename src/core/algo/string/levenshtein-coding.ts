@@ -138,9 +138,8 @@ const module: AlgorithmModule = {
         "for each value n, if n is zero append the bit zero",
         "otherwise let m be the binary length of n minus one",
         "append one, then the recursive Levenshtein code of m, then the low m bits of n",
-        "decode recursively by reading the length code then its payload bits",
-        "verify that the decoded values match the inputs",
-    ],
+        "decode recursively by reading the length code then its payload bits; verify that the decoded values match the inputs",
+        ],
 };
 
 export default module;
