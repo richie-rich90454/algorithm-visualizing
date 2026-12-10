@@ -237,8 +237,7 @@ const module: AlgorithmModule = {
         "for each cell sum kernel times in-bounds neighbors",
         "apply the first pointwise MLP and a rectifier",
         "apply the decoder MLP to obtain a class logit",
-        "assign class one when the logit is nonnegative",
-        "done: report the per-cell class map",
+        "assign class one when the logit is nonnegative and report the per-cell class map",
     ],
 };
 
