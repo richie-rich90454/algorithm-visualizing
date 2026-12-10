@@ -145,6 +145,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         2,
     );
     step += 1;
+    yield emit(pstates, hot, `Collected ${kept.size} kept node(s) and ${hot.size} Steiner edge(s).`, 3, {
+        steinerEdges: hot.size,
+    });
+    step += 1;
     const fstates: Record<string, EntityState> = {};
     for (const id of ids)
         fstates[id] = kept.has(id) ? (terminals.includes(id) ? "highlight" : "path") : "idle";
