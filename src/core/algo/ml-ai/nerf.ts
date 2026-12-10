@@ -182,10 +182,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the sampled distances, densities and colors along the ray",
         "set accumulated color to black and transmittance to one",
-        "for each sample compute opacity from density and step size",
+        "for each sample compute opacity from density and step size; then report the composited color and transmittance",
         "add transmittance times opacity times sample color to the color",
         "multiply transmittance by one minus opacity",
-        "done: report the composited color and transmittance",
     ],
 };
 
