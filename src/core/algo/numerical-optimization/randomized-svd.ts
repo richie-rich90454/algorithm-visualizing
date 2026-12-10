@@ -263,7 +263,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(singularValues.slice(0, k), "sorted"),
         edges: [],
         description: `Rank-${k} reconstruction has Frobenius error ${error.toFixed(6)} using ${powerIterations} power iteration(s).`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { m, n, rank: k, l, seed, singularValues: singularValues.slice(0, k), error, phase: "done" },
     };
@@ -307,11 +307,7 @@ const module: AlgorithmModule = {
         "draw a fixed-seed random test matrix with rank plus oversampling columns",
         "form the sample Y equals A times the test matrix",
         "repeat power iterations Y equals A A transpose Y with QR",
-        "orthonormalize the sample columns into Q",
-        "project the matrix B equals Q transpose A",
-        "compute the eigendecomposition of B B transpose for singular values",
-        "lift the factors back and build the rank-k reconstruction",
-        "done: report singular values and reconstruction error",
+        "orthonormalize the sample columns into Q; project the matrix B equals Q transpose A; compute the eigendecomposition of B B transpose for singular values; lift the factors back and build the rank-k reconstruction; done: report singular values and reconstruction error",
     ],
 };
 
