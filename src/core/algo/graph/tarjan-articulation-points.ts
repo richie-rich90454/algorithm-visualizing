@@ -121,6 +121,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 childCount += 1;
                 yield* dfs(neighbor, v);
                 lowlink.set(v, Math.min(lowlink.get(v) ?? 0, lowlink.get(neighbor) ?? 0));
+                yield buildFrame(`Pulled lowlink of ${neighbor} up into ${v}.`, 2);
+                step += 1;
 
                 // Articulation test for non-root vertices.
                 if (parent !== null && (lowlink.get(neighbor) ?? 0) >= (index.get(v) ?? 0)) {
