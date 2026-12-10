@@ -175,8 +175,7 @@ const module: AlgorithmModule = {
         "for each code compute squared distance to the latent",
         "select the code with the smallest distance",
         "copy that code as the quantized vector",
-        "add codebook loss and beta times commitment distance",
-        "done: return the winning code and total loss",
+        "add codebook loss and beta times commitment distance; then return the winning code and total loss",
     ],
 };
 
