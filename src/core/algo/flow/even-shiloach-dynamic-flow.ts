@@ -394,7 +394,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodes(finalStates),
         edges: buildEdges(),
         description: `After ${insertionsProcessed} insertion(s) the maintained maximum flow is ${flowIntoSink()}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "graph",
         meta: {
             maxFlow: flowIntoSink(),
@@ -457,8 +457,7 @@ const module: AlgorithmModule = {
         "maintain distance trees from the source and to the sink",
         "for each capacity increase add the new residual capacity",
         "relax source distances forward from the new arc's tail",
-        "relax sink distances backward from the new arc's head",
-        "augment along a tree path and rebuild the trees afterward",
+        "relax sink distances backward, then augment along a tree path and rebuild the trees",
         "done: report the maintained maximum flow",
     ],
 };
