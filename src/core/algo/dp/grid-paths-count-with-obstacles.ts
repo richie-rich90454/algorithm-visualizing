@@ -93,10 +93,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     for (let i = 0; i < m; i += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(dp),
+            edges: [],
+            description: `Row ${i}: fill left to right.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { m, cols, i },
+        };
+        step += 1;
         for (let j = 0; j < cols; j += 1) {
             if (i === 0 && j === 0) continue;
             if ((obs[i]?.[j] ?? 0) === 1) {
                 dp[i][j] = 0;
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(dp, new Map<string, EntityState>([[`${i},${j}`, "error"]])),
+                    edges: [],
+                    description: `Cell (${i}, ${j}) is blocked: contribute zero and stop propagation.`,
+                    codeLineNumber: 3,
+                    layout: "grid",
+                    meta: { m, cols, i, j },
+                };
+                step += 1;
                 continue;
             }
             dp[i][j] = (i > 0 ? (dp[i - 1]?.[j] ?? 0) : 0) + (j > 0 ? (dp[i]?.[j - 1] ?? 0) : 0);
