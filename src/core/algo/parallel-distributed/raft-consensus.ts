@@ -226,8 +226,7 @@ const module: AlgorithmModule = {
         "become leader on receiving a majority of votes",
         "append the new entry to the leader log",
         "replicate the entry to all followers",
-        "commit the entry once a majority acknowledges it",
-        "done: report the leader, term, and commit index",
+        "commit the entry once a majority acknowledges it; done: report the leader, term, and commit index",
     ],
 };
 
