@@ -193,8 +193,7 @@ const module: AlgorithmModule = {
         "at each event time form the set of subjects still at risk",
         "accumulate the partial-likelihood score and information",
         "update beta by score divided by information",
-        "repeat until the score is near zero",
-        "done: report beta, its hazard ratio, and partial log-likelihood",
+        "repeat until the score is near zero; then report beta, its hazard ratio, and partial log-likelihood",
     ],
 };
 
