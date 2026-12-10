@@ -198,8 +198,7 @@ const module: AlgorithmModule = {
         "choose the highest frequency pair with a lexical tie-break",
         "replace every occurrence of the pair with a merged symbol",
         "add the merged symbol to the vocabulary",
-        "repeat until the vocabulary target is reached",
-        "done: report the vocabulary and the merged corpus",
+        "repeat until the vocabulary target is reached; then report the vocabulary and the merged corpus",
     ],
 };
 
