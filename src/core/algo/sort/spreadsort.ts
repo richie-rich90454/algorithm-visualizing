@@ -67,7 +67,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(new Map(), "Spreadsort: repeatedly split ranges by the keys' leading bits.", 0, { n });
     step += 1;
     if (n < 2) {
-        yield frame(new Map(), "Fewer than two elements: already sorted.", 6, { n });
+        yield frame(new Map(), "Fewer than two elements: already sorted.", 5, { n });
         return;
     }
 
@@ -93,7 +93,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             insertionSort(lo, hi);
             const done = new Map<number, EntityState>();
             for (let k = lo; k < hi; k += 1) done.set(k, "sorted");
-            emit(done, `Range [${lo}, ${hi}) fits in one leaf: finish with insertion sort.`, 3, { rangeLo: lo, rangeHi: hi });
+            emit(done, `Range [${lo}, ${hi}) fits in one leaf: finish with insertion sort.`, 1, { rangeLo: lo, rangeHi: hi });
             return;
         }
 
@@ -107,7 +107,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (rangeMin === rangeMax) {
             const equal = new Map<number, EntityState>();
             for (let k = lo; k < hi; k += 1) equal.set(k, "sorted");
-            emit(equal, `Every key in [${lo}, ${hi}) equals ${rangeMin}: no spread needed.`, 3, {
+            emit(equal, `Every key in [${lo}, ${hi}) equals ${rangeMin}: no spread needed.`, 1, {
                 rangeLo: lo,
                 rangeHi: hi,
             });
@@ -119,6 +119,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const divisor = 2 ** shift;
         const binOf = (value: number): number =>
             Math.max(0, Math.min(bins - 1, Math.floor((value - rangeMin) / divisor)));
+
+        const rangeStates = new Map<number, EntityState>();
+        for (let k = lo; k < hi; k += 1) rangeStates.set(k, "comparing");
+        emit(
+            rangeStates,
+            `Range [${lo}, ${hi}): ${bins} bins with a ${shift}-bit shift over [${rangeMin}, ${rangeMax}].`,
+            2,
+            { rangeLo: lo, rangeHi: hi, binCount: bins, shift, min: rangeMin, max: rangeMax },
+        );
 
         const counts = new Array<number>(bins).fill(0);
         for (let k = lo; k < hi; k += 1) counts[binOf(arr[k]!)]! += 1;
@@ -145,10 +154,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         emit(
             spreadStates,
             `Range [${lo}, ${hi}): spread ${size} keys into ${bins} bins using a ${shift}-bit shift.`,
-            2,
+            3,
             { rangeLo: lo, rangeHi: hi, binCount: bins, shift, min: rangeMin, max: rangeMax },
         );
 
+        const populated = counts.filter((count) => count > 1).length;
+        emit(
+            new Map<number, EntityState>(),
+            `Range [${lo}, ${hi}): recursing into ${populated} bin(s) holding more than one key.`,
+            4,
+            { rangeLo: lo, rangeHi: hi, populatedBins: populated },
+        );
         for (let b = 0; b < bins; b += 1) {
             const count = counts[b]!;
             if (count > 1) spreadSort(starts[b]!, starts[b]! + count);
@@ -164,7 +180,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const final = new Map<number, EntityState>(arr.map((_, i) => [i, "sorted"] as [number, EntityState]));
-    yield frame(final, `Spreadsort finished ${n} keys in ${comparisons} comparisons and ${moves} moves.`, 6, {
+    yield frame(final, `Spreadsort finished ${n} keys in ${comparisons} comparisons and ${moves} moves.`, 5, {
         comparisons,
         moves,
     });
@@ -204,9 +220,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with the whole range of integer keys",
-        "if the range is small, finish with insertion sort",
-        "choose a power-of-two bin count from the range size",
-        "shift each key by the leading-bit width to pick its bin",
+        "if the range is small or all keys equal, finish with insertion sort",
+        "choose a power-of-two bin count and bit shift from the range size",
         "count keys per bin and scatter them into contiguous bins",
         "recurse on each bin holding more than one key",
         "done: the concatenated bins are sorted",
