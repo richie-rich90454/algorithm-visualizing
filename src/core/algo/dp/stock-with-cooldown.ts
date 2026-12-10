@@ -90,8 +90,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     for (let d = 1; d < prices.length; d += 1) {
         const p = prices[d] ?? 0;
+        yield {
+            stepNumber: step,
+            entities: makeCells(show()),
+            edges: [],
+            description: `Day ${d}: scan while keeping prev cash for the cooldown.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { n: prices.length, d },
+        };
+        step += 1;
         const newHold = Math.max(hold, prevCash - p);
+        yield {
+            stepNumber: step,
+            entities: makeCells(show()),
+            edges: [],
+            description: `Buy: hold = max(${hold}, prevCash ${prevCash} - ${p}) = ${newHold} (rest day honored).`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { n: prices.length, d },
+        };
+        step += 1;
         const newCash = Math.max(cash, hold + p);
+        yield {
+            stepNumber: step,
+            entities: makeCells(show()),
+            edges: [],
+            description: `Sell: cash = max(${cash}, hold ${hold} + ${p}) = ${newCash}.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: { n: prices.length, d },
+        };
+        step += 1;
         prevCash = cash;
         hold = newHold;
         cash = newCash;
