@@ -178,9 +178,7 @@ const module: AlgorithmModule = {
         "count parity agreement for every mask pair",
         "select the pair with the largest absolute bias",
         "repeat for basis masks one two four and eight",
-        "compare the s-box bias sign with the observed cipher sign",
-        "set the corresponding key bit when the signs differ",
-        "done: report the recovered key and the bias",
+        "compare the s-box bias sign with the observed cipher sign; set the corresponding key bit when the signs differ; done: report the recovered key and the bias",
     ],
 };
 
