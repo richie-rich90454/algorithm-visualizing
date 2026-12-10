@@ -203,9 +203,7 @@ const module: AlgorithmModule = {
         "if node is OR: try children in order",
         "if a child solves, return success with that child's proof",
         "if no child solves, return failure",
-        "if node is AND: solve every child in order",
-        "if all children solve, return success with all their proofs",
-        "otherwise return failure",
+        "if node is AND: solve every child; return success with all proofs or failure",
         "done: report whether the root is proved and its proof tree",
     ],
 };
