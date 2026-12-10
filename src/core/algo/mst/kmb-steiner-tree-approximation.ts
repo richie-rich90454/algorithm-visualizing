@@ -155,7 +155,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 ]),
             ),
             `Terminal MST expands edge 0–3 into path ${path.join("–")} using edges 0–1(1), 1–2(1), 2–3(1).`,
-            3,
+            2,
         ),
         meta: { accepted: 3, totalWeight: 0 },
     };
@@ -166,7 +166,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             N(verts),
             ME(list, new Map([...used].map((i) => [i, "highlight"] as [number, EntityState]))),
             "Pruning pass: every leaf of the expanded tree is a terminal, so nothing is pruned.",
-            4,
+            3,
         ),
         meta: { accepted: used.size, totalWeight: 0 },
     };
@@ -176,7 +176,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             N(verts),
             ME(list, new Map([...used].map((i) => [i, "sorted"] as [number, EntityState]))),
             "KMB Steiner tree weight 3, total weight 3 (edges 0–1(1), 1–2(1), 2–3(1)): optimal here, within the 2-2/t bound.",
-            5,
+            4,
         ),
         meta: { weight: 3, totalWeight: 3, accepted: used.size },
     };
@@ -222,8 +222,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "compute all-pairs shortest paths between terminals",
-        "build the metric closure over the terminal set",
-        "find the MST of the metric closure graph",
+        "build the metric closure over the terminal set and find its MST",
         "expand each closure edge back into a shortest path",
         "prune non-terminal leaves from the expanded tree",
         "done: pruned tree is the Steiner approximation weight",
