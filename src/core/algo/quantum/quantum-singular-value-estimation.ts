@@ -215,9 +215,7 @@ const module: AlgorithmModule = {
         "form the Gram matrix A transpose A",
         "compute its two exact eigenvalues",
         "scale the eigenvalues into phase angles",
-        "build the four-bit phase-estimation histogram",
-        "read the peak outcome for each eigenphase",
-        "decode and take square roots for singular values",
+        "build the four-bit phase-estimation histogram; read the peak outcome for each eigenphase; decode and take square roots for singular values",
     ],
 };
 
