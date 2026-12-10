@@ -209,9 +209,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "list the input strings and their first cursor positions; define a state as the tuple of all cursor positions",
-        "start from the initial cursor tuple and walk the recorded choices",
-        "for each state collect the characters at the active cursors; for each candidate character advance every matching cursor",
-        "memoize one plus the minimum completion length over candidates",
+        "start from the initial cursor tuple to reconstruct",
+        "memoize the shortest completion length for each state",
         "at each step follow the best character, advancing every matching cursor",
         "done: report the shortest common supersequence and its length",
     ],
