@@ -116,7 +116,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(q, j + 1, j),
             edges: [],
             description: `Vector ${j}: subtracted all ${j} projection(s) at once from the original, then normalized; norm ${(r[j]?.[j] ?? 0).toFixed(4)}.`,
-            codeLineNumber: j === 0 ? 2 : j === n - 1 ? 4 : 3,
+            codeLineNumber: j === 0 ? 1 : j === n - 1 ? 3 : 2,
             layout: "grid",
             meta: { rows: n, cols: dim, n, q: flatten(q), r: flatten(r), active: j, orthError: 0 },
         };
@@ -136,7 +136,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(q, n, -1),
         edges: [],
         description: `Orthonormal basis complete; maximum deviation from Q^T Q = I is ${orthError.toExponential(2)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { rows: n, cols: dim, n, q: flatten(q), r: flatten(r), active: -1, orthError, source: flatten(source) },
     };
@@ -182,8 +182,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "copy the input vectors into Q and allocate a zero matrix R",
-        "for each vector j from zero to n minus one",
-        "compute every coefficient R[i][j] as Q[i] dot the original vector j",
+        "for each vector j: compute every coefficient R[i][j] as Q[i] dot the original vector j",
         "subtract all coefficients times their basis vectors from the original",
         "set R[j][j] to the norm of the remainder and normalize it into Q[j]",
         "done: report the orthonormal basis Q and the triangular matrix R",
