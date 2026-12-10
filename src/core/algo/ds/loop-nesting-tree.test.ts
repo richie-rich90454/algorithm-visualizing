@@ -106,8 +106,8 @@ describe("Loop Nesting Tree", () => {
     it("matches the dominator, back-edge, and natural-loop oracles", () => {
         const cases: Graph[] = [
             {
-                nodes: mod.defaultInput.nodes as string[],
-                edges: mod.defaultInput.edges as Array<[string, string]>,
+                nodes: (mod.defaultInput as { nodes: string[] }).nodes,
+                edges: (mod.defaultInput as { edges: Array<[string, string]> }).edges,
                 entry: "A",
             },
             {

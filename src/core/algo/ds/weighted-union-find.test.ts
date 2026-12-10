@@ -57,7 +57,7 @@ function checkFrames(frames: VisualFrame[]): void {
 describe("Weighted Union-Find", () => {
     it("reports the same first conflict as the incremental oracle", () => {
         const cases: Array<{ n: number; constraints: Constraint[] }> = [
-            { n: 5, constraints: mod.defaultInput.constraints as Constraint[] },
+            { n: 5, constraints: (mod.defaultInput as { constraints: Constraint[] }).constraints },
             { n: 4, constraints: [[0, 1, 2], [1, 2, 3], [0, 2, 5]] },
             { n: 4, constraints: [[0, 1, 2], [1, 2, 3], [0, 2, 4]] },
             { n: 6, constraints: [[0, 1, 1], [2, 3, 4], [1, 2, 2], [3, 0, 7]] },

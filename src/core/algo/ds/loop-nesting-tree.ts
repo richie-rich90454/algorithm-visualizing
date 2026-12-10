@@ -119,7 +119,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             let next: Set<number> | null = null;
             for (const p of preds) {
                 if (next === null) next = new Set(dom[p] ?? []);
-                else next = new Set([...next].filter((x) => (dom[p] ?? new Set()).has(x)));
+                else next = new Set([...(next ?? [])].filter((x) => (dom[p] ?? new Set()).has(x)));
             }
             const updated = new Set(next ?? []);
             updated.add(v);
