@@ -211,8 +211,7 @@ const module: AlgorithmModule = {
         "multiply the attention weights by V to get context vectors",
         "add the input residuals to the context vectors",
         "apply layer normalization to each row",
-        "multiply by the feed-forward weights, add bias, and apply ReLU",
-        "done: report the block output",
+        "multiply by the feed-forward weights, add bias, and apply ReLU; then report the block output",
     ],
 };
 
