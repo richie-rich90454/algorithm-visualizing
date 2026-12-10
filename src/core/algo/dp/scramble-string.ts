@@ -145,6 +145,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(null, `Testing whether "${s2}" is a scramble of "${s1}".`, 0, false);
     for (const record of records) {
+        if (record.a !== record.b && sameLetters(record.a, record.b)) {
+            yield frame(
+                record,
+                `Splits compared in both orientations for "${record.a}" and "${record.b}".`,
+                1,
+                false,
+            );
+            yield frame(
+                record,
+                `Recursive halves combined for "${record.a}" and "${record.b}".`,
+                2,
+                false,
+            );
+        }
         yield frame(
             record,
             `Substrings "${record.a}" and "${record.b}" ${record.result ? "can" : "cannot"} be scrambles.`,
@@ -157,7 +171,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         answer
             ? `"${s2}" is a scramble of "${s1}" after ${memo.size} memoized decisions.`
             : `"${s2}" is not a scramble of "${s1}" after ${memo.size} memoized decisions.`,
-        5,
+        4,
         true,
     );
 }
@@ -195,12 +209,10 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "if the two strings are equal, report success",
-        "if their character multisets differ, report failure",
-        "for every split position, compare both orientations of the halves",
+        "if the two strings are equal, report success; if their multisets differ, report failure",
+        "for every split position compare both orientations of the halves; try the next split until one succeeds",
         "recurse on each pair of halves and combine the results",
         "memoize the decision for this substring pair",
-        "try the next split until one orientation succeeds",
         "done: report whether the whole strings are scrambles",
     ],
 };
