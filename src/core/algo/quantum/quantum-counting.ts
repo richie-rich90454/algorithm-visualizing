@@ -179,7 +179,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(probabilities, outcome, false),
         edges: [],
         description: `Inverse Fourier transform concentrates probability near outcome ${outcome}, giving M ≈ ${estimateM.toFixed(3)}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "array",
         meta: { n, t, N, T, M, truePhase, estimateM, outcome, probabilities },
     };
@@ -191,7 +191,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(probabilities, outcome, true),
         edges: [],
         description: `Measured outcome ${outcome}: estimated ${estimateM.toFixed(3)} marked item(s); true count is ${M}. Total probability ${probSum.toFixed(6)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { n, t, N, T, M, truePhase, estimateM, outcome, probabilities, probSum, done: true },
     };
@@ -234,10 +234,8 @@ const module: AlgorithmModule = {
         "prepare uniform superpositions on counting and search registers",
         "for each counting bit apply controlled powers of Grover's operator",
         "the eigenphase of Grover encodes the marked fraction",
-        "apply the inverse quantum Fourier transform to the counting register",
-        "measure the dominant counting outcome k",
-        "estimate M as N sin squared of pi k over 2 to the t",
-        "done: report the estimated number of marked items",
+        "apply the inverse quantum Fourier transform to the counting register; measure the dominant counting outcome k",
+        "estimate M as N sin squared of pi k over 2 to the t; done: report the estimated number of marked items",
     ],
 };
 
