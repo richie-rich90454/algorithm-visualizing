@@ -140,11 +140,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             // Pair the endpoints when they are compatible.
             if (canPair(sequence[i] as string, sequence[j] as string)) {
                 best = Math.max(best, (dp[i + 1]?.[j - 1] ?? 0) + 1);
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(dp, new Map<string, EntityState>([[`${i},${j}`, "comparing"]])),
+                    edges: [],
+                    description: `"${sequence[i]}" pairs with "${sequence[j]}": inner ${dp[i + 1]?.[j - 1] ?? 0} + 1 = ${best}.`,
+                    codeLineNumber: 2,
+                    layout: "grid",
+                    meta: { rows: n, cols: n, i, j, best },
+                };
+                step += 1;
             }
 
             // Split the interval into two independent loops.
             for (let k = i + 1; k < j; k += 1) {
                 best = Math.max(best, (dp[i]?.[k] ?? 0) + (dp[k + 1]?.[j] ?? 0));
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(dp, new Map<string, EntityState>([[`${i},${j}`, "comparing"]])),
+                    edges: [],
+                    description: `Split ${k}: dp[${i}][${k}] + dp[${k + 1}][${j}] = ${best}.`,
+                    codeLineNumber: 3,
+                    layout: "grid",
+                    meta: { rows: n, cols: n, i, j, k, best },
+                };
+                step += 1;
             }
 
             dp[i][j] = best;
