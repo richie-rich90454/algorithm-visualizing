@@ -83,6 +83,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step++,
         entities: snap(),
         edges: snapE(),
+        description: `Collected slab walls at x = [${xs.join(", ")}].`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { xs },
+    };
+    yield {
+        stepNumber: step++,
+        entities: snap(),
+        edges: snapE(),
         description: `Slab boundaries at x = [${xs.join(", ")}].`,
         codeLineNumber: 2,
         layout: "point",
