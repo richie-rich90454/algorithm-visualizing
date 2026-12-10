@@ -154,8 +154,7 @@ const module: AlgorithmModule = {
         "for each candidate rate in a grid evaluate the weighted squared gaps",
         "record the candidate with the smallest objective",
         "bracket that candidate with its two grid neighbors",
-        "refine the minimum by golden-section search",
-        "done: report the estimated rate and the sample moments",
+        "refine the minimum by golden-section search; then report the estimated rate and the sample moments",
     ],
 };
 
