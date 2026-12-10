@@ -131,7 +131,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(partial?.residues ?? [], -1),
             edges: [],
             description: `No nontrivial factor was found for ${n} within ${maxK} multipliers.`,
-            codeLineNumber: 7,
+            codeLineNumber: 4,
             layout: "array",
             meta: { n, factor: 0, complete: true },
         };
@@ -146,7 +146,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: result.k === 0
             ? `${n} has an easy factor.`
             : `After ${result.k} multiplier(s), s = ${result.s} gives residue ${result.t * result.t}, a perfect square.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "array",
         meta: { n, k: result.k, s: result.s, t: result.t, residues: result.residues.length },
     };
@@ -158,7 +158,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(visible, visible.length - 1),
         edges: [],
         description: `Since ${result.s} squared is congruent to ${result.t} squared modulo ${n}, gcd gives factor ${result.factor}, so ${n} = ${result.factor} times ${other}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 3,
         layout: "array",
         meta: { n, factor: result.factor, other, product: result.factor * other, k: result.k, complete: true },
     };
@@ -199,13 +199,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "if n is even or a perfect square, return that easy factor",
         "for k from one up to a chosen bound",
-        "set s to the ceiling of the square root of k times n",
-        "set m to s squared modulo n",
-        "set t to the integer square root of m",
-        "if t squared equals m, form gcd of s minus t with n",
-        "if that gcd is a proper divisor, report it",
+        "set m to s squared modulo n; set s to the ceiling of the square root of k times n; set t to the integer square root of m",
+        "if t squared equals m, form gcd of s minus t with n; if that gcd is a proper divisor, report it",
         "otherwise continue with the next multiplier",
-    ],
+        ],
 };
 
 export default module;
