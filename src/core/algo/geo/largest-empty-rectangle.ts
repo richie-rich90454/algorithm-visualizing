@@ -132,12 +132,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const xs = uniqueSorted([box[0], box[2], ...points.map((p) => p[0])]);
+    yield {
+        stepNumber: step++,
+        entities: pointEntities.map((e) => ({ ...e })),
+        edges: [],
+        description: `Distinct x-coordinates plus box sides: [${xs.join(", ")}].`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { xs, box },
+    };
 
     for (let a = 0; a < xs.length; a += 1) {
         for (let b = a + 1; b < xs.length; b += 1) {
             const left = xs[a] as number;
             const right = xs[b] as number;
             strips += 1;
+            yield {
+                stepNumber: step++,
+                entities: pointEntities.map((e) => ({ ...e })),
+                edges: [],
+                description: `Strip pair left=${left}, right=${right}.`,
+                codeLineNumber: 2,
+                layout: "point",
+                meta: { left, right, strips },
+            };
 
             const innerYs = points
                 .filter((p) => p[0] > left && p[0] < right)
@@ -163,8 +181,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 stepNumber: step++,
                 entities: [...pointEntities.map((e) => ({ ...e })), ...visuals.entities],
                 edges: visuals.edges,
-                description: `Strip [${left}, ${right}] – tallest empty band height ${(stripBest.rect[3] - stripBest.rect[1]).toFixed(2)}, area ${stripBest.area.toFixed(2)} (best ${best.area.toFixed(2)}).`,
+                description: `Sorted inner y-values: [${ys.join(", ")}].`,
                 codeLineNumber: 3,
+                layout: "point",
+                meta: { left, right, ys },
+            };
+            yield {
+                stepNumber: step++,
+                entities: [...pointEntities.map((e) => ({ ...e })), ...visuals.entities],
+                edges: visuals.edges,
+                description: `Tallest empty band in the strip: height ${(stripBest.rect[3] - stripBest.rect[1]).toFixed(2)}.`,
+                codeLineNumber: 4,
+                layout: "point",
+                meta: { left, right, stripBest },
+            };
+            yield {
+                stepNumber: step++,
+                entities: [...pointEntities.map((e) => ({ ...e })), ...visuals.entities],
+                edges: visuals.edges,
+                description: `Keep the band if it beats the best area: ${best.area.toFixed(2)}.`,
+                codeLineNumber: 5,
                 layout: "point",
                 meta: {
                     left,
@@ -183,7 +219,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: [...pointEntities.map((e) => ({ ...e, state: "sorted" as EntityState })), ...finalVisuals.entities],
         edges: finalVisuals.edges,
         description: `Largest empty rectangle: [${best.rect.join(", ")}] with area ${best.area.toFixed(2)}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 6,
         layout: "point",
         meta: {
             area: best.area,
