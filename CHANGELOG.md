@@ -10,6 +10,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Nothing yet.
 
+## [1.4.0] - 2026-12-11
+
+### Added
+
+- The catalog grows from 3,538 to 4,068 verified algorithms through seven more parallel review waves across all 20 categories. Every module has full metadata, textbook pseudocode with every line referenced by a frame, all seven education fields, deterministic frames, and a companion test with an independent oracle.
+- A catalog-free engine library build (`bun run build:lib`) that exports the step engine, frame types, seven layout engines, renderers, hit testing, HiDPI helpers, and category labels as a 13.6 KB ES module.
+
+### Fixed
+
+- Non-deterministic modules that mutated their own `defaultInput` (`ad-star`, `d-star-plus`, `flood-fill-bfs`, `flood-fill-dfs`).
+- Unreferenced or out-of-range pseudocode lines and too-short listing lines in dozens of modules, each with its tests re-run.
+- Strict-mode type errors across new modules (metadata records, tuple casts, generator delegation, renamed parameters, missing guards).
+- A concurrent lane that reformatted the whole repository was detected and reverted file by file; no algorithm was lost.
+
+### Changed
+
+- Playwright and Lighthouse use port 4319 because another local project's preview server occupies 4173.
+- Duplicate rejection continues: hash-table, Bell-triangle, Kadane-2D, Elias-Fano, DCEL, Wesolowski VDF, Space-Saving, and BURS tiling copies were not added.
+
 ## [1.3.0] - 2026-12-10
 
 ### Added
