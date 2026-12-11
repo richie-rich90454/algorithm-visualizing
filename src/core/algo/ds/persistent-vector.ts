@@ -224,8 +224,6 @@ const module: AlgorithmModule = {
         "get: read tail or descend trie by index bits",
         "set: copy path to leaf and write new value",
         "push: append to tail, migrating it when full",
-        "grow a new root level when the trie is full",
-        "share untouched nodes across every version",
         "done: report final vector and version count",
     ],
 };
