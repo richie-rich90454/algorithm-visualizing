@@ -112,7 +112,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             schedule += 1;
             yield emit(
                 `Enqueued ${command.value} into the rear; the schedule now expects ${schedule} front item(s).`,
-                2,
+                1,
                 { front: [...front], rear: [...rear], schedule, rotations, op: "enqueue" },
             );
         } else {
@@ -123,7 +123,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 rotations += 1;
                 yield emit(
                     `Scheduled rotation moved ${front.length} rear item(s) into the new front.`,
-                    4,
+                    2,
                     { front: [...front], rear: [...rear], schedule, rotations, op: "rotate" },
                 );
             }
@@ -150,7 +150,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield emit(
         `Done: dequeued ${emitted.length} value(s) in first-in-first-out order: ${emitted.join(", ")}.`,
-        6,
+        4,
         { front: [...front], rear: [...rear], schedule, rotations, output: emitted },
     );
 }
@@ -200,10 +200,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize front, rear, and schedule as empty",
         "on enqueue prepend the value to rear and increment the schedule",
-        "on dequeue if front is empty then rotate the reversed rear into front",
-        "remove and return the front element and decrement the schedule",
-        "a rotation resets the schedule to the new front length",
-        "on an empty dequeue report no value",
+        "on dequeue rotate the reversed rear into front if empty, resetting schedule",
+        "remove and return the front element, or report no value",
         "done: the dequeued values follow the enqueue order",
     ],
 };
