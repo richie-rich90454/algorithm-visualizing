@@ -265,7 +265,7 @@ const module: AlgorithmModule = {
         ],
         references: [
             "Cockayne, Dreyer, Hedetniemi and Hedetniemi, Roman domination in graphs, Discrete Mathematics 2004",
-            "ReVelle and Rosing, Defendens imperium romanum, Mathematical and Computer Modelling 2000",
+            "ReVelle and Rosing, Defendens imperium romanum, Mathematical and Computer modeling 2000",
         ],
         workedExample:
             "On a path A-B-C, choose S = {B}. Both A and C are adjacent to B, so the weight is 2 and the labels are A=0, B=2, C=0. No single legion covers a path of four vertices entirely, so on A-B-C-D the best is S = {B, D} or {A, C} with weight 4, or S = {B} plus C labeled 1, also weight 3, which is optimal.",

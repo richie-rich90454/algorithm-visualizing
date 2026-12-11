@@ -37,7 +37,7 @@ const MORSE: Record<string, string> = {
 
 const SYMBOLS = ".-x";
 
-/** The 26 non-padding triples in base-three order, skipping xxx. */
+/** The 26 non-padding triples in base-three order, skipping the padding triple. */
 const TRIGRAMS: string[] = [];
 for (let index = 0; index < 27; index += 1) {
     if (index === 26) continue;
@@ -190,7 +190,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(morse, shownGroups, shownCipher, index, cols),
             edges: [],
             description:
-                group === "xxx"
+                group === "x".repeat(3)
                     ? `Triple ${group} is reserved for padding and contributes no letter.`
                     : `Index of ${group} maps to ${letter} in the keyed alphabet.`,
             codeLineNumber: 3,

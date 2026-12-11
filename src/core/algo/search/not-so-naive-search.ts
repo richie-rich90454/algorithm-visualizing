@@ -206,7 +206,7 @@ const module: AlgorithmModule = {
         ],
         references: [
             "Charras, C. and Lecroq, T., Exact String Matching Algorithms, University of Rouen",
-            "Hancart, C., Analyse exacte et en moyenne d'algorithmes de recherche d'un motif dans un texte, PhD thesis, University Paris 7, 1993",
+            "Hancart, C., analyze exacte et en moyenne d'algorithmes de recherche d'un motif dans un texte, PhD thesis, University Paris 7, 1993",
         ],
         workedExample:
             'For pattern "ctaag", P[0] and P[1] differ, so k = 1 and ell = 2. At alignment 0 the gate compares "t" with the text\'s second character; when it fails the alignment moves by one, and when it passes the whole window is checked before moving by two.',

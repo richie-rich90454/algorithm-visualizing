@@ -197,7 +197,7 @@ const module: AlgorithmModule = {
         ],
         references: [
             "Gillespie, A general method for numerically simulating the stochastic time evolution of coupled chemical reactions, Journal of Computational Physics 1976",
-            "Wilkinson, Stochastic Modelling for Systems Biology, Chapter 5",
+            "Wilkinson, Stochastic modeling for Systems Biology, Chapter 5",
         ],
         workedExample:
             "With state (10, 5), an infection propensity of 0.05 times 10 times 5 equals 2.5 and a recovery propensity of 0.2 times 5 equals 1, for a total of 3.5. A uniform 0.5 gives a waiting time of minus log 0.5 divided by 3.5, about 0.198, and a second uniform 0.8 targets 2.8, which selects recovery because the infection cumulative is only 2.5.",

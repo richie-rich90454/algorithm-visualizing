@@ -330,7 +330,7 @@ const module: AlgorithmModule = {
             "Multiresolution editing of subdivision surfaces",
         ],
         references: [
-            "Doo and Sabin, Behaviour of Recursive Division Surfaces near Extraordinary Points, Computer-Aided Design 10 (1978)",
+            "Doo and Sabin, behavior of Recursive Division Surfaces near Extraordinary Points, Computer-Aided Design 10 (1978)",
             "Catmull and Clark, Recursively Generated B-Spline Surfaces on Arbitrary Topological Meshes, Computer-Aided Design 10 (1978)",
         ],
         workedExample:
