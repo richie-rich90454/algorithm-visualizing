@@ -2,7 +2,7 @@
  * useTheme.ts – Theme preference shared across the application.
  *
  * The chosen theme is persisted in localStorage. On a first visit the system
- * preference (`prefers-color-scheme`) decides, and later system changes are
+ * preferences for contrast and color scheme decide, and later changes are
  * followed whenever the preference is System or unset. Applying a
  * theme sets `data-theme` on <html>, updates the CSS `color-scheme` property so
  * native controls match, and refreshes the theme-color meta tag.
@@ -51,10 +51,19 @@ function persist(value: ThemePreference): void {
     }
 }
 
-const systemQuery = typeof window === "undefined"
+const darkPreference = typeof window === "undefined"
     ? undefined
     : window.matchMedia?.("(prefers-color-scheme: dark)");
-const systemTheme = ref<ThemeName>(systemQuery?.matches ? "dark" : "light");
+const contrastPreference = typeof window === "undefined"
+    ? undefined
+    : window.matchMedia?.("(prefers-contrast: more)");
+
+function readSystemTheme(): ThemeName {
+    if (contrastPreference?.matches) return "contrast";
+    return darkPreference?.matches ? "dark" : "light";
+}
+
+const systemTheme = ref<ThemeName>(readSystemTheme());
 const preference = ref(storedValue());
 const theme = computed(() =>
     preference.value === null || preference.value === "system" ? systemTheme.value : preference.value,
@@ -77,9 +86,12 @@ function apply(value: ThemeName): void {
 
 watch(theme, apply, { immediate: true });
 
-systemQuery?.addEventListener("change", (event) => {
-    systemTheme.value = event.matches ? "dark" : "light";
-});
+function updateSystemTheme(): void {
+    systemTheme.value = readSystemTheme();
+}
+
+darkPreference?.addEventListener("change", updateSystemTheme);
+contrastPreference?.addEventListener("change", updateSystemTheme);
 
 export function useTheme() {
     function setTheme(value: ThemePreference): void {

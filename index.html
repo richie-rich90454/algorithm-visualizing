@@ -17,11 +17,17 @@
                 try {
                     var colors = { light: "#ffffff", dark: "#0f172a", contrast: "#000000" };
                     var saved = localStorage.getItem("algoviz-theme");
-                    var theme = window.matchMedia("(prefers-color-scheme: dark)").matches
-                        ? "dark"
-                        : "light";
-                    // Both "system" and an unset preference use the OS colors.
-                    if (saved === "light" || saved === "dark" || saved === "contrast") theme = saved;
+                    var theme = saved;
+                    // Both "system" and an unset preference use the OS appearance.
+                    if (saved !== "light" && saved !== "dark" && saved !== "contrast") {
+                        if (window.matchMedia("(prefers-contrast: more)").matches) {
+                            theme = "contrast";
+                        } else {
+                            theme = window.matchMedia("(prefers-color-scheme: dark)").matches
+                                ? "dark"
+                                : "light";
+                        }
+                    }
                     document.documentElement.dataset.theme = theme;
                     document.documentElement.style.colorScheme =
                         theme === "light" ? "light" : "dark";

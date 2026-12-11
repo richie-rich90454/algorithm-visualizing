@@ -127,51 +127,111 @@
     --state-unvisited-text: #f3f4f6;
 }
 
-/* High-contrast theme – pure black, white text, and a yellow accent for
-   users who need maximum contrast or a forced-color-friendly palette. */
+/* High-contrast palette shared by the explicit theme and system fallback. */
+:root {
+    --contrast-surface: #000000;
+    --contrast-ink: #ffffff;
+    --contrast-active: #ffff00;
+    --contrast-attention: #ffbf00;
+    --contrast-warning: #ff5555;
+    --contrast-sorted: #00ff88;
+    --contrast-pivot: #c77dff;
+    --contrast-path: #00e5ff;
+    --contrast-highlight: #ff77ff;
+}
+
 :root[data-theme="contrast"] {
-    --color-bg-canvas: #000000;
-    --color-bg-sidebar: #000000;
-    --color-bg-controls: #000000;
-    --color-bg-description: #000000;
-    --color-border-panel: #ffffff;
+    --color-bg-canvas: var(--contrast-surface);
+    --color-bg-sidebar: var(--contrast-surface);
+    --color-bg-controls: var(--contrast-surface);
+    --color-bg-description: var(--contrast-surface);
+    --color-border-panel: var(--contrast-ink);
 
-    --color-text-primary: #ffffff;
-    --color-text-secondary: #ffffff;
+    --color-text-primary: var(--contrast-ink);
+    --color-text-secondary: var(--contrast-ink);
 
-    --state-idle-bg: #000000;
-    --state-idle-border: #ffffff;
-    --state-idle-text: #ffffff;
-    --state-active-bg: #ffff00;
-    --state-active-border: #ffff00;
-    --state-active-text: #000000;
-    --state-comparing-bg: #ffbf00;
-    --state-comparing-border: #ffbf00;
-    --state-comparing-text: #000000;
-    --state-swapped-bg: #ff5555;
-    --state-swapped-border: #ffffff;
-    --state-swapped-text: #000000;
-    --state-sorted-bg: #00ff88;
-    --state-sorted-border: #ffffff;
-    --state-sorted-text: #000000;
-    --state-pivot-bg: #c77dff;
-    --state-pivot-border: #ffffff;
-    --state-pivot-text: #000000;
-    --state-visited-bg: #ffbf00;
-    --state-visited-border: #ffffff;
-    --state-visited-text: #000000;
-    --state-path-bg: #00e5ff;
-    --state-path-border: #ffffff;
-    --state-path-text: #000000;
-    --state-highlight-bg: #ff77ff;
-    --state-highlight-border: #ffffff;
-    --state-highlight-text: #000000;
-    --state-error-bg: #ff5555;
-    --state-error-border: #ffffff;
-    --state-error-text: #000000;
-    --state-unvisited-bg: #000000;
-    --state-unvisited-border: #ffffff;
-    --state-unvisited-text: #ffffff;
+    --state-idle-bg: var(--contrast-surface);
+    --state-idle-border: var(--contrast-ink);
+    --state-idle-text: var(--contrast-ink);
+    --state-active-bg: var(--contrast-active);
+    --state-active-border: var(--contrast-active);
+    --state-active-text: var(--contrast-surface);
+    --state-comparing-bg: var(--contrast-attention);
+    --state-comparing-border: var(--contrast-attention);
+    --state-comparing-text: var(--contrast-surface);
+    --state-swapped-bg: var(--contrast-warning);
+    --state-swapped-border: var(--contrast-ink);
+    --state-swapped-text: var(--contrast-surface);
+    --state-sorted-bg: var(--contrast-sorted);
+    --state-sorted-border: var(--contrast-ink);
+    --state-sorted-text: var(--contrast-surface);
+    --state-pivot-bg: var(--contrast-pivot);
+    --state-pivot-border: var(--contrast-ink);
+    --state-pivot-text: var(--contrast-surface);
+    --state-visited-bg: var(--contrast-attention);
+    --state-visited-border: var(--contrast-ink);
+    --state-visited-text: var(--contrast-surface);
+    --state-path-bg: var(--contrast-path);
+    --state-path-border: var(--contrast-ink);
+    --state-path-text: var(--contrast-surface);
+    --state-highlight-bg: var(--contrast-highlight);
+    --state-highlight-border: var(--contrast-ink);
+    --state-highlight-text: var(--contrast-surface);
+    --state-error-bg: var(--contrast-warning);
+    --state-error-border: var(--contrast-ink);
+    --state-error-text: var(--contrast-surface);
+    --state-unvisited-bg: var(--contrast-surface);
+    --state-unvisited-border: var(--contrast-ink);
+    --state-unvisited-text: var(--contrast-ink);
+}
+
+/* Follow the system preference when the theme script has not set a theme. */
+@media (prefers-contrast: more) {
+    :root:not([data-theme]) {
+        --color-bg-canvas: var(--contrast-surface);
+        --color-bg-sidebar: var(--contrast-surface);
+        --color-bg-controls: var(--contrast-surface);
+        --color-bg-description: var(--contrast-surface);
+        --color-border-panel: var(--contrast-ink);
+
+        --color-text-primary: var(--contrast-ink);
+        --color-text-secondary: var(--contrast-ink);
+
+        --state-idle-bg: var(--contrast-surface);
+        --state-idle-border: var(--contrast-ink);
+        --state-idle-text: var(--contrast-ink);
+        --state-active-bg: var(--contrast-active);
+        --state-active-border: var(--contrast-active);
+        --state-active-text: var(--contrast-surface);
+        --state-comparing-bg: var(--contrast-attention);
+        --state-comparing-border: var(--contrast-attention);
+        --state-comparing-text: var(--contrast-surface);
+        --state-swapped-bg: var(--contrast-warning);
+        --state-swapped-border: var(--contrast-ink);
+        --state-swapped-text: var(--contrast-surface);
+        --state-sorted-bg: var(--contrast-sorted);
+        --state-sorted-border: var(--contrast-ink);
+        --state-sorted-text: var(--contrast-surface);
+        --state-pivot-bg: var(--contrast-pivot);
+        --state-pivot-border: var(--contrast-ink);
+        --state-pivot-text: var(--contrast-surface);
+        --state-visited-bg: var(--contrast-attention);
+        --state-visited-border: var(--contrast-ink);
+        --state-visited-text: var(--contrast-surface);
+        --state-path-bg: var(--contrast-path);
+        --state-path-border: var(--contrast-ink);
+        --state-path-text: var(--contrast-surface);
+        --state-highlight-bg: var(--contrast-highlight);
+        --state-highlight-border: var(--contrast-ink);
+        --state-highlight-text: var(--contrast-surface);
+        --state-error-bg: var(--contrast-warning);
+        --state-error-border: var(--contrast-ink);
+        --state-error-text: var(--contrast-surface);
+        --state-unvisited-bg: var(--contrast-surface);
+        --state-unvisited-border: var(--contrast-ink);
+        --state-unvisited-text: var(--contrast-ink);
+        color-scheme: dark;
+    }
 }
 
 /* Print: keep the visualization and its writeup, drop the app chrome. */
