@@ -163,6 +163,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         1,
     );
     const order = [...pairs].sort((a, b) => b.c - a.c);
+    yield FR(
+        step++,
+        N(verts),
+        ME(list),
+        `Pairs sorted by cut value: ${order.map((p) => `(${p.u},${p.v})=${p.c}`).join(", ")}.`,
+        2,
+    );
     const par = new Map<string, string>(verts.map((v) => [v, v]));
     const find = (x: string): string => {
         const r = par.get(x) as string;
@@ -188,7 +195,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 new Map(tree.map((e) => [tree.indexOf(e), "sorted"] as [number, EntityState])),
             ),
             `Tree edge ${t.a}-${t.b} (${t.w}): maximum spanning step over cut values.`,
-            2,
+            3,
         );
     const wsum = tree.reduce((s, e) => s + e.w, 0);
     yield {
@@ -197,7 +204,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             N(verts),
             ME(tree, new Map(tree.map((_, i) => [i, "sorted"] as [number, EntityState]))),
             `Gomory-Hu tree (weight ${wsum}): every pair's min cut equals the bottleneck on its tree path.`,
-            3,
+            4,
         ),
         meta: { weight: wsum },
     };
@@ -245,7 +252,6 @@ const module: AlgorithmModule = {
         "compute pairwise minimum cut for every vertex pair",
         "sort pairs by cut value for maximum spanning steps",
         "add tree edge when endpoints sit in separate components",
-        "repeat until tree connects all vertices exactly",
         "report Gomory Hu tree with all pairs min cut values",
     ],
 };
