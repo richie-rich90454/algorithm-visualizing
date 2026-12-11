@@ -183,10 +183,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         .slice(0, MAX_SEGMENTS)
         .map((segment) =>
             Array.isArray(segment) && segment.length > 0
-                ? segment.slice(0, MAX_ALTERNATIVES).map((text) => String(text).slice(0, MAX_STRING_LENGTH))
+                ? segment
+                      .slice(0, MAX_ALTERNATIVES)
+                      .map((text) => String(text).slice(0, MAX_STRING_LENGTH))
                 : [""],
         );
-    const pattern = (typeof task.pattern === "string" ? task.pattern : DEFAULT_PATTERN).slice(0, MAX_PATTERN_LENGTH);
+    const pattern = (typeof task.pattern === "string" ? task.pattern : DEFAULT_PATTERN).slice(
+        0,
+        MAX_PATTERN_LENGTH,
+    );
     const m = pattern.length;
 
     const matched = new Set<string>();
@@ -267,13 +272,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let offset = 0; offset < text.length; offset += 1) {
                 const character = text[offset] ?? "";
                 view.offset = offset;
-                yield frame(6, `Compare "${character}" at offset ${offset} against the automaton.`, {
-                    segment,
-                    alternative,
-                    offset,
-                    character,
-                    states: [...working].sort((a, b) => a - b),
-                });
+                yield frame(
+                    6,
+                    `Compare "${character}" at offset ${offset} against the automaton.`,
+                    {
+                        segment,
+                        alternative,
+                        offset,
+                        character,
+                        states: [...working].sort((a, b) => a - b),
+                    },
+                );
 
                 const nextWorking = new Set<number>();
                 const hits: string[] = [];
@@ -288,38 +297,54 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     nextWorking.add(reached);
                 }
                 working = nextWorking;
-                yield frame(7, `Advanced to the state set {${[...working].sort((a, b) => a - b).join(", ")}}.`, {
-                    segment,
-                    alternative,
-                    offset,
-                    states: [...working].sort((a, b) => a - b),
-                });
-
-                if (hits.length > 0) {
-                    for (const key of hits) matched.add(key);
-                    yield frame(8, `The pattern ends at ${hits.join(", ")}; falling back along the failure link.`, {
+                yield frame(
+                    7,
+                    `Advanced to the state set {${[...working].sort((a, b) => a - b).join(", ")}}.`,
+                    {
                         segment,
                         alternative,
                         offset,
                         states: [...working].sort((a, b) => a - b),
-                        matches: sortEndpoints([...matches]),
-                    });
+                    },
+                );
+
+                if (hits.length > 0) {
+                    for (const key of hits) matched.add(key);
+                    yield frame(
+                        8,
+                        `The pattern ends at ${hits.join(", ")}; falling back along the failure link.`,
+                        {
+                            segment,
+                            alternative,
+                            offset,
+                            states: [...working].sort((a, b) => a - b),
+                            matches: sortEndpoints([...matches]),
+                        },
+                    );
                 }
             }
 
             for (const state of working) next.add(state);
-            yield frame(9, `Alternative ${alternative} ends with state(s) {${[...working].sort((a, b) => a - b).join(", ")}}.`, {
-                segment,
-                alternative,
-                states: [...working].sort((a, b) => a - b),
-            });
+            yield frame(
+                9,
+                `Alternative ${alternative} ends with state(s) {${[...working].sort((a, b) => a - b).join(", ")}}.`,
+                {
+                    segment,
+                    alternative,
+                    states: [...working].sort((a, b) => a - b),
+                },
+            );
         }
 
         active = next;
-        yield frame(10, `Segment ${segment} leaves the active state set {${[...active].sort((a, b) => a - b).join(", ")}}.`, {
-            segment,
-            states: [...active].sort((a, b) => a - b),
-        });
+        yield frame(
+            10,
+            `Segment ${segment} leaves the active state set {${[...active].sort((a, b) => a - b).join(", ")}}.`,
+            {
+                segment,
+                states: [...active].sort((a, b) => a - b),
+            },
+        );
     }
 
     yield frame(11, `Done: ${matches.size} distinct right endpoint(s) for "${pattern}".`, {
@@ -373,7 +398,7 @@ const module: AlgorithmModule = {
         "            advance every state in W by c through the automaton",
         "            when a state reaches m, record the endpoint and use fail[m]",
         "        add every state in W to N",
-        "    S ← N",
+        "    S ← N (advance the state set)",
         "return the recorded right endpoints",
     ],
 };

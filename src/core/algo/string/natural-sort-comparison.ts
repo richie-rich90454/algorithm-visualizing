@@ -64,9 +64,10 @@ function itemCell(index: number, label: string, state: EntityState): VisualEntit
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { items?: string[] } | null) ?? {};
-    const items = Array.isArray(task.items) && task.items.length > 0
-        ? task.items.map((item) => String(item))
-        : ["file10", "file2", "File1", "file02", "a1b10", "a1b2"];
+    const items =
+        Array.isArray(task.items) && task.items.length > 0
+            ? task.items.map((item) => String(item))
+            : ["file10", "file2", "File1", "file02", "a1b10", "a1b2"];
 
     const list = [...items];
     let step = 0;
@@ -74,9 +75,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let compared: [number, number] | null = null;
     let comparison = 0;
 
-    const frame = (description: string, codeLineNumber: number, meta: VisualFrame["meta"] = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        codeLineNumber: number,
+        meta: VisualFrame["meta"] = {},
+    ): VisualFrame => {
         const entities = list.map((label, index) =>
-            itemCell(index, label, index === active ? "active" : compared?.includes(index) ? "comparing" : "idle"),
+            itemCell(
+                index,
+                label,
+                index === active ? "active" : compared?.includes(index) ? "comparing" : "idle",
+            ),
         );
         return {
             stepNumber: step,
@@ -106,11 +115,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         while (j >= 0) {
             compared = [j, j + 1];
             comparison = naturalCompare(list[j] ?? "", key);
-            yield frame(
-                `Compare "${list[j] ?? ""}" with "${key}" → ${comparison}.`,
-                3,
-                { left: list[j] ?? "", right: key, j },
-            );
+            yield frame(`Compare "${list[j] ?? ""}" with "${key}" → ${comparison}.`, 3, {
+                left: list[j] ?? "",
+                right: key,
+                j,
+            });
             step += 1;
             if (comparison <= 0) break;
 
@@ -147,7 +156,7 @@ const module: AlgorithmModule = {
         "key ← list[i]; j ← i-1",
         "while j ≥ 0 and naturalCompare(list[j], key) > 0",
         "list[j+1] ← list[j]",
-        "j ← j-1",
+        "j ← j - 1 (shrink the numeric run)",
         "list[j+1] ← key",
         "done: return the sorted list",
     ],
@@ -168,9 +177,7 @@ const module: AlgorithmModule = {
             "Sorting version tags such as v2 and v10",
             "Human-friendly ordering of table columns",
         ],
-        references: [
-            "McIlroy, Natural Sorting, USENIX ;login: 2007",
-        ],
+        references: ["McIlroy, Natural Sorting, USENIX ;login: 2007"],
         workedExample:
             "Comparing file2 with file10 splits them into file + 2 and file + 10. The text runs tie, and 2 < 10 numerically, so file2 comes first even though the raw strings compare the other way.",
     },

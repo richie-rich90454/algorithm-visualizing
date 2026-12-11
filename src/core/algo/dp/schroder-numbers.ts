@@ -90,7 +90,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
         }
         values[m] = total;
-        yield frame(5, new Map([[m, "sorted"]]), `S(${m}) = ${total}.`, {
+        yield frame(5, new Map([[m, "sorted"]]), `S(${m}) = ${total} Schroder paths.`, {
             n,
             index: m,
             value: total,

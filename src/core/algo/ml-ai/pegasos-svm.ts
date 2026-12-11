@@ -52,9 +52,13 @@ function makePoints(
 
 /** Train a two-dimensional Pegasos SVM, emitting one frame per stage. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { points?: Point[]; labels?: number[]; lambda?: number; iterations?: number } | null
-    ) ?? {};
+    const task =
+        (input as {
+            points?: Point[];
+            labels?: number[];
+            lambda?: number;
+            iterations?: number;
+        } | null) ?? {};
     const points: Point[] = task.points ?? [
         [1, 1],
         [2, 2],
@@ -65,9 +69,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ];
     const labels: number[] = task.labels ?? [1, 1, 1, -1, -1, -1];
     const lambda = typeof task.lambda === "number" && task.lambda > 0 ? task.lambda : 0.01;
-    const iterations = typeof task.iterations === "number"
-        ? Math.max(1, Math.floor(task.iterations))
-        : 5;
+    const iterations =
+        typeof task.iterations === "number" ? Math.max(1, Math.floor(task.iterations)) : 5;
 
     let w0 = 0;
     let w1 = 0;
@@ -154,7 +157,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const violates = margin < 1;
         yield {
             stepNumber: step,
-            entities: makePoints(points, labels, new Map([[index, violates ? "swapped" : "sorted"]])),
+            entities: makePoints(
+                points,
+                labels,
+                new Map([[index, violates ? "swapped" : "sorted"]]),
+            ),
             edges: [],
             description: violates
                 ? `Margin ${margin.toFixed(4)} is below one, so the example violates the margin.`
@@ -272,7 +279,7 @@ const module: AlgorithmModule = {
         "shrink w by the factor (1 - eta * lambda)",
         "if margin < 1 then",
         "add eta * y * x to w",
-        "end if",
+        "end if (margin satisfied)",
         "done: return w and report the training accuracy",
     ],
 };

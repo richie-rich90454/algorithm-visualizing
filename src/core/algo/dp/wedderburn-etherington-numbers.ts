@@ -68,10 +68,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(0, new Map([[1, "comparing"]]), "One leaf gives one tree: T(1) = 1.", { n });
 
     for (let m = 2; m <= n; m += 1) {
-        yield frame(1, new Map([[m - 1, "sorted"]]), `Count unordered binary trees with ${m} leaves.`, {
-            n,
-            leaves: m,
-        });
+        yield frame(
+            1,
+            new Map([[m - 1, "sorted"]]),
+            `Count unordered binary trees with ${m} leaves.`,
+            {
+                n,
+                leaves: m,
+            },
+        );
         let total = 0;
         yield frame(2, new Map(), `Start total = 0 for ${m} leaves.`, { n, leaves: m, total });
         for (let i = 1; i <= Math.floor((m - 1) / 2); i += 1) {
@@ -109,7 +114,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
         }
         counts[m] = total;
-        yield frame(6, new Map([[m, "sorted"]]), `T(${m}) = ${total}.`, {
+        yield frame(6, new Map([[m, "sorted"]]), `T(${m}) = ${total} unordered binary trees.`, {
             n,
             leaves: m,
             value: total,
