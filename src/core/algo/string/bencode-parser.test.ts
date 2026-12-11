@@ -100,7 +100,7 @@ describe("Bencode Parser", () => {
     for (const text of valid) {
         it(`decodes ${JSON.stringify(text)} like the reference decoder`, () => {
             const list = frames({ text });
-            checkShape(list, text === mod.defaultInput.text);
+            checkShape(list, text === (mod.defaultInput as { text: string }).text);
             const meta = list[list.length - 1]?.meta;
             expect(meta?.["valid"]).toBe(true);
             expect(meta?.["value"]).toEqual(decode(text));

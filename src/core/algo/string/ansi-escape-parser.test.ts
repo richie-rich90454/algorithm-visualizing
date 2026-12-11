@@ -50,7 +50,7 @@ describe("ANSI Escape Sequence Parser", () => {
     for (const text of cases) {
         it(`strips controls from ${JSON.stringify(text)} like the oracle`, () => {
             const list = frames({ text });
-            checkShape(list, text === mod.defaultInput.text);
+            checkShape(list, text === (mod.defaultInput as { text: string }).text);
             const meta = list[list.length - 1]?.meta;
             expect(meta?.["plain"]).toBe(strip(text));
             const segments = meta?.["segments"] as Array<{ text: string }>;

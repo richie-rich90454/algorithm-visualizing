@@ -77,7 +77,7 @@ function checkShape(list: VisualFrame[], coverage = true): void {
 
 describe("Shell Word Splitting", () => {
     const cases = [
-        mod.defaultInput.text,
+        (mod.defaultInput as { text: string }).text,
         "a b",
         "'a b' c",
         '""',
@@ -93,7 +93,7 @@ describe("Shell Word Splitting", () => {
     for (const text of cases) {
         it(`splits ${JSON.stringify(text)} like the reference`, () => {
             const list = frames({ text });
-            checkShape(list, text === mod.defaultInput.text);
+            checkShape(list, text === (mod.defaultInput as { text: string }).text);
             const meta = list[list.length - 1]?.meta;
             expect(meta?.["words"]).toEqual(reference(text));
         });

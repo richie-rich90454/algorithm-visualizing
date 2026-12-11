@@ -33,7 +33,7 @@ describe("Thorup-Zwick Distance Oracle", () => {
     });
 
     it("respects the 2k-1 stretch bound for every pair", () => {
-        const graph = mod.defaultInput.graph;
+        const graph = (mod.defaultInput as { graph: Record<string, string[]> }).graph;
         const vertices = Object.keys(graph).sort();
         const queries = vertices.flatMap((a) => vertices.map((b) => [a, b] as [string, string]));
         for (const k of [1, 2, 3]) {

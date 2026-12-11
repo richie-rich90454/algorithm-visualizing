@@ -56,7 +56,7 @@ function checkShape(list: VisualFrame[], coverage = true): void {
 
 describe("INI Configuration Parser", () => {
     const cases = [
-        mod.defaultInput.text,
+        (mod.defaultInput as { text: string }).text,
         "[a]\r\nk=1\r\nk=2",
         "; only a comment",
         "[s]\nquoted = \"hello world\"\ninline = value ; trailing\n# hash\nempty =",
@@ -66,7 +66,7 @@ describe("INI Configuration Parser", () => {
     for (const text of cases) {
         it(`matches the reference reader for ${JSON.stringify(text.slice(0, 24))}`, () => {
             const list = frames({ text });
-            checkShape(list, text === mod.defaultInput.text);
+            checkShape(list, text === (mod.defaultInput as { text: string }).text);
             const meta = list[list.length - 1]?.meta;
             expect(meta?.["config"]).toEqual(reference(text));
         });
