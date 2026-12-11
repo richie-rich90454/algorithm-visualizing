@@ -13,7 +13,7 @@ export default defineConfig({
     retries: process.env.CI ? 2 : 0,
     reporter: process.env.CI ? "github" : "list",
     use: {
-        baseURL: "http://127.0.0.1:4173/algorithm-visualizing/",
+        baseURL: "http://127.0.0.1:4319/algorithm-visualizing/",
         trace: "on-first-retry",
     },
     projects: [
@@ -36,8 +36,8 @@ export default defineConfig({
         // Test the production build, not the dev server: it is what users get,
         // and it has none of the dev-only overlays that pollute an axe scan.
         command:
-            "bun run build-only && bun run preview -- --port 4173 --strictPort --host 127.0.0.1",
-        url: "http://127.0.0.1:4173/algorithm-visualizing/",
+            "bun run build-only && bun run preview -- --port 4319 --strictPort --host 127.0.0.1",
+        url: "http://127.0.0.1:4319/algorithm-visualizing/",
         reuseExistingServer: !process.env.CI,
         timeout: 180_000,
     },

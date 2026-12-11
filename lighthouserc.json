@@ -1,9 +1,9 @@
 {
     "ci": {
         "collect": {
-            "url": ["http://127.0.0.1:4173/algorithm-visualizing/"],
-            "startServerCommand": "bun run preview -- --port 4173 --strictPort --host 127.0.0.1",
-            "startServerReadyPattern": "4173",
+            "url": ["http://127.0.0.1:4319/algorithm-visualizing/"],
+            "startServerCommand": "bun run preview -- --port 4319 --strictPort --host 127.0.0.1",
+            "startServerReadyPattern": "4319",
             "numberOfRuns": 1,
             "settings": {
                 "chromeFlags": "--no-sandbox --headless=new"
