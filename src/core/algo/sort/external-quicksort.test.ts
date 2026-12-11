@@ -65,7 +65,7 @@ describe("External Quicksort", () => {
                 for (const frame of frames) {
                     // During a streaming partition the pivot set sits in the
                     // buffer, so only partition boundaries are permutations.
-                    if (![0, 6, 7, 8].includes(frame.codeLineNumber)) continue;
+                    if (![0, 6, 7, 8].includes(frame.codeLineNumber ?? -1)) continue;
                     const shown = frame.entities.map((entity) => entity.value as number).sort((a, b) => a - b);
                     expect(shown.join(",")).toBe(multiset);
                 }
