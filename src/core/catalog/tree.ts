@@ -1,13 +1,21 @@
 /**
  * catalog/tree.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 92 algorithms in the
+ * Metadata and code loaders for the 119 algorithms in the
  * tree category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
 import type { CatalogEntry } from "./index";
 
 export const ENTRIES: CatalogEntry[] = [
+    {
+        id: "adams-consensus-tree",
+        name: "Adams Consensus Tree",
+        category: "tree" as const,
+        complexity: { time: "O(k n^2)", space: "O(k n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/adams-consensus-tree"),
+    },
     {
         id: "alphabetic-tree-optimal",
         name: "Optimal Alphabetic Tree (Dynamic Programming)",
@@ -33,12 +41,44 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/binary-lifting-max-edge-query"),
     },
     {
+        id: "block-cut-tree",
+        name: "Block-Cut Tree",
+        category: "tree" as const,
+        complexity: { time: "O(V+E)", space: "O(V+E)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/block-cut-tree"),
+    },
+    {
+        id: "buneman-tree-reconstruction",
+        name: "Buneman Tree Reconstruction",
+        category: "tree" as const,
+        complexity: { time: "O(n^3)", space: "O(n^2)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/buneman-tree-reconstruction"),
+    },
+    {
         id: "centroid-decomposition",
         name: "Centroid Decomposition",
         category: "tree" as const,
         complexity: { time: "O(V log V)", space: "O(V)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/centroid-decomposition"),
+    },
+    {
+        id: "component-tree",
+        name: "Component Tree (Max-Tree)",
+        category: "tree" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/component-tree"),
+    },
+    {
+        id: "decision-tree-cost-complexity-pruning",
+        name: "Cost-Complexity Tree Pruning",
+        category: "tree" as const,
+        complexity: { time: "O(n^2)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/decision-tree-cost-complexity-pruning"),
     },
     {
         id: "decision-tree-id3",
@@ -55,6 +95,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(w) per operation", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/digital-search-tree"),
+    },
+    {
+        id: "dollo-parsimony",
+        name: "Dollo Parsimony",
+        category: "tree" as const,
+        complexity: { time: "O(n·m)", space: "O(n+m)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/dollo-parsimony"),
     },
     {
         id: "dsu-on-tree",
@@ -87,6 +135,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n) preprocessing, O(1) query", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/farach-colton-bender-lca"),
+    },
+    {
+        id: "fault-tree-analysis",
+        name: "Fault Tree Analysis",
+        category: "tree" as const,
+        complexity: { time: "O(2^k·g)", space: "O(cut sets)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/fault-tree-analysis"),
     },
     {
         id: "felsenstein-pruning",
@@ -129,6 +185,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/hu-tucker-algorithm"),
     },
     {
+        id: "kingman-coalescent",
+        name: "Kingman Coalescent",
+        category: "tree" as const,
+        complexity: { time: "O(n^2)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/kingman-coalescent"),
+    },
+    {
         id: "kth-smallest-tree-path",
         name: "k-th Smallest on Tree Path",
         category: "tree" as const,
@@ -161,6 +225,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/lca-tarjan-offline"),
     },
     {
+        id: "lcp-interval-tree",
+        name: "LCP Interval Tree",
+        category: "tree" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/lcp-interval-tree"),
+    },
+    {
         id: "level-ancestor",
         name: "Level Ancestor (Binary Lifting)",
         category: "tree" as const,
@@ -175,6 +247,38 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V)", space: "O(V)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/long-path-decomposition"),
+    },
+    {
+        id: "lukasiewicz-word-tree",
+        name: "Łukasiewicz Word to Tree",
+        category: "tree" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/lukasiewicz-word-tree"),
+    },
+    {
+        id: "majority-rule-consensus-tree",
+        name: "Majority-Rule Consensus Tree",
+        category: "tree" as const,
+        complexity: { time: "O(m n log n)", space: "O(m n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/majority-rule-consensus-tree"),
+    },
+    {
+        id: "matula-goebel-number",
+        name: "Matula-Goebel Tree Encoding",
+        category: "tree" as const,
+        complexity: { time: "O(n + P)", space: "O(n + P)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/matula-goebel-number"),
+    },
+    {
+        id: "maximum-agreement-subtree",
+        name: "Maximum Agreement Subtree",
+        category: "tree" as const,
+        complexity: { time: "O(|T1| |T2|)", space: "O(|T1| |T2|)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/maximum-agreement-subtree"),
     },
     {
         id: "morris-preorder-traversal",
@@ -215,6 +319,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n³)", space: "O(n²)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/optimal-bst"),
+    },
+    {
+        id: "pedigree-inbreeding-coefficient",
+        name: "Pedigree Inbreeding Coefficient",
+        category: "tree" as const,
+        complexity: { time: "O(n²)", space: "O(n²)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/pedigree-inbreeding-coefficient"),
     },
     {
         id: "persistent-balanced-tree",
@@ -313,12 +425,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/tree-absolute-center"),
     },
     {
+        id: "tree-anti-unification",
+        name: "Tree Anti-Unification",
+        category: "tree" as const,
+        complexity: { time: "O(n · m)", space: "O(n + m)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/tree-anti-unification"),
+    },
+    {
         id: "tree-augmentation-bridgeless",
         name: "Tree Bridgeless Augmentation",
         category: "tree" as const,
         complexity: { time: "O(V + L^2)", space: "O(V + L)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/tree-augmentation-bridgeless"),
+    },
+    {
+        id: "tree-automaton-minimization",
+        name: "Tree Automaton Minimization",
+        category: "tree" as const,
+        complexity: { time: "O(|Q|^3 rounds)", space: "O(|Q|^2)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/tree-automaton-minimization"),
     },
     {
         id: "tree-automaton-traversal",
@@ -353,6 +481,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/tree-centroid"),
     },
     {
+        id: "tree-colless-index",
+        name: "Colless Tree Imbalance",
+        category: "tree" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/tree-colless-index"),
+    },
+    {
         id: "tree-coloring-dp",
         name: "Tree Coloring DP",
         category: "tree" as const,
@@ -375,6 +511,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^(n-2) * n)", space: "O(n^(n-2))" },
         visualType: "array" as const,
         load: () => import("../algo/tree/tree-count-by-cayley"),
+    },
+    {
+        id: "tree-dating",
+        name: "Least-Squares Tree Dating",
+        category: "tree" as const,
+        complexity: { time: "O(sweeps·n)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/tree-dating"),
     },
     {
         id: "tree-depth-decomposition",
@@ -473,6 +617,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/tree-hashing"),
     },
     {
+        id: "tree-homeomorphic-embedding",
+        name: "Homeomorphic Tree Embedding",
+        category: "tree" as const,
+        complexity: { time: "O(|P| · |T| · matching)", space: "O(|P| · |T|)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/tree-homeomorphic-embedding"),
+    },
+    {
         id: "tree-hook-length-labelings",
         name: "Tree Hook-Length Labelings",
         category: "tree" as const,
@@ -487,6 +639,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/tree-hosoya-index"),
+    },
+    {
+        id: "tree-inclusion",
+        name: "Tree Inclusion",
+        category: "tree" as const,
+        complexity: { time: "O(|P| |T| (deg P + deg T))", space: "O(|P| |T|)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/tree-inclusion"),
     },
     {
         id: "tree-independence-polynomial",
@@ -529,6 +689,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/tree-k-dominating-set"),
     },
     {
+        id: "tree-k-median",
+        name: "Tree k-Median",
+        category: "tree" as const,
+        complexity: { time: "O(C(n, k) * n^2)", space: "O(n^2)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/tree-k-median"),
+    },
+    {
         id: "tree-knapsack-dp",
         name: "Tree Knapsack DP",
         category: "tree" as const,
@@ -561,6 +729,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/tree-maximum-dissociation-set"),
     },
     {
+        id: "tree-maximum-induced-matching",
+        name: "Tree Maximum Induced Matching",
+        category: "tree" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/tree-maximum-induced-matching"),
+    },
+    {
         id: "tree-maximum-matching-dp",
         name: "Tree Maximum Matching DP",
         category: "tree" as const,
@@ -583,6 +759,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^2)", space: "O(n^2)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/tree-minimum-bisection"),
+    },
+    {
+        id: "tree-nni-distance",
+        name: "Tree NNI Distance",
+        category: "tree" as const,
+        complexity: { time: "O(b^d * n)", space: "O(b^d)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/tree-nni-distance"),
     },
     {
         id: "tree-otter-enumeration",
@@ -689,12 +873,36 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/tree-subtree-count"),
     },
     {
+        id: "tree-transducer",
+        name: "Tree Transducer",
+        category: "tree" as const,
+        complexity: { time: "O(n·r)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/tree-transducer"),
+    },
+    {
         id: "tree-traversals",
         name: "Tree Traversals",
         category: "tree" as const,
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/tree-traversals"),
+    },
+    {
+        id: "tree-triplet-distance",
+        name: "Triplet Distance",
+        category: "tree" as const,
+        complexity: { time: "O(L^3 · n)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/tree-triplet-distance"),
+    },
+    {
+        id: "tree-unification",
+        name: "First-Order Tree Unification",
+        category: "tree" as const,
+        complexity: { time: "O(n^2)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/tree-unification"),
     },
     {
         id: "tree-vertex-cover-dp",
@@ -727,6 +935,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/tree-xor-path-count"),
+    },
+    {
+        id: "upgma-clustering",
+        name: "UPGMA Clustering",
+        category: "tree" as const,
+        complexity: { time: "O(n^3)", space: "O(n^2)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/upgma-clustering"),
     },
     {
         id: "virtual-tree",

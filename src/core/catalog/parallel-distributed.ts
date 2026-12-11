@@ -1,7 +1,7 @@
 /**
  * catalog/parallel-distributed.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 188 algorithms in the
+ * Metadata and code loaders for the 195 algorithms in the
  * parallel-distributed category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -23,6 +23,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(p^2)", space: "O(p^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/parallel-distributed/alltoall"),
+    },
+    {
+        id: "anderson-array-lock",
+        name: "Anderson Array Lock",
+        category: "parallel-distributed" as const,
+        complexity: { time: "O(threads) per round", space: "O(threads)" },
+        visualType: "array" as const,
+        load: () => import("../algo/parallel-distributed/anderson-array-lock"),
     },
     {
         id: "atomic-broadcast",
@@ -87,6 +95,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(rounds * microblocks)", space: "O(rounds * microblocks)" },
         visualType: "grid" as const,
         load: () => import("../algo/parallel-distributed/bitcoin-nngc"),
+    },
+    {
+        id: "bloom-clock",
+        name: "Bloom Clock",
+        category: "parallel-distributed" as const,
+        complexity: { time: "O(k) insert", space: "O(m) bits" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/bloom-clock"),
     },
     {
         id: "bulk-synchronous-parallel",
@@ -247,6 +263,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(events)", space: "O(acquisitions)" },
         visualType: "array" as const,
         load: () => import("../algo/parallel-distributed/clh-lock"),
+    },
+    {
+        id: "combining-tree",
+        name: "Combining Tree",
+        category: "parallel-distributed" as const,
+        complexity: { time: "O(operations + nodes)", space: "O(nodes + operations)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/parallel-distributed/combining-tree"),
     },
     {
         id: "compare-and-swap",
@@ -449,6 +473,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/parallel-distributed/dynamo-vector-reconciliation"),
     },
     {
+        id: "echo-algorithm",
+        name: "Echo Algorithm",
+        category: "parallel-distributed" as const,
+        complexity: { time: "O(V + E)", space: "O(V + E)" },
+        visualType: "point" as const,
+        load: () => import("../algo/parallel-distributed/echo-algorithm"),
+    },
+    {
         id: "elimination-backoff-stack",
         name: "Elimination Stack",
         category: "parallel-distributed" as const,
@@ -583,6 +615,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n) messages", space: "O(n)" },
         visualType: "graph" as const,
         load: () => import("../algo/parallel-distributed/hirschberg-sinclair-election"),
+    },
+    {
+        id: "hogwild-async-sgd",
+        name: "Hogwild Async SGD",
+        category: "parallel-distributed" as const,
+        complexity: { time: "O(updates * features)", space: "O(updates * features)" },
+        visualType: "array" as const,
+        load: () => import("../algo/parallel-distributed/hogwild-async-sgd"),
     },
     {
         id: "hotstuff-consensus",
@@ -1393,12 +1433,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/parallel-distributed/tree-all-reduce"),
     },
     {
+        id: "treiber-stack",
+        name: "Treiber Lock-Free Stack",
+        category: "parallel-distributed" as const,
+        complexity: { time: "O(ops * retries) expected", space: "O(nodes)" },
+        visualType: "array" as const,
+        load: () => import("../algo/parallel-distributed/treiber-stack"),
+    },
+    {
         id: "true-time-clock",
         name: "TrueTime Clock",
         category: "parallel-distributed" as const,
         complexity: { time: "O(1)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/parallel-distributed/true-time-clock"),
+    },
+    {
+        id: "two-generals",
+        name: "Two Generals Problem",
+        category: "parallel-distributed" as const,
+        complexity: { time: "O(messages)", space: "O(messages)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/parallel-distributed/two-generals"),
     },
     {
         id: "two-level-allreduce",

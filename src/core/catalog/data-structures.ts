@@ -1,7 +1,7 @@
 /**
  * catalog/data-structures.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 286 algorithms in the
+ * Metadata and code loaders for the 301 algorithms in the
  * data-structures category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -193,6 +193,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ds/batch-union-find"),
     },
     {
+        id: "bbhash",
+        name: "BBHash Minimal Perfect Hash",
+        category: "data-structures" as const,
+        complexity: { time: "O(n) expected", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/bbhash"),
+    },
+    {
         id: "beap",
         name: "Beap",
         category: "data-structures" as const,
@@ -305,6 +313,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ds/bloom-filter-spectral"),
     },
     {
+        id: "bloomier-filter",
+        name: "Bloomier Filter",
+        category: "data-structures" as const,
+        complexity: { time: "O(n) expected", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/bloomier-filter"),
+    },
+    {
         id: "bootstrapped-heap",
         name: "Bootstrapped Heap",
         category: "data-structures" as const,
@@ -407,6 +423,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log_B N)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/ds/cache-oblivious-btree"),
+    },
+    {
+        id: "cache-oblivious-lookahead-array",
+        name: "Cache-Oblivious Lookahead Array",
+        category: "data-structures" as const,
+        complexity: { time: "O(log² n) per op", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/cache-oblivious-lookahead-array"),
     },
     {
         id: "calendar-queue",
@@ -665,6 +689,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ds/deque"),
     },
     {
+        id: "dfuds",
+        name: "DFUDS Tree Encoding",
+        category: "data-structures" as const,
+        complexity: { time: "O(n)", space: "O(n) bits" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/dfuds"),
+    },
+    {
         id: "diamond-deque",
         name: "Diamond Deque",
         category: "data-structures" as const,
@@ -679,6 +711,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1) snoc, O(n) toList", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/ds/difference-list"),
+    },
+    {
+        id: "diffracting-tree",
+        name: "Diffracting Tree",
+        category: "data-structures" as const,
+        complexity: { time: "O(t log w)", space: "O(w)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/ds/diffracting-tree"),
     },
     {
         id: "disjoint-sparse-table",
@@ -783,6 +823,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/ds/euler-tour-tree"),
+    },
+    {
+        id: "ewah-bitmap",
+        name: "EWAH Compressed Bitmap",
+        category: "data-structures" as const,
+        complexity: { time: "O(words) encode, O(words(a)+words(b)) logical", space: "O(words)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/ewah-bitmap"),
     },
     {
         id: "exponential-tree",
@@ -985,6 +1033,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ds/hashed-array-tree"),
     },
     {
+        id: "hat-trie",
+        name: "HAT-trie",
+        category: "data-structures" as const,
+        complexity: { time: "O(k) average", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/ds/hat-trie"),
+    },
+    {
         id: "heapify-bottom-up",
         name: "Bottom-Up Heap Construction",
         category: "data-structures" as const,
@@ -1177,6 +1233,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ds/linked-hash-map"),
     },
     {
+        id: "linked-list-array-index",
+        name: "Linked List With an Array Index",
+        category: "data-structures" as const,
+        complexity: { time: "O(1) read, O(n) insert", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/linked-list-array-index"),
+    },
+    {
         id: "lock-free-queue-michael-scott",
         name: "Lock-Free Queue",
         category: "data-structures" as const,
@@ -1199,6 +1263,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log n) insert, O(log² n) lookup", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/ds/logarithmic-method"),
+    },
+    {
+        id: "loop-nesting-tree",
+        name: "Loop Nesting Tree",
+        category: "data-structures" as const,
+        complexity: { time: "O(V^2 + V*E)", space: "O(V^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/ds/loop-nesting-tree"),
     },
     {
         id: "louds-trie",
@@ -1239,6 +1311,22 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O((key length / slice) log B)", space: "O(total key length)" },
         visualType: "tree" as const,
         load: () => import("../algo/ds/masstree"),
+    },
+    {
+        id: "materialized-view",
+        name: "Materialized View",
+        category: "data-structures" as const,
+        complexity: { time: "O(1) per delta", space: "O(rows + groups)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/materialized-view"),
+    },
+    {
+        id: "median-heap",
+        name: "Median Heap",
+        category: "data-structures" as const,
+        complexity: { time: "O(log n) insert", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/median-heap"),
     },
     {
         id: "merge-sort-tree",
@@ -1769,6 +1857,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ds/segment-tree-recursive"),
     },
     {
+        id: "simple8b",
+        name: "SIMPLE8B Integer Packing",
+        category: "data-structures" as const,
+        complexity: { time: "O(values)", space: "O(values / per-word)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/simple8b"),
+    },
+    {
         id: "singly-linked-list",
         name: "Singly Linked List",
         category: "data-structures" as const,
@@ -1897,6 +1993,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ds/sqrt-decomposition-array"),
     },
     {
+        id: "sqrt-tree",
+        name: "Sqrt Tree",
+        category: "data-structures" as const,
+        complexity: { time: "O(log log n) query, O(n log log n) build", space: "O(n log log n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ds/sqrt-tree"),
+    },
+    {
         id: "stable-bloom-filter",
         name: "Stable Bloom Filter",
         category: "data-structures" as const,
@@ -1975,6 +2079,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/ds/t-tree"),
+    },
+    {
+        id: "tabulation-hashing",
+        name: "Tabulation Hashing",
+        category: "data-structures" as const,
+        complexity: { time: "O(1) per key", space: "O(c · 2^b)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/tabulation-hashing"),
     },
     {
         id: "tango-tree",
@@ -2223,6 +2335,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log n) ops", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/ds/weight-balanced-tree"),
+    },
+    {
+        id: "weighted-union-find",
+        name: "Weighted Union-Find",
+        category: "data-structures" as const,
+        complexity: { time: "O((n + m) α(n))", space: "O(n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/ds/weighted-union-find"),
     },
     {
         id: "winged-edge",

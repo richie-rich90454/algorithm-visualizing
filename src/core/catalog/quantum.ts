@@ -1,7 +1,7 @@
 /**
  * catalog/quantum.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 153 algorithms in the
+ * Metadata and code loaders for the 157 algorithms in the
  * quantum category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -39,6 +39,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(N) per iteration (simulator)", space: "O(N)" },
         visualType: "array" as const,
         load: () => import("../algo/quantum/amplitude-amplification"),
+    },
+    {
+        id: "amplitude-damping-channel",
+        name: "Amplitude Damping Channel",
+        category: "quantum" as const,
+        complexity: { time: "O(applications)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/quantum/amplitude-damping-channel"),
     },
     {
         id: "auxiliary-field-quantum-monte-carlo",
@@ -441,6 +449,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/quantum/iswap-gate"),
     },
     {
+        id: "jordan-wigner-transformation",
+        name: "Jordan-Wigner Transformation",
+        category: "quantum" as const,
+        complexity: { time: "O(n^2)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/quantum/jordan-wigner-transformation"),
+    },
+    {
         id: "lattice-surgery",
         name: "Lattice Surgery Merge and Split",
         category: "quantum" as const,
@@ -679,6 +695,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(epochs)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/quantum/quantum-generative-adversarial-network"),
+    },
+    {
+        id: "quantum-gradient-estimation",
+        name: "Quantum Gradient Estimation",
+        category: "quantum" as const,
+        complexity: { time: "O(N^2)", space: "O(N)" },
+        visualType: "array" as const,
+        load: () => import("../algo/quantum/quantum-gradient-estimation"),
     },
     {
         id: "quantum-hadamard-transform",
@@ -1215,6 +1239,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(samples)", space: "O(samples)" },
         visualType: "array" as const,
         load: () => import("../algo/quantum/variational-quantum-eigensolver"),
+    },
+    {
+        id: "w-state-preparation",
+        name: "W-State Preparation",
+        category: "quantum" as const,
+        complexity: { time: "O(2^n) simulation", space: "O(2^n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/quantum/w-state-preparation"),
     },
     {
         id: "welded-tree-algorithm",
