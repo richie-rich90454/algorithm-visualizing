@@ -117,7 +117,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(result, states),
             edges: [],
             description: `Row ${row}: AND terms and OR terms give ${result[row] ? "a match" : "no match"}; selected ${selectedRows.length} so far.`,
-            codeLineNumber: row < numRows - 1 ? 1 : 2,
+            codeLineNumber: row < numRows - 1 ? 2 : 3,
             layout: "array",
             meta: { row, matched: result[row], selectedRows, selected: selectedRows.length },
         };
@@ -129,7 +129,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(result, states),
         edges: [],
         description: `Bitmap index query returned ${selectedRows.length} row(s): [${selectedRows.join(", ")}].`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "array",
         meta: { selectedRows, selected: selectedRows.length, numRows, bitmapTerms: Object.keys(bitmapStrings), bitmapBits: Object.values(bitmapStrings) },
     };
@@ -168,7 +168,8 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "for each indexed value build a bit vector over all rows, setting bit i when row i has that value",
+        "for each indexed value, build a bit vector over all rows",
+        "set bit i when row i contains that value",
         "for each row test every AND term and every OR term",
         "keep the row when all AND terms and at least one OR term match",
         "report the surviving row positions as the query result",
