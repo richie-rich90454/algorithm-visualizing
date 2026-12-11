@@ -229,7 +229,7 @@ const module: AlgorithmModule = {
         "  for each edge (u, v, t) in time order:",
         "    if arrival(u) < t < arrival(v):",
         "      arrival(v) <- t",
-        "  end for",
+        "  end for (next time step)",
         "done: report arrival(target), or unreachable",
     ],
     education: {
