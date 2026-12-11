@@ -34,7 +34,17 @@ export type AlgorithmCategory =
     | "numerical-optimization"
     | "quantum"
     | "statistics-probability"
-    | "production-systems";
+    | "production-systems"
+    | "compilers"
+    | "computational-biology"
+    | "computer-graphics"
+    | "information-theory"
+    | "operating-systems"
+    | "databases"
+    | "robotics"
+    | "computational-finance"
+    | "natural-language-processing"
+    | "computer-vision";
 
 /** Asymptotic complexity expressed as display strings, e.g. "O(n log n)". */
 export interface AlgorithmComplexity {

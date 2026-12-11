@@ -28,6 +28,16 @@ export const CATEGORY_LABELS: Record<AlgorithmCategory, string> = {
     quantum: "Quantum Algorithms",
     "statistics-probability": "Statistics & Probability",
     "production-systems": "Production Systems",
+    compilers: "Compilers & Program Analysis",
+    "computational-biology": "Computational Biology",
+    "computer-graphics": "Computer Graphics",
+    "information-theory": "Information Theory & Coding",
+    "operating-systems": "Operating Systems",
+    databases: "Databases & Storage Engines",
+    robotics: "Robotics & Motion Planning",
+    "computational-finance": "Computational Finance",
+    "natural-language-processing": "Natural Language Processing",
+    "computer-vision": "Computer Vision",
 };
 
 const CATEGORY_ICONS: Record<AlgorithmCategory, string> = {

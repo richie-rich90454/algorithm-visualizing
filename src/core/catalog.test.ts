@@ -5,8 +5,8 @@ import { ensureCatalog, getAllAlgorithms, getAlgorithm, isCatalogLoaded } from "
 
 describe("sharded catalog", () => {
     it("covers every algorithm exactly once", async () => {
-        // Twenty category shards, each counting itself.
-        expect(CATEGORY_INDEX).toHaveLength(20);
+        // Thirty category shards, each counting itself.
+        expect(CATEGORY_INDEX).toHaveLength(30);
         expect(CATEGORY_INDEX.reduce((total, shard) => total + shard.count, 0)).toBe(
             MANIFEST.length,
         );
