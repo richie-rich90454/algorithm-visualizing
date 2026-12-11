@@ -262,8 +262,6 @@ const module: AlgorithmModule = {
         "allocate one edge record with four directed ends",
         "initialize each end's onext to the standard self-loop pattern",
         "splice two ends to join or split their origin rings",
-        "swap the onext pointers for both origins and their rotations",
-        "repeat splices until the boundary is closed",
         "follow onext to enumerate vertex rings",
         "follow left-next to enumerate face boundaries",
         "done: verify V minus E plus F equals two",
