@@ -249,7 +249,7 @@ const module: AlgorithmModule = {
         "  ideal(u, v) <- 1 if u or v lies in C, else 0",
         "  r <- Pearson correlation of ideal and observed adjacency",
         "  if r > best: best <- r; bestCore <- C",
-        "end for",
+        "end for (next core candidate)",
         "done: report bestCore and its correlation",
     ],
     education: {
