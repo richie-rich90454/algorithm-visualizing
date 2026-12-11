@@ -39,7 +39,7 @@
  *     children and every leaf is a local maximum.
  */
 
-import type { AlgorithmModule, EntityState, VisualFrame } from "@/types";
+import type { AlgorithmModule, EntityState, MetaValue, VisualFrame } from "@/types";
 import { makeTreeEdges, makeTreeNodes } from "./tree-util";
 
 type Task = { values?: number[] };
@@ -66,7 +66,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: string,
         codeLineNumber: number,
         hot: string | null,
-        extra: Record<string, number | string | boolean | number[]> = {},
+        extra: Record<string, MetaValue> = {},
     ): VisualFrame => {
         const ids = nodes.map((node) => node.id);
         const parentMap = new Map<string, string | null>();

@@ -37,7 +37,7 @@
  *   - A character with no 1 leaf costs nothing.
  */
 
-import type { AlgorithmModule, EntityState, VisualFrame } from "@/types";
+import type { AlgorithmModule, EntityState, MetaValue, VisualFrame } from "@/types";
 import { makeTreeEdges, makeTreeNodes } from "./tree-util";
 
 type Task = {
@@ -107,7 +107,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const snapshot = (
         description: string,
         codeLineNumber: number,
-        extra: Record<string, number | string | boolean | string[]> = {},
+        extra: Record<string, MetaValue> = {},
     ): VisualFrame => ({
         stepNumber: step,
         entities: makeTreeNodes(parentMap, ids).map((entity) => {

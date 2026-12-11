@@ -40,7 +40,7 @@
  *   - Mating two siblings gives their child an inbreeding coefficient of 0.25.
  */
 
-import type { AlgorithmModule, EntityState, VisualEdge, VisualFrame } from "@/types";
+import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualFrame } from "@/types";
 import { makeTreeNodes } from "./tree-util";
 
 interface Individual {
@@ -115,7 +115,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: string,
         codeLineNumber: number,
         hot: string | null,
-        extra: Record<string, number | string | boolean | number[]> = {},
+        extra: Record<string, MetaValue> = {},
     ): VisualFrame => {
         const parentMap = new Map<string, string | null>();
         const edges: VisualEdge[] = [];
