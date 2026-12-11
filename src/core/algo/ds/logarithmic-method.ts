@@ -182,7 +182,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (operation.op === "insert") {
             deleted.delete(operation.key);
             let carry = [operation.key];
-            yield frame(`Insert ${operation.key}: start a one-element bucket.`, 2, new Map(), {
+            yield frame(`Insert ${operation.key}: start a one-element bucket.`, 1, new Map(), {
                 op: "insert",
                 key: operation.key,
             });
@@ -198,7 +198,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 existing.forEach((_, col) => states.set(`${index}:${col}`, "comparing"));
                 yield frame(
                     `Two buckets of size ${carry.length} collide – merge them.`,
-                    3,
+                     2,
                     states,
                     { op: "insert", key: operation.key, mergeSize: carry.length },
                 );
@@ -212,7 +212,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             carry.forEach((_, col) => mergedStates.set(`${row}:${col}`, "sorted"));
             yield frame(
                 `Inserted ${operation.key}; buckets now hold ${buckets.reduce((t, b) => t + b.length, 0)} keys.`,
-                4,
+                 3,
                 mergedStates,
                 { op: "insert", key: operation.key, done: true },
             );
@@ -243,7 +243,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
                 yield frame(
                     `Lookup ${operation.key} in bucket ${row} of size ${bucket.length}: ${found ? "hit" : "miss"}.`,
-                    6,
+                     4,
                     states,
                     { op: "lookup", key: operation.key, found, comparisons },
                 );
@@ -256,7 +256,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             results.push([operation.key, live]);
             yield frame(
                 `Lookup ${operation.key}: ${live ? "present" : "absent"} after ${comparisons} comparisons.`,
-                7,
+                 5,
                 new Map(),
                 { op: "lookup", key: operation.key, found: live, comparisons },
             );
@@ -265,7 +265,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             deleted.add(operation.key);
             yield frame(
                 `Delete ${operation.key}: mark a tombstone; buckets stay power-of-two.`,
-                6,
+                 4,
                 new Map(),
                 { op: "delete", key: operation.key, done: true },
             );
@@ -282,7 +282,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(buckets),
         edges: [],
         description: `Done – ${entries.length} live keys across ${buckets.length} buckets.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "grid",
         meta: {
             buckets: buckets.map((bucket) => [...bucket]),
@@ -344,11 +344,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "keep sorted buckets whose sizes are distinct powers of two",
         "insert x: carry ← [x]",
-        "while a bucket has the same size as carry:",
-        "  merge that bucket with carry and remove it",
+        "while a bucket has the same size as carry: merge it",
         "place the resulting carry as a new bucket",
-        "lookup x: binary-search every bucket",
-        "delete x: record a tombstone ignored by lookups",
+        "lookup or delete x: search buckets; delete marks a tombstone",
         "return the union of buckets minus tombstones",
     ],
 };
