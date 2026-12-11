@@ -290,7 +290,7 @@ const module: AlgorithmModule = {
         "  two edges conflict when their endpoints alternate around pi",
         "  k <- fewest pages for pi by assigning conflicting edges to different pages",
         "  if k < best: best <- k; bestEmbedding <- (pi, pages)",
-        "end for",
+        "end for (try the next page order)",
         "done: report book thickness best with its spine order and page assignment",
     ],
     education: {
