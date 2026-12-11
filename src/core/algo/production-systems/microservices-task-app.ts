@@ -1,12 +1,12 @@
 /**
- * microservices-todo-app.ts - Microservices for a Todo App
+ * microservices-task-app.ts - Microservices for a Task App
  *
  * ---------------------------------------------------------------------------
  * What it does
  * ---------------------------------------------------------------------------
- * Appending one item to a todo list is a single function call. This module
+ * Appending one item to a task list is a single function call. This module
  * decomposes it into a chain of services, routes the request through every
- * hop, and adds up the latency while multiplying the availability. The todo
+ * hop, and adds up the latency while multiplying the availability. The task
  * still gets stored, but the end-to-end time is the sum of every hop and the
  * chance that all of them are up is the product of their uptimes.
  *
@@ -21,7 +21,7 @@
  * ---------------------------------------------------------------------------
  *   - Each service is a graph node; edges follow the request path.
  *   - The service handling the request is YELLOW (active).
- *   - Completed hops are BLUE (visited); the final todo store is GREEN (sorted).
+ *   - Completed hops are BLUE (visited); the final task store is GREEN (sorted).
  */
 
 import type { AlgorithmModule, EntityState, VisualFrame } from "@/types";
@@ -40,7 +40,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : [
                   "gateway",
                   "auth",
-                  "todos",
+                  "tasks",
                   "validation",
                   "events",
                   "notifications",
@@ -103,7 +103,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     reset();
     setNode("client", "comparing");
-    yield snap(0, "The todo app needs to append one item to a list.", { hops: 0 });
+    yield snap(0, "The task app needs to append one item to a list.", { hops: 0 });
     step += 1;
 
     yield snap(1, "Do it in one function call: 0.1 ms and one failure domain (99.99% up).", {
@@ -185,7 +185,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const edge of edges) edge.state = "path";
     yield snap(
         6,
-        "Done: the todo was stored, and the architecture added latency and failure modes without changing the result.",
+        "Done: the task was stored, and the architecture added latency and failure modes without changing the result.",
         {
             latency,
             availability: uptime,
@@ -196,15 +196,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-    id: "microservices-todo-app",
-    name: "Microservices for a Todo App",
+    id: "microservices-task-app",
+    name: "Microservices for a Task App",
     category: "production-systems",
     complexity: { time: "O(k) hops", space: "O(k)" },
     defaultInput: {
         services: [
             "gateway",
             "auth",
-            "todos",
+            "tasks",
             "validation",
             "events",
             "notifications",
@@ -217,24 +217,24 @@ const module: AlgorithmModule = {
     visualType: "graph",
     run,
     pseudocode: [
-        "the todo app needs to append one item to a list",
+        "the task app needs to append one item to a list",
         "do it in one function call: one latency and one failure domain",
         "split it into a chain of services with their own latencies",
         "route the request through each service in order",
         "accumulate latency as the sum and availability as the product",
         "compare the chain with the single call",
-        "done: same todo, many more milliseconds and failure modes",
+        "done: same task, many more milliseconds and failure modes",
     ],
     education: {
         intuition:
-            "A todo list is a list and an append. Distributing that append across a gateway, an auth service, a validation service, an event bus, a notifier, a search indexer, and a database turns one local operation into a network conversation. Each hop is another chance to be slow or down, and the totals compound: latencies add, availabilities multiply downward.",
+            "A task list is a list and an append. Distributing that append across a gateway, an auth service, a validation service, an event bus, a notifier, a search indexer, and a database turns one local operation into a network conversation. Each hop is another chance to be slow or down, and the totals compound: latencies add, availabilities multiply downward.",
         invariants: [
             "The running latency after hop i equals the sum of the first i latencies.",
             "The running uptime after hop i equals the product of the first i availabilities.",
             "The request visits every service exactly once, in chain order.",
         ],
         correctness:
-            "The todo is stored by the final hop, so the functional result matches the single call. Latency is additive because the hops are sequential: the request cannot start hop i+1 before hop i finishes. Availability is multiplicative because every hop must be up, and independent failures all succeeding has probability equal to the product. The comparison frame uses those two exact totals.",
+            "The task is stored by the final hop, so the functional result matches the single call. Latency is additive because the hops are sequential: the request cannot start hop i+1 before hop i finishes. Availability is multiplicative because every hop must be up, and independent failures all succeeding has probability equal to the product. The comparison frame uses those two exact totals.",
         complexityRationale:
             "There are k hops and each costs constant work to account for, so O(k) time and O(k) space. The constants are the joke: k round trips replace one call, so the wall-clock cost grows with k even though the asymptotic class looks harmless.",
         uses: [
