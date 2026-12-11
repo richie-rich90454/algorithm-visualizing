@@ -229,7 +229,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (eChange) eChange.state = "swapped";
     yield snap(
         `Cost update: edge ${cu}-${cv} now costs ${newWeight}. AD* flags the affected subtree for repair instead of starting over.`,
-        5,
+        4,
         { epsilon: 1, cost: -1, optimal: optimum(wadj, start, goal) },
     );
     step += 1;
@@ -242,7 +242,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (eChange) eChange.state = "swapped";
         yield snap(
             `Repair expands ${v}; only vertices whose g value depends on the changed edge need revisiting.`,
-            6,
+            5,
             { epsilon: 1, expanded: v, cost: -1, optimal: optimum(wadj, start, goal) },
         );
         step += 1;
@@ -252,7 +252,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const finalOptimal = optimum(wadj, start, goal);
     yield snap(
         `At epsilon 1 the repaired route ${repaired.path.join(" -> ")} costs ${repaired.cost}, optimal under the new costs.`,
-        8,
+        6,
         {
             epsilon: 1,
             cost: repaired.cost,
@@ -316,11 +316,9 @@ const module: AlgorithmModule = {
         "search with inflated priority f = g + epsilon times h",
         "expand the open vertex with the smallest f value",
         "record the best path found and its cost, allowing reopenings",
-        "lower epsilon and repeat the anytime passes",
         "on an edge-cost change, flag inconsistent vertices",
         "repair the affected subtree under the new costs",
-        "continue until epsilon reaches one",
-        "done: report the optimal path under current costs",
+        "continue until epsilon reaches one; report the optimal path",
     ],
 };
 
