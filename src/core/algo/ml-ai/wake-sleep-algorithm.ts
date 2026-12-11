@@ -282,7 +282,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             };
             step += 1;
 
-            lastError = visibleState.reduce(
+            lastError = visibleState.reduce<number>(
                 (acc, bit, i) => acc + (bit - (reconstruction[i] ?? 0)) ** 2,
                 0,
             ) / visible;
