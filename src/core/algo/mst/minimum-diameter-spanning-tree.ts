@@ -173,6 +173,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (dl < bestD) {
             bestD = dl;
             bestS = [...c];
+            yield {
+                ...FR(
+                    step++,
+                    N(verts),
+                    ME(list, new Map(c.map((i) => [i, "sorted"] as [number, EntityState]))),
+                    `New best diameter ${dl}: keeping tree ${names}.`,
+                    3,
+                ),
+                meta: { accepted: bestS.length, totalWeight: 0 },
+            };
         }
         yield {
             ...FR(
@@ -193,7 +203,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             N(verts),
             ME(list, new Map(bestS.map((i) => [i, "sorted"] as [number, EntityState]))),
             `Minimum diameter ${bestD}, total weight ${weight}: tree ${bestS.map((i) => `${(list[i] as E3).a}–${(list[i] as E3).b}(${(list[i] as E3).w})`).join(", ")}.`,
-            5,
+            4,
         ),
         meta: { diameter: bestD, weight, totalWeight: weight, accepted: bestS.length },
     };
@@ -241,8 +251,7 @@ const module: AlgorithmModule = {
         "list every subset of V minus one edges as candidates",
         "skip each subset that is disconnected or has a cycle",
         "compute the diameter as the longest shortest path",
-        "keep the connected tree with the smallest diameter",
-        "compare weights when diameters tie for clarity",
+        "keep the smallest diameter, breaking ties by weight",
         "done: best tree gives minimum diameter and total weight",
     ],
 };
