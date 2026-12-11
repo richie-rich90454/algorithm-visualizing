@@ -72,7 +72,7 @@ describe("Parametric MST", () => {
     });
 
     it("envelope matches exhaustive MST enumeration at many λ", () => {
-        const input = mod.defaultInput;
+        const input = mod.defaultInput as { vertices: string[]; edges: Edge[] };
         const frames = [...mod.run(input)];
         const last = frames[frames.length - 1] as Frame;
         const pieces = JSON.parse(String(last.meta.envelope)) as Piece[];

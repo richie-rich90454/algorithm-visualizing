@@ -81,7 +81,7 @@ describe("Fast Sweeping", () => {
     });
 
     it("matches Dijkstra on the default grid", () => {
-        const input = mod.defaultInput;
+        const input = mod.defaultInput as { rows: number; cols: number; walls: Array<[number, number]>; source: [number, number] };
         const frames = [...mod.run(input)];
         const got = finalDistances(frames);
         const expected = dijkstra(input.rows, input.cols, input.walls, input.source);
