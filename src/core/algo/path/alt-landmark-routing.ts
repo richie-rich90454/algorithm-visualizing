@@ -161,7 +161,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (u === target) {
             yield snap(
                 `Goal ${target} expanded after ${expanded} expansions: distance g=${g.get(u)}.`,
-                5,
+                3,
                 {
                     settled: expanded,
                     visits: expanded,
@@ -180,7 +180,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield snap(
             `Expand ${u}: settled with distance g=${g.get(u)}, heuristic h=${h(u)} from landmark bounds.`,
-            3,
+            2,
             { settled: expanded, visits: expanded },
         );
         step += 1;
@@ -195,7 +195,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const v of path) setN(v, "path");
     yield snap(
         `ALT: shortest path ${start} to ${target} costs ${g.get(target)} via ${path.join(" → ")} in ${expanded} expansions.`,
-        6,
+        4,
         {
             distance: g.get(target) as number,
             path: path.join("→"),
@@ -253,9 +253,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "precompute dist from each landmark L via Dijkstra",
         "h(v) ← max over L of |d(L,v) - d(L,t)|",
-        "g[s] ← 0, open holds (h(s),s) with f ← g+h",
-        "pop u with smallest f-score, settle u as final",
-        "for each edge u→v: relax when g[u]+w < g[v]",
+        "pop u with smallest f-score, settle u, relaxing its edges",
         "close u, repeat until target is expanded",
         "done: reconstruct path to t via predecessors",
     ],
