@@ -61,8 +61,18 @@ function matchingPairs(frame: VisualFrame): Array<[string, string]> {
 describe("Karp-Sipser Matching", () => {
     it("returns a valid matching no larger than the optimum and at least half of it", () => {
         const cases: Array<{ vertices: string[]; edges: Array<[string, string]> }> = [
-            { vertices: mod.defaultInput.vertices as string[], edges: mod.defaultInput.edges as Array<[string, string]> },
-            { vertices: ["A", "B", "C", "D"], edges: [["A", "B"], ["B", "C"], ["C", "D"]] },
+            {
+                vertices: (mod.defaultInput as Record<string, unknown>).vertices as string[],
+                edges: (mod.defaultInput as Record<string, unknown>).edges as Array<[string, string]>,
+            },
+            {
+                vertices: ["A", "B", "C", "D"],
+                edges: [
+                    ["A", "B"],
+                    ["B", "C"],
+                    ["C", "D"],
+                ],
+            },
             {
                 vertices: ["A", "B", "C", "D", "E", "F"],
                 edges: [
@@ -75,7 +85,15 @@ describe("Karp-Sipser Matching", () => {
                     ["D", "F"],
                 ],
             },
-            { vertices: ["A", "B", "C", "D", "E"], edges: [["A", "B"], ["C", "D"], ["D", "E"], ["C", "E"]] },
+            {
+                vertices: ["A", "B", "C", "D", "E"],
+                edges: [
+                    ["A", "B"],
+                    ["C", "D"],
+                    ["D", "E"],
+                    ["C", "E"],
+                ],
+            },
         ];
         for (const testCase of cases) {
             const frames = framesFor(testCase);
@@ -100,9 +118,33 @@ describe("Karp-Sipser Matching", () => {
 
     it("is exact on trees and forests", () => {
         const cases: Array<{ vertices: string[]; edges: Array<[string, string]> }> = [
-            { vertices: ["A", "B", "C", "D", "E"], edges: [["A", "B"], ["B", "C"], ["C", "D"], ["D", "E"]] },
-            { vertices: ["A", "B", "C", "D", "E", "F"], edges: [["A", "B"], ["A", "C"], ["A", "D"], ["B", "E"], ["C", "F"]] },
-            { vertices: ["A", "B", "C", "D", "E", "F"], edges: [["A", "B"], ["C", "D"], ["E", "F"]] },
+            {
+                vertices: ["A", "B", "C", "D", "E"],
+                edges: [
+                    ["A", "B"],
+                    ["B", "C"],
+                    ["C", "D"],
+                    ["D", "E"],
+                ],
+            },
+            {
+                vertices: ["A", "B", "C", "D", "E", "F"],
+                edges: [
+                    ["A", "B"],
+                    ["A", "C"],
+                    ["A", "D"],
+                    ["B", "E"],
+                    ["C", "F"],
+                ],
+            },
+            {
+                vertices: ["A", "B", "C", "D", "E", "F"],
+                edges: [
+                    ["A", "B"],
+                    ["C", "D"],
+                    ["E", "F"],
+                ],
+            },
         ];
         for (const testCase of cases) {
             const last = framesFor(testCase).pop() as VisualFrame;

@@ -36,7 +36,7 @@
  *   - The output is a tree when the rules map each input child to one result.
  */
 
-import type { AlgorithmModule, EntityState, VisualFrame } from "@/types";
+import type { AlgorithmModule, EntityState, MetaValue, VisualFrame } from "@/types";
 import { makeTreeEdges, makeTreeNodes } from "./tree-util";
 
 interface Rule {
@@ -108,8 +108,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let counter = 0;
     let step = 0;
 
-    const byId = (id: string): OutNode | undefined =>
-        outputNodes.find((node) => node.id === id);
+    const byId = (id: string): OutNode | undefined => outputNodes.find((node) => node.id === id);
 
     const serialize = (id: string): string => {
         const node = byId(id);
@@ -125,7 +124,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: string,
         codeLineNumber: number,
         hot: string | null,
-        extra: Record<string, number | string | boolean | string[]> = {},
+        extra: Record<string, MetaValue> = {},
     ): VisualFrame => {
         const parentOf = new Map<string, string | null>();
         for (const node of outputNodes) {
@@ -167,7 +166,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
-    function* apply(state: string, inputId: string): Generator<VisualFrame, string | null, unknown> {
+    function* apply(
+        state: string,
+        inputId: string,
+    ): Generator<VisualFrame, string | null, unknown> {
         const label = labels[inputId] ?? "?";
         yield snapshot(`Enter input node ${inputId} (${label}) in state ${state}.`, 1, null, {
             inputNode: inputId,
@@ -175,12 +177,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
         step += 1;
 
-        const rule = rules.find((candidate) => candidate.state === state && candidate.label === label);
+        const rule = rules.find(
+            (candidate) => candidate.state === state && candidate.label === label,
+        );
         if (!rule) {
-            yield snapshot(`No rule for state ${state} and label ${label}; this branch stops.`, 2, null, {
-                inputNode: inputId,
-                state,
-            });
+            yield snapshot(
+                `No rule for state ${state} and label ${label}; this branch stops.`,
+                2,
+                null,
+                {
+                    inputNode: inputId,
+                    state,
+                },
+            );
             step += 1;
             return null;
         }
@@ -234,21 +243,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const attached: string[] = [];
         for (const result of results) {
             if (result !== null) {
-                const child = byId(result);
+                const attachedId: string = result;
+                const child = byId(attachedId);
                 if (child) {
                     child.parent = outId;
-                    byId(outId)?.children.push(result);
-                    attached.push(result);
+                    if (outId !== null) {
+                        byId(outId)?.children.push(attachedId);
+                    }
+                    attached.push(attachedId);
                 }
             }
         }
         finalized.add(outId as string);
-        yield snapshot(
-            `Attach ${attached.length} child result(s) under ${outId}.`,
-            6,
-            outId,
-            { inputNode: inputId, state },
-        );
+        yield snapshot(`Attach ${attached.length} child result(s) under ${outId}.`, 6, outId, {
+            inputNode: inputId,
+            state,
+        });
         step += 1;
         return outId;
     }
@@ -265,7 +275,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             outputExpression: expression,
             outputLabels: outputNodes.map((node) => node.label),
             outputParents: outputNodes.map((node) =>
-                node.parent === null ? -1 : outputNodes.findIndex((other) => other.id === node.parent),
+                node.parent === null
+                    ? -1
+                    : outputNodes.findIndex((other) => other.id === node.parent),
             ),
         },
     );

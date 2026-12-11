@@ -16,14 +16,18 @@ function checkFrames(frames: VisualFrame[], requireCoverage: boolean): void {
         frame.entities.forEach((entity) => expect(entity.id).toBeTruthy());
         lines.add(frame.codeLineNumber as number);
     });
-    if (requireCoverage) for (let i = 0; i < (mod.pseudocode?.length ?? 0); i += 1) expect(lines.has(i)).toBe(true);
+    if (requireCoverage)
+        for (let i = 0; i < (mod.pseudocode?.length ?? 0); i += 1) expect(lines.has(i)).toBe(true);
 }
 
 function tokenize(text: string): string[] {
     return text.toLowerCase().match(/[a-z0-9]+/g) ?? [];
 }
 
-function referenceScores(documents: string[], query: string): { scores: number[]; ranking: number[] } {
+function referenceScores(
+    documents: string[],
+    query: string,
+): { scores: number[]; ranking: number[] } {
     const k1 = 1.5;
     const b = 0.75;
     const corpus = documents.map(tokenize);
@@ -37,11 +41,14 @@ function referenceScores(documents: string[], query: string): { scores: number[]
             const df = corpus.filter((tokens) => tokens.includes(term)).length;
             const idf = Math.log(1 + (n - df + 0.5) / (df + 0.5));
             const tf = (corpus[index] ?? []).filter((token) => token === term).length;
-            score += (idf * (tf * (k1 + 1))) / (tf + k1 * (1 - b + (b * (lengths[index] ?? 0)) / avg));
+            score +=
+                (idf * (tf * (k1 + 1))) / (tf + k1 * (1 - b + (b * (lengths[index] ?? 0)) / avg));
         }
         return score;
     });
-    const ranking = documents.map((_, index) => index).sort((x, y) => scores[y] - scores[x] || x - y);
+    const ranking = documents
+        .map((_, index) => index)
+        .sort((x, y) => scores[y] - scores[x] || x - y);
     return { scores, ranking };
 }
 
@@ -52,14 +59,16 @@ function lastMeta(documents: string[], query: string): VisualFrame["meta"] {
 }
 
 describe("BM25 Ranking", () => {
-    const documents = mod.defaultInput.documents as string[];
-    const query = mod.defaultInput.query as string;
+    const documents = (mod.defaultInput as Record<string, unknown>).documents as string[];
+    const query = (mod.defaultInput as Record<string, unknown>).query as string;
 
     it("matches the BM25 formula", () => {
         const reference = referenceScores(documents, query);
         const meta = lastMeta(documents, query);
         const scores = meta["scores"] as number[];
-        scores.forEach((score, index) => expect(score).toBeCloseTo(reference.scores[index] ?? 0, 5));
+        scores.forEach((score, index) =>
+            expect(score).toBeCloseTo(reference.scores[index] ?? 0, 5),
+        );
         expect(meta["ranking"]).toEqual(reference.ranking);
     });
 

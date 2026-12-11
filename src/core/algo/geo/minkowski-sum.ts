@@ -129,18 +129,22 @@ function makeEntities(
 /** The Minkowski sum generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { a?: Pt[]; b?: Pt[] } | null) ?? {};
-    const a: Pt[] = (task.a ?? [
-        [0, 0],
-        [2, 0],
-        [2, 2],
-        [0, 2],
-    ]).map((p) => [p[0], p[1]] as Pt);
-    const b: Pt[] = (task.b ?? [
-        [0, 0],
-        [1, 0],
-        [1, 1],
-        [0, 1],
-    ]).map((p) => [p[0], p[1]] as Pt);
+    const a: Pt[] = (
+        task.a ?? [
+            [0, 0],
+            [2, 0],
+            [2, 2],
+            [0, 2],
+        ]
+    ).map((p) => [p[0], p[1]] as Pt);
+    const b: Pt[] = (
+        task.b ?? [
+            [0, 0],
+            [1, 0],
+            [1, 1],
+            [0, 1],
+        ]
+    ).map((p) => [p[0], p[1]] as Pt);
 
     let step = 0;
     const emit = (
@@ -162,7 +166,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     if (a.length === 0 || b.length === 0) {
-        yield emit([], new Map(), new Map(), [], "Minkowski: an empty polygon gives an empty sum.", 0, { sum: [] });
+        yield emit(
+            [],
+            new Map(),
+            new Map(),
+            [],
+            "Minkowski: an empty polygon gives an empty sum.",
+            0,
+            { sum: [] },
+        );
         return;
     }
 
@@ -214,7 +226,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             [],
             `Minkowski: next edge vectors A=${ea ? `(${ea})` : "none"}, B=${eb ? `(${eb})` : "none"}.`,
             2,
-            { stepVec: ea ?? eb, sumLength: sum.length },
+            { stepVec: ea ?? eb ?? [0, 0], sumLength: sum.length },
         );
         let stepVec: Pt;
         let usedA = false;

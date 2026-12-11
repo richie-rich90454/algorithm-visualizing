@@ -21,12 +21,7 @@ function framesFor(input: unknown): VisualFrame[] {
  * advances one stop at its travel time, switching routes at the same stop costs
  * the transfer time, and boarding at the source is free.
  */
-function oracle(
-    routes: Route[],
-    source: string,
-    target: string,
-    transfer: number,
-): number {
+function oracle(routes: Route[], source: string, target: string, transfer: number): number {
     const dist = new Map<string, number>();
     const queue: Array<[number, string]> = [[0, "S"]];
     dist.set("S", 0);
@@ -52,7 +47,10 @@ function oracle(
         const [ri, i] = u.split(":").map(Number) as [number, number];
         const route = routes[ri] as Route;
         if (i + 1 < route.stops.length) {
-            relax(`${ri}:${i + 1}`, d + ((route.offsets[i + 1] as number) - (route.offsets[i] as number)));
+            relax(
+                `${ri}:${i + 1}`,
+                d + ((route.offsets[i + 1] as number) - (route.offsets[i] as number)),
+            );
         }
         routes.forEach((other, rj) => {
             if (rj === ri) return;
@@ -83,8 +81,8 @@ describe("RAPTOR Transit Routing", () => {
     it("matches the expanded-state Dijkstra oracle", () => {
         const cases = [
             {
-                stops: mod.defaultInput.stops as string[],
-                routes: mod.defaultInput.routes as Route[],
+                stops: (mod.defaultInput as Record<string, unknown>).stops as string[],
+                routes: (mod.defaultInput as Record<string, unknown>).routes as Route[],
                 source: "A",
                 target: "F",
                 transferTime: 2,

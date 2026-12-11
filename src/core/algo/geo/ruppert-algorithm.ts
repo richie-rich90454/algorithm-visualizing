@@ -85,10 +85,16 @@ function triangulate(pts: Pt[]): Tri[] {
 
     for (let p = 0; p < n; p += 1) {
         const point = pts[p] as Pt;
-        const bad = tris.filter((t) => inCircle(work[t[0]] as Pt, work[t[1]] as Pt, work[t[2]] as Pt, point));
+        const bad = tris.filter((t) =>
+            inCircle(work[t[0]] as Pt, work[t[1]] as Pt, work[t[2]] as Pt, point),
+        );
         const counts = new Map<string, { u: number; v: number; count: number }>();
         for (const t of bad) {
-            const edges: Array<[number, number]> = [[t[0], t[1]], [t[1], t[2]], [t[2], t[0]]];
+            const edges: Array<[number, number]> = [
+                [t[0], t[1]],
+                [t[1], t[2]],
+                [t[2], t[0]],
+            ];
             for (const [u, v] of edges) {
                 const key = u < v ? `${u}-${v}` : `${v}-${u}`;
                 const stored = counts.get(key);
@@ -136,7 +142,8 @@ function minAngleDeg(t: Tri, pts: Pt[]): number {
         return 0;
     }
     const angle = (x: number, y: number, z: number) =>
-        (Math.acos(Math.max(-1, Math.min(1, (y * y + z * z - x * x) / (2 * y * z)))) * 180) / Math.PI;
+        (Math.acos(Math.max(-1, Math.min(1, (y * y + z * z - x * x) / (2 * y * z)))) * 180) /
+        Math.PI;
     return Math.min(angle(la, lb, lc), angle(lb, la, lc), angle(lc, la, lb));
 }
 
@@ -144,7 +151,11 @@ function edgesOf(tris: Tri[]): Array<[number, number]> {
     const seen = new Set<string>();
     const out: Array<[number, number]> = [];
     for (const t of tris) {
-        const edges: Array<[number, number]> = [[t[0], t[1]], [t[1], t[2]], [t[2], t[0]]];
+        const edges: Array<[number, number]> = [
+            [t[0], t[1]],
+            [t[1], t[2]],
+            [t[2], t[0]],
+        ];
         for (const [u, v] of edges) {
             const key = u < v ? `${u}-${v}` : `${v}-${u}`;
             if (!seen.has(key)) {
@@ -156,7 +167,12 @@ function edgesOf(tris: Tri[]): Array<[number, number]> {
     return out;
 }
 
-function makeEntities(pts: Pt[], seedCount: number, edges: Array<[number, number]>, candidate: Pt | null): VisualEntity[] {
+function makeEntities(
+    pts: Pt[],
+    seedCount: number,
+    edges: Array<[number, number]>,
+    candidate: Pt | null,
+): VisualEntity[] {
     const out: VisualEntity[] = pts.map((p, i) => ({
         id: `p-${i}`,
         type: "node" as const,
@@ -196,18 +212,34 @@ function makeEdges(edges: Array<[number, number]>, candidate: Pt | null): Visual
         directed: false,
     }));
     if (candidate) {
-        out.push({ id: "candidate-edge", sourceId: "candidate", targetId: "p-0", label: "", state: "highlight", directed: false });
+        out.push({
+            id: "candidate-edge",
+            sourceId: "candidate",
+            targetId: "p-0",
+            label: "",
+            state: "highlight",
+            directed: false,
+        });
     }
     return out;
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { points?: Pt[]; minAngle?: number; maxIterations?: number } | null) ?? {};
-    const seed: Pt[] = (task.points ?? [
-        [0, 0], [10, 0], [10, 10], [0, 10], [5, 1],
-    ]).map((p) => [p[0], p[1]] as Pt);
-    const target = typeof task.minAngle === "number" ? Math.max(5, Math.min(40, task.minAngle)) : 25;
-    const budget = typeof task.maxIterations === "number" ? Math.max(1, Math.trunc(task.maxIterations)) : 24;
+    const task =
+        (input as { points?: Pt[]; minAngle?: number; maxIterations?: number } | null) ?? {};
+    const seed: Pt[] = (
+        task.points ?? [
+            [0, 0],
+            [10, 0],
+            [10, 10],
+            [0, 10],
+            [5, 1],
+        ]
+    ).map((p) => [p[0], p[1]] as Pt);
+    const target =
+        typeof task.minAngle === "number" ? Math.max(5, Math.min(40, task.minAngle)) : 25;
+    const budget =
+        typeof task.maxIterations === "number" ? Math.max(1, Math.trunc(task.maxIterations)) : 24;
     const seedCount = seed.length;
     const pts = seed.slice();
 
@@ -219,7 +251,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: "At least three seed points are needed to form a triangle for refinement.",
             codeLineNumber: 0,
             layout: "point",
-            meta: { seedPoints: seedCount, steinerPoints: 0, triangles: 0, minAngleDeg: 0, iterations: 0, converged: false, flatTriangles: [] },
+            meta: {
+                seedPoints: seedCount,
+                steinerPoints: 0,
+                triangles: 0,
+                minAngleDeg: 0,
+                iterations: 0,
+                converged: false,
+                flatTriangles: [],
+            },
         };
         return;
     }
@@ -233,7 +273,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Initial Delaunay triangulation of ${seedCount} seed point(s) has ${tris.length} triangle(s).`,
         codeLineNumber: 0,
         layout: "point",
-        meta: { seedPoints: seedCount, steinerPoints: 0, triangles: tris.length, minAngleDeg: 0, iterations: 0, converged: false, flatTriangles: tris.flat() },
+        meta: {
+            seedPoints: seedCount,
+            steinerPoints: 0,
+            triangles: tris.length,
+            minAngleDeg: 0,
+            iterations: 0,
+            converged: false,
+            flatTriangles: tris.flat(),
+        },
     };
     step += 1;
 
@@ -249,7 +297,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Repeat until the angle bound holds or the budget runs out (iteration ${iterations + 1}).`,
             codeLineNumber: 1,
             layout: "point",
-            meta: { seedPoints: seedCount, steinerPoints: pts.length - seedCount, triangles: tris.length, minAngleDeg: worstAngle, iterations },
+            meta: {
+                seedPoints: seedCount,
+                steinerPoints: pts.length - seedCount,
+                triangles: tris.length,
+                minAngleDeg: worstAngle,
+                iterations,
+            },
         };
         step += 1;
         let worstIndex = -1;
@@ -267,16 +321,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         worstAngle = worstIndex < 0 ? target : worst;
+        // Show the circumcenter that would be inserted, not the triangle itself.
+        const worstTri = worstIndex >= 0 ? tris[worstIndex] : undefined;
+        const worstCenter = worstTri
+            ? circumcenter(pts[worstTri[0]]!, pts[worstTri[1]]!, pts[worstTri[2]]!)
+            : null;
         yield {
             stepNumber: step,
-            entities: makeEntities(pts, seedCount, edgesOf(tris), worstIndex >= 0 ? tris[worstIndex] ?? null : null),
-            edges: makeEdges(edgesOf(tris), null),
-            description: worstIndex < 0
-                ? `No triangle below the angle bound: stop.`
-                : `Worst triangle ${worstIndex} has minimum angle ${worst.toFixed(1)} degrees.`,
+            entities: makeEntities(pts, seedCount, edgesOf(tris), worstCenter),
+            edges: makeEdges(edgesOf(tris), worstCenter),
+            description:
+                worstIndex < 0
+                    ? `No triangle below the angle bound: stop.`
+                    : `Worst triangle ${worstIndex} has minimum angle ${worst.toFixed(1)} degrees.`,
             codeLineNumber: 2,
             layout: "point",
-            meta: { seedPoints: seedCount, steinerPoints: pts.length - seedCount, triangles: tris.length, minAngleDeg: worst, iterations },
+            meta: {
+                seedPoints: seedCount,
+                steinerPoints: pts.length - seedCount,
+                triangles: tris.length,
+                minAngleDeg: worst,
+                iterations,
+            },
         };
         step += 1;
         if (worstIndex < 0 || worst >= target - 1e-6) {
@@ -288,8 +354,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const pc = pts[targetTri[2]] as Pt;
         const center = circumcenter(pa, pb, pc);
         const tooClose = (p: Pt | null): boolean =>
-            !!p && pts.some((existing) => Math.hypot(existing[0] - p[0], existing[1] - p[1]) < 1e-4);
-        const inDomain = (p: Pt | null): boolean => !!p && p[0] >= 0 && p[0] <= 10 && p[1] >= 0 && p[1] <= 10;
+            !!p &&
+            pts.some((existing) => Math.hypot(existing[0] - p[0], existing[1] - p[1]) < 1e-4);
+        const inDomain = (p: Pt | null): boolean =>
+            !!p && p[0] >= 0 && p[0] <= 10 && p[1] >= 0 && p[1] <= 10;
 
         let insert: Pt | null = null;
         let method = "circumcenter";
@@ -297,13 +365,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             insert = center;
         } else {
             // When the circumcenter falls outside the domain, split the longest edge instead.
-            const edges: Array<[Pt, Pt]> = [[pa, pb], [pb, pc], [pc, pa]];
-            edges.sort((u, v) =>
-                Math.hypot(v[0][0] - v[1][0], v[0][1] - v[1][1]) -
-                Math.hypot(u[0][0] - u[1][0], u[0][1] - u[1][1]),
+            const edges: Array<[Pt, Pt]> = [
+                [pa, pb],
+                [pb, pc],
+                [pc, pa],
+            ];
+            edges.sort(
+                (u, v) =>
+                    Math.hypot(v[0][0] - v[1][0], v[0][1] - v[1][1]) -
+                    Math.hypot(u[0][0] - u[1][0], u[0][1] - u[1][1]),
             );
             const longest = edges[0] as [Pt, Pt];
-            const mid: Pt = [(longest[0][0] + longest[1][0]) / 2, (longest[0][1] + longest[1][1]) / 2];
+            const mid: Pt = [
+                (longest[0][0] + longest[1][0]) / 2,
+                (longest[0][1] + longest[1][1]) / 2,
+            ];
             if (inDomain(mid) && !tooClose(mid)) {
                 insert = mid;
                 method = "longest-edge midpoint";
@@ -319,7 +395,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Worst triangle has minimum angle ${worst.toFixed(1)} degrees, but no usable split point exists; skip this triangle.`,
                 codeLineNumber: 2,
                 layout: "point",
-                meta: { seedPoints: seedCount, steinerPoints: pts.length - seedCount, triangles: tris.length, minAngleDeg: worst, iterations: iterations + 1, converged: false, flatTriangles: tris.flat() },
+                meta: {
+                    seedPoints: seedCount,
+                    steinerPoints: pts.length - seedCount,
+                    triangles: tris.length,
+                    minAngleDeg: worst,
+                    iterations: iterations + 1,
+                    converged: false,
+                    flatTriangles: tris.flat(),
+                },
             };
             step += 1;
             continue;
@@ -334,7 +418,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Inserted ${method} (${insert[0].toFixed(2)}, ${insert[1].toFixed(2)}); mesh now has ${pts.length - seedCount} Steiner point(s) and ${tris.length} triangle(s).`,
             codeLineNumber: 3,
             layout: "point",
-            meta: { seedPoints: seedCount, steinerPoints: pts.length - seedCount, triangles: tris.length, minAngleDeg: worst, iterations: iterations + 1, converged: false, flatTriangles: tris.flat() },
+            meta: {
+                seedPoints: seedCount,
+                steinerPoints: pts.length - seedCount,
+                triangles: tris.length,
+                minAngleDeg: worst,
+                iterations: iterations + 1,
+                converged: false,
+                flatTriangles: tris.flat(),
+            },
         };
         step += 1;
         yield {
@@ -344,7 +436,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Rebuilt the Delaunay triangulation around the new point: ${tris.length} triangle(s).`,
             codeLineNumber: 4,
             layout: "point",
-            meta: { seedPoints: seedCount, steinerPoints: pts.length - seedCount, triangles: tris.length, minAngleDeg: worst, iterations: iterations + 1 },
+            meta: {
+                seedPoints: seedCount,
+                steinerPoints: pts.length - seedCount,
+                triangles: tris.length,
+                minAngleDeg: worst,
+                iterations: iterations + 1,
+            },
         };
         step += 1;
     }
@@ -407,7 +505,17 @@ const module: AlgorithmModule = {
     name: "Ruppert Delaunay Refinement",
     category: "geometry",
     complexity: { time: "O(k*n^2)", space: "O(n)" },
-    defaultInput: { points: [[0, 0], [10, 0], [10, 10], [0, 10], [5, 1]], minAngle: 25, maxIterations: 24 },
+    defaultInput: {
+        points: [
+            [0, 0],
+            [10, 0],
+            [10, 10],
+            [0, 10],
+            [5, 1],
+        ],
+        minAngle: 25,
+        maxIterations: 24,
+    },
     visualType: "point",
     run,
     pseudocode: [

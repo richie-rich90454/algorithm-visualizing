@@ -106,12 +106,18 @@ describe("Minimum 2-Edge-Connected Spanning Subgraph", () => {
     it("produces a 2-edge-connected multigraph within twice the optimum", () => {
         const cases: Case[] = [
             {
-                vertices: mod.defaultInput.vertices as string[],
-                edges: mod.defaultInput.edges as Edge[],
+                vertices: (mod.defaultInput as Record<string, unknown>).vertices as string[],
+                edges: (mod.defaultInput as Record<string, unknown>).edges as Edge[],
             },
             {
                 vertices: ["A", "B", "C", "D"],
-                edges: [["A", "B", 1], ["B", "C", 2], ["C", "D", 3], ["D", "A", 4], ["A", "C", 5]],
+                edges: [
+                    ["A", "B", 1],
+                    ["B", "C", 2],
+                    ["C", "D", 3],
+                    ["D", "A", 4],
+                    ["A", "C", 5],
+                ],
             },
             {
                 vertices: ["A", "B", "C", "D", "E"],
@@ -143,18 +149,26 @@ describe("Minimum 2-Edge-Connected Spanning Subgraph", () => {
     it("matches a brute-force minimum T-join", () => {
         const cases: Case[] = [
             {
-                vertices: mod.defaultInput.vertices as string[],
-                edges: mod.defaultInput.edges as Edge[],
+                vertices: (mod.defaultInput as Record<string, unknown>).vertices as string[],
+                edges: (mod.defaultInput as Record<string, unknown>).edges as Edge[],
             },
             {
                 vertices: ["A", "B", "C", "D"],
-                edges: [["A", "B", 1], ["B", "C", 2], ["C", "D", 3], ["D", "A", 4], ["A", "C", 5]],
+                edges: [
+                    ["A", "B", 1],
+                    ["B", "C", 2],
+                    ["C", "D", 3],
+                    ["D", "A", 4],
+                    ["A", "C", 5],
+                ],
             },
         ];
         for (const testCase of cases) {
             const last = framesFor(testCase).pop() as VisualFrame;
             const odd = last.meta["odd"] as string[];
-            expect(last.meta["matchingCost"]).toBe(bruteTJoin(testCase.vertices, testCase.edges, odd));
+            expect(last.meta["matchingCost"]).toBe(
+                bruteTJoin(testCase.vertices, testCase.edges, odd),
+            );
         }
     });
 

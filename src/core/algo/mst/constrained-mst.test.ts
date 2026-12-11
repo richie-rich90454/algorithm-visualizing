@@ -31,10 +31,18 @@ function brute(testCase: Case): { feasible: boolean; weight: number } {
         if (bits !== n - 1) continue;
         const chosen: number[] = [];
         for (let i = 0; i < edges.length; i += 1) if ((mask & (1 << i)) !== 0) chosen.push(i);
-        if (!forcedKeys.every((key) => chosen.some((i) => keyOf((edges[i] as Edge)[0], (edges[i] as Edge)[1]) === key))) {
+        if (
+            !forcedKeys.every((key) =>
+                chosen.some((i) => keyOf((edges[i] as Edge)[0], (edges[i] as Edge)[1]) === key),
+            )
+        ) {
             continue;
         }
-        if (chosen.some((i) => forbiddenKeys.has(keyOf((edges[i] as Edge)[0], (edges[i] as Edge)[1])))) {
+        if (
+            chosen.some((i) =>
+                forbiddenKeys.has(keyOf((edges[i] as Edge)[0], (edges[i] as Edge)[1])),
+            )
+        ) {
             continue;
         }
         const parent = Array.from({ length: n }, (_, i) => i);
@@ -88,20 +96,32 @@ describe("Constrained MST", () => {
     it("matches brute force over all spanning trees", () => {
         const cases: Case[] = [
             {
-                vertices: mod.defaultInput.vertices as string[],
-                edges: mod.defaultInput.edges as Edge[],
-                forced: mod.defaultInput.forced as Array<[string, string]>,
-                forbidden: mod.defaultInput.forbidden as Array<[string, string]>,
+                vertices: (mod.defaultInput as Record<string, unknown>).vertices as string[],
+                edges: (mod.defaultInput as Record<string, unknown>).edges as Edge[],
+                forced: (mod.defaultInput as Record<string, unknown>).forced as Array<[string, string]>,
+                forbidden: (mod.defaultInput as Record<string, unknown>).forbidden as Array<[string, string]>,
             },
             {
                 vertices: ["A", "B", "C", "D"],
-                edges: [["A", "B", 1], ["B", "C", 2], ["C", "D", 3], ["A", "C", 4], ["A", "D", 9]],
+                edges: [
+                    ["A", "B", 1],
+                    ["B", "C", 2],
+                    ["C", "D", 3],
+                    ["A", "C", 4],
+                    ["A", "D", 9],
+                ],
                 forced: [["C", "D"]],
                 forbidden: [["A", "B"]],
             },
             {
                 vertices: ["A", "B", "C", "D"],
-                edges: [["A", "B", 1], ["B", "C", 1], ["C", "D", 1], ["A", "D", 1], ["A", "C", 5]],
+                edges: [
+                    ["A", "B", 1],
+                    ["B", "C", 1],
+                    ["C", "D", 1],
+                    ["A", "D", 1],
+                    ["A", "C", 5],
+                ],
                 forced: [],
                 forbidden: [["A", "C"]],
             },
@@ -120,13 +140,24 @@ describe("Constrained MST", () => {
         const cases: Case[] = [
             {
                 vertices: ["A", "B", "C"],
-                edges: [["A", "B", 1], ["B", "C", 1], ["A", "C", 1]],
-                forced: [["A", "B"], ["B", "C"], ["A", "C"]],
+                edges: [
+                    ["A", "B", 1],
+                    ["B", "C", 1],
+                    ["A", "C", 1],
+                ],
+                forced: [
+                    ["A", "B"],
+                    ["B", "C"],
+                    ["A", "C"],
+                ],
                 forbidden: [],
             },
             {
                 vertices: ["A", "B", "C"],
-                edges: [["A", "B", 1], ["B", "C", 1]],
+                edges: [
+                    ["A", "B", 1],
+                    ["B", "C", 1],
+                ],
                 forced: [["A", "C"]],
                 forbidden: [],
             },
@@ -138,7 +169,10 @@ describe("Constrained MST", () => {
             },
             {
                 vertices: ["A", "B", "C", "D"],
-                edges: [["A", "B", 1], ["C", "D", 1]],
+                edges: [
+                    ["A", "B", 1],
+                    ["C", "D", 1],
+                ],
                 forced: [],
                 forbidden: [],
             },

@@ -33,8 +33,18 @@ function properIntersect(a: Point, b: Point, c: Point, d: Point): boolean {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { obstacles?: Point[][]; start?: Point; goal?: Point } | null) ?? {};
     const obstacles: Point[][] = task.obstacles ?? [
-        [[2, 2], [4, 2], [4, 4], [2, 4]],
-        [[6, 1], [8, 1], [8, 3], [6, 3]],
+        [
+            [2, 2],
+            [4, 2],
+            [4, 4],
+            [2, 4],
+        ],
+        [
+            [6, 1],
+            [8, 1],
+            [8, 3],
+            [6, 3],
+        ],
     ];
     const start: Point = task.start ?? [0, 0];
     const goal: Point = task.goal ?? [10, 5];
@@ -98,13 +108,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     let step = 0;
-    const emit = (message: string, codeLine: number, pathSet: Set<string>, settledSet: Set<number>, meta: Record<string, number | string | boolean | Array<number | string>>): VisualFrame => {
+    const emit = (
+        message: string,
+        codeLine: number,
+        pathSet: Set<string>,
+        settledSet: Set<number>,
+        meta: Record<string, number | string | boolean | Array<number | string>>,
+    ): VisualFrame => {
         const entities: VisualEntity[] = vertices.map(([x, y], i) => ({
             id: `v-${i}`,
             type: "node" as const,
             label: i === 0 ? "S" : i === 1 ? "G" : String(i - 2),
             value: [x, y],
-            state: i === 0 ? ("highlight" as const) : i === 1 ? ("pivot" as const) : (settledSet.has(i) ? "visited" : "unvisited"),
+            state:
+                i === 0
+                    ? ("highlight" as const)
+                    : i === 1
+                      ? ("pivot" as const)
+                      : settledSet.has(i)
+                        ? "visited"
+                        : "unvisited",
             x,
             y,
             width: 0,
@@ -156,25 +179,61 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit(`Placed ${n} graph nodes (start, goal, and obstacle vertices); testing pairwise visibility.`, 0, new Set(), new Set(), { vertices: n, obstacles: obstacles.length });
+    yield emit(
+        `Placed ${n} graph nodes (start, goal, and obstacle vertices); testing pairwise visibility.`,
+        0,
+        new Set(),
+        new Set(),
+        { vertices: n, obstacles: obstacles.length },
+    );
 
-    yield emit(`For every pair of nodes, check the connecting segment.`, 1, new Set(), new Set(), { vertices: n });
+    yield emit(`For every pair of nodes, check the connecting segment.`, 1, new Set(), new Set(), {
+        vertices: n,
+    });
 
-    yield emit(`Accepted edges cross no obstacle edge interior.`, 2, new Set(), new Set(), { vertices: n });
+    yield emit(`Accepted edges cross no obstacle edge interior.`, 2, new Set(), new Set(), {
+        vertices: n,
+    });
 
-    yield emit(`Built the visibility graph with ${adjacency.reduce((s, a) => s + a.length, 0) / 2} edges crossing no obstacle.`, 3, new Set(), new Set(), { vertices: n, edges: adjacency.reduce((s, a) => s + a.length, 0) / 2 });
+    yield emit(
+        `Built the visibility graph with ${adjacency.reduce((s, a) => s + a.length, 0) / 2} edges crossing no obstacle.`,
+        3,
+        new Set(),
+        new Set(),
+        { vertices: n, edges: adjacency.reduce((s, a) => s + a.length, 0) / 2 },
+    );
 
-    yield emit(`Initialize distances to infinity and the start node to zero.`, 4, new Set(new Set([0])), new Set(), { vertices: n });
+    yield emit(
+        `Initialize distances to infinity and the start node to zero.`,
+        4,
+        new Set<string>(),
+        new Set<number>([0]),
+        { vertices: n },
+    );
 
     for (let i = 0; i < order.length; i += 1) {
         const u = order[i] as number;
-        yield emit(`Dijkstra settled node ${u} at distance ${(best[u] as number).toFixed(2)}; relaxing its visible neighbors.`, 5, new Set(), new Set(order.slice(0, i + 1)), { settled: i + 1, node: u, distance: best[u] });
+        yield emit(
+            `Dijkstra settled node ${u} at distance ${(best[u] as number).toFixed(2)}; relaxing its visible neighbors.`,
+            5,
+            new Set(),
+            new Set(order.slice(0, i + 1)),
+            { settled: i + 1, node: u, distance: best[u] },
+        );
     }
 
     const length = best[1] as number;
-    yield emit(`Stop: the goal is settled or no node remains.`, 6, new Set(path.map((p) => `v-${p}`)), new Set(order), { reachable: length !== Infinity, path });
     yield emit(
-        length === Infinity ? "No collision-free path reaches the goal." : `Shortest path found with length ${length.toFixed(2)} through ${path.length} node(s).`,
+        `Stop: the goal is settled or no node remains.`,
+        6,
+        new Set(path.map((p) => `v-${p}`)),
+        new Set(order),
+        { reachable: length !== Infinity, path },
+    );
+    yield emit(
+        length === Infinity
+            ? "No collision-free path reaches the goal."
+            : `Shortest path found with length ${length.toFixed(2)} through ${path.length} node(s).`,
         7,
         new Set(path.map((p) => `v-${p}`)),
         new Set(order),
@@ -213,8 +272,18 @@ const module: AlgorithmModule = {
     complexity: { time: "O(v^3)", space: "O(v^2)" },
     defaultInput: {
         obstacles: [
-            [[2, 2], [4, 2], [4, 4], [2, 4]],
-            [[6, 1], [8, 1], [8, 3], [6, 3]],
+            [
+                [2, 2],
+                [4, 2],
+                [4, 4],
+                [2, 4],
+            ],
+            [
+                [6, 1],
+                [8, 1],
+                [8, 3],
+                [6, 3],
+            ],
         ],
         start: [0, 0],
         goal: [10, 5],

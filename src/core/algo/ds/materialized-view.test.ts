@@ -47,7 +47,7 @@ describe("Materialized view", () => {
     it("keeps the view equal to a fresh GROUP BY on every frame", () => {
         const frames = collect(mod.defaultInput);
         for (const frame of frames) {
-            const rows = frame.meta.base as Row[];
+            const rows = frame.meta.base as unknown as Row[];
             const view = frame.meta.view as Record<string, { sum: number; count: number }>;
             const fresh = oracle(rows);
             expect(view).toEqual(fresh);

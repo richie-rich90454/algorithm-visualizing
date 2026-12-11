@@ -70,8 +70,8 @@ describe("Connection Scan Algorithm", () => {
     it("matches the connection-state Dijkstra oracle", () => {
         const cases = [
             {
-                stops: mod.defaultInput.stops as string[],
-                connections: mod.defaultInput.connections as Connection[],
+                stops: (mod.defaultInput as Record<string, unknown>).stops as string[],
+                connections: (mod.defaultInput as Record<string, unknown>).connections as Connection[],
                 source: "A",
                 target: "E",
                 transferTime: 2,
@@ -112,7 +112,13 @@ describe("Connection Scan Algorithm", () => {
             checkFrames(frames);
             const last = frames[frames.length - 1] as VisualFrame;
             expect(last.meta["arrival"]).toBe(
-                oracle(testCase.connections, testCase.source, testCase.target, 0, testCase.transferTime),
+                oracle(
+                    testCase.connections,
+                    testCase.source,
+                    testCase.target,
+                    0,
+                    testCase.transferTime,
+                ),
             );
         }
     });

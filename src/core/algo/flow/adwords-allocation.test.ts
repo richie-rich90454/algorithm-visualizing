@@ -58,9 +58,9 @@ describe("AdWords Allocation (MSVV)", () => {
     it("stays feasible and never beats the offline optimum", () => {
         const cases = [
             {
-                bidders: mod.defaultInput.bidders as string[],
-                budgets: mod.defaultInput.budgets as number[],
-                queries: mod.defaultInput.queries as Query[],
+                bidders: (mod.defaultInput as Record<string, unknown>).bidders as string[],
+                budgets: (mod.defaultInput as Record<string, unknown>).budgets as number[],
+                queries: (mod.defaultInput as Record<string, unknown>).queries as Query[],
             },
             {
                 bidders: ["a", "b"],
@@ -89,8 +89,12 @@ describe("AdWords Allocation (MSVV)", () => {
             const revenue = Number(last.meta["revenue"]);
             const remaining = last.meta["remaining"] as number[];
             const assignments = last.meta["assignments"] as string[];
-            expect(revenue).toBeLessThanOrEqual(offlineOptimum(testCase.bidders, testCase.budgets, testCase.queries));
-            expect(new Set(assignments.map((entry) => entry.split(":")[0])).size).toBe(assignments.length);
+            expect(revenue).toBeLessThanOrEqual(
+                offlineOptimum(testCase.bidders, testCase.budgets, testCase.queries),
+            );
+            expect(new Set(assignments.map((entry) => entry.split(":")[0])).size).toBe(
+                assignments.length,
+            );
             testCase.bidders.forEach((_, index) => {
                 expect(remaining[index]).toBeGreaterThanOrEqual(0);
                 expect(remaining[index]).toBeLessThanOrEqual(testCase.budgets[index] as number);
