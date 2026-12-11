@@ -124,8 +124,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step++,
             N([...d.arrivals, ...d.left]),
             ME(show, new Map(), true),
-            `Online matching size ${matched.length}: ${matched.map((m) => m.join("-")).join(", ")} (offline optimum is 2).`,
+            `Online matching size ${matched.length} vs offline optimum 2.`,
             3,
+        ),
+        meta: { matching: matched.length, optimum: 2 },
+    };
+    yield {
+        ...FR(
+            step++,
+            N([...d.arrivals, ...d.left]),
+            ME(show, new Map(), true),
+            `Online matching size ${matched.length}: ${matched.map((m) => m.join("-")).join(", ")} – competitive ratio ${(matched.length / 2).toFixed(2)}.`,
+            4,
         ),
         meta: { matching: matched.length, pairs: matched.map((m) => m.join("-")), optimum: 2 },
     };
@@ -171,8 +181,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize offline vertices with random rank order",
         "draw fixed seed ranks and sort offline vertices",
-        "match each arrival to highest ranked free neighbor",
-        "skip arrival when no free neighbor is available",
+        "match each arrival to highest ranked free neighbor, skipping if none",
         "compare online size against offline optimum value",
         "report online matching size with competitive ratio",
     ],
