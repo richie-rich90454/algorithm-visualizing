@@ -274,7 +274,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     if (!isFree(grid, start[0], start[1]) || !isFree(grid, goal[0], goal[1])) {
-        yield frame("Start or goal lies on a wall – no route.", 6, null, { cost: -1 });
+        yield frame("Start or goal lies on a wall – no route.", 4, null, { cost: -1 });
         return;
     }
 
@@ -284,7 +284,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     while (queue.length > 0) {
         const u = queue.shift() as string;
         const d = distGoal.get(u) as number;
-        yield frame(`Perimeter BFS reaches ${u} at distance ${d} from the goal.`, 1, u, {
+        yield frame(`Perimeter BFS reaches ${u} at distance ${d} from the goal.`, 0, u, {
             perimeter: perimeterSet.size,
             distance: d,
         });
@@ -309,7 +309,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield frame(
         `Perimeter of ${perimeterSet.size} cells ready; h'(start) = ${h.get(startKey)} versus Manhattan ${manhattan(startKey, goalKey)}.`,
-        2,
+        1,
         null,
         { perimeter: perimeterSet.size, heuristic: h.get(startKey) ?? 0 },
     );
@@ -320,6 +320,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const open: string[] = [startKey];
     const closed = new Set<string>();
     let cost = -1;
+    yield frame(`A* open set starts at ${startKey} with f = g + h'.`, 2, startKey, { heuristic: h.get(startKey) ?? 0 });
+    step += 1;
     while (open.length > 0) {
         open.sort((a, b) => {
             const fa = (gScore.get(a) as number) + (h.get(a) ?? 0);
@@ -362,7 +364,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         cost >= 0
             ? `Optimal route cost ${cost} after ${closed.size} expansions; path ${[...pathSet].join(" → ")}.`
             : "Goal is unreachable from the start.",
-        6,
+        4,
         null,
         { cost, expansions: closed.size, perimeter: perimeterSet.size },
     );
@@ -401,13 +403,11 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "bfs from the goal outward to radius r, recording exact distances",
-        "collect the visited ball as the perimeter set P",
+        "bfs from the goal outward to radius r, collecting the perimeter set P",
         "for each cell v: h'(v) ← min over p in P of Manhattan(v,p) + dist(p,goal)",
         "run A* from the start using f(v) ← g(v) + h'(v)",
         "expand the open cell with the smallest f, relaxing its free neighbors",
-        "stop when the goal is expanded",
-        "done: return the optimal route and its cost",
+        "stop when the goal is expanded; return the optimal route and cost",
     ],
 };
 
