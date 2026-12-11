@@ -168,12 +168,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with an empty universe split into fixed clusters",
-        "track global min and max separately for O(1) extremes",
         "insert key: update min and max, mark its cluster in the summary",
-        "recurse into the cluster for the remaining low bits",
-        "successor walks the summary to the next nonempty cluster",
-        "universe squaring gives doubly logarithmic operations",
-        "done: clusters index all keys and the query answer is reported",
+        "query: split the key into high cluster and low bits",
+        "walk the summary to the next nonempty cluster for the answer",
+        "report the predecessor found for the query",
     ],
 };
 
