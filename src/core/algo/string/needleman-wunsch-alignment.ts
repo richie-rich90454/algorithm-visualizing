@@ -167,10 +167,8 @@ const module: AlgorithmModule = {
         "score cell from deletion insertion or substitution",
         "fill table row by row through dynamic programming",
         "track maximum scoring predecessor for traceback",
-        "trace back from bottom right to origin",
-        "emit aligned strings with gaps inserted",
-        "report optimal global alignment and score",
-    ],
+        "trace back from bottom right to origin; emit aligned strings with gaps inserted; report optimal global alignment and score",
+        ],
 };
 
 export default module;

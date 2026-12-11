@@ -87,6 +87,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let i = 0; i < points.length; i += 1) {
         const p = points[i] as Pt;
+        yield {
+            stepNumber: step,
+            entities: points.map((q, k) => node(`p-${k}`, q, k === i ? "active" : "unvisited", String(k), -1)),
+            edges: [],
+            description: `Insert point ${i} into the CF tree.`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: { inserted: i, subclusters: cf.length, splits, threshold: T },
+        };
+        step += 1;
         let bestIndex = -1;
         let bestDistance = Infinity;
         for (let j = 0; j < cf.length; j += 1) {
@@ -105,10 +115,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             target.sy += p[1];
             target.sxx += p[0] * p[0];
             target.syy += p[1] * p[1];
+            yield {
+                stepNumber: step,
+                entities: points.map((q, k) => node(`p-${k}`, q, k === i ? "active" : "unvisited", String(k), -1)),
+                edges: [],
+                description: `Within threshold ${T}: update CF of subcluster ${bestIndex}.`,
+                codeLineNumber: 3,
+                layout: "point",
+                meta: { inserted: i + 1, subclusters: cf.length, splits, threshold: T },
+            };
+            step += 1;
         } else {
             cf.push({ n: 1, sx: p[0], sy: p[1], sxx: p[0] * p[0], syy: p[1] * p[1] });
             newSubcluster = true;
-            if (cf.length % B === 1 && cf.length > B) splits += 1;
+            yield {
+                stepNumber: step,
+                entities: points.map((q, k) => node(`p-${k}`, q, k === i ? "active" : "unvisited", String(k), -1)),
+                edges: [],
+                description: `Beyond threshold: create subcluster ${cf.length - 1}.`,
+                codeLineNumber: 4,
+                layout: "point",
+                meta: { inserted: i + 1, subclusters: cf.length, splits, threshold: T },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: points.map((q, k) => node(`p-${k}`, q, k === i ? "active" : "unvisited", String(k), -1)),
+                edges: [],
+                description: `Leaf size ${cf.length} versus branching factor ${B}: ${cf.length % B === 1 && cf.length > B ? "split" : "no split"} (total ${splits}).`,
+                codeLineNumber: 5,
+                layout: "point",
+                meta: { inserted: i + 1, subclusters: cf.length, splits, threshold: T },
+            };
+            step += 1;
+            if (cf.length % B === 1 && cf.length > B) {
+                splits += 1;
+            }
         }
         const entities: VisualEntity[] = points.map((q, k) =>
             node(`p-${k}`, q, k === i ? "active" : "unvisited", String(k), -1),
@@ -148,6 +190,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const clusterSS = cf.map((entry) => entry.sxx + entry.syy);
     const leafCount = Math.max(1, Math.ceil(cf.length / B));
 
+    yield {
+        stepNumber: step,
+        entities: points.map((p, i) => node(`p-${i}`, p, "unvisited", String(i), assignments[i] as number)),
+        edges: [],
+        description: `Centroids from final CF triples: [${clusterCX.map((x, j) => `(${x.toFixed(1)}, ${clusterCY[j]?.toFixed(1)})`).join(", ")}].`,
+        codeLineNumber: 6,
+        layout: "point",
+        meta: { subclusters: cf.length, clusterN },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: points.map((p, i) => node(`p-${i}`, p, "visited", String(i), assignments[i] as number)),
+        edges: [],
+        description: `Assigned each point to its nearest centroid: [${assignments.join(", ")}].`,
+        codeLineNumber: 7,
+        layout: "point",
+        meta: { assignments },
+    };
+    step += 1;
+
     const entities: VisualEntity[] = points.map((p, i) =>
         node(`p-${i}`, p, CLUSTER_STATES[assignments[i]! % CLUSTER_STATES.length] as EntityState, String(i), assignments[i] as number),
     );
@@ -169,7 +232,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities,
         edges,
         description: `Done: ${cf.length} leaf subclusters arranged in ${leafCount} leaf node(s).`,
-        codeLineNumber: 6,
+        codeLineNumber: 8,
         layout: "point",
         meta: {
             clusterN,

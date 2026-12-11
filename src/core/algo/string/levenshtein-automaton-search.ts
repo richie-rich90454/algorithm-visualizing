@@ -120,10 +120,8 @@ const module: AlgorithmModule = {
         "initialize parametric edit vector at zero distance",
         "expand automaton state on each character",
         "prune branches exceeding distance threshold k",
-        "accept words with final distance within k",
-        "collect all accepted words and distances",
-        "report matching words within bound",
-    ],
+        "accept words with final distance within k; collect all accepted words and distances; report matching words within bound",
+        ],
 };
 
 export default module;

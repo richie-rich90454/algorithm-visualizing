@@ -224,7 +224,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells([[...exps, r % M]], 0),
                 edges: [],
                 description: `Relation ${relations.length}: g^${r} = ${value} factors over the factor base.`,
-                codeLineNumber: 2,
+                codeLineNumber: 1,
                 layout: "grid",
                 meta: { p, g, h, log: 0, found: false, relations: relations.length, r },
             };
@@ -239,7 +239,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(relations.slice(0, 12).map((rel) => [...rel.exps, rel.r % M]), -1),
             edges: [],
             description: "The collected relations did not yield a consistent linear solution.",
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { p, g, h, log: 0, found: false, relations: relations.length },
         };
@@ -252,7 +252,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(matrix, -1),
         edges: [],
         description: `Solved ${relations.length} relations for the logarithms of the ${fb.length} factor-base primes.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "grid",
         meta: {
             p,
@@ -278,7 +278,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(matrix, -1),
             edges: [],
             description: "No smooth multiple of h was found within the group order.",
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { p, g, h, log: 0, found: false, relations: relations.length },
         };
@@ -295,7 +295,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells([[...individual, t % M]], -1),
         edges: [],
         description: `Individual logarithm step: log_g(${h}) = ${log}${verified ? ", verified by modular exponentiation" : ""}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             p,
@@ -348,14 +348,12 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "choose a smoothness bound and list the primes up to it",
-        "for random exponents r factor g raised to r modulo p over the factor base",
+        "choose a smoothness bound and list the primes up to it; for random exponents r factor g raised to r modulo p over the factor base",
         "record each successful factorization as a linear congruence modulo p-1",
         "solve the collected system for the logs of the factor-base primes",
         "multiply the target by powers of g until a smooth value is found",
-        "sum the corresponding prime logs and subtract the multiplier",
-        "done: return the discrete logarithm and verify by exponentiation",
-    ],
+        "sum the corresponding prime logs and subtract the multiplier; done: return the discrete logarithm and verify by exponentiation",
+        ],
 };
 
 export default module;

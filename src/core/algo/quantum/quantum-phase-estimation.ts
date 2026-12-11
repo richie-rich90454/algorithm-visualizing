@@ -221,9 +221,7 @@ const module: AlgorithmModule = {
         "apply controlled powers of the unitary",
         "accumulate the eigenphase into the amplitudes",
         "apply the inverse quantum Fourier transform",
-        "measure the counting register as an integer k",
-        "set the phase estimate to k over 2 to the t",
-        "done: report the estimate and success probability",
+        "measure the counting register as an integer k; set the phase estimate to k over 2 to the t; done: report the estimate and success probability",
     ],
 };
 

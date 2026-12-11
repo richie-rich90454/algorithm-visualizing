@@ -148,6 +148,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
 
+        yield {
+            stepNumber: step,
+            entities: makeBars(arr, new Map<number, EntityState>([[0, "comparing"]])),
+            edges: [],
+            description: `Smallest pile top is ${bestTop} on pile ${bestPile}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { piles: piles.length },
+        };
+        step += 1;
+
         // Pop it and append to the sorted output.
         if (bestPile >= 0) {
             const pile = piles[bestPile];

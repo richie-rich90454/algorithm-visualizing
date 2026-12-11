@@ -95,6 +95,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         // Forward iteration allows unlimited reuse of this item.
         for (let w = weight; w <= capacity; w += 1) {
             const take = dp[w - weight] ?? 0;
+            yield {
+                stepNumber: step,
+                entities: makeCells(dp, new Map<number, EntityState>([[w, "active"]])),
+                edges: [],
+                description: `Reuse item ${i}: take dp[${w - weight}] + ${value} = ${take + value} versus current ${dp[w]}.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: { capacity, i, w },
+            };
+            step += 1;
             dp[w] = Math.max(dp[w] ?? 0, take + value);
 
             const states = new Map<number, EntityState>([[w, "comparing"]]);
@@ -103,7 +113,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(dp, states),
                 edges: [],
                 description: `Item ${i} (w=${weight}, v=${value}): dp[${w}] = ${dp[w]}.`,
-                codeLineNumber: 1,
+                codeLineNumber: 3,
                 layout: "grid",
                 meta: { capacity },
             };

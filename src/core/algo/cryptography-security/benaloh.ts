@@ -203,9 +203,7 @@ const module: AlgorithmModule = {
         "choose a generator whose residue test has order r",
         "derive the public residue from a secret root",
         "encrypt by multiplying generator and residue powers",
-        "decrypt by testing r-th residuosity for each message",
-        "multiply two ciphertexts to add their messages",
-        "done: report decryption and homomorphic verdicts",
+        "decrypt by testing r-th residuosity for each message; multiply two ciphertexts to add their messages; done: report decryption and homomorphic verdicts",
     ],
 };
 

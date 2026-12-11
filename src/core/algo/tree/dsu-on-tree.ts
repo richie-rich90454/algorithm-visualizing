@@ -93,6 +93,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 bigChild = v;
             }
         }
+        yield frame(`Big child of ${u}: ${bigChild || "none"} (${big ? big.size : 0} color(s)).`, 1, {
+            node: u,
+        });
+        step += 1;
         const cur = big ? new Set(big) : new Set<number>();
         cur.add(colors[u] ?? 0);
         for (const v of kids.get(u) ?? []) {
@@ -106,6 +110,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             2,
             { node: u, distinct: cur.size },
         );
+        step += 1;
+        yield frame(`Recorded ${cur.size} distinct color(s) for ${u}'s subtree.`, 3, {
+            node: u,
+            distinct: cur.size,
+        });
         step += 1;
         st.set(u, "sorted");
     }

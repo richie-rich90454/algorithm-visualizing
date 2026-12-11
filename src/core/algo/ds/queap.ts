@@ -144,10 +144,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize empty front and rear min-stacks",
         "enqueue: push value on rear with cached minimum",
-        "when front is empty reverse rear into front",
+        "when front is empty reverse rear into front, rebuilding cached minima",
         "dequeue: pop the oldest value from front",
         "find-min: take smaller of the two cached minima",
-        "rebuild cached minima during each reversal",
         "done: report remaining queue and minimum queries",
     ],
 };

@@ -216,8 +216,7 @@ const module: AlgorithmModule = {
         "for each subset compute its sample mean and covariance",
         "compute the determinant of the covariance by Gaussian elimination",
         "record the determinant and remember the smallest one",
-        "after all subsets report the winning subset, mean, and covariance",
-        "done: return the robust center and scatter estimate",
+        "after all subsets report the winning subset, mean, and covariance; then return the robust center and scatter estimate",
     ],
 };
 

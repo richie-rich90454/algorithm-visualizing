@@ -244,6 +244,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         // Small sub-arrays sort fastest with insertion sort.
         if (size < THRESHOLD) {
             yield* insertionSort(lo, hi);
+            yield {
+                stepNumber: step,
+                entities: makeBars(arr),
+                edges: [],
+                description: `Range [${lo}, ${hi}) is small – insertion sorted it.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: { lo, hi },
+            };
+            step += 1;
             return;
         }
 
@@ -255,6 +265,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         // Otherwise continue with quick sort partitioning.
         const pivotIndex = yield* partition(lo, hi);
+        yield {
+            stepNumber: step,
+            entities: makeBars(arr),
+            edges: [],
+            description: `Recursing into [${lo}, ${pivotIndex}) and [${pivotIndex + 1}, ${hi}).`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { lo, hi, pivotIndex },
+        };
+        step += 1;
         yield* introsort(lo, pivotIndex, depthLimit - 1);
         yield* introsort(pivotIndex + 1, hi, depthLimit - 1);
     }
@@ -309,10 +329,10 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "start with depth limit ← 2 * floor(log2(n))",
+        "start with depth limit ← 2 * floor(log2(n)); heap sort when it reaches zero",
         "if range is small: finish with insertion sort",
         "partition range around pivot, pivot lands in place",
-        "if depth limit hit zero: heap sort this range",
+        "recurse into both sides of the pivot",
         "done: array is fully sorted",
     ],
 };

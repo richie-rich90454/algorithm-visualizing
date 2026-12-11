@@ -150,7 +150,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(values, "comparing", 0),
         edges: [],
         description: `QAP evaluations at the secret point give A-hat=${aHat}, B-hat=${bHat}, C-hat=${cHat}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "array",
         meta: { p: P, accept: false, constraintsMet, left: 0, right: 0, proof: false, aHat, bHat, cHat, d1, d2 },
     };
@@ -165,7 +165,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(values, "comparing", 0),
         edges: [],
         description: `The proof is A=${a}, B=${b}, C=${c}; the public-input combination gives L=${l}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "array",
         meta: { p: P, accept: false, constraintsMet, left: 0, right: 0, proof: true, aHat, bHat, cHat, h, zTau, A: a, B: b, C: c, L: l },
     };
@@ -179,7 +179,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: accept
             ? `e(A,B)=${left} equals e(alpha,beta)e(L,gamma)e(C,delta)=${right}; the proof is accepted.`
             : `e(A,B)=${left} differs from e(alpha,beta)e(L,gamma)e(C,delta)=${right}; the proof is rejected.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "array",
         meta: { p: P, accept, constraintsMet, left, right, proof: true, A: a, B: b, C: c, L: l, h },
     };
@@ -221,12 +221,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "fix a prime field and the verification key alpha, beta, gamma, delta",
         "read the public witness and state the two multiplication constraints",
-        "evaluate the QAP polynomials at the hidden point",
-        "compute the quotient polynomial from the witness",
-        "build proof elements A, B, C and the public combination L",
-        "compute the left pairing product e(A, B)",
-        "compute the right product e(alpha, beta) e(L, gamma) e(C, delta)",
-        "accept only when the two products are equal",
+        "evaluate the QAP polynomials at the hidden point; compute the quotient polynomial from the witness",
+        "build proof elements A, B, C and the public combination L; compute the left pairing product e(A, B)",
+        "compute the right product e(alpha, beta) e(L, gamma) e(C, delta); accept only when the two products are equal",
     ],
 };
 

@@ -170,8 +170,7 @@ const module: AlgorithmModule = {
         "for each grid point x evaluate the mixture density sum p_i rate_i exp(-rate_i x)",
         "evaluate the cumulative sum p_i (1 - exp(-rate_i x)) at the same x",
         "set the mean to sum p_i / rate_i and the variance to sum 2p_i / rate_i^2 minus mean^2",
-        "invert the cumulative by bisection for the 10th, 50th, and 90th percentiles",
-        "done: report the density curve, cumulative curve, moments, and quantiles",
+        "invert the cumulative by bisection for the 10th, 50th, and 90th percentiles; then report the density curve, cumulative curve, moments, and quantiles",
     ],
 };
 

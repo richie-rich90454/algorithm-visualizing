@@ -105,6 +105,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 store += 1;
             }
         }
+        const sweepStates = new Map<number, EntityState>();
+        for (let k = lo; k < store; k += 1) sweepStates.set(k, "highlight");
+        yield {
+            stepNumber: step,
+            entities: makeBars(arr, sweepStates),
+            edges: [],
+            description: `Swept [${lo}..${hi}): ${store - lo} smaller value(s) moved left of the pivot.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { comparisons, k, lo, hi, store },
+        };
+        step += 1;
         const tmp = arr[store] as number;
         arr[store] = arr[hi] as number;
         arr[hi] = tmp;
@@ -121,6 +133,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (store === k - 1) break;
         if (store > k - 1) hi = store - 1;
         else lo = store + 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(arr),
+            edges: [],
+            description: `Rank ${k} lies in [${lo}..${hi}] – continuing there.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: { comparisons, k, lo, hi },
+        };
+        step += 1;
     }
     const verified = [...arr].sort((a, b) => a - b)[k - 1] as number;
     const foundIndex = arr.indexOf(verified);

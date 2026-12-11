@@ -135,10 +135,8 @@ const module: AlgorithmModule = {
         "map consonants to digit codes by groups",
         "collapse adjacent equal digit codes",
         "remove vowels and H W separators",
-        "pad with zeros or truncate to four chars",
-        "verify code format letter plus three digits",
-        "report four-character Soundex code",
-    ],
+        "pad with zeros or truncate to four chars; verify code format letter plus three digits; report four-character Soundex code",
+        ],
 };
 
 export default module;

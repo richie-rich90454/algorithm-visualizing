@@ -127,8 +127,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let length = 2; length <= n; length += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(dp),
+            edges: [],
+            description: `Length ${length}: extend intervals from shorter ones.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { rows: n, cols: n },
+        };
+        step += 1;
         for (let i = 0; i + length - 1 < n; i += 1) {
             const j = i + length - 1;
+            yield {
+                stepNumber: step,
+                entities: makeCells(dp, new Map([[`${i},${j}`, "active"]])),
+                edges: [],
+                description: `Interval [${i}, ${j}]: try every split.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: { rows: n, cols: n },
+            };
+            step += 1;
             const intervalSum = (prefix[j + 1] ?? 0) - (prefix[i] ?? 0);
             let best = Infinity;
             let bestSplit = -1;
@@ -149,7 +169,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: makeCells(dp, states),
                     edges: [],
                     description: `Interval [${i}, ${j}] split at ${k}: cost ${candidate} with pile sum ${intervalSum}.`,
-                    codeLineNumber: 1,
+                    codeLineNumber: 3,
                     layout: "grid",
                     meta: { rows: n, cols: n },
                 };
@@ -162,7 +182,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(dp, new Map([[`${i},${j}`, "sorted"]])),
                 edges: [],
                 description: `dp[${i}][${j}] = ${best} with best split ${bestSplit}.`,
-                codeLineNumber: 2,
+                codeLineNumber: 4,
                 layout: "grid",
                 meta: { rows: n, cols: n },
             };
@@ -176,7 +196,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(dp, new Map([[`0,${n - 1}`, "sorted"]])),
         edges: [],
         description: `Minimum cost to merge all ${n} piles into one is ${answer}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 5,
         layout: "grid",
         meta: { rows: n, cols: n, answer, bruteForce: bruteMerge(stones, 0, n - 1) },
     };

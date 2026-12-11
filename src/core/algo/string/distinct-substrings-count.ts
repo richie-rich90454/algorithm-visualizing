@@ -104,11 +104,9 @@ const module: AlgorithmModule = {
         "initialize empty set for seen substrings",
         "enumerate substrings by growing length",
         "insert each substring into hash set",
-        "count new entries as distinct substrings",
+        "count new entries as distinct substrings; compute total minus duplicates for verification; report distinct substring count",
         "extend length until full string covered",
-        "compute total minus duplicates for verification",
-        "report distinct substring count",
-    ],
+        ],
 };
 
 export default module;

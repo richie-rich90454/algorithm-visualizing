@@ -77,8 +77,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         centers = next;
         if (iteration < 12) {
             yield emit(
-                `Iteration ${iteration + 1}: every center slid toward its weighted local mean (max move ${maxMove.toFixed(4)}).`,
+                `Iteration ${iteration + 1}: gather points weighted by a Gaussian around each center.`,
+                1,
+                [...entityList(points, "p", (i) => String(i), "unvisited"), ...entityList(centers, "c", (i) => "c", "active")],
+                { points: points.length, iteration: iteration + 1, maxMove, modes: 0 },
+            );
+            yield emit(
+                `Iteration ${iteration + 1}: weighted neighborhood of every center collected.`,
+                2,
+                [...entityList(points, "p", (i) => String(i), "unvisited"), ...entityList(centers, "c", (i) => "c", "active")],
+                { points: points.length, iteration: iteration + 1, maxMove, modes: 0 },
+            );
+            yield emit(
+                `Iteration ${iteration + 1}: every center moved to its weighted local mean.`,
                 3,
+                [...entityList(points, "p", (i) => String(i), "unvisited"), ...entityList(centers, "c", (i) => "c", "active")],
+                { points: points.length, iteration: iteration + 1, maxMove, modes: 0 },
+            );
+            yield emit(
+                `Iteration ${iteration + 1}: every center slid toward its weighted local mean (max move ${maxMove.toFixed(4)}).`,
+                4,
                 [...entityList(points, "p", (i) => String(i), "unvisited"), ...entityList(centers, "c", (i) => "c", "active")],
                 { points: points.length, iteration: iteration + 1, maxMove, modes: 0 },
             );
@@ -107,7 +125,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield emit(
         `Converged after ${iteration + 1} iteration(s) to ${modes.length} density mode(s).`,
+        5,
+        [...entityList(points, "p", (i) => String(i), "unvisited"), ...entityList(modes, "m", (i) => `M${i}`, "pivot")],
+        { points: points.length, iteration: iteration + 1, modes: modes.length },
+    );
+    yield emit(
+        `Assigned every point to its nearest surviving mode.`,
         6,
+        [...entityList(points, "p", (i) => String(i), "sorted"), ...entityList(modes, "m", (i) => `M${i}`, "pivot")],
+        { points: points.length, iteration: iteration + 1, modes: modes.length, assignments },
+    );
+    yield emit(
+        `Done: ${modes.length} mode(s) and cluster assignments reported.`,
+        7,
         [
             ...points.map(([x, y], i): VisualEntity => ({
                 id: `p-${i}`,

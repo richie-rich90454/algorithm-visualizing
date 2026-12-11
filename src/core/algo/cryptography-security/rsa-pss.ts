@@ -340,9 +340,7 @@ const module: AlgorithmModule = {
         "hash the message to a fixed-size digest",
         "build the encoded message with salt and MGF1 mask",
         "raise the encoded message to the private exponent",
-        "recover the encoded message with the public exponent",
-        "unmask, check padding, and recompute the salted hash",
-        "done: report whether the signature verifies",
+        "recover the encoded message with the public exponent; unmask, check padding, and recompute the salted hash; done: report whether the signature verifies",
     ],
 };
 

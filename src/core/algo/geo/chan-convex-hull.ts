@@ -121,6 +121,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const groupSize = Math.max(2, Math.ceil(Math.sqrt(points.length)));
+    yield emit(new Map(), [], `Chan: group size m = ceil(sqrt(${points.length})) = ${groupSize}.`, 0, { groupSize });
     const groups: number[][] = [];
     for (let i = 0; i < points.length; i += groupSize) {
         groups.push(points.slice(i, i + groupSize).map((_, offset) => i + offset));
@@ -222,6 +223,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const hull: number[] = [start];
     let current = start;
+    yield emit(new Map([[start, "active"]]), [], `Chan: start the wrap at leftmost point ${start}.`, 3, { start });
     for (let iteration = 0; iteration < points.length; iteration += 1) {
         let best = -1;
         for (const gh of groupHulls) {
@@ -229,7 +231,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 best = better(current, best, q);
             }
         }
+        yield emit(
+            new Map([[current, "active"], ...(best >= 0 ? [[best, "comparing"] as [number, EntityState]] : [])]),
+            [],
+            `Chan: scanned ${groupHulls.length} group hull(s); candidate tangent is ${best}.`,
+            4,
+            { from: current, tangent: best },
+        );
         if (best < 0 || best === start) {
+            yield emit(new Map([[start, "sorted"]]), [], `Chan: wrap selected the start ${start}; stop.`, 6, { start });
             break;
         }
         const states = new Map<number, EntityState>([
@@ -240,7 +250,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             states,
             pathEdges(hull, false, "wrap"),
             `Chan: wrap from ${current} chooses tangent ${best}.`,
-            3,
+            5,
             { from: current, tangent: best, hullSoFar: [...hull] },
         );
         hull.push(best);
@@ -255,7 +265,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         finalStates,
         pathEdges(hull, hull.length > 2, "final"),
         `Chan: the wrapped hull has ${hull.length} extreme point(s).`,
-        5,
+        7,
         { hull, groups: groups.length, groupSize },
     );
 }

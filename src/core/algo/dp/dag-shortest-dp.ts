@@ -87,12 +87,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    const buildFrame = (message: string): VisualFrame => ({
+    const buildFrame = (message: string, line = 1): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
         description: message,
-        codeLineNumber: 1,
+        codeLineNumber: line,
         layout: "graph",
         meta: { step },
     });
@@ -136,13 +136,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (currentDist === Infinity) {
             continue;
         }
+        yield buildFrame(`Process ${current} in topological order.`, 2);
+        step += 1;
 
         const node = nodeById.get(`node-${current}`);
         if (node) {
             node.state = "comparing";
             node.label = String(currentDist);
         }
-        yield buildFrame(`Finalizing ${current} (distance ${currentDist}).`);
+        yield buildFrame(`Finalizing ${current} (distance ${currentDist}).`, 3);
         step += 1;
 
         for (const edge of edges) {
@@ -153,6 +155,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (alt < (dist.get(neighbor) ?? Infinity)) {
                 dist.set(neighbor, alt);
                 parent.set(neighbor, current);
+                yield buildFrame(`Improve dist[${neighbor}] to ${alt} via ${current}.`, 1);
+                step += 1;
             }
 
             const edge = edges.find(
@@ -163,6 +167,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             yield buildFrame(
                 `Relaxing ${current} → ${neighbor}: alt ${alt}, dist ${dist.get(neighbor)}.`,
+                3,
             );
             step += 1;
         }

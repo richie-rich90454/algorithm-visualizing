@@ -1,13 +1,29 @@
 /**
  * catalog/flow.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 79 algorithms in the
+ * Metadata and code loaders for the 93 algorithms in the
  * flow category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
 import type { CatalogEntry } from "./index";
 
 export const ENTRIES: CatalogEntry[] = [
+    {
+        id: "adwords-allocation",
+        name: "AdWords Allocation (MSVV)",
+        category: "flow" as const,
+        complexity: { time: "O(Q * B)", space: "O(Q * B)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/flow/adwords-allocation"),
+    },
+    {
+        id: "alpha-expansion-graph-cut",
+        name: "Alpha-Expansion Graph Cut",
+        category: "flow" as const,
+        complexity: { time: "O(L·P·E_maxflow)", space: "O(P + E)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/flow/alpha-expansion-graph-cut"),
+    },
     {
         id: "auction-algorithm-assignment",
         name: "Auction Algorithm for Assignment",
@@ -39,6 +55,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V E^2)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/flow/bipartite-b-matching"),
+    },
+    {
+        id: "bipartite-edge-coloring",
+        name: "Bipartite Edge Coloring",
+        category: "flow" as const,
+        complexity: { time: "O(E·(V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/flow/bipartite-edge-coloring"),
     },
     {
         id: "birkhoff-von-neumann-decomposition",
@@ -127,6 +151,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V²·E)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/flow/dinic"),
+    },
+    {
+        id: "earliest-arrival-flow",
+        name: "Earliest Arrival Flow",
+        category: "flow" as const,
+        complexity: { time: "O(F E V) augmentations", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/flow/earliest-arrival-flow"),
     },
     {
         id: "edmonds-karp",
@@ -329,6 +361,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/flow/jonker-volgenant-algorithm"),
     },
     {
+        id: "k-best-assignments",
+        name: "K Best Assignments",
+        category: "flow" as const,
+        complexity: { time: "O(k·n³·log(k·n))", space: "O(n² + k·n)" },
+        visualType: "matrix" as const,
+        load: () => import("../algo/flow/k-best-assignments"),
+    },
+    {
         id: "karger-k-cut",
         name: "Karger Minimum k-Cut",
         category: "flow" as const,
@@ -353,12 +393,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/flow/karger-stein-min-cut"),
     },
     {
+        id: "karp-sipser-matching",
+        name: "Karp-Sipser Matching",
+        category: "flow" as const,
+        complexity: { time: "O(V * E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/flow/karp-sipser-matching"),
+    },
+    {
         id: "karzanov-preflow",
         name: "Karzanov Blocking Flow",
         category: "flow" as const,
         complexity: { time: "O(V²·E)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/flow/karzanov-preflow"),
+    },
+    {
+        id: "kernighan-lin-partition",
+        name: "Kernighan–Lin Partitioning",
+        category: "flow" as const,
+        complexity: { time: "O(P·V³)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/flow/kernighan-lin-partition"),
     },
     {
         id: "kidney-exchange",
@@ -383,6 +439,30 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^3)", space: "O(n^2)" },
         visualType: "graph" as const,
         load: () => import("../algo/flow/leighton-rao-sparsest-cut"),
+    },
+    {
+        id: "lexicographic-max-flow",
+        name: "Lexicographic Maximum Flow",
+        category: "flow" as const,
+        complexity: { time: "O(E * C * (V E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/flow/lexicographic-max-flow"),
+    },
+    {
+        id: "matrix-rounding",
+        name: "Matrix Rounding (Flow)",
+        category: "flow" as const,
+        complexity: { time: "O(V · E²)", space: "O(V + E)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/flow/matrix-rounding"),
+    },
+    {
+        id: "matroid-union",
+        name: "Matroid Union",
+        category: "flow" as const,
+        complexity: { time: "O(r * E^2) independence checks", space: "O(V + E)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/flow/matroid-union"),
     },
     {
         id: "max-closure-directed-graph",
@@ -431,6 +511,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V^2 E)", space: "O(V^2)" },
         visualType: "graph" as const,
         load: () => import("../algo/flow/min-cut-cactus"),
+    },
+    {
+        id: "minimum-t-join",
+        name: "Minimum T-Join",
+        category: "flow" as const,
+        complexity: { time: "O(|T|·V² + 2^|T|·|T|²)", space: "O(V + E + 2^|T|)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/flow/minimum-t-join"),
     },
     {
         id: "mpm-algorithm",
@@ -505,6 +593,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/flow/permanent-ryser"),
     },
     {
+        id: "pfaffian-matching-count",
+        name: "Planar Matching Count (Pfaffian)",
+        category: "flow" as const,
+        complexity: { time: "O(V^3 + matching terms)", space: "O(V^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/flow/pfaffian-matching-count"),
+    },
+    {
         id: "planar-min-cut-duality",
         name: "Planar Minimum Cut (Dual)",
         category: "flow" as const,
@@ -519,6 +615,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(μ² · A)", space: "O(μ · A)" },
         visualType: "graph" as const,
         load: () => import("../algo/flow/popular-matching"),
+    },
+    {
+        id: "preemptive-deadline-scheduling",
+        name: "Preemptive Deadline Scheduling (Flow)",
+        category: "flow" as const,
+        complexity: { time: "O(V · E²)", space: "O(V + E)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/flow/preemptive-deadline-scheduling"),
     },
     {
         id: "probabilistic-serial",
@@ -583,6 +687,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(maxFlow * E)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/flow/replace-by"),
+    },
+    {
+        id: "serial-dictatorship-allocation",
+        name: "Serial Dictatorship",
+        category: "flow" as const,
+        complexity: { time: "O(A·P)", space: "O(A + I + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/flow/serial-dictatorship-allocation"),
     },
     {
         id: "stoer-wagner-min-cut",

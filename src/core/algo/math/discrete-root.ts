@@ -113,7 +113,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells([a]),
             edges: [],
             description: `Degenerate input (k = ${k}, p = ${p}) – need k ≥ 1 and prime p ≥ 3.`,
-            codeLineNumber: 1,
+            codeLineNumber: 0,
             layout: "grid",
             meta: { step },
         };
@@ -132,7 +132,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells([k, p - 1, gcd]),
             edges: [],
             description: `gcd(${k}, ${p - 1}) = ${gcd} – the map x ↦ x^${k} is a bijection mod ${p}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { step },
         };
@@ -143,7 +143,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells([kInv]),
             edges: [],
             description: `Exponent inverse: ${k}⁻¹ mod ${p - 1} = ${kInv}. Computing ${a}^${kInv} mod ${p}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { step },
         };
@@ -160,7 +160,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: makeCells([result, base, next]),
                     edges: [],
                     description: `exp ${exp} is odd: result = ${result}·${base} mod ${p} = ${next}.`,
-                    codeLineNumber: 2,
+                    codeLineNumber: 1,
                     layout: "grid",
                     meta: { step },
                 };
@@ -171,7 +171,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: makeCells([result, base, exp]),
                     edges: [],
                     description: `exp ${exp} is even: square base ${base} → ${(base * base) % p} mod ${p}.`,
-                    codeLineNumber: 2,
+                    codeLineNumber: 1,
                     layout: "grid",
                     meta: { step },
                 };
@@ -187,7 +187,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells([a, kInv, root], 2),
             edges: [],
             description: `gcd(${k}, ${p - 1}) = 1 → x = ${a}^(${k}⁻¹) = ${a}^${kInv} mod ${p} = ${root}. Verified ${root}^${k} mod ${p} = ${modPow(root, k, p)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { root },
         };
@@ -205,7 +205,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(candidates, candidates.length - 1),
                 edges: [],
                 description: `Found root x = ${x} (x^${k} ≡ ${a}).`,
-                codeLineNumber: 3,
+                codeLineNumber: 2,
                 layout: "grid",
                 meta: { root },
             };
@@ -216,7 +216,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(candidates),
             edges: [],
             description: `Tried x = ${x} – no match yet.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { step },
         };
@@ -228,7 +228,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(candidates),
         edges: [],
         description: `No k-th root of ${a} exists modulo ${p}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { root },
     };
@@ -267,13 +267,12 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "state x^k ≡ a (mod p) with inputs k, p",
-        "reject degenerate inputs with k < 1 or p < 3",
+        "state x^k ≡ a (mod p) with inputs k, p; reject degenerate inputs with k < 1 or p < 3",
         "coprime case: invert k mod p−1 and raise a to it",
         "otherwise brute-force x = 0, 1, ... for a match",
         "each miss rules out one candidate x",
         "done: the k-th root, or proof none exists",
-    ],
+        ],
 };
 
 export default module;

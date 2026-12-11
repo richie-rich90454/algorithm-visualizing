@@ -158,7 +158,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodeEntities(nodes, path, auth, 1),
         edges: nodeEdges(nodes),
         description: `Key generation: each chain runs ${MAX_CHAIN} hash steps; its endpoint is a Merkle leaf.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "tree",
         meta: { p: P, base: BASE, len: LEN, digits: digits.slice(), publicKeys: publicKeys.slice(), root: 0, accept: false, wotsValid: false, merkleValid: false },
     };
@@ -169,7 +169,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodeEntities(nodes, path, auth, 2),
         edges: nodeEdges(nodes),
         description: `Merkle root ${root} commits to all four one-time public keys.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "tree",
         meta: { p: P, base: BASE, len: LEN, digits: digits.slice(), publicKeys: publicKeys.slice(), root, accept: false, wotsValid: false, merkleValid: false },
     };
@@ -180,7 +180,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodeEntities(nodes, path, auth, 3),
         edges: nodeEdges(nodes),
         description: `Signature reveals chain prefixes for digits ${digits.join(", ")} plus the sibling authentication path.`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "tree",
         meta: { p: P, base: BASE, len: LEN, digits: digits.slice(), publicKeys: publicKeys.slice(), signature: signature.slice(), authPath: authPath.slice(), root, accept: false, wotsValid: false, merkleValid: false },
     };
@@ -193,7 +193,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: accept
             ? `Verified: all one-time chains match and the authentication path rebuilds the root.`
             : `Rejected: ${!wotsValid ? "a one-time chain failed" : ""}${!wotsValid && !merkleValid ? " and " : ""}${!merkleValid ? "the Merkle path failed" : ""}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "tree",
         meta: {
             p: P,
@@ -248,13 +248,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set a small prime, a base, and a chain length",
-        "derive one secret per digit and hash each to its public leaf",
-        "combine leaves pairwise into a Merkle root",
-        "sign each message digit by revealing part of its chain",
-        "collect the sibling authentication path for the signed leaf",
+        "derive one secret per digit and hash each to its public leaf; combine leaves pairwise into a Merkle root",
+        "sign each message digit by revealing part of its chain; collect the sibling authentication path for the signed leaf",
         "hash each revealed value forward to check the one-time key",
-        "rebuild the root from the leaf and its authentication path",
-        "accept only when both checks pass",
+        "rebuild the root from the leaf and its authentication path; accept only when both checks pass",
     ],
 };
 

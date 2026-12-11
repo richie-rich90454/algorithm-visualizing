@@ -220,8 +220,7 @@ const module: AlgorithmModule = {
         "predict the reward from the current latent state",
         "apply the transition model to obtain the next latent",
         "add gamma to the step power times the reward to the value",
-        "store the state, reward, and discounted contribution",
-        "done: report the total imagined value",
+        "store the state, reward, and discounted contribution; then report the total imagined value",
     ],
 };
 

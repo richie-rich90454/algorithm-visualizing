@@ -90,14 +90,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     for (let len = 2; len <= n; len += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(dp),
+            edges: [],
+            description: `Length ${len}: expand and check inner substring results.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { n, len },
+        };
+        step += 1;
         for (let l = 0; l + len - 1 < n; l += 1) {
             const r = l + len - 1;
             if (s[l] === s[r] && (len === 2 || (dp[l + 1]?.[r - 1] ?? 0) === 1)) {
                 const row = dp[l];
                 if (row) row[r] = 1;
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(dp, new Map<string, EntityState>([[`${l},${r}`, "comparing"]])),
+                    edges: [],
+                    description: `Matching ends "${s[l]}" at [${l}, ${r}] with a palindromic core extend the best.`,
+                    codeLineNumber: 3,
+                    layout: "grid",
+                    meta: { n, l, r },
+                };
+                step += 1;
                 if (len > maxLen) {
                     maxLen = len;
                     start = l;
+                    yield {
+                        stepNumber: step,
+                        entities: makeCells(dp, new Map<string, EntityState>([[`${l},${r}`, "sorted"]])),
+                        edges: [],
+                        description: `New best palindrome "${s.slice(start, start + maxLen)}" with length ${maxLen}.`,
+                        codeLineNumber: 4,
+                        layout: "grid",
+                        meta: { n, start, maxLen },
+                    };
+                    step += 1;
                 }
             }
         }

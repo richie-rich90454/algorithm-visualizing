@@ -137,8 +137,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             yield* applyLayer(second, `p=${p}, q=${q}: merge ordered pairs`);
         }
+        yield frame(new Map(), `p=${p} complete; moving to the next smaller p.`, 4);
+        step += 1;
     }
 
+    yield frame(new Map(), "All compare-exchange gates have fired.", 5);
+    step += 1;
     yield frame(
         new Map(arr.map((_, index) => [index, "sorted" as EntityState])),
         `Network finished: ${comparators} comparators across ${layers} layers.`,

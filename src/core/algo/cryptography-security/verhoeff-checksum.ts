@@ -103,7 +103,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(digits, position),
             edges: [],
             description: `Folding digit ${digit} at position ${position} from the right gives checksum ${checksum}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "array",
             meta: { checksum, checkDigit: 0, valid: false, phase: "generate", digits: digits.join("") },
         };
@@ -117,7 +117,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(full, digits.length),
         edges: [],
         description: `The check digit is ${checkDigit}; the full code is ${full.join("")}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "array",
         meta: { checksum, checkDigit, valid: false, phase: "appended", digits: full.join("") },
     };
@@ -133,7 +133,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(full, position),
             edges: [],
             description: `Validating digit ${digit}: running product is ${verify}.`,
-            codeLineNumber: 6,
+            codeLineNumber: 3,
             layout: "array",
             meta: { checksum: verify, checkDigit, valid: false, phase: "validate", digits: full.join("") },
         };
@@ -148,7 +148,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: valid
             ? `Code ${full.join("")} is valid: the group product is the identity.`
             : `Code ${full.join("")} fails the Verhoeff check.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "array",
         meta: { checksum: verify, checkDigit, valid, phase: "final", digits: full.join("") },
     };
@@ -189,12 +189,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "reverse the data digits and set the checksum to zero",
-        "for each digit from the right",
-        "permute it by its position modulo eight",
-        "replace the checksum by table lookup of checksum and permuted digit",
-        "set the check digit to the inverse of the final checksum",
-        "append it and repeat the fold to validate",
-        "the code is valid when the final checksum is zero",
+        "for each digit from the right; permute it by its position modulo eight",
+        "replace the checksum by table lookup of checksum and permuted digit; set the check digit to the inverse of the final checksum",
+        "append it and repeat the fold to validate; the code is valid when the final checksum is zero",
         "done: report the check digit and validity",
     ],
 };

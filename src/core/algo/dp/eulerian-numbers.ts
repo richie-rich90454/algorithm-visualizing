@@ -103,6 +103,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let row = 1; row <= n; row += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(table),
+            edges: [],
+            description: `Row ${row}: both parents from row ${row - 1} are final.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { n, rows: size, cols: size },
+        };
+        step += 1;
         for (let k = 0; k < row; k += 1) {
             const stay = (k + 1) * (table[row - 1]?.[k] ?? 0);
             const rise = (row - k) * (table[row - 1]?.[k - 1] ?? 0);

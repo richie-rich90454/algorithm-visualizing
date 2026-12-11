@@ -120,7 +120,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(batch, output, false),
         edges: [],
         description: `Raw correction factors r is ${rRaw.toFixed(4)} and d is ${dRaw.toFixed(4)}; after clipping r is ${r.toFixed(4)} and d is ${d.toFixed(4)}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "array",
         meta: { ...base, runningMean, runningVar, phase: 2 },
     };
@@ -131,7 +131,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(batch, output, true),
         edges: [],
         description: `Normalize each value with y equals r times the standardized batch value plus d; output mean is ${mean(output).toFixed(4)}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "array",
         meta: { ...base, runningMean, runningVar, phase: 3, output: output.slice(), outputMean: mean(output), outputVar: variance(output, mean(output)) },
     };
@@ -144,7 +144,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(batch, inference, true),
         edges: [],
         description: `Update running statistics to mean ${runningMean.toFixed(4)} and variance ${runningVar.toFixed(4)} for inference.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { ...base, runningMean, runningVar, phase: 4, output: inference.slice(), outputMean: mean(inference), outputVar: variance(inference, mean(inference)) },
     };
@@ -155,7 +155,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(batch, inference, true),
         edges: [],
         description: `Done: inference uses only the running statistics; normalized values have mean ${mean(inference).toFixed(4)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: { ...base, runningMean, runningVar, phase: 5, output: inference.slice(), outputMean: mean(inference), outputVar: variance(inference, mean(inference)), done: true },
     };
@@ -196,8 +196,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the batch and the running statistics",
         "compute the batch mean and variance",
-        "form raw factors r and d from the batch and running statistics",
-        "clip r to its band and d to its symmetric range",
+        "form raw factors r and d from the batch and running statistics, then clip r to its band and d to its symmetric range",
         "set each output to r times standardized value plus d",
         "update the running statistics with momentum",
         "done: report inference outputs using running statistics",

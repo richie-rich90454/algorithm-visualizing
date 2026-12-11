@@ -207,8 +207,7 @@ const module: AlgorithmModule = {
         "for each column pick the largest pivot and swap rows",
         "normalize the pivot row and eliminate the row below",
         "back-substitute to obtain intercept and slope",
-        "compute residuals and mean squared error",
-        "done: report the fitted line parameters",
+        "compute residuals and mean squared error; then report the fitted line parameters",
     ],
 };
 

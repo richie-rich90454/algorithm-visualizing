@@ -51,7 +51,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     for (let k = 0; k < cons.length; k += 1) {
+        yield {
+            stepNumber: step,
+            entities: [...base.map((e) => ({ ...e })), node(`o-${k}`, opt[0], opt[1], "opt", "highlight")],
+            edges: [],
+            description: `Add constraint ${k + 1}: ${cons[k]!.label}.`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: { constraint: k + 1, optimum: opt },
+        };
+        step += 1;
         const ok = cons[k]!.a[0] * opt[0] + cons[k]!.a[1] * opt[1] <= cons[k]!.b + 1e-9;
+        yield {
+            stepNumber: step,
+            entities: [...base.map((e) => ({ ...e })), node(`o-${k}`, opt[0], opt[1], "opt", "highlight")],
+            edges: [],
+            description: `Check constraint: ${ok ? "optimum still feasible" : "violated, slide along the boundary"}.`,
+            codeLineNumber: 3,
+            layout: "point",
+            meta: { constraint: k + 1, optimum: opt },
+        };
+        step += 1;
         if (!ok) {
             let best: [number, number] = verts[0]!;
             for (const v of verts) {

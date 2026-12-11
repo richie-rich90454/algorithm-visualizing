@@ -85,6 +85,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             order,
         ),
     );
+    yield {
+        stepNumber: step++,
+        entities: base.map((e) => ({ ...e })),
+        edges: [],
+        description: `Snapped each point into its ${n} by ${n} grid cell.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { order, n },
+    };
+    yield {
+        stepNumber: step++,
+        entities: base.map((e) => ({ ...e })),
+        edges: [],
+        description: `Interleaved cell bits into Hilbert indices [${idx.join(", ")}].`,
+        codeLineNumber: 2,
+        layout: "point",
+        meta: { order, indices: idx },
+    };
     for (let i = 0; i < pts.length && step < 10; i += 1) {
         yield {
             stepNumber: step++,

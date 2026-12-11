@@ -231,9 +231,8 @@ const module: AlgorithmModule = {
         "form g(x) = (a*x + b)^e - c2 over the same field",
         "run the polynomial Euclidean algorithm until a linear gcd remains",
         "read the message from the root of that linear factor",
-        "verify the recovered message against the first ciphertext",
-        "done: report the recovered message",
-    ],
+        "verify the recovered message against the first ciphertext; done: report the recovered message",
+        ],
 };
 
 export default module;

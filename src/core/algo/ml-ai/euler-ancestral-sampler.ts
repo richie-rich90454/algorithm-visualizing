@@ -168,10 +168,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the alpha schedule, noisy sample and noise estimate",
         "start from the last and noisiest alpha level",
-        "predict the clean sample by removing scaled noise",
+        "predict the clean sample by removing scaled noise; then report the denoised sample",
         "mix the prediction with noise at the previous level",
         "repeat until reaching the cleanest level",
-        "done: report the denoised sample",
     ],
 };
 

@@ -143,7 +143,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 meta: { comparisons, target, mid, peak },
             };
             step += 1;
-            if (v === target) break;
+            if (v === target) {
+                yield {
+                    stepNumber: step,
+                    entities: makeBars(arr, new Map([[mid, "sorted"]])),
+                    edges: [],
+                    description: `Matched ${target} at index ${mid} on the ${rising ? "rising" : "falling"} side.`,
+                    codeLineNumber: 4,
+                    layout: "array",
+                    meta: { comparisons, target, mid, peak },
+                };
+                step += 1;
+                break;
+            }
             if (v < target === rising) l = mid + 1;
             else h = mid - 1;
         }

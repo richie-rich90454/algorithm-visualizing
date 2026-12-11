@@ -184,7 +184,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodes.map((n) => ({ ...n })),
             edges: edges.map((e) => ({ ...e })),
             description: `Cheapest path ${path.join(" → ")} – bottleneck ${bottleneck}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "graph",
             meta: { flow: totalFlow, cost: totalCost },
         };
@@ -214,12 +214,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodes.map((n) => ({ ...n })),
             edges: edges.map((e) => ({ ...e })),
             description: `Pushed ${bottleneck} – flow ${totalFlow}, total cost ${totalCost}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "graph",
             meta: { flow: totalFlow, cost: totalCost },
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: nodes.map((n) => ({ ...n })),
+        edges: edges.map((e) => ({ ...e })),
+        description: `Sink ${sink} unreachable in the residual graph – no cheaper path remains.`,
+        codeLineNumber: 3,
+        layout: "graph",
+        meta: { flow: totalFlow, cost: totalCost },
+    };
+    step += 1;
 
     // Saturate-color edges.
     for (const edge of edges) {
@@ -293,8 +304,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize zero flow with residual costs and reverse edges",
-        "find cheapest augmenting path with Bellman Ford search",
-        "compute bottleneck capacity along the cheapest path",
+        "find cheapest augmenting path and its bottleneck",
         "augment flow and accumulate path cost into total",
         "repeat until sink is unreachable in residual graph",
         "report maximum flow value at minimum total cost",

@@ -87,10 +87,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: makeBars(exponentials, 0),
+        edges: [],
+        description: "Exponentiate each shifted logit and sum them for the softmax denominator.",
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { rows: 1, cols: all.length, temperature, exponentials: exponentials.map((v) => Number(v.toFixed(6))), sumExp: Number(sumExp.toFixed(6)) },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: makeBars(logits, 0),
         edges: [],
         description: `Softmax gives the positive pair probability ${probability.toFixed(4)} of the ${all.length} pairs.`,
-        codeLineNumber: 2,
+        codeLineNumber: 3,
         layout: "array",
         meta: { rows: 1, cols: all.length, temperature, probability: Number(probability.toFixed(6)), probabilityLabel: probability.toFixed(6) },
     };
@@ -148,8 +159,7 @@ const module: AlgorithmModule = {
         "divide every similarity by the temperature",
         "exponentiate each logit with a max shift for stability",
         "divide the positive exponential by their sum",
-        "take the negative logarithm as the loss",
-        "done: return the normalized temperature-scaled loss",
+        "take the negative logarithm as the loss; then return the normalized temperature-scaled loss",
     ],
 };
 

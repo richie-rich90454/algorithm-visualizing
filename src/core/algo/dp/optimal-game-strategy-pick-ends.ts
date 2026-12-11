@@ -88,11 +88,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     for (let len = 2; len <= n; len += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(dp),
+            edges: [],
+            description: `Length ${len}: fill every interval of this length.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { n, len },
+        };
+        step += 1;
         for (let l = 0; l + len - 1 < n; l += 1) {
             const r = l + len - 1;
             const pickL = (nums[l] ?? 0) + Math.min(dp[l + 2]?.[r] ?? 0, dp[l + 1]?.[r - 1] ?? 0);
             const pickR = (nums[r] ?? 0) + Math.min(dp[l + 1]?.[r - 1] ?? 0, dp[l]?.[r - 2] ?? 0);
             dp[l][r] = Math.max(pickL, pickR);
+            yield {
+                stepNumber: step,
+                entities: makeCells(dp, new Map<string, EntityState>([[`${l},${r}`, "comparing"]])),
+                edges: [],
+                description: `[${l}, ${r}]: take left ${pickL} or right ${pickR}; opponent gets the smaller reply.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: { n, l, r, pickL, pickR },
+            };
+            step += 1;
         }
         const states = new Map<string, EntityState>([[`0,${len - 1}`, "comparing"]]);
         yield {

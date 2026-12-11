@@ -76,7 +76,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(lo, hi, new Map()),
             edges: [],
             description: `No value in [${lo}..${hi}] has a square of at least ${target}.`,
-            codeLineNumber: 6,
+            codeLineNumber: 4,
             layout: "array",
             meta: { lo, hi, target, calls, answer: "none" },
         };
@@ -92,6 +92,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             [high, "comparing"],
             [mid, "pivot"],
         ]);
+        yield {
+            stepNumber: step,
+            entities: makeBars(lo, hi, states),
+            edges: [],
+            description: `Test x=${mid}: ${mid} squared is ${mid * mid}, ${feasible ? "at least" : "below"} ${target}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { lo, hi, target, calls, mid, feasible, low, high },
+        };
+        step += 1;
         if (feasible) {
             answer = mid;
             high = mid - 1;
@@ -103,7 +113,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(lo, hi, states),
             edges: [],
             description: `Test x=${mid}: ${mid} squared is ${mid * mid}, ${feasible ? "at least" : "below"} ${target} - ${feasible ? "feasible, try smaller" : "too small, try larger"}.`,
-            codeLineNumber: feasible ? 3 : 4,
+            codeLineNumber: feasible ? 2 : 3,
             layout: "array",
             meta: { lo, hi, target, calls, mid, feasible, low, high },
         };
@@ -119,7 +129,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(lo, hi, finalStates),
         edges: [],
         description: `Smallest feasible value is ${String(answer)} after ${calls} decision call(s).`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { lo, hi, target, calls, answer: answer ?? "none" },
     };
@@ -159,12 +169,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set low to the range start and high to the range end",
-        "if even high fails, report no feasible answer",
-        "while low is at most high",
-        "let mid be the midpoint; test the predicate at mid",
+        "while low is at most high: let mid be the midpoint; test the predicate at mid",
         "if feasible, record mid and search the lower half",
         "otherwise search the upper half",
-        "done: report the smallest feasible value found",
+        "done: report the smallest feasible value found (or none if even high fails)",
     ],
 };
 

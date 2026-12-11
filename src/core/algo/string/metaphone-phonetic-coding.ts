@@ -141,10 +141,8 @@ const module: AlgorithmModule = {
         "drop initial silent letters and vowel variants",
         "map consonant groups to phonetic codes",
         "collapse adjacent duplicate code letters",
-        "remove vowels except leading vowel sound",
-        "truncate or pad code to fixed length",
-        "report phonetic code for word",
-    ],
+        "remove vowels except leading vowel sound; truncate or pad code to fixed length; report phonetic code for word",
+        ],
 };
 
 export default module;

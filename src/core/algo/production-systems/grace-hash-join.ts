@@ -151,7 +151,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: cells(null, new Set([b])),
             edges: [],
             description: `Joined bucket ${b}: ${leftBuckets[b]?.length} left row(s) probed by ${rightBuckets[b]?.length} right row(s) produced ${produced} pair(s).`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { rows: buckets, cols: 2, counts: counts(), results: results.slice(), probing: b },
         };
@@ -163,7 +163,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(null, new Set(Array.from({ length: buckets }, (_, i) => i))),
         edges: [],
         description: `Join complete: ${results.length} matching pair(s) found across ${buckets} bucket(s).`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { rows: buckets, cols: 2, counts: counts(), results: results.slice(), probing: -1 },
     };
@@ -222,11 +222,8 @@ const module: AlgorithmModule = {
         "choose the number of hash buckets",
         "hash-partition the left relation into buckets",
         "hash-partition the right relation into the same buckets",
-        "for each bucket",
-        "build a hash table on the left rows of that bucket",
-        "probe it with every right row of the bucket",
-        "emit each equal-key pair as an output row",
-        "done: report all joined pairs",
+        "for each bucket; build a hash table on the left rows of that bucket; probe it with every right row of the bucket",
+        "emit each equal-key pair as an output row; done: report all joined pairs",
     ],
 };
 

@@ -67,9 +67,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ],
         edges: [],
         description: `Rasterizing (${from})→(${to}) with integer error term.`,
-        codeLineNumber: 1,
+        codeLineNumber: 0,
         layout: "point",
         meta: { from, to },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: [
+            node("a", from[0], from[1], "from", "highlight"),
+            node("b", to[0], to[1], "to", "highlight"),
+        ],
+        edges: [],
+        description: `The integer error term decides when y steps and by how much the error is corrected.`,
+        codeLineNumber: 2,
+        layout: "point",
+        meta: { from, to, dx, dy },
     };
     step += 1;
     const per = Math.max(1, Math.ceil(pixels.length / 4));
@@ -82,6 +95,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ),
             edges: [],
             description: `Pixel ${Math.min(k + per, pixels.length)}/${pixels.length}: (${chunk[chunk.length - 1]}) lit.`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: { pixel: Math.min(k + per, pixels.length), total: pixels.length },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: chunk.map(([x, y], i) =>
+                node(`px-${i}`, x, y, "", i === chunk.length - 1 ? "comparing" : "sorted"),
+            ),
+            edges: [],
+            description: `Advance x toward ${x1} and repeat the error test.`,
             codeLineNumber: 3,
             layout: "point",
             meta: { pixel: Math.min(k + per, pixels.length), total: pixels.length },

@@ -192,8 +192,7 @@ const module: AlgorithmModule = {
         "add the outer product of the key and value to the state",
         "multiply the state by the query to form the output",
         "store the state and output for this token",
-        "continue until all tokens are consumed",
-        "done: return the state and output sequence",
+        "continue until all tokens are consumed; then return the state and output sequence",
     ],
 };
 

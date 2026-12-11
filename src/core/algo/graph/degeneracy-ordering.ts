@@ -90,6 +90,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         order.push(victim);
         for (const nb of adjacency[victim] ?? [])
             if (alive.has(nb)) deg.set(nb, (deg.get(nb) as number) - 1);
+        yield snap(
+            `Lowered degrees of ${(adjacency[victim] ?? []).filter((nb) => alive.has(nb)).length} surviving neighbor(s) of ${victim}.`,
+            2,
+            { degeneracy: degen },
+        );
+        step += 1;
         clr();
         setN(victim, "swapped");
         for (const v of alive) setN(v, "visited");
@@ -100,9 +106,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield snap(
         `Order ${order.join("→")} witnesses degeneracy ${degen}: greedy colors with ${degen + 1}.`,
-        4,
+        3,
         { degeneracy: degen },
     );
+    yield snap(`Done: degeneracy ${degen} from the peel order.`, 4, { degeneracy: degen });
 }
 
 const module: AlgorithmModule = {

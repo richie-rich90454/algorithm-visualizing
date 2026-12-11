@@ -143,8 +143,7 @@ const module: AlgorithmModule = {
         "if the margin is at least one the loss is zero",
         "otherwise set the loss to one minus the margin",
         "equivalently take the maximum of zero and one minus y times s",
-        "accumulate the losses and count violated margins",
-        "done: report the mean loss and number of violations",
+        "accumulate the losses and count violated margins; then report the mean loss and number of violations",
     ],
 };
 

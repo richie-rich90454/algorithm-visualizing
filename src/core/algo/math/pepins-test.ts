@@ -164,11 +164,9 @@ const module: AlgorithmModule = {
         "build the Fermat number F as 2 to the 2^m plus one",
         "set the exponent to (F-1) divided by two",
         "raise three to the exponent modulo F",
-        "compare the residue with F minus one",
-        "declare prime when the residue equals minus one",
-        "otherwise declare composite",
+        "compare the residue with F minus one; declare prime when the residue equals minus one; otherwise declare composite",
         "done: report the residue and the verdict",
-    ],
+        ],
 };
 
 export default module;

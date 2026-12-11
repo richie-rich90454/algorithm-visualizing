@@ -223,9 +223,7 @@ const module: AlgorithmModule = {
         "average-pool twice to build encoder levels and a bottleneck",
         "upsample the bottleneck to the first encoder shape",
         "fuse the upsampled map with its encoder map",
-        "upsample that nested map to the input shape and fuse again",
-        "add the direct encoder skip at quarter weight",
-        "done: report the fused output map",
+        "upsample that nested map to the input shape, fuse again, and add the direct encoder skip at quarter weight; then report the fused output map",
     ],
 };
 

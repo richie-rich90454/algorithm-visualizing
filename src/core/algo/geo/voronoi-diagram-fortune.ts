@@ -66,12 +66,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: siteNodes(pts),
         edges: [],
         description: `Fortune sweep: ${pts.length} sites, beach line starts above all sites.`,
-        codeLineNumber: 1,
+        codeLineNumber: 0,
         layout: "point",
         meta: { sites: pts.length },
     };
     step += 1;
     const order = pts.map((p, i) => i).sort((a, b) => (pts[b] as Pt)[1] - (pts[a] as Pt)[1]);
+    yield {
+        stepNumber: step,
+        entities: siteNodes(pts),
+        edges: [],
+        description: `Feed each site event into the beach line.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { sites: pts.length },
+    };
+    step += 1;
     for (const idx of order) {
         yield {
             stepNumber: step,
@@ -125,6 +135,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: withVerts(new Map()),
         edges: [],
+        description: `Resolve circle events into ${verts.length} Voronoi vertices.`,
+        codeLineNumber: 2,
+        layout: "point",
+        meta: { vertices: verts.length },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: withVerts(new Map()),
+        edges: [],
         description: `Circle events resolved: ${verts.length} finite Voronoi vertices.`,
         codeLineNumber: 4,
         layout: "point",
@@ -146,6 +166,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     directed: false,
                 });
         }
+    yield {
+        stepNumber: step,
+        entities: withVerts(new Map(pts.map((_, i) => [i, "sorted"] as [number, EntityState]))),
+        edges,
+        description: `Color every site cell by its nearest site.`,
+        codeLineNumber: 4,
+        layout: "point",
+        meta: { vertices: verts.length },
+    };
+    step += 1;
     yield {
         stepNumber: step,
         entities: withVerts(new Map(pts.map((_, i) => [i, "sorted"] as [number, EntityState]))),

@@ -156,9 +156,7 @@ const module: AlgorithmModule = {
         "for each item in the stream",
         "if the item is tracked, increment its counter",
         "else if a slot is free, insert the item with count one",
-        "else subtract the minimum count from every counter",
-        "remove counters that reach zero and keep the others",
-        "done: report survivors whose true frequency exceeds n over k",
+        "else subtract the minimum count from every counter; remove counters that reach zero and keep the others; done: report survivors whose true frequency exceeds n over k",
     ],
 };
 

@@ -103,6 +103,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const stone of stones) {
         prefix.push((prefix[prefix.length - 1] ?? 0) + stone);
     }
+    yield {
+        stepNumber: step,
+        entities: makeCells(emptyTable),
+        edges: [],
+        description: `Prefix sums [${prefix.join(", ")}] ready for interval weights.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { stones: n, k, answer: 0, feasible: true },
+    };
+    step += 1;
     const sum = (i: number, j: number): number => (prefix[j + 1] ?? 0) - (prefix[i] ?? 0);
     const table = Array.from({ length: n }, () => new Array<number>(n).fill(Number.POSITIVE_INFINITY));
     for (let i = 0; i < n; i += 1) {
@@ -132,9 +142,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     for (let length = 1; length <= n; length += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(table),
+            edges: [],
+            description: `Length ${length}: fill every interval of this length.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { stones: n, k, length },
+        };
+        step += 1;
         for (let i = 0; i + length <= n; i += 1) {
             const j = i + length - 1;
-            if (length > 1 && (length - 1) % (k - 1) === 0) {
+            const mergeable = length > 1 && (length - 1) % (k - 1) === 0;
+            if (mergeable) {
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(table, new Map<string, EntityState>([[`${i},${j}`, "active"]])),
+                    edges: [],
+                    description: `Interval ${i}..${j}: split into ${k} mergeable consecutive parts.`,
+                    codeLineNumber: 4,
+                    layout: "grid",
+                    meta: { stones: n, k, interval: [i, j] },
+                };
+                step += 1;
                 const best = splitCost(i, j, k);
                 table[i]![j] = best + sum(i, j);
             }
@@ -144,7 +175,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(table, states),
                 edges: [],
                 description: `Interval ${i}..${j}: cost ${Number.isFinite(table[i]?.[j] ?? Infinity) ? table[i]?.[j] : "impossible"}.`,
-                codeLineNumber: length === 1 ? 1 : 3,
+                codeLineNumber: length === 1 ? 2 : mergeable ? 5 : 3,
                 layout: "grid",
                 meta: { stones: n, k, interval: [i, j], answer: table[i]?.[j] ?? 0 },
             };

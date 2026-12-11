@@ -199,8 +199,7 @@ const module: AlgorithmModule = {
         "build a nonnegative grid extending past the mean by twelve standard deviations",
         "for each x set weight exp(-lambda/2) and total to zero",
         "repeat: add weight times regularized gamma P((v+2j)/2, x/2) to total",
-        "multiply weight by (lambda/2)/(j+1) until it is negligible",
-        "done: report the cumulative curve, mean, and variance",
+        "multiply weight by (lambda/2)/(j+1) until it is negligible; then report the cumulative curve, mean, and variance",
     ],
 };
 

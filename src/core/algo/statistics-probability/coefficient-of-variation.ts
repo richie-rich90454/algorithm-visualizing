@@ -144,8 +144,7 @@ const module: AlgorithmModule = {
         "set the squared-deviation sum to zero",
         "add each squared deviation from the mean",
         "divide by the count, take the square root to get the standard deviation",
-        "set the coefficient of variation to standard deviation over absolute mean",
-        "done: report the coefficient of variation",
+        "set the coefficient of variation to standard deviation over absolute mean; then report the coefficient of variation",
     ],
 };
 

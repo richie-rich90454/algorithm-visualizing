@@ -162,12 +162,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // Walk the sweep. When two segments are active at the same sweep x and
     // they intersect, report it.
     for (const x of events) {
+        yield {
+            stepNumber: step,
+            entities: entities.map((e) => ({ ...e })),
+            edges: edges.map((e) => ({ ...e })),
+            description: `Advance the sweep line to x = ${x}.`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: { x },
+        };
+        step += 1;
         const active = segments
             .map((seg, index) => ({ seg, index }))
             .filter(
                 ({ seg }) =>
                     Math.min(seg[0][0], seg[1][0]) <= x && x <= Math.max(seg[0][0], seg[1][0]),
             );
+        yield {
+            stepNumber: step,
+            entities: entities.map((e) => ({ ...e })),
+            edges: edges.map((e) => ({ ...e })),
+            description: `Insert and order ${active.length} active segment(s) along the sweep.`,
+            codeLineNumber: 2,
+            layout: "point",
+            meta: { x, active: active.length },
+        };
+        step += 1;
 
         // Check all pairs active at this sweep position.
         for (let i = 0; i < active.length; i += 1) {
@@ -184,6 +204,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     if (!reported.has(key)) {
                         reported.add(key);
                         intersections.push([a.index, b.index]);
+                        yield {
+                            stepNumber: step,
+                            entities: entities.map((e) => ({ ...e })),
+                            edges: edges.map((e) => ({ ...e })),
+                            description: `Record intersection s${a.index} ∩ s${b.index}.`,
+                            codeLineNumber: 4,
+                            layout: "point",
+                            meta: { x, pair: [a.index, b.index] },
+                        };
+                        step += 1;
                     }
                     const e1 = edges[a.index];
                     const e2 = edges[b.index];

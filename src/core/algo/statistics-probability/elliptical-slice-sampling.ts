@@ -212,8 +212,7 @@ const module: AlgorithmModule = {
         "for each iteration draw a prior direction and form the ellipse",
         "set the slice level to current likelihood times a uniform draw",
         "bracket an angle interval and shrink until a slice point is found",
-        "move to the accepted point and retain it after burn-in",
-        "done: report the sample mean and analytic posterior mean",
+        "move to the accepted point and retain it after burn-in; then report the sample mean and analytic posterior mean",
     ],
 };
 

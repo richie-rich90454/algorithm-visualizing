@@ -113,12 +113,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield emit(new Map(), `AC-7 on ${arcs.length} arcs with forward-only support pointers.`, 0);
     step += 1;
+    yield emit(new Map(), `Queued all ${arcs.length} directed arcs for revision.`, 1);
+    step += 1;
 
     if (vars.some((v) => (domains.get(v) ?? []).length === 0)) {
         yield emit(
             new Map(vars.map((v) => [v, "error" as EntityState])),
             "A domain is empty, so the constraint network has no solution.",
-            6,
+            5,
         );
         return;
     }
@@ -156,7 +158,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     [xj, "sorted"],
                 ]),
                 `Arc ${xi}->${xj}: every value still has a forward support in ${xj}.`,
-                1,
+                2,
             );
             step += 1;
             continue;
@@ -190,20 +192,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
 
         if ((domains.get(xi) ?? []).length === 0) {
-            yield emit(new Map([[xi, "error"]]), `${xi} is empty, so no assignment can satisfy the constraints.`, 6);
+            yield emit(new Map([[xi, "error"]]), `${xi} is empty, so no assignment can satisfy the constraints.`, 5);
             return;
         }
+        let requeued = 0;
         for (const [xk, xm] of arcs) {
             if (xm === xi && xk !== xj) {
                 queue.push([xk, xi]);
+                requeued += 1;
             }
         }
+        yield emit(
+            new Map([[xi, "highlight"]]),
+            `Checked arcs pointing into ${xi}: ${requeued} re-queued after the deletion.`,
+            4,
+        );
+        step += 1;
     }
 
     yield emit(
         new Map(vars.map((v) => [v, "sorted" as EntityState])),
         `Arc consistent after ${revisions} revision(s): ${vars.map((v) => `${v}={${(domains.get(v) ?? []).join(",")}}`).join(" ")}.`,
-        6,
+        5,
     );
 }
 
@@ -242,8 +252,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "order each domain and set a support pointer for every arc value",
         "place all directed arcs in a queue",
-        "pop an arc and resume each value's support scan at its pointer",
-        "advance the pointer while scanning later neighbor values",
+        "pop an arc and resume each value's support scan at its pointer, advancing it",
         "delete values that find no remaining support",
         "re-queue other arcs pointing into a changed domain",
         "done: report the arc-consistent domains or failure",

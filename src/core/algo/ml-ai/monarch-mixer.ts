@@ -247,12 +247,11 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
+        "read the input vector",
         "reshape the input so each right-block group is contiguous",
         "for each right block multiply it by its group of entries",
         "reshape the result so each left-block group is contiguous",
-        "for each left block multiply it by its group of entries",
-        "collect the entries into the output vector",
-        "done: report the mixed output",
+        "for each left block multiply it by its group of entries, collect the entries into the output vector, and report the mixed output",
     ],
 };
 

@@ -195,7 +195,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(rows, true, rows.length),
         edges: [],
         description: `Done: the Smith normal form diagonal is [${diagonal.join(", ")}].`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: {
             rows: maxK,
@@ -220,11 +220,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "let the previous determinantal divisor delta_0 be one",
         "for each minor size k up to min(m,n)",
-        "compute delta_k as the gcd of all k-by-k minors",
-        "if delta_k is zero the rank is k-1, so stop",
+        "compute delta_k as the gcd of all k-by-k minors; if delta_k is zero the rank is k-1, so stop",
         "set invariant factor d_k to delta_k divided by delta_(k-1)",
         "done: report the diagonal d_1 through d_r",
-    ],
+        ],
     education: {
         intuition:
             "The Smith normal form distills an integer matrix down to a diagonal of invariant factors that capture its structural essence. Rather than tracking the unimodular row and column operations, the determinantal-divisor method reads the answer off the gcds of all minors of each size: the product of the first k invariant factors is exactly the gcd of the k-by-k minors.",

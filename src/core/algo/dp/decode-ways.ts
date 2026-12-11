@@ -75,11 +75,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     for (let i = 1; i <= n; i += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeBars(dp, new Map<number, EntityState>([[i - 1, "active"]])),
+            edges: [],
+            description: `Position ${i}: check one- and two-character chunks.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { n, i },
+        };
+        step += 1;
         let total = 0;
         const one = s[i - 1] ?? "";
         const two = i >= 2 ? s.slice(i - 2, i) : "";
-        if (one !== "0") total += dp[i - 1] ?? 0;
-        if (two.length === 2 && two[0] !== "0" && Number(two) <= 26) total += dp[i - 2] ?? 0;
+        const oneValid = one !== "0";
+        const twoValid = two.length === 2 && two[0] !== "0" && Number(two) <= 26;
+        yield {
+            stepNumber: step,
+            entities: makeBars(dp, new Map<number, EntityState>([[i, "comparing"]])),
+            edges: [],
+            description: `Chunks: "${one}" ${oneValid ? "valid" : "invalid"}; ${two ? `"${two}" ${twoValid ? "valid" : "invalid"}` : "no pair"}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { n, i },
+        };
+        step += 1;
+        if (oneValid) total += dp[i - 1] ?? 0;
+        if (twoValid) total += dp[i - 2] ?? 0;
         dp[i] = total;
         const states = new Map<number, EntityState>([[i, "comparing"]]);
         yield {

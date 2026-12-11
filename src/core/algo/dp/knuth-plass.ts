@@ -86,6 +86,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const known = new Set<number>([n]);
     for (let i = n - 1; i >= 0; i -= 1) {
+        yield frame(known, `From word ${i}: measure candidate line lengths.`, 1, []);
         let lineLength = 0;
         let best = Infinity;
         let bestBreak = n;
@@ -95,7 +96,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 break;
             }
             const ragged = j === n - 1 ? 0 : (lineWidth - lineLength) ** 2;
+            yield frame(known, `Line ${i}..${j}: squared badness ${ragged}.`, 2, []);
             const candidate = ragged + (cost[j + 1] as number);
+            yield frame(known, `Candidate cost ${candidate} = badness ${ragged} + suffix ${cost[j + 1]}.`, 3, []);
             if (candidate < best) {
                 best = candidate;
                 bestBreak = j + 1;
@@ -107,7 +110,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(
             known,
             `Optimal cost from word ${i} onward is ${best}, breaking after word ${bestBreak - 1}.`,
-            3,
+            4,
             [],
         );
     }
@@ -121,8 +124,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield frame(
         known,
-        `Optimal paragraph has ${lines.length} line(s) with total badness ${cost[0]}.`,
+        `Followed ${lines.length} remembered break(s) to rebuild the paragraph.`,
         5,
+        lines,
+    );
+    yield frame(
+        known,
+        `Optimal paragraph has ${lines.length} line(s) with total badness ${cost[0]}.`,
+        6,
         lines,
     );
 }

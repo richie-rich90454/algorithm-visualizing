@@ -119,7 +119,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars([wUpdated], ["sorted"]),
         edges: [],
         description: `Gradient step gives w=${(w - lr * dW).toFixed(4)}, clipped to ${wUpdated.toFixed(4)} in [-${clip}, ${clip}].`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { wasserstein, criticLoss, w, wUpdated, dW, genLoss, clipped: Math.abs(wUpdated) <= clip + 1e-12 },
     };
@@ -169,9 +169,7 @@ const module: AlgorithmModule = {
         "score every real sample with the critic",
         "score every fake sample with the critic",
         "set the Wasserstein estimate to real mean minus fake mean",
-        "take a gradient step on the critic weight",
-        "clip the weight back into the allowed interval",
-        "done: report the distance and generator loss",
+        "take a gradient step on the critic weight and clip it back into the allowed interval; then report the distance and generator loss",
     ],
 };
 

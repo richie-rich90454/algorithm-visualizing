@@ -287,8 +287,7 @@ const module: AlgorithmModule = {
         "for each neighbor right vertex follow its matched left owner when present",
         "when a free right vertex is reached flip the path and grow the matching",
         "if the search fails leave the left vertex unmatched and continue",
-        "stop after every left vertex has been attempted",
-        "done: report the maximum matching size and its edges",
+        "stop after every left vertex has been attempted; report the maximum matching size and its edges",
     ],
 };
 

@@ -240,7 +240,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ),
             edges: [],
             description: `Merge row ${rowIndex + 1}: packages in brackets are inserted into the sorted weight list.`,
-            codeLineNumber: 4,
+            codeLineNumber: 1,
             layout: "grid",
             meta: {
                 rows: 1,
@@ -266,7 +266,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ),
             edges: [],
             description: `Backward pass ${trackIndex + 1}: a plain item raises its symbol's length by one bit.`,
-            codeLineNumber: 6,
+            codeLineNumber: 3,
             layout: "grid",
             meta: {
                 rows: 1,
@@ -296,7 +296,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         edges: [],
         description: `Optimal length-limited code found with Kraft sum ${kraft.toFixed(4)} and ${active.length} symbol(s).`,
-        codeLineNumber: 8,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: 1,
@@ -349,16 +349,12 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "sort the nonzero weights in ascending order",
-        "start the first merge row with the original weights",
-        "for each bit level up to the length limit",
-        "merge each adjacent pair into a package and insert it in sorted order",
+        "sort the nonzero weights in ascending order; start the first merge row with the original weights; for each bit level up to the length limit; merge each adjacent pair into a package and insert it in sorted order",
         "record which entries of the row are packages",
         "walk the rows backward from the last to the first",
         "increment a symbol's length for each plain item encountered",
-        "assign canonical binary codes from the final lengths",
-        "done: report lengths, codes, and the Kraft sum",
-    ],
+        "assign canonical binary codes from the final lengths; done: report lengths, codes, and the Kraft sum",
+        ],
 };
 
 export default module;

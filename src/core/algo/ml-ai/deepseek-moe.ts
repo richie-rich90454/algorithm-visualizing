@@ -253,8 +253,7 @@ const module: AlgorithmModule = {
         "skip any expert whose load already reached capacity",
         "take the first k remaining experts as selected",
         "apply a softmax over their scores to get routing weights",
-        "add the shared expert vectors and the weighted routed vectors",
-        "done: return each token's combined output",
+        "add the shared expert vectors and the weighted routed vectors; then return each token's combined output",
     ],
 };
 

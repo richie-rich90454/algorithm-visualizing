@@ -178,7 +178,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         orderedHeights,
         new Map(ordered.map((_, index) => [index, "sorted" as EntityState])),
         `Frequency order used ${comparisons} comparison(s) versus ${naiveComparisons} in original order.`,
-        6,
+        5,
         { found: true, position, comparisons, naiveComparisons, saved: naiveComparisons - comparisons },
     );
 }
@@ -220,8 +220,7 @@ const module: AlgorithmModule = {
         "record where each value first appeared",
         "sort values by decreasing count, breaking ties by first appearance",
         "scan the frequency-ordered list from the front",
-        "stop when the query matches or the list is exhausted",
-        "report the found rank and the comparisons saved",
+        "stop when the query matches or the list is exhausted; report the found rank and comparisons saved",
         "done: return the search result",
     ],
 };

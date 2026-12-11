@@ -120,11 +120,9 @@ const module: AlgorithmModule = {
         "precompute bitmasks marking mismatches per character",
         "initialize state vector to all ones",
         "update state by shifting and masking input",
-        "detect zero in high bit as pattern match",
+        "detect zero in high bit as pattern match; advance through text character by character; report all match start positions",
         "record ending position converting to start index",
-        "advance through text character by character",
-        "report all match start positions",
-    ],
+        ],
 };
 
 export default module;

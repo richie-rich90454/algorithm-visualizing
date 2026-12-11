@@ -145,8 +145,7 @@ const module: AlgorithmModule = {
         "if the residual is nonnegative multiply it by tau",
         "otherwise multiply it by tau minus one",
         "the result is the pinball loss for that example",
-        "accumulate the losses over the batch",
-        "done: report the mean pinball loss",
+        "accumulate the losses over the batch; then report the mean pinball loss",
     ],
 };
 

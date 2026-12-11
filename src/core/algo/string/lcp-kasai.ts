@@ -109,7 +109,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeText(text, states),
                 edges: [],
                 description: `LCP of suffix ${i} ("${text.slice(i)}") and suffix ${prev} ("${text.slice(prev)}") is ${h}.`,
-                codeLineNumber: 2,
+                codeLineNumber: 1,
                 layout: "text",
                 meta: { comparisons, shifts: 0, matches: [], maxLcp: Math.max(0, ...lcp) },
             };
@@ -129,7 +129,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeText(text),
         edges: [],
         description: `LCP array: [${lcp.join(", ")}].`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "text",
         meta: {
             comparisons,
@@ -173,13 +173,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "build rank array inverting suffix array order",
-        "initialize shared prefix length h to zero",
-        "compare suffixes extending previous match length",
-        "record longest common prefix for current rank",
-        "decrement h preserving overlap for next suffix",
+        "initialize shared prefix length h to zero; compare suffixes extending previous match length",
+        "record longest common prefix for current rank; decrement h preserving overlap for next suffix",
         "repeat for all suffixes in text order",
         "report full LCP array",
-    ],
+        ],
 };
 
 export default module;

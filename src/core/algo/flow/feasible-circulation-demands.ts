@@ -238,8 +238,7 @@ const module: AlgorithmModule = {
         "reduce lower bounds to residual caps and node imbalances",
         "add super source and super sink for demand saturation",
         "run max flow from super source to super sink",
-        "check whether all demand arcs are fully saturated",
-        "report feasibility verdict with maximum flow value",
+        "check whether all demand arcs are fully saturated and report the feasibility verdict",
     ],
 };
 export default module;

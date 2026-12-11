@@ -212,10 +212,7 @@ const module: AlgorithmModule = {
         "the prover chooses a random nonce and commits to its v-th power",
         "the verifier sends a random challenge below v",
         "the prover responds with the nonce times the secret to the challenge",
-        "the verifier raises the response to the v",
-        "the verifier multiplies the commitment by the public key to the challenge",
-        "accept when the two values are equal",
-        "done: report the identification verdict",
+        "the verifier raises the response to the v; the verifier multiplies the commitment by the public key to the challenge; accept when the two values are equal; done: report the identification verdict",
     ],
 };
 

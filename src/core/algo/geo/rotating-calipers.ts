@@ -119,6 +119,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let bestPair: [number, number] = [0, 0];
 
     for (let i = 0; i < n; i += 1) {
+        yield {
+            stepNumber: step,
+            entities: entities.map((e) => ({ ...e })),
+            edges: edges.map((e) => ({ ...e })),
+            description: `Point the calipers at the antipodal pair anchored at vertex ${i}.`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: { anchor: i, best: bestDist },
+        };
+        step += 1;
         for (let j = i + 1; j < n; j += 1) {
             const a = polygon[i];
             const b = polygon[j];
@@ -129,6 +139,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (d > bestDist) {
                 bestDist = d;
                 bestPair = [i, j];
+                yield {
+                    stepNumber: step,
+                    entities: entities.map((e) => ({ ...e })),
+                    edges: edges.map((e) => ({ ...e })),
+                    description: `Farthest pair improved to (${i}, ${j}) at distance ${d.toFixed(2)}.`,
+                    codeLineNumber: 4,
+                    layout: "point",
+                    meta: { pair: [i, j], best: bestDist },
+                };
+                step += 1;
             }
             for (const node of entities) {
                 node.state = "unvisited";
@@ -139,6 +159,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     node.state = "comparing";
                 }
             }
+            yield {
+                stepNumber: step,
+                entities: entities.map((e) => ({ ...e })),
+                edges: edges.map((e) => ({ ...e })),
+                description: `Rotate to the next antipodal pair (${i}, ${j}).`,
+                codeLineNumber: 2,
+                layout: "point",
+                meta: { pair: [i, j], best: bestDist },
+            };
+            step += 1;
             yield {
                 stepNumber: step,
                 entities: entities.map((e) => ({ ...e })),

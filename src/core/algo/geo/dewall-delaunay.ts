@@ -149,7 +149,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let flips = 0;
     let step = 0;
 
-    const frameFor = (done: boolean, inserted: number): VisualFrame => {
+    const frameFor = (done: boolean, inserted: number, line?: number): VisualFrame => {
         const states = new Map<number, EntityState>();
         for (let i = 0; i < inserted; i += 1) states.set(order[i] as number, "sorted");
         if (inserted > 0 && !done) states.set(order[inserted - 1] as number, "active");
@@ -168,7 +168,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: done
                 ? `Done: streaming Delaunay mesh with ${triangles.length} triangles after ${flips} flip(s).`
                 : `Arrival ${inserted}/${pts.length}: site p-${order[inserted - 1]} inserted and legalized.`,
-            codeLineNumber: done ? 7 : 3,
+            codeLineNumber: line ?? (done ? 7 : 3),
             layout: "point",
             meta: {
                 order,
@@ -180,12 +180,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frameFor(false, 0);
+    yield frameFor(false, 0, 0);
     step += 1;
 
     const pending: number[] = [];
     for (let pos = 0; pos < order.length; pos += 1) {
         const p = order[pos] as number;
+        yield frameFor(false, pos, 2);
+        step += 1;
         if (triangles.length === 0) {
             pending.push(p);
             if (pending.length < 3) {
@@ -197,6 +199,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (Math.abs(orient(pts[a] as Pt, pts[b] as Pt, pts[c] as Pt)) > 1e-9) {
                 triangles.push(makeTri(a, b, c, pts));
                 hull = triangles[0] as number[];
+                yield frameFor(false, pos + 1, 1);
+                step += 1;
             }
             pending.length = 0;
             yield frameFor(false, pos + 1);
@@ -255,7 +259,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             applyFlip(triangles, bad, pts);
             flips += 1;
         }
-        yield frameFor(false, pos + 1);
+        yield frameFor(false, pos + 1, 3);
+        step += 1;
+        yield frameFor(false, pos + 1, 4);
+        step += 1;
+        yield frameFor(false, pos + 1, 5);
+        step += 1;
+        yield frameFor(false, pos + 1, 6);
         step += 1;
     }
 

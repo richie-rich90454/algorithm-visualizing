@@ -130,9 +130,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: nodes(outputs, state("comparing")),
+        edges: adjacencyEdges(adjacency, "active"),
+        description: "Combine each node's own feature with its neighbor mean.",
+        codeLineNumber: 3,
+        layout: "graph",
+        meta: { n, means, outputs },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: nodes(outputs, state("sorted")),
         edges: adjacencyEdges(adjacency, "active"),
-        description: "Combine the node's own feature with the neighbor mean and apply ReLU.",
+        description: "Apply ReLU to obtain the updated node embeddings.",
         codeLineNumber: 4,
         layout: "graph",
         meta: { n, means, outputs, converged: true },
@@ -186,8 +197,7 @@ const module: AlgorithmModule = {
         "for each node collect its neighbor set",
         "average the neighbor features into one message",
         "combine the node's own feature with the neighbor message",
-        "apply ReLU to obtain the updated embedding",
-        "done: emit the updated node embeddings",
+        "apply ReLU to obtain the updated embedding; then emit the updated node embeddings",
     ],
 };
 

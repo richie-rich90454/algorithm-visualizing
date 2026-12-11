@@ -156,6 +156,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         arr[leftOut] = pivot;
+        yield frame(
+            new Map<number, EntityState>([[leftOut, "pivot"]]),
+            `Pivot ${pivot} placed at index ${leftOut} between the two sides.`,
+            4,
+        );
+        step += 1;
         return leftOut;
     }
 
@@ -164,6 +170,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             return;
         }
         const p = yield* partition(lo, hi);
+        yield frame(
+            new Map<number, EntityState>([[p, "pivot"]]),
+            `Recursing into [${lo}..${p - 1}] and [${p + 1}..${hi}].`,
+            5,
+        );
+        step += 1;
         yield* quickSort(lo, p - 1);
         yield* quickSort(p + 1, hi);
     }
@@ -173,7 +185,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         new Map(arr.map((_, index) => [index, "sorted" as EntityState])),
         `Sorted ${arr.length} bars with ${comparisons} comparisons and ${flushes} block flushes.`,
-        5,
+        6,
     );
 }
 

@@ -189,7 +189,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(probabilities(), costs, bestIndex, "phase", qubits),
             edges: [],
             description: `Layer ${layer + 1} cost step: apply the phase exp(-i * gamma * C(z)) to every basis state.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "array",
             meta: { qubits, n, edges: edges.map((e) => `${e[0]}-${e[1]}`), gamma, beta, layers, layer: layer + 1, amplitudesRe: [...re], amplitudesIm: [...im], probabilities: probabilities(), expectedCut: 0, bestIndex, bestCut: costs[bestIndex] ?? 0, maxCut, gateCount },
         };
@@ -221,7 +221,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(probabilities(), costs, bestIndex, "mixer", qubits),
             edges: [],
             description: `Layer ${layer + 1} mixer: rotate each qubit by exp(-i * beta * X) so amplitudes flow between bit strings.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "array",
             meta: { qubits, n, edges: edges.map((e) => `${e[0]}-${e[1]}`), gamma, beta, layers, layer: layer + 1, amplitudesRe: [...re], amplitudesIm: [...im], probabilities: probabilities(), expectedCut: 0, bestIndex, bestCut: costs[bestIndex] ?? 0, maxCut, gateCount },
         };
@@ -240,7 +240,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(p, costs, bestIndex, "done", qubits),
         edges: [],
         description: `After ${layers} layer(s), the most likely outcome is ${bestBits} with cut ${costs[bestIndex] ?? 0}; expected cut ${expectedCut.toFixed(3)}. Exact small simulator only; no noise or error correction.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { qubits, n, edges: edges.map((e) => `${e[0]}-${e[1]}`), gamma, beta, layers, amplitudesRe: [...re], amplitudesIm: [...im], probabilities: p, expectedCut, bestIndex, bestBits, bestCut: costs[bestIndex] ?? 0, maxCut, gateCount, note: "exact small state-vector simulator, no hardware noise" },
     };
@@ -282,11 +282,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "prepare all qubits in the zero state",
         "apply Hadamard gates for the uniform superposition",
-        "for each of p layers apply the cost phase exp(-i gamma C(z))",
-        "apply the mixer exp(-i beta X) on every qubit",
+        "for each of p layers apply the cost phase exp(-i gamma C(z)); apply the mixer exp(-i beta X) on every qubit",
         "accumulate the probability of each basis state",
-        "compute the expected cost of the final distribution",
-        "done: report the most probable bit string and expected cost",
+        "compute the expected cost of the final distribution; done: report the most probable bit string and expected cost",
     ],
 };
 

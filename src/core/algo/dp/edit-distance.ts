@@ -113,6 +113,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Fill the table.
     for (let i = 1; i <= a.length; i += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(dp),
+            edges: [],
+            description: `Row ${i}: fill columns over "${b}".`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { rows, cols, i },
+        };
+        step += 1;
         for (let j = 1; j <= b.length; j += 1) {
             if (a[i - 1] === b[j - 1]) {
                 const diag = dp[i - 1]?.[j - 1] ?? 0;
@@ -122,6 +132,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const ins = dp[i]?.[j - 1] ?? 0;
                 const sub = dp[i - 1]?.[j - 1] ?? 0;
                 dp[i][j] = 1 + Math.min(del, ins, sub);
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(dp, new Map<string, EntityState>([[`${i},${j}`, "comparing"]])),
+                    edges: [],
+                    description: `Mismatch: 1 + min(del ${del}, ins ${ins}, sub ${sub}) = ${dp[i][j]}.`,
+                    codeLineNumber: 3,
+                    layout: "grid",
+                    meta: { rows, cols, i, j },
+                };
+                step += 1;
             }
 
             const states = new Map<string, EntityState>([[`${i},${j}`, "comparing"]]);

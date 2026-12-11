@@ -88,12 +88,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    const buildFrame = (message: string): VisualFrame => ({
+    const buildFrame = (message: string, line = 2): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
         description: message,
-        codeLineNumber: 2,
+        codeLineNumber: line,
         layout: "tree",
         meta: { step, timer },
     });
@@ -108,7 +108,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             nodeEntity.state = "comparing";
             nodeEntity.label = `${node} [${tin.get(node)}]`;
         }
-        yield buildFrame(`Entering ${node} – tin = ${tin.get(node)}.`);
+        yield buildFrame(`Entering ${node} – tin = ${tin.get(node)}.`, 1);
         step += 1;
 
         for (const child of children.get(node) ?? []) {
@@ -121,6 +121,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
                 edge.state = "active";
             }
+            yield buildFrame(`Descending into ${child}.`, 2);
+            step += 1;
             yield* dfs(child);
         }
 
@@ -132,6 +134,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield buildFrame(
             `Leaving ${node} – its subtree covers [${tin.get(node)}..${tout.get(node)}].`,
+            3,
         );
         step += 1;
     };

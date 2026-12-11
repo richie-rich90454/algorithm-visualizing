@@ -173,9 +173,8 @@ const module: AlgorithmModule = {
         "initialize every node's message accumulator to zero",
         "for each edge multiply the source feature by its relation weight",
         "add the scaled message to the destination accumulator",
-        "add the self-loop weight times each node's own feature",
+        "add the self-loop weight times each node's own feature; then report the hidden feature of every node",
         "apply a rectified linear unit when requested",
-        "done: report the hidden feature of every node",
     ],
 };
 

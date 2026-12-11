@@ -236,11 +236,10 @@ const module: AlgorithmModule = {
         "set the cosine scale from the sequence length",
         "for each key add its position-weighted outer product with its value into S",
         "accumulate the weighted key into the normalizer z",
-        "for each query reweight by its position",
+        "for each query reweight by its position; then report all output rows",
         "compute the numerator as the reweighted query times S",
         "compute the denominator as the reweighted query times z",
         "divide to obtain the output row",
-        "done: report all output rows",
     ],
 };
 

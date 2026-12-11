@@ -144,6 +144,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield emit({}, `Built expression tree from postfix ${postfix.join(" ")}.`, 0);
     step += 1;
+    yield emit(
+        {},
+        `Leaf operands evaluated directly: ${[...value.keys()]
+            .filter((id) => !isOp(token.get(id) as string))
+            .map((id) => `${token.get(id)}=${fmt(value.get(id) as number)}`)
+            .join(", ")}.`,
+        1,
+    );
+    step += 1;
+    yield emit({}, `Post-order evaluation finished for ${evalOrder.length} operator(s).`, 2);
+    step += 1;
     const show = evalOrder.length > 10 ? evalOrder.slice(0, 9) : evalOrder;
     for (const id of show) {
         const states: Record<string, EntityState> = {};
@@ -153,7 +164,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield emit(
             states,
             `${fmt(value.get(l) as number)} ${token.get(id)} ${fmt(value.get(r) as number)} = ${fmt(value.get(id) as number)}.`,
-            1,
+            3,
         );
         step += 1;
     }

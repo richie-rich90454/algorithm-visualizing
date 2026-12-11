@@ -100,9 +100,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     for (let b = 0; b < bits; b += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells([[...F]]),
+            edges: [],
+            description: `Bit ${b}: iterate masks in order.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { bits, b },
+        };
+        step += 1;
         for (let mask = 0; mask < size; mask += 1) {
             if ((mask & (1 << b)) !== 0) F[mask] += F[mask ^ (1 << b)] ?? 0;
         }
+        yield {
+            stepNumber: step,
+            entities: makeCells([[...F]]),
+            edges: [],
+            description: `Bit ${b} folded contributions missing that bit.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { bits, b },
+        };
+        step += 1;
         const states = new Map<string, EntityState>([[`0,${size - 1}`, "comparing"]]);
         yield {
             stepNumber: step,

@@ -168,8 +168,8 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "for each indexed value build a bit vector over all rows",
-        "set bit i when row i has that value",
+        "for each indexed value, build a bit vector over all rows",
+        "set bit i when row i contains that value",
         "for each row test every AND term and every OR term",
         "keep the row when all AND terms and at least one OR term match",
         "report the surviving row positions as the query result",

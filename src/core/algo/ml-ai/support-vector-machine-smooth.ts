@@ -218,8 +218,7 @@ const module: AlgorithmModule = {
         "for every point whose margin is below one",
         "add its weighted label and coordinates to the gradient",
         "subtract the learning rate times the gradient from w and b",
-        "record the new objective value and class margins",
-        "done: report the learned separator and training accuracy",
+        "record the new objective value and class margins; then report the learned separator and training accuracy",
     ],
 };
 

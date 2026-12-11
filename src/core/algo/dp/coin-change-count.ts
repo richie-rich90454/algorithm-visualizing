@@ -89,7 +89,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     for (const coin of coins) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(show()),
+            edges: [],
+            description: `Coin ${coin}: iterate amounts ${coin}..${amount} so each combination is counted once.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { amount, coin },
+        };
+        step += 1;
         for (let a = coin; a <= amount; a += 1) dp[a] += dp[a - coin] ?? 0;
+        yield {
+            stepNumber: step,
+            entities: makeCells(show()),
+            edges: [],
+            description: `Coin ${coin} extended every amount a >= ${coin}: dp[a] += dp[a - ${coin}].`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { amount, coin },
+        };
+        step += 1;
         const states = new Map<string, EntityState>([[`0,${amount}`, "comparing"]]);
         yield {
             stepNumber: step,

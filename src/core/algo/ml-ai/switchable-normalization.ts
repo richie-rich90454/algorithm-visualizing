@@ -182,7 +182,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(output, total - 1),
         edges: [],
         description: `Done: every channel uses its learned mix; with weights (1,1,1) the output is the average of the three normalizers.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "matrix",
         meta: { ...metaBase, converged: true, output: JSON.stringify(output) },
     };
@@ -241,8 +241,7 @@ const module: AlgorithmModule = {
         "for each channel take its three learnable weights",
         "normalize those weights so they sum to one",
         "multiply each normalized copy by its channel weight",
-        "add the three weighted copies into the output",
-        "done: report the blended normalized tensor",
+        "add the three weighted copies into the output and report the blended normalized tensor",
     ],
 };
 

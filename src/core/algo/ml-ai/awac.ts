@@ -183,8 +183,7 @@ const module: AlgorithmModule = {
         "accumulate the weighted feature Gram matrix",
         "accumulate the weighted feature-action cross products",
         "add lambda to the diagonal and solve for theta",
-        "predict actions for each state with theta",
-        "done: report the fitted policy weights",
+        "predict actions for each state with theta; then report the fitted policy weights",
     ],
 };
 

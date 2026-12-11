@@ -96,12 +96,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    const buildFrame = (message: string): VisualFrame => ({
+    const buildFrame = (message: string, line = 1): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
         description: message,
-        codeLineNumber: 1,
+        codeLineNumber: line,
         layout: "tree",
         meta: { step },
     });
@@ -133,10 +133,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (nodeEntity) {
             nodeEntity.state = "visited";
         }
-        yield buildFrame(`${node}: not-taken=${sum0}, taken=${sum1}.`);
+        yield buildFrame(`${node}: not-taken=${sum0}, taken=${sum1}.`, 3);
         step += 1;
     };
 
+    yield buildFrame("Post-order: children are computed before their parents.", 2);
+    step += 1;
     yield* dfs(root);
 
     const best = Math.max(dp0.get(root) ?? 0, dp1.get(root) ?? 0);

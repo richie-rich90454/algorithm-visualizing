@@ -110,6 +110,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: nodes(pts),
         edges: [],
+        description: `Start from ${pts.length} points inside a big bounding triangle.`,
+        codeLineNumber: 0,
+        layout: "point",
+        meta: { points: pts.length },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: nodes(pts),
+        edges: [],
         description: `Incremental Delaunay on ${pts.length} points – inserting one by one.`,
         codeLineNumber: 1,
         layout: "point",
@@ -119,6 +129,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < pts.length; i += 1) {
         const st = new Map<number, EntityState>();
         for (let k = 0; k <= i; k += 1) st.set(k, "active");
+        yield {
+            stepNumber: step,
+            entities: nodes(pts, st),
+            edges: [],
+            description: `Split the triangle containing p-${i} open into a cavity.`,
+            codeLineNumber: 2,
+            layout: "point",
+            meta: { inserted: i },
+        };
+        step += 1;
         yield {
             stepNumber: step,
             entities: nodes(pts, st),

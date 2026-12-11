@@ -97,11 +97,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         step += 1;
     }
+    yield snap("All intermediate vertices processed – reachability is final.", 2, {});
+    step += 1;
     const all: string[] = [];
     for (const i of labels) for (const j of reach.get(i) as Set<string>) all.push(`${i}→${j}`);
-    yield snap(`Closure complete: reachable pairs ${all.sort().join(", ")}.`, 4, {
+    yield snap(`Closure complete: reachable pairs ${all.sort().join(", ")}.`, 3, {
         pairs: all.length,
     });
+    yield snap("Done: transitive closure listed.", 4, { pairs: all.length });
 }
 
 const module: AlgorithmModule = {

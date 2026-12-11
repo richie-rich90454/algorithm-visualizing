@@ -260,8 +260,7 @@ const module: AlgorithmModule = {
         "compute per-feature variance with a small floor",
         "for each class score the query by prior times feature likelihoods",
         "sum log prior and log Gaussian terms for a stable score",
-        "choose the class with the largest log score",
-        "done: report the predicted class",
+        "choose the class with the largest log score; then report the predicted class",
     ],
 };
 

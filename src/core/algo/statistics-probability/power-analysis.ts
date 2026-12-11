@@ -156,8 +156,7 @@ const module: AlgorithmModule = {
         "set noncentrality to effect size times square root of n",
         "for each effect size on the curve evaluate the normal tails",
         "sum the tail probabilities to obtain power",
-        "evaluate power at the requested effect size",
-        "done: report the power curve and target power",
+        "evaluate power at the requested effect size; then report the power curve and target power",
     ],
 };
 

@@ -136,14 +136,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frameFor(0, step++, `Starting a BVH over ${points.length} points with leaf capacity ${leafSize}.`, 0);
     for (let i = 0; i < order.length; i += 1) {
         const node = nodes[order[i] as number] as Node;
+        if (i === 0) {
+            yield frameFor(
+                i + 1,
+                step++,
+                `Root box spans ${(node.maxX - node.minX).toFixed(1)} by ${(node.maxY - node.minY).toFixed(1)}.`,
+                1,
+            );
+        }
         yield frameFor(
             i + 1,
             step++,
-            i === 0
-                ? `Root box spans ${(node.maxX - node.minX).toFixed(1)} by ${(node.maxY - node.minY).toFixed(1)}.`
-                : `Added box ${i + 1} of ${order.length}; ${node.left === null ? "leaf holds " + node.points.length + " point(s)" : "internal node splits its points"}.`,
-            i === 0 ? 1 : 3,
+            `Created node ${i}: box [${node.minX.toFixed(1)}, ${node.minY.toFixed(1)}] to [${node.maxX.toFixed(1)}, ${node.maxY.toFixed(1)}].`,
+            2,
         );
+        if (node.left === null) {
+            yield frameFor(i + 1, step++, `Leaf ${i} stores ${node.points.length} point index(es).`, 3);
+        } else {
+            const spreadX = node.maxX - node.minX;
+            const spreadY = node.maxY - node.minY;
+            yield frameFor(
+                i + 1,
+                step++,
+                `Internal ${i}: axis spread x ${spreadX.toFixed(1)}, y ${spreadY.toFixed(1)}; pick ${spreadX >= spreadY ? "x" : "y"}.`,
+                4,
+            );
+            yield frameFor(i + 1, step++, `Sort points by the chosen axis and split at the median.`, 5);
+            yield frameFor(i + 1, step++, `Recursively build the two child boxes.`, 6);
+        }
     }
     yield frameFor(order.length, step, `BVH complete with ${order.length} boxes and ${points.length} points.`, 7);
 }

@@ -118,6 +118,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const occurrences = arr.filter((v) => v === candidate).length;
     comparisons += arr.length;
+    yield {
+        stepNumber: step,
+        entities: makeBars(arr, new Map(arr.map((v, i) => [i, v === candidate ? "sorted" : "idle" as EntityState]))),
+        edges: [],
+        description: `Counting pass: candidate ${candidate} occurs ${occurrences} time(s).`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { comparisons, candidate, occurrences },
+    };
+    step += 1;
     if (occurrences > Math.floor(arr.length / 2)) {
         const states = new Map<number, EntityState>();
         arr.forEach((v, i) => {
@@ -129,6 +139,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             edges: [],
             description: `${candidate} occurs ${occurrences}/${arr.length} times – majority confirmed.`,
             codeLineNumber: 3,
+            layout: "array",
+            meta: { comparisons, foundIndex: arr.indexOf(candidate) },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(arr, states),
+            edges: [],
+            description: `Done: returning the majority value ${candidate}.`,
+            codeLineNumber: 4,
             layout: "array",
             meta: { comparisons, foundIndex: arr.indexOf(candidate) },
         };

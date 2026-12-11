@@ -130,7 +130,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeText(doubled),
         edges: [],
         description: `Minimal rotation: "${minimal}" (starting at index ${best}).`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "text",
         meta: { comparisons, shifts: 0, best, matches: [best], minimalLen: minimal.length },
     };
@@ -170,11 +170,9 @@ const module: AlgorithmModule = {
         "double text to s+s and initialize candidates i and j",
         "set comparison offset k to zero for both rotations",
         "compare characters at i+k and j+k while equal",
-        "eliminate larger candidate by jumping past k",
-        "advance smaller candidate and reset offset",
-        "repeat until one candidate exceeds text length",
+        "eliminate larger candidate by jumping past k; advance smaller candidate and reset offset; repeat until one candidate exceeds text length",
         "report minimal rotation and its start index",
-    ],
+        ],
 };
 
 export default module;

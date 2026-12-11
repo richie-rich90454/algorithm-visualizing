@@ -125,7 +125,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells([value], [`P(${x})=${value}`], 0),
         edges: [],
         description: `P(${x}) = ${value} (Horner reference: ${reference}).`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { step, value, reference, x },
     };
@@ -167,10 +167,9 @@ const module: AlgorithmModule = {
         "input coefficients a[0..n-1] and point x",
         "form terms (a[i], exponent i) and set gap to one",
         "while more than one term remains",
-        "merge pairs into left + right*x^gap keeping the left exponent",
-        "double the gap for the next level",
+        "merge pairs into left + right*x^gap keeping the left exponent; double the gap for the next level",
         "done: the single remaining term is P(x)",
-    ],
+        ],
 };
 
 export default module;

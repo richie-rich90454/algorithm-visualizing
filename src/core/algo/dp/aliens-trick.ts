@@ -136,6 +136,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     while (lo <= hi) {
         const mid = Math.floor((lo + hi) / 2);
+        yield {
+            stepNumber: step,
+            entities: makeCells(arr, new Set(bestStarts)),
+            edges: [],
+            description: `Binary search lambda in [${lo}, ${hi}]: solve the penalized DP for lambda = ${mid}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { lo, hi, lambda: mid },
+        };
+        step += 1;
         const result = solveFor(mid);
 
         yield {
@@ -143,7 +153,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(arr, new Set(result.starts)),
             edges: [],
             description: `λ = ${mid}: used ${result.groups} group(s).`,
-            codeLineNumber: 1,
+            codeLineNumber: 2,
             layout: "grid",
             meta: { lambda: mid, groups: result.groups },
         };
@@ -156,6 +166,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } else {
             lo = mid + 1;
         }
+        yield {
+            stepNumber: step,
+            entities: makeCells(arr, new Set(result.starts)),
+            edges: [],
+            description:
+                result.groups <= K
+                    ? `lambda = ${mid} used ${result.groups} <= ${K} groups: lower the penalty to allow more splits.`
+                    : `lambda = ${mid} used ${result.groups} > ${K} groups: raise the penalty to merge groups.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { lambda: mid, groups: result.groups, lo, hi },
+        };
+        step += 1;
     }
 
     const finalStart = new Set(bestStarts);

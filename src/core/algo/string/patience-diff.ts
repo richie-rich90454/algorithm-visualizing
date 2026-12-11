@@ -129,10 +129,8 @@ const module: AlgorithmModule = {
         "sort anchors by position in both files",
         "extract longest increasing subsequence of anchors",
         "recursively diff regions between anchors",
-        "emit equal delete and insert operations",
-        "concatenate scripts from all regions",
-        "report unified diff operations",
-    ],
+        "emit equal delete and insert operations; concatenate scripts from all regions; report unified diff operations",
+        ],
 };
 
 export default module;

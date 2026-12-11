@@ -105,8 +105,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     for (let i = 1; i < m; i += 1) {
         const ri = rots[i] as Rotation;
+        yield {
+            stepNumber: step,
+            entities: makeCells([[...best]], new Map<string, EntityState>([[`0,${i}`, "active"]])),
+            edges: [],
+            description: `Rotation ${i} (${ri.w}x${ri.d}x${ri.h}): scan earlier rotations for a valid base.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { m, i },
+        };
+        step += 1;
         for (let j = 0; j < i; j += 1) {
             const rj = rots[j] as Rotation;
+            yield {
+                stepNumber: step,
+                entities: makeCells(
+                    [[...best]],
+                    new Map<string, EntityState>([
+                        [`0,${i}`, "active"],
+                        [`0,${j}`, "comparing"],
+                    ]),
+                ),
+                edges: [],
+                description: `Base ${j} (${rj.w}x${rj.d}) under ${i} (${ri.w}x${ri.d}): ${rj.w > ri.w && rj.d > ri.d ? "fits" : "does not fit"}.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: { m, i, j },
+            };
+            step += 1;
             if (rj.w > ri.w && rj.d > ri.d && (best[j] ?? 0) + ri.h > (best[i] ?? 0))
                 best[i] = (best[j] ?? 0) + ri.h;
         }

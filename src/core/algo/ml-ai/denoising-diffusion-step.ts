@@ -141,7 +141,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(reconstructed, "x0hat", "sorted"),
         edges: [],
         description: `Maximum absolute reconstruction error is ${maxError.toExponential(2)}; the single denoising step is exact.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { ...baseMeta, maxError, converged: maxError < 1e-9 },
     };
@@ -185,8 +185,7 @@ const module: AlgorithmModule = {
         "compute noisy value as sqrt(alpha) times clean plus sqrt(1-alpha) times noise",
         "reverse: subtract sqrt(1-alpha) times the noise from the noisy value",
         "divide the result by sqrt(alpha) to estimate the clean value",
-        "compare the estimate with the original signal",
-        "done: report the maximum reconstruction error",
+        "compare the estimate with the original signal and report the maximum reconstruction error",
     ],
 };
 

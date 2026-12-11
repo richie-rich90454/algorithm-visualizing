@@ -154,8 +154,7 @@ const module: AlgorithmModule = {
         "for each p set quantile to (p^lambda - (1-p)^lambda)/lambda, or log odds at zero",
         "set density to one over p^(lambda-1) plus (1-p)^(lambda-1), scaled",
         "set the median to the quantile at one half",
-        "set the interquartile range to the upper minus lower quartile",
-        "done: report the quantile curve, density, median, and spread",
+        "set the interquartile range to the upper minus lower quartile; then report the quantile curve, density, median, and spread",
     ],
 };
 

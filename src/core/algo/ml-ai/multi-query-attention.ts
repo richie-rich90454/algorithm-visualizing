@@ -254,8 +254,7 @@ const module: AlgorithmModule = {
         "scale the scores and apply softmax row by row",
         "average the shared values with each head's weights",
         "concatenate the head outputs",
-        "project the concatenation to the model dimension",
-        "done: report the attention maps and the smaller KV cache size",
+        "project the concatenation to the model dimension; then report the attention maps and the smaller KV cache size",
     ],
 };
 

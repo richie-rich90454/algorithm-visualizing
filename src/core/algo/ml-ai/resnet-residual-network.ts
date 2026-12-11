@@ -87,19 +87,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     stages.push({ name: "input", values: x.slice(), line: 0 });
 
     const conv1 = addBias(matVec(w1, x), b1);
-    stages.push({ name: "linear1", values: conv1, line: 2 });
+    stages.push({ name: "linear1", values: conv1, line: 1 });
 
     const activated1 = relu(conv1);
-    stages.push({ name: "relu1", values: activated1, line: 3 });
+    stages.push({ name: "relu1", values: activated1, line: 2 });
 
     const conv2 = addBias(matVec(w2, activated1), b2);
-    stages.push({ name: "linear2", values: conv2, line: 4 });
+    stages.push({ name: "linear2", values: conv2, line: 3 });
 
     const skipped = conv2.map((value, index) => value + (x[index] ?? 0));
-    stages.push({ name: "add-skip", values: skipped, line: 5 });
+    stages.push({ name: "add-skip", values: skipped, line: 4 });
 
     const output = relu(skipped);
-    stages.push({ name: "output", values: output, line: 6 });
+    stages.push({ name: "output", values: output, line: 5 });
 
     for (let step = 0; step < stages.length; step += 1) {
         const stage = stages[step];
@@ -157,8 +157,7 @@ const module: AlgorithmModule = {
         "apply ReLU to the first transform",
         "compute the second affine transform W2 times the result plus b2",
         "add the original input x to get the residual output",
-        "apply ReLU to the summed activation",
-        "emit the block output for the next layer",
+        "apply ReLU to the summed activation and emit the block output for the next layer",
     ],
 };
 

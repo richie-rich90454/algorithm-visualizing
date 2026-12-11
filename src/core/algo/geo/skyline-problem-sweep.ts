@@ -88,6 +88,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step++,
         entities: ents.map((e) => ({ ...e })),
         edges: bedges.map((e) => ({ ...e })),
+        description: `Collect every left and right edge as a sweep event.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { buildings: bs.length },
+    };
+    yield {
+        stepNumber: step++,
+        entities: ents.map((e) => ({ ...e })),
+        edges: bedges.map((e) => ({ ...e })),
+        description: `Sweep x from left to right over [${xs.join(", ")}].`,
+        codeLineNumber: 2,
+        layout: "point",
+        meta: { events: xs },
+    };
+    yield {
+        stepNumber: step++,
+        entities: ents.map((e) => ({ ...e })),
+        edges: bedges.map((e) => ({ ...e })),
         description: `Sweep events at x = [${xs.join(", ")}].`,
         codeLineNumber: 3,
         layout: "point",

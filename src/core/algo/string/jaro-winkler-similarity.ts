@@ -141,10 +141,8 @@ const module: AlgorithmModule = {
         "count transpositions among matched characters",
         "compute Jaro score from matches and transpositions",
         "measure common prefix up to four characters",
-        "boost Jaro score by prefix scaling factor",
-        "clamp final score between zero and one",
-        "report Jaro and Winkler similarity scores",
-    ],
+        "boost Jaro score by prefix scaling factor; clamp final score between zero and one; report Jaro and Winkler similarity scores",
+        ],
 };
 
 export default module;

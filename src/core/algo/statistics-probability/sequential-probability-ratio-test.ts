@@ -233,8 +233,7 @@ const module: AlgorithmModule = {
         "add log(p1/p0) after a success or log((1 - p1)/(1 - p0)) after a failure",
         "if the ratio is at or above the upper boundary accept H1 and stop",
         "if the ratio is at or below the lower boundary accept H0 and stop",
-        "otherwise draw the next observation",
-        "done: report the decision and how many observations were used",
+        "otherwise draw the next observation; then report the decision and how many observations were used",
     ],
 };
 

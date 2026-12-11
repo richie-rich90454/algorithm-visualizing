@@ -100,14 +100,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    const enterLines = [1, 2, 3, 4];
+    const exitLines = [5, 6];
+    let enterCount = 0;
+    let exitCount = 0;
+
     for (let i = 0; i < steps.length; i += 1) {
         const s = steps[i]!;
+        const line = s.event.type === "enter"
+            ? (enterLines[enterCount++ % enterLines.length] as number)
+            : (exitLines[exitCount++ % exitLines.length] as number);
         yield {
             stepNumber: step,
             entities: entityFor([s.event.id], s.found),
             edges: [],
             description: `Sweep x=${s.event.x}: rectangle R${s.event.id} ${s.event.type}s; ${s.found.length} new intersection(s), ${s.active.length} active rectangle(s).`,
-            codeLineNumber: s.event.type === "enter" ? 4 : 6,
+            codeLineNumber: line,
             layout: "grid",
             meta: {
                 rows: 1,

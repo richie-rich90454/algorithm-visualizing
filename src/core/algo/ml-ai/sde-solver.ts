@@ -174,10 +174,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the initial sample, drift, diffusion, step size and seed",
         "generate a seeded standard normal per coordinate per step",
-        "for each step compute the drift at the current sample",
+        "for each step compute the drift at the current sample; then report the final sampled vector",
         "add drift times step size plus diffusion times square-root step size times noise",
         "store the updated sample in the trajectory",
-        "done: report the final sampled vector",
     ],
 };
 

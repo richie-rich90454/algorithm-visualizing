@@ -185,9 +185,8 @@ const module: AlgorithmModule = {
         "find the split whose two frequency sums are closest",
         "prepend zero to the codes of the left group and one to the right group",
         "recurse on each group until one symbol remains",
-        "verify the code is prefix-free and the Kraft sum is at most one",
-        "encode a message and decode it with a prefix-code trie",
-    ],
+        "verify the code is prefix-free and the Kraft sum is at most one; encode a message and decode it with a prefix-code trie",
+        ],
 };
 
 export default module;

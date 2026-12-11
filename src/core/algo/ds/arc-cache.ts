@@ -114,7 +114,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 evict();
             }
             t2.unshift(k);
-            yield snap(k, `Ghost hit in B2 – target shrinks to p=${p}, ${k} enters T2.`, 2);
+            yield snap(k, `Ghost hit in B2 – target shrinks to p=${p}, ${k} enters T2.`, 3);
         } else {
             if (t1.length + t2.length >= capacity) {
                 evict();
@@ -157,11 +157,9 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "initialize empty ARC with T1 T2 recency and frequency plus B1 B2 ghosts",
-        "request key and check T1 or T2 for a cache hit",
+        "initialize empty ARC with T1 T2 recency and frequency plus B1 B2 ghosts; each request checks T1/T2 for a hit",
         "on hit move entry to T2 frequency side and count hit",
-        "on ghost hit in B1 grow target p toward recency",
-        "on ghost hit in B2 shrink target p toward frequency",
+        "on ghost hit in B1 grow target p toward recency, in B2 shrink it toward frequency",
         "on miss evict from T1 or T2 then insert into T1",
         "done: cached entries with hit count and tuned target p",
     ],

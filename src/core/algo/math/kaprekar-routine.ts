@@ -101,7 +101,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ],
             edges: [],
             description: `Descending ${it.descDigits.join("")} minus ascending ${it.ascDigits.join("")} gives ${it.next}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "grid",
             meta: { width, current: it.current, next: it.next, sequence, fixedPoint, cycle },
         };
@@ -116,7 +116,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             fixedPoint !== null
                 ? `Fixed point reached at ${fixedPoint} after ${iterations.length} iteration(s).`
                 : `Cycle detected through ${cycle.join(", ") || "none"} after ${iterations.length} iteration(s).`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { width, sequence, fixedPoint, cycle, iterations: iterations.length },
     };
@@ -157,12 +157,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the value and fix a digit width, padding with zeros",
-        "sort the digits descending to form the large number",
         "sort the same digits ascending to form the small number",
-        "subtract and record the difference at the same width",
+        "sort the digits descending to form the large number; subtract and record the difference at the same width",
         "stop when the result repeats an earlier value",
         "done: report the fixed point or the detected cycle",
-    ],
+        ],
 };
 
 export default module;

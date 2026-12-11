@@ -205,7 +205,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(base, [], 2),
             edges: [],
             description: `${n} is even, so 2 is a nontrivial factor.`,
-            codeLineNumber: 6,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { n, factor: 2, base },
         };
@@ -219,7 +219,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(base, [], a0),
             edges: [],
             description: `${n} is a perfect square with factor ${a0}.`,
-            codeLineNumber: 6,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { n, factor: a0, base },
         };
@@ -276,7 +276,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 edges: [],
                 description:
                     `Convergent ${i}: p=${pCurrent}, p squared mod ${n} = ${sign > 0 ? "" : "-"}${sign > 0 ? residue : n - residue}, smooth over the base.`,
-                codeLineNumber: 3,
+                codeLineNumber: 1,
                 layout: "grid",
                 meta: { n, factor: 0, base, relations: relations.length, p: pCurrent, sign },
             };
@@ -329,7 +329,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             factor > 0
                 ? `Congruence of squares gives ${n} = ${factor} * ${n / factor}.`
                 : `No split found for ${n}; it may be prime or need a larger base.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { n, factor, base, relations: relations.length },
     };
@@ -370,13 +370,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "choose a factor base of small primes",
-        "start the sqrt(n) continued fraction recurrence",
-        "form each convergent p from the recurrence",
-        "reduce p squared mod n and try to factor the small residue",
+        "form each convergent p from the recurrence; start the sqrt(n) continued fraction recurrence; reduce p squared mod n and try to factor the small residue",
         "record smooth residues with their exponent parity and sign",
         "combine relations whose parities cancel into a congruence of squares",
         "done: gcd(X - Y, n) gives a nontrivial factor",
-    ],
+        ],
 };
 
 export default module;

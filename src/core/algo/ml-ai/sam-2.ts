@@ -201,8 +201,7 @@ const module: AlgorithmModule = {
         "for each unlabeled pixel inspect its four neighbors",
         "count object and background labels among those neighbors",
         "assign the strict majority label when one exists",
-        "repeat propagation for the chosen number of iterations",
-        "done: report the propagated mask with seeds unchanged",
+        "repeat propagation for the chosen number of iterations; then report the propagated mask with seeds unchanged",
     ],
 };
 

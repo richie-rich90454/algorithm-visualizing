@@ -85,6 +85,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: buildCells(dp.map((v) => (v >= INF ? -1 : v)), n, cols),
+        edges: [],
+        description: `dp[0] = 0 and all other states start at the sentinel.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { n, capacity, rows, cols, answer: -1, widths, strips: [] },
+    };
+    step += 1;
+
     for (let mask = 1; mask < size; mask += 1) {
         const low = mask & -mask;
         let best = INF;
@@ -100,6 +111,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             sub = (sub - 1) & mask;
         }
+        yield {
+            stepNumber: step,
+            entities: buildCells(dp.map((v) => (v >= INF ? -1 : v)), n, cols, mask),
+            edges: [],
+            description: `Submask scan done: dp[${mask}] relaxes to ${best >= INF ? "no packing" : best + " strip(s)"}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { n, capacity, rows, cols, answer: best >= INF ? -1 : best, widths, strips: [] },
+        };
+        step += 1;
         dp[mask] = best;
         yield {
             stepNumber: step,

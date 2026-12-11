@@ -101,7 +101,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const matching: [string, string][] = [];
     const events: { v: string; with: string | null }[] = [];
     for (const v of order.slice(0, 24)) {
-        if (matched.has(v)) continue;
+        if (matched.has(v)) {
+            events.push({ v, with: null });
+            continue;
+        }
         const p = parent.get(v);
         if (p && !matched.has(p)) {
             matched.add(v);
@@ -164,7 +167,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             w
                 ? `${v} is free – matching it with parent ${w}.`
                 : `${v} is already matched or parentless – skipping.`,
-            1,
+            w ? 1 : 2,
         );
         step += 1;
     }
@@ -174,7 +177,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         new Set(),
         `Greedy found ${matching.length} pairs; brute-force max is ${bruteMax} – ${matching.length === bruteMax ? "optimal" : "MISMATCH"}.`,
-        2,
+        3,
     );
     step += 1;
     const fstates: Record<string, EntityState> = {};

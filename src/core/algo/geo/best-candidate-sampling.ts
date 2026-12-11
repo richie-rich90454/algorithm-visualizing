@@ -87,6 +87,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let i = 1; i < count; i += 1) {
+        yield {
+            stepNumber: step,
+            entities: placed.map((p, index) => node(`p-${index}`, p, "sorted", String(index))),
+            edges: [],
+            description: `Sample ${i}: generate ${k} random candidate(s).`,
+            codeLineNumber: 2,
+            layout: "point",
+            meta: { count: placed.length },
+        };
+        step += 1;
         const candidates: Pt[] = [];
         let best: Pt = [0, 0];
         let bestDistance = -1;
@@ -102,6 +112,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         placed.push(best);
+        yield {
+            stepNumber: step,
+            entities: placed.map((p, index) => node(`p-${index}`, p, index === i ? "active" : "sorted", String(index))),
+            edges: [],
+            description: `Accept candidate ${bestIndex} with nearest-neighbor distance ${bestDistance.toFixed(2)}.`,
+            codeLineNumber: 4,
+            layout: "point",
+            meta: { count: placed.length, bestCandidate: bestIndex, bestDistance },
+        };
+        step += 1;
         const entities: VisualEntity[] = placed.map((p, index) =>
             node(`p-${index}`, p, index === i ? "active" : "sorted", String(index)),
         );
@@ -128,6 +148,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 bestDistance,
                 samples: placed.flatMap((p) => [p[0], p[1]]),
             },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: placed.map((p, index) => node(`p-${index}`, p, "sorted", String(index))),
+            edges: [],
+            description: `Sample ${i} placed; repeat until ${count} samples are reached.`,
+            codeLineNumber: 5,
+            layout: "point",
+            meta: { count: placed.length },
         };
         step += 1;
     }

@@ -220,9 +220,8 @@ const module: AlgorithmModule = {
         "compute backward scores from end to middle",
         "find split point maximizing combined scores",
         "recurse on left and right halves independently",
-        "concatenate alignments from both halves",
-        "report optimal alignment and score",
-    ],
+        "concatenate alignments from both halves; report optimal alignment and score",
+        ],
 };
 
 export default module;

@@ -119,7 +119,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells([valueRow, advantages, centered, qValues], done),
         edges: [],
         description: `Done: Q-values are ${qValues.map((q) => q.toFixed(2)).join(", ")}; their mean equals the state value ${value}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { rows: 4, cols: n, value, meanQ: Number(meanQ.toFixed(6)), qValues, actions: n },
     };
@@ -158,8 +158,7 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "compute the state value V from the value stream",
-        "compute raw advantages A_i from the advantage stream",
+        "compute the state value V from the value stream and raw advantages A_i from the advantage stream",
         "compute the mean advantage over all actions",
         "center each advantage as A_i minus the mean",
         "set Q_i to V plus the centered advantage",

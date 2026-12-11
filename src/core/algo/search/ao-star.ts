@@ -231,7 +231,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const tips = [...graph.nodes].filter((id) => !expanded.has(id) && !defs[id]?.goal);
         yield frame(
             `Cheapest partial solution costs ${graph.cost}; ${tips.length} unexpanded tip(s) remain.`,
-            2,
+            1,
             graph,
             tips[0] ?? "",
             { partialCost: graph.cost },
@@ -242,11 +242,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         tips.sort((a, b) => cost(a, new Set<string>()) - cost(b, new Set<string>()) || a.localeCompare(b));
         const tip = tips[0] as string;
+        yield frame(
+            `Chose tip ${tip} with the smallest estimated cost.`,
+            2,
+            graph,
+            tip,
+            { partialCost: graph.cost },
+        );
+        step += 1;
         expanded.add(tip);
         expansions += 1;
         yield frame(
-            `Expanding tip ${tip} adds ${(defs[tip]?.ops ?? []).length} operator(s) and their children; costs are recomputed upward.`,
-            5,
+            `Expanded tip ${tip}: added ${(defs[tip]?.ops ?? []).length} operator(s) and their children.`,
+            3,
+            bestGraph(),
+            tip,
+        );
+        step += 1;
+        yield frame(
+            `Recomputing costs upward after expanding ${tip}; the chosen operators may change.`,
+            4,
             bestGraph(),
             tip,
         );
@@ -256,7 +271,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const graph = bestGraph();
     yield frame(
         `Solution graph found with cost ${graph.cost} after ${expansions} expansion(s): ${graph.plan.join("; ")}.`,
-        7,
+        5,
         graph,
         "",
         { plan: graph.plan, done: true },
@@ -297,9 +312,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "place the root in the explicit graph with its heuristic estimate",
-        "compute costs bottom up using estimates at unexpanded tips",
-        "follow the cheapest operator to form the current solution graph",
-        "if that graph has no unexpanded tip, stop",
+        "compute costs bottom up using estimates at unexpanded tips and follow the cheapest operator",
         "choose the tip with the smallest estimated cost",
         "expand the tip and add every child of every operator",
         "recompute costs upward and revise the chosen operators",

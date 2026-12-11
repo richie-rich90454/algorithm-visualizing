@@ -266,9 +266,7 @@ const module: AlgorithmModule = {
         "each signer commits to a random nonce",
         "combine nonce commitments into a single value",
         "derive a challenge from the message and nonce aggregate",
-        "each signer returns a Lagrange-weighted partial response",
-        "sum the partials and verify the Schnorr equation",
-        "done: report the signature and verification verdict",
+        "each signer returns a Lagrange-weighted partial response; sum the partials and verify the Schnorr equation; done: report the signature and verification verdict",
     ],
 };
 

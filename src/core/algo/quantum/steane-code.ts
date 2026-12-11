@@ -129,7 +129,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(correction.errored, errorQubit, false),
         edges: [],
         description: `A bit-flip error occurs on qubit ${errorQubit}, giving ${correction.errored.toString(2).padStart(7, "0")}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "array",
         meta: { codeword, syndrome: 0, codewordCount: codewords.length, errorQubit, valid: false },
     };
@@ -139,7 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(correction.errored, correction.errorQubit, false),
         edges: [],
         description: `The three parity checks give syndrome ${correction.syndrome} (binary ${correction.syndrome.toString(2).padStart(3, "0")}), naming qubit ${correction.errorQubit}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "array",
         meta: {
             codeword,
@@ -155,7 +155,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(correction.corrected, correction.errorQubit, true),
         edges: [],
         description: `Applying X to qubit ${correction.errorQubit} restores ${correction.corrected.toString(2).padStart(7, "0")}, a valid codeword.`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "array",
         meta: {
             codeword,
@@ -173,7 +173,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: correction.valid
             ? "Error corrected: all parity checks pass and the original codeword is restored."
             : "Correction failed to restore the codeword.",
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             codeword,
@@ -220,13 +220,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "list the seven-bit codewords of the Hamming code",
-        "choose a valid codeword as the encoded state",
-        "introduce a single bit-flip error on one qubit",
+        "choose a valid codeword as the encoded state; introduce a single bit-flip error on one qubit",
         "measure the three parity checks to form the syndrome",
-        "read the syndrome as the binary label of the bad qubit",
-        "apply a bit flip to that qubit to correct the error",
-        "verify the syndrome is zero and the codeword is restored",
-        "done: report the corrected seven-bit codeword",
+        "read the syndrome as the binary label of the bad qubit; apply a bit flip to that qubit to correct the error",
+        "verify the syndrome is zero and the codeword is restored; done: report the corrected seven-bit codeword",
     ],
 };
 

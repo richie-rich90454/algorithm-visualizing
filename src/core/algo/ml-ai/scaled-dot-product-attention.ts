@@ -142,7 +142,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(weights, i + 1, i),
             edges: [],
             description: `Query ${i}: scores ${(scores[i] ?? []).map((score) => score.toFixed(2)).join(", ")}; softmax weights ${(weights[i] ?? []).map((weight) => weight.toFixed(2)).join(", ")}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
             meta: {
                 phase: "weights",
@@ -161,7 +161,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(output, 0, -1),
         edges: [],
         description: "Attention weights are row-stochastic; now take the weighted average of the values.",
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { phase: "output", rows: n, cols: outDim, n, d: outDim, weights: flatten(weights) },
     };
@@ -173,7 +173,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(output, i + 1, i),
             edges: [],
             description: `Output row ${i}: ${(output[i] ?? []).map((value) => value.toFixed(3)).join(", ")}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "grid",
             meta: {
                 phase: "output",
@@ -192,7 +192,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(output, n, -1),
         edges: [],
         description: `Done: attention output shape ${n} by ${outDim}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             phase: "output",
@@ -255,8 +255,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "let scale be the square root of the key dimension",
-        "for each query compute scaled dot products with all keys",
-        "apply softmax to each row of scaled scores",
+        "for each query compute scaled dot products with all keys and apply softmax to each row",
         "multiply the weight matrix by the value matrix",
         "each output row is a weighted sum of the value rows",
         "done: report the attention output matrix",

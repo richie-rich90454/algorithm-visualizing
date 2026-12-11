@@ -247,8 +247,7 @@ const module: AlgorithmModule = {
         "X = M / FrobeniusNorm(M)",
         "repeat k times: X = 1.5 * X - 0.5 * X * X^T * X",
         "theta = theta - lr * X",
-        "record parameters and the orthogonality residual",
-        "done: report the final parameter matrix",
+        "record parameters and the orthogonality residual; then report the final parameter matrix",
     ],
 };
 

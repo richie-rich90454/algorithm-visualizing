@@ -183,8 +183,7 @@ const module: AlgorithmModule = {
         "client picks a blind r and sends alpha equal to h to the r",
         "server returns beta equal to alpha to the k modulo p",
         "client computes the inverse of r modulo p minus one",
-        "client unblinds by raising beta to that inverse",
-        "done: check the result equals h to the k computed directly",
+        "client unblinds by raising beta to that inverse; done: check the result equals h to the k computed directly",
     ],
 };
 

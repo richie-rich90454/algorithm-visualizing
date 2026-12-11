@@ -84,7 +84,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(data, snapshot, -1),
             edges: [],
             description: `Reader ${reads} sees even sequence ${before} and copies snapshot ${snapshot.join(", ")}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "array",
             meta: metaFor("read-start", snapshot, null),
         };
@@ -96,7 +96,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(data, snapshot, -1),
             edges: [],
             description: `Writer raises the sequence to odd ${seq} before touching the data; readers must now retry.`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "array",
             meta: metaFor("writer-lock", snapshot, null),
         };
@@ -108,7 +108,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(data, snapshot, -1),
             edges: [],
             description: `Writer updates the data to ${data.join(", ")} while the sequence is still odd.`,
-            codeLineNumber: 6,
+            codeLineNumber: 5,
             layout: "array",
             meta: metaFor("writer-update", snapshot, null),
         };
@@ -121,7 +121,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(data, snapshot, -1),
             edges: [],
             description: `Reader finds sequence ${seq} differs from ${before}, discards the torn snapshot, and retries.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "array",
             meta: metaFor("retry", snapshot, false),
         };
@@ -133,7 +133,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(data, freshSnapshot, -1),
             edges: [],
             description: `Reader rechecks sequence ${seq} before and after the copy; both are equal, so snapshot ${freshSnapshot.join(", ")} is accepted.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "array",
             meta: metaFor("accept", freshSnapshot, true),
         };
@@ -146,7 +146,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(data, [], -1),
         edges: [],
         description: `${reads} read(s) completed with ${retries} retry(ies); every accepted snapshot was a consistent writer value.`,
-        codeLineNumber: 8,
+        codeLineNumber: 6,
         layout: "array",
         meta: metaFor("done", [], null),
     };
@@ -186,14 +186,12 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize the sequence counter to an even value",
-        "reader records the sequence before copying data",
-        "writer raises the sequence to odd before an update",
+        "reader records the sequence before copying data; writer raises the sequence to odd before an update",
         "writer changes the data and raises the sequence to even",
         "reader records the sequence after copying data",
         "if the two counters differ or are odd, retry the read",
         "otherwise accept the snapshot as consistent",
-        "repeat for each scheduled write and read",
-        "done: report accepted snapshots and retry count",
+        "repeat for each scheduled write and read; done: report accepted snapshots and retry count",
     ],
 };
 

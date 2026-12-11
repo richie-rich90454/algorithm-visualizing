@@ -219,8 +219,7 @@ const module: AlgorithmModule = {
         "move the center to the weighted mean",
         "until the center moves less than the tolerance or the limit is hit",
         "merge centers closer than the bandwidth into one mode",
-        "assign every point to its nearest mode",
-        "done: report the modes and the assignments",
+        "assign every point to its nearest mode; then report the modes and the assignments",
     ],
 };
 

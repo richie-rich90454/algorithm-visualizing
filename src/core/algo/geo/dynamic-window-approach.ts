@@ -222,7 +222,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const rings = ringEntities();
     let frameStep = 0;
 
-    const frameFor = (record: { pose: Pose; trajectories: Array<{ points: Pt[]; chosen: boolean }> } | null, done: boolean): VisualFrame => {
+    const frameFor = (record: { pose: Pose; trajectories: Array<{ points: Pt[]; chosen: boolean }> } | null, done: boolean, line?: number, note?: string): VisualFrame => {
         const entities: VisualEntity[] = [...rings.entities, node("start", start, "pivot", "S"), node("goal", goal, "sorted", "G")];
         const edges: VisualEdge[] = [...rings.edges];
         positions.slice(0, done ? positions.length : (record ? -1 : 1)).forEach((p, i) => {
@@ -253,23 +253,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: frameStep,
             entities,
             edges,
-            description: done
+            description: note ?? (done
                 ? `Done: ${step} step(s), goal ${reached ? "reached" : "not reached"}, final distance ${finalGoalDistance.toFixed(2)}.`
-                : `DWA step: sampled ${samplesV * samplesOmega} velocities, executed the best collision-free one.`,
-            codeLineNumber: done ? 8 : 4,
+                : `DWA step: sampled ${samplesV * samplesOmega} velocities, executed the best collision-free one.`),
+            codeLineNumber: line ?? (done ? 4 : 2),
             layout: "point",
             meta: baseMeta(records.length),
         };
     };
 
-    yield frameFor(null, false);
+    yield frameFor(null, false, 0);
     frameStep += 1;
     const samples = Math.min(14, Math.max(1, records.length));
     for (let k = 0; k < samples; k += 1) {
         const index = Math.min(records.length - 1, Math.floor(((k + 1) * records.length) / samples));
         const record = records[index];
         if (record) {
+            yield frameFor(record, false, 1, `Sampled ${record.trajectories.length} trajectory(ies) in the dynamic window.`);
+            frameStep += 1;
             yield frameFor(record, false);
+            frameStep += 1;
+            yield frameFor(record, false, 3, `Executed the best velocity; pose now (${record.pose.x.toFixed(2)}, ${record.pose.y.toFixed(2)}).`);
             frameStep += 1;
         }
     }
@@ -326,13 +330,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the current pose and velocity",
-        "build the acceleration-limited dynamic window",
-        "for each sampled velocity pair in the window",
-        "simulate the trajectory over a short horizon",
-        "discard trajectories that collide",
-        "score the rest for progress, clearance and speed",
-        "execute the best collision-free velocity",
-        "repeat until the goal is reached",
+        "sample velocity pairs in the acceleration-limited dynamic window and simulate the horizon",
+        "discard colliding trajectories and score the rest for progress, clearance, and speed",
+        "execute the best collision-free velocity and repeat until the goal is reached",
         "done: return the navigated path",
     ],
 };

@@ -191,6 +191,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         const [lt, gt] = yield* partition(lo, hi);
+        yield {
+            stepNumber: step,
+            entities: makeBars(arr, new Map<number, EntityState>([[lt, "pivot"]])),
+            edges: [],
+            description: `Equal block is final – recursing into [${lo}..${lt - 1}] and [${gt + 1}..${hi}].`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { comparisons, swaps },
+        };
+        step += 1;
         yield* quickSort(lo, lt - 1);
         yield* quickSort(gt + 1, hi);
     }

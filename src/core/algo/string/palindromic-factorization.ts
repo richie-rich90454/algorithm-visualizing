@@ -136,10 +136,8 @@ const module: AlgorithmModule = {
         "initialize minimum cuts table with infinities",
         "extend palindromes ending at each position",
         "update minimum partition count on palindrome found",
-        "record cut position for optimal reconstruction",
-        "trace cuts backward to recover factors",
-        "report minimum partition and factors",
-    ],
+        "record cut position for optimal reconstruction; trace cuts backward to recover factors; report minimum partition and factors",
+        ],
 };
 
 export default module;

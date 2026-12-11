@@ -231,10 +231,9 @@ const module: AlgorithmModule = {
         "read queries, keys, values, feature count and seed",
         "sample random frequencies and phases from the seed",
         "project each query and key into the random feature map",
-        "compute approximate weights as projected dot products",
+        "compute approximate weights as projected dot products; then report the approximate attention output",
         "normalize by the sum of weights for each query",
         "combine values with the normalized weights",
-        "done: report the approximate attention output",
     ],
 };
 

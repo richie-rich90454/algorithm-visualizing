@@ -270,9 +270,7 @@ const module: AlgorithmModule = {
         "invert the Gram matrix with Gauss-Jordan elimination",
         "solve for the weights by multiplying the inverse by the targets",
         "for each test point form its kernel vector to the data",
-        "set the mean to the kernel vector times the weights",
-        "set the variance to the prior minus the explained part",
-        "done: report the predictive means and variances",
+        "set the mean to the kernel vector times the weights and the variance to the prior minus the explained part; then report the predictive means and variances",
     ],
 };
 

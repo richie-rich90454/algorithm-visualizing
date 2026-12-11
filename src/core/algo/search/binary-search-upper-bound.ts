@@ -94,6 +94,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let high = arr.length;
 
     while (low < high) {
+        yield {
+            stepNumber: step,
+            entities: makeBars(arr),
+            edges: [],
+            description: `Interval [${low}..${high}) is nonempty – probing its middle.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { comparisons, target, low, high },
+        };
+        step += 1;
         const mid = low + Math.floor((high - low) / 2);
         const midValue = arr[mid];
         if (midValue === undefined) {
@@ -126,6 +136,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             // Equal or smaller elements cannot be the answer – go right.
             low = mid + 1;
         }
+        yield {
+            stepNumber: step,
+            entities: makeBars(
+                arr,
+                new Map<number, EntityState>([[low, "highlight"], [high, "highlight"]]),
+            ),
+            edges: [],
+            description: `Narrowed to [${low}..${high}) – the bound is inside.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { comparisons, target, low, high },
+        };
+        step += 1;
     }
 
     // `low` is the upper-bound index when the loop exits.

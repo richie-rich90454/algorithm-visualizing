@@ -212,9 +212,7 @@ const module: AlgorithmModule = {
         "for each 512-bit block expand sixteen words into eighty",
         "for step 0 to 79 select the boolean function and constant",
         "temp = rotl(a,5) + f(b,c,d) + e + k + w[i]",
-        "shift b, c, d, e and set a to temp",
-        "after the block add the working state into h",
-        "serialize h as five big-endian words to get the digest",
+        "shift b, c, d, e and set a to temp; after the block add the working state into h; serialize h as five big-endian words to get the digest",
     ],
 };
 

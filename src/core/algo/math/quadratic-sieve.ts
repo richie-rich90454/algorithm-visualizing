@@ -136,7 +136,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells([{ label: "relations", value: relations.length }, { label: "X", value: X }, { label: "Y", value: Y }], 2),
         edges: [],
         description: `GF(2) elimination found ${relations.length} relations; congruence X=${X}, Y=${Y} with X^2 = Y^2 mod ${n}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { n, B, relations: relations.length, X, Y },
     };
@@ -147,7 +147,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: factor
             ? `Done: gcd(X-Y, n) = ${factor}; ${n} = ${factor} * ${n / factor}.`
             : `Done: no factor found with B=${B}; increase the smoothness bound.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { n, B, factor, cofactor: factor ? n / factor : 0, X, Y },
     };
@@ -163,13 +163,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "choose smoothness bound B and factor base of primes with n a quadratic residue",
-        "for x near sqrt(n), test whether Q(x)=x^2-n factors fully over the base",
-        "record each smooth Q(x) as a parity vector of prime exponents",
+        "for x near sqrt(n), test whether Q(x)=x^2-n factors fully over the base; record each smooth Q(x) as a parity vector of prime exponents",
         "use Gaussian elimination over GF(2) to find a dependency of vectors",
         "multiply the matching x values into X and halve exponents into Y",
-        "set factor <- gcd(X-Y, n)",
-        "done: return a nontrivial factor or increase B",
-    ],
+        "set factor <- gcd(X-Y, n); done: return a nontrivial factor or increase B",
+        ],
     education: {
         intuition:
             "If two numbers square to the same value modulo n but are not plus or minus each other, their difference shares a factor with n. The sieve hunts for many values x^2-n that factor completely over a small prime base; combining enough of them by matching exponent parities forces such a pair of squares.",

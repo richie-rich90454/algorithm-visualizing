@@ -57,6 +57,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: base(),
         edges: seg,
+        description: `Start from line AB and circle (C, r=${r}).`,
+        codeLineNumber: 0,
+        layout: "point",
+        meta: { radius: r },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: base(),
+        edges: seg,
         description: `Line AB vs circle (C, r=${r}).`,
         codeLineNumber: 1,
         layout: "point",

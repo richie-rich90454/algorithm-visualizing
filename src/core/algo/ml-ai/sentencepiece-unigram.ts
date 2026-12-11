@@ -204,9 +204,8 @@ const module: AlgorithmModule = {
         "try every vocabulary piece that matches at this boundary",
         "also allow the single-character unknown fallback",
         "keep the highest score reaching each later boundary",
-        "record the predecessor that achieved each best score",
+        "record the predecessor that achieved each best score; then report the optimal segmentation and score",
         "backtrack from the final boundary to recover the pieces",
-        "done: report the optimal segmentation and score",
     ],
 };
 

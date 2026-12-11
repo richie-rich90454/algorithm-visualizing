@@ -216,9 +216,8 @@ const module: AlgorithmModule = {
         "initialize an error buffer to zero",
         "for each weight in order add its buffered error",
         "round the corrected weight to the nearest grid level",
-        "divide the residual by the inverse Hessian diagonal",
+        "divide the residual by the inverse Hessian diagonal; then report the fully quantized row",
         "add this compensation to every later error entry",
-        "done: report the fully quantized row",
     ],
 };
 

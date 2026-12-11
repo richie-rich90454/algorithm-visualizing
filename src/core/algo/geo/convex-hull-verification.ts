@@ -119,6 +119,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Check strict convexity in counterclockwise order.
     for (let i = 0; i < hull.length; i += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeNodes(points, hull, hull[i]),
+            edges: makeEdges(hull),
+            description: `Check the cross product for the triple at hull vertex ${hull[i]}.`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: { hull, i },
+        };
+        step += 1;
         const a = points[hull[i] as number] ?? [0, 0];
         const b = points[hull[(i + 1) % hull.length] as number] ?? [0, 0];
         const c = points[hull[(i + 2) % hull.length] as number] ?? [0, 0];
@@ -149,6 +159,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Check that no input point lies strictly outside any hull edge.
     for (let e = 0; e < hull.length; e += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeNodes(points, hull),
+            edges: makeEdges(hull),
+            description: `Test every input point against hull edge ${hull[e]}-${hull[(e + 1) % hull.length]}.`,
+            codeLineNumber: 3,
+            layout: "point",
+            meta: { hull, edge: e },
+        };
+        step += 1;
         const a = points[hull[e] as number] ?? [0, 0];
         const b = points[hull[(e + 1) % hull.length] as number] ?? [0, 0];
         for (let p = 0; p < points.length; p += 1) {
@@ -160,13 +180,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: makeNodes(points, hull, p, false),
                     edges: makeEdges(hull),
                     description: `Invalid hull: point ${p} lies outside edge ${hull[e]}-${hull[(e + 1) % hull.length]}.`,
-                    codeLineNumber: 5,
+                    codeLineNumber: 4,
                     layout: "point",
                     meta: { valid: false, reason: "point-outside", hull, culprit: p },
                 };
                 return;
             }
         }
+        yield {
+            stepNumber: step,
+            entities: makeNodes(points, hull),
+            edges: makeEdges(hull),
+            description: `All ${points.length} points lie on the inner side of edge ${hull[e]}-${hull[(e + 1) % hull.length]}.`,
+            codeLineNumber: 4,
+            layout: "point",
+            meta: { hull, edge: e },
+        };
+        step += 1;
     }
 
     yield {

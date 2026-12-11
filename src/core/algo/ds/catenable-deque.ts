@@ -200,7 +200,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
-    yield snapshot(`Done: final deque is [${deque.toArray().join(",")}].`, 7, deque.toArray());
+    yield snapshot(`Done: final deque is [${deque.toArray().join(",")}].`, 6, deque.toArray());
 }
 
 const module: AlgorithmModule = {
@@ -246,8 +246,7 @@ const module: AlgorithmModule = {
         "push back: insert into the tail chunk or append a chunk",
         "pop front: remove from the head chunk and drop it if empty",
         "pop back: remove from the tail chunk and drop it if empty",
-        "flatten the chunk chain to read the sequence",
-        "done: report the final deque contents",
+        "flatten the chunk chain and report the final deque contents",
     ],
 };
 

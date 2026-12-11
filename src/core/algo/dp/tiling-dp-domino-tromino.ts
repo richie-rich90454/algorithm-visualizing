@@ -76,7 +76,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     for (let i = 1; i <= n; i += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeBars(dp),
+            edges: [],
+            description: `Width ${i}: extend prior tilings.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { n, i },
+        };
+        step += 1;
         if (i >= 3) dp[i] = 2 * (dp[i - 1] ?? 0) + (dp[i - 3] ?? 0);
+        yield {
+            stepNumber: step,
+            entities: makeBars(dp, new Map<number, EntityState>([[i, "active"]])),
+            edges: [],
+            description: `Width ${i}: domino fills (2 * dp[${i - 1}]) plus gapped tromino pairs (dp[${i - 3}]).`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { n, i },
+        };
+        step += 1;
         const states = new Map<number, EntityState>([[i, "comparing"]]);
         const how = i < 3 ? "base" : `2*${dp[i - 1]} + ${dp[i - 3]} = ${dp[i]}`;
         yield {

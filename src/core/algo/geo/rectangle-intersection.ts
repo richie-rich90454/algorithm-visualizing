@@ -85,13 +85,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     const ix1 = Math.max(rectA[0] as number, rectB[0] as number);
-    const iy1 = Math.max(rectA[1] as number, rectB[1] as number);
     const ix2 = Math.min(rectA[2] as number, rectB[2] as number);
+    yield {
+        stepNumber: step,
+        entities: [...corners(rectA, "a", "sorted"), ...corners(rectB, "b", "active")],
+        edges: [...outline("a", "path"), ...outline("b", "active")],
+        description: `x intervals: ix1 = max(${rectA[0]}, ${rectB[0]}) = ${ix1}, ix2 = min(${rectA[2]}, ${rectB[2]}) = ${ix2}.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { ix1, ix2 },
+    };
+    step += 1;
+    const iy1 = Math.max(rectA[1] as number, rectB[1] as number);
     const iy2 = Math.min(rectA[3] as number, rectB[3] as number);
+    yield {
+        stepNumber: step,
+        entities: [...corners(rectA, "a", "sorted"), ...corners(rectB, "b", "active")],
+        edges: [...outline("a", "path"), ...outline("b", "active")],
+        description: `y intervals: iy1 = max(${rectA[1]}, ${rectB[1]}) = ${iy1}, iy2 = min(${rectA[3]}, ${rectB[3]}) = ${iy2}.`,
+        codeLineNumber: 3,
+        layout: "point",
+        meta: { iy1, iy2 },
+    };
+    step += 1;
     const width = (ix2 as number) - (ix1 as number);
     const height = (iy2 as number) - (iy1 as number);
     const intersect = width > 0 && height > 0;
     const area = intersect ? width * height : 0;
+    if (intersect) {
+        yield {
+            stepNumber: step,
+            entities: [...corners(rectA, "a", "sorted"), ...corners(rectB, "b", "active")],
+            edges: [...outline("a", "path"), ...outline("b", "active")],
+            description: `Both intervals positive: the rectangles overlap with area ${area}.`,
+            codeLineNumber: 4,
+            layout: "point",
+            meta: { intersect, area },
+        };
+        step += 1;
+    }
 
     yield {
         stepNumber: step,
@@ -117,7 +149,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: intersect
             ? `Overlap rectangle [${overlap}] with area ${area}.`
             : `The intervals do not overlap in at least one axis, so the rectangles are disjoint.`,
-        codeLineNumber: intersect ? 4 : 5,
+        codeLineNumber: 5,
         layout: "point",
         meta: { intersect, area, overlap: intersect ? [...overlap] : [] },
     };

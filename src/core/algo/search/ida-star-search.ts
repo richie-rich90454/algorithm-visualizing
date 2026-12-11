@@ -96,7 +96,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: makeNodes(new Map([[current, "highlight"]])),
                     edges: [],
                     description: `Cut off ${current} (f=${f} > threshold ${threshold}).`,
-                    codeLineNumber: 1,
+                    codeLineNumber: 3,
                     layout: "graph",
                     meta: { threshold, start, goal },
                 };
@@ -150,7 +150,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(),
         edges: [],
         description: `Goal ${goal} stayed beyond 3 threshold rounds ending at ${threshold}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 2,
         layout: "graph",
         meta: { threshold, start, goal },
     };
@@ -187,10 +187,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with threshold ← h(start) over the weighted graph",
         "run depth-first search cutting paths with f = g+h > threshold",
-        "if goal pops within threshold: return its cost and path",
+        "if goal pops within threshold: return its cost and path; done if unreachable",
         "track nextThreshold ← smallest f that exceeded the threshold",
         "raise threshold ← nextThreshold and repeat the round",
-        "done: return optimum or report that goal is unreachable",
     ],
 };
 

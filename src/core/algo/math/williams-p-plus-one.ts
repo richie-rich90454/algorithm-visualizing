@@ -218,12 +218,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "build M as the least common multiple up to the bound",
         "for each Lucas parameter P from three upward",
-        "compute V_M of the sequence with Q equal one mod n",
+        "compute V_M of the sequence with Q equal one mod n; otherwise try the next parameter; done: report the factor and cofactor, or failure",
         "set d to the gcd of V_M minus two and n",
         "if d is strictly between one and n, report d",
-        "otherwise try the next parameter",
-        "done: report the factor and cofactor, or failure",
-    ],
+        ],
 };
 
 export default module;

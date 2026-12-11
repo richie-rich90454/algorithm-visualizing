@@ -129,18 +129,22 @@ function makeEntities(
 /** The Minkowski sum generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { a?: Pt[]; b?: Pt[] } | null) ?? {};
-    const a: Pt[] = (task.a ?? [
-        [0, 0],
-        [2, 0],
-        [2, 2],
-        [0, 2],
-    ]).map((p) => [p[0], p[1]] as Pt);
-    const b: Pt[] = (task.b ?? [
-        [0, 0],
-        [1, 0],
-        [1, 1],
-        [0, 1],
-    ]).map((p) => [p[0], p[1]] as Pt);
+    const a: Pt[] = (
+        task.a ?? [
+            [0, 0],
+            [2, 0],
+            [2, 2],
+            [0, 2],
+        ]
+    ).map((p) => [p[0], p[1]] as Pt);
+    const b: Pt[] = (
+        task.b ?? [
+            [0, 0],
+            [1, 0],
+            [1, 1],
+            [0, 1],
+        ]
+    ).map((p) => [p[0], p[1]] as Pt);
 
     let step = 0;
     const emit = (
@@ -162,7 +166,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     if (a.length === 0 || b.length === 0) {
-        yield emit([], new Map(), new Map(), [], "Minkowski: an empty polygon gives an empty sum.", 0, { sum: [] });
+        yield emit(
+            [],
+            new Map(),
+            new Map(),
+            [],
+            "Minkowski: an empty polygon gives an empty sum.",
+            0,
+            { sum: [] },
+        );
         return;
     }
 
@@ -174,6 +186,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const b0 = B[bStart] as Pt;
     const sum: Pt[] = [[a0[0] + b0[0], a0[1] + b0[1]]];
 
+    yield emit(
+        sum,
+        new Map([[aStart, "pivot"]]),
+        new Map([[bStart, "pivot"]]),
+        [],
+        "Minkowski: orient both polygons counter-clockwise from lowest-leftmost.",
+        0,
+        { sum: sum.flat() },
+    );
     yield emit(
         sum,
         new Map([[aStart, "pivot"]]),
@@ -198,6 +219,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         guard += 1;
         const ea: Pt | null = i < A.length ? edge(A, i) : null;
         const eb: Pt | null = j < B.length ? edge(B, j) : null;
+        yield emit(
+            sum,
+            new Map(i < A.length ? [[i % A.length, "comparing"] as [number, EntityState]] : []),
+            new Map(j < B.length ? [[j % B.length, "comparing"] as [number, EntityState]] : []),
+            [],
+            `Minkowski: next edge vectors A=${ea ? `(${ea})` : "none"}, B=${eb ? `(${eb})` : "none"}.`,
+            2,
+            { stepVec: ea ?? eb ?? [0, 0], sumLength: sum.length },
+        );
         let stepVec: Pt;
         let usedA = false;
         let usedB = false;
@@ -214,6 +244,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 stepVec = [ea[0] + eb[0], ea[1] + eb[1]];
                 usedA = true;
                 usedB = true;
+                yield emit(
+                    sum,
+                    new Map([[i % A.length, "comparing"]]),
+                    new Map([[j % B.length, "comparing"]]),
+                    [],
+                    "Minkowski: equal polar angles, append the vector sum and advance both.",
+                    4,
+                    { stepVec, sumLength: sum.length },
+                );
             }
         } else if (ea) {
             stepVec = ea;
@@ -270,6 +309,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             3,
             { stepVec, sumLength: sum.length },
         );
+        yield emit(
+            sum,
+            aStates,
+            bStates,
+            sumEdges,
+            `Minkowski: repeat until both boundaries are exhausted.`,
+            5,
+            { stepVec, sumLength: sum.length },
+        );
     }
 
     // The last vertex duplicates the first after a full circuit.
@@ -298,7 +346,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         new Map(),
         finalEdges,
         `Minkowski: the sum polygon has ${sum.length} vertex(es).`,
-        5,
+        6,
         { sum: sum.flat() },
     );
 }

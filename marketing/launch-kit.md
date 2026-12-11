@@ -16,12 +16,12 @@ is copy-paste; the private links and account actions stay with the owner.
 
 ## Show HN
 
-Title: `Show HN: 3,619 algorithms you can watch step by step, offline`
+Title: `Show HN: 4,068 algorithms you can watch step by step, offline`
 
 Body:
 
 ```
-I built an algorithm visualizer that covers 3,619 algorithms across 20
+I built an algorithm visualizer that covers 4,068 algorithms across 20
 categories (sorting, graphs, dynamic programming, cryptography, quantum,
 production systems, and more). Each one is implemented as a deterministic step
 generator, so you can play, pause, step backward, and share a link to an exact
@@ -50,7 +50,7 @@ categories feel thin.
 
 ### r/algorithms
 
-Title: `I made a 3,619-algorithm visualizer with step-by-step replay and an open catalog`
+Title: `I made a 4,068-algorithm visualizer with step-by-step replay and an open catalog`
 
 ```
 Every algorithm is a generator that yields frames, so stepping backward and
@@ -62,7 +62,7 @@ Happy to answer questions about the frame model or the test strategy.
 
 ### r/learnprogramming
 
-Title: `Free offline algorithm visualizer with 3,619 algorithms and guided learning paths`
+Title: `Free offline algorithm visualizer with 4,068 algorithms and guided learning paths`
 
 ```
 If you learn better by watching code move, this might help. Open any algorithm,
@@ -76,10 +76,10 @@ https://richie-rich90454.github.io/algorithm-visualizing/
 
 ### r/vuejs
 
-Title: `A Vue 3 + Vite algorithm visualizer: 3,619 lazy modules, one Pinia store`
+Title: `A Vue 3 + Vite algorithm visualizer: 4,068 lazy modules, one Pinia store`
 
 ```
-The interesting bit is scale: a generated manifest of 3,619 entries with one
+The interesting bit is scale: a generated manifest of 4,068 entries with one
 dynamic import per algorithm, split into a catalog chunk so the app shell stays
 around 60 KB. Frames are data, so playback is a pointer over a buffer.
 Repo: https://github.com/richie-rich90454/algorithm-visualizing
@@ -93,13 +93,13 @@ impersonation.
 
 | List | Section | Entry |
 | --- | --- | --- |
-| sindresorhus/awesome | Algorithms | `- [Algorithm Visualization Engine](https://github.com/richie-rich90454/algorithm-visualizing) - Interactive visualizer for 3,619 algorithms across 20 categories.` |
-| tayllan/awesome-algorithms | Visualizations | `- [Algorithm Visualization Engine](https://richie-rich90454.github.io/algorithm-visualizing/) - Step-by-step visualizations of 3,619 algorithms with pseudocode and writeups.` |
+| sindresorhus/awesome | Algorithms | `- [Algorithm Visualization Engine](https://github.com/richie-rich90454/algorithm-visualizing) - Interactive visualizer for 4,068 algorithms across 20 categories.` |
+| tayllan/awesome-algorithms | Visualizations | `- [Algorithm Visualization Engine](https://richie-rich90454.github.io/algorithm-visualizing/) - Step-by-step visualizations of 4,068 algorithms with pseudocode and writeups.` |
 | mfornos/awesome-microservices | (skip, not a fit) | |
-| vuejs/awesome-vue | Tutorials / Projects | `- [Algorithm Visualization Engine](https://github.com/richie-rich90454/algorithm-visualizing) - Vue 3 + Canvas 2D visualizer for 3,619 algorithms with lazy-loaded modules.` |
+| vuejs/awesome-vue | Tutorials / Projects | `- [Algorithm Visualization Engine](https://github.com/richie-rich90454/algorithm-visualizing) - Vue 3 + Canvas 2D visualizer for 4,068 algorithms with lazy-loaded modules.` |
 | dzharii/awesome-typescript | Projects | `- [Algorithm Visualization Engine](https://github.com/richie-rich90454/algorithm-visualizing) - Strict TypeScript algorithm visualizer with a generated lazy manifest and 9,400+ tests.` |
 | kilimchoi/engineering-blogs | (skip, not a blog) | |
-| awesome-selfhosted | Education | `- [Algorithm Visualization Engine](https://github.com/richie-rich90454/algorithm-visualizing) - Offline-capable web app visualizing 3,619 algorithms across 20 categories.` |
+| awesome-selfhosted | Education | `- [Algorithm Visualization Engine](https://github.com/richie-rich90454/algorithm-visualizing) - Offline-capable web app visualizing 4,068 algorithms across 20 categories.` |
 
 Before submitting, read the target list's contribution rules. Several awesome
 lists require a minimum age, a specific section, or a particular entry format.
@@ -107,7 +107,7 @@ lists require a minimum age, a specific section, or a particular entry format.
 ## npm engine package (owner decision)
 
 Publishing the engine as a library is not a packaging detail. `src/core` is
-tightly coupled to the generated 3,619-entry manifest, so a useful package needs
+tightly coupled to the generated 4,068-entry manifest, so a useful package needs
 the engine, the frame types, and the layouts extracted into a catalog-free
 module first. That is an architecture change, not a rename. Track it as a
 separate project after v1.0.0.

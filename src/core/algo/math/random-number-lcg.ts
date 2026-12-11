@@ -125,7 +125,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(values, values.length),
         edges: [],
         description: `Done: period ${period}; Hull-Dobell full-period condition ${fullPeriod ? "holds" : "does not hold"}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "array",
         meta: { rows: 1, cols: count, a, c, modulus: m, seed, count, period, fullPeriod, sequence: values.slice() },
     };
@@ -143,10 +143,9 @@ const module: AlgorithmModule = {
         "choose multiplier a, increment c, modulus m, and seed x0",
         "for each draw set x = (a*x + c) mod m",
         "record x as the next pseudorandom value",
-        "cycle from the seed to measure the exact period",
-        "check the Hull-Dobell conditions for a full period",
+        "cycle from the seed to measure the exact period; check the Hull-Dobell conditions for a full period",
         "done: report the sequence and the period",
-    ],
+        ],
     education: {
         intuition:
             "A linear congruential generator keeps one integer state and advances it by multiply, add, and reduce modulo a fixed number. Each state maps deterministically to the next, so the sequence eventually repeats; choosing the constants well makes that cycle as long as the modulus.",

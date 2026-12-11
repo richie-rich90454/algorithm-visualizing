@@ -105,6 +105,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "array",
         meta: { ...base, phase: "output", x, first, gated, output, h1, h2 },
     };
+    yield {
+        stepNumber: 4,
+        entities: bars(output),
+        edges: [],
+        description: `Done: y = h2 * (x . (h1 * x)) with first convolution a, gated signal b, and output y all reported.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { ...base, phase: "done", x, first, gated, output, h1, h2 },
+    };
 }
 
 const module: AlgorithmModule = {

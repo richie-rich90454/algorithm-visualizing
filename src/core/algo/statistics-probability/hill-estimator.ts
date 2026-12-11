@@ -155,8 +155,7 @@ const module: AlgorithmModule = {
         "set the threshold to the observation at rank k plus one",
         "sum the logarithms of the top k values over that threshold",
         "divide k by the sum to obtain the tail index estimate",
-        "store the estimate to form the Hill plot",
-        "done: report the estimate at the chosen k",
+        "store the estimate to form the Hill plot; then report the estimate at the chosen k",
     ],
 };
 

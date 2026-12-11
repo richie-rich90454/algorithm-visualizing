@@ -150,7 +150,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(stages, lost, -1),
         edges: [],
         description: loss,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "grid",
         meta: meta(loss, stages.length - 1),
     };
@@ -162,7 +162,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(stages, lost, recomputedRow),
         edges: [],
         description: rebuild,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: meta(rebuild, stages.length - 1),
     };
@@ -175,7 +175,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(stages, -1, recomputedRow),
         edges: [],
         description: done,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: meta(done, stages.length - 1),
     };
@@ -216,12 +216,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "split the base data into partitions",
         "apply each transform and record it in the lineage",
-        "select a partition lost from the final stage",
-        "take the same-index partition from the base stage",
+        "select a partition lost from the final stage; take the same-index partition from the base stage",
         "replay every recorded transform on that partition",
-        "compare the rebuilt values with the lost values",
-        "report whether recovery was exact",
-        "done: confirm the partition is restored",
+        "compare the rebuilt values with the lost values; report whether recovery was exact; done: confirm the partition is restored",
     ],
 };
 

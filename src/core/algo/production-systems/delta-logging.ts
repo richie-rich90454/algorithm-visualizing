@@ -169,8 +169,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "capture the initial values of all pages",
-        "for each write record the old and new page value",
-        "append the delta record and update the live page",
+        "for each write record the old and new page value, append the delta record, and update the live page",
         "redo: replay each new value from the base",
         "undo: replay each old value in reverse from the committed state",
         "done: report the committed and restored states",

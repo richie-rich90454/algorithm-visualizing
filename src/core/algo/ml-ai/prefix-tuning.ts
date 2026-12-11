@@ -243,9 +243,8 @@ const module: AlgorithmModule = {
         "prepend learned prefix vectors to the keys and values",
         "for each real token compute scaled dot products with all keys",
         "apply softmax across prefix keys and token keys",
-        "average the values with those weights to form the output",
+        "average the values with those weights to form the output; then report the outputs and which vectors are trainable",
         "update only the prefix vectors during training",
-        "done: report the outputs and which vectors are trainable",
     ],
 };
 

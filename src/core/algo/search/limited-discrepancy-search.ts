@@ -142,7 +142,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 match
                     ? `Leaf ${value} matches target ${target} with discrepancy ${used}.`
                     : `Leaf ${value} does not match target ${target} (discrepancy ${used}).`,
-                match ? 5 : 4,
+                3,
                 { round: used + remaining, leaf: value, discrepancy: used, leavesExamined },
             );
             step += 1;
@@ -173,13 +173,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         found = yield* dfs(0, k, 0);
     }
 
-    if (!found) {
-        yield snap(
-            `Target ${target} is not in the tree; ${leavesExamined} of ${leafCount} leaves examined.`,
-            6,
-            { round: depth, leavesExamined, found: false },
-        );
-    }
+    yield snap(
+        found
+            ? `Target ${target} reached; LDS stops early after ${leavesExamined} leaf/leaves.`
+            : `Target ${target} is not in the tree; ${leavesExamined} of ${leafCount} leaves examined.`,
+        4,
+        { round: depth, leavesExamined, found },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -217,11 +217,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "build the binary decision tree; left child is the heuristic choice",
         "for discrepancy limit k = 0, 1, 2, ...:",
-        "  depth-first from the root with a budget of k deviations",
-        "  taking the preferred child spends nothing",
-        "  taking the other child spends one deviation",
-        "  prune when the budget exceeds the depth left to spend it",
-        "  accept a leaf only when the budget is exactly spent",
+        "  depth-first visit with a budget of k deviations: the preferred child spends nothing, the other spends one; prune when the budget exceeds the depth left",
+        "  examine a leaf: accept it only when the budget is spent and the value matches",
         "done: return the matching leaf or report absence",
     ],
 };

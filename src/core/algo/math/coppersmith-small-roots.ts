@@ -125,7 +125,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(basis.flat(), basis.flat().map((v) => String(v))),
         edges: [],
         description: "Built the scaled lattice basis from N, N*x and f(x).",
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { step, basis: basis.map((row) => row.join(",")) },
     };
@@ -138,7 +138,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(snapshots[idx]!.flat(), snapshots[idx]!.flat().map((v) => String(v))),
             edges: [],
             description: `LLL step ${idx}: lattice basis after reduction step.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "grid",
             meta: { step, iteration: idx, basis: snapshots[idx]!.map((row) => row.join(",")) },
         };
@@ -173,7 +173,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells([0], ["none"]),
             edges: [],
             description: "No small root was found inside the given bound; try a larger X.",
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { step, root: -1 },
         };
@@ -185,7 +185,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells([root, X], ["root", "bound"], 0),
         edges: [],
         description: `Found small root x = ${root}; f(${root}) mod ${N} = 0 with |x| <= ${X}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { step, root, bound: X, coefficients: coeffs ?? [] },
     };
@@ -224,14 +224,12 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "input monic quadratic f and modulus N with bound X",
-        "build rows for the polynomials N, N*x and f(x)",
+        "input monic quadratic f and modulus N with bound X; build rows for the polynomials N, N*x and f(x)",
         "scale column i by X^i",
-        "run LLL reduction on the three-dimensional lattice",
-        "turn the short vector into integer polynomial coefficients",
+        "run LLL reduction on the three-dimensional lattice; turn the short vector into integer polynomial coefficients",
         "scan roots below X and verify them against f mod N",
         "done: a small root of f modulo N",
-    ],
+        ],
 };
 
 export default module;

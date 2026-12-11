@@ -161,9 +161,8 @@ const module: AlgorithmModule = {
         "for each n-gram size from minN to maxN",
         "for each starting position whose window fits in the wrapped word",
         "extract the substring and hash its marked form using FNV-1a",
-        "reduce the hash modulo the bucket count to get a feature id",
+        "reduce the hash modulo the bucket count to get a feature id; then report the n-grams, hashes, and bucket ids",
         "collect the distinct bucket ids as the word representation",
-        "done: report the n-grams, hashes, and bucket ids",
     ],
 };
 

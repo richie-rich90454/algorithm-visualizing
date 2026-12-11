@@ -213,7 +213,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 { applied: true },
             );
         } else {
-            yield snap("No improving 2-opt move remains, so this tour is 2-opt optimal.", 5, { localOptimum: true });
+            yield snap("No improving 2-opt move remains, so this tour is 2-opt optimal.", 4, { localOptimum: true });
             break;
         }
     }
@@ -221,7 +221,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const node of nodes) node.state = "sorted";
     yield snap(
         `Done: tour ${tour.map((i) => cities[i]).join("→")} with length ${tourLength(tour, distances)}.`,
-        6,
+        5,
         { final: true },
     );
 }
@@ -239,8 +239,7 @@ const module: AlgorithmModule = {
         "repeat the improvement loop",
         "for every pair of nonadjacent tour edges (a, b) and (c, d)",
         "compute delta = d(a, c) + d(b, d) - d(a, b) - d(c, d)",
-        "if the best delta is negative, reverse the segment between the cuts",
-        "otherwise stop: no reversal improves the tour",
+        "if the best delta is negative, reverse the segment between the cuts; otherwise stop: no reversal improves the tour",
         "done: report the 2-opt optimal tour and its length",
     ],
     education: {

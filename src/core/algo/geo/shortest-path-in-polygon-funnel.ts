@@ -69,9 +69,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: base.map((e) => ({ ...e })),
         edges: bound.map((e) => ({ ...e })),
         description: `Polygon (${n} vertices) with start (${start}) and goal (${goal}) inside.`,
-        codeLineNumber: 1,
+        codeLineNumber: 0,
         layout: "point",
         meta: { vertices: n, start, goal },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: base.map((e) => ({ ...e })),
+        edges: bound.map((e) => ({ ...e })),
+        description: "Triangulate the sleeve of triangles from s to g.",
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { sleeveTriangles: n - 2 },
     };
     step += 1;
     yield {
@@ -95,6 +105,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         codeLineNumber: 2,
         layout: "point",
         meta: { diagonal: [0, 2] },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: base.map((e) => ({
+            ...e,
+            state: e.id === "p-0" || e.id === "p-2" ? ("active" as EntityState) : e.state,
+        })),
+        edges: bound.map((e) => ({ ...e })),
+        description: "Tighten the left and right chains past reflex vertices.",
+        codeLineNumber: 3,
+        layout: "point",
+        meta: { left: "p-0", right: "p-2" },
     };
     step += 1;
     yield {

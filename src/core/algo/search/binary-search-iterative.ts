@@ -110,7 +110,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(arr, states),
             edges: [],
             description: `Interval [${low}..${high}] – middle is ${midValue} at index ${mid}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "array",
             meta: { comparisons, target, low, high, mid },
         };
@@ -124,20 +124,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(arr, foundStates),
                 edges: [],
                 description: `Found ${target} at index ${mid} after ${comparisons} comparisons.`,
-                codeLineNumber: 3,
+                codeLineNumber: 2,
                 layout: "array",
                 meta: { comparisons, target, foundIndex: mid },
             };
             return;
         }
 
-        if (midValue < target) {
+        const wentRight = midValue < target;
+        if (wentRight) {
             // The target is larger – discard the left half entirely.
             low = mid + 1;
         } else {
             // The target is smaller – discard the right half entirely.
             high = mid - 1;
         }
+        yield {
+            stepNumber: step,
+            entities: makeBars(
+                arr,
+                new Map<number, EntityState>([[low, "highlight"], [high, "highlight"]]),
+            ),
+            edges: [],
+            description: wentRight
+                ? `${midValue} < ${target} – discard the left half, search [${low}..${high}].`
+                : `${midValue} > ${target} – discard the right half, search [${low}..${high}].`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { comparisons, target, low, high },
+        };
+        step += 1;
     }
 
     // The interval emptied without finding the target.
@@ -146,7 +162,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(arr),
         edges: [],
         description: `${target} is not in the array after ${comparisons} comparisons.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { comparisons, target },
     };
@@ -183,11 +199,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set lo ← 0 and hi ← n-1 over the sorted array",
-        "while lo ≤ hi: keep searching the live interval",
-        "mid ← ⌊(lo+hi)/2⌋; compare A[mid] with target",
+        "while lo ≤ hi: mid ← ⌊(lo+hi)/2⌋; compare A[mid] with target",
         "if A[mid] = target: return mid as the match",
         "if A[mid] < target: lo ← mid+1 else hi ← mid-1",
-        "done: return found index or report target absent",
+        "done: report target absent when the interval is empty",
     ],
 };
 

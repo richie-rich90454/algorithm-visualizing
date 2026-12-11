@@ -90,6 +90,7 @@ interface Visit {
     node: number;
     found: number[];
     visited: number[];
+    line: number;
 }
 
 function* collectVisits(nodes: KdNode[], root: number, rect: Rect): Generator<Visit, void, unknown> {
@@ -102,12 +103,17 @@ function* collectVisits(nodes: KdNode[], root: number, rect: Rect): Generator<Vi
         const node = nodes[nodeIndex] as KdNode;
         visited.push(nodeIndex);
         if (inside(node.point, rect)) foundSet.add(node.source);
-        yield { node: nodeIndex, found: [...foundSet], visited: [...visited] };
+        yield { node: nodeIndex, found: [...foundSet], visited: [...visited], line: 1 };
         const value = node.point[node.axis];
         const lo = node.axis === 0 ? rect.x1 : rect.y1;
         const hi = node.axis === 0 ? rect.x2 : rect.y2;
-        if (lo <= value) yield* walk(node.left);
-        if (hi >= value) yield* walk(node.right);
+        const canLeft = lo <= value;
+        const canRight = hi >= value;
+        yield { node: nodeIndex, found: [...foundSet], visited: [...visited], line: 2 };
+        if (canLeft) yield* walk(node.left);
+        else yield { node: -1, found: [...foundSet], visited: [...visited], line: 3 };
+        if (canRight) yield* walk(node.right);
+        else yield { node: -1, found: [...foundSet], visited: [...visited], line: 3 };
     }
 
     yield* walk(root);
@@ -247,12 +253,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const found = new Set(visit.found);
         const visited = new Set(visit.visited);
         const parts = makeFrameParts(points, nodes, rect, found, visited, visit.node);
+        const visitDescription =
+            visit.line === 1
+                ? `Visiting k-d node ${visit.node}; ${found.size} point(s) inside so far.`
+                : visit.line === 2
+                  ? `Descending from node ${visit.node} into children the rectangle reaches.`
+                  : `Pruning a child of node ${visit.node}: the rectangle lies wholly on one side.`;
         yield {
             stepNumber: step,
             entities: parts.entities,
             edges: parts.edges,
-            description: `Visiting k-d node ${visit.node}; ${found.size} point(s) inside so far.`,
-            codeLineNumber: 3,
+            description: visitDescription,
+            codeLineNumber: visit.line,
             layout: "point",
             meta: {
                 points: points.length,
@@ -274,7 +286,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: parts.entities,
         edges: parts.edges,
         description: `Done: ${finalFound.size} of ${points.length} points lie inside the query rectangle.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "point",
         meta: {
             points: points.length,
@@ -333,11 +345,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "build a k-d tree by median split, alternating x and y by depth",
-        "store each point on the splitting coordinate axis",
-        "for a rectangle query start at the root",
-        "test whether the current point lies inside the rectangle",
-        "descend into the near child when the rectangle reaches it",
-        "descend into the far child only when the rectangle crosses the split",
+        "for a rectangle query from the root: test whether the current point lies inside the rectangle",
+        "descend into a child only when the rectangle reaches its splitting coordinate",
         "skip a child that lies wholly outside the rectangle",
         "done: report every point collected inside the rectangle",
     ],

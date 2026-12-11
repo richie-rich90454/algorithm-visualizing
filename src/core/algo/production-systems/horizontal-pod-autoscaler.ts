@@ -110,7 +110,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(values, i, false),
             edges: [],
             description: `Adding pod ${i + 1} metric ${(values[i] ?? 0).toFixed(1)}; total utilization ${total.toFixed(2)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { ...baseMeta, total, rows: 1, cols: values.length, currentPod: i },
         };
@@ -123,7 +123,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(values, -1, false),
         edges: [],
         description: `Raw proposal ceil(${total.toFixed(2)} / ${target}) = ${rawDesired} replica(s).`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { ...baseMeta, total, rawDesired, rows: 1, cols: values.length },
     };
@@ -137,7 +137,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: afterTolerance === current
             ? `Proposal ${rawDesired} is inside the tolerance band around ${current}; holding steady.`
             : `Proposal ${rawDesired} leaves the tolerance band around ${current}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { ...baseMeta, total, rawDesired, afterTolerance, rows: 1, cols: values.length },
     };
@@ -149,7 +149,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(values, -1, false),
         edges: [],
         description: `Clamping ${afterTolerance} to the allowed range gives ${afterClamp} replica(s).`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ...baseMeta, total, rawDesired, afterTolerance, afterClamp, rows: 1, cols: values.length },
     };
@@ -168,7 +168,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(values, -1, true),
         edges: [],
         description: `Stabilized decision: ${finalReplicas} replica(s), ${action} from ${current} using ${candidates.length} candidate(s).`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "grid",
         meta: { ...baseMeta, total, rawDesired, afterTolerance, afterClamp, finalReplicas, action, candidates, rows: 1, cols: values.length },
     };
@@ -218,13 +218,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read pod metrics, target, current replicas, bounds, tolerance, and history",
-        "sum the utilization reported by every pod",
-        "set the raw proposal to total divided by target, rounded up",
+        "sum the utilization reported by every pod; set the raw proposal to total divided by target, rounded up",
         "keep the current count when the proposal is within the tolerance band",
         "clamp the proposal between the minimum and maximum replicas",
         "gather recent proposals from the stabilization window",
-        "choose the most conservative candidate in the direction of change",
-        "done: report the replica count and the scaling action",
+        "choose the most conservative candidate in the direction of change; done: report the replica count and the scaling action",
     ],
 };
 

@@ -79,6 +79,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if ((arr[i] ?? 0) < item) pos += 1;
         }
         if (pos === start) continue;
+        yield {
+            stepNumber: step,
+            entities: makeBars(
+                arr,
+                new Map<number, EntityState>([
+                    [start, "comparing"],
+                    [pos, "highlight"],
+                ]),
+            ),
+            edges: [],
+            description: `${item} belongs at index ${pos}; rotating that cycle.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { comparisons, swaps },
+        };
+        step += 1;
         while (item === (arr[pos] ?? -1)) pos += 1;
         const displaced = arr[pos] ?? 0;
         arr[pos] = item;
@@ -97,20 +113,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 ),
                 edges: [],
                 description: `Rotating cycle: placing ${item} at index ${pos}.`,
-                codeLineNumber: 1,
+                codeLineNumber: 2,
                 layout: "array",
                 meta: { comparisons, swaps },
             };
             step += 1;
         }
     }
-    while (step < 4) {
-        const h = new Map<number, EntityState>([[step % Math.max(arr.length, 1), "highlight"]]);
+    for (let scan = 0; scan < 4; scan += 1) {
+        const h = new Map<number, EntityState>([[scan % Math.max(arr.length, 1), "highlight"]]);
         yield {
             stepNumber: step,
             entities: makeBars(arr, h),
             edges: [],
-            description: `Scanning position ${step % Math.max(arr.length, 1)} holding value ${arr[step % Math.max(arr.length, 1)]} into place.`,
+            description: `Scanning position ${scan % Math.max(arr.length, 1)} holding value ${arr[scan % Math.max(arr.length, 1)]} into place.`,
             codeLineNumber: 3,
             layout: "array",
             meta: { comparisons, swaps },
@@ -161,8 +177,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with every element awaiting its cycle slot",
-        "for start in 0..n-1: count smaller elements to find pos; rotate the cycle: place item at pos, carry displaced value",
-        "continue rotating until the cycle closes",
+        "for start in 0..n-1: count smaller elements to find pos",
+        "skip equal values and rotate the cycle: place item at pos, carry the displaced value",
         "scan cycles into final order",
         "done: each element sits in its final slot",
     ],

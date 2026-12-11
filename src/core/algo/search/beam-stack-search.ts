@@ -220,6 +220,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             continue;
         }
         frontier.sort((a, b) => a.g + heuristic(a.node) - (b.g + heuristic(b.node)));
+        yield makeFrame(
+            new Set(frontier.map((entry) => entry.node)),
+            seen,
+            new Set(),
+            new Set(),
+            new Set(),
+            `Ordered frontier of ${frontier.length} entr(ies) by f = g + h.`,
+            1,
+            { beamWidth, expansions, stackDepth: stack.length, bestGoal: -1 },
+        );
+        step += 1;
         const beam = frontier.slice(0, beamWidth);
         const deferred = frontier.slice(beamWidth);
         if (deferred.length > 0) {
@@ -240,6 +251,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     best.set(neighbor.to, candidate);
                     parent.set(neighbor.to, entry.node);
                     next.push({ node: neighbor.to, g: candidate });
+                    yield makeFrame(
+                        new Set([neighbor.to]),
+                        seen,
+                        relaxed,
+                        new Set(),
+                        new Set(),
+                        `Relaxed ${entry.node} -> ${neighbor.to}: cheaper g=${candidate}.`,
+                        3,
+                        { beamWidth, expansions, stackDepth: stack.length, bestGoal: -1 },
+                    );
+                    step += 1;
                 }
             }
         }
@@ -254,7 +276,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             new Set(),
             new Set(),
             `Expanded beam of ${beam.length} node(s); deferred ${deferred.length}, best goal estimate ${Number.isFinite(goalCost) ? goalCost.toFixed(2) : "infinity"}.`,
-            4,
+            2,
             {
                 beamWidth,
                 expansions,
@@ -288,7 +310,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         found
             ? `Optimal path ${start} to ${target} has cost ${goalCost.toFixed(2)} after ${expansions} expansion(s).`
             : `${target} is unreachable from ${start}.`,
-        7,
+        4,
         { beamWidth, expansions, stackDepth: stack.length, found, pathCost: found ? goalCost : -1 },
     );
 }
@@ -367,13 +389,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize best costs to infinity and push the start frontier",
         "pop a frontier and order it by g plus heuristic h",
-        "expand only the first beamWidth entries as the active beam",
-        "push the unexpanded remainder back onto the stack",
+        "expand only the first beamWidth entries, pushing the remainder back onto the stack",
         "relax each neighbor when a cheaper path is discovered",
-        "push improved successors as a new frontier onto the stack",
-        "repeat until the stack is empty or a step limit is reached",
-        "reconstruct the optimal path from predecessor links",
-        "done: report the optimal goal cost",
+        "repeat until the stack is empty; reconstruct the optimal path and report its cost",
     ],
 };
 

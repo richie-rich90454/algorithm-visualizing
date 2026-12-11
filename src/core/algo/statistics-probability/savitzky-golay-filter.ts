@@ -174,8 +174,7 @@ const module: AlgorithmModule = {
         "form the normal equations A transpose A",
         "solve for the first row of the least squares operator",
         "multiply by each offset power to obtain one convolution coefficient",
-        "check that the coefficients sum to one",
-        "done: report the smoothing kernel",
+        "check that the coefficients sum to one; then report the smoothing kernel",
     ],
 };
 

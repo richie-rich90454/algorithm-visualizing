@@ -133,6 +133,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     (dp[i]?.[k] ?? 0) +
                     (dp[k + 1]?.[j] ?? 0) +
                     (dims[i] ?? 0) * (dims[k + 1] ?? 0) * (dims[j + 1] ?? 0);
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(dp, new Map<string, EntityState>([
+                        [`${i},${j}`, "comparing"],
+                        [`${i},${k}`, "highlight"],
+                        [`${k + 1},${j}`, "highlight"],
+                    ])),
+                    edges: [],
+                    description: `Add left ${dp[i]?.[k]}, right ${dp[k + 1]?.[j]}, merge ${(dims[i] ?? 0) * (dims[k + 1] ?? 0) * (dims[j + 1] ?? 0)} = ${cost}.`,
+                    codeLineNumber: 3,
+                    layout: "grid",
+                    meta: { rows: n, cols: n },
+                };
+                step += 1;
                 if (cost < best) {
                     best = cost;
                     bestK = k;

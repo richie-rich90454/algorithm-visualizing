@@ -169,8 +169,7 @@ const module: AlgorithmModule = {
         "compute score as query times the token key",
         "grow the maximum and rescale the stored denominator and sum",
         "add the rescaled exponential weight and its value contribution",
-        "continue until every page has been consumed",
-        "done: divide the sum by the denominator for the attention output",
+        "continue until every page has been consumed; then divide the sum by the denominator for the attention output",
     ],
 };
 

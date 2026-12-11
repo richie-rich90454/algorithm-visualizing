@@ -190,8 +190,7 @@ const module: AlgorithmModule = {
     "compute linear predictor eta = X beta and means mu = sigmoid(eta)",
     "form weights W = mu (1 - mu) and working response z = eta + (y - mu)/W",
     "solve (X^T W X) new_beta = X^T W z for the Newton step",
-    "replace beta and repeat until the log likelihood stabilizes",
-    "done: report fitted coefficients and log likelihood",
+    "replace beta and repeat until the log likelihood stabilizes; then report fitted coefficients and log likelihood",
   ],
 };
 

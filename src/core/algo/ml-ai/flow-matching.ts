@@ -87,7 +87,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeParticles(paths, t),
             edges: [],
             description: `Euler step ${k}/${steps}, t=${t.toFixed(2)}: each particle advances by velocity times dt along its straight path.`,
-            codeLineNumber: k === 1 ? 1 : 2,
+            codeLineNumber: k === 1 ? 1 : k === steps ? 3 : 2,
             layout: "point",
             meta: { phase: "flow", n: paths.length, steps, t, positions: positionsAt(t) },
         };
@@ -99,7 +99,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeParticles(paths, 1),
         edges: [],
         description: `Done: all particles reach their targets at t=1.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "point",
         meta: { phase: "end", n: paths.length, steps, t: 1, positions: positionsAt(1), done: true },
     };
@@ -142,8 +142,7 @@ const module: AlgorithmModule = {
     visualType: "point",
     run,
     pseudocode: [
-        "set each particle's velocity to target minus source",
-        "place all particles at their source positions at t=0",
+        "set each particle's velocity to target minus source and place it at the source at t=0",
         "for each of the steps set dt to one over steps",
         "advance every particle by velocity times dt",
         "record the interpolated positions at this time",

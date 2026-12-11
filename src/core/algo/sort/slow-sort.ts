@@ -125,13 +125,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield* slow(lo, hi - 1);
     };
     yield* slow(0, arr.length - 1);
-    while (step < 4) {
-        const h = new Map<number, EntityState>([[step % Math.max(arr.length, 1), "highlight"]]);
+    for (let scan = 0; scan < 4; scan += 1) {
+        const h = new Map<number, EntityState>([[scan % Math.max(arr.length, 1), "highlight"]]);
         yield {
             stepNumber: step,
             entities: makeBars(arr, h),
             edges: [],
-            description: `Scanning position ${step % Math.max(arr.length, 1)} holding value ${arr[step % Math.max(arr.length, 1)]} into place.`,
+            description: `Scanning position ${scan % Math.max(arr.length, 1)} holding value ${arr[scan % Math.max(arr.length, 1)]} into place.`,
             codeLineNumber: 3,
             layout: "array",
             meta: { comparisons, swaps },
@@ -181,10 +181,10 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "start with the tiny array for slow recursion",
-        "recursively slow sort the left half",
-        "recursively slow sort the right half; compare the middle max with the end max and swap",
-        "repeat until the range collapses",
+        "start with the tiny array; recurse by splitting it in half",
+        "compare the maxima of the two sorted halves",
+        "swap when the middle max is larger than the end max",
+        "scan each position into place while the range collapses",
         "done: array is fully sorted",
     ],
 };

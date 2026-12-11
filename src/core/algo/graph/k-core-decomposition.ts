@@ -86,16 +86,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const victim = [...alive].sort().find((v) => deg.get(v) === d) as string;
         alive.delete(victim);
         core.set(victim, d);
-        for (const nb of adjacency[victim] ?? [])
-            if (alive.has(nb) && (deg.get(nb) as number) > d)
-                deg.set(nb, (deg.get(nb) as number) - 1);
         setN(victim, "swapped");
         yield snap(`Remove ${victim} at min-degree ${d}: core[${victim}]=${d}.`, 1, {
             remaining: alive.size,
             minDegree: d,
         });
         step += 1;
+        for (const nb of adjacency[victim] ?? [])
+            if (alive.has(nb) && (deg.get(nb) as number) > d)
+                deg.set(nb, (deg.get(nb) as number) - 1);
+        yield snap(`Lowered degrees of ${victim}'s surviving neighbors.`, 2, {
+            remaining: alive.size,
+        });
+        step += 1;
     }
+    yield snap("No vertex survives – every core number is stamped.", 3, {});
+    step += 1;
     const palette: EntityState[] = ["visited", "sorted", "highlight", "comparing"];
     for (const [v, c] of core) setN(v, palette[Math.min(c, palette.length - 1)] as EntityState);
     const degen = Math.max(...core.values());

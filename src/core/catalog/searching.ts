@@ -1,7 +1,7 @@
 /**
  * catalog/searching.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 123 algorithms in the
+ * Metadata and code loaders for the 143 algorithms in the
  * searching category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -113,6 +113,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/beam-stack-search"),
     },
     {
+        id: "berry-ravindran-search",
+        name: "Berry-Ravindran Search",
+        category: "searching" as const,
+        complexity: { time: "O(n·m)", space: "O(m + σ²)" },
+        visualType: "text" as const,
+        load: () => import("../algo/search/berry-ravindran-search"),
+    },
+    {
         id: "binary-search-iterative",
         name: "Binary Search (Iterative)",
         category: "searching" as const,
@@ -169,6 +177,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/bitonic-array-search"),
     },
     {
+        id: "blast-seed-and-extend-search",
+        name: "BLAST Seed-and-Extend Search",
+        category: "searching" as const,
+        complexity: { time: "O(|D| + seeds·(|Q| + |D|))", space: "O(|D|)" },
+        visualType: "text" as const,
+        load: () => import("../algo/search/blast-seed-and-extend-search"),
+    },
+    {
         id: "bounds-consistency",
         name: "Bounds Consistency",
         category: "searching" as const,
@@ -207,6 +223,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(refinements × states × predicates)", space: "O(states × predicates)" },
         visualType: "grid" as const,
         load: () => import("../algo/search/cegar"),
+    },
+    {
+        id: "cegis-synthesis-search",
+        name: "CEGIS Synthesis Search",
+        category: "searching" as const,
+        complexity: { time: "O(iterations · candidates · examples)", space: "O(candidates + examples)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/search/cegis-synthesis-search"),
     },
     {
         id: "concolic-testing",
@@ -257,6 +281,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/count-search"),
     },
     {
+        id: "cow-path-search",
+        name: "Cow-Path Search (Doubling)",
+        category: "searching" as const,
+        complexity: { time: "O(d)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/cow-path-search"),
+    },
+    {
         id: "cycle-cutset-conditioning",
         name: "Cycle Cutset Conditioning",
         category: "searching" as const,
@@ -279,6 +311,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^2) tests worst case", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/search/delta-debugging"),
+    },
+    {
+        id: "dfs-without-backtracking",
+        name: "DFS Without Backtracking",
+        category: "searching" as const,
+        complexity: { time: "O(V + E) worst, one path explored", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/search/dfs-without-backtracking"),
     },
     {
         id: "dichotomous-search",
@@ -313,12 +353,36 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/dpll-sat-search"),
     },
     {
+        id: "dynamic-backtracking-search",
+        name: "Dynamic Backtracking (CSP)",
+        category: "searching" as const,
+        complexity: { time: "O(k^V) worst case", space: "O(V + nogoods)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/dynamic-backtracking-search"),
+    },
+    {
+        id: "elastic-degenerate-matching",
+        name: "Elastic-Degenerate String Matching",
+        category: "searching" as const,
+        complexity: { time: "O(N*m)", space: "O(m)" },
+        visualType: "text" as const,
+        load: () => import("../algo/search/elastic-degenerate-matching"),
+    },
+    {
         id: "exponential-search",
         name: "Exponential Search",
         category: "searching" as const,
         complexity: { time: "O(log i)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/search/exponential-search"),
+    },
+    {
+        id: "fast-forward-planning",
+        name: "Fast-Forward Heuristic Planning",
+        category: "searching" as const,
+        complexity: { time: "O(b^d·(|F|+|A|))", space: "O(b^d)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/search/fast-forward-planning"),
     },
     {
         id: "fibonacci-search",
@@ -665,12 +729,44 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/noisy-binary-search"),
     },
     {
+        id: "non-adaptive-group-testing",
+        name: "Non-Adaptive Group Testing",
+        category: "searching" as const,
+        complexity: { time: "O(d·t·n)", space: "O(t·n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/search/non-adaptive-group-testing"),
+    },
+    {
+        id: "not-so-naive-search",
+        name: "Not So Naive Search",
+        category: "searching" as const,
+        complexity: { time: "O(n·m)", space: "O(1)" },
+        visualType: "text" as const,
+        load: () => import("../algo/search/not-so-naive-search"),
+    },
+    {
         id: "online-median",
         name: "Online Median (Two Heaps)",
         category: "searching" as const,
         complexity: { time: "O(log n) per value", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/search/online-median"),
+    },
+    {
+        id: "pandora-box-search",
+        name: "Pandora's Box Search",
+        category: "searching" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/pandora-box-search"),
+    },
+    {
+        id: "parallel-binary-search",
+        name: "Parallel Binary Search",
+        category: "searching" as const,
+        complexity: { time: "O((n + q) log n)", space: "O(n + q)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/parallel-binary-search"),
     },
     {
         id: "partial-order-planning",
@@ -719,6 +815,22 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(m + p^2 * s)", space: "O(m)" },
         visualType: "array" as const,
         load: () => import("../algo/search/perfect-hashing"),
+    },
+    {
+        id: "permutation-pattern-matching",
+        name: "Permutation Pattern Matching",
+        category: "searching" as const,
+        complexity: { time: "O(C(n,m)*m^2)", space: "O(m)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/permutation-pattern-matching"),
+    },
+    {
+        id: "ppsz-sat-search",
+        name: "PPSZ SAT Search",
+        category: "searching" as const,
+        complexity: { time: "O(trials·n·m)", space: "O(n + m)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/search/ppsz-sat-search"),
     },
     {
         id: "qbf-dpll",
@@ -785,6 +897,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/regular-constraint-search"),
     },
     {
+        id: "rle-pattern-matching",
+        name: "Run-Length Encoded Pattern Matching",
+        category: "searching" as const,
+        complexity: { time: "O(N*m)", space: "O(r)" },
+        visualType: "text" as const,
+        load: () => import("../algo/search/rle-pattern-matching"),
+    },
+    {
         id: "rotated-array-search",
         name: "Rotated Array Search",
         category: "searching" as const,
@@ -809,12 +929,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/saddleback-search"),
     },
     {
+        id: "semantic-tableau",
+        name: "Semantic Tableau",
+        category: "searching" as const,
+        complexity: { time: "O(2^n) worst", space: "O(2^n) worst" },
+        visualType: "tree" as const,
+        load: () => import("../algo/search/semantic-tableau"),
+    },
+    {
         id: "sentinel-linear-search",
         name: "Sentinel Linear Search",
         category: "searching" as const,
         complexity: { time: "O(n)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/search/sentinel-linear-search"),
+    },
+    {
+        id: "simplex-range-searching",
+        name: "Simplex Range Searching",
+        category: "searching" as const,
+        complexity: { time: "O(n log n) build, ~O(√n) query", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/search/simplex-range-searching"),
     },
     {
         id: "singleton-arc-consistency",
@@ -833,6 +969,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/skip-search"),
     },
     {
+        id: "sld-resolution",
+        name: "SLD Resolution",
+        category: "searching" as const,
+        complexity: { time: "O(b^d) worst", space: "O(d)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/search/sld-resolution"),
+    },
+    {
         id: "sma-star-search",
         name: "SMA* Search",
         category: "searching" as const,
@@ -841,12 +985,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/sma-star-search"),
     },
     {
+        id: "smith-search",
+        name: "Smith Search",
+        category: "searching" as const,
+        complexity: { time: "O(n·m)", space: "O(σ + m)" },
+        visualType: "text" as const,
+        load: () => import("../algo/search/smith-search"),
+    },
+    {
         id: "sorted-matrix-binary-search",
         name: "Sorted Matrix Staircase Search",
         category: "searching" as const,
         complexity: { time: "O(rows + cols)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/search/sorted-matrix-binary-search"),
+    },
+    {
+        id: "sparse-sampling-search",
+        name: "Sparse Sampling Search",
+        category: "searching" as const,
+        complexity: { time: "O((C·B)^H)", space: "O(H)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/sparse-sampling-search"),
     },
     {
         id: "sqrt-decomposition-search",

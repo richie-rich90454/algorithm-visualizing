@@ -229,8 +229,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield frame(
         axisStates,
-        `Done: medial axis has ${result.axis.length} cell(s) after thinning non-maximal candidates.`,
+        `Discard candidates having a strictly farther neighbor, leaving the medial axis.`,
         4,
+        { axis: result.axis },
+    );
+    step += 1;
+    yield frame(
+        axisStates,
+        `Done: medial axis has ${result.axis.length} cell(s) after thinning non-maximal candidates.`,
+        5,
         { axis: result.axis },
     );
 }

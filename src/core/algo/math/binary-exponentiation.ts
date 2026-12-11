@@ -86,7 +86,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    // Scan the bits from least significant to most.
+    // Announce the scan itself, then walk the bits from least to most significant.
+    yield {
+        stepNumber: step,
+        entities: makeBits(bits),
+        edges: [],
+        description: `Scanning ${bits.length} bit(s) from least to most significant.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { result },
+    };
+    step += 1;
+
     for (let i = 0; i < bits.length; i += 1) {
         // If this bit is set, fold the current factor into the result.
         if (bits[i] === 1) {

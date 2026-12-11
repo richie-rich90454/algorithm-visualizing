@@ -157,7 +157,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(stage1.flat(), true),
         edges: [],
         description: `First stage: ${n2} transforms of length ${n1} along the CRT first coordinate.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { length: N, n1, n2, stage: 1, stage1: encodeSpectrum(stage1.flat()) },
     };
@@ -186,7 +186,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(spectrum, false),
         edges: [],
         description: `Good-Thomas transform complete; ${N} spectrum values computed without twiddle factors.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "grid",
         meta: {
             length: N,
@@ -235,14 +235,12 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "let N equal n1 times n2 with n1 and n2 coprime",
-        "compute A and B by the Chinese Remainder Theorem constants",
+        "let N equal n1 times n2 with n1 and n2 coprime; compute A and B by the Chinese Remainder Theorem constants",
         "place each sample n at coordinates n modulo n1 and n modulo n2",
-        "for each column run a length n1 DFT along the first coordinate",
-        "for each row run a length n2 DFT along the second coordinate",
+        "for each column run a length n1 DFT along the first coordinate; for each row run a length n2 DFT along the second coordinate",
         "read output k from coordinates c and d using k equals c A plus d B modulo N",
         "done: return the complex spectrum",
-    ],
+        ],
 };
 
 export default module;

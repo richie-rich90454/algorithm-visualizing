@@ -113,7 +113,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: goCells(board, "2,1"),
         edges: [],
         description: "White's only productive reply is filling the last empty liberty at (2,1).",
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { liberties: libs, play: [2, 1], mover: "White" },
     };
@@ -125,7 +125,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: goCells(board, "1,1"),
         edges: [],
         description: `After White plays (2,1) the black group at (1,1) has ${libsAfter} liberties – it is captured and removed.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { liberties: libsAfter, captured: 0, mover: "White" },
     };
@@ -136,7 +136,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: goCells(board),
         edges: [],
         description: "Black stone removed from (1,1); White now holds the center territory.",
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { captured: 1, winner: "White", winning: true },
     };
@@ -147,7 +147,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: [],
         description:
             "Atari capture complete: White reduced Black to one liberty, then filled it to win the fight.",
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { captured: 1, winner: "White", winning: true },
     };
@@ -184,8 +184,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start from the 3 x 3 board with Black center under White surround",
-        "count liberties of the Black group by flood fill of neighbors",
-        "if liberties = 1: the group is in atari and can be captured",
+        "count liberties of the Black group by flood fill of neighbors; if liberties = 1: the group is in atari and can be captured",
         "White fills the last liberty at (2,1) to reach zero liberties",
         "remove the captured Black stone and show White territory",
         "winner is White, who filled the final liberty of the fight",

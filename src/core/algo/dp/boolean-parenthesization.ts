@@ -103,6 +103,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     for (let len = 2; len <= n; len += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(T),
+            edges: [],
+            description: `Fill intervals of length ${len}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { n, len },
+        };
+        step += 1;
         for (let i = 0; i + len - 1 < n; i += 1) {
             const j = i + len - 1;
             let t = 0;

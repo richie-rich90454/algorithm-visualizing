@@ -88,6 +88,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: bars(values, state("active", values.length), values.map((v) => v.toFixed(2))),
+        edges: [],
+        description: "Fit the base estimator (the mean) on each bootstrap sample.",
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { n: values.length, bootstraps: samples.length, predictions },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: bars(predictions, state("active", predictions.length), predictions.map((v) => v.toFixed(3))),
         edges: [],
         description: "Fit the base estimator on each sample and collect one prediction per replicate.",
@@ -153,8 +164,7 @@ const module: AlgorithmModule = {
         "for each replicate draw rows with replacement from the data",
         "fit the base estimator, here the mean of the sampled rows",
         "collect one prediction from every bootstrap replicate",
-        "average all replicate predictions into the bagged estimate",
-        "done: emit replicate predictions and the aggregate",
+        "average all replicate predictions into the bagged estimate; then emit replicate predictions and the aggregate",
     ],
 };
 

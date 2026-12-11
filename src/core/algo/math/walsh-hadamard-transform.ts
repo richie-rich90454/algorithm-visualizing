@@ -202,9 +202,8 @@ const module: AlgorithmModule = {
         "for each stage width len doubling from one",
         "replace each pair (u, v) with (u+v, u-v)",
         "multiply the two transformed vectors pointwise",
-        "apply the same butterfly stages to the product",
-        "divide by n and report the XOR convolution",
-    ],
+        "apply the same butterfly stages to the product; divide by n and report the XOR convolution",
+        ],
 };
 
 export default module;

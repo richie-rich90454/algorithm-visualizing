@@ -191,8 +191,7 @@ const module: AlgorithmModule = {
         "set scale to mean times (1 - shape)",
         "set exceedance rate to count divided by years",
         "for each grid excess evaluate the Pareto survival",
-        "for each return period invert the survival for its level",
-        "done: report the fitted curve and return levels",
+        "for each return period invert the survival for its level; then report the fitted curve and return levels",
     ],
 };
 

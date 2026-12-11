@@ -118,12 +118,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    const buildFrame = (message: string): VisualFrame => ({
+    const buildFrame = (message: string, line = 2): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
         description: message,
-        codeLineNumber: 2,
+        codeLineNumber: line,
         layout: "tree",
         meta: { step, query: [...query] },
     });
@@ -151,13 +151,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         // Lift u by one (educational; production uses the table in one jump).
         u = up.get(u)?.get(0) ?? u;
         highlight(u, "active");
-        yield buildFrame(`Lifting ${u} to depth ${depth.get(u)}.`);
+        yield buildFrame(`Lifting ${u} to depth ${depth.get(u)}.`, 1);
         step += 1;
     }
     while ((depth.get(v) ?? 0) > (depth.get(u) ?? 0)) {
         v = up.get(v)?.get(0) ?? v;
         highlight(v, "active");
-        yield buildFrame(`Lifting ${v} to depth ${depth.get(v)}.`);
+        yield buildFrame(`Lifting ${v} to depth ${depth.get(v)}.`, 1);
         step += 1;
     }
 
@@ -193,6 +193,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // Step 3: the parent of either is the LCA.
     const lca = up.get(u)?.get(0) ?? u;
     highlight(lca, "sorted");
+    yield {
+        stepNumber: step,
+        entities: nodes.map((n) => ({ ...n })),
+        edges: edges.map((e) => ({ ...e })),
+        description: `Parent of ${u} is ${lca} – the LCA candidate.`,
+        codeLineNumber: 3,
+        layout: "tree",
+        meta: { lca, query: [...query] },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

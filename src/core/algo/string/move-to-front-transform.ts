@@ -108,10 +108,8 @@ const module: AlgorithmModule = {
         "read next input character from text",
         "output current index of character in list",
         "move accessed character to front of list",
-        "repeat for each character in input",
-        "record output codes and evolving alphabet",
-        "report encoded index sequence",
-    ],
+        "repeat for each character in input; record output codes and evolving alphabet; report encoded index sequence",
+        ],
 };
 
 export default module;

@@ -90,8 +90,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     for (let d = 1; d < prices.length; d += 1) {
         const p = prices[d] ?? 0;
+        yield {
+            stepNumber: step,
+            entities: makeCells(show()),
+            edges: [],
+            description: `Day ${d}: update cash and hold for price ${p}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { n: prices.length, d },
+        };
+        step += 1;
         cash = Math.max(cash, hold + p);
         hold = Math.max(hold, cash - p - fee);
+        yield {
+            stepNumber: step,
+            entities: makeCells(show()),
+            edges: [],
+            description: `Sell: cash = ${cash}; buy: hold = ${hold} after deducting fee ${fee}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { n: prices.length, d },
+        };
+        step += 1;
         const states = new Map<string, EntityState>([["0,0", "comparing"]]);
         yield {
             stepNumber: step,

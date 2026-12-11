@@ -116,18 +116,50 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(
             nodes(line, alive, victim),
             edgesFor(order()),
+            `Smallest effective area ${smallest.toFixed(3)} found at vertex ${victim}.`,
+            1,
+            { removed: victim, area: smallest, kept: order() },
+        );
+        step += 1;
+        yield frame(
+            nodes(line, alive, victim),
+            edgesFor(order()),
             `Removed vertex ${victim} with effective area ${smallest.toFixed(3)}.`,
             2,
             { removed: victim, area: smallest, kept: order() },
         );
         step += 1;
+        yield frame(
+            nodes(line, alive, victim),
+            edgesFor(order()),
+            `Joined the two neighbors of ${victim}.`,
+            3,
+            { removed: victim, area: smallest, kept: order() },
+        );
+        step += 1;
+        yield frame(
+            nodes(line, alive, victim),
+            edgesFor(order()),
+            `Recompute the areas of the affected neighbors.`,
+            4,
+            { removed: victim, area: smallest, kept: order() },
+        );
+        step += 1;
     }
+    yield frame(
+        nodes(line, alive),
+        edgesFor(order()),
+        `Repeat until no remaining vertex is below the tolerance.`,
+        5,
+        { kept: order() },
+    );
+    step += 1;
     const kept = order();
     yield frame(
         nodes(line, new Set(kept)),
         edgesFor(kept),
         `Kept ${kept.length} of ${line.length} vertices: [${kept.join(", ")}].`,
-        4,
+        6,
         { kept, removedCount: line.length - kept.length },
     );
 }

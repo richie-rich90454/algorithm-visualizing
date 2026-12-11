@@ -289,8 +289,7 @@ const module: AlgorithmModule = {
         "compute landmark-to-key softmax attention C",
         "invert the small matrix A with a small ridge",
         "reconstruct attention as B times inverse(A) times C",
-        "multiply the reconstruction by the values",
-        "done: report the approximate outputs",
+        "multiply the reconstruction by the values; then report the approximate outputs",
     ],
 };
 

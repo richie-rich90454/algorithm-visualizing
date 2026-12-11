@@ -217,8 +217,7 @@ const module: AlgorithmModule = {
         "compute the commitment g to the nonce",
         "derive the challenge by hashing commitment and message",
         "set the response to nonce plus challenge times secret",
-        "verify g to the response against commitment times key to the challenge",
-        "done: report the acceptance verdict",
+        "verify g to the response against commitment times key to the challenge; done: report the acceptance verdict",
     ],
 };
 

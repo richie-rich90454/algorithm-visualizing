@@ -207,9 +207,7 @@ const module: AlgorithmModule = {
         "map each password to a scalar with a hash",
         "A sends generator to x times mask M to the password scalar",
         "B sends generator to y times mask N to the password scalar",
-        "A removes B's mask and raises to x",
-        "B removes A's mask and raises to y",
-        "done: report whether the two session secrets match",
+        "A removes B's mask and raises to x; B removes A's mask and raises to y; done: report whether the two session secrets match",
     ],
 };
 

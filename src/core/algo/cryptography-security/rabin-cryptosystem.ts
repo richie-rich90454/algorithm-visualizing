@@ -187,7 +187,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(values, -1),
         edges: [],
         description: `Done: ${uniqueRoots.length} candidates square back to c; padding is needed to pick the original message.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "grid",
         meta: {
             rows: ROWS.length,
@@ -244,9 +244,7 @@ const module: AlgorithmModule = {
         "encrypt message m as c = m squared modulo n",
         "compute roots c to the power (p+1)/4 mod p and (q+1)/4 mod q",
         "combine the sign choices with the Chinese remainder theorem",
-        "verify each of the four roots squares back to c",
-        "use padding to identify the intended plaintext",
-        "done: report the four decryption candidates",
+        "verify each of the four roots squares back to c; use padding to identify the intended plaintext; done: report the four decryption candidates",
     ],
 };
 

@@ -129,10 +129,8 @@ const module: AlgorithmModule = {
         "place dot where row and column characters match",
         "highlight main diagonal for self similarity",
         "count dots per diagonal to find repeats",
-        "trace continuous diagonals as aligned regions",
-        "filter short diagonals below threshold",
-        "report dot positions and longest diagonal",
-    ],
+        "trace continuous diagonals as aligned regions; filter short diagonals below threshold; report dot positions and longest diagonal",
+        ],
 };
 
 export default module;

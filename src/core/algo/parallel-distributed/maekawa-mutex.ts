@@ -131,7 +131,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(m, inCS, activeVoters, new Set(heldBy.keys())),
             edges: makeEdges(m, p, activeVoters),
             description: ask,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "point",
             meta: meta(ask),
         };
@@ -161,7 +161,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(m, inCS, activeVoters, new Set(heldBy.keys())),
             edges: [],
             description: grant,
-            codeLineNumber: 4,
+            codeLineNumber: 2,
             layout: "point",
             meta: meta(grant),
         };
@@ -174,7 +174,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(m, inCS, activeVoters, new Set(heldBy.keys())),
             edges: [],
             description: release,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "point",
             meta: meta(release),
         };
@@ -188,7 +188,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(m, inCS, activeVoters, new Set(heldBy.keys())),
         edges: [],
         description: done,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "point",
         meta: meta(done),
     };
@@ -228,14 +228,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "arrange processes in a square grid of size m by m",
-        "define each quorum as its row union its column",
-        "to request, multicast GRANT? to every quorum voter",
-        "a voter grants to one requester and defers the rest",
-        "enter when all quorum voters have granted permission",
+        "define each quorum as its row union its column; to request, multicast GRANT? to every quorum voter",
+        "a voter grants to one requester and defers the rest; enter when all quorum voters have granted permission",
         "on exit, multicast RELEASE to the quorum voters",
-        "a released voter grants the next deferred requester",
-        "repeat until all requests are satisfied",
-        "done: report the serialized grant order",
+        "a released voter grants the next deferred requester; repeat until all requests are satisfied; done: report the serialized grant order",
     ],
 };
 

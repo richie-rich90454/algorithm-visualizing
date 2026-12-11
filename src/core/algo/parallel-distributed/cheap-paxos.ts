@@ -174,7 +174,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(f, failures, new Set(promoted), quorum, decided),
             edges: [],
             description: `Only ${activeAcceptors.length - promoted.length} acceptor(s) survive, so learner L${learner} is promoted to restore the quorum.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "point",
             meta: meta(`promoted L${learner}`),
         };
@@ -205,7 +205,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(f, failures, new Set(promoted), quorum, decided),
         edges: makeEdges(quorumList, "PREPARE"),
         description: `The proposer gathers promises from quorum {${quorumList.join(", ")}}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "point",
         meta: meta("prepared"),
     };
@@ -218,7 +218,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(f, failures, new Set(promoted), quorum, decided),
         edges: makeEdges(quorumList, "ACCEPT"),
         description: `All ${quorumList.length} quorum members accept "${value}", so the value is chosen.`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "point",
         meta: meta("accepted"),
     };
@@ -231,7 +231,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(f, failures, new Set(promoted), quorum, decided),
         edges: [],
         description: `Live learners {${learned.join(", ")}} all learn the decided value "${value}".`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "point",
         meta: meta("learned"),
     };
@@ -242,7 +242,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(f, failures, new Set(promoted), quorum, decided),
         edges: [],
         description: `Consensus reached with ${failures.size} failure(s) and ${promoted.length} promotion(s): every live learner holds "${value}".`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "point",
         meta: meta("done"),
     };
@@ -282,10 +282,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "configure f+1 acceptors and f+1 learners to tolerate f failures",
-        "count surviving acceptors and compare with the quorum size",
-        "while the quorum is short, promote a surviving learner",
-        "if no quorum can be formed, stop without deciding",
-        "send PREPARE to the quorum and collect promises",
+        "count surviving acceptors and compare with the quorum size; while the quorum is short, promote a surviving learner",
+        "if no quorum can be formed, stop without deciding; send PREPARE to the quorum and collect promises",
         "send ACCEPT for the proposed value to the quorum",
         "broadcast the chosen value to the surviving learners",
         "done: confirm that every live learner holds one value",

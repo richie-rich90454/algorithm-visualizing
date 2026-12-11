@@ -143,6 +143,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         st.set(w, "highlight");
         const distinct = new Set(path.map((x) => values[x] ?? 0)).size;
         answers[o.i] = distinct;
+        yield frame(`Distinct values on the path: ${distinct}.`, 3, { query: o.i, distinct });
+        step += 1;
         yield frame(
             `Q${o.i} path ${o.q[0]}→${o.q[1]} via LCA ${w}: nodes [${path.join(", ")}] distinct=${distinct}.`,
             2,

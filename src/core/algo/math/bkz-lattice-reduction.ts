@@ -265,7 +265,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: basisEntities(result.basis, event.index),
             edges: [],
             description: `Block at index ${event.index}: inserted short vector with coefficients [${event.coefficients.join(", ")}], projected length ${event.before.toFixed(2)} to ${event.after.toFixed(2)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "grid",
             meta: {
                 step,
@@ -286,7 +286,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         })),
         edges: [],
         description: `BKZ finished: first-vector squared length improved from ${before} to ${dot(result.basis[0] ?? [], result.basis[0] ?? [])} with the lattice unchanged.`,
-        codeLineNumber: 6,
+        codeLineNumber: 2,
         layout: "grid",
         meta: {
             step,
@@ -344,14 +344,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "input a lattice basis and block size beta",
         "LLL reduce the basis and record the transformation",
-        "for each BKZ tour",
-        "for each block start k from left to right",
-        "project the block orthogonal to earlier vectors",
-        "enumerate short projected vectors bounded by radius",
-        "insert the shortest with a unimodular row operation",
+        "enumerate short projected vectors bounded by radius; project the block orthogonal to earlier vectors; for each block start k from left to right; for each BKZ tour; insert the shortest with a unimodular row operation",
         "LLL reduce again and repeat until no block improves",
         "done: a shorter basis generating the same lattice",
-    ],
+        ],
 };
 
 export default module;

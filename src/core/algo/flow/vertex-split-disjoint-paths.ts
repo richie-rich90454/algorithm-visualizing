@@ -161,7 +161,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             N(verts),
             ME(show, new Map(), true),
             `Disjoint path ${k - 1}: ${clean(p).join("->")}.`,
-            Math.min(k, 4),
+            Math.min(k, 3),
         );
         k += 1;
         if (step > 11) break;
@@ -172,7 +172,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             N(verts),
             ME(show, new Map(), true),
             `Maximum ${f.value} vertex-disjoint paths: 0-1-3 and 0-2-3.`,
-            5,
+            4,
         ),
         meta: { count: f.value, paths: f.paths.map((p) => clean(p).join("-")) },
     };
@@ -220,8 +220,7 @@ const module: AlgorithmModule = {
         "initialize directed graph with source and sink vertices",
         "split inner vertices into in out arcs of unit capacity",
         "run max flow over split network for disjoint count",
-        "extract each augmenting path as disjoint route",
-        "map split paths back to original vertex sequences",
+        "extract each augmenting path as a disjoint route, mapping it back to original vertices",
         "report maximum disjoint path count with routes",
     ],
 };

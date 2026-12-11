@@ -92,6 +92,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     for (let i = 1; i <= n; i += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(dp),
+            edges: [],
+            description: `Row ${i}: fill columns over the pattern in order.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { n, m, i },
+        };
+        step += 1;
         for (let j = 1; j <= m; j += 1) {
             const pc = p[j - 1];
             if (pc === "*") {
@@ -99,6 +109,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const prev = p[j - 2];
                 const more = prev === "." || prev === s[i - 1] ? (dp[i - 1]?.[j] ?? 0) : 0;
                 dp[i][j] = zero === 1 || more === 1 ? 1 : 0;
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(dp, new Map<string, EntityState>([[`${i},${j}`, "comparing"]])),
+                    edges: [],
+                    description: `Star at (${i}, ${j}): zero-use ${zero}, extended use ${more}.`,
+                    codeLineNumber: 3,
+                    layout: "grid",
+                    meta: { n, m, i, j },
+                };
+                step += 1;
             } else if (pc === "." || pc === s[i - 1]) dp[i][j] = dp[i - 1]?.[j - 1] ?? 0;
             else dp[i][j] = 0;
         }

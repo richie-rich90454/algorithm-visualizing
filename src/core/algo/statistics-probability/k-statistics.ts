@@ -160,8 +160,7 @@ const module: AlgorithmModule = {
         "for each value add x, x squared, and x cubed to the sums",
         "set k1 to s1 over n",
         "set k2 to (n s2 minus s1 squared) over n(n-1)",
-        "set k3 to (n squared s3 minus 3n s1 s2 plus 2 s1 cubed) over n(n-1)(n-2)",
-        "report the unbiased cumulant estimates",
+        "set k3 to (n squared s3 minus 3n s1 s2 plus 2 s1 cubed) over n(n-1)(n-2) and report the unbiased cumulant estimates",
     ],
 };
 

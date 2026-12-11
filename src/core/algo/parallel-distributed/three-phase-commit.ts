@@ -133,7 +133,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(votes, new Map(), "pending"),
         edges: [],
         description: "Phase 2: all voted yes, so the coordinator sends PRECOMMIT.",
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { rows: 1, cols: total + 1, phase: "preCommit", yesVotes, total, decision: "pending", committed: false },
     };
@@ -146,7 +146,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(votes, states, "pending"),
             edges: [],
             description: `Phase 2: participant ${index} acknowledges the precommit.`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { rows: 1, cols: total + 1, phase: "preCommit", yesVotes, total, decision: "pending", committed: false },
         };
@@ -158,7 +158,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(votes, new Map(), "pending"),
         edges: [],
         description: "Phase 3: all precommits acknowledged, so the coordinator sends DOCOMMIT.",
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "grid",
         meta: { rows: 1, cols: total + 1, phase: "doCommit", yesVotes, total, decision: "pending", committed: false },
     };
@@ -169,7 +169,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(votes, new Map(), "commit"),
         edges: [],
         description: `All ${total} participant(s) committed; the transaction is complete.`,
-        codeLineNumber: 7,
+        codeLineNumber: 6,
         layout: "grid",
         meta: { rows: 1, cols: total + 1, phase: "done", yesVotes, total, decision: "commit", committed: true },
     };
@@ -212,12 +212,10 @@ const module: AlgorithmModule = {
         "collect a prepared vote from each participant",
         "phase one: coordinator sends canCommit",
         "each participant replies with a yes or no vote",
-        "if any vote is no, globally abort and finish",
-        "phase two: coordinator sends preCommit",
+        "if any vote is no, globally abort and finish; phase two: coordinator sends preCommit",
         "each participant acknowledges the precommit",
         "phase three: coordinator sends doCommit",
-        "each participant commits the transaction",
-        "done: report the global decision",
+        "each participant commits the transaction; done: report the global decision",
     ],
 };
 

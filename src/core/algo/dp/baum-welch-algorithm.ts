@@ -270,6 +270,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(e.gamma, K, T, "sorted"),
+            edges: [],
+            description: `Iteration ${iteration}: re-estimated transitions from xi and emissions from gamma.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { rows: K, cols: T, iteration },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(e.gamma, K, T, "sorted"),
+            edges: [],
+            description: `Iteration ${iteration}: repeat E and M steps.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: { rows: K, cols: T, iteration },
+        };
+        step += 1;
     }
 
     const final = eStep(params, observations);
@@ -278,7 +298,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(final.gamma, K, T, "sorted"),
         edges: [],
         description: `Trained for ${iterations} iteration(s); final log-likelihood ${final.logLikelihood.toFixed(5)}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 5,
         layout: "grid",
         meta: {
             rows: K,

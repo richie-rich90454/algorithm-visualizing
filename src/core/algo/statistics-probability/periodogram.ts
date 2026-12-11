@@ -137,8 +137,7 @@ const module: AlgorithmModule = {
         "accumulate real and imaginary Fourier sums over all samples",
         "set the power to the squared magnitude divided by n",
         "record the bin with the largest power",
-        "set the total power to the sum of squared samples",
-        "done: report the one-sided periodogram and the dominant frequency",
+        "set the total power to the sum of squared samples; then report the one-sided periodogram and the dominant frequency",
     ],
 };
 

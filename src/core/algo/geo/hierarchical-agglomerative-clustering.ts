@@ -61,12 +61,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: paint(clusters),
         edges: [],
         description: `Start: ${clusters.length} singleton clusters, target k=${k}.`,
-        codeLineNumber: 1,
+        codeLineNumber: 0,
         layout: "point",
         meta: { clusters: clusters.length, target: k },
     };
     step += 1;
     while (clusters.length > k && step < 10) {
+        yield {
+            stepNumber: step,
+            entities: paint(clusters),
+            edges: [],
+            description: `Find the closest pair among ${clusters.length} clusters.`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: { clusters: clusters.length, target: k },
+        };
+        step += 1;
         let bi = 0,
             bj = 1,
             bd = Infinity;
@@ -87,9 +97,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: paint(clusters),
             edges: [],
             description: `Merged at distance ${bd.toFixed(2)} → ${clusters.length} clusters.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "point",
             meta: { mergedAt: bd, clusters: clusters.length },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: paint(clusters),
+            edges: [],
+            description: `Repeat until ${k} cluster(s) remain.`,
+            codeLineNumber: 3,
+            layout: "point",
+            meta: { clusters: clusters.length, target: k },
         };
         step += 1;
     }

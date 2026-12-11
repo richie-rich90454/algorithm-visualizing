@@ -64,6 +64,7 @@ interface MergeEvent {
     lo: number;
     mid: number;
     hi: number;
+    phase: "bounds" | "rotate" | "narrow";
 }
 
 /** Sort a[lo..hi) in place, recording a snapshot after each rotation. */
@@ -119,11 +120,13 @@ function mergeRange(
     const rightEnd = p;
     if (rightEnd === mid) return;
 
+    events.push({ snapshot: [...a], lo: leftStart, mid, hi: rightEnd, phase: "bounds" });
     rotate(a, leftStart, mid, rightEnd);
-    events.push({ snapshot: [...a], lo: leftStart, mid, hi: rightEnd });
+    events.push({ snapshot: [...a], lo: leftStart, mid, hi: rightEnd, phase: "rotate" });
     const newMid = leftStart + (rightEnd - mid);
     // Only the two middle blocks still overlap; the fringes are already correct.
     mergeRange(a, leftStart, newMid, rightEnd, events, guard);
+    events.push({ snapshot: [...a], lo: leftStart, mid: newMid, hi: rightEnd, phase: "narrow" });
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
@@ -153,13 +156,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let i = 0; i < arr.length; i += 1) {
             if (i >= event.lo && i < event.hi) states.set(i, "highlight");
         }
-        rotations += 1;
+        if (event.phase === "rotate") rotations += 1;
         yield {
             stepNumber: step,
             entities: makeBars(event.snapshot, states),
             edges: [],
-            description: `Rotation ${rotations}: swapped the middle blocks [${event.lo},${event.mid}) and [${event.mid},${event.hi}).`,
-            codeLineNumber: 1,
+            description:
+                event.phase === "bounds"
+                    ? `Misplaced blocks are [${event.lo}, ${event.mid}) and [${event.mid}, ${event.hi}).`
+                    : event.phase === "rotate"
+                      ? `Rotation ${rotations}: swapped the middle blocks [${event.lo},${event.mid}) and [${event.mid},${event.hi}).`
+                      : `Narrowed middle [${event.lo}, ${event.hi}) – continuing.`,
+            codeLineNumber: event.phase === "bounds" ? 1 : event.phase === "rotate" ? 2 : 3,
             layout: "array",
             meta: { rotations, lo: event.lo, mid: event.mid, hi: event.hi },
         };
@@ -175,7 +183,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(arr, sortedStates),
         edges: [],
         description: `Sorted ${original.length} values in place using ${rotations} rotation(s).`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "array",
         meta: { rotations, sorted: [...arr] },
     };
@@ -215,7 +223,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "recursively sort the left and right halves of each range; if the midpoint values are already ordered, the range is sorted",
-        "binary search the left half for the first value above the right minimum; binary search the right half for the last value below the left maximum",
+        "binary search the left half for the first value above the right minimum and the right half for the last value below the left maximum",
         "rotate the two misplaced middle blocks past each other",
         "repeat on the narrowed middle until no rotation is needed",
         "done: the whole array is sorted using only rotations",

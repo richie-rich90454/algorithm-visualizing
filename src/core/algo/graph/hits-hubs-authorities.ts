@@ -108,6 +108,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         step += 1;
     }
+    yield snap("All rounds complete – the power iteration is done.", 2, { round: iters });
+    step += 1;
     const topA = labels.reduce((x, y) =>
         (auth.get(x) as number) >= (auth.get(y) as number) ? x : y,
     );
@@ -119,9 +121,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     setN(topH, "highlight");
     yield snap(
         `Top authority ${topA} (${auth.get(topA)}), top hub ${topH} (${hub.get(topH)}).`,
-        4,
+        3,
         { topAuthority: topA, topHub: topH },
     );
+    yield snap(`Done: top authority ${topA}, top hub ${topH}.`, 4, {
+        topAuthority: topA,
+        topHub: topH,
+    });
 }
 
 const module: AlgorithmModule = {

@@ -69,6 +69,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         return;
     }
+    yield {
+        stepNumber: step++,
+        entities: base.map((e) => ({ ...e })),
+        edges: seg.map((e) => ({ ...e })),
+        description: `Segment is non-degenerate (a≠b): project onto the line.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { len2 },
+    };
     const rawT = ((q[0] - a[0]) * abx + (q[1] - a[1]) * aby) / len2;
     yield {
         stepNumber: step++,

@@ -67,7 +67,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     if (m === 0 || m > n) {
-        yield emit(new Map(), m === 0 ? "Empty pattern - no search performed." : "Pattern longer than text - no matches.", 7, []);
+        yield emit(new Map(), m === 0 ? "Empty pattern - no search performed." : "Pattern longer than text - no matches.", 4, []);
         return;
     }
 
@@ -76,7 +76,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const gs = goodSuffix(pattern);
     const lastMatched = new Array<number>(m).fill(-1);
 
-    yield emit(new Map(), `Built bad-character and good-suffix tables; good shifts [${gs.join(", ")}].`, 1, []);
+    yield emit(new Map(), `Built bad-character and good-suffix tables; good shifts [${gs.join(", ")}].`, 0, []);
     step += 1;
 
     const matches: number[] = [];
@@ -96,7 +96,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             j -= 1;
         }
         if (step < 70) {
-            yield emit(window, `Alignment ${s}: matched ${m - 1 - j} of ${m} characters${j < 0 ? " (full match)" : `, mismatch at pattern ${j}`}.`, 3, matches);
+            yield emit(window, `Alignment ${s}: matched ${m - 1 - j} of ${m} characters${j < 0 ? " (full match)" : `, mismatch at pattern ${j}`}.`, 1, matches);
             step += 1;
         }
         if (j < 0) {
@@ -104,13 +104,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const found = new Map<number, EntityState>();
             for (let k = s; k < s + m; k += 1) found.set(k, "path");
             if (step < 70) {
-                yield emit(found, `Pattern found at index ${s}.`, 5, matches);
+                yield emit(found, `Pattern found at index ${s}.`, 2, matches);
                 step += 1;
             }
             s += 1;
         } else {
             const c = text[s + j] as string;
             const d = Math.max(1, gs[j] as number, j - (bad.get(c) ?? -1));
+            if (step < 70) {
+                yield emit(new Map(), `Shift by ${d}: alignment ${s} -> ${s + d}.`, 3, matches);
+                step += 1;
+            }
             s += d;
         }
     }
@@ -121,7 +125,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield emit(final, matches.length === 0
         ? `"${pattern}" does not occur in "${text}".`
-        : `"${pattern}" occurs at ${matches.join(", ")}.`, 7, matches);
+        : `"${pattern}" occurs at ${matches.join(", ")}.`, 4, matches);
 }
 
 const module: AlgorithmModule = {
@@ -154,14 +158,11 @@ const module: AlgorithmModule = {
     visualType: "text",
     run,
     pseudocode: [
-        "preprocess bad-character and good-suffix tables",
-        "initialize the skip table to no recorded match",
-        "align the pattern at the start of the text",
-        "compare pattern characters from right to left using skip entries",
-        "if all characters match record the occurrence",
-        "otherwise shift by the largest safe Boyer-Moore amount",
-        "update skip entries for confirmations made",
-        "advance the alignment until the pattern no longer fits"
+        "preprocess bad-character and good-suffix tables and clear the skip table",
+        "align the pattern and compare characters right to left, using and updating skip entries",
+        "if all characters match, record the occurrence",
+        "otherwise shift by the largest safe Boyer-Moore amount and advance the alignment",
+        "report all occurrences"
     ]
 };
 

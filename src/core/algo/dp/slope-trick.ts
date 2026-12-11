@@ -92,9 +92,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let answer = 0;
     for (let i = 0; i < arr.length; i += 1) {
         const value = arr[i] ?? 0;
+        yield {
+            stepNumber: step,
+            entities: makeBars(arr, new Map<number, EntityState>([[i, "comparing"]])),
+            edges: [],
+            description: `Value ${value}: add breakpoints.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { processed: i + 1, answer },
+        };
+        step += 1;
         const largest = breakpoints.length > 0 ? breakpoints[breakpoints.length - 1] : undefined;
         const states = new Map<number, EntityState>();
         if (largest !== undefined && largest > value) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(breakpoints, new Map<number, EntityState>([[breakpoints.length - 1, "swapped"]])),
+                edges: [],
+                description: `Largest breakpoint ${largest} exceeds ${value}: delete it.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { processed: i + 1, answer },
+            };
+            step += 1;
             answer += largest - value;
             breakpoints.pop();
             insertSorted(breakpoints, value);
@@ -112,7 +132,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 largest !== undefined && largest > value
                     ? `Value ${value} falls below largest breakpoint ${largest}: add ${largest - value} to the cost and replace ${largest}.`
                     : `Value ${value} is at least the largest breakpoint: add one breakpoint at ${value}.`,
-            codeLineNumber: largest !== undefined && largest > value ? 3 : 2,
+            codeLineNumber: largest !== undefined && largest > value ? 3 : 4,
             layout: "array",
             meta: {
                 processed: i + 1,
@@ -128,6 +148,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < breakpoints.length; i += 1) {
         finalStates.set(i, "sorted");
     }
+    yield {
+        stepNumber: step,
+        entities: makeBars(breakpoints, finalStates),
+        edges: [],
+        description: `Largest remaining breakpoint ${breakpoints[breakpoints.length - 1] ?? 0} starts the flat optimum.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { processed: arr.length, answer },
+    };
+    step += 1;
     yield {
         stepNumber: step,
         entities: makeBars(breakpoints, finalStates),

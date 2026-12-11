@@ -105,7 +105,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(limit, isComposite, primeStates),
                 edges: [],
                 description: `${p} is prime – crossing out its multiples.`,
-                codeLineNumber: 2,
+                codeLineNumber: 1,
                 layout: "grid",
                 meta: { primes: primes.length },
             };
@@ -124,7 +124,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: makeCells(limit, isComposite, multipleStates),
                     edges: [],
                     description: `Marked ${multiple} as composite (multiple of ${p}).`,
-                    codeLineNumber: 3,
+                    codeLineNumber: 2,
                     layout: "grid",
                     meta: { primes: primes.length },
                 };
@@ -138,7 +138,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(limit, isComposite, doneStates),
                 edges: [],
                 description: `Finished processing prime ${p}.`,
-                codeLineNumber: 4,
+                codeLineNumber: 3,
                 layout: "grid",
                 meta: { primes: primes.length },
             };
@@ -156,7 +156,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(limit, isComposite, finalStates),
         edges: [],
         description: `Found ${primes.length} primes up to ${limit}: ${primes.join(", ")}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { primes: primes.length },
     };
@@ -182,13 +182,12 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "list 2..limit with every number marked prime",
-        "take the next unmarked number as prime",
+        "list 2..limit with every number marked prime; take the next unmarked number as prime",
         "confirm p is prime and start crossing out",
         "cross out each multiple of p from p² up",
         "finish p and move to the next candidate",
         "done: prime list with count",
-    ],
+        ],
 };
 
 export default module;

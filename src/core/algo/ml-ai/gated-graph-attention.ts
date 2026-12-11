@@ -244,12 +244,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read node values, undirected edges, and gate parameters",
-        "build each node's neighbor list and add a self-loop",
-        "score every neighbor with a leaky function",
-        "normalize scores with a softmax over neighbors",
-        "aggregate neighbor values into a message",
-        "compute a sigmoid gate and blend message with the node value",
-        "done: report each node's gated output",
+        "score every neighbor with a leaky function and softmax-normalize into attention weights",
+        "aggregate neighbor values into a message using the attention weights",
+        "compute a sigmoid gate deciding how much of the message to keep",
+        "blend the message with each node's own value; then report each node's gated output",
     ],
 };
 

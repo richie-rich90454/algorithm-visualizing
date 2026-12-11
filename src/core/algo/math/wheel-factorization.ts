@@ -136,7 +136,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: wheelBars(p),
                 edges: [],
                 description: `Smallest factor of ${n} is ${p} (other factor ${n / p}).`,
-                codeLineNumber: 5,
+                codeLineNumber: 4,
                 layout: "array",
                 meta: { factor: p, n, circumference },
             };
@@ -165,7 +165,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: divides
                     ? `Candidate ${candidate} lies on a spoke and divides ${n}.`
                     : `Candidate ${candidate} is on a spoke but does not divide ${n}.`,
-                codeLineNumber: 3,
+                codeLineNumber: 2,
                 layout: "array",
                 meta: { candidate, divides, n, revolution },
             };
@@ -190,7 +190,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             found > 0
                 ? `Smallest factor of ${n} is ${found} (other factor ${n / found}).`
                 : `${n} has no factor on the wheel up to sqrt(n), so it is prime and its least factor is ${n}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { factor: answer, n, circumference },
     };
@@ -231,12 +231,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "choose base primes and set circumference M to their product",
-        "list residues below M coprime to M (the wheel spokes)",
-        "trial divide n by each base prime and report an early factor",
+        "list residues below M coprime to M (the wheel spokes); trial divide n by each base prime and report an early factor",
         "generate candidates as spoke plus k times M, in increasing order",
         "stop when a candidate divides n or its square exceeds n",
         "done: report the smallest factor, or that n is prime",
-    ],
+        ],
 };
 
 export default module;

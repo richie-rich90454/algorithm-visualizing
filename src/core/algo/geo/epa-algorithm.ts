@@ -158,6 +158,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { penetration: 0, iterations: 0, polytope: polytope.map(String) },
     };
 
+    yield {
+        stepNumber: step++,
+        entities: initial.entities,
+        edges: initial.edges,
+        description: `Initial simplex of ${polytope.length} point(s) built around the origin.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { penetration: 0, iterations: 0, polytope: polytope.map(String) },
+    };
+
     for (let i = 0; i < steps.length; i += 1) {
         const current = steps[i];
         if (!current) continue;
@@ -166,8 +176,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step++,
             entities: visual.entities,
             edges: visual.edges,
-            description: `Iteration ${i + 1}: closest polytope face is at distance ${current.distance.toFixed(3)} from the origin.`,
+            description: `Iteration ${i + 1}: repeat while the closest face can still expand.`,
             codeLineNumber: 2,
+            layout: "point",
+            meta: { penetration: current.distance, iterations: i + 1, face: current.edgeIndex, polytope: current.polytope.map(String) },
+        };
+        yield {
+            stepNumber: step++,
+            entities: visual.entities,
+            edges: visual.edges,
+            description: `Closest polytope face ${current.edgeIndex} is at distance ${current.distance.toFixed(3)}.`,
+            codeLineNumber: 3,
+            layout: "point",
+            meta: { penetration: current.distance, iterations: i + 1, face: current.edgeIndex, polytope: current.polytope.map(String) },
+        };
+        yield {
+            stepNumber: step++,
+            entities: visual.entities,
+            edges: visual.edges,
+            description: `Query the support point in face ${current.edgeIndex}'s outward direction.`,
+            codeLineNumber: 4,
+            layout: "point",
+            meta: { penetration: current.distance, iterations: i + 1, face: current.edgeIndex, polytope: current.polytope.map(String) },
+        };
+        yield {
+            stepNumber: step++,
+            entities: visual.entities,
+            edges: visual.edges,
+            description: `Support point passes the face line: insert it into the polytope.`,
+            codeLineNumber: 5,
             layout: "point",
             meta: { penetration: current.distance, iterations: i + 1, face: current.edgeIndex, polytope: current.polytope.map(String) },
         };
@@ -176,11 +213,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const finalEdge = closestEdge(polytope);
     const final = entitiesFor(A, B, polytope, finalEdge.index);
     yield {
+        stepNumber: step++,
+        entities: final.entities,
+        edges: final.edges,
+        description: `Closest face cannot expand: stop and report distance ${finalEdge.distance.toFixed(3)}.`,
+        codeLineNumber: 6,
+        layout: "point",
+        meta: { penetration: finalEdge.distance, normal: finalEdge.normal, iterations: steps.length, polytope: polytope.map(String) },
+    };
+    yield {
         stepNumber: step,
         entities: final.entities,
         edges: final.edges,
         description: `Penetration depth is ${finalEdge.distance.toFixed(3)} along the selected separating direction.`,
-        codeLineNumber: 6,
+        codeLineNumber: 7,
         layout: "point",
         meta: { penetration: finalEdge.distance, normal: finalEdge.normal, iterations: steps.length, polytope: polytope.map(String) },
     };

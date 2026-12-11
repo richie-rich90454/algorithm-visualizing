@@ -135,7 +135,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(values, 1, ok),
         edges: [],
         description: `Group elements: P = h^a = ${Pval}, Q = h^b = ${Qval} in the multiplicative subgroup.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "array",
         meta: { p: P, q: Q, g: REAL_G, h: H, a, b, Pval, Qval, ok: false },
     };
@@ -146,7 +146,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(values, 3, ok),
         edges: [],
         description: `Pairing value e(P,Q) = h^(a*b mod q) = ${ePQ}; e(h,h) = ${eHH} so the map is nondegenerate.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "array",
         meta: { p: P, q: Q, g: REAL_G, h: H, a, b, Pval, Qval, ePQ, eHH, nonDegenerate, ok: false },
     };
@@ -157,7 +157,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(values, 4, ok),
         edges: [],
         description: `Bilinearity: e(P^2,Q) = ${leftBilinear} equals e(P,Q)^2 = ${rightBilinear}; symmetry gives e(Q,P) = ${eQP}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "array",
         meta: { p: P, q: Q, g: REAL_G, h: H, a, b, Pval, Qval, ePQ, eHH, leftBilinear, rightBilinear, eQP, bilinear, symmetric, nonDegenerate, ok: false },
     };
@@ -170,7 +170,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: ok
             ? `Done: bilinearity, symmetry, and nondegeneracy all hold in this toy model.`
             : `Done: at least one pairing property failed.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { p: P, q: Q, g: REAL_G, h: H, a, b, Pval, Qval, ePQ, eHH, leftBilinear, rightBilinear, eQP, bilinear, symmetric, nonDegenerate, ok },
     };
@@ -211,10 +211,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "choose a prime p and a subgroup of prime order q with generator h",
-        "read exponents a and b and form P = h^a and Q = h^b",
-        "define the pairing as h raised to a*b mod q",
-        "evaluate e(P,Q) and confirm e(h,h) is not the identity",
-        "check e(P^2,Q) equals e(P,Q)^2",
+        "read exponents a and b and form P = h^a and Q = h^b; define the pairing as h raised to a*b mod q",
+        "evaluate e(P,Q) and confirm e(h,h) is not the identity; check e(P^2,Q) equals e(P,Q)^2",
         "check e(P,Q) equals e(Q,P)",
         "done: report the pairing value and property verdicts",
     ],

@@ -179,11 +179,9 @@ const module: AlgorithmModule = {
         "factor text into Lyndon words with Duval method",
         "use factor boundaries as run anchors",
         "extend left and right with comparison checks",
-        "verify maximal periodic interval around anchor",
+        "verify maximal periodic interval around anchor; deduplicate overlapping run reports; report all maximal runs found",
         "record run with start end and period",
-        "deduplicate overlapping run reports",
-        "report all maximal runs found",
-    ],
+        ],
 };
 
 export default module;

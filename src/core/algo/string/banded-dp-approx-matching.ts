@@ -166,10 +166,8 @@ const module: AlgorithmModule = {
         "set band width W equal to 2k+1 around main diagonal",
         "fill cells inside band with substitution cost",
         "skip cells outside band as infinite distance",
-        "scan last row for distances at most k",
-        "trace matching windows with distance within bound",
-        "report match starts and edit distances",
-    ],
+        "scan last row for distances at most k; trace matching windows with distance within bound; report match starts and edit distances",
+        ],
 };
 
 export default module;

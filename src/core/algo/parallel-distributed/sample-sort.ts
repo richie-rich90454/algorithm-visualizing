@@ -181,7 +181,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(counts, -1, "final"),
         edges: [],
         description: done,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "grid",
         meta: { ...meta("final", -1, done), final },
     };
@@ -225,9 +225,7 @@ const module: AlgorithmModule = {
         "sort all samples and pick p-1 regular splitters",
         "for each value find the bucket given by the splitters",
         "send each bucket to its destination processor",
-        "sort the received bucket locally",
-        "concatenate buckets in increasing order",
-        "done: report the globally sorted sequence",
+        "sort the received bucket locally; concatenate buckets in increasing order; done: report the globally sorted sequence",
     ],
 };
 

@@ -191,9 +191,8 @@ const module: AlgorithmModule = {
         "for each pattern offset k from zero to m minus one",
         "compare pattern k with text at index s plus k modulo n",
         "if a character differs, reject this start",
-        "if all characters agree, record s as a match",
-        "done: report every matching start and how many wrap",
-    ],
+        "if all characters agree, record s as a match; done: report every matching start and how many wrap",
+        ],
 };
 
 export default module;

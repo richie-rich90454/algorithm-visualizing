@@ -142,6 +142,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
 
+        yield {
+            stepNumber: step,
+            entities: makeBars(arr),
+            edges: [],
+            description: `Recursing into ${bounds.length} bucket(s) between the pivots.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { n: arr.length, pivots: k, partitions },
+        };
+        step += 1;
         for (const [start, end] of bounds) {
             yield* sortRange(start, end);
         }

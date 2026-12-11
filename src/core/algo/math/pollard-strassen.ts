@@ -153,7 +153,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars([], -1),
             edges: [],
             description: `No factor was found for ${n}.`,
-            codeLineNumber: 7,
+            codeLineNumber: 4,
             layout: "array",
             meta: { n, factor: 0, complete: true },
         };
@@ -165,7 +165,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(result.coefficients, -1),
         edges: [],
         description: `Built the degree-${result.m} polynomial with roots 0 through ${result.m - 1} modulo ${n}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 1,
         layout: "array",
         meta: { n, m: result.m, coefficients: result.coefficients.slice() },
     };
@@ -178,7 +178,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: result.hit >= 0
             ? `At evaluation point ${result.hit + 1}, the polynomial value shares a factor with ${n}.`
             : `Evaluated the polynomial at ${result.values.length} multiples of ${result.m}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "array",
         meta: { n, m: result.m, values: result.values.slice(), hit: result.hit },
     };
@@ -191,7 +191,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(result.values, result.hit),
         edges: [],
         description: `The gcd exposes factor ${factorNumber}, so ${n} = ${factorNumber} times ${other}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "array",
         meta: { n, factor: factorNumber, other, product: factorNumber * other, complete: true },
     };
@@ -231,14 +231,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "if n is even or a square, return that easy factor",
-        "set m to the fourth root of n rounded up",
-        "build the product of x minus i for i from zero to m minus one",
-        "reduce every coefficient modulo n",
+        "build the product of x minus i for i from zero to m minus one; set m to the fourth root of n rounded up; reduce every coefficient modulo n",
         "for each multiple of m up to the square root of n",
         "evaluate the product polynomial at that point modulo n",
-        "compute the gcd of the value with n",
-        "if the gcd is proper, report the factorization",
-    ],
+        "compute the gcd of the value with n; if the gcd is proper, report the factorization",
+        ],
 };
 
 export default module;

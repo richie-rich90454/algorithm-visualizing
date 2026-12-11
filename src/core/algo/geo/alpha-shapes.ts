@@ -66,7 +66,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodes(pts),
         edges: [],
         description: `Alpha shape with α=${alpha} on ${pts.length} points – Delaunay first.`,
-        codeLineNumber: 1,
+        codeLineNumber: 0,
         layout: "point",
         meta: { alpha, points: pts.length },
     };
@@ -124,6 +124,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const [u, v] = shown[t] as [number, number];
         yield {
             stepNumber: step,
+            entities: nodes(pts, new Map([
+                [u, "active"],
+                [v, "active"],
+            ])),
+            edges: toEdges(shown.slice(0, t)),
+            description: `Delaunay edge ${u}–${v}: half-length ${(Math.hypot((pts[u] as Pt)[0] - (pts[v] as Pt)[0], (pts[u] as Pt)[1] - (pts[v] as Pt)[1]) / 2).toFixed(2)} versus alpha ${alpha}.`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: { edge: [u, v], alpha },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
             entities: nodes(
                 pts,
                 new Map([
@@ -143,6 +156,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const r = circumR(pts[i] as Pt, pts[j] as Pt, pts[k] as Pt) as number;
         yield {
             stepNumber: step,
+            entities: nodes(pts),
+            edges: toEdges([]),
+            description: `Triangle (${i},${j},${k}): circumradius ${r.toFixed(2)}.`,
+            codeLineNumber: 2,
+            layout: "point",
+            meta: { triangle: [i, j, k], circumradius: r },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
             entities: nodes(
                 pts,
                 new Map([
@@ -153,12 +176,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ),
             edges: toEdges(kept),
             description: `Triangle (${i},${j},${k}): circumradius=${r.toFixed(2)} ${r <= alpha + 1e-9 ? "≤ α, kept" : "> α, dropped"}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "point",
             meta: { triangle: [i, j, k], circumradius: r },
         };
         step += 1;
     }
+    yield {
+        stepNumber: step,
+        entities: nodes(pts, new Map(pts.map((_, i) => [i, "sorted"] as [number, EntityState]))),
+        edges: toEdges(kept),
+        description: `Kept ${kept.length} edge(s) plus kept triangles form the alpha complex.`,
+        codeLineNumber: 4,
+        layout: "point",
+        meta: { edges: kept.map(([u, v]) => `${u}-${v}`) },
+    };
+    step += 1;
     yield {
         stepNumber: step,
         entities: nodes(pts, new Map(pts.map((_, i) => [i, "sorted"] as [number, EntityState]))),

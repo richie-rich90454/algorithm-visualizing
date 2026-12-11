@@ -144,6 +144,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meet = jump(meet);
         moves += 2;
     }
+    yield {
+        stepNumber: step,
+        entities: makeBars(
+            arr,
+            new Map<number, EntityState>([
+                [entry, "comparing"],
+                [meet, "highlight"],
+            ]),
+        ),
+        edges: [],
+        description: `Entry and meeting point converge at ${entry} – the duplicated value.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { moves, cycleEntry: entry },
+    };
+    step += 1;
     const seen = new Map<number, number>();
     let verified = -1;
     for (const v of arr) {

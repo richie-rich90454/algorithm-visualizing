@@ -95,12 +95,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    const buildFrame = (message: string): VisualFrame => ({
+    const buildFrame = (message: string, line = 2): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
         description: message,
-        codeLineNumber: 2,
+        codeLineNumber: line,
         layout: "tree",
         meta: { step, tourLength: tour.length, query: [...query] },
     });
@@ -126,7 +126,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (nodeEntity) {
             nodeEntity.state = "comparing";
         }
-        yield buildFrame(`Euler tour at ${node} (depth ${d}).`);
+        yield buildFrame(`Euler tour at ${node} (depth ${d}).`, 0);
         step += 1;
 
         for (const child of children.get(node) ?? []) {
@@ -140,7 +140,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
                 edge.state = "active";
             }
-            yield buildFrame(`Descending into ${child}.`);
+            yield buildFrame(`Descending into ${child}.`, 0);
             step += 1;
 
             yield* dfs(child, d + 1);
@@ -151,11 +151,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (nodeEntity) {
                 nodeEntity.state = "comparing";
             }
-            yield buildFrame(`Returning to ${node}.`);
+            yield buildFrame(`Returning to ${node}.`, 0);
             step += 1;
         }
     };
     yield* dfs(root, 0);
+    yield buildFrame(`First occurrences recorded for ${firstOccurrence.size} node(s).`, 1);
+    step += 1;
 
     // ------------------------------------------------------------------
     // Build a sparse table over the tour depth for O(1) RMQ.
@@ -177,6 +179,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         st.push(row);
     }
+    yield buildFrame(`Sparse table built with ${st.length} row(s) over the tour depth.`, 2);
+    step += 1;
 
     const rmq = (l: number, r: number): number => {
         if (l > r) {
@@ -204,6 +208,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield buildFrame(
         `Query: ${u} at tour index ${firstOccurrence.get(u)}, ${v} at tour index ${firstOccurrence.get(v)}.`,
+        3,
     );
     step += 1;
 

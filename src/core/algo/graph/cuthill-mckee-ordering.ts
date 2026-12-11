@@ -127,9 +127,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             .sort(byDegree)[0] as string;
         const queue: string[] = [start];
         visited.add(start);
+        yield snap(`New BFS root ${start} (smallest unvisited degree).`, 1, {});
+        step += 1;
         while (queue.length > 0) {
             const v = queue.shift() as string;
             order.push(v);
+            yield snap(`Popped ${v} – appended to the order.`, 2, { position: order.length - 1 });
+            step += 1;
             const fresh = adjacency[v]
                 .filter((u) => !visited.has(u))
                 .sort(byDegree);
@@ -140,7 +144,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             color(new Set(order), v, fresh);
             yield snap(
                 `Expand ${v}: queue its ${fresh.length} unvisited neighbor(s) by degree.`,
-                1,
+                3,
                 { position: order.length - 1, order: order.join(",") },
             );
             step += 1;

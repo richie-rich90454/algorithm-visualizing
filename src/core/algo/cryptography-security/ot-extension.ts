@@ -172,8 +172,7 @@ const module: AlgorithmModule = {
         "give the receiver only the pad for its chosen branch",
         "mask each sender message with its branch pad",
         "receiver unmasks the chosen ciphertext with its pad",
-        "check that the unchosen message stays hidden",
-        "done: report the recovered messages",
+        "check that the unchosen message stays hidden; done: report the recovered messages",
     ],
 };
 

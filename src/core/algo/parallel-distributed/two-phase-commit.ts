@@ -128,7 +128,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(votes, allStates),
         edges: makeEdges(n, null, "idle"),
         description: `Coordinator decides ${decision}: ${decision === "commit" ? "all votes were yes" : "at least one vote was no"}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "graph",
         meta: {
             phase: "decision",
@@ -154,7 +154,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(votes, states),
             edges: makeEdges(n, i, decision === "commit" ? "sorted" : "error"),
             description: `Commit phase: participant ${i} is told to ${decision}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "graph",
             meta: {
                 phase: "commit",
@@ -175,7 +175,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(votes, finalStates),
         edges: makeEdges(n, null, decision === "commit" ? "sorted" : "error"),
         description: `Transaction finished: ${decision} at all ${n} participant(s).`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "graph",
         meta: {
             phase: "done",
@@ -222,12 +222,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "coordinator sends prepare to all participants",
         "for each participant collect its yes or no vote",
-        "if any participant votes no remember that fact",
-        "if all votes are yes decide commit, otherwise abort",
-        "send the decision to all participants",
-        "each participant applies commit or abort locally",
-        "coordinator records the completed outcome",
-        "done: all participants share the same decision",
+        "if any participant votes no remember that fact; if all votes are yes decide commit, otherwise abort",
+        "send the decision to all participants; each participant applies commit or abort locally",
+        "coordinator records the completed outcome; done: all participants share the same decision",
     ],
 };
 

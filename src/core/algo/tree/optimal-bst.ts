@@ -120,6 +120,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             });
     }
 
+    const rebuiltRoot = keys[(root[0] as number[])[n - 1] as number] as string;
+    yield emit(
+        flat(Object.fromEntries(keys.slice(0, n).map((k) => [k, "visited" as EntityState]))),
+        treeEdges,
+        `Rebuilt optimal tree from chosen root splits (root ${rebuiltRoot}).`,
+        3,
+    );
+    step += 1;
+
     yield emit(
         flat({}),
         [],

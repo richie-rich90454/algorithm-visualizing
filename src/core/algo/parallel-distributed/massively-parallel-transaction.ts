@@ -145,7 +145,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(tree, shards, votes, aggregate, states),
             edges: makeEdges(tree, null),
             description: `Aggregation level ${level}: ${nodes.length} node(s) combine child votes by logical AND.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "tree",
             meta: { phase: "aggregate", shards, votes: voteLabels, decision: "pending", root: tree.root, level, aggregates: [...aggregate].map(([id, val]) => `${id}:${val ? "Y" : "N"}`) },
         };
@@ -158,7 +158,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(tree, shards, votes, aggregate, rootState),
         edges: makeEdges(tree, null),
         description: `Root ${tree.root} decides ${decision}: ${decision === "commit" ? "every shard voted yes" : "at least one shard voted no"}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "tree",
         meta: { phase: "decision", shards, votes: voteLabels, decision, root: tree.root, aggregates: [...aggregate].map(([id, val]) => `${id}:${val ? "Y" : "N"}`) },
     };
@@ -173,7 +173,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(tree, shards, votes, aggregate, states),
             edges: makeEdges(tree, null),
             description: `Decision broadcast reaches level ${level}: ${nodes.length} node(s) apply ${decision}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "tree",
             meta: { phase: "broadcast", shards, votes: voteLabels, decision, root: tree.root, level },
         };
@@ -187,7 +187,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(tree, shards, votes, aggregate, finalStates),
         edges: makeEdges(tree, null),
         description: `Transaction finished: all ${shards} shards ${decision} in O(log shards) tree rounds.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "tree",
         meta: { phase: "done", shards, votes: voteLabels, decision, root: tree.root, levels: tree.levels.length },
     };
@@ -227,13 +227,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "arrange the shards as leaves of a binary commit tree",
-        "each shard casts its yes or no vote in parallel",
-        "combine child votes by logical AND at each parent",
-        "repeat the AND aggregation level by level up to the root",
-        "if the root is yes decide commit otherwise abort",
+        "each shard casts its yes or no vote in parallel; combine child votes by logical AND at each parent",
+        "repeat the AND aggregation level by level up to the root; if the root is yes decide commit otherwise abort",
         "broadcast the decision down every tree edge",
-        "each shard applies the received decision locally",
-        "done: report the shared commit or abort decision",
+        "each shard applies the received decision locally; done: report the shared commit or abort decision",
     ],
 };
 

@@ -122,6 +122,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     push(-1, `Packing ${n} bit(s) into ${words.length} word(s) with ${superCount} superblock(s).`, 0);
+    push(-1, `Directory of ${superCount} superblock(s) of cumulative ones: ${[...directory].join(", ")}.`, 1);
     for (let i = 0; i < n; i += 1) {
         ranks.push(rank(i));
         if (bits[i] === 1) selects.push(i);
@@ -190,8 +191,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "pack the bit sequence into 32-bit words",
         "record cumulative ones every 128 bits in a directory",
-        "answer access(i) by reading one packed bit",
-        "answer rank(i) by adding a popcount of the partial block to the checkpoint",
+        "answer access(i) and rank(i) from words and checkpoints",
         "answer select(k) by binary searching checkpoints then scanning locally",
         "done: report rank and select results for every position",
     ],

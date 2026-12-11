@@ -131,7 +131,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(state, "comparing"),
         edges: [],
         description: "A Hadamard and a controlled-NOT entangle qubits one and two into a Bell pair.",
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "array",
         meta: { amplitudes: [...state], gateCount: 2, measured: -1 },
     };
@@ -144,7 +144,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(state, "comparing"),
         edges: [],
         description: "Alice entangles the input qubit with her Bell qubit and spreads the phase into her first qubit.",
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "array",
         meta: { amplitudes: [...state], gateCount: 4, measured: -1 },
     };
@@ -176,7 +176,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(state, "error"),
         edges: [],
         description: `Alice measures bits m0=${m0}, m1=${m1} and collapses her two qubits; the pattern has probability ${(probabilities[outcome] ?? 0).toFixed(4)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "array",
         meta: { amplitudes: [...state], gateCount: 4, measured: outcome, probabilities },
     };
@@ -190,7 +190,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(state, "comparing"),
         edges: [],
         description: m1 === 1 ? "The second classical bit is one, so Bob applies X to his qubit." : "The second classical bit is zero, so Bob skips the X correction.",
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { amplitudes: [...state], gateCount: m1 === 1 ? 5 : 4, measured: outcome },
     };
@@ -205,7 +205,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(state, "sorted"),
         edges: [],
         description: `Bob applies the Z correction and his qubit now matches the original state: ${recovered[0].toFixed(4)}|0> + ${recovered[1].toFixed(4)}|1>.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "array",
         meta: { amplitudes: [...state], gateCount: 6, measured: outcome, recovered },
     };
@@ -246,11 +246,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "prepare the input qubit alpha zero plus beta one on qubit zero",
-        "apply Hadamard to qubit one and controlled-NOT from one to two",
-        "apply controlled-NOT from zero to one, then Hadamard to zero",
+        "apply Hadamard to qubit one and controlled-NOT from one to two; apply controlled-NOT from zero to one, then Hadamard to zero",
         "measure qubits zero and one into classical bits m0 and m1",
-        "collapse the state onto the measured outcome",
-        "apply X to qubit two when m1 is one",
+        "collapse the state onto the measured outcome; apply X to qubit two when m1 is one",
         "apply Z to qubit two when m0 is one",
         "done: qubit two equals the original input state",
     ],

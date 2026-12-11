@@ -122,6 +122,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (!comps.has(r)) comps.set(r, []);
         (comps.get(r) as string[]).push(v);
     }
+    yield snap(`Grouped vertices by root into ${comps.size} component(s).`, 3, {
+        components: comps.size,
+    });
+    step += 1;
     clr();
     const palette: EntityState[] = ["sorted", "visited", "highlight"];
     let ci = 0;

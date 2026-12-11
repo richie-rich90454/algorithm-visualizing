@@ -72,7 +72,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodes(pts),
         edges: boundary(),
         description: `Ear clipping on a ${pts.length}-gon – scanning for ears.`,
-        codeLineNumber: 1,
+        codeLineNumber: 0,
         layout: "point",
         meta: { vertices: pts.length },
     };
@@ -83,6 +83,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let guard = 0;
     while (alive.length > 3 && guard < 100) {
         guard += 1;
+        yield {
+            stepNumber: step,
+            entities: nodes(pts, new Map(alive.map((i) => [i, "active"] as [number, EntityState]))),
+            edges: boundary([...diag]),
+            description: `Scan the ${alive.length}-vertex ring for a convex ear with no intruders.`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: { alive: [...alive] },
+        };
+        step += 1;
         let clipped = false;
         for (let k = 0; k < alive.length; k += 1) {
             const prev = alive[(k - 1 + alive.length) % alive.length] as number;
@@ -106,6 +116,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 state: "path",
                 directed: false,
             });
+            yield {
+                stepNumber: step,
+                entities: nodes(
+                    pts,
+                    new Map([
+                        [cur, "swapped"],
+                        [prev, "sorted"],
+                        [next, "sorted"],
+                    ]),
+                ),
+                edges: boundary([...diag]),
+                description: `Clip the ear (${prev}, ${cur}, ${next}) into the triangle list.`,
+                codeLineNumber: 2,
+                layout: "point",
+                meta: { ear: [prev, cur, next] },
+            };
+            step += 1;
             yield {
                 stepNumber: step,
                 entities: nodes(

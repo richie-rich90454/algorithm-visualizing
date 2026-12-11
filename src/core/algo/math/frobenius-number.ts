@@ -127,10 +127,8 @@ const module: AlgorithmModule = {
         "repeat until every residue is settled",
         "pick the unsettled residue with the smallest known distance",
         "for each coin relax the residue plus that coin modulo m",
-        "the Apery set is the list of settled distances",
-        "if some residue stays infinite, no Frobenius number exists",
-        "otherwise return max(dist) - m",
-    ],
+        "the Apery set is the list of settled distances; if some residue stays infinite, no Frobenius number exists; otherwise return max(dist) - m",
+        ],
     education: {
         intuition:
             "Instead of testing every integer for representability, look only at residues modulo the smallest coin. Once you know the smallest reachable value in each residue class, every larger value in that class is reachable by adding more of that coin. The last gap before each class becomes fully reachable is captured by the largest of those smallest values.",

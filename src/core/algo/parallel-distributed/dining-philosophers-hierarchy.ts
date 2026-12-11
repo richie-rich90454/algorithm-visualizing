@@ -227,8 +227,7 @@ const module: AlgorithmModule = {
         "try to acquire the first fork, waiting while it is held",
         "after acquiring it, try to acquire the second fork",
         "eat, then release both forks and return to thinking",
-        "repeat until every philosopher has finished the required meals",
-        "done: report the meal counts and the peak simultaneous eaters",
+        "repeat until every philosopher has finished the required meals; done: report the meal counts and the peak simultaneous eaters",
     ],
 };
 

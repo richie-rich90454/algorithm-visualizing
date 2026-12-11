@@ -229,10 +229,9 @@ const module: AlgorithmModule = {
         "read the clean signal, beta schedule, and noise predictions",
         "compute alpha as one minus beta and alpha-bar as their running product",
         "for each step form the noisy sample from the clean signal and noise",
-        "estimate the clean signal by inverting the forward equation",
+        "estimate the clean signal by inverting the forward equation; then report the loss and clean-signal reconstruction error",
         "average the squared noise-prediction errors as the training loss",
         "for each reverse step compute the posterior mean toward a cleaner sample",
-        "done: report the loss and clean-signal reconstruction error",
     ],
 };
 

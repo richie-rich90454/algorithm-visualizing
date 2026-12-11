@@ -135,13 +135,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         lo16 += 1;
         hi16 -= 1;
     }
-    while (step < 4) {
-        const h = new Map<number, EntityState>([[step % Math.max(arr.length, 1), "highlight"]]);
+    for (let scan = 0; scan < 4; scan += 1) {
+        const h = new Map<number, EntityState>([[scan % Math.max(arr.length, 1), "highlight"]]);
         yield {
             stepNumber: step,
             entities: makeBars(arr, h),
             edges: [],
-            description: `Scanning position ${step % Math.max(arr.length, 1)} holding value ${arr[step % Math.max(arr.length, 1)]} into place.`,
+            description: `Scanning position ${scan % Math.max(arr.length, 1)} holding value ${arr[scan % Math.max(arr.length, 1)]} into place.`,
             codeLineNumber: 3,
             layout: "array",
             meta: { comparisons, swaps },

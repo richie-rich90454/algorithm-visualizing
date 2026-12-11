@@ -71,7 +71,7 @@ function nintherIndex(a: number[], lo: number, hi: number): number {
 
 interface QuickEvent {
     snapshot: number[];
-    kind: "sample" | "partition";
+    kind: "sample" | "scan" | "placed" | "recurse";
     sample: number[];
     pivot: number;
     store: number;
@@ -92,6 +92,7 @@ function partition(
 ): number {
     const pivot = a[hi - 1] as number;
     let store = lo;
+    events.push({ snapshot: [...a], kind: "scan", sample: [], pivot: hi - 1, store });
     for (let i = lo; i < hi - 1; i += 1) {
         if ((a[i] as number) < pivot) {
             swap(a, i, store);
@@ -99,7 +100,7 @@ function partition(
         }
     }
     swap(a, store, hi - 1);
-    events.push({ snapshot: [...a], kind: "partition", sample: [], pivot: store, store });
+    events.push({ snapshot: [...a], kind: "placed", sample: [], pivot: store, store });
     return store;
 }
 
@@ -119,6 +120,7 @@ function quickSort(
     events.push({ snapshot: [...a], kind: "sample", sample, pivot: pivotIdx, store: -1 });
     swap(a, pivotIdx, hi - 1);
     const p = partition(a, lo, hi, events);
+    events.push({ snapshot: [...a], kind: "recurse", sample: [], pivot: p, store: p });
     quickSort(a, lo, p, events);
     quickSort(a, p + 1, hi, events);
 }
@@ -147,23 +149,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (event.kind === "sample") {
             for (const i of event.sample) states.set(i, "highlight");
             states.set(event.pivot, "pivot");
+        } else if (event.kind === "placed") {
+            states.set(event.pivot, "sorted");
         } else {
-            for (let i = event.store + 1; i < event.snapshot.length; i += 1) {
-                states.set(i, "idle");
-            }
             states.set(event.pivot, "pivot");
-            for (let i = 0; i < event.pivot; i += 1) states.set(i, "sorted");
         }
-        if (event.kind === "partition") partitions += 1;
+        if (event.kind === "placed") partitions += 1;
+        const eventDescription =
+            event.kind === "sample"
+                ? `Ninther sampled ${event.sample.length} positions; pivot value is ${event.snapshot[event.pivot]}.`
+                : event.kind === "scan"
+                  ? `Scanning the range around pivot ${event.snapshot[event.pivot]} at index ${event.pivot}.`
+                  : event.kind === "placed"
+                    ? `Partition placed pivot ${event.snapshot[event.pivot]} at index ${event.pivot}.`
+                    : `Recursing on both sides of index ${event.pivot}.`;
         yield {
             stepNumber: step,
             entities: makeBars(event.snapshot, states),
             edges: [],
-            description:
-                event.kind === "sample"
-                    ? `Ninther sampled ${event.sample.length} positions; pivot value is ${event.snapshot[event.pivot]}.`
-                    : `Partition placed pivot ${event.snapshot[event.pivot]} at index ${event.pivot}.`,
-            codeLineNumber: event.kind === "sample" ? 2 : 4,
+            description: eventDescription,
+            codeLineNumber: event.kind === "sample" ? 1 : event.kind === "scan" ? 2 : event.kind === "placed" ? 3 : 4,
             layout: "array",
             meta: { partitions, pivotIndex: event.pivot, pivotValue: event.snapshot[event.pivot] ?? 0 },
         };
@@ -179,7 +184,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(arr, sortedStates),
         edges: [],
         description: `Sorted in ${partitions} partition(s) using ninther pivot selection.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { partitions, sorted: [...arr] },
     };
@@ -218,14 +223,11 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "if the range has one or zero values, return",
-        "draw nine evenly spaced samples from the range",
-        "median of each triple, then median of those three medians is the pivot",
-        "swap the pivot to the end of the range",
-        "partition: move values below the pivot to the front",
-        "place the pivot at the partition boundary in its final position",
-        "recursively quicksort the left and right subranges",
-        "done: every pivot is in place and the array is sorted",
+        "start with the full range",
+        "if the range has more than one value, draw nine samples and take the median of medians as pivot",
+        "swap the pivot to the end and partition: move values below it to the front",
+        "place the pivot at the boundary in its final position",
+        "recurse on the left and right subranges; done: array sorted",
     ],
 };
 

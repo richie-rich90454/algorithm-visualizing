@@ -124,8 +124,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(result, text, i),
             edges: [],
-            description: `Filling row ${i}: matching suffixes copy the diagonal plus one, otherwise take the larger of the two suffixes below and to the right.`,
+            description: `Row ${i}: compare s[${i}] against every later position j > ${i}.`,
             codeLineNumber: 1,
+            layout: "grid",
+            meta: { rows: n, cols: n, answer: 0, sequence: "", row: i, text },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(result, text, i),
+            edges: [],
+            description: `Row ${i} filled: matching suffixes copy the diagonal plus one, otherwise take the larger of below and right.`,
+            codeLineNumber: 2,
             layout: "grid",
             meta: { rows: n, cols: n, answer: 0, sequence: "", row: i, text },
         };
@@ -134,10 +144,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: makeCells(result, text, -1),
+        edges: [],
+        description: `Answer is the maximum table[0][j] over j > 0: ${result.length}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { rows: n, cols: n, answer: result.length, sequence: result.sequence, text },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: makeCells(result, text, -1, result.path),
         edges: [],
         description: `Longest repeating subsequence is "${result.sequence}" with length ${result.length}, traced along the highlighted diagonal.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: n,

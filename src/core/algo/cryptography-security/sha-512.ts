@@ -260,9 +260,7 @@ const module: AlgorithmModule = {
         "for each 1024-bit block expand sixteen words into eighty",
         "for each of the eighty rounds derive Sigma and choose and majority functions",
         "temp1 = h + Sigma1(e) + ch(e,f,g) + K[i] + W[i]",
-        "temp2 = Sigma0(a) + maj(a,b,c) and shift the eight state words",
-        "after the block add the working state into the running hash",
-        "serialize the eight words big-endian into a 512-bit digest",
+        "temp2 = Sigma0(a) + maj(a,b,c) and shift the eight state words; after the block add the working state into the running hash; serialize the eight words big-endian into a 512-bit digest",
     ],
 };
 

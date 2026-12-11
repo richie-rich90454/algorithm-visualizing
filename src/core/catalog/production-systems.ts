@@ -1,13 +1,29 @@
 /**
  * catalog/production-systems.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 199 algorithms in the
+ * Metadata and code loaders for the 211 algorithms in the
  * production-systems category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
 import type { CatalogEntry } from "./index";
 
 export const ENTRIES: CatalogEntry[] = [
+    {
+        id: "adaptive-concurrency-limit",
+        name: "Adaptive Concurrency Limit",
+        category: "production-systems" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/production-systems/adaptive-concurrency-limit"),
+    },
+    {
+        id: "adaptive-load-shedding",
+        name: "Adaptive Load Shedding",
+        category: "production-systems" as const,
+        complexity: { time: "O(ticks)", space: "O(ticks)" },
+        visualType: "array" as const,
+        load: () => import("../algo/production-systems/adaptive-load-shedding"),
+    },
     {
         id: "adler-32-checksum",
         name: "Adler-32 Checksum",
@@ -79,6 +95,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(R * C + R)", space: "O(R * C)" },
         visualType: "array" as const,
         load: () => import("../algo/production-systems/bitmap-index"),
+    },
+    {
+        id: "block-max-wand",
+        name: "Block-Max WAND",
+        category: "production-systems" as const,
+        complexity: { time: "O(total postings) worst case", space: "O(total postings)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/production-systems/block-max-wand"),
     },
     {
         id: "bloom-filter-join",
@@ -321,6 +345,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/production-systems/content-defined-chunking"),
     },
     {
+        id: "control-dependence-graph",
+        name: "Control Dependence Graph",
+        category: "production-systems" as const,
+        complexity: { time: "O(n^2) build", space: "O(n^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/ds/control-dependence-graph"),
+    },
+    {
         id: "copy-on-write-snapshot",
         name: "Copy-on-Write Snapshot",
         category: "production-systems" as const,
@@ -351,6 +383,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(F)", space: "O(F)" },
         visualType: "array" as const,
         load: () => import("../algo/production-systems/dctcp"),
+    },
+    {
+        id: "dead-letter-queue",
+        name: "Dead-Letter Queue",
+        category: "production-systems" as const,
+        complexity: { time: "O(attempts)", space: "O(attempts)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/production-systems/dead-letter-queue"),
     },
     {
         id: "deficit-round-robin",
@@ -441,6 +481,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/production-systems/epoch-based-reclamation"),
     },
     {
+        id: "epoll-event-loop",
+        name: "Epoll Event Loop",
+        category: "production-systems" as const,
+        complexity: { time: "O(ticks * descriptors)", space: "O(descriptors)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/production-systems/epoll-event-loop"),
+    },
+    {
         id: "explicit-congestion-notification",
         name: "Explicit Congestion Notification (ECN)",
         category: "production-systems" as const,
@@ -503,6 +551,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(r)", space: "O(w)" },
         visualType: "array" as const,
         load: () => import("../algo/production-systems/fixed-window-rate-limiter"),
+    },
+    {
+        id: "flash-translation-layer",
+        name: "Flash Translation Layer",
+        category: "production-systems" as const,
+        complexity: { time: "O(writes * pagesPerBlock) amortized", space: "O(blocks * pagesPerBlock)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/production-systems/flash-translation-layer"),
     },
     {
         id: "flat-combining",
@@ -647,6 +703,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(e * t * o)", space: "O(t + o)" },
         visualType: "array" as const,
         load: () => import("../algo/production-systems/hazard-pointers"),
+    },
+    {
+        id: "hdr-histogram",
+        name: "HdrHistogram",
+        category: "production-systems" as const,
+        complexity: { time: "O(1) per value", space: "O(distinct buckets)" },
+        visualType: "array" as const,
+        load: () => import("../algo/production-systems/hdr-histogram"),
     },
     {
         id: "health-check-probe",
@@ -897,6 +961,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/production-systems/merkle-mountain-range"),
     },
     {
+        id: "microservices-task-app",
+        name: "Microservices for a Task App",
+        category: "production-systems" as const,
+        complexity: { time: "O(k) hops", space: "O(k)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/production-systems/microservices-task-app"),
+    },
+    {
         id: "mru-cache",
         name: "Most Recently Used Cache",
         category: "production-systems" as const,
@@ -935,6 +1007,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n) for display" },
         visualType: "array" as const,
         load: () => import("../algo/production-systems/murmurhash"),
+    },
+    {
+        id: "mvcc-version-chain",
+        name: "MVCC Version Chain",
+        category: "production-systems" as const,
+        complexity: { time: "O(versions) read", space: "O(versions)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/mvcc-version-chain"),
     },
     {
         id: "nagle-algorithm",
@@ -1169,6 +1249,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/production-systems/s3-fifo-cache"),
     },
     {
+        id: "scope-graph",
+        name: "Scope Graph",
+        category: "production-systems" as const,
+        complexity: { time: "O(depth) resolve", space: "O(n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/ds/scope-graph"),
+    },
+    {
         id: "segment-cleaning",
         name: "LFS Segment Cleaning (Cost-Benefit)",
         category: "production-systems" as const,
@@ -1343,6 +1431,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(rounds)", space: "O(rounds)" },
         visualType: "array" as const,
         load: () => import("../algo/production-systems/tcp-congestion-control-reno"),
+    },
+    {
+        id: "tcp-hybla",
+        name: "TCP Hybla",
+        category: "production-systems" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/production-systems/tcp-hybla"),
     },
     {
         id: "tcp-illinois",

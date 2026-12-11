@@ -1,7 +1,7 @@
 /**
  * catalog/game.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 117 algorithms in the
+ * Metadata and code loaders for the 122 algorithms in the
  * game category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -175,6 +175,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/game/col"),
+    },
+    {
+        id: "colonel-blotto",
+        name: "Colonel Blotto Best Response",
+        category: "game" as const,
+        complexity: { time: "O(fields * troops^2)", space: "O(fields * troops)" },
+        visualType: "array" as const,
+        load: () => import("../algo/game/colonel-blotto"),
     },
     {
         id: "condorcet-method",
@@ -385,6 +393,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/game/hawk-dove"),
     },
     {
+        id: "hex-board-game",
+        name: "Hex",
+        category: "game" as const,
+        complexity: { time: "O(n^4) full game", space: "O(n^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/game/hex-board-game"),
+    },
+    {
         id: "history-heuristic",
         name: "History Heuristic Move Ordering",
         category: "game" as const,
@@ -511,6 +527,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(a * s)", space: "O(a * s)" },
         visualType: "grid" as const,
         load: () => import("../algo/game/minimax-regret"),
+    },
+    {
+        id: "minority-game",
+        name: "Minority Game",
+        category: "game" as const,
+        complexity: { time: "O(rounds * agents * strategies)", space: "O(agents * strategies * 2^memory)" },
+        visualType: "array" as const,
+        load: () => import("../algo/game/minority-game"),
     },
     {
         id: "misere-nim",
@@ -713,12 +737,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/game/retrograde-analysis"),
     },
     {
+        id: "rock-paper-scissors-best-response",
+        name: "Rock-Paper-Scissors Best Response",
+        category: "game" as const,
+        complexity: { time: "O(rounds)", space: "O(rounds)" },
+        visualType: "array" as const,
+        load: () => import("../algo/game/rock-paper-scissors-best-response"),
+    },
+    {
         id: "rubinstein-bargaining",
         name: "Rubinstein Bargaining",
         category: "game" as const,
         complexity: { time: "O(T)", space: "O(T)" },
         visualType: "array" as const,
         load: () => import("../algo/game/rubinstein-bargaining"),
+    },
+    {
+        id: "schulze-method",
+        name: "Schulze Method",
+        category: "game" as const,
+        complexity: { time: "O(m^3)", space: "O(m^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/game/schulze-method"),
     },
     {
         id: "shapley-shubik-power-index",

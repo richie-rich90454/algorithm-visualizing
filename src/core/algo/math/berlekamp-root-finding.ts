@@ -246,14 +246,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const f = trim(coefficients.map((c) => ((c % p) + p) % p));
+    yield {
+        stepNumber: step,
+        entities: makeBars(f, -1),
+        edges: [],
+        description: `Reduce modulo ${p} and intersect with x^${p} - x by taking the gcd.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { p, phase: "reduce", coefficients: f.slice() },
+    };
+    step += 1;
     const { roots, steps } = findRoots(f, p);
+    yield {
+        stepNumber: step,
+        entities: makeBars(f, -1),
+        edges: [],
+        description: `Try each field element in GF(${p}) as a splitting candidate.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { p, phase: "candidates" },
+    };
+    step += 1;
     for (const split of steps) {
         yield {
             stepNumber: step,
             entities: makeBars(split.poly, -1),
             edges: [],
             description: `Candidate ${split.candidate} splits the current factor of degree ${split.poly.length - 1} into degrees ${split.left.length - 1} and ${split.right.length - 1}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "array",
             meta: { p, candidate: split.candidate, leftDegree: split.left.length - 1, rightDegree: split.right.length - 1 },
         };
@@ -267,7 +287,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: roots.length > 0
             ? `Found ${roots.length} root(s) in GF(${p}): ${roots.join(", ")}.`
             : `The polynomial has no roots in GF(${p}).`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "array",
         meta: { p, roots: roots.slice(), count: roots.length, complete: true },
     };
@@ -306,15 +326,12 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "reduce the polynomial modulo the prime field",
-        "compute the gcd with x to the p minus x",
+        "reduce the polynomial modulo the prime field; compute the gcd with x to the p minus x",
         "if the result is constant, report no roots",
         "for each field element as a splitting candidate",
-        "compute (x plus a) to the (p-1)/2 modulo the current factor",
-        "gcd that with the factor to split the root set",
-        "recurse until each factor is linear and read its root",
+        "compute (x plus a) to the (p-1)/2 modulo the current factor; gcd that with the factor to split the root set; recurse until each factor is linear and read its root",
         "done: report all roots in sorted order",
-    ],
+        ],
 };
 
 export default module;

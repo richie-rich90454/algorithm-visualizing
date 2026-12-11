@@ -161,8 +161,7 @@ const module: AlgorithmModule = {
         "for each outcome x with probability p",
         "add x times p to the mean",
         "add x squared times p to the second moment",
-        "set the variance to the second moment minus the mean squared",
-        "done: report the mean, variance, and standard deviation",
+        "set the variance to the second moment minus the mean squared and report the mean, variance, and standard deviation",
     ],
 };
 

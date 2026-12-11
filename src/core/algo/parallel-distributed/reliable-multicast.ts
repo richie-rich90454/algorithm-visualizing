@@ -159,7 +159,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(afterBroadcast),
             edges: makeEdges(data, seq, "broadcast"),
             description: `Broadcast seq ${seq}: ${lostThis.size} receiver(s) missed it and detected a gap.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "graph",
             meta: { receivers, messages, phase: "broadcast", seq, delivered: data.delivered.map((set) => set.join(",")), allDelivered: false },
         };
@@ -168,7 +168,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(afterBroadcast.map((s) => (s === "error" ? "comparing" as const : s))),
             edges: makeEdges(data, seq, "nack"),
             description: `Gap detection: ${lostThis.size} receiver(s) send a NACK for seq ${seq}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 2,
             layout: "graph",
             meta: { receivers, messages, phase: "nack", seq, delivered: data.delivered.map((set) => set.join(",")), allDelivered: false },
         };
@@ -177,7 +177,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(Array<EntityState>(receivers).fill("sorted")),
             edges: makeEdges(data, seq, "repair"),
             description: `Retransmit seq ${seq} to the NACKing receivers; duplicates are suppressed.`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "graph",
             meta: { receivers, messages, phase: "repair", seq, delivered: data.delivered.map((set) => set.join(",")), allDelivered: false },
         };
@@ -188,7 +188,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(Array<EntityState>(receivers).fill("sorted")),
         edges: makeEdges(data, messages, "done"),
         description: `Delivery complete: every receiver holds exactly one copy of all ${messages} message(s).`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "graph",
         meta: {
             receivers,
@@ -235,13 +235,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "label each message with a sequence number",
-        "broadcast message seq to every receiver",
-        "each receiver records seq when it arrives",
-        "if a sequence gap is seen, send a NACK for seq",
-        "on a NACK retransmit seq to that receiver",
+        "broadcast message seq to every receiver; each receiver records seq when it arrives",
+        "if a sequence gap is seen, send a NACK for seq; on a NACK retransmit seq to that receiver",
         "discard any duplicate sequence number on arrival",
-        "continue until all sequence numbers are delivered",
-        "done: every receiver holds each message exactly once",
+        "continue until all sequence numbers are delivered; done: every receiver holds each message exactly once",
     ],
 };
 

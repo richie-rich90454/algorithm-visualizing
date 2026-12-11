@@ -166,6 +166,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     while (root) {
         const minimum = root.value;
         root = merge(root.left, root.right);
+        yield {
+            stepNumber: step,
+            entities: makeBars(display(), new Map<number, EntityState>()),
+            edges: [],
+            description: `Merged the children of ${minimum} back into one heap.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { comparisons, melds },
+        };
+        step += 1;
         output.push(minimum);
 
         const states = new Map<number, EntityState>();
@@ -178,7 +188,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(display(), states),
             edges: [],
             description: `Extracted the minimum ${minimum} – output grows to ${output.length}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 3,
             layout: "array",
             meta: { comparisons, melds },
         };
@@ -193,7 +203,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(output, sortedStates),
         edges: [],
         description: `Array sorted with ${comparisons} comparisons and ${melds} melds.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "array",
         meta: { comparisons, melds, values: [...output] },
     };
@@ -210,10 +220,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start: heap ← empty, output ← empty",
-        "insert x: heap ← merge(heap, node(x)); merge(a, b): if either heap is empty, return the other",
+        "insert x: heap ← merge(heap, node(x)); if either heap is empty return the other",
         "make the smaller root the result and swap its children; merge the result's left child with the other heap",
-        "extract: append the heap root to output; heap ← merge(root.left, root.right)",
-        "repeat until the heap is empty",
+        "extract: append the heap root to output; merge its children; repeat until the heap is empty",
         "done: output is sorted",
     ],
     education: {

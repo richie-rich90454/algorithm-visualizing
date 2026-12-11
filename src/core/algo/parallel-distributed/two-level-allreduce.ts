@@ -57,7 +57,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: [],
             edges: [],
             description: "With no processes there is no value to reduce.",
-            codeLineNumber: 6,
+            codeLineNumber: 4,
             layout: "array",
             meta: { valid: false },
         };
@@ -83,7 +83,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(working, new Set(members)),
             edges: [],
             description: `Local reduce in group ${g}: members [${members.join(", ")}] sum to ${total} at leader ${leader}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "array",
             meta: { group: g, members, total, leader, phase: "local-reduce" },
         };
@@ -99,7 +99,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(working, new Set(leaders)),
         edges: [],
         description: `Leaders [${leaders.join(", ")}] hold partial sums [${leadersView.join(", ")}]; global sum is ${globalTotal}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "array",
         meta: {
             leaders,
@@ -122,7 +122,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(working, new Set(members)),
             edges: [],
             description: `Broadcast ${globalTotal} inside group ${g} to members [${members.join(", ")}].`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "array",
             meta: { group: g, members, value: globalTotal, phase: "local-broadcast" },
         };
@@ -136,7 +136,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(working, new Set()),
         edges: [],
         description: `Every process now holds ${globalTotal}, matching the direct sum ${brute}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             result: result.slice(),
@@ -181,10 +181,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the per-process values and group size",
-        "partition the processes into consecutive groups",
-        "for each group sum the member values at its leader",
-        "combine the group totals into a global sum across leaders",
-        "for each group broadcast the global sum to all members",
+        "partition the processes into consecutive groups; for each group sum the member values at its leader",
+        "combine the group totals into a global sum across leaders; for each group broadcast the global sum to all members",
         "compare the final value with a direct sum",
         "report that every process holds the same total",
     ],

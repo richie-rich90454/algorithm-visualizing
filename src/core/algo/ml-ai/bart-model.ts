@@ -231,8 +231,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the token ids, a seed, and a mask ratio",
-        "mark each position with a seeded Bernoulli draw",
-        "group consecutive marked positions into spans",
+        "mark each position with a seeded Bernoulli draw and group consecutive marks into spans",
         "replace each span by a single mask token",
         "expand each mask with its saved span tokens",
         "done: report the restored original sequence",

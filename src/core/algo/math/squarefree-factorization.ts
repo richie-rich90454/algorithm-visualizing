@@ -290,11 +290,8 @@ const module: AlgorithmModule = {
         "compute the formal derivative of the polynomial",
         "set c to the gcd of the polynomial and its derivative",
         "set w to the polynomial divided by c",
-        "for each multiplicity i, peel gcd of w and c",
-        "record the quotient as the multiplicity-i factor",
-        "replace w and c by the division remainders",
-        "done: report the squarefree factors and multiplicities",
-    ],
+        "for each multiplicity i, peel gcd of w and c; record the quotient as the multiplicity-i factor; done: report the squarefree factors and multiplicities; replace w and c by the division remainders",
+            ],
 };
 
 export default module;

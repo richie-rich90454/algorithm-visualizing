@@ -146,7 +146,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(matrix, -1, true),
         edges: [],
         description: `Done: the determinant is ${resultant.toString()}, so the resultant is ${resultant.toString()}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { rows: matrix.length, cols: matrix.length, size: matrix.length, resultant: resultant.toString() },
     };
@@ -163,11 +163,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "let m and n be the degrees of f and g",
         "build an (m+n)-by-(m+n) matrix of shifted coefficients",
-        "place n shifted rows of f starting at the first column",
-        "place m shifted rows of g starting at the first column",
+        "place n shifted rows of f starting at the first column; place m shifted rows of g starting at the first column",
         "compute the determinant of the Sylvester matrix",
         "done: report the determinant as the resultant",
-    ],
+        ],
     education: {
         intuition:
             "The resultant packages the question 'do these two polynomials share a root?' into a single determinant. By stacking shifted copies of the coefficient lists into the Sylvester matrix, the construction encodes the existence of a nontrivial common factor: the determinant vanishes precisely when such a factor exists.",

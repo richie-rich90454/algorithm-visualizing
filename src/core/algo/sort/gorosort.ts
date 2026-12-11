@@ -95,6 +95,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         moved.splice(from, 1);
         moved.splice(to, 0, value);
         const candidate = inversions(moved);
+        yield {
+            stepNumber: step,
+            entities: makeBars(
+                arr,
+                new Map<number, EntityState>([
+                    [from, "highlight"],
+                    [to, "comparing"],
+                ]),
+            ),
+            edges: [],
+            description: `Candidate arrangement after moving ${value} from ${from} to ${to}: ${candidate} inversion(s) (was ${disorder}).`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { attempts, accepted, inversions: disorder, movedValue: value, from, to },
+        };
+        step += 1;
         const keep = candidate < disorder;
         if (keep) {
             arr.splice(0, arr.length, ...moved);
@@ -109,7 +125,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(arr, states),
             edges: [],
             description: `Trial ${attempts}: moved ${value} from position ${from} to ${to}; disorder ${disorder} -> ${candidate} - ${keep ? "kept" : "reverted"}.`,
-            codeLineNumber: keep ? 3 : 4,
+            codeLineNumber: keep ? 2 : 3,
             layout: "array",
             meta: { attempts, accepted, inversions: disorder, movedValue: value, from, to, kept: keep },
         };
@@ -125,7 +141,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: done
             ? `Sorted after ${attempts} trial(s) with ${accepted} accepted relocation(s).`
             : `Stopped after ${maxAttempts} trial(s) with ${disorder} inverted pair(s) remaining.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { attempts, accepted, inversions: disorder, sorted: done },
     };
@@ -165,12 +181,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "copy the input and count inverted pairs",
-        "while inversions remain and trials remain",
-        "lift a random value and insert it at a random position",
-        "count inversions in the candidate arrangement",
-        "if the count fell, keep the move, otherwise undo it",
-        "record the trial and repeat",
-        "done: report the sorted array and accepted move count",
+        "while inversions and trials remain: lift a random value, insert it elsewhere and count the candidate's inversions",
+        "if the count fell, keep the move",
+        "otherwise undo it",
+        "record the trial and repeat; done: report the sorted array and accepted count",
     ],
 };
 

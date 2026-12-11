@@ -210,6 +210,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             leftmost = leftmost.left;
         }
         const minValue = leftmost.value;
+        yield {
+            stepNumber: step,
+            entities: makeBars(display(), new Map<number, EntityState>([[output.length, "pivot"]])),
+            edges: [],
+            description: `Leftmost node holds the minimum ${minValue}; removing it.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { comparisons, rotations },
+        };
+        step += 1;
         root = removeMin(root);
 
         output.push(minValue);
@@ -224,7 +234,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(display(), states),
             edges: [],
             description: `Removed the minimum ${minValue} (root was ${minimum.value}) – output grows to ${output.length}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 3,
             layout: "array",
             meta: { comparisons, rotations },
         };
@@ -239,7 +249,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(output, sortedStates),
         edges: [],
         description: `Array sorted with ${comparisons} comparisons and ${rotations} rotations.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "array",
         meta: { comparisons, rotations, values: [...output] },
     };

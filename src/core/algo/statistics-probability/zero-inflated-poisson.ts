@@ -147,8 +147,7 @@ const module: AlgorithmModule = {
         "for k from 1 to maxK set mass to (1 - pi) times the Poisson mass",
         "accumulate the cumulative distribution from the masses",
         "set the mean to (1 - pi) lambda",
-        "set the variance to (1 - pi) lambda (1 + pi lambda)",
-        "done: report the mass function, cumulative curve, mean, and variance",
+        "set the variance to (1 - pi) lambda (1 + pi lambda); then report the mass function, cumulative curve, mean, and variance",
     ],
 };
 

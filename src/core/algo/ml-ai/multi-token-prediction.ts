@@ -163,9 +163,8 @@ const module: AlgorithmModule = {
         "read the per-head logits and their target token indices",
         "have the shared trunk produce a context vector",
         "for each head form a softmax over the vocabulary",
-        "take the negative log probability of its target token",
+        "take the negative log probability of its target token; then report every head loss and their mean",
         "average the head losses into the training objective",
-        "done: report every head loss and their mean",
     ],
 };
 

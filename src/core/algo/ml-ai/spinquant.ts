@@ -270,8 +270,7 @@ const module: AlgorithmModule = {
         "rotate every weight row and find its quantization scale",
         "round and clamp entries to integer codes",
         "rotate the dequantized row back and measure squared error",
-        "keep the rotation with the smallest error",
-        "done: output the best quantized weight matrix",
+        "keep the rotation with the smallest error; then output the best quantized weight matrix",
     ],
 };
 

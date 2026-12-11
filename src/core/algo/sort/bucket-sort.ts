@@ -162,6 +162,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             bucket[j + 1] = key;
         }
 
+        const bucketStates = new Map<number, EntityState>();
+        for (let i = 0; i < bucket.length; i += 1) bucketStates.set(sorted.length + i, "highlight");
+        yield {
+            stepNumber: step,
+            entities: makeBars([...sorted, ...bucket], bucketStates),
+            edges: [],
+            description: `Bucket ${b} sorted internally with insertion sort.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { bucket: b },
+        };
+        step += 1;
+
         // Append the sorted bucket to the running output.
         for (const value of bucket) {
             sorted.push(value);

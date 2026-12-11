@@ -150,9 +150,8 @@ const module: AlgorithmModule = {
         "compute cross-entropy as negative log of that probability",
         "compute the modulating factor as (1-p) raised to gamma",
         "compute the class weight alpha for positives and one minus alpha for negatives",
-        "multiply the three terms to get the focal loss",
+        "multiply the three terms to get the focal loss; then report the per-example losses and the mean",
         "average the focal losses over the batch",
-        "done: report the per-example losses and the mean",
     ],
 };
 

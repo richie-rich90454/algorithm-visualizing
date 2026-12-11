@@ -137,6 +137,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 setE(u, v, "path");
             }
         }
+    yield snap(`Linked ${links.size} inter-component edge(s) between super-vertices.`, 3, {
+        links: links.size,
+    });
+    step += 1;
     yield snap(
         `Condensation DAG: ${comps.map((m, i) => `S${i}={${m.join(",")}}`).join(" ")} with edge ${[...links].join(", ")}.`,
         4,

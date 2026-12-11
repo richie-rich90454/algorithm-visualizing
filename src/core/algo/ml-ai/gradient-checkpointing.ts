@@ -175,10 +175,9 @@ const module: AlgorithmModule = {
         "read the number of layers and an optional segment length",
         "choose k as the ceiling of the square root of the depth",
         "store the activation at every k-th layer including layer zero",
-        "for each layer find the nearest stored checkpoint at or before it",
+        "for each layer find the nearest stored checkpoint at or before it; then report the stored checkpoints and recomputation bound",
         "during backward recompute the activations up to that layer",
         "free each recomputed segment once its gradient is done",
-        "done: report the stored checkpoints and recomputation bound",
     ],
 };
 

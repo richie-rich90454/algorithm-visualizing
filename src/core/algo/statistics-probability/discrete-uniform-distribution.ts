@@ -162,8 +162,7 @@ const module: AlgorithmModule = {
         "for each value from lower minus one to upper plus one",
         "set mass to 1/n inside the range and zero outside",
         "set cumulative to the count of attained values over n",
-        "draw uniform probabilities and map each to lower plus floor(n u)",
-        "done: report the probability table, moments, and sample check",
+        "draw uniform probabilities and map each to lower plus floor(n u); then report the probability table, moments, and sample check",
     ],
 };
 

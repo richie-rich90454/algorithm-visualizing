@@ -116,7 +116,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(acc, new Map(acc.map((_, i) => [i, "sorted" as EntityState])), -1),
                 edges: [],
                 description: `Exponent bit set: accumulator becomes x raised to the running power modulo the characteristic polynomial.`,
-                codeLineNumber: 2,
+                codeLineNumber: 1,
                 layout: "array",
                 meta: { term: acc[0]!, n, exponent, operator: [...acc], base: [...base], multiplications },
             };
@@ -130,7 +130,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(base, new Map(), -1),
             edges: [],
             description: `Square the shift operator; exponent is now ${exponent}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "array",
             meta: { term: acc[0]!, n, exponent, operator: [...acc], base: [...base], multiplications },
         };
@@ -150,7 +150,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(acc, new Map(acc.map((_, i) => [i, "sorted" as EntityState])), -1),
         edges: [],
         description: `Kitamasa gives a_${n} = ${term}, matching direct recurrence evaluation.`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "array",
         meta: {
             term,
@@ -198,14 +198,12 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "build the characteristic polynomial from the recurrence coefficients",
-        "set the accumulator to one and the shift operator to x",
+        "build the characteristic polynomial from the recurrence coefficients; set the accumulator to one and the shift operator to x",
         "while the exponent is positive",
-        "if the low bit is set multiply the accumulator by the operator and reduce",
-        "square the operator and reduce, then halve the exponent",
+        "if the low bit is set multiply the accumulator by the operator and reduce; square the operator and reduce, then halve the exponent",
         "take the dot product of the accumulator with the first d terms",
         "done: return the n-th term of the recurrence",
-    ],
+        ],
 };
 
 export default module;

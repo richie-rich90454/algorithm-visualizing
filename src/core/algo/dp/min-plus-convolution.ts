@@ -137,14 +137,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (convex) {
         let i = 0;
         for (let k = 0; k < size; k += 1) {
+            yield {
+                stepNumber: step,
+                entities: makeCells([result.slice(0, k + 1)]),
+                edges: [],
+                description: `k = ${k}: compute the cheapest split.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: { n, m, k, strategy },
+            };
+            step += 1;
             const lo = Math.max(0, k - (m - 1));
             const hi = Math.min(k, n - 1);
             if (i < lo) {
                 i = lo;
             }
+            yield {
+                stepNumber: step,
+                entities: makeCells([result.slice(0, k + 1)]),
+                edges: [],
+                description: `Clamp pointer to i = ${i} within [${lo}, ${hi}].`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: { n, m, k, i, strategy },
+            };
+            step += 1;
             while (i < hi && (a[i + 1] as number) + (b[k - i - 1] as number) <= (a[i] as number) + (b[k - i] as number)) {
                 i += 1;
             }
+            yield {
+                stepNumber: step,
+                entities: makeCells([result.slice(0, k + 1)]),
+                edges: [],
+                description: `Advance while the next split is no worse: i = ${i}.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: { n, m, k, i, strategy },
+            };
+            step += 1;
             result[k] = (a[i] as number) + (b[k - i] as number);
             yield {
                 stepNumber: step,
@@ -154,7 +184,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 ),
                 edges: [],
                 description: `c[${k}] = a[${i}] + b[${k - i}] = ${result[k]}.`,
-                codeLineNumber: 1,
+                codeLineNumber: 4,
                 layout: "grid",
                 meta: { n, m, k, i, strategy },
             };

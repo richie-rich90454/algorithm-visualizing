@@ -239,8 +239,7 @@ const module: AlgorithmModule = {
         "sort all splats by increasing depth",
         "initialize transmittance to one and color to zero",
         "for each splat in sorted order accumulate alpha times color",
-        "multiply transmittance by one minus the splat alpha",
-        "done: return the composited pixel color",
+        "multiply transmittance by one minus the splat alpha; then return the composited pixel color",
     ],
 };
 

@@ -184,7 +184,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(base, 2, result.valid),
         edges: [],
         description: `Message hash H = ${result.hash}; commitment r = g^k mod p = ${result.r}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "array",
         meta: { prime, generator, message, hash: result.hash, r: result.r, phase: "commit", valid: false },
     };
@@ -195,7 +195,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(base, 3, result.valid),
         edges: [],
         description: `Response s = k inverse times (H minus x*r) modulo p minus one = ${result.s}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "array",
         meta: { prime, generator, message, r: result.r, s: result.s, phase: "respond", valid: false },
     };
@@ -209,7 +209,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: result.valid
             ? `Verified: g^H = ${result.lhs} equals y^r times r^s = ${result.rhs}.`
             : `Rejected: g^H = ${result.lhs} differs from y^r times r^s = ${result.rhs}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             prime,
@@ -262,12 +262,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "fix a prime p, a generator g, and a message hash",
         "choose secret x and publish y = g^x mod p",
-        "hash the message to H modulo p minus one",
-        "choose nonce k coprime to p minus one and set r = g^k mod p",
+        "hash the message to H modulo p minus one; choose nonce k coprime to p minus one and set r = g^k mod p",
         "compute s = k inverse times (H minus x*r) modulo p minus one",
-        "publish the signature pair r and s",
-        "verify that y^r equals g^H times r^s modulo p",
-        "accept only when the two sides are equal",
+        "publish the signature pair r and s; verify that y^r equals g^H times r^s modulo p; accept only when the two sides are equal",
     ],
 };
 

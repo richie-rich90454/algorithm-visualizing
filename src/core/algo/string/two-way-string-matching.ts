@@ -143,10 +143,8 @@ const module: AlgorithmModule = {
         "precompute period of left and right halves",
         "compare right half first at current alignment",
         "verify left half when right half matches",
-        "shift by period on mismatch to skip safely",
-        "record alignment when both halves match",
-        "report all match positions found",
-    ],
+        "shift by period on mismatch to skip safely; record alignment when both halves match; report all match positions found",
+        ],
 };
 
 export default module;

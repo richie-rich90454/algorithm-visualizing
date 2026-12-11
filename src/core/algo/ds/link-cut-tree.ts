@@ -126,12 +126,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize link-cut forest with isolated preferred paths",
-        "expose path by splaying and switching preferred children",
-        "compare depths to find path parent",
         "link trees by attaching root as path child",
+        "expose path by splaying and switching preferred children",
+        "query path aggregate over the exposed splay",
         "cut edge by exposing then detaching child",
-        "query path aggregate over exposed splay",
-        "done: forest holds trees with path query answer",
     ],
 };
 

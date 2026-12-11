@@ -153,10 +153,8 @@ const module: AlgorithmModule = {
         "score cell as max of zero and three moves",
         "fill table tracking maximum cell overall",
         "trace back from maximum until zero reached",
-        "emit aligned substrings with gaps",
-        "compute optimal local score from traceback",
-        "report best local alignment and score",
-    ],
+        "emit aligned substrings with gaps; compute optimal local score from traceback; report best local alignment and score",
+        ],
 };
 
 export default module;

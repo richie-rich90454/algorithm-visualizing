@@ -296,8 +296,7 @@ const module: AlgorithmModule = {
         "count the leading tokens matching the greedy chain",
         "accept the path with the longest matching prefix",
         "reject the first mismatching node",
-        "append the target correction after the accepted prefix",
-        "done: report accepted tokens and target calls",
+        "append the target correction after the accepted prefix; then report accepted tokens and target calls",
     ],
 };
 

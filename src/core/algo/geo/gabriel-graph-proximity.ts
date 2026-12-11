@@ -45,7 +45,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: base.map((e) => ({ ...e })),
         edges: [],
         description: `Gabriel test over ${pts.length} points – checking each pair's diametral disk.`,
-        codeLineNumber: 1,
+        codeLineNumber: 0,
         layout: "point",
         meta: { points: pts.length },
     };
@@ -70,6 +70,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     for (let t = 0; t < pairs.length && step < 12; t += 1) {
         const [i, j] = pairs[t]!;
+        yield {
+            stepNumber: step,
+            entities: base.map((e, k) => ({ ...e, state: k === i || k === j ? "comparing" as EntityState : e.state })),
+            edges: [],
+            description: `Draw the diametral disk over pair (${i}, ${j}).`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: { pair: [i, j] },
+        };
+        step += 1;
         const w = blocked(i, j);
         if (w < 0) kept.push([i, j]);
         const ents = base.map((e, k) => ({
@@ -81,6 +91,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                       ? ("swapped" as EntityState)
                       : e.state,
         }));
+        yield {
+            stepNumber: step,
+            entities: ents.map((e) => ({ ...e })),
+            edges: kept.map(([a, b]) => ({
+                id: `g-${a}-${b}`,
+                sourceId: `p-${a}`,
+                targetId: `p-${b}`,
+                label: "",
+                state: "path" as EntityState,
+                directed: false,
+            })),
+            description: w < 0
+                ? `Pair (${i},${j}): no third point inside the disk.`
+                : `Pair (${i},${j}): point ${w} lies inside the disk.`,
+            codeLineNumber: 2,
+            layout: "point",
+            meta: { pair: [i, j], kept: kept.length },
+        };
+        step += 1;
         const edges = kept.map(([a, b]) => ({
             id: `g-${a}-${b}`,
             sourceId: `p-${a}`,
@@ -97,7 +126,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 w < 0
                     ? `Pair (${i},${j}): disk empty – edge kept.`
                     : `Pair (${i},${j}): blocked by point ${w}.`,
-            codeLineNumber: 3,
+            codeLineNumber: w < 0 ? 3 : 2,
             layout: "point",
             meta: { pair: [i, j], kept: kept.length },
         };
@@ -159,7 +188,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start from all point pairs as candidates",
         "draw the diametral disk over each pair",
-        "drop the edge when a third point falls inside",
+        "test every third point against the diametral disk",
         "keep the edge when the disk stays empty",
         "done: kept edges form the Gabriel proximity graph",
     ],

@@ -143,7 +143,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yieldSnap(`Karzanov blocking flow from ${source} to ${sink} over ${n} vertices.`, 0);
 
     if (s === t || n === 0) {
-        yieldSnap("Source and sink coincide, so the flow is zero.", 6, -1, { flow: 0 });
+        yieldSnap("Source and sink coincide, so the flow is zero.", 4, -1, { flow: 0 });
         for (const frame of frames) yield frame;
         return;
     }
@@ -168,7 +168,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let level = bfsLevels();
     while ((level[t] ?? -1) >= 0 && phases < 100) {
         phases += 1;
-        yieldSnap(`Phase ${phases}: BFS levels the sink at ${level[t]}.`, 2, -1, { phases });
+        yieldSnap(`Phase ${phases}: BFS levels the sink at ${level[t]}.`, 0, -1, { phases });
 
         const excess = Array<number>(n).fill(0);
         for (let v = 0; v < n; v += 1) {
@@ -207,7 +207,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 );
                 yieldSnap(
                     `Advance: pushed ${amount} from ${vertices[active]} along level ${level[active]} to ${vertices[w]}.`,
-                    4,
+                    1,
                     edgeIndex,
                     { advances },
                 );
@@ -244,13 +244,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 );
                 yieldSnap(
                     `Retreat: ${vertices[active]} had no level edge, returned ${amount} to ${vertices[predecessor]}.`,
-                    5,
+                    2,
                     edgeIndex,
                     { retreats },
                 );
             }
         }
 
+        yieldSnap(`Phase ${phases} complete: excess routed (${advances} advances, ${retreats} retreats).`, 3, -1, { phases });
         level = bfsLevels();
     }
 
@@ -262,7 +263,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const finalFrame = snap(
         `Maximum flow from ${source} to ${sink} is ${total} after ${phases} phase(s), ${advances} advance(s), and ${retreats} retreat(s).`,
-        6,
+        4,
     );
     for (let i = 0; i < edgeList.length; i += 1) {
         const [u, v] = edgeList[i] as Edge;
@@ -326,10 +327,8 @@ const module: AlgorithmModule = {
     visualType: "graph",
     run,
     pseudocode: [
-        "build the layered residual graph with a breadth-first search",
-        "if the sink is unreachable, stop with the current flow",
-        "saturate source edges and record excess at their targets",
-        "advance excess along any forward edge with residual capacity",
+        "build layered graph with BFS, saturate source edges; stop if sink unreachable",
+        "advance excess along forward edges with residual capacity",
         "if a vertex is stuck, lower its level and return excess backward",
         "repeat until no interior vertex holds excess",
         "done: report the maximum flow value",

@@ -333,7 +333,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
+    yield {
+        stepNumber: step,
+        entities: makeEntities(subject, clipPoly, crosses, crosses.length, []),
+        edges: makeEdges(subject, clipPoly, crosses, crosses.length, []),
+        description: `Start at an entering crossing and follow the subject boundary.`,
+        codeLineNumber: 2,
+        layout: "point",
+        meta: { crossings: crosses.length },
+    };
+    step += 1;
+
     const partial: Pt[][] = [];
+    yield {
+        stepNumber: step,
+        entities: makeEntities(subject, clipPoly, crosses, crosses.length, []),
+        edges: makeEdges(subject, clipPoly, crosses, crosses.length, []),
+        description: `Follow the clip boundary until it exits the subject polygon.`,
+        codeLineNumber: 4,
+        layout: "point",
+        meta: { crossings: crosses.length },
+    };
+    step += 1;
     for (let pi = 0; pi < output.length; pi += 1) {
         const poly = output[pi] as Pt[];
         for (let k = 1; k <= poly.length; k += 1) {
@@ -357,10 +378,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeEntities(subject, clipPoly, crosses, crosses.length, output),
         edges: makeEdges(subject, clipPoly, crosses, crosses.length, output),
+        description: `Follow the clip boundary until it exits the subject, then hop back and continue.`,
+        codeLineNumber: 5,
+        layout: "point",
+        meta: { crossings: crosses.length, outputVertices: totalVertices },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeEntities(subject, clipPoly, crosses, crosses.length, output),
+        edges: makeEdges(subject, clipPoly, crosses, crosses.length, output),
         description: output.length
             ? `Done: traced ${output.length} intersection region(s) with ${totalVertices} boundary point(s) and area ${totalArea.toFixed(2)}.`
             : "Done: the polygons do not overlap, so the intersection is empty.",
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "point",
         meta: { subjectVertices: subject.length, clipVertices: clipPoly.length, crossings: crosses.length, outputVertices: totalVertices, area: totalArea },
     };

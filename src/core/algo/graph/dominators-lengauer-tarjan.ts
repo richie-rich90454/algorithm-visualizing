@@ -119,6 +119,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
         step += 1;
     }
+    yield snap(`Fixed point after ${rounds} round(s) – no dominator set changed.`, 2, { rounds });
+    step += 1;
     const idom = new Map<string, string>();
     const last = labels[labels.length - 1] as string;
     for (const v of labels) {
@@ -136,6 +138,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         idom.set(v, best);
         setE(best, v, "active");
     }
+    yield snap(`Read ${idom.size} immediate dominator(s) off the fixed-point sets.`, 3, {
+        idomEdges: idom.size,
+    });
+    step += 1;
     clr();
     for (const [a, b] of idom) {
         setE(a, b, "path");

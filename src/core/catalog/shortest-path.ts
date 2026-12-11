@@ -1,7 +1,7 @@
 /**
  * catalog/shortest-path.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 85 algorithms in the
+ * Metadata and code loaders for the 95 algorithms in the
  * shortest-path category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -87,6 +87,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(agents · CT nodes · low-level)", space: "O(agents · path)" },
         visualType: "graph" as const,
         load: () => import("../algo/path/conflict-based-search"),
+    },
+    {
+        id: "connection-scan-algorithm",
+        name: "Connection Scan Algorithm",
+        category: "shortest-path" as const,
+        complexity: { time: "O(C log C)", space: "O(S + C)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/path/connection-scan-algorithm"),
     },
     {
         id: "contraction-hierarchies",
@@ -217,6 +225,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/path/eppstein-k-shortest"),
     },
     {
+        id: "fast-sweeping",
+        name: "Fast Sweeping Method",
+        category: "shortest-path" as const,
+        complexity: { time: "O(rounds · R · C)", space: "O(R · C)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/path/fast-sweeping"),
+    },
+    {
         id: "field-d-star",
         name: "Field D Star",
         category: "shortest-path" as const,
@@ -289,6 +305,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/path/greedy-spanner"),
     },
     {
+        id: "hop-constrained-shortest-path",
+        name: "Hop-Constrained Shortest Path",
+        category: "shortest-path" as const,
+        complexity: { time: "O(K·E)", space: "O(K·V)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/path/hop-constrained-shortest-path"),
+    },
+    {
         id: "hop-spanner",
         name: "Hop Spanner",
         category: "shortest-path" as const,
@@ -303,6 +327,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log(1/eps) * V * E)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/path/howard-minimum-cost-to-time-ratio"),
+    },
+    {
+        id: "hpa-star",
+        name: "Hierarchical A* (HPA*)",
+        category: "shortest-path" as const,
+        complexity: { time: "O(P²·A + Q)", space: "O(P + A)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/path/hpa-star"),
     },
     {
         id: "hub-labeling",
@@ -457,6 +489,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/path/multiobjective-shortest-path"),
     },
     {
+        id: "orienteering-problem",
+        name: "Orienteering Problem",
+        category: "shortest-path" as const,
+        complexity: { time: "O(2^V·V·E)", space: "O(2^V·V)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/path/orienteering-problem"),
+    },
+    {
         id: "pallottino-algorithm",
         name: "Pallottino Label-Correcting Shortest Paths",
         category: "shortest-path" as const,
@@ -513,6 +553,22 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/path/probabilistic-roadmap"),
     },
     {
+        id: "quickest-path",
+        name: "Quickest Path",
+        category: "shortest-path" as const,
+        complexity: { time: "O(C·E log V)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/path/quickest-path"),
+    },
+    {
+        id: "raptor-transit-routing",
+        name: "RAPTOR Transit Routing",
+        category: "shortest-path" as const,
+        complexity: { time: "O(R * S)", space: "O(S + R)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/path/raptor-transit-routing"),
+    },
+    {
         id: "reach-routing",
         name: "REACH Routing Preprocessing",
         category: "shortest-path" as const,
@@ -527,6 +583,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(steps * b)", space: "O(V)" },
         visualType: "graph" as const,
         load: () => import("../algo/path/real-time-a-star"),
+    },
+    {
+        id: "regular-language-shortest-path",
+        name: "Regular-Language Shortest Path",
+        category: "shortest-path" as const,
+        complexity: { time: "O(|Q|·(V + E))", space: "O(|Q|·V)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/path/regular-language-shortest-path"),
     },
     {
         id: "reliable-shortest-path",
@@ -585,6 +649,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/path/seidel-apsp"),
     },
     {
+        id: "shortest-hyperpath",
+        name: "Shortest Hyperpath",
+        category: "shortest-path" as const,
+        complexity: { time: "O((V + H)·log V + Σ|tail|)", space: "O(V + H + Σ|tail|)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/path/shortest-hyperpath"),
+    },
+    {
         id: "shortest-path-dag",
         name: "Shortest Path in a DAG",
         category: "shortest-path" as const,
@@ -623,6 +695,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(E log V)", space: "O(V)" },
         visualType: "graph" as const,
         load: () => import("../algo/path/theta-star-any-angle"),
+    },
+    {
+        id: "thorup-zwick-oracle",
+        name: "Thorup-Zwick Distance Oracle",
+        category: "shortest-path" as const,
+        complexity: { time: "O(k·m·n^(1/k)) preprocess, O(k) query", space: "O(k·n^(1+1/k))" },
+        visualType: "graph" as const,
+        load: () => import("../algo/path/thorup-zwick-oracle"),
     },
     {
         id: "time-dependent-fifo-shortest-path",

@@ -185,9 +185,7 @@ const module: AlgorithmModule = {
         "compute the left factor g raised to the message",
         "compute the right factor h raised to the blinder",
         "multiply the factors modulo the prime to fix the commitment",
-        "multiply two commitments to add messages and blinders",
-        "on opening recompute the product and compare",
-        "done: report the opening and homomorphic verdicts",
+        "multiply two commitments to add messages and blinders; on opening recompute the product and compare; done: report the opening and homomorphic verdicts",
     ],
 };
 

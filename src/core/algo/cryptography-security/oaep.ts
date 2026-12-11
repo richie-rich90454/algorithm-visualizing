@@ -137,7 +137,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: stateBars(encoded.dbMask, 1, false),
         edges: [],
         description: `Mask the data block with MGF of the seed to obtain the masked data block.`,
-        codeLineNumber: 3,
+        codeLineNumber: 1,
         layout: "array",
         meta: { k, hLen: H_LEN, message, encoded: "", valid: false, recovered: "" },
     };
@@ -148,7 +148,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: stateBars(encoded.seedMask, 2, false),
         edges: [],
         description: `Mask the seed with MGF of the masked data block.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "array",
         meta: { k, hLen: H_LEN, message, encoded: "", valid: false, recovered: "" },
     };
@@ -159,7 +159,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: stateBars(encoded.em, 3, false),
         edges: [],
         description: `Encoded block EM of ${encoded.em.length} bytes: a leading zero, the masked seed, then the masked data block.`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "array",
         meta: { k, hLen: H_LEN, message, encoded: hex(encoded.em), valid: false, recovered: "" },
     };
@@ -170,7 +170,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: stateBars(decoded.message.length > 0 ? decoded.message : encoded.em, 4, true),
         edges: [],
         description: `Decode recovered "${recovered}" with validity ${decoded.valid}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "array",
         meta: { k, hLen: H_LEN, message, encoded: hex(encoded.em), valid: decoded.valid, recovered },
     };
@@ -210,13 +210,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "build the data block from label hash, zeros, a separator and the message",
-        "generate a data mask from the random seed",
-        "xor the data block with the data mask",
-        "generate a seed mask from the masked data block",
+        "generate a data mask from the random seed; xor the data block with the data mask; generate a seed mask from the masked data block",
         "xor the seed with the seed mask",
         "prepend a zero byte to form the encoded block",
-        "on decode reverse both masks and verify the label hash and separator",
-        "report the recovered message and whether decoding succeeded",
+        "on decode reverse both masks and verify the label hash and separator; report the recovered message and whether decoding succeeded",
     ],
 };
 

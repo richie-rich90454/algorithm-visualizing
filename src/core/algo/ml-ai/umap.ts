@@ -162,8 +162,7 @@ const module: AlgorithmModule = {
         "for each unordered pair of distinct points",
         "combine the two strengths with the probabilistic sum a + b - a*b",
         "write the same value into both symmetric matrix positions",
-        "set all self weights to zero",
-        "done: return the undirected fuzzy graph",
+        "set all self weights to zero; then return the undirected fuzzy graph",
     ],
 };
 

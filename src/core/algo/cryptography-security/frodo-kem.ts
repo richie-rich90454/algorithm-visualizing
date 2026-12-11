@@ -219,7 +219,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(values, 6),
         edges: [],
         description: `Key generation: B = A times S plus E modulo ${q}; the secret S is small and hidden by E.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "grid",
         meta: {
             ...baseMeta,
@@ -242,7 +242,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(values, 12),
         edges: [],
         description: `Encapsulation: U = R times A plus E1, V = R times B plus E2 plus half q times each shared bit.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "grid",
         meta: {
             ...baseMeta,
@@ -263,7 +263,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(values, 14),
         edges: [],
         description: `Decapsulation: center V minus U times S; every residual stays below q/4 so rounding recovers the bits.`,
-        codeLineNumber: 6,
+        codeLineNumber: 3,
         layout: "grid",
         meta: {
             ...baseMeta,
@@ -280,7 +280,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: data.agreed
             ? `Done: both sides share ${k * k} bits; the toy encapsulation round trips exactly.`
             : "Done: the recovered bits differ from the shared bits; the parameters are too noisy.",
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             ...baseMeta,
@@ -337,12 +337,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "choose modulus q, matrix size n, secret width k, and seed",
-        "sample small secret S and error E and publish A and B = A times S plus E",
-        "sample small R, E1, E2 and a matrix of shared bits",
-        "send U = R times A plus E1",
-        "send V = R times B plus E2 plus half q times each bit",
-        "compute W = V minus U times S and center each entry",
-        "round each centered entry to a shared bit",
+        "sample small secret S and error E and publish A and B = A times S plus E; sample small R, E1, E2 and a matrix of shared bits",
+        "send U = R times A plus E1; send V = R times B plus E2 plus half q times each bit",
+        "compute W = V minus U times S and center each entry; round each centered entry to a shared bit",
         "done: report whether both sides agree on every bit",
     ],
 };

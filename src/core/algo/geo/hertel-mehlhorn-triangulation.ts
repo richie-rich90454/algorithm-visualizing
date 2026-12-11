@@ -212,15 +212,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const start = earClip(polygon);
-    yield emit(start.diagonals, [], start.triangles, `Hertel-Mehlhorn: triangulated the polygon into ${start.triangles.length} triangles.`, 1, false);
+    yield emit(start.diagonals, [], start.triangles, `Hertel-Mehlhorn: triangulated the polygon into ${start.triangles.length} triangles.`, 0, false);
     const result = refine(polygon, start.triangles, start.diagonals);
     for (const s of result.history) {
         yield emit(
             s.diagonals,
             s.removed,
             result.pieces,
+            `Hertel-Mehlhorn: find the two pieces sharing diagonal ${s.flipped[0]}-${s.flipped[1]}.`,
+            1,
+            false,
+        );
+        yield emit(
+            s.diagonals,
+            s.removed,
+            result.pieces,
+            `Hertel-Mehlhorn: merge the two pieces across ${s.flipped[0]}-${s.flipped[1]}.`,
+            2,
+            false,
+        );
+        yield emit(
+            s.diagonals,
+            s.removed,
+            result.pieces,
             `Hertel-Mehlhorn: removed inessential diagonal ${s.flipped[0]}-${s.flipped[1]}.`,
             3,
+            false,
+        );
+        yield emit(
+            s.diagonals,
+            s.removed,
+            result.pieces,
+            `Hertel-Mehlhorn: merged piece stays convex; repeat until no diagonal can be removed.`,
+            4,
             false,
         );
     }

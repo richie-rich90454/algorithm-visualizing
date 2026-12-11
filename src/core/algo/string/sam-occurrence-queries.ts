@@ -121,10 +121,8 @@ const module: AlgorithmModule = {
         "follow suffix links cloning when necessary",
         "walk pattern through automaton transitions",
         "count end positions from terminal state occurrences",
-        "propagate occurrence counts via suffix order",
-        "record match count and example positions",
-        "report total occurrences of pattern",
-    ],
+        "propagate occurrence counts via suffix order; record match count and example positions; report total occurrences of pattern",
+        ],
 };
 
 export default module;

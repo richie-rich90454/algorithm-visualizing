@@ -296,8 +296,7 @@ const module: AlgorithmModule = {
         "measure the input qubit in the X basis and record the bit n",
         "apply an X correction to the output when m is one",
         "apply a Z correction to the output when n is one",
-        "read out the reduced state of the output qubit",
-        "done: the output matches the input up to a global phase",
+        "read out the reduced state of the output qubit; done: the output matches the input up to a global phase",
     ],
 };
 

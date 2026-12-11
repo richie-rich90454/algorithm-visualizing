@@ -168,7 +168,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars([result.A, result.B, result.RA, result.RB, result.sA, 0, result.kA], labels, 4),
         edges: [],
         description: `A computes sA = (rA + bar(RA) * a) mod q = ${result.sA} and shared = ${result.kA}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "array",
         meta: { p: P, q: Q, g: G, l: L, a, b, rA, rB, kA: result.kA, kB: 0, agreed: false },
     };
@@ -179,7 +179,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars([result.A, result.B, result.RA, result.RB, result.sA, result.sB, result.kA], labels, 5),
         edges: [],
         description: `B computes sB = (rB + bar(RB) * b) mod q = ${result.sB} and shared = ${result.kB}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "array",
         meta: { p: P, q: Q, g: G, l: L, a, b, rA, rB, kA: result.kA, kB: result.kB, agreed: false },
     };
@@ -192,7 +192,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: result.agreed
             ? `Both sides derive ${result.kA}; the keys agree and are implicitly authenticated.`
             : `Mismatch: A derived ${result.kA} but B derived ${result.kB}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { p: P, q: Q, g: G, l: L, a, b, rA, rB, kA: result.kA, kB: result.kB, agreed: result.agreed },
     };
@@ -233,12 +233,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "fix a prime p, a group order q, and a generator g",
         "each party publishes static A = g^a and ephemeral RA = g^rA",
-        "define bar(X) as X truncated to l bits plus 2^l",
-        "A computes sA = (rA + bar(RA) * a) mod q",
+        "define bar(X) as X truncated to l bits plus 2^l; A computes sA = (rA + bar(RA) * a) mod q",
         "B computes sB = (rB + bar(RB) * b) mod q",
-        "A computes (RB * B^bar(RB))^sA",
-        "B computes (RA * A^bar(RA))^sB",
-        "done: both values agree, giving an authenticated shared secret",
+        "A computes (RB * B^bar(RB))^sA; B computes (RA * A^bar(RA))^sB; done: both values agree, giving an authenticated shared secret",
     ],
 };
 

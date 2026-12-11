@@ -128,7 +128,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(processes, workerData, i, true),
             edges: makeEdges(processes, i, "scatter"),
             description: `Scatter: root sends chunk ${i} with ${chunks[i]!.length} element(s) to worker ${i}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "point",
             meta: metaFor("scatter", i, [], false, false),
         };
@@ -140,7 +140,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(processes, workerData, -1, false),
         edges: makeEdges(processes, -1, "local"),
         description: "Each worker now owns one disjoint chunk and performs its local computation.",
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "point",
         meta: metaFor("local", -1, [], true, false),
     };
@@ -155,7 +155,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(processes, workerData, i, false),
             edges: makeEdges(processes, i, "gather"),
             description: `Gather: worker ${i} returns its chunk; root appends ${received[i]!.length} element(s) at position ${assembled.length - received[i]!.length}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "point",
             meta: metaFor("gather", i, assembled, true, false),
         };
@@ -167,7 +167,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(processes, workerData, -1, false),
         edges: makeEdges(processes, -1, "complete"),
         description: `Gather complete: the root reassembled ${assembled.length} element(s) in worker order.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "point",
         meta: metaFor("complete", -1, assembled, true, true),
     };
@@ -207,13 +207,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "root splits the data into equal contiguous chunks",
-        "for each worker send the chunk indexed by its rank",
-        "each worker processes its local chunk",
+        "for each worker send the chunk indexed by its rank; each worker processes its local chunk",
         "prepare an empty assembled buffer at the root",
-        "for each worker receive its returned chunk in rank order",
-        "append the returned chunk to the assembled buffer",
-        "after all workers report the buffer holds the result",
-        "done: the gathered array matches the original ordering",
+        "for each worker receive its returned chunk in rank order; append the returned chunk to the assembled buffer",
+        "after all workers report the buffer holds the result; done: the gathered array matches the original ordering",
     ],
 };
 

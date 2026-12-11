@@ -117,7 +117,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeChain([n]),
             edges: [],
             description: `${n} is not prime.`,
-            codeLineNumber: 1,
+            codeLineNumber: 0,
             layout: "grid",
             meta: { prime: false },
         };
@@ -129,7 +129,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeChain([n]),
             edges: [],
             description: `${n} is prime.`,
-            codeLineNumber: 2,
+            codeLineNumber: 0,
             layout: "grid",
             meta: { prime: true },
         };
@@ -149,7 +149,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeChain([n]),
         edges: [],
         description: `n − 1 = ${n - 1} = 2^${s} × ${d}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { step },
     };
@@ -171,7 +171,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeChain(chain, 0),
             edges: [],
             description: `Witness ${a}: a^d = ${a}^${d} mod ${n} = ${x}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 2,
             layout: "grid",
             meta: { step },
         };
@@ -192,7 +192,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeChain(chain, i),
                 edges: [],
                 description: `Witness ${a}, squaring ${i}/${s - 1}: x = ${x}.`,
-                codeLineNumber: 5,
+                codeLineNumber: 3,
                 layout: "grid",
                 meta: { step },
             };
@@ -210,7 +210,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeChain(chain, chain.length - 1),
                 edges: [],
                 description: `Witness ${a} proves ${n} is composite.`,
-                codeLineNumber: 6,
+                codeLineNumber: 4,
                 layout: "grid",
                 meta: { step },
             };
@@ -230,7 +230,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: probablyPrime
             ? `${n} is prime (deterministic for this range).`
             : `${n} is composite.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { prime: probablyPrime },
     };
@@ -268,15 +268,12 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "rule out trivial inputs, then test n with Miller-Rabin",
-        "small even or divisible inputs are not prime",
-        "tiny primes pass immediately",
+        "rule out trivial inputs, then test n with Miller-Rabin; small even or divisible inputs are not prime; tiny primes pass immediately",
         "factor n−1 ← 2^s·d with d odd",
         "compute x ← a^d mod n for the witness",
         "square x watching for n−1, up to s−1 times",
-        "a bad witness proves n is composite",
-        "done: prime, or composite by witness",
-    ],
+        "a bad witness proves n is composite; done: prime, or composite by witness",
+        ],
 };
 
 export default module;

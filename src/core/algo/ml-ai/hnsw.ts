@@ -317,8 +317,7 @@ const module: AlgorithmModule = {
         "on each layer from its level down to zero run the ef search",
         "connect to the M nearest and prune every neighbor list to M",
         "if it reached a new top layer make it the entry point",
-        "search: descend greedily, then run the ef beam on layer zero",
-        "done: report the nearest neighbor found",
+        "search: descend greedily, then run the ef beam on layer zero; then report the nearest neighbor found",
     ],
 };
 

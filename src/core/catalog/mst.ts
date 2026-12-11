@@ -1,7 +1,7 @@
 /**
  * catalog/mst.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 51 algorithms in the
+ * Metadata and code loaders for the 61 algorithms in the
  * mst category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -15,6 +15,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(2^E) worst", space: "O(subgraphs)" },
         visualType: "tree" as const,
         load: () => import("../algo/mst/all-terminal-reliability"),
+    },
+    {
+        id: "bird-rule-mst-cost-sharing",
+        name: "Bird Rule (MST Cost Sharing)",
+        category: "mst" as const,
+        complexity: { time: "O(V²)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/bird-rule-mst-cost-sharing"),
     },
     {
         id: "boruvka",
@@ -39,6 +47,22 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(E log log V)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/mst/cheriton-tarjan-mst"),
+    },
+    {
+        id: "constrained-mst",
+        name: "Constrained MST",
+        category: "mst" as const,
+        complexity: { time: "O(E log E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/constrained-mst"),
+    },
+    {
+        id: "counting-mst",
+        name: "Counting Minimum Spanning Trees",
+        category: "mst" as const,
+        complexity: { time: "O(E log E + Σ d³)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/counting-mst"),
     },
     {
         id: "degree-constrained-mst-heuristic",
@@ -153,6 +177,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/mst/hypergraph-spanning-tree"),
     },
     {
+        id: "inverse-spanning-tree",
+        name: "Inverse Minimum Spanning Tree",
+        category: "mst" as const,
+        complexity: { time: "O(E·V)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/inverse-spanning-tree"),
+    },
+    {
         id: "k-best-spanning-trees",
         name: "K Best Spanning Trees",
         category: "mst" as const,
@@ -223,6 +255,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(r·E²)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/mst/matroid-intersection"),
+    },
+    {
+        id: "maximum-edge-disjoint-spanning-trees",
+        name: "Maximum Edge-Disjoint Spanning Trees",
+        category: "mst" as const,
+        complexity: { time: "O(B_V·(V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/maximum-edge-disjoint-spanning-trees"),
     },
     {
         id: "maximum-leaf-spanning-tree",
@@ -313,6 +353,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/mst/minimum-stretch-spanning-tree"),
     },
     {
+        id: "minimum-two-edge-connected-spanning-subgraph",
+        name: "Minimum 2-Edge-Connected Spanning Subgraph",
+        category: "mst" as const,
+        complexity: { time: "O(V^3 + 2^|T| |T|^2)", space: "O(V^2 + 2^|T|)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/minimum-two-edge-connected-spanning-subgraph"),
+    },
+    {
         id: "mst-sensitivity-analysis",
         name: "MST Sensitivity Analysis",
         category: "mst" as const,
@@ -327,6 +375,22 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(E alpha(V))", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/mst/mst-verification-tarjan"),
+    },
+    {
+        id: "node-weighted-steiner-tree",
+        name: "Node-Weighted Steiner Tree",
+        category: "mst" as const,
+        complexity: { time: "O(3^|T|·V + 2^|T|·(V² + E))", space: "O(2^|T|·V)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/node-weighted-steiner-tree"),
+    },
+    {
+        id: "parametric-mst",
+        name: "Parametric MST",
+        category: "mst" as const,
+        complexity: { time: "O(E³ log E)", space: "O(E²)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/parametric-mst"),
     },
     {
         id: "pareto-spanning-tree",
@@ -385,6 +449,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/mst/reverse-delete-mst"),
     },
     {
+        id: "robust-spanning-tree",
+        name: "Robust Spanning Tree",
+        category: "mst" as const,
+        complexity: { time: "O(2^E·S·E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/robust-spanning-tree"),
+    },
+    {
         id: "second-best-mst",
         name: "Second Best MST",
         category: "mst" as const,
@@ -415,5 +487,13 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V + E)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/mst/strongly-connected-spanning-subgraph"),
+    },
+    {
+        id: "survivable-network-design",
+        name: "Survivable Network Design",
+        category: "mst" as const,
+        complexity: { time: "O(P·R·V·E²)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/survivable-network-design"),
     },
 ];

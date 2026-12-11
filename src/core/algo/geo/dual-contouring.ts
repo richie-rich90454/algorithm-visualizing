@@ -183,6 +183,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { ...finalMeta, activeCubes: [], vertices2D: [], vertices3D: [], dualEdges: [], cubeCount: 0, edgeCount: 0 },
     };
     step += 1;
+    yield {
+        stepNumber: step,
+        entities: [],
+        edges: [],
+        description: `Read the sign of each cube's eight corners against iso ${iso}.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { ...finalMeta, activeCubes: [], vertices2D: [], vertices3D: [], dualEdges: [], cubeCount: 0, edgeCount: 0 },
+    };
+    step += 1;
 
     const shown = Math.min(12, active.length);
     for (let s = 0; s < shown; s += 1) {
@@ -199,7 +209,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: { ...finalMeta, vertices2D: projected.slice(0, s + 1).flatMap((p) => [p[0], p[1]]), dualEdges: [] },
         };
         step += 1;
+        yield {
+            stepNumber: step,
+            entities: nodes.map((e) => ({ ...e, state: "comparing" as EntityState })),
+            edges: [],
+            description: `Average the iso crossings on the twelve edges of cube ${active[s]}.`,
+            codeLineNumber: 3,
+            layout: "point",
+            meta: { ...finalMeta, vertices2D: projected.slice(0, s + 1).flatMap((p) => [p[0], p[1]]), dualEdges: [] },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: nodes.map((e) => ({ ...e, state: "sorted" as EntityState })),
+            edges: [],
+            description: `Store dual vertex ${s + 1} at the averaged crossing.`,
+            codeLineNumber: 4,
+            layout: "point",
+            meta: { ...finalMeta, vertices2D: projected.slice(0, s + 1).flatMap((p) => [p[0], p[1]]), dualEdges: [] },
+        };
+        step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: [],
+        edges: [],
+        description: `Link vertices of neighboring cubes across crossed faces (${dualEdges.length} edge(s)).`,
+        codeLineNumber: 5,
+        layout: "point",
+        meta: finalMeta,
+    };
+    step += 1;
 
     const entities = projected.map((p, index) => node(`v-${index}`, p, "sorted", String(active[index])));
     const edges: VisualEdge[] = dualEdges.map(([a, b], index) => ({
@@ -214,8 +255,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities,
         edges,
-        description: `Done: ${active.length} dual vertices and ${dualEdges.length} connecting edges.`,
+        description: `Project the dual mesh for display (${projected.length} vertices).`,
         codeLineNumber: 6,
+        layout: "point",
+        meta: finalMeta,
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities,
+        edges,
+        description: `Done: ${active.length} dual vertices and ${dualEdges.length} connecting edges.`,
+        codeLineNumber: 7,
         layout: "point",
         meta: finalMeta,
     };

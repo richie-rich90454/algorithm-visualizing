@@ -170,9 +170,8 @@ const module: AlgorithmModule = {
         "for each label group compute its mean log ratio baseline",
         "for each example compute the clipped policy-to-reference log ratio",
         "form the KTO value with a sign set by the label",
-        "map the value through a logistic to get the example loss",
+        "map the value through a logistic to get the example loss; then report the batch KTO loss",
         "average all example losses for the batch loss",
-        "done: report the batch KTO loss",
     ],
 };
 

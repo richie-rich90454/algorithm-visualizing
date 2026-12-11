@@ -117,7 +117,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     let current = B;
     for (let i = 0; i < A.length && step < 11; i += 1) {
+        yield {
+            stepNumber: step++,
+            entities: base.map((e) => ({ ...e })),
+            edges: edges.map((e) => ({ ...e })),
+            description: `Clip the candidate list against A-edge ${i}.`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: { edge: i },
+        };
         current = clipHalf(current, A[i] as Pt, A[(i + 1) % A.length] as Pt);
+        yield {
+            stepNumber: step++,
+            entities: base.map((e) => ({ ...e })),
+            edges: edges.map((e) => ({ ...e })),
+            description: `Keep vertices inside the half-plane; ${current.length} survive.`,
+            codeLineNumber: 2,
+            layout: "point",
+            meta: { edge: i, count: current.length },
+        };
+        yield {
+            stepNumber: step++,
+            entities: base.map((e) => ({ ...e })),
+            edges: edges.map((e) => ({ ...e })),
+            description: `Carry ${current.length} survivor(s) to the next clipping edge.`,
+            codeLineNumber: 4,
+            layout: "point",
+            meta: { edge: i, count: current.length },
+        };
         yield {
             stepNumber: step++,
             entities: [

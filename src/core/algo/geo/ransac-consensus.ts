@@ -121,6 +121,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 stepNumber: step,
                 entities: pointNodes(points, bestMask, [i, j]),
                 edges: [],
+                description: `Pick two distinct random points (${i}, ${j}) from the iteration budget.`,
+                codeLineNumber: 1,
+                layout: "point",
+                meta: { n: points.length, iteration: iteration + 1, sampled: [i, j] },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: pointNodes(points, bestMask, [i, j]),
+                edges: [],
+                description: `Sample ${iteration + 1}: this pair gives ${count} inlier(s), best is ${bestCount}.`,
+                codeLineNumber: 3,
+                layout: "point",
+                meta: { n: points.length, iteration: iteration + 1, sampled: [i, j], count, bestCount },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: pointNodes(points, bestMask, [i, j]),
+                edges: [],
                 description: `Sample ${iteration + 1}: pair (${i}, ${j}) gives ${count} inliers; best so far ${bestCount}.`,
                 codeLineNumber: 2,
                 layout: "point",
@@ -166,6 +186,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { id: "line-a", type: "node", label: "fit a", value: lineEnds[0], state: "path", x: lineEnds[0][0], y: lineEnds[0][1], width: 0, height: 0, metadata: {} },
         { id: "line-b", type: "node", label: "fit b", value: lineEnds[1], state: "path", x: lineEnds[1][0], y: lineEnds[1][1], width: 0, height: 0, metadata: {} },
     ];
+    yield {
+        stepNumber: step,
+        entities: [...pointNodes(points, finalMask, null), ...endpoints],
+        edges: [{ id: "fit-line", sourceId: "line-a", targetId: "line-b", label: "", state: "path", directed: false }],
+        description: `Refit a least-squares line to the ${bestCount} winning inliers.`,
+        codeLineNumber: 4,
+        layout: "point",
+        meta: { n: points.length, bestCount, slope: slope ?? 0, intercept: intercept ?? 0 },
+    };
+    step += 1;
     yield {
         stepNumber: step,
         entities: [...pointNodes(points, finalMask, null), ...endpoints],

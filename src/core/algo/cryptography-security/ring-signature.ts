@@ -250,10 +250,7 @@ const module: AlgorithmModule = {
         "choose a random starting challenge",
         "for each non-signer pick a random response and advance the chain",
         "for the signer choose a response that fixes the next challenge",
-        "retry with a new start until the chain closes",
-        "publish the starting challenge and all responses",
-        "verify by replaying the chain around the ring",
-        "done: accept only when the final challenge equals the first",
+        "retry with a new start until the chain closes; publish the starting challenge and all responses; verify by replaying the chain around the ring; done: accept only when the final challenge equals the first",
     ],
 };
 

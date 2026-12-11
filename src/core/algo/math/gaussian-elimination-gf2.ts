@@ -135,7 +135,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(M, states),
                 edges: [],
                 description: `Swapped row ${pivotRow} to row ${col}.`,
-                codeLineNumber: 2,
+                codeLineNumber: 1,
                 layout: "matrix",
                 meta: { rows: n, cols },
             };
@@ -152,7 +152,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(M, pivotStates),
             edges: [],
             description: `Pivot found at row ${col}, column ${col}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "matrix",
             meta: { rows: n, cols },
         };
@@ -176,7 +176,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: makeCells(M, elimStates),
                     edges: [],
                     description: `XOR-ed pivot row into row ${row}.`,
-                    codeLineNumber: 4,
+                    codeLineNumber: 3,
                     layout: "matrix",
                     meta: { rows: n, cols },
                 };
@@ -190,7 +190,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(M),
         edges: [],
         description: "Row-echelon form over GF(2) reached.",
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "matrix",
         meta: { rows: n, cols },
     };
@@ -236,12 +236,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "load the augmented binary matrix [A | b]",
-        "scan the column for a nonzero pivot row",
         "swap the pivot row into place",
-        "lock in the pivot at (col, col)",
+        "scan the column for a nonzero pivot row; lock in the pivot at (col, col)",
         "XOR the pivot row out of every other row",
         "done: row-echelon form over GF(2)",
-    ],
+        ],
 };
 
 export default module;

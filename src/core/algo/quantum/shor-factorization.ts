@@ -134,7 +134,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(data.sequence, -1),
         edges: [],
         description: `Residue sequence a^x mod N over one period: [${data.sequence.join(", ")}].`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "array",
         meta: { n: data.n, a: data.a, order: 0, sequence: [...data.sequence], halfPower: -1, factors: [], success: false },
     };
@@ -144,7 +144,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(data.sequence, data.sequence.length - 1, "active"),
         edges: [],
         description: `The period-finding step gives order r = ${data.order}, where a^r mod N = 1.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "array",
         meta: { n: data.n, a: data.a, order: data.order, sequence: [...data.sequence], halfPower: data.halfPower, factors: [], success: false },
     };
@@ -156,7 +156,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: data.success
             ? `a^(r/2) = ${data.halfPower}; gcd(${data.halfPower}-1, N) and gcd(${data.halfPower}+1, N) give factors [${data.factors?.join(", ")}].`
             : `No nontrivial split: order ${data.order} is odd or a^(r/2) equals N-1, so try another base.`,
-        codeLineNumber: 6,
+        codeLineNumber: 3,
         layout: "array",
         meta: { n: data.n, a: data.a, order: data.order, halfPower: data.halfPower, factors: data.factors ?? [], success: data.success },
     };
@@ -168,7 +168,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: data.success
             ? `Done: ${data.n} = ${data.factors?.[0]} x ${data.factors?.[1]} (toy model, not secure quantum factoring).`
             : `Done: base ${a} failed to factor ${data.n}; pick a different coprime base.`,
-        codeLineNumber: 8,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             n: data.n,
@@ -216,14 +216,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "choose an odd composite N and a coprime base a",
-        "list residues a to the x modulo N until one repeats",
-        "the order r is the exponent where the residue returns to one",
-        "if r is odd, reject this base and choose another",
-        "compute the midpoint power a to the r/2 modulo N",
-        "if the midpoint is minus one, reject this base",
-        "take gcds of N with midpoint minus and plus one",
-        "verify that the two gcds multiply back to N",
-        "done: report the factors or ask for a new base",
+        "list residues a to the x modulo N until one repeats; the order r is the exponent where the residue returns to one",
+        "if r is odd, reject this base and choose another; compute the midpoint power a to the r/2 modulo N",
+        "if the midpoint is minus one, reject this base; take gcds of N with midpoint minus and plus one",
+        "verify that the two gcds multiply back to N; done: report the factors or ask for a new base",
     ],
 };
 

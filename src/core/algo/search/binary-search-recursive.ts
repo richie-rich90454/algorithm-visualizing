@@ -117,7 +117,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(arr, states),
             edges: [],
             description: `Searching [${low}..${high}] – middle is ${midValue} at index ${mid}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "array",
             meta: { comparisons, target, low, high, mid },
         };
@@ -130,7 +130,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(arr, foundStates),
                 edges: [],
                 description: `Found ${target} at index ${mid} after ${comparisons} comparisons.`,
-                codeLineNumber: 3,
+                codeLineNumber: 2,
                 layout: "array",
                 meta: { comparisons, target, foundIndex: mid },
             };
@@ -138,13 +138,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         // Recurse into the surviving half – the target decides which one.
-        if (midValue < target) {
+        const goRight = midValue < target;
+        const nextLow = goRight ? mid + 1 : low;
+        const nextHigh = goRight ? high : mid - 1;
+        const nextStates = new Map<number, EntityState>();
+        for (let i = nextLow; i <= nextHigh; i += 1) nextStates.set(i, "highlight");
+        yield {
+            stepNumber: step,
+            entities: makeBars(arr, nextStates),
+            edges: [],
+            description: `${midValue} ${goRight ? "<" : ">"} ${target} – recursing into [${nextLow}..${nextHigh}].`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { comparisons, target, low: nextLow, high: nextHigh },
+        };
+        step += 1;
+        if (goRight) {
             return yield* search(mid + 1, high);
         }
         return yield* search(low, mid - 1);
     }
 
     const found = yield* search(0, arr.length - 1);
+
+    if (found) {
+        yield {
+            stepNumber: step,
+            entities: makeBars(arr),
+            edges: [],
+            description: "Done: the recursive search returned a match.",
+            codeLineNumber: 4,
+            layout: "array",
+            meta: { comparisons, target },
+        };
+        step += 1;
+    }
 
     // The recursion returned false without a match.
     if (!found) {
@@ -153,7 +181,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(arr),
             edges: [],
             description: `${target} is not in the array after ${comparisons} comparisons.`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "array",
             meta: { comparisons, target },
         };
@@ -191,8 +219,7 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "call Search(lo ← 0, hi ← n-1) on the sorted array",
-        "if lo > hi: base case reached, target is absent",
+        "call Search(lo ← 0, hi ← n-1); an empty interval means the target is absent",
         "mid ← ⌊(lo+hi)/2⌋; compare A[mid] with target",
         "if A[mid] = target: return mid as the match",
         "else recurse into Search(lo, mid-1) or Search(mid+1, hi)",

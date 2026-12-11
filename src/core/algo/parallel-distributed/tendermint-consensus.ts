@@ -141,7 +141,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: locked
             ? `Locked validators send ${honest} precommits, meeting the quorum of ${quorum}.`
             : "Without a prevote lock no validator precommits, so nothing can commit.",
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { ...base, phase: "precommit", precommits: locked ? honest : 0, locked: locked ? block : "", decision: "" },
     };
@@ -158,7 +158,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: committed
             ? `Decision reached: block "${block}" is committed by all ${honest} honest validators.`
             : "No decision: this configuration cannot safely commit with more than two thirds required.",
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ...base, phase: "commit", locked: locked ? block : "", decision, committed },
     };
@@ -201,11 +201,8 @@ const module: AlgorithmModule = {
         "compute quorum as floor of two n over three plus one",
         "mark faulty validators and select an honest proposer",
         "proposer broadcasts the proposed block",
-        "validators prevote after checking the proposal",
-        "a validator locks after a prevote quorum",
-        "locked validators broadcast precommits",
-        "commit the block after a precommit quorum",
-        "done: report the committed block or no decision",
+        "validators prevote after checking the proposal; a validator locks after a prevote quorum",
+        "locked validators broadcast precommits; commit the block after a precommit quorum; done: report the committed block or no decision",
     ],
 };
 

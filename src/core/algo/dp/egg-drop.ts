@@ -90,8 +90,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let moves = 0;
     while ((dp[eggs] ?? 0) < floors && moves <= floors) {
         moves += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(rows),
+            edges: [],
+            description: `Move ${moves}: increase coverage until it reaches ${floors} floors.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { eggs, floors, moves },
+        };
+        step += 1;
         const next = new Array<number>(eggs + 1).fill(0);
-        for (let e = 1; e <= eggs; e += 1) next[e] = (dp[e - 1] ?? 0) + (dp[e] ?? 0) + 1;
+        for (let e = 1; e <= eggs; e += 1) {
+            next[e] = (dp[e - 1] ?? 0) + (dp[e] ?? 0) + 1;
+            yield {
+                stepNumber: step,
+                entities: makeCells(rows),
+                edges: [],
+                description: `Egg ${e}: break case F(${e - 1}, ${moves - 1}) + survive case F(${e}, ${moves - 1}) + 1 = ${next[e]}.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: { eggs, floors, moves, e },
+            };
+            step += 1;
+        }
         dp = next;
         rows.push([...dp]);
         const states = new Map<string, EntityState>([[`${rows.length - 1},${eggs}`, "comparing"]]);

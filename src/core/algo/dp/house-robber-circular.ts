@@ -112,6 +112,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
     const caseA = robRange(nums, 0, n - 2);
+    yield {
+        stepNumber: step,
+        entities: makeBars(nums, new Map<number, EntityState>([[0, "sorted"]])),
+        edges: [],
+        description: `Run the linear recurrence for case A (houses 0..${n - 2}): value ${caseA}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { n, caseA },
+    };
+    step += 1;
     const statesB = new Map<number, EntityState>();
     for (let k = 1; k < n; k += 1) statesB.set(k, "comparing");
     yield {

@@ -115,18 +115,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const order = edges
         .map((edge, index) => ({ edge, index }))
         .sort((a, b) => b.edge[2] - a.edge[2]);
+    push(new Map(), `Edges sorted by descending weight: ${order.map(({ edge: [u, v, w] }) => `${u}-${v}(${w})`).join(", ")}.`, 1, 0);
 
     let total = 0;
     for (const { edge, index } of order) {
         const [u, v, w] = edge;
         if (chosen.size >= nodes.length - 1) {
-            push(new Map([[index, "idle"]]), `Edge ${u}-${v} (${w}) skipped: tree is complete.`, 4, total);
+            push(new Map([[index, "idle"]]), `Edge ${u}-${v} (${w}) skipped: tree is complete.`, 3, total);
             continue;
         }
         if (union(u, v)) {
             chosen.add(index);
             total += w;
-            push(new Map([[index, "sorted"]]), `Accept edge ${u}-${v} with weight ${w}.`, 3, total);
+            push(new Map([[index, "sorted"]]), `Accept edge ${u}-${v} with weight ${w}.`, 2, total);
         } else {
             push(new Map([[index, "error"]]), `Reject edge ${u}-${v}: it would form a cycle.`, 3, total);
         }
@@ -138,7 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(nodes).map((e) => ({ ...e, state: "sorted" as EntityState })),
         edges: makeEdges(edges, new Map(), chosen),
         description: `Done: maximum spanning tree has total weight ${total}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "graph",
         meta: { totalWeight: total, chosen: [...chosen], nodeCount: nodes.length, edgeCount: edges.length },
     };
@@ -187,9 +188,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the weighted undirected graph",
         "sort all edges by descending weight",
-        "place every vertex in its own component",
-        "for each edge in sorted order, add it if it joins two components",
-        "stop once n-1 edges have been accepted",
+        "for each edge: if endpoints are in different components, add it",
+        "otherwise skip it: cycle formed or tree already complete",
         "done: report the maximum spanning tree and its weight",
     ],
 };

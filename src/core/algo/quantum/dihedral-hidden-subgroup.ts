@@ -167,7 +167,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(samples, bits, n, recovered(), -1, "comparing"),
         edges: [],
         description: `The gcd ${collectedGcd} equals n over d, so the hidden rotation step is ${recovered()}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: meta(step, samples.length, false),
     };
@@ -180,7 +180,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: valid()
             ? `Verified k times d is zero modulo ${n} for all ${samples.length} samples and recovered d = ${d}.`
             : "Verification failed; the ideal samples should always reveal the hidden step.",
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "grid",
         meta: meta(step, samples.length, true),
     };
@@ -223,10 +223,8 @@ const module: AlgorithmModule = {
         "prepare an equal superposition over rotations and reflections",
         "query the oracle and measure the oracle register onto a coset",
         "apply the inverse Fourier transform over the rotation index and measure k",
-        "record k with its reflection bit and update the gcd of the samples",
-        "set d to N divided by the gcd of all samples",
-        "check that k times d is zero modulo N for each sample",
-        "done: report the recovered hidden rotation step",
+        "record k with its reflection bit and update the gcd of the samples; set d to N divided by the gcd of all samples",
+        "check that k times d is zero modulo N for each sample; done: report the recovered hidden rotation step",
     ],
 };
 

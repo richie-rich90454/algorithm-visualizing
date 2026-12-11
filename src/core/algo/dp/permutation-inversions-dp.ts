@@ -106,6 +106,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let i = 1; i <= n; i += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(table),
+            edges: [],
+            description: `Row ${i}: fill from the final previous row.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { n, k, rows: n + 1, cols, i },
+        };
+        step += 1;
         // Sliding window of the previous row over the last i entries.
         let window = 0;
         for (let j = 0; j <= maxInversions; j += 1) {

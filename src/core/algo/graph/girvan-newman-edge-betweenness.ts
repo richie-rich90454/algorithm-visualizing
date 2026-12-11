@@ -133,15 +133,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         live.delete(top);
         const [a, b] = top.split("|") as [string, string];
         clr();
+        setE(a, b, "comparing");
+        setE(b, a, "comparing");
+        yield snap(`Top edge ${a}–${b} scored ${topV.toFixed(1)} by betweenness.`, 1, {
+            cut: `${a}-${b}`,
+            cuts: c + 1,
+        });
+        step += 1;
         setE(a, b, "swapped");
         setE(b, a, "swapped");
         yield snap(
             `Cut ${a}–${b} with betweenness ${topV.toFixed(1)} – the bridge carries all cross-traffic.`,
-            1,
+            2,
             { cut: `${a}-${b}`, cuts: c + 1 },
         );
         step += 1;
     }
+    yield snap(`Requested ${cuts} cut(s) complete – no more edges removed.`, 3, { cuts });
+    step += 1;
     const comp = new Map<string, number>();
     let nc = 0;
     for (const s of labels) {

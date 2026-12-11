@@ -1,7 +1,7 @@
 /**
  * catalog/cryptography-security.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 251 algorithms in the
+ * Metadata and code loaders for the 260 algorithms in the
  * cryptography-security category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -401,6 +401,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/cryptography-security/chameleon-hash"),
     },
     {
+        id: "chaocipher",
+        name: "Chaocipher",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(n)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/cryptography-security/chaocipher"),
+    },
+    {
         id: "chaum-pedersen-proof-of-equality",
         name: "Chaum-Pedersen Proof of Equal Logarithms",
         category: "cryptography-security" as const,
@@ -625,6 +633,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/cryptography-security/ephemeral-diffie-hellman"),
     },
     {
+        id: "even-mansour-cipher",
+        name: "Even-Mansour Cipher",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(rounds)", space: "O(rounds)" },
+        visualType: "array" as const,
+        load: () => import("../algo/cryptography-security/even-mansour-cipher"),
+    },
+    {
         id: "feige-fiat-shamir",
         name: "Feige-Fiat-Shamir Identification (Toy Model)",
         category: "cryptography-security" as const,
@@ -679,6 +695,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/cryptography-security/four-square-cipher"),
+    },
+    {
+        id: "fractionated-morse-cipher",
+        name: "Fractionated Morse Cipher",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/cryptography-security/fractionated-morse-cipher"),
     },
     {
         id: "fri-commitment",
@@ -953,6 +977,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/cryptography-security/linear-cryptanalysis"),
     },
     {
+        id: "linear-feedback-shift-register",
+        name: "Linear Feedback Shift Register",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(steps * taps)", space: "O(L + steps)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/cryptography-security/linear-feedback-shift-register"),
+    },
+    {
         id: "lms-signature",
         name: "LMS Signature (Toy Hash-Chain Merkle Model)",
         category: "cryptography-security" as const,
@@ -1007,6 +1039,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/cryptography-security/md5"),
+    },
+    {
+        id: "merkle-damgard-construction",
+        name: "Merkle-Damgard Construction",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/cryptography-security/merkle-damgard-construction"),
     },
     {
         id: "merkle-hellman-knapsack",
@@ -1071,6 +1111,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log q)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/cryptography-security/mqv-key-agreement"),
+    },
+    {
+        id: "myszkowski-transposition",
+        name: "Myszkowski Transposition",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/cryptography-security/myszkowski-transposition"),
     },
     {
         id: "naccache-stern",
@@ -1297,6 +1345,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/cryptography-security/polar-code"),
     },
     {
+        id: "pollux-cipher",
+        name: "Pollux Cipher",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/cryptography-security/pollux-cipher"),
+    },
+    {
         id: "poly1305-mac",
         name: "Poly1305 One-Time MAC",
         category: "cryptography-security" as const,
@@ -1383,6 +1439,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/cryptography-security/rail-fence-cipher"),
+    },
+    {
+        id: "rainbow-table",
+        name: "Rainbow Table",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(length^2) lookup", space: "O(chains)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/rainbow-table"),
     },
     {
         id: "rc4-stream-cipher",
@@ -1775,6 +1839,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(dim) toy", space: "O(dim) toy" },
         visualType: "grid" as const,
         load: () => import("../algo/cryptography-security/tfhe-bootstrapping"),
+    },
+    {
+        id: "three-pass-protocol",
+        name: "Three-Pass Protocol",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(log p)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/cryptography-security/three-pass-protocol"),
     },
     {
         id: "threefish",

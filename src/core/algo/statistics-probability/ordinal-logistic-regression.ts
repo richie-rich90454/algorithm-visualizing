@@ -238,8 +238,7 @@ const module: AlgorithmModule = {
     "take successive differences to get ordered category probabilities",
     "sum the log probability of the observed category over all rows",
     "estimate derivatives by central differences and step uphill",
-    "repeat for a fixed number of gradient steps",
-    "done: report fitted parameters and final category probabilities",
+    "repeat for a fixed number of gradient steps; then report fitted parameters and final category probabilities",
   ],
 };
 

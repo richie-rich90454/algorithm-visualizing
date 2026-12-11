@@ -172,8 +172,7 @@ const module: AlgorithmModule = {
     "draw uniform u and set the threshold to u times M times g(x)",
     "accept x when the threshold is at most f(x), otherwise reject it",
     "tally each accepted sample in its histogram bin",
-    "stop after the requested number of accepted samples",
-    "done: report the sample mean and the acceptance rate",
+    "stop after the requested number of accepted samples; then report the sample mean and the acceptance rate",
   ],
 };
 

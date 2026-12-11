@@ -94,10 +94,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: bars(stageLabels, stageValues, stageValues.map((_, i) => (i >= 2 && i <= 4 ? "active" : "sorted"))),
         edges: [],
-        description: `Expand with ${expand1} one by one and ${expand3} three by three filters and concatenate.`,
+        description: `Expand with ${expand1} one by one and ${expand3} three by three filters.`,
         codeLineNumber: 2,
         layout: "array",
         meta: { phase: "expand", inChannels, squeeze, expand1, expand3, outChannels, stages: stageValues, params: [squeezeParams, expand1Params, expand3Params], reduction: 0 },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(stageLabels, stageValues, stageValues.map(() => "active")),
+        edges: [],
+        description: `Concatenate the two expansion branches into ${outChannels} output channels.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { phase: "concat", inChannels, squeeze, expand1, expand3, outChannels, stages: stageValues, params: [squeezeParams, expand1Params, expand3Params], reduction: 0 },
     };
     step += 1;
 
@@ -117,7 +128,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(paramLabels, paramValues, paramValues.map((_, i) => (i === 4 ? "sorted" : "active"))),
         edges: [],
         description: `Done: the bottleneck reduces parameters by a factor of ${reduction.toFixed(2)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { phase: "done", inChannels, squeeze, expand1, expand3, outChannels, stages: stageValues, params: [squeezeParams, expand1Params, expand3Params, totalParams, denseParams], reduction },
     };
@@ -158,11 +169,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the input width and the three Fire module widths",
         "squeeze the input with one by one filters",
-        "expand with one by one filters and keep that branch",
-        "expand with three by three filters and keep that branch",
+        "expand with one by one and three by three filters, keeping both branches",
         "concatenate the two expansion branches",
-        "count the weights in each branch and sum them",
-        "done: report the output width and the parameter reduction",
+        "count the weights in each branch and sum them; then report the output width and the parameter reduction",
     ],
 };
 

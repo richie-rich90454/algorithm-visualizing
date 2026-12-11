@@ -89,11 +89,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     for (let L = 1; L <= n; L += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(show()),
+            edges: [],
+            description: `Length ${L}: build on shorter rods.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { n, L },
+        };
+        step += 1;
         let best = -1;
         let bestC = 1;
         const lim = Math.min(L, prices.length);
         for (let c = 1; c <= lim; c += 1) {
             const cand = (prices[c - 1] ?? 0) + (dp[L - c] ?? 0);
+            yield {
+                stepNumber: step,
+                entities: makeCells(show()),
+                edges: [],
+                description: `First cut ${c}: price ${prices[c - 1]} + dp[${L - c}] = ${cand}.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: { n, L, c },
+            };
+            step += 1;
             if (cand > best) {
                 best = cand;
                 bestC = c;

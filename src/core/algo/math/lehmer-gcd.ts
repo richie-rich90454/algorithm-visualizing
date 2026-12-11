@@ -171,9 +171,8 @@ const module: AlgorithmModule = {
         "while b is nonzero",
         "estimate the quotient from the leading digits of a and b",
         "correct the estimate with exact comparisons until it is exact",
-        "replace (a, b) by (b, a - quotient times b)",
-        "return a as the gcd",
-    ],
+        "replace (a, b) by (b, a - quotient times b); return a as the gcd",
+        ],
     education: {
         intuition:
             "Euclid's algorithm spends its time dividing huge numbers, but most of a quotient's digits come from just the leading digits of the operands. Lehmer's insight is to guess the quotient cheaply from those leading digits and then verify the guess with a few exact comparisons, avoiding an expensive full division at every step.",

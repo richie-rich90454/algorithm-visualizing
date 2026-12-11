@@ -202,9 +202,7 @@ const module: AlgorithmModule = {
         "for every error pattern compute its probability",
         "compute the syndrome as the XOR of erroneous indices",
         "reject every pattern with a nonzero syndrome",
-        "count accepted weight-three logical patterns",
-        "divide surviving error mass by acceptance mass",
-        "done: report acceptance and output error probability",
+        "count accepted weight-three logical patterns; divide surviving error mass by acceptance mass; done: report acceptance and output error probability",
     ],
 };
 

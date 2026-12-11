@@ -102,8 +102,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         Array.from({ length: n }, () => new Array<number>(n).fill(0)),
     );
     dp[0]![0] = board[0]![0] ?? 0;
+    yield frame([[0, 0]], new Set(), false, `Start: dp at the top-left pair is ${dp[0]![0]}.`, 1, null);
 
     for (let k = 1; k <= 2 * n - 2; k += 1) {
+        yield frame([[Math.min(k, n - 1), Math.max(0, k - (n - 1))]], new Set(), false, `Antidiagonal ${k}: process every reachable row pair.`, 2, null);
         const next: number[][] = Array.from({ length: n }, () => new Array<number>(n).fill(NEG));
         for (let r1 = 0; r1 < n; r1 += 1) {
             const c1 = k - r1;
@@ -127,6 +129,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
                 next[r1]![r2] = best + gain;
                 choices[k]![r1]![r2] = bestR1 * n + bestR2;
+                yield frame([[r1, c1], [r2, c2]], new Set(), false, `Rows (${r1}, ${r2}): best predecessor total ${best} from (${bestR1}, ${bestR2}).`, 4, null);
+                yield frame([[r1, c1], [r2, c2]], new Set(), false, `Add reached cells: gain ${gain} (shared cell counted once).`, 5, null);
+                yield frame([[r1, c1], [r2, c2]], new Set(), false, `Store next[${r1}][${r2}] = ${best + gain} and remember the predecessor.`, 6, null);
             }
         }
         dp = next;
@@ -170,12 +175,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
     const collected = new Set(pairs.filter(([r, c]) => r >= 0 && c >= 0).map(([r, c]) => `${r},${c}`));
+    yield frame(pairs.filter(([r, c]) => r >= 0 && c >= 0), collected, false, `Backtrack from the destination: mark ${collected.size} collected cell(s).`, 7, answer);
     const finalFrame = frame(
         [[n - 1, n - 1]],
         collected,
         true,
         `Maximum cherries collected by both walkers: ${answer}.`,
-        6,
+        8,
         null,
     );
     finalFrame.meta["answer"] = answer;

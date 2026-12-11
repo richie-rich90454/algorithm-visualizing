@@ -118,14 +118,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (prime === null) {
         if (n <= r) {
             prime = true;
+            yield emit(panel(n, "r-check", "n <= r", "sorted", 3,
+                `n=${n} is at most r=${r}, so ${n} is prime.`, { n, r }));
         } else {
+            yield emit(panel(n, "r-check", "n > r", "active", 3,
+                `n=${n} exceeds r=${r}, so the polynomial congruence checks run.`, { n, r }));
             const limit = Math.floor(Math.sqrt(phi(r)) * Math.log2(n));
             let failedA = 0;
+            yield emit(panel(n, "polynomial", `running a=1..${limit}`, "active", 4,
+                `Running the (x+a)^n congruence for a = 1..${limit}.`, { n, r, aLimit: limit }));
             for (let a = 1; a <= limit; a += 1) {
                 if (gcd(a, n) > 1) { failedA = a; prime = false; break; }
                 if (!congruenceHolds(a, n, r)) { failedA = a; prime = false; break; }
             }
-            yield emit(panel(n, "polynomial", failedA ? `failed a=${failedA}` : `passed a=1..${limit}`, failedA ? "error" : "sorted", 4,
+            yield emit(panel(n, "polynomial", failedA ? `failed a=${failedA}` : `passed a=1..${limit}`, failedA ? "error" : "sorted", 5,
                 failedA
                     ? `Polynomial congruence failed at a=${failedA}, so ${n} is composite.`
                     : `All (x+a)^n identities held for a=1..${limit}, so ${n} is prime.`,
@@ -134,7 +140,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     if (prime === null) prime = true;
 
-    yield emit(panel(n, "final", prime ? "prime" : "composite", prime ? "sorted" : "error", 5,
+    yield emit(panel(n, "final", prime ? "prime" : "composite", prime ? "sorted" : "error", 6,
         `Done: ${n} is ${prime ? "prime" : "composite"}.`, { n, prime, r }));
 }
 

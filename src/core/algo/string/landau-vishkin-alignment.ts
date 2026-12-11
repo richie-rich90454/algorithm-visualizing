@@ -165,10 +165,8 @@ const module: AlgorithmModule = {
         "for each edit count k from zero upward",
         "visit diagonals from minus k to k in steps of two",
         "take the best prior reach from a neighboring diagonal or a skip",
-        "extend forward while the two characters match",
-        "stop when a reach covers the end of both strings",
-        "report k as the edit distance",
-    ],
+        "extend forward while the two characters match; stop when a reach covers the end of both strings; report k as the edit distance",
+        ],
 };
 
 export default module;

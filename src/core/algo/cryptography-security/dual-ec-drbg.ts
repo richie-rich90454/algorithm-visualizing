@@ -189,9 +189,7 @@ const module: AlgorithmModule = {
         "load the seed into the internal state s",
         "output the top bits of s multiplied by P",
         "update s to s multiplied by Q",
-        "an observer sees only the truncated output",
-        "blind guess the dropped low bits and recover s using the inverse of P",
-        "predict the next output and accept the guess when it matches",
+        "an observer sees only the truncated output; blind guess the dropped low bits and recover s using the inverse of P; predict the next output and accept the guess when it matches",
     ],
     education: {
         intuition:

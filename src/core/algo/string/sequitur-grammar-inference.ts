@@ -219,9 +219,8 @@ const module: AlgorithmModule = {
         "when found: create or reuse a rule for that pair",
         "replace every occurrence of the pair with the rule name",
         "find any rule referenced exactly once and inline it",
-        "repeat until no pair repeats and no rule is single use",
-        "report the grammar and verify it regenerates the input",
-    ],
+        "repeat until no pair repeats and no rule is single use; report the grammar and verify it regenerates the input",
+        ],
 };
 
 export default module;

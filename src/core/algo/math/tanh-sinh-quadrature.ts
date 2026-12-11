@@ -151,9 +151,8 @@ const module: AlgorithmModule = {
         "for each refinement level",
         "map node t to x = tanh((pi/2) sinh t) with weight (pi/2)cosh(t)/cosh(u)^2",
         "sum f(x) times weight over all nodes and multiply by h",
-        "halve h and repeat to refine the estimate",
-        "done: report the integral and its error",
-    ],
+        "halve h and repeat to refine the estimate; done: report the integral and its error",
+        ],
     education: {
         intuition:
             "Ordinary trapezoid rules waste points on a finite interval. Tanh-sinh quadrature first stretches the interval onto the whole real line with a double-exponential map, so the integrand and its weights fall off faster than any polynomial at the ends. A uniform trapezoid sum in the transformed variable then converges astonishingly fast, even for integrands with endpoint singularities.",

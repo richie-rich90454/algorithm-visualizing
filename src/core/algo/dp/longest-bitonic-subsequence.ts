@@ -100,9 +100,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { n },
     };
     step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(show()),
+        edges: [],
+        description: "Both directional tables are computed before combining.",
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { n },
+    };
+    step += 1;
     let best = 1;
     let peak = 0;
     for (const i of [1, 3, 5, 7].filter((x) => x < n)) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(show(), new Map<string, EntityState>([[`0,${i}`, "active"], [`1,${i}`, "active"]])),
+            edges: [],
+            description: `Index ${i} serves as the bitonic peak candidate.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { n, i },
+        };
+        step += 1;
         const total = (inc[i] ?? 1) + (dec[i] ?? 1) - 1;
         if (total > best) {
             best = total;

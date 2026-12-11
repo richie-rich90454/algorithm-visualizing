@@ -141,6 +141,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { accepted: 0, totalWeight: 0 },
     };
     const order = all.map((_, i) => i).sort((x, y) => all[x].w - all[y].w);
+    yield {
+        ...FR(
+            step++,
+            N(labels),
+            ME(all),
+            `Edges sorted by length: ${order.slice(0, 3).map((i) => `${all[i]?.a}–${all[i]?.b}(${all[i]?.w})`).join(", ")} and more.`,
+            2,
+        ),
+        meta: { accepted: 0, totalWeight: 0 },
+    };
     const uf = UF();
     const mst: number[] = [];
     for (const idx of order) {
@@ -165,7 +175,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     N(labels),
                     ME(all, new Map([[idx, "swapped"]])),
                     `Skipping ${e.a}–${e.b} (distance ${e.w}): it would close a cycle.`,
-                    4,
+                    3,
                 ),
                 meta: { accepted: mst.length, totalWeight: 0 },
             };
@@ -184,7 +194,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     return `${e.a}–${e.b}(${e.w})`;
                 })
                 .join(", ")}.`,
-            5,
+            4,
         ),
         meta: { weight, totalWeight: weight, accepted: mst.length },
     };
@@ -230,8 +240,7 @@ const module: AlgorithmModule = {
         "compute the distance between every pair of points",
         "build the Delaunay triangulation of the points",
         "sort the triangulation edges by increasing length",
-        "if endpoints differ: add the edge to the MST",
-        "skip the edge when it would form a cycle",
+        "add the edge when endpoints differ, else skip it on a cycle",
         "done: accepted edges form the Euclidean MST length",
     ],
 };

@@ -107,6 +107,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { count: points.length },
     };
     step += 1;
+    yield {
+        stepNumber: step,
+        entities: entities.map((e) => ({ ...e })),
+        edges: [],
+        description: "Sort points by x, then y to build the lower hull.",
+        codeLineNumber: 0,
+        layout: "point",
+        meta: { count: points.length },
+    };
+    step += 1;
 
     // Sort by (x, y).
     const sorted = points
@@ -141,6 +151,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Lower hull.
     const lower = build(sorted);
+    yield {
+        stepNumber: step,
+        entities: entities.map((e) => ({ ...e })),
+        edges: [],
+        description: `Start the lower hull with the first two sorted points; sorted order [${sorted.join(", ")}].`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { sorted },
+    };
+    step += 1;
     for (const idx of lower) {
         const node = nodeById.get(`p-${idx}`);
         if (node) {
@@ -160,6 +180,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Upper hull (reverse order).
     const reversed = [...sorted].reverse();
+    yield {
+        stepNumber: step,
+        entities: entities.map((e) => ({ ...e })),
+        edges: [],
+        description: "Repeat the same sweep backward for the upper hull.",
+        codeLineNumber: 4,
+        layout: "point",
+        meta: { lower },
+    };
+    step += 1;
     const upper = build(reversed);
 
     // Combine (drop duplicated endpoints).

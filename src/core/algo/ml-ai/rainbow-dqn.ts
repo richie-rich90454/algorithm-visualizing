@@ -223,10 +223,9 @@ const module: AlgorithmModule = {
         "read the atom support, reward, and per-action return distributions",
         "select the next action maximizing expected return under the online network",
         "take the target network's distribution for the selected action",
-        "for each atom compute the Bellman-shifted target value",
+        "for each atom compute the Bellman-shifted target value; then report the projected distribution and distributional loss",
         "clip to the support and split mass between the two nearest atoms",
         "compute cross-entropy of the projection with the online prediction",
-        "done: report the projected distribution and distributional loss",
     ],
 };
 

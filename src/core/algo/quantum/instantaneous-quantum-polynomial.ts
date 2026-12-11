@@ -186,7 +186,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(probabilities(), -1, false),
         edges: [],
         description: `The final Hadamard layer interferes the phases into a Born distribution with norm ${norm().toFixed(8)}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "array",
         meta: meta(-1, false),
     };
@@ -199,7 +199,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(final, -1, true),
         edges: [],
         description: `IQP output: outcome ${mostLikely} has the largest exact probability ${(final[mostLikely] ?? 0).toFixed(6)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: meta(-1, true),
     };
@@ -241,11 +241,8 @@ const module: AlgorithmModule = {
         "choose the qubit count and a deterministic phase seed",
         "build single-qubit and pair phase coefficients",
         "apply a Hadamard gate to every qubit",
-        "for each basis state apply its diagonal phase exp(i*pi*units/4)",
-        "apply a Hadamard gate to every qubit again",
-        "square the amplitudes to obtain Born probabilities",
-        "locate the most likely output and check normalization",
-        "done: report the exact output distribution",
+        "for each basis state apply its diagonal phase exp(i*pi*units/4); apply a Hadamard gate to every qubit again",
+        "square the amplitudes to obtain Born probabilities; locate the most likely output and check normalization; done: report the exact output distribution",
     ],
 };
 

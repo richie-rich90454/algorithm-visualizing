@@ -118,7 +118,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(state, "active"),
         edges: [],
         description: `Alice applies the encoding for ${bits} to her qubit and sends it to Bob.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "array",
         meta: meta("encoded", state, "", false),
     };
@@ -129,7 +129,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(state, "comparing"),
         edges: [],
         description: "Bob applies controlled NOT with Alice's qubit as control, splitting the Bell correlation.",
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "array",
         meta: meta("cnot", state, "", false),
     };
@@ -140,7 +140,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(state, "active"),
         edges: [],
         description: "Bob applies Hadamard to Alice's qubit, leaving a single computational basis state.",
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "array",
         meta: meta("hadamard", state, "", false),
     };
@@ -151,7 +151,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(state, "sorted"),
         edges: [],
         description: `Bob measures and decodes the message ${decoded}, matching the two bits Alice encoded.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: meta("measured", state, decoded, true),
     };
@@ -192,10 +192,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "share a Bell pair between Alice and Bob",
-        "Alice applies identity, X, Z, or XZ for bits 00, 01, 10, or 11",
-        "Alice sends her single qubit to Bob",
-        "Bob applies controlled NOT from Alice's qubit to his own",
-        "Bob applies Hadamard to Alice's qubit",
+        "Alice applies identity, X, Z, or XZ for bits 00, 01, 10, or 11; Alice sends her single qubit to Bob",
+        "Bob applies controlled NOT from Alice's qubit to his own; Bob applies Hadamard to Alice's qubit",
         "measure both qubits in the computational basis",
         "done: report the two decoded classical bits",
     ],

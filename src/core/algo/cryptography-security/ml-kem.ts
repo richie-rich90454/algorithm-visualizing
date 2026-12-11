@@ -172,8 +172,7 @@ const module: AlgorithmModule = {
         "for each coefficient compute round(2^d * x / q) modulo 2^d",
         "recover an approximation with round(q * y / 2^d) modulo q",
         "encode each bit as zero or round(q / 2)",
-        "decode each coefficient with round(2 * value / q) modulo 2",
-        "done: report the compressed values and the recovered bits",
+        "decode each coefficient with round(2 * value / q) modulo 2; done: report the compressed values and the recovered bits",
     ],
 };
 

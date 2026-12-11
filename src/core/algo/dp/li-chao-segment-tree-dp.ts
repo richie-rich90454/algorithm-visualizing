@@ -175,6 +175,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(show(), new Map([["0,0", "sorted"]])),
         edges: [],
+        description: `Collected minima [${answers.join(", ")}] across visited nodes for each query.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { n: lines.length, answers },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(show(), new Map([["0,0", "sorted"]])),
+        edges: [],
         description: `Queries [${queries.join(", ")}] -> [${answers.join(", ")}].`,
         codeLineNumber: 2,
         layout: "grid",

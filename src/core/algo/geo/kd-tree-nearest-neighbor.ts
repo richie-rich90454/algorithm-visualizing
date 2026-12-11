@@ -160,6 +160,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "point",
         meta: { query, bestIndex, bestDist, visited: 0, pruned: 0 },
     });
+    frames.push({
+        stepNumber: step,
+        entities: makeNodes(points, new Map()),
+        edges: collectEdges(root, activeEdges),
+        description: `Best point set to none and best distance to infinity.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { query, bestIndex, bestDist, visited: 0, pruned: 0 },
+    });
+    step += 1;
 
     let pruned = 0;
     const visit = (node: TreeNode | null): void => {
@@ -199,16 +209,58 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: { query, bestIndex, bestDist, visited: visited.size, pruned },
         });
         step += 1;
+        frames.push({
+            stepNumber: step,
+            entities: makeNodes(points, states),
+            edges: collectEdges(root, activeEdges),
+            description: `Split on dimension ${dim}: visit the ${delta < 0 ? "left" : "right"} child on the query side first.`,
+            codeLineNumber: 3,
+            layout: "point",
+            meta: { query, bestIndex, bestDist, visited: visited.size, pruned },
+        });
+        step += 1;
         activeEdges.delete(nearId);
 
         visit(near);
+        if (far) {
+            frames.push({
+                stepNumber: step,
+                entities: makeNodes(points, states),
+                edges: collectEdges(root, activeEdges),
+                description: `Far box distance ${Math.sqrt(boxDist2(far.bbox, query)).toFixed(2)} versus best ${Math.sqrt(bestDist).toFixed(2)}.`,
+                codeLineNumber: 4,
+                layout: "point",
+                meta: { query, bestIndex, bestDist, visited: visited.size, pruned },
+            });
+            step += 1;
+        }
         if (far && boxDist2(far.bbox, query) <= bestDist) {
             const farId = `edge-${node.index}-${far.index}`;
             activeEdges.set(farId, "comparing");
+            frames.push({
+                stepNumber: step,
+                entities: makeNodes(points, states),
+                edges: collectEdges(root, activeEdges),
+                description: `Far box is closer than best ${Math.sqrt(bestDist).toFixed(2)}: visit it.`,
+                codeLineNumber: 4,
+                layout: "point",
+                meta: { query, bestIndex, bestDist, visited: visited.size, pruned },
+            });
+            step += 1;
             visit(far);
             activeEdges.delete(farId);
         } else if (far) {
             pruned += 1;
+            frames.push({
+                stepNumber: step,
+                entities: makeNodes(points, states),
+                edges: collectEdges(root, activeEdges),
+                description: `Far box is farther than best ${Math.sqrt(bestDist).toFixed(2)}: prune that subtree.`,
+                codeLineNumber: 5,
+                layout: "point",
+                meta: { query, bestIndex, bestDist, visited: visited.size, pruned },
+            });
+            step += 1;
         }
     };
 
@@ -229,7 +281,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(points, finalStates),
         edges: collectEdges(root, new Map()),
         description: `Nearest neighbor to (${query[0]}, ${query[1]}) is point ${bestIndex} with squared distance ${bestDist}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "point",
         meta: { query, bestIndex, bestDist, visited: visited.size, pruned, found: bestIndex >= 0 },
     };

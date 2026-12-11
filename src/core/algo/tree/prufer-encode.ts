@@ -83,6 +83,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let k = 0; k < ids.length - 2; k += 1) {
         const leaf = [...alive].sort().find((v) => adj.get(v)!.size === 1)!;
         const nb = [...adj.get(leaf)!][0]!;
+        yield frame(`Smallest leaf is ${leaf} (degree one).`, 1, { code: [...code] }, alive);
+        step += 1;
         code.push(nb);
         for (const id of ids) st.set(id, alive.has(id) ? "idle" : "visited");
         st.set(leaf, "comparing");
@@ -100,6 +102,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (step > 12) break;
     }
     for (const id of alive) st.set(id, "sorted");
+    yield frame("Two nodes remain – stripping is complete.", 3, { code: [...code] }, alive);
+    step += 1;
     yield frame(`Prüfer code is [${code.join(",")}].`, 4, { code }, alive);
 }
 const module: AlgorithmModule = {

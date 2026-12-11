@@ -161,9 +161,8 @@ const module: AlgorithmModule = {
         "for each earlier start j less than i",
         "extend the common prefix of suffixes i and j and keep its maximum length",
         "set the generator length to the maximum plus one, capped by n minus i",
-        "record the generator substring of that length",
-        "report all generator lengths and their sum",
-    ],
+        "record the generator substring of that length; report all generator lengths and their sum",
+        ],
 };
 
 export default module;

@@ -145,17 +145,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             return;
         }
         const idx = VARS.indexOf(top.v);
+        const nextVar = VARS[idx + 1] as string;
         stack.push({
-            v: VARS[idx + 1] as string,
-            next: [...(domains[VARS[idx + 1] as string] as number[])],
+            v: nextVar,
+            next: [...(domains[nextVar] as number[])],
         });
+        yield {
+            stepNumber: step,
+            entities: makeCells(assign, new Map([[nextVar, "highlight"]])),
+            edges: [],
+            description: `${top.v} is settled – moving on to ${nextVar}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { backtracks },
+        };
+        step += 1;
     }
     yield {
         stepNumber: step,
         entities: makeCells(assign),
         edges: [],
         description: "No solution exists for these domains.",
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { backtracks },
     };
@@ -192,10 +203,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with an empty assignment and a stack of untried domain values",
         "assign the next value to the current variable in order",
-        "if the value violates a constraint: reject it and try the next",
-        "if a variable exhausts its domain: backtrack to the previous variable",
-        "if every variable is assigned consistently: return the solution",
-        "done: return solution or report that none exists for these domains",
+        "if the value violates a constraint: reject it; if the domain is exhausted backtrack",
+        "move on to the next variable",
+        "if every variable is assigned consistently: return the solution (or report none exists)",
     ],
 };
 

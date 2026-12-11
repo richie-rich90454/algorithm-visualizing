@@ -206,8 +206,7 @@ const module: AlgorithmModule = {
         "for each x set density to beta^alpha x^(-alpha-1) exp(-beta/x) / Gamma(alpha)",
         "accumulate the cumulative area with the trapezoid rule and normalize",
         "invert the cumulative curve at 0.1, 0.5, and 0.9 for quantiles",
-        "draw samples by inverse transform and accumulate their mean",
-        "done: report the density curve, quantiles, and analytic moments",
+        "draw samples by inverse transform and accumulate their mean; then report the density curve, quantiles, and analytic moments",
     ],
 };
 

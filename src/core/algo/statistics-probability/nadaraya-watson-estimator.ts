@@ -146,8 +146,7 @@ const module: AlgorithmModule = {
         "for each query x initialize weight sum and weighted value sum to zero",
         "for each training point add exp(-((x-xi)/h)^2 / 2) to the weight sum",
         "add that weight times yi to the weighted value sum",
-        "set the fitted value to weighted values over weights",
-        "done: report the fitted curve over the query grid",
+        "set the fitted value to weighted values over weights; then report the fitted curve over the query grid",
     ],
 };
 

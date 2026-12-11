@@ -101,7 +101,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
     for (let i = 2; i <= n; i += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells([[...D]], new Map<string, EntityState>([[`0,${i}`, "active"]])),
+            edges: [],
+            description: `Iterate i = ${i} using D[${i - 1}] and D[${i - 2}].`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { n, i },
+        };
+        step += 1;
         D[i] = (i - 1) * ((D[i - 1] ?? 0) + (D[i - 2] ?? 0));
+        yield {
+            stepNumber: step,
+            entities: makeCells([[...D]], new Map<string, EntityState>([[`0,${i}`, "comparing"]])),
+            edges: [],
+            description: `Item ${i} has ${i - 1} partners; fixed-or-swapped subcases sum to ${(D[i - 1] ?? 0) + (D[i - 2] ?? 0)}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { n, i },
+        };
+        step += 1;
         const states = new Map<string, EntityState>([[`0,${i}`, "comparing"]]);
         yield {
             stepNumber: step,

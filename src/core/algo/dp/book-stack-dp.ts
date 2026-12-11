@@ -60,6 +60,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: buildCells(dp, cols),
         edges: [],
+        description: `dp[0] = 0 and every other dp value starts at zero.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { n, lengths, rows, cols, answer: 0, bestOrder: [] },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: buildCells(dp, cols),
+        edges: [],
         description: `Balance ${n} books of lengths [${lengths.join(", ")}]; dp[0] = 0 overhang for an empty stack.`,
         codeLineNumber: 0,
         layout: "grid",
@@ -68,6 +78,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let mask = 1; mask < size; mask += 1) {
+        yield {
+            stepNumber: step,
+            entities: buildCells(dp, cols, mask),
+            edges: [],
+            description: `Mask ${mask.toString(2).padStart(n, "0")}: process this subset.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { n, lengths, rows, cols, answer: 0, bestOrder: [] },
+        };
+        step += 1;
         let best = 0;
         let bestBook = -1;
         for (let b = 0; b < n; b += 1) {
@@ -89,6 +109,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             codeLineNumber: 3,
             layout: "grid",
             meta: { n, lengths, rows, cols, answer: best, bestOrder: [] },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: buildCells(dp, cols, mask),
+            edges: [],
+            description: `Keep the largest candidate ${best.toFixed(3)} for mask ${mask.toString(2).padStart(n, "0")} (book ${bestBook}).`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: { n, lengths, rows, cols, answer: best, bestBook },
         };
         step += 1;
     }

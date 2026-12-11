@@ -124,6 +124,15 @@ function search(root: Node): { events: Event[]; answer: number } {
         const node = byPath.get(p.path.join("."));
         if (!node) continue;
 
+        events.push({
+            focus: node.key,
+            h: p.h,
+            open: [...open],
+            desc: `Popped ${node.key} (${p.s === "L" ? "LIVE" : "SOLVED"}, h=${p.h}) from OPEN.`,
+            line: 1,
+            answer: null,
+        });
+
         if (p.path.length === 1 && p.s === "S") {
             answer = p.h;
             events.push({
@@ -262,6 +271,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const result = search(root);
 
     let step = 0;
+    yield {
+        stepNumber: step,
+        entities: makeEntities(nodes, { focus: "", h: INF, open: [], desc: "", line: 0, answer: null }),
+        edges,
+        description: "OPEN ← {(root, LIVE, +infinity)}.",
+        codeLineNumber: 0,
+        layout: "tree",
+        meta: { bound: INF, openCount: 1, focus: "1", answer: -1 },
+    };
+    step += 1;
     for (const ev of result.events) {
         yield {
             stepNumber: step,

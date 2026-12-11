@@ -72,14 +72,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     push(new Map(), `Sorting ${arr.length} value(s) with sampled pivots.`, 0);
     if (arr.length === 0) {
-        push(new Map(), "Empty array - nothing to sort.", 6);
+        push(new Map(), "Empty array - nothing to sort.", 4);
         for (const frame of frames) yield frame;
         yield {
             stepNumber: frames.length,
             entities: makeBars([]),
             edges: [],
             description: "Done: an empty array is already sorted.",
-            codeLineNumber: 6,
+            codeLineNumber: 4,
             layout: "array",
             meta: { comparisons, partitions, sorted: [], size: 0 },
         };
@@ -117,7 +117,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             swap(arr, lo, lo + end);
             sift(0, end);
         }
-        push(new Map([[lo, "pivot"]]), `Heap-sorted range after exhausting the recursion depth limit.`, 5);
+        push(new Map([[lo, "pivot"]]), `Heap-sorted range after exhausting the recursion depth limit.`, 1);
     };
 
     const sort = (lo: number, hi: number, depth: number): void => {
@@ -157,7 +157,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         const states = new Map<number, EntityState>();
         for (let k = lt; k <= gt; k += 1) states.set(k, "pivot");
-        push(states, `Sampled pivot ${pivot}; partitioned into ${lt - lo}, ${gt - lt + 1} and ${hi - gt} value(s).`, 3);
+        push(states, `Sampled pivot ${pivot}; partitioned into ${lt - lo}, ${gt - lt + 1} and ${hi - gt} value(s).`, 2);
+        push(new Map(), `Recursing into [${lo}, ${lt - 1}] and [${gt + 1}, ${hi}].`, 3);
         sort(lo, lt - 1, depth - 1);
         sort(gt + 1, hi, depth - 1);
     };
@@ -172,7 +173,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(sorted, new Map(sorted.map((_, i) => [i, "sorted" as EntityState]))),
         edges: [],
         description: `Done: sorted ${sorted.length} value(s) in ${comparisons} comparison(s).`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { comparisons, partitions, sorted, size: sorted.length },
     };
@@ -212,11 +213,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the array of values",
-        "if the range is small, finish it with insertion sort",
-        "pick a pivot as the median of a small random sample",
-        "partition into values below, equal to, and above the pivot",
+        "if the range is small (or recursion depth runs out): finish with insertion sort or heapsort",
+        "pick a pivot as the median of a small random sample and partition into below, equal, above",
         "recurse on the lower and upper blocks",
-        "if recursion depth runs out, finish with heapsort",
         "done: report the sorted array",
     ],
 };

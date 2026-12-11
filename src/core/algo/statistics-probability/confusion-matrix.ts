@@ -168,8 +168,7 @@ const module: AlgorithmModule = {
         "for each item threshold both labels to zero or one",
         "increment the cell matching the pair of true and predicted labels",
         "set precision to TP over TP plus FP and recall to TP over TP plus FN",
-        "set accuracy to TP plus TN over the number of items",
-        "done: report the four cell counts and derived rates",
+        "set accuracy to TP plus TN over the number of items; then report the four cell counts and derived rates",
     ],
 };
 

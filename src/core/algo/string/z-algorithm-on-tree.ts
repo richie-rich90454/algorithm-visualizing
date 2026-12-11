@@ -209,11 +209,9 @@ const module: AlgorithmModule = {
         "initialize stack with root and empty path",
         "extend downward path with node labels",
         "reuse Z-box from ancestor when inside window",
-        "compare labels directly beyond cached box",
+        "compare labels directly beyond cached box; record Z-value for current tree node; report Z-values for all nodes",
         "update Z-box boundaries on longer match",
-        "record Z-value for current tree node",
-        "report Z-values for all nodes",
-    ],
+        ],
 };
 
 export default module;

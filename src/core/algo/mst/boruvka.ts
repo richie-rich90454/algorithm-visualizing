@@ -149,7 +149,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: nodes.map((n) => ({ ...n })),
                 edges: edges.map((e) => ({ ...e })),
                 description: `Round ${rounds}: scanning edge ${a}–${b} (weight ${weight}).`,
-                codeLineNumber: 2,
+                codeLineNumber: 1,
                 layout: "graph",
                 meta: {
                     rounds,
@@ -178,6 +178,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
 
+        yield {
+            stepNumber: step,
+            entities: nodes.map((n) => ({ ...n })),
+            edges: edges.map((e) => ({ ...e })),
+            description: `Round ${rounds}: cheapest outgoing edge recorded for ${cheapest.size} component(s).`,
+            codeLineNumber: 2,
+            layout: "graph",
+            meta: {
+                rounds,
+                chosen: chosen.size,
+                accepted: chosen.size,
+                totalWeight: [...chosen].reduce((s, i) => s + (edgeList[i]?.[2] ?? 0), 0),
+            },
+        };
+        step += 1;
+
         // Merge components along every chosen edge.
         for (const { index } of cheapest.values()) {
             const [a, b] = edgeList[index] ?? [];
@@ -198,7 +214,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodes.map((n) => ({ ...n })),
             edges: edges.map((e) => ({ ...e })),
             description: `Round ${rounds} complete – added ${[...cheapest.values()].map(({ index }) => `${edgeList[index]?.[0]}–${edgeList[index]?.[1]}(${edgeList[index]?.[2]})`).join(", ")}; ${chosen.size} edges chosen.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "graph",
             meta: {
                 rounds,
@@ -217,7 +233,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
         description: `Minimum spanning tree complete – ${chosen.size} edges, total weight ${totalWeight} (${[...chosen].map((i) => `${edgeList[i]?.[0]}–${edgeList[i]?.[1]}(${edgeList[i]?.[2]})`).join(", ")}), in ${rounds} round(s).`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "graph",
         meta: { rounds, chosen: chosen.size, accepted: chosen.size, totalWeight },
     };
@@ -269,8 +285,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with every vertex as its own component",
-        "for each component find its cheapest outgoing edge",
-        "scan every edge u–v connecting different components",
+        "find each component's cheapest outgoing edge by scanning edges",
         "record the cheapest outgoing edge per component",
         "add all chosen edges at once and merge components",
         "done: chosen edges form the MST with minimum total weight",

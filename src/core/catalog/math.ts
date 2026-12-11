@@ -1,7 +1,7 @@
 /**
  * catalog/math.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 259 algorithms in the
+ * Metadata and code loaders for the 296 algorithms in the
  * math category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -47,6 +47,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log^6 n)", space: "O(r log n)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/aks-primality-test"),
+    },
+    {
+        id: "aliquot-sequence",
+        name: "Aliquot Sequence",
+        category: "math" as const,
+        complexity: { time: "O(k√v)", space: "O(k)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/aliquot-sequence"),
     },
     {
         id: "amicable-numbers",
@@ -209,6 +217,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/bertrand-postulate-check"),
     },
     {
+        id: "bessel-j0-series",
+        name: "Bessel J0 (Power Series)",
+        category: "math" as const,
+        complexity: { time: "O(T)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/bessel-j0-series"),
+    },
+    {
         id: "binary-exponentiation",
         name: "Binary Exponentiation",
         category: "math" as const,
@@ -223,6 +239,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log max(a, b))", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/binary-gcd-stein"),
+    },
+    {
+        id: "binary-splitting",
+        name: "Binary Splitting for e",
+        category: "math" as const,
+        complexity: { time: "O(n log^2 n)", space: "O(n log n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/binary-splitting"),
     },
     {
         id: "binomial-coefficient",
@@ -561,12 +585,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/dixon-algorithm"),
     },
     {
+        id: "double-dabble-bcd",
+        name: "Double Dabble (Binary to BCD)",
+        category: "math" as const,
+        complexity: { time: "O(b * d)", space: "O(d)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/double-dabble-bcd"),
+    },
+    {
         id: "ducci-sequence",
         name: "Ducci Sequence",
         category: "math" as const,
         complexity: { time: "O(steps)", space: "O(steps)" },
         visualType: "array" as const,
         load: () => import("../algo/math/ducci-sequence"),
+    },
+    {
+        id: "easter-computus",
+        name: "Easter Computus (Gregorian)",
+        category: "math" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/easter-computus"),
     },
     {
         id: "ecpp-primality-proof",
@@ -769,6 +809,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/floor-sum-algorithm"),
     },
     {
+        id: "fortunate-numbers",
+        name: "Fortunate Numbers",
+        category: "math" as const,
+        complexity: { time: "O(N√P)", space: "O(N)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/fortunate-numbers"),
+    },
+    {
         id: "freivalds-check",
         name: "Freivalds' Check",
         category: "math" as const,
@@ -791,6 +839,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(N log N)", space: "O(N)" },
         visualType: "array" as const,
         load: () => import("../algo/math/furer-multiplication"),
+    },
+    {
+        id: "gamma-function-lanczos",
+        name: "Gamma Function (Lanczos)",
+        category: "math" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/gamma-function-lanczos"),
     },
     {
         id: "garner-algorithm",
@@ -889,12 +945,44 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/special/golden-section-search"),
     },
     {
+        id: "goldschmidt-division",
+        name: "Goldschmidt Division",
+        category: "math" as const,
+        complexity: { time: "O(iterations)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/goldschmidt-division"),
+    },
+    {
+        id: "golomb-ruler",
+        name: "Golomb Ruler",
+        category: "math" as const,
+        complexity: { time: "O(b^n)", space: "O(n^2)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/golomb-ruler"),
+    },
+    {
+        id: "golomb-sequence",
+        name: "Golomb Sequence",
+        category: "math" as const,
+        complexity: { time: "O(count)", space: "O(count)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/golomb-sequence"),
+    },
+    {
         id: "good-thomas-fft",
         name: "Good-Thomas FFT",
         category: "math" as const,
         complexity: { time: "O(n1^2 + n2^2)", space: "O(N)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/good-thomas-fft"),
+    },
+    {
+        id: "goodstein-sequence",
+        name: "Goodstein Sequence",
+        category: "math" as const,
+        complexity: { time: "O(steps * expansion cost)", space: "O(steps)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/goodstein-sequence"),
     },
     {
         id: "gosper-hack",
@@ -911,6 +999,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(t)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/special/gradient-descent-1d"),
+    },
+    {
+        id: "graeffe-root-squaring",
+        name: "Graeffe Root Squaring",
+        category: "math" as const,
+        complexity: { time: "O(p n^2)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/graeffe-root-squaring"),
     },
     {
         id: "gray-code-generation",
@@ -953,6 +1049,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/hastad-broadcast-attack"),
     },
     {
+        id: "heap-permutation",
+        name: "Heap's Permutation",
+        category: "math" as const,
+        complexity: { time: "O(n!)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/heap-permutation"),
+    },
+    {
         id: "hellman-time-memory-tradeoff",
         name: "Hellman Time-Memory Tradeoff",
         category: "math" as const,
@@ -975,6 +1079,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(m*n*min(m,n))", space: "O(m*n)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/hermite-normal-form"),
+    },
+    {
+        id: "highly-composite-numbers",
+        name: "Highly Composite Numbers",
+        category: "math" as const,
+        complexity: { time: "O(N sqrt(N))", space: "O(k)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/highly-composite-numbers"),
     },
     {
         id: "hill-climbing",
@@ -1097,6 +1209,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/karatsuba-multiplication"),
     },
     {
+        id: "keith-numbers",
+        name: "Keith Numbers",
+        category: "math" as const,
+        complexity: { time: "O(limit * terms)", space: "O(terms)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/keith-numbers"),
+    },
+    {
         id: "kitamasa-linear-recurrence",
         name: "Kitamasa Linear Recurrence",
         category: "math" as const,
@@ -1151,6 +1271,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(exponential)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/langford-pairing"),
+    },
+    {
+        id: "latin-square",
+        name: "Latin Square Enumeration",
+        category: "math" as const,
+        complexity: { time: "O(n^(n^2)) worst case", space: "O(n^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/latin-square"),
     },
     {
         id: "legendre-symbol-euler-criterion",
@@ -1281,6 +1409,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/machin-formula"),
     },
     {
+        id: "magic-square-siamese",
+        name: "Magic Square (Siamese Method)",
+        category: "math" as const,
+        complexity: { time: "O(n^2)", space: "O(n^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/magic-square-siamese"),
+    },
+    {
         id: "matrix-exponentiation",
         name: "Matrix Exponentiation",
         category: "math" as const,
@@ -1295,6 +1431,22 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^3)", space: "O(n^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/matrix-multiplication-block"),
+    },
+    {
+        id: "menage-numbers",
+        name: "Menage Numbers",
+        category: "math" as const,
+        complexity: { time: "O(n^2)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/menage-numbers"),
+    },
+    {
+        id: "mian-chowla-sequence",
+        name: "Mian-Chowla Sequence",
+        category: "math" as const,
+        complexity: { time: "O(N^2) expected", space: "O(N^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/mian-chowla-sequence"),
     },
     {
         id: "miller-rabin",
@@ -1409,6 +1561,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/multipoint-evaluation"),
     },
     {
+        id: "n-queens",
+        name: "N-Queens",
+        category: "math" as const,
+        complexity: { time: "O(n!)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/n-queens"),
+    },
+    {
         id: "narcissistic-numbers",
         name: "Narcissistic Numbers",
         category: "math" as const,
@@ -1457,6 +1617,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/special/newton-raphson-root"),
     },
     {
+        id: "non-restoring-division",
+        name: "Non-Restoring Division",
+        category: "math" as const,
+        complexity: { time: "O(b)", space: "O(b)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/non-restoring-division"),
+    },
+    {
         id: "ntt",
         name: "Number Theoretic Transform",
         category: "math" as const,
@@ -1479,6 +1647,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O((m+n)^3)", space: "O((m+n)^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/pade-approximant"),
+    },
+    {
+        id: "paperfolding-sequence",
+        name: "Paperfolding Sequence",
+        category: "math" as const,
+        complexity: { time: "O(L)", space: "O(L)" },
+        visualType: "point" as const,
+        load: () => import("../algo/math/paperfolding-sequence"),
     },
     {
         id: "particle-swarm-optimization",
@@ -1511,6 +1687,22 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^2)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/permutation-rank-factoradic"),
+    },
+    {
+        id: "perrin-sequence",
+        name: "Perrin Sequence",
+        category: "math" as const,
+        complexity: { time: "O(N)", space: "O(N)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/perrin-sequence"),
+    },
+    {
+        id: "pillai-arithmetical-function",
+        name: "Pillai's Arithmetical Function",
+        category: "math" as const,
+        complexity: { time: "O(N^2 log N)", space: "O(N)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/pillai-arithmetical-function"),
     },
     {
         id: "pisano-period",
@@ -1617,6 +1809,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/popcount-swar"),
     },
     {
+        id: "practical-numbers",
+        name: "Practical Numbers",
+        category: "math" as const,
+        complexity: { time: "O(sqrt(n) + d(n) log d(n))", space: "O(d(n))" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/practical-numbers"),
+    },
+    {
         id: "prime-counting-legendre",
         name: "Legendre Prime Counting",
         category: "math" as const,
@@ -1639,6 +1839,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(p log p)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/primitive-root-search"),
+    },
+    {
+        id: "proof-by-exhaustion",
+        name: "Proof by Exhaustion",
+        category: "math" as const,
+        complexity: { time: "O(N^2)", space: "O(N)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/proof-by-exhaustion"),
     },
     {
         id: "proth-primality-test",
@@ -1729,12 +1937,36 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/residue-number-system"),
     },
     {
+        id: "riemann-zeta-euler-maclaurin",
+        name: "Riemann Zeta (Euler-Maclaurin)",
+        category: "math" as const,
+        complexity: { time: "O(N + K)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/riemann-zeta-euler-maclaurin"),
+    },
+    {
+        id: "robinson-schensted",
+        name: "Robinson-Schensted (RSK)",
+        category: "math" as const,
+        complexity: { time: "O(n^2)", space: "O(n^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/robinson-schensted"),
+    },
+    {
         id: "rowland-sequence",
         name: "Rowland Sequence",
         category: "math" as const,
         complexity: { time: "O(N log(max a))", space: "O(N)" },
         visualType: "array" as const,
         load: () => import("../algo/math/rowland-sequence"),
+    },
+    {
+        id: "rudin-shapiro-sequence",
+        name: "Rudin-Shapiro Sequence",
+        category: "math" as const,
+        complexity: { time: "O(N log N)", space: "O(N)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/rudin-shapiro-sequence"),
     },
     {
         id: "russian-peasant-multiplication",
@@ -1775,6 +2007,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log log n)", space: "O(sqrt(n))" },
         visualType: "grid" as const,
         load: () => import("../algo/math/segmented-sieve"),
+    },
+    {
+        id: "self-numbers-sieve",
+        name: "Self Numbers (Generator Sieve)",
+        category: "math" as const,
+        complexity: { time: "O(L log L)", space: "O(L)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/self-numbers-sieve"),
     },
     {
         id: "shamir-secret-sharing",
@@ -1841,6 +2081,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/special/simulated-annealing"),
     },
     {
+        id: "smarandache-function",
+        name: "Smarandache Function",
+        category: "math" as const,
+        complexity: { time: "O(N^2)", space: "O(N)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/smarandache-function"),
+    },
+    {
         id: "smith-normal-form",
         name: "Smith Normal Form",
         category: "math" as const,
@@ -1857,6 +2105,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/solovay-strassen-test"),
     },
     {
+        id: "somos-4-sequence",
+        name: "Somos-4 Sequence",
+        category: "math" as const,
+        complexity: { time: "O(N) big-integer operations", space: "O(N)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/somos-4-sequence"),
+    },
+    {
         id: "split-radix-fft",
         name: "Split-Radix FFT",
         category: "math" as const,
@@ -1871,6 +2127,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(d^3)", space: "O(d)" },
         visualType: "array" as const,
         load: () => import("../algo/math/squarefree-factorization"),
+    },
+    {
+        id: "stanley-sequence",
+        name: "Stanley Sequence",
+        category: "math" as const,
+        complexity: { time: "O(t^3)", space: "O(t)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/stanley-sequence"),
     },
     {
         id: "stern-brocot-tree",
@@ -2017,6 +2281,22 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/ulam-numbers"),
     },
     {
+        id: "ulam-spiral",
+        name: "Ulam Prime Spiral",
+        category: "math" as const,
+        complexity: { time: "O(n^2 sqrt n)", space: "O(n^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/ulam-spiral"),
+    },
+    {
+        id: "vampire-numbers",
+        name: "Vampire Numbers",
+        category: "math" as const,
+        complexity: { time: "O(√n · d log d)", space: "O(d)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/vampire-numbers"),
+    },
+    {
         id: "van-eck-sequence",
         name: "Van Eck's Sequence",
         category: "math" as const,
@@ -2031,6 +2311,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(depth * degree^2) per interval", space: "O(degree * intervals)" },
         visualType: "point" as const,
         load: () => import("../algo/math/vincent-root-isolation"),
+    },
+    {
+        id: "wallace-tree-multiplication",
+        name: "Wallace Tree Multiplication",
+        category: "math" as const,
+        complexity: { time: "O(b^2)", space: "O(b^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/wallace-tree-multiplication"),
     },
     {
         id: "walsh-hadamard-transform",
@@ -2071,6 +2359,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(p)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/wilson-theorem-prime-test"),
+    },
+    {
+        id: "wynn-epsilon",
+        name: "Wynn's Epsilon Algorithm",
+        category: "math" as const,
+        complexity: { time: "O(n^2)", space: "O(n^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/wynn-epsilon"),
     },
     {
         id: "zeckendorf-representation",

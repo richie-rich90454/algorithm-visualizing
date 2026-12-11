@@ -87,6 +87,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Recursive DP: count valid completions from position `pos` with `tight`.
     const memo = new Map<string, number>();
+    const trace: Array<{ line: number; text: string; pos: number }> = [];
 
     const solve = (pos: number, tight: boolean): number => {
         // All digits placed – this is one valid number.
@@ -99,18 +100,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         const limit = tight ? Number(digits[pos]) : 9;
+        trace.push({ line: 2, text: `pos ${pos}, tight ${tight ? "yes" : "no"}: digits 0..${limit}.`, pos });
         let total = 0;
         for (let d = 0; d <= limit; d += 1) {
             if (d === 4) {
+                trace.push({ line: 3, text: `pos ${pos}: skip forbidden digit 4.`, pos });
                 continue; // the forbidden digit
             }
             total += solve(pos + 1, tight && d === limit);
         }
         memo.set(memoKey, total);
+        trace.push({ line: 4, text: `memo[${memoKey}] = ${total}.`, pos });
         return total;
     };
 
     const count = solve(0, true);
+
+    for (const entry of trace) {
+        yield {
+            stepNumber: step,
+            entities: makeDigits(digits, entry.pos),
+            edges: [],
+            description: entry.text,
+            codeLineNumber: entry.line,
+            layout: "grid",
+            meta: { pos: entry.pos },
+        };
+        step += 1;
+    }
 
     yield {
         stepNumber: step,

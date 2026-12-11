@@ -252,7 +252,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: basisEntities(next),
                 edges: [],
                 description: `Pair (${i}, ${j}) produced a nonzero remainder; added a new basis polynomial (now ${basis.length} elements).`,
-                codeLineNumber: 4,
+                codeLineNumber: 2,
                 layout: "grid",
                 meta: { step, pair, added: true, basisSize: basis.length },
             };
@@ -262,7 +262,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: basisEntities(-1),
                 edges: [],
                 description: `Pair (${i}, ${j}) reduced to zero, so Buchberger's criterion already holds for it.`,
-                codeLineNumber: 3,
+                codeLineNumber: 1,
                 layout: "grid",
                 meta: { step, pair, added: false, basisSize: basis.length },
             };
@@ -279,7 +279,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         })),
         edges: [],
         description: `Groebner basis complete with ${basis.length} polynomial(s) after ${processed} S-polynomial checks.`,
-        codeLineNumber: 6,
+        codeLineNumber: 3,
         layout: "grid",
         meta: {
             step,
@@ -335,15 +335,12 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "input generators and fix a monomial order",
-        "make each generator monic and collect all pairs",
-        "while pairs remain",
+        "input generators and fix a monomial order; make each generator monic and collect all pairs; while pairs remain",
         "form the S-polynomial of the next pair",
-        "reduce it against the current basis",
-        "if the remainder is nonzero append it and add new pairs",
+        "reduce it against the current basis; if the remainder is nonzero append it and add new pairs",
         "otherwise the pair already satisfies the criterion",
         "done: the resulting Groebner basis",
-    ],
+        ],
 };
 
 export default module;

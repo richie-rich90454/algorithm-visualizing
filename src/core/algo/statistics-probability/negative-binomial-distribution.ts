@@ -157,8 +157,7 @@ const module: AlgorithmModule = {
         "for k from 0 to K compute C(k+r-1, k) p^r (1-p)^k",
         "accumulate the running cumulative probability",
         "report the mass and cumulative probability at k",
-        "compute the mean r(1-p)/p and variance r(1-p)/p^2",
-        "done: return the probability table and summary statistics",
+        "compute the mean r(1-p)/p and variance r(1-p)/p^2; then return the probability table and summary statistics",
     ],
 };
 

@@ -171,8 +171,7 @@ const module: AlgorithmModule = {
         "for each input feature and its edge",
         "find the knot segment containing the feature value",
         "linearly interpolate the spline value inside that segment",
-        "add the spline value to the layer output",
-        "done: report the summed layer output",
+        "add the spline value to the layer output; then report the summed layer output",
     ],
 };
 

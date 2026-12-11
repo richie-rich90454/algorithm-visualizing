@@ -83,7 +83,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(queue, nowServing, owner),
             edges: [],
             description: `Thread ${thread} calls fetch-and-increment and receives ticket ${ticket}; it will spin until nowServing reaches ${ticket}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "array",
             meta: metaFor("arrive", owner),
         };
@@ -100,7 +100,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(queue, nowServing, owner),
             edges: [],
             description: `nowServing=${nowServing}: thread ${next.thread} observes its ticket and enters the critical section.`,
-            codeLineNumber: 4,
+            codeLineNumber: 2,
             layout: "array",
             meta: metaFor("enter", owner),
         };
@@ -113,7 +113,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(queue, nowServing, owner),
             edges: [],
             description: `Thread ${next.thread} releases the lock; nowServing advances to ${nowServing + 1} and the next ticket holder may proceed.`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "array",
             meta: metaFor("release", null),
         };
@@ -126,7 +126,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: [],
         edges: [],
         description: `All ${grantOrder.length} requests served in ticket order; grant sequence ${grantOrder.join(", ")}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "array",
         meta: metaFor("done", null),
     };
@@ -166,13 +166,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize nextTicket and nowServing to zero",
-        "on acquisition atomically take myTicket from nextTicket",
-        "wait while nowServing does not equal myTicket",
-        "enter the critical section with exclusive access",
-        "on release add one to nowServing",
+        "on acquisition atomically take myTicket from nextTicket; wait while nowServing does not equal myTicket",
+        "enter the critical section with exclusive access; on release add one to nowServing",
         "the next ticket holder observes the new value and proceeds",
-        "repeat for every arriving thread",
-        "done: report the grant order",
+        "repeat for every arriving thread; done: report the grant order",
     ],
 };
 

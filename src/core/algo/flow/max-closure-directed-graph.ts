@@ -238,8 +238,7 @@ const module: AlgorithmModule = {
         "build source sink network with infinite precedence arcs",
         "run max flow to find minimum s t cut capacity",
         "derive closure value as positive sum minus cut",
-        "verify optimum by checking all closed vertex sets",
-        "report maximum closure weight with chosen vertices",
+        "verify optimum by checking all closed vertex sets and report the maximum closure weight",
     ],
 };
 export default module;

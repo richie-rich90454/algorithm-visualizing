@@ -191,30 +191,81 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let i = 0; i < steps.length; i += 1) {
         const s = steps[i]!;
-        yield {
-            stepNumber: step,
-            entities: entitiesFor(s.ids, []),
-            edges: [],
-            description: s.isLeaf
-                ? `Node ${i + 1}: ${s.ids.length} primitive(s), leaf cost ${s.leafCost}; keeping as a leaf.`
-                : `Node ${i + 1}: split axis ${s.axis === 0 ? "x" : "y"} at bin ${s.split}, SAH cost ${s.bestCost.toFixed(3)} below leaf cost ${s.leafCost}.`,
-            codeLineNumber: s.isLeaf ? 3 : 6,
-            layout: "grid",
-            meta: {
-                rows: 1,
-                cols: boxes.length,
-                node: i + 1,
-                ids: s.ids,
-                perimeter: s.perimeter,
-                leafCost: s.leafCost,
-                bestCost: s.bestCost,
-                axis: s.axis,
-                split: s.split,
-                isLeaf: s.isLeaf,
-            },
-        };
-        step += 1;
+        if (s.isLeaf) {
+            yield {
+                stepNumber: step,
+                entities: entitiesFor(s.ids, []),
+                edges: [],
+                description: `Node ${i + 1}: one primitive or depth cap reached, make a leaf.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: { node: i + 1, ids: s.ids },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: entitiesFor(s.ids, []),
+                edges: [],
+                description: `Node ${i + 1}: ${s.ids.length} primitive(s), leaf cost ${s.leafCost}; keeping as a leaf.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: { node: i + 1, ids: s.ids, leafCost: s.leafCost },
+            };
+            step += 1;
+        } else {
+            yield {
+                stepNumber: step,
+                entities: entitiesFor(s.ids, []),
+                edges: [],
+                description: `Node ${i + 1}: try each axis and centroid bin boundary.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: { node: i + 1, ids: s.ids },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: entitiesFor(s.ids, []),
+                edges: [],
+                description: `Node ${i + 1}: best SAH cost ${s.bestCost.toFixed(3)}.`,
+                codeLineNumber: 4,
+                layout: "grid",
+                meta: { node: i + 1, ids: s.ids, bestCost: s.bestCost },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: entitiesFor(s.ids, []),
+                edges: [],
+                description: `Node ${i + 1}: keep the lowest-cost partition (leaf cost ${s.leafCost}).`,
+                codeLineNumber: 5,
+                layout: "grid",
+                meta: { node: i + 1, ids: s.ids, leafCost: s.leafCost },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: entitiesFor(s.ids, []),
+                edges: [],
+                description: `Node ${i + 1}: split axis ${s.axis === 0 ? "x" : "y"} at bin ${s.split}, SAH cost ${s.bestCost.toFixed(3)} below leaf cost ${s.leafCost}.`,
+                codeLineNumber: 6,
+                layout: "grid",
+                meta: { node: i + 1, ids: s.ids, axis: s.axis, split: s.split },
+            };
+            step += 1;
+        }
     }
+
+    yield {
+        stepNumber: step,
+        entities: entitiesFor([], hits),
+        edges: [],
+        description: `Query at (${query[0]}, ${query[1]}) prunes children whose box misses the point: ${hits.length} hit(s).`,
+        codeLineNumber: 7,
+        layout: "grid",
+        meta: { hits },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

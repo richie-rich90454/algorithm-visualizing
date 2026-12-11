@@ -83,7 +83,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(result, i),
             edges: [],
             description: `Keep quantile ${result.sorted[i]} in the conservative average.`,
-            codeLineNumber: i === 0 ? 1 : 2,
+            codeLineNumber: i === 0 ? 1 : i === result.kept.length - 1 ? 3 : 2,
             layout: "array",
             meta: { ...baseMeta, current: i, sorted: result.sorted },
         };

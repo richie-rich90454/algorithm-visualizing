@@ -145,8 +145,7 @@ const module: AlgorithmModule = {
         "compute log of one plus exp of minus twice that magnitude",
         "add the magnitude and subtract log of two",
         "the result is log cosh of the residual",
-        "accumulate the losses over the batch",
-        "done: report the mean log cosh loss",
+        "accumulate the losses over the batch; then report the mean log cosh loss",
     ],
 };
 

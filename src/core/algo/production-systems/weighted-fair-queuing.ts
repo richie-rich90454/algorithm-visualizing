@@ -190,9 +190,7 @@ const module: AlgorithmModule = {
         "for each packet in a flow",
         "add packet size divided by flow weight to the finish time",
         "record the finish time for that packet",
-        "sort all packets by finish time with a stable tie-break",
-        "transmit packets in sorted order",
-        "done: report the service order and final virtual time",
+        "sort all packets by finish time with a stable tie-break; transmit packets in sorted order; done: report the service order and final virtual time",
     ],
 };
 

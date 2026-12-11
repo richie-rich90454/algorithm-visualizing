@@ -48,6 +48,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         code: [...code],
     });
     step += 1;
+    yield frame(
+        `Degrees from code frequency: ${labels.map((id) => `${id}=${degree.get(id) ?? 0}`).join(", ")}.`,
+        1,
+        { degrees: labels.map((id) => degree.get(id) ?? 0) },
+    );
+    step += 1;
     const pending = [...code];
     const missing = (): string =>
         [...labels].sort().find((v) => (degree.get(v) ?? 0) === 1 && !st.has(v + ":used")) ??

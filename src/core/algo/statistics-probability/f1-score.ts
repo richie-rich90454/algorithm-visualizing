@@ -181,8 +181,7 @@ const module: AlgorithmModule = {
         "for each item decide positive when probability is at least one half",
         "increment the matching confusion count by comparing decision with truth",
         "set precision to TP over TP plus FP and recall to TP over TP plus FN",
-        "set F1 to twice precision times recall over precision plus recall",
-        "done: report precision, recall, F1, and accuracy",
+        "set F1 to twice precision times recall over precision plus recall; then report precision, recall, F1, and accuracy",
     ],
 };
 

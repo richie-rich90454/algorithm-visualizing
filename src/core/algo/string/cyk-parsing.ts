@@ -131,10 +131,8 @@ const module: AlgorithmModule = {
         "set diagonal cells from grammar terminal rules",
         "combine split intervals with binary productions",
         "fill longer spans from shorter constituent spans",
-        "propagate derivations bottom-up through table",
-        "check start symbol in top cell for acceptance",
-        "report acceptance and parse table",
-    ],
+        "propagate derivations bottom-up through table; check start symbol in top cell for acceptance; report acceptance and parse table",
+        ],
 };
 
 export default module;

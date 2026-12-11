@@ -172,9 +172,8 @@ const module: AlgorithmModule = {
         "rank the logits from largest to smallest",
         "mark the top k tokens as the only survivors",
         "subtract the largest surviving logit and exponentiate",
-        "divide by the total to get the sampling distribution",
+        "divide by the total to get the sampling distribution; then report the selected token",
         "draw a uniform number and walk the cumulative distribution",
-        "done: report the selected token",
     ],
 };
 

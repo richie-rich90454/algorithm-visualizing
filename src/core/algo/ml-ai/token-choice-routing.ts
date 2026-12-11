@@ -189,10 +189,9 @@ const module: AlgorithmModule = {
         "read the token-by-expert router logits, top-k and capacity",
         "for each token rank experts by logit",
         "take the top k experts as the token's choices",
-        "assign the token to choices that still have capacity",
+        "assign the token to choices that still have capacity; then report assignments, loads and drops",
         "increment the load of each assigned expert",
         "mark a token dropped if none of its choices had room",
-        "done: report assignments, loads and drops",
     ],
 };
 

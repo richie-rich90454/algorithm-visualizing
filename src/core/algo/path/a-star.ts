@@ -150,6 +150,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         // Goal reached: reconstruct the path.
         if (current === target) {
+            yield buildFrame(`${current} is the target – reconstructing the path.`, 2);
+            step += 1;
             const path: string[] = [];
             let cursor = target;
             while (cursor !== undefined) {
@@ -173,7 +175,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: nodes.map((n) => ({ ...n })),
                 edges: edges.map((e) => ({ ...e })),
                 description: `A* found shortest path ${path.join(" → ")} with cost ${gScore.get(target)}.`,
-                codeLineNumber: 6,
+                codeLineNumber: 5,
                 layout: "graph",
                 meta: {
                     settled: expandedCount,
@@ -211,7 +213,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 edge.state = "idle";
             }
             const tentativeG = (gScore.get(current) ?? Infinity) + weight;
-            if (tentativeG < (gScore.get(neighbor) ?? Infinity)) {
+            const improved = tentativeG < (gScore.get(neighbor) ?? Infinity);
+            if (improved) {
                 gScore.set(neighbor, tentativeG);
                 fScore.set(neighbor, tentativeG + (heuristic[neighbor] ?? 0));
                 predecessor.set(neighbor, current);
@@ -240,7 +243,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield buildFrame(
             `${current} closed with final g-score ${gScore.get(current)}, continuing search.`,
-            5,
+            4,
         );
         step += 1;
     }
@@ -250,7 +253,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
         description: `${target} is unreachable from ${start} after expanding ${expandedCount} vertices.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "graph",
         meta: { settled: expandedCount, visits: expandedCount, distance: Infinity },
     };
@@ -313,8 +316,7 @@ const module: AlgorithmModule = {
         "g[s] ← 0, f[s] ← h(s), open ← {s}",
         "pop u from open with smallest f-score",
         "if u is target: reconstruct path via predecessors",
-        "for each edge u→v with weight w: relax edge",
-        "if g[u]+w < g[v]: update g[v], f[v] ← g[v]+h(v)",
+        "for each edge u→v: if g[u]+w < g[v], update g[v], f[v] ← g[v]+h(v)",
         "close u, repeat until open is empty",
         "done: shortest path to t or unreachable",
     ],

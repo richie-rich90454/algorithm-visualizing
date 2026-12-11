@@ -120,7 +120,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: rowCells(present),
             edges: [],
             description: `Kayles(${n}) with Grundy G = ${g} is losing for the player to move.`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { pins: n, grundy: g, winning: false },
         };
@@ -131,7 +131,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: rowCells(present, new Set(move)),
         edges: [],
         description: `Winning move on Kayles(${n}): knock down pin${move.length > 1 ? "s" : ""} ${move.join(" and ")} (remaining segments xor to 0).`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { pins: n, grundy: g, move, winning: true },
     };
@@ -142,7 +142,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: rowCells(after),
         edges: [],
         description: `After knocking down ${move.join(" and ")} the remaining segments of Kayles(${n}) form a P-position.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { pins: n, grundy: 0, move, winning: true },
     };
@@ -152,7 +152,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: rowCells(after),
         edges: [],
         description: `First player wins Kayles(${n}) via the highlighted knockdown of ${move.join(" and ")}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { pins: n, grundy: g, move, winning: true },
     };
@@ -190,8 +190,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start from a row of n standing pins with Grundy G(n)",
         "test each single-pin knockdown for split xor equal to 0",
-        "test each adjacent-pair knockdown for split xor equal to 0",
-        "if a zero-xor knockdown exists: highlight it as winning move",
+        "test each adjacent-pair knockdown for split xor equal to 0; if a zero-xor knockdown exists: highlight it as winning move",
         "remove the pins and show segments forming a P-position",
         "winner is first player except G(n) = 0 where second wins",
     ],

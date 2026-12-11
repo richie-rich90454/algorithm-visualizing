@@ -137,7 +137,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
         description: "Initialized – saturated all source edges into the preflow.",
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "graph",
         meta: { pushes, relabels },
     };
@@ -196,7 +196,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         entities: nodes.map((n) => ({ ...n })),
                         edges: edges.map((e) => ({ ...e })),
                         description: `Pushed ${amount} from ${current} to ${neighbor}.`,
-                        codeLineNumber: 3,
+                        codeLineNumber: 2,
                         layout: "graph",
                         meta: { pushes, relabels },
                     };
@@ -216,7 +216,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: nodes.map((n) => ({ ...n })),
                 edges: edges.map((e) => ({ ...e })),
                 description: `Relabeled ${current} to height ${height.get(current)}.`,
-                codeLineNumber: 4,
+                codeLineNumber: 3,
                 layout: "graph",
                 meta: { pushes, relabels },
             };
@@ -251,7 +251,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
         description: `Maximum flow from ${source} to ${sink} is ${maxFlow} (${pushes} pushes, ${relabels} relabels).`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "graph",
         meta: { flow: maxFlow, pushes, relabels },
     };
@@ -300,8 +300,7 @@ const module: AlgorithmModule = {
     visualType: "graph",
     run,
     pseudocode: [
-        "initialize heights and excesses with source preflow setup",
-        "saturate all source edges to build the initial preflow",
+        "initialize heights and excesses, saturating source edges into a preflow",
         "while an active vertex with excess remains outside sink",
         "push excess to a lower neighbor when residual allows",
         "relabel vertex higher when no push is possible",

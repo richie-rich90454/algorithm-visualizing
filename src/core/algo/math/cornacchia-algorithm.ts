@@ -68,7 +68,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells([p], 0),
             edges: [],
             description: `${p} is not prime; Cornacchia's statement needs a prime modulus.`,
-            codeLineNumber: 1,
+            codeLineNumber: 0,
             layout: "grid",
             meta: { step, x: -1, y: -1 },
         };
@@ -90,7 +90,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells([target], 0),
             edges: [],
             description: `-${d} is not a quadratic residue mod ${p}, so no representation x^2 + ${d}*y^2 is guaranteed.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { step, x: -1, y: -1 },
         };
@@ -102,7 +102,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells([t, p], 0),
         edges: [],
         description: `Found t = ${t} with t^2 ≡ -${d} (mod ${p}); run Euclid on (${p}, ${t}).`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { step, t },
     };
@@ -118,7 +118,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells([r0, r1, next], 2),
             edges: [],
             description: `Euclid step: ${r0} mod ${r1} = ${next}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { step, r0, r1 },
         };
@@ -139,7 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells([x, y], 0),
                 edges: [],
                 description: `${p} = ${x}^2 + ${d}*${y}^2.`,
-                codeLineNumber: 5,
+                codeLineNumber: 4,
                 layout: "grid",
                 meta: { step, x, y, d, squared: x * x + d * y * y },
             };
@@ -152,7 +152,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells([y, remainder], 0),
         edges: [],
         description: `No representation found for d = ${d}; the Euclidean remainder did not yield a perfect square.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { step, x: -1, y: -1 },
     };
@@ -191,14 +191,12 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "state prime p and positive d",
-        "find t with t^2 ≡ -d (mod p)",
+        "state prime p and positive d; find t with t^2 ≡ -d (mod p)",
         "if no such t exists, stop",
         "set r0 = p and r1 = t",
         "while r1 exceeds sqrt(p), replace (r0, r1) with (r1, r0 mod r1)",
-        "set y = r1 and test whether (p - d*y^2)/d is a square",
-        "done: report x and y with p = x^2 + d*y^2",
-    ],
+        "set y = r1 and test whether (p - d*y^2)/d is a square; done: report x and y with p = x^2 + d*y^2",
+        ],
 };
 
 export default module;

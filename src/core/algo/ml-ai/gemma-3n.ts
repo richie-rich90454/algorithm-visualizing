@@ -161,10 +161,9 @@ const module: AlgorithmModule = {
         "read the token id, layer count, width, and rank scale",
         "initialize two residual streams to zero",
         "for each layer build its own token embedding",
-        "form a rank-one residual from the other stream",
+        "form a rank-one residual from the other stream; then report the combined two-stream output",
         "on even layers add embedding and residual to stream A",
         "on odd layers add them to stream B",
-        "done: report the combined two-stream output",
     ],
 };
 

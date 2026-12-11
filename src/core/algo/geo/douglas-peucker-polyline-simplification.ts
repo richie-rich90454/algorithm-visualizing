@@ -85,7 +85,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         edges: fullEdges.map((e) => ({ ...e })),
         description: `Anchor endpoints 0 and ${line.length - 1}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 1,
         layout: "point",
         meta: { vertices: line.length },
     };
@@ -111,14 +111,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: snap(st),
             edges: fullEdges.map((x) => ({ ...x })),
             description: `Span [${s},${e}]: farthest v${idx} at d=${dmax.toFixed(3)} ${dmax > eps ? "> ε: keep & split" : "≤ ε: drop interior"}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 2,
             layout: "point",
             meta: { span: [s, e], farthest: idx, dmax },
         };
+        step += 1;
         if (dmax > eps) {
             keep.add(idx);
             stack.push([s, idx], [idx, e]);
+            yield {
+                stepNumber: step,
+                entities: snap(st),
+                edges: fullEdges.map((x) => ({ ...x })),
+                description: `Farthest vertex ${idx} exceeds ε: keep it and split the span.`,
+                codeLineNumber: 3,
+                layout: "point",
+                meta: { span: [s, e], farthest: idx, dmax },
+            };
+            step += 1;
             if (step > 11) break;
+        } else {
+            yield {
+                stepNumber: step,
+                entities: snap(st),
+                edges: fullEdges.map((x) => ({ ...x })),
+                description: `Farthest vertex ${idx} stays within ε: drop every interior vertex of the span.`,
+                codeLineNumber: 4,
+                layout: "point",
+                meta: { span: [s, e], farthest: idx, dmax },
+            };
+            step += 1;
         }
         if (step > 12) break;
     }

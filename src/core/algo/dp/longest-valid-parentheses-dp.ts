@@ -89,11 +89,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let best = 0;
     for (let i = 1; i < n; i += 1) {
         if (s[i] === ")") {
+            yield {
+                stepNumber: step,
+                entities: makeCells([[...dp]], new Map<string, EntityState>([[`0,${i}`, "active"]])),
+                edges: [],
+                description: `Close at ${i}: link to the matching open or prior run.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: { n, i },
+            };
+            step += 1;
             if (s[i - 1] === "(") dp[i] = (i >= 2 ? (dp[i - 2] ?? 0) : 0) + 2;
             else {
                 const prev = i - (dp[i - 1] ?? 0) - 1;
                 if (prev >= 0 && s[prev] === "(")
                     dp[i] = (dp[i - 1] ?? 0) + 2 + (prev - 1 >= 0 ? (dp[prev - 1] ?? 0) : 0);
+            }
+            if ((dp[i] ?? 0) > 0) {
+                yield {
+                    stepNumber: step,
+                    entities: makeCells([[...dp]], new Map<string, EntityState>([[`0,${i}`, "comparing"]])),
+                    edges: [],
+                    description: `Inner run plus adjoining run: dp[${i}] = ${dp[i]}.`,
+                    codeLineNumber: 3,
+                    layout: "grid",
+                    meta: { n, i },
+                };
+                step += 1;
             }
         }
         if ((dp[i] ?? 0) > best) best = dp[i] ?? best;

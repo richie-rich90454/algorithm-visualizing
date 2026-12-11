@@ -116,6 +116,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             if (a[i] === b[j]) {
                 dp[j] = Math.max(dp[j] as number, current + 1);
+                yield {
+                    stepNumber: step,
+                    entities: makeCells([...history, row], new Map<string, EntityState>([[`${i + 1},${j}`, "comparing"]])),
+                    edges: [],
+                    description: `a[${i}] = b[${j}] = ${a[i]}: dp[${j}] <- max(dp[${j}], ${current} + 1) = ${dp[j]}.`,
+                    codeLineNumber: 2,
+                    layout: "grid",
+                    meta: { n, m, i, j, current },
+                };
+                step += 1;
             }
             row[j] = dp[j] as number;
             if ((dp[j] as number) > best) {

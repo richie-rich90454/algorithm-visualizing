@@ -140,7 +140,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(variables, clauses, assign, flags, -1),
             edges: [],
             description: `Restart ${restart + 1} from a random assignment satisfying ${satisfied} of ${clauses.length} clauses.`,
-            codeLineNumber: 1,
+            codeLineNumber: 0,
             layout: "grid",
             meta: {
                 rows: 2,
@@ -163,7 +163,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (!ok) unsatisfied.push(index);
             });
             let chosen = -1;
-            if (unsatisfied.length > 0 && rand() < noise) {
+            const useNoise = unsatisfied.length > 0 && rand() < noise;
+            if (useNoise) {
                 const clause = clauses[unsatisfied[Math.floor(rand() * unsatisfied.length)] as number] ?? [];
                 chosen = Math.abs(clause[Math.floor(rand() * clause.length)] as number);
             } else {
@@ -190,7 +191,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(variables, clauses, assign, flags, chosen),
                 edges: [],
                 description: `Flipped x${chosen}; now ${satisfied} of ${clauses.length} clauses are satisfied.`,
-                codeLineNumber: satisfied === clauses.length ? 7 : 4,
+                codeLineNumber: satisfied === clauses.length ? 3 : useNoise ? 1 : 2,
                 layout: "grid",
                 meta: {
                     rows: 2,
@@ -217,7 +218,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: found
             ? `Done: found a satisfying assignment after ${totalFlips} flip(s).`
             : `Done: no satisfying assignment found within the flip budget (${satisfiedCount(flags)} of ${clauses.length} clauses).`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: 2,
@@ -283,13 +284,10 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "choose a random initial assignment and count satisfied clauses",
-        "repeat up to a bounded number of restarts",
-        "while the flip budget remains and clauses are unsatisfied",
-        "with small noise flip a variable in an unsatisfied clause",
+        "choose a random initial assignment and count satisfied clauses; restart when stuck",
+        "if unsatisfied and noise hits: flip a random variable from an unsatisfied clause",
         "otherwise flip the variable with the largest clause gain",
-        "recompute which clauses are satisfied",
-        "stop the run early when every clause is satisfied",
+        "recompute satisfied clauses; stop when all clauses are satisfied",
         "done: report the assignment or that none was found",
     ],
 };

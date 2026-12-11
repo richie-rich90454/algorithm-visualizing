@@ -177,7 +177,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         swap(arr, pIdx, hi);
         yield emit(
             `Round ${iterations + 1}: range [${lo}..${hi}], median-of-three pivot ${pivot}.`,
-            2,
+            1,
             new Map([[hi, "pivot"]]),
             { lo, hi, pivot },
         );
@@ -193,18 +193,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         swap(arr, store, hi);
         yield emit(
             `Pivot ${pivot} settles at index ${store}; the rank ${k} side keeps the search alive.`,
-            4,
+            1,
             new Map([[store, "active"]]),
             { lo, hi, pivot, store },
         );
         step += 1;
         if (store === k - 1) {
             answerIndex = store;
+            yield emit(`Pivot sits at rank ${k}; the k-th value is ${arr[store]}.`, 2, new Map([[store, "sorted"]]), { answer: arr[store] });
+            step += 1;
             break;
         }
         if (store > k - 1) hi = store - 1;
         else lo = store + 1;
+        yield emit(`Rank ${k} lies in [${lo}..${hi}]; continuing there.`, 3, new Map(), { lo, hi });
+        step += 1;
         iterations += 1;
+        yield emit(`Depth counter is now ${iterations} of ${limit}.`, 4, new Map(), { iterations });
+        step += 1;
     }
 
     const expected = [...arr].sort((a, b) => a - b)[k - 1] as number;
@@ -213,7 +219,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (answerIndex >= 0) finalStates.set(answerIndex, "sorted");
     yield emit(
         `The ${k}-th smallest is ${answer} after ${iterations} round(s)${usedFallback ? " including a linear fallback" : ""}.`,
-        8,
+        5,
         finalStates,
         { answer, answerIndex },
     );
@@ -253,14 +259,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set lo to 0, hi to n-1, and a depth limit of 2 floor(log2 n)",
-        "while the current range is nonempty",
-        "if the depth limit is exhausted use median-of-medians",
-        "otherwise pick the median of lo, middle and hi as pivot",
-        "move the pivot to hi and partition the range by Lomuto rule",
+        "while the range is nonempty: pick the median-of-three pivot, move it to hi and partition by Lomuto rule",
         "if the pivot index equals k-1 the k-th value is found",
         "otherwise narrow the range to the side holding rank k",
         "increment the recursion depth counter and repeat",
-        "done: report the k-th value and whether a fallback was used",
+        "done: report the k-th value (using median-of-medians if the depth limit was exhausted)",
     ],
 };
 

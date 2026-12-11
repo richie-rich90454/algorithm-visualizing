@@ -112,14 +112,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const existing = counters.get(item);
         if (existing !== undefined) {
             counters.set(item, existing + 1);
+            yield frame(`Counted "${item}" again – now ${existing + 1}.`, 1, { item });
+            step += 1;
         } else if (random() < rate) {
             counters.set(item, 1);
             admitted += 1;
+            yield frame(`Admitted new item "${item}" at sample rate ${rate}.`, 1, { item });
+            step += 1;
         }
         if (i + 1 >= nextDecay) {
+            let deleted = 0;
             for (const [key, count] of [...counters]) {
                 if (count <= 1) {
                     counters.delete(key);
+                    deleted += 1;
                 } else {
                     counters.set(key, count - 1);
                 }
@@ -127,11 +133,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             rate /= 2;
             nextDecay *= 2;
             decays += 1;
+            yield frame(`Decay checkpoint: sample rate halved to ${rate}; counters decremented.`, 2, { decays });
+            step += 1;
+            if (deleted > 0) {
+                yield frame(`Removed ${deleted} counter(s) that fell to zero.`, 3, { decays, deleted });
+                step += 1;
+            }
         }
         if ((i + 1) % stride === 0) {
             yield frame(
                 `Processed ${i + 1}/${stream.length}: ${counters.size} tracked item(s), sample rate ${rate}, ${decays} decay checkpoint(s).`,
-                3,
+                1,
                 { processed: i + 1 },
             );
             step += 1;
@@ -152,7 +164,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const highlight = new Map<string, EntityState>(reported.map((item) => [item, "sorted" as EntityState]));
     yield frame(
         `Reported ${reported.length} frequent item(s) at threshold ${threshold.toFixed(2)}: ${reported.join(", ") || "none"}.`,
-        5,
+        4,
         { reported, estimates, done: true },
         highlight,
     );
@@ -192,12 +204,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize an empty counter table and sampling rate one",
-        "for each item in the stream",
-        "if the item is tracked, increment its counter",
-        "otherwise admit it with probability equal to the sample rate",
+        "for each item: if tracked increment, otherwise admit with probability equal to the sample rate",
         "at each exponential checkpoint halve the rate and decrement all counters",
         "delete counters that fall to zero",
-        "inflate surviving counters by the inverse rate and report heavy hitters",
+        "done: inflate counters by the inverse rate and report heavy hitters",
     ],
 };
 

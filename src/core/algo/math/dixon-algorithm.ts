@@ -202,7 +202,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(base, [], 2),
             edges: [],
             description: `${n} is even, so 2 is a nontrivial factor.`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { n, factor: 2, base },
         };
@@ -288,7 +288,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             factor > 0
                 ? `Found congruence of squares; gcd gives ${n} = ${factor} * ${n / factor}.`
                 : `No splitting congruence found for ${n}; it may be prime or need a larger base.`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { n, factor, base, relations: relations.length },
     };
@@ -330,12 +330,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "choose a factor base of small primes up to the bound",
         "search x upward and compute q = x squared mod n",
-        "keep x when q factors fully over the base (a relation)",
-        "record each relation's prime exponent vector",
-        "once there are more relations than primes, find an even-exponent subset",
+        "keep x when q factors fully over the base (a relation); record each relation's prime exponent vector; once there are more relations than primes, find an even-exponent subset",
         "build X and Y from that subset and take gcd(X - Y, n)",
         "done: report the nontrivial factor",
-    ],
+        ],
 };
 
 export default module;

@@ -117,8 +117,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
     const lgEdges = makeGraphEdges(lgAdj);
+    yield snap(
+        `Line-graph adjacencies: ${Object.entries(lgAdj).map(([v, ns]) => `${v}-[${ns.join(",")}]`).join(" ")}.`,
+        2,
+        { vertices: lgNodes.length },
+    );
+    step += 1;
     for (const n of lgNodes) n.state = "sorted";
     for (const e of lgEdges) e.state = "path";
+    yield snap(`Rendering L(G) with ${lgNodes.length} vertices and ${lgEdges.length / 2} links.`, 3, {
+        vertices: lgNodes.length,
+    });
+    step += 1;
     yield {
         stepNumber: step,
         entities: lgNodes.map((n) => ({ ...n })),

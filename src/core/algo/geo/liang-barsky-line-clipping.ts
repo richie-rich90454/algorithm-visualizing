@@ -178,7 +178,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield emit(
             k + 1,
             `Liang-Barsky: ${names[k]} test ${snap.accept ? "keeps" : "rejects"} the interval t in [${snap.t0.toFixed(2)}, ${snap.t1.toFixed(2)}].`,
-            2,
+            k + 1,
             false,
             k,
         );
@@ -188,7 +188,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         result.accept
             ? `Liang-Barsky: visible subsegment runs from t=${result.t0.toFixed(3)} to t=${result.t1.toFixed(3)}.`
             : "Liang-Barsky: the empty parameter interval means the segment is fully clipped away.",
-        4,
+        5,
         true,
         -1,
     );

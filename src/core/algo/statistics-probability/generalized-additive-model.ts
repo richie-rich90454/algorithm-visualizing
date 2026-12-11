@@ -170,9 +170,8 @@ const module: AlgorithmModule = {
     "initialize every additive component to zero",
     "for each predictor form the residual with all other components removed",
     "smooth that residual against the predictor by averaging within bins",
-    "replace the component with the smoothed values",
+    "replace the component with the smoothed values; then report fitted values and the error trace",
     "after a full cycle record the residual sum of squares",
-    "done: report fitted values and the error trace",
   ],
 };
 

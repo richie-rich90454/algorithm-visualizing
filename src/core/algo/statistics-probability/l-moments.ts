@@ -107,10 +107,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let step = 2;
     const stages: Array<{ label: string; b: number; line: number }> = [
-        { label: "b0", b: b0, line: 2 },
-        { label: "b1", b: b1, line: 3 },
-        { label: "b2", b: b2, line: 4 },
-        { label: "b3", b: b3, line: 5 },
+        { label: "b0", b: b0, line: 1 },
+        { label: "b1", b: b1, line: 2 },
+        { label: "b2", b: b2, line: 3 },
+        { label: "b3", b: b3, line: 4 },
     ];
     for (const stage of stages) {
         yield {
@@ -130,7 +130,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(sorted, -1, true),
         edges: [],
         description: `L1 = ${L1.toFixed(4)}, L2 = ${L2.toFixed(4)}, L3 = ${L3.toFixed(4)}, L4 = ${L4.toFixed(4)}; tau3 = ${tau3.toFixed(4)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "array",
         meta: { n, L1, L2, L3, L4, tau3, tau4 },
     };
@@ -175,9 +175,7 @@ const module: AlgorithmModule = {
         "form b1 from a weighted sum of order statistics two through n",
         "form b2 from a weighted sum of order statistics three through n",
         "form b3 from a weighted sum of order statistics four through n",
-        "convert b0 through b3 into L1 through L4",
-        "divide L3 and L4 by L2 to obtain tau3 and tau4",
-        "done: report the L-moments and L-moment ratios",
+        "convert b0 through b3 into L1 through L4, divide L3 and L4 by L2 to obtain tau3 and tau4, and report the L-moments and ratios",
     ],
 };
 

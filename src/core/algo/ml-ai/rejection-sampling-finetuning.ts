@@ -242,8 +242,7 @@ const module: AlgorithmModule = {
         "remove completions whose token sequence was already kept",
         "stop after the configured maximum number of completions",
         "build the empirical target distribution from the survivors",
-        "take one cross-entropy gradient step on the model logits",
-        "done: return the filtered set and updated logits",
+        "take one cross-entropy gradient step on the model logits; then return the filtered set and updated logits",
     ],
 };
 

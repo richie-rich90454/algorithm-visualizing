@@ -197,10 +197,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the dynamics matrix, initial state and time span",
         "estimate the Jacobian trace with Hutchinson random signs",
-        "for each time step advance the state along the vector field",
+        "for each time step advance the state along the vector field; then report the trajectory and final log density",
         "decrease log density by trace times the step size",
         "record the state and log density",
-        "done: report the trajectory and final log density",
     ],
 };
 

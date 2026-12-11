@@ -76,7 +76,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: stalkCells(0),
             edges: [],
             description: "The empty stalk is a P-position.",
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { edges, winning: false },
         };
@@ -87,7 +87,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: stalkCells(edges, 0),
         edges: [],
         description: `Stalk ${edges} can move to any smaller size 0..${edges - 1}; highlighted cut at base edge 0.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { edges, heap: edges, cut: 0 },
     };
@@ -97,7 +97,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: stalkCells(edges, 0),
         edges: [],
         description: `Winning Hackenbush move: cut base edge 0 of stalk ${edges}, removing the whole stalk at once.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { edges, cut: 0, winning: true },
     };
@@ -107,7 +107,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: stalkCells(0),
         edges: [],
         description: "Empty stalk 0 remains – the opponent has no cut and loses the game.",
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { edges: 0, heap: 0, winning: true },
     };
@@ -117,7 +117,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: stalkCells(0),
         edges: [],
         description: `First player wins the ${edges}-edge stalk by cutting it all to zero.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { edges, heap: 0, winning: true, winner: "First" },
     };
@@ -154,8 +154,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "model the stalk of n edges as a Nim heap of size n",
-        "if n = 0: empty stalk with no cut, losing P-position",
-        "any cut at edge i moves to a smaller stalk of size i",
+        "if n = 0: empty stalk with no cut, losing P-position; any cut at edge i moves to a smaller stalk of size i",
         "winning move is cutting the base edge, removing all n edges",
         "show empty stalk 0 with no legal cut for the opponent",
         "winner is first player on every nonzero stalk by taking all",

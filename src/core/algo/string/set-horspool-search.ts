@@ -153,11 +153,9 @@ const module: AlgorithmModule = {
         "build shared shift table over all patterns",
         "align window using minimum pattern length",
         "compare each pattern against current window",
-        "record every pattern matching at alignment",
+        "record every pattern matching at alignment; repeat until window exceeds text bounds; report all pattern hits with positions",
         "shift by shared table value of window end",
-        "repeat until window exceeds text bounds",
-        "report all pattern hits with positions",
-    ],
+        ],
 };
 
 export default module;

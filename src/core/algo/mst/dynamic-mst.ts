@@ -368,6 +368,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 yield FR(
                     step++,
                     nodes(vertices),
+                    linkEdges(edges, forest, new Map(changedIn >= 0 ? [[changedIn, "swapped" as EntityState]] : [])),
+                    changedOut >= 0
+                        ? `Insertion cycle: dropped heavier edge and kept ${u}-${v}.`
+                        : `Insertion cycle: ${u}-${v} is the heaviest edge, so the forest is unchanged.`,
+                    2,
+                    { totalWeight: weightOf(edges, forest), mstEdges: forest.size, update: index + 1 },
+                );
+                yield FR(
+                    step++,
+                    nodes(vertices),
                     linkEdges(edges, forest, new Map([[fresh.id, "comparing" as EntityState]])),
                     `Update ${index + 1}: insert edge ${u}-${v} of weight ${w}.`,
                     1,

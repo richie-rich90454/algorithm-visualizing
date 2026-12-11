@@ -184,9 +184,7 @@ const module: AlgorithmModule = {
         "partition basis states by joint Z0 Z1 parity",
         "compute the probability of each parity sector",
         "measure the joint parity by merging the patches",
-        "project onto the observed sector and renormalize",
-        "split the patch and record the logical state",
-        "done: verify the repeat measurement is deterministic",
+        "project onto the observed sector and renormalize; split the patch and record the logical state; done: verify the repeat measurement is deterministic",
     ],
 };
 

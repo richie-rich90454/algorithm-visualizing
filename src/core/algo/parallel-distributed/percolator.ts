@@ -221,7 +221,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(names, versions, initial, locks, committed, errorRow, readTs),
                 edges: [],
                 description: `Commit record for ${names[index]} written at stamp ${commitTs}; ${index === primary ? "primary first" : "secondary follows"}.`,
-                codeLineNumber: 4,
+                codeLineNumber: 3,
                 layout: "grid",
                 meta: meta(`committed ${names[index]}`, false),
             };
@@ -235,7 +235,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(names, versions, initial, locks, committed, errorRow, readTs),
             edges: [],
             description: `A snapshot just before commit still reads ${names[readRow]} = ${before.value} from the old version.`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "grid",
             meta: meta("before commit snapshot", false),
         };
@@ -248,7 +248,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(names, versions, initial, locks, committed, errorRow, readTs),
             edges: [],
             description: `At stamp ${commitTs} the snapshot reads the newly committed value ${after.value}.`,
-            codeLineNumber: 6,
+            codeLineNumber: 5,
             layout: "grid",
             meta: meta("after commit snapshot", false),
         };
@@ -263,7 +263,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: aborted
             ? `Transaction aborted with no committed versions; every written row keeps its original value.`
             : `All ${targets.length} written rows became visible atomically at stamp ${commitTs}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 6,
         layout: "grid",
         meta: meta("done", true),
     };
@@ -312,8 +312,7 @@ const module: AlgorithmModule = {
         "ask the oracle for a start timestamp",
         "read the snapshot at the start timestamp",
         "prewrite each written row with a lock and tentative value",
-        "abort if any row already holds a conflicting lock",
-        "write the primary commit record at the commit timestamp",
+        "abort if any row already holds a conflicting lock; write the primary commit record at the commit timestamp",
         "write the secondary commit records at the same timestamp",
         "verify reads before and after the commit timestamp",
         "done: report atomic visibility or a clean abort",

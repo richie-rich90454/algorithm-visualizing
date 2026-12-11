@@ -109,6 +109,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
     const { per } = unionArea(circles);
+    yield {
+        stepNumber: step++,
+        entities: ents.map((e) => ({ ...e })),
+        edges: [],
+        description: `For each circle, list the angular intervals covered by the others.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { circles: circles.length },
+    };
+    yield {
+        stepNumber: step++,
+        entities: ents.map((e) => ({ ...e })),
+        edges: [],
+        description: `Subtract covered arcs to obtain each uncovered arc.`,
+        codeLineNumber: 2,
+        layout: "point",
+        meta: { circles: circles.length },
+    };
     for (let i = 0; i < circles.length && step < 11; i += 1) {
         const st = new Map<number, EntityState>([[i, "comparing"]]);
         yield {

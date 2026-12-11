@@ -196,7 +196,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
         description: `Kosaraju complete – found ${components.length} strongly connected component(s).`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "graph",
         meta: { components: components.length },
     };
@@ -247,8 +247,7 @@ const module: AlgorithmModule = {
         "pass 1: DFS-visit each vertex of the original graph",
         "record vertices into the finish-time ordering stack",
         "pass 2: DFS the reversed graph in reverse finish order",
-        "each pass-2 tree is exactly one strongly connected component",
-        "repeat until every vertex belongs to a component",
+        "each pass-2 tree is exactly one strongly connected component; repeat until every vertex belongs to a component",
         "done: all SCCs such as {A,B,C}, {D,E}, and {F}",
     ],
 };

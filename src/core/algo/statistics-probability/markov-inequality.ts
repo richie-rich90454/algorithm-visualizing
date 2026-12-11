@@ -167,8 +167,7 @@ const module: AlgorithmModule = {
         "for each threshold count samples at least as large as it",
         "divide that count by the sample count to get the tail",
         "set the Markov bound to the mean divided by the threshold",
-        "record whether the tail is at most the capped bound",
-        "done: report all bounds, tails, and validity flags",
+        "record whether the tail is at most the capped bound; then report all bounds, tails, and validity flags",
     ],
 };
 

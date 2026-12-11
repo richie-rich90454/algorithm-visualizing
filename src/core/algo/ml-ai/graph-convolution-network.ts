@@ -217,8 +217,7 @@ const module: AlgorithmModule = {
         "build the symmetric normalized adjacency matrix",
         "multiply the normalized adjacency by the feature matrix",
         "multiply the aggregated features by the weight matrix",
-        "apply ReLU to obtain the final node embeddings",
-        "done: emit the updated node representations",
+        "apply ReLU to obtain the final node embeddings; then emit the updated node representations",
     ],
 };
 

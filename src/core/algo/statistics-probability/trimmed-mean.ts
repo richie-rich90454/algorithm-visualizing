@@ -97,7 +97,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(sorted, tailStates),
             edges: [],
             description: "Too many values were trimmed, so no central values remain to average.",
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "array",
             meta: { n: sorted.length, proportion, k, keepCount, result: 0, valid: false },
         };
@@ -114,7 +114,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(sorted, states),
             edges: [],
             description: `Add the retained value ${sorted[i]} to the sum (running sum ${sum}).`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "array",
             meta: { n: sorted.length, k, keepCount, index: i, sum },
         };
@@ -127,7 +127,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(sorted, tailStates),
         edges: [],
         description: `Trimmed mean = ${sum} / ${keepCount} = ${result.toFixed(4)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { n: sorted.length, proportion, k, keepCount, sum, result, valid: true },
     };
@@ -169,11 +169,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "sort the values in nondecreasing order",
         "let k be floor(proportion times n)",
-        "mark the first k and last k values as discarded",
-        "if no values remain, report an undefined mean",
+        "mark the first k and last k values as discarded; if no values remain, report an undefined mean",
         "sum the values from index k through n minus k minus one",
-        "divide the sum by the number of retained values",
-        "done: report the trimmed mean",
+        "divide the sum by the number of retained values; then report the trimmed mean",
     ],
 };
 

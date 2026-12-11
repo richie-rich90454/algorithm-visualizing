@@ -260,8 +260,7 @@ const module: AlgorithmModule = {
         "choose Δ as the largest power of two below the maximum excess",
         "while Δ ≥ 1: discharge each vertex with excess ≥ Δ",
         "on discharge, push at most Δ along admissible arcs, else relabel",
-        "halve Δ when no vertex reaches the threshold",
-        "done: excess at the sink equals the maximum flow",
+        "halve Δ when no vertex reaches the threshold; done: excess at the sink equals the maximum flow",
     ],
     education: {
         intuition:

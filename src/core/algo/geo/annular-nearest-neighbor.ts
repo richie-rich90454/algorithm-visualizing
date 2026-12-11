@@ -145,16 +145,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (!node) return;
         visits += 1;
         const [minD, maxD] = boxDistSq(node.box, query);
+        if (frames.length < 26) push(node.index, `Box distances: nearest ${Math.sqrt(Math.max(0, minD)).toFixed(2)}, farthest ${Math.sqrt(maxD).toFixed(2)}.`, 2);
         if (minD > outerSq || maxD < innerSq) {
             prunes += 1;
             if (frames.length < 26) push(node.index, `Pruned a subtree whose box misses the annulus.`, 3);
             return;
         }
         const d = distSq(node.point, query);
+        if (frames.length < 26) push(node.index, `Test node point ${node.index}: squared distance ${d.toFixed(2)}.`, 4);
         if (d >= innerSq && d <= outerSq && d < bestDist) {
             bestDist = d;
             bestIndex = node.index;
-            if (frames.length < 26) push(node.index, `New nearest in annulus: point ${node.index} at distance ${Math.sqrt(d).toFixed(2)}.`, 4);
+            if (frames.length < 26) push(node.index, `New nearest in annulus: point ${node.index} at distance ${Math.sqrt(d).toFixed(2)}.`, 5);
         }
         const first = query[node.axis] <= node.point[node.axis] ? node.left : node.right;
         const second = first === node.left ? node.right : node.left;
@@ -175,7 +177,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             bestIndex === -1
                 ? `Done: no point lies in the annulus between ${inner} and ${outer}.`
                 : `Done: nearest annular point is ${bestIndex} at distance ${Math.sqrt(bestDist).toFixed(2)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "point",
         meta: {
             inner,

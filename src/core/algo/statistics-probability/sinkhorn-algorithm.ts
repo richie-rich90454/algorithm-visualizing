@@ -184,8 +184,7 @@ const module: AlgorithmModule = {
     "for each round divide each row by its row sum",
     "for each column divide each entry by that column sum",
     "compute the maximum deviation of row and column sums from one",
-    "repeat until the deviations are small or the budget runs out",
-    "done: report the doubly stochastic scaling and both errors",
+    "repeat until the deviations are small or the budget runs out; then report the doubly stochastic scaling and both errors",
   ],
 };
 

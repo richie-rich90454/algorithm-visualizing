@@ -115,7 +115,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeText(padded, states),
             edges: [],
             description: `Center ${i}: palindrome radius ${arm[i]} (centered on "${padded[i]}").`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "text",
             meta: { comparisons, shifts: 0, matches: [] },
         };
@@ -152,7 +152,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeText(padded, finalStates),
         edges: [],
         description: `Longest palindromic substring: "${longest}".`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "text",
         meta: { comparisons, shifts: 0, matches: [longest], longestLen: longest.length },
     };
@@ -190,13 +190,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "transform string with separators for uniform centers",
-        "initialize center and right boundary of mirror box",
-        "mirror radius from symmetric center when inside box",
-        "expand around center while characters match",
+        "initialize center and right boundary of mirror box; mirror radius from symmetric center when inside box; expand around center while characters match",
         "update center and boundary on wider palindrome",
         "track longest radius across all centers",
         "report longest palindromic substring",
-    ],
+        ],
 };
 
 export default module;

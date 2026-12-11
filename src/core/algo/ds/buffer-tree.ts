@@ -147,7 +147,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let leaf = 0; leaf < leafCount; leaf += 1) {
         if ((leafBuffers[leaf]?.length ?? 0) > 0) {
             flushLeaf(leaf);
-            yield snapshot(`Final flush of leaf ${leaf} into storage.`, 5);
+            yield snapshot(`Final flush of leaf ${leaf} into storage.`, 3);
             step += 1;
         }
     }
@@ -157,7 +157,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const finalCounts = finalKeys.map((key) => counts.get(key) ?? 0);
     const base = snapshot(
         `Done: all ${ops.length} updates drained; final counts over [${finalKeys.join(",")}].`,
-        7,
+        5,
     );
     yield {
         ...base,
@@ -207,9 +207,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize empty root buffer and leaf buffers",
         "place each incoming update in the root buffer",
-        "when a buffer fills sort its updates by key",
-        "route each buffered update to the responsible child",
-        "clear the flushed buffer after forwarding its batch",
+        "when a buffer fills: sort updates, route each to its child, clear it",
         "when a leaf buffer fills apply updates to storage",
         "at end of stream flush all remaining buffers",
         "done: report final key counts from the applied batches",

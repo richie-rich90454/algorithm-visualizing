@@ -131,7 +131,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells([i, deg(g), deg(h)], ["i", "gcd deg", "rem deg"], 1),
             edges: [],
             description: `Degree i=${i}: gcd(x^(2^${i}) - x, h) has degree ${deg(g)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { step, i, gcdDegree: deg(g), remaining: deg(h) },
         };
@@ -152,7 +152,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         edges: [],
         description: `Distinct-degree factorization complete with ${factors.length} component(s).`,
-        codeLineNumber: 5,
+        codeLineNumber: 2,
         layout: "grid",
         meta: {
             step,
@@ -198,14 +198,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "input a monic squarefree polynomial f over GF(2)",
-        "set h = f and degree i = 1",
-        "while degree(h) >= 2i",
-        "compute g = gcd(x^(2^i) - x, h)",
-        "if g is nontrivial, record (i, g) and divide h by g",
+        "while degree(h) >= 2i; set h = f and degree i = 1; compute g = gcd(x^(2^i) - x, h); if g is nontrivial, record (i, g) and divide h by g",
         "increment i",
         "record any remaining h as its own component",
         "done: the distinct-degree factors",
-    ],
+        ],
 };
 
 export default module;

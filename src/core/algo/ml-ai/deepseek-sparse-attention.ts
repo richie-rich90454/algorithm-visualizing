@@ -185,9 +185,8 @@ const module: AlgorithmModule = {
         "read queries, keys, values and the top-k count",
         "for each query score every key with a scaled dot product",
         "rank the keys and keep the top k indices",
-        "apply softmax over only the selected scores",
+        "apply softmax over only the selected scores; then report the selected indices and sparse output",
         "average the selected values with those weights",
-        "done: report the selected indices and sparse output",
     ],
 };
 

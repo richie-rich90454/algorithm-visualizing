@@ -148,7 +148,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const rings = ringEntities();
     let step = 0;
 
-    const frameFor = (prefix: number, done: boolean): VisualFrame => {
+    const frameFor = (prefix: number, done: boolean, line?: number): VisualFrame => {
         const visible = path.slice(0, prefix);
         const entities: VisualEntity[] = [
             ...rings.entities,
@@ -174,7 +174,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: done
                 ? `Done: ${path.length} path point(s), ${hits} obstacle circumnavigation(s), goal ${reached ? "reached" : "not reached"}.`
                 : `Bug1 step ${step}: ${visible.length}/${path.length} path points traced.`,
-            codeLineNumber: done ? 7 : 4,
+            codeLineNumber: line ?? (done ? 7 : 4),
             layout: "point",
             meta: {
                 start: [start[0], start[1]],
@@ -188,14 +188,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frameFor(1, false);
+    yield frameFor(1, false, 0);
     step += 1;
+    yield frameFor(1, false, 1);
+    step += 1;
+    if (hits > 0) {
+        yield frameFor(1, false, 2);
+        step += 1;
+        yield frameFor(1, false, 3);
+        step += 1;
+    }
     const samples = Math.min(20, Math.max(1, path.length - 1));
     for (let k = 1; k <= samples; k += 1) {
         const prefix = Math.max(1, Math.floor((k * (path.length - 1)) / samples));
         yield frameFor(prefix, false);
         step += 1;
     }
+    if (hits > 0) {
+        yield frameFor(path.length, false, 5);
+        step += 1;
+    }
+    yield frameFor(path.length, false, 6);
+    step += 1;
     yield frameFor(path.length, true);
 }
 

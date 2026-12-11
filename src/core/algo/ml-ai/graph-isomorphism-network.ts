@@ -219,8 +219,7 @@ const module: AlgorithmModule = {
         "sum the neighbor features into one vector",
         "add the self feature scaled by one plus epsilon",
         "apply the shared multilayer perceptron with ReLU",
-        "store the updated feature for the node",
-        "done: report all updated node features",
+        "store the updated feature for the node; then report all updated node features",
     ],
 };
 

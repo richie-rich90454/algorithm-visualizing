@@ -52,6 +52,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: base.map((e) => ({ ...e })),
         edges: [],
+        description: `Start from the polygon plus viewpoint eye.`,
+        codeLineNumber: 0,
+        layout: "point",
+        meta: { vertices: polygon.length, eye: viewpoint },
+    };
+    yield {
+        stepNumber: step,
+        entities: base.map((e) => ({ ...e })),
+        edges: [],
         description: `Eye (${viewpoint}) sees a ${polygon.length}-gon – casting one ray per vertex.`,
         codeLineNumber: 1,
         layout: "point",
@@ -89,6 +98,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                       ? ("comparing" as EntityState)
                       : e.state,
         }));
+        yield {
+            stepNumber: step,
+            entities: ents,
+            edges: edges.map((e) => ({ ...e })),
+            description: `Ray ${ring + 1}/${polygon.length} stops at the first polygon hit.`,
+            codeLineNumber: 2,
+            layout: "point",
+            meta: { ray: ring + 1, total: polygon.length },
+        };
+        step += 1;
         yield {
             stepNumber: step,
             entities: ents,

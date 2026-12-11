@@ -184,7 +184,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(labels, states, -1, true),
             edges: [],
             description: `Read complete: ${deleted ? "key is deleted" : `value is ${String(value)}`}; ${path.length} probe(s).`,
-            codeLineNumber: 6,
+            codeLineNumber: 4,
             layout: "grid",
             meta: buildMeta("done", true, value, deleted, -1),
         };
@@ -241,7 +241,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: makeCells(labels, states, componentIndex, false),
                     edges: [],
                     description: `${label}: Bloom filter says the key is absent; skip the table read.`,
-                    codeLineNumber: 3,
+                    codeLineNumber: 2,
                     layout: "grid",
                     meta: buildMeta("bloom-skip", false, "", false, componentIndex),
                 };
@@ -260,7 +260,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: makeCells(labels, states, componentIndex, false),
                     edges: [],
                     description: `Found '${key}' in ${label} with value ${deleted ? "TOMBSTONE" : String(value)}.`,
-                    codeLineNumber: 4,
+                    codeLineNumber: 3,
                     layout: "grid",
                     meta: buildMeta("hit", true, value, deleted, componentIndex),
                 };
@@ -270,7 +270,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: makeCells(labels, states, -1, true),
                     edges: [],
                     description: `Read complete: ${deleted ? "key is deleted" : `value is ${String(value)}`}; ${path.length} probe(s).`,
-                    codeLineNumber: 6,
+                    codeLineNumber: 4,
                     layout: "grid",
                     meta: buildMeta("done", true, value, deleted, -1),
                 };
@@ -297,7 +297,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(labels, states, -1, true),
         edges: [],
         description: `Read complete: key '${key}' was not found in any component after ${path.length} probe(s).`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: buildMeta("done", false, "", false, -1),
     };
@@ -346,11 +346,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "check the memtable for the key",
         "for each level and table from newest to oldest",
-        "skip a table when the key is outside its range",
-        "skip a table when its Bloom filter says absent",
+        "skip a table when the key is outside its range; skip a table when its Bloom filter says absent",
         "otherwise probe the table for the key",
-        "return the first value or tombstone found",
-        "done: report the value or that the key is absent",
+        "return the first value or tombstone found; done: report the value or that the key is absent",
     ],
 };
 

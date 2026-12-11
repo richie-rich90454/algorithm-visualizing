@@ -135,7 +135,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(bits, []),
         edges: [],
         description: `Digest bits are [${bits.join(", ")}]; select the matching secret at each position.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { rows: 2, cols: N, N, bits, pk: pub.map(hex), verified: "pending", tamperedVerified: "pending" },
     };
@@ -146,7 +146,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(bits, sig),
         edges: [],
         description: `Signature reveals one secret per position; hashing each must equal the published value.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { rows: 2, cols: N, N, bits, pk: pub.map(hex), sig: sig.map(hex), verified: "pending", tamperedVerified: "pending" },
     };
@@ -157,7 +157,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(bits, sig),
         edges: [],
         description: `Verification: every revealed hash matched; verified = ${verified}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { rows: 2, cols: N, N, bits, pk: pub.map(hex), sig: sig.map(hex), verified, tamperedVerified: "pending" },
     };
@@ -168,7 +168,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(bad, sig),
         edges: [],
         description: `Flipping bit 0 changes the required hash, so verification fails; tamperedVerified = ${tampered}. This toy is not secure.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: 2,
@@ -219,12 +219,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "generate two secrets and two public hashes per bit position",
-        "split the message digest into n bits",
-        "select the secret matching each bit",
+        "split the message digest into n bits; select the secret matching each bit",
         "hash each revealed secret and compare with the public value",
         "accept only if every position matches",
-        "repeat with one bit changed to test tamper detection",
-        "done: report validity and the one-time-use warning",
+        "repeat with one bit changed to test tamper detection; done: report validity and the one-time-use warning",
     ],
 };
 

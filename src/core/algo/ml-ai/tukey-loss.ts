@@ -156,8 +156,7 @@ const module: AlgorithmModule = {
         "if the absolute value of u exceeds one the loss is c squared over six",
         "otherwise set the weight to one minus u squared, squared",
         "set the loss to c squared over six times one minus the weight cubed",
-        "accumulate the losses and count rejected outliers",
-        "done: report the mean loss and number of rejected examples",
+        "accumulate the losses and count rejected outliers; then report the mean loss and number of rejected examples",
     ],
 };
 

@@ -107,13 +107,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { rows, cols, contourLength: 0, valid: true, start: [first.r, first.c] },
     };
     step += 1;
+    yield {
+        stepNumber: step,
+        entities: cells(grid),
+        edges: [],
+        description: `Start found at (${first.r}, ${first.c}).`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows, cols, contourLength: 0, valid: true, start: [first.r, first.c] },
+    };
+    step += 1;
 
     const contour: Cell[] = [first];
     let current: Cell = first;
     let backIndex = 2;
+    yield {
+        stepNumber: step,
+        entities: cells(grid),
+        edges: [],
+        description: `Set the backtrack direction to the west of the start.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { rows, cols, contourLength: 0, valid: true },
+    };
+    step += 1;
     const visited = new Set<string>([`${first.r},${first.c}`]);
 
     for (let guard = 0; guard < rows * cols + 4; guard += 1) {
+        yield {
+            stepNumber: step,
+            entities: cells(grid),
+            edges: [],
+            description: `Scan the eight neighbors counterclockwise from the next direction.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { rows, cols, contourLength: contour.length - 1, valid: true },
+        };
+        step += 1;
         let next: Cell | null = null;
         let nextIndex = -1;
         for (let k = 1; k <= 8; k += 1) {
@@ -128,6 +158,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         if (!next) break;
         backIndex = (nextIndex + 4) % 8;
+        yield {
+            stepNumber: step,
+            entities: cells(grid),
+            edges: [],
+            description: `Set the backtrack to the direction opposite the step (${backIndex}).`,
+            codeLineNumber: 5,
+            layout: "grid",
+            meta: { rows, cols, contourLength: contour.length - 1, valid: true },
+        };
+        step += 1;
         current = next;
         contour.push(current);
         visited.add(`${current.r},${current.c}`);
@@ -147,7 +187,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities,
             edges: [],
             description: `Step ${contour.length - 1}: move to boundary cell (${current.r}, ${current.c}).`,
-            codeLineNumber: 2,
+            codeLineNumber: 4,
             layout: "grid",
             meta: {
                 rows,
@@ -157,6 +197,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 closed: same(current, first),
                 valid: true,
             },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities,
+            edges: [],
+            description: `Repeat until the start cell is entered again.`,
+            codeLineNumber: 6,
+            layout: "grid",
+            meta: { rows, cols, contourLength: contour.length - 1, valid: true },
         };
         step += 1;
         if (same(current, first)) break;
@@ -176,7 +226,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         })),
         edges: [],
         description: `Contour trace complete with ${contour.length - 1} boundary cell steps around the region.`,
-        codeLineNumber: 4,
+        codeLineNumber: 7,
         layout: "grid",
         meta: {
             rows,

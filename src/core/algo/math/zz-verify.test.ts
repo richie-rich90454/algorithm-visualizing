@@ -115,7 +115,7 @@ describe("verify", () => {
         expect(results["integer-sqrt-newton"]).toEqual({ root: 7 });
         expect(results["goldbach-partitions-sieve"]).toEqual({ count: 2 });
         expect(results["twin-prime-sieve"]).toEqual({ count: 4 });
-        expect(results["bertrand-postulate-check"]).toEqual({ witness: 11 });
+        expect(results["bertrand-postulate-check"]).toEqual({ witness: 11, done: true });
         expect(results["modular-tetration-tower-euler"]).toEqual({ out: 1 });
         expect(results["linear-diophantine-two-var"]).toEqual({ ok: true });
         expect(results["hamming-code-encode-decode"]).toEqual({ syn: 6, fixed: true });

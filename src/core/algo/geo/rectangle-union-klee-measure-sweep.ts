@@ -70,6 +70,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     const xs = [...new Set(rects.flatMap(([x0, , x1]) => [x0, x1]))].sort((a, b) => a - b);
+    yield {
+        stepNumber: step,
+        entities: corners(),
+        edges: outlines(),
+        description: `Start from all rectangle x events: [${xs.join(", ")}].`,
+        codeLineNumber: 0,
+        layout: "point",
+        meta: { xs },
+    };
+    step += 1;
     let area = 0;
     for (let s = 0; s < xs.length - 1; s += 1) {
         const x0 = xs[s] as number;
@@ -95,6 +105,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (rx0 <= x0 && rx1 >= x1)
                 for (let c = 0; c < 4; c += 1) st.set(`r${r}-c${c}`, "active");
         });
+        yield {
+            stepNumber: step,
+            entities: corners(st),
+            edges: outlines(),
+            description: `Slab [${x0}, ${x1}]: covered y length ${covered}.`,
+            codeLineNumber: 2,
+            layout: "point",
+            meta: { slab: [x0, x1], covered, area },
+        };
+        step += 1;
         yield {
             stepNumber: step,
             entities: corners(st),

@@ -111,7 +111,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(values, sums, outputs, i),
             edges: [],
             description: `Position ${i}: squared window sum ${(sums[i] ?? 0).toFixed(3)} divides activation ${(values[i] ?? 0).toFixed(3)} down to ${(outputs[i] ?? 0).toFixed(4)}.`,
-            codeLineNumber: i % 2 === 0 ? 1 : 2,
+            codeLineNumber: i % 3 === 2 ? 3 : i % 2 === 0 ? 1 : 2,
             layout: "grid",
             meta: { ...metaBase, current: i, outputs },
         };
@@ -166,8 +166,7 @@ const module: AlgorithmModule = {
         "sum the squares of activations inside the local window",
         "form the denominator from k plus alpha over the window width times that sum",
         "raise the denominator to beta",
-        "divide the activation by the denominator",
-        "done: report the locally normalized activations",
+        "divide the activation by the denominator; then report the locally normalized activations",
     ],
 };
 

@@ -146,8 +146,7 @@ const module: AlgorithmModule = {
         "build a grid from zero to the 99.9999th percentile",
         "for each x evaluate density (ap/b)(x/b)^(ap-1)(1+(x/b)^a)^(-p-1)",
         "evaluate cumulative (1 + (x/b)^(-a))^(-p) at the same x",
-        "invert the cumulative at 0.1, 0.5, and 0.9 for quantiles",
-        "done: report the density curve, cumulative curve, and quantiles",
+        "invert the cumulative at 0.1, 0.5, and 0.9 for quantiles; then report the density curve, cumulative curve, and quantiles",
     ],
 };
 

@@ -90,6 +90,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     for (let a = 1; a <= amount; a += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(show(), new Map<string, EntityState>([[`0,${a}`, "active"]])),
+            edges: [],
+            description: `Amount ${a}: compute the fewest coins from smaller amounts.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { amount, a },
+        };
+        step += 1;
         let best = INF;
         let used = 0;
         for (const c of coins) {
@@ -98,6 +108,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 used = c;
             }
         }
+        yield {
+            stepNumber: step,
+            entities: makeCells(show(), new Map<string, EntityState>([[`0,${a}`, "comparing"]])),
+            edges: [],
+            description: `Tried every coin <= ${a}: best is dp[${a - used}] + 1 from coin ${used}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { amount, a, used },
+        };
+        step += 1;
         dp[a] = best;
         const states = new Map<string, EntityState>([[`0,${a}`, "comparing"]]);
         yield {

@@ -142,10 +142,8 @@ const module: AlgorithmModule = {
         "compute LF-mapping from last to first column",
         "start from primary row for reconstruction",
         "follow LF links prepending each character",
-        "repeat until original length restored",
-        "verify result by reapplying forward transform",
-        "report reconstructed original string",
-    ],
+        "repeat until original length restored; verify result by reapplying forward transform; report reconstructed original string",
+        ],
 };
 
 export default module;

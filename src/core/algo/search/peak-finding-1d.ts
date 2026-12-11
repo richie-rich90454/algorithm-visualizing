@@ -103,6 +103,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
         if (a < b) lo = mid + 1;
         else hi = mid;
+        yield {
+            stepNumber: step,
+            entities: makeBars(
+                arr,
+                new Map<number, EntityState>([[lo, "highlight"], [hi, "highlight"]]),
+            ),
+            edges: [],
+            description: `Climbed toward the larger side – the peak must lie in [${lo}..${hi}].`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { comparisons, lo, hi },
+        };
+        step += 1;
     }
     let verified = 0;
     for (let i = 0; i < arr.length; i += 1) {
@@ -117,7 +130,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(arr, new Map([[verified, "sorted"]])),
         edges: [],
-        description: `Peak ${arr[verified]} at index ${verified} beats both neighbors after ${comparisons} comparisons.`,
+        description: `Confirmed peak ${arr[verified]} at index ${verified}: it beats both neighbors.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { comparisons, foundIndex: verified, peak: verified },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(arr, new Map([[verified, "sorted"]])),
+        edges: [],
+        description: `Search complete after ${comparisons} comparisons – returning peak index ${verified}.`,
         codeLineNumber: 4,
         layout: "array",
         meta: { comparisons, foundIndex: verified, peak: verified },

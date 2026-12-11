@@ -255,8 +255,7 @@ const module: AlgorithmModule = {
         "add deterministically seeded random positions",
         "score the query against only the allowed keys",
         "apply softmax over the allowed scores and zero the rest",
-        "mix the allowed values with those weights",
-        "done: emit all sparse attention outputs",
+        "mix the allowed values with those weights; then emit all sparse attention outputs",
     ],
 };
 

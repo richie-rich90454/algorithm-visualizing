@@ -236,8 +236,7 @@ const module: AlgorithmModule = {
         "otherwise draw a random threshold for this feature",
         "split points into those below and above the threshold",
         "make each side a leaf labeled with its mean label",
-        "recurse until every branch ends in a leaf",
-        "done: follow queries down the tree to predict",
+        "recurse until every branch ends in a leaf; then follow queries down the tree to predict",
     ],
 };
 

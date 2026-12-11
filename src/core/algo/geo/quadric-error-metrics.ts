@@ -211,6 +211,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: meshEntities(positions, removed, []),
         edges: meshEdges(currentFaces),
+        description: `Built the edge list from ${currentFaces.length} current face(s).`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { faces: currentFaces.length, targetFaces, contractions: 0, errors: [] },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: meshEntities(positions, removed, []),
+        edges: meshEdges(currentFaces),
         description: `Simplify ${currentFaces.length} triangle(s) with quadric error metrics toward ${targetFaces} face(s).`,
         codeLineNumber: 0,
         layout: "point",
@@ -219,6 +230,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     while (currentFaces.length > targetFaces) {
+        yield {
+            stepNumber: step,
+            entities: meshEntities(positions, removed, []),
+            edges: meshEdges(currentFaces),
+            description: `While ${currentFaces.length} faces remain above target ${targetFaces}.`,
+            codeLineNumber: 2,
+            layout: "point",
+            meta: { faces: currentFaces.length, targetFaces, contractions: contracted.length, errors: contracted.map((entry) => entry.error) },
+        };
+        step += 1;
         const edgeMap = new Map<string, [number, number]>();
         for (const face of currentFaces) {
             for (let i = 0; i < 3; i += 1) {
@@ -238,6 +259,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const merged = addQuads(quads[a] as Quad, quads[b] as Quad);
             const solution = optimalPoint(merged, positions[a] as Point3, positions[b] as Point3);
             candidates.push({ a, b, error: solution.error, point: solution.point });
+            yield {
+                stepNumber: step,
+                entities: meshEntities(positions, removed, [a, b]),
+                edges: meshEdges(currentFaces),
+                description: `Edge ${a}-${b}: merged quadric error ${solution.error.toFixed(4)} at (${solution.point.map((v) => v.toFixed(2)).join(", ")}).`,
+                codeLineNumber: 3,
+                layout: "point",
+                meta: { faces: currentFaces.length, targetFaces, contractions: contracted.length, errors: contracted.map((entry) => entry.error), pair: [a, b], error: solution.error, point: solution.point },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: meshEntities(positions, removed, [a, b]),
+                edges: meshEdges(currentFaces),
+                description: `Solved the optimal contraction point for edge ${a}-${b}.`,
+                codeLineNumber: 4,
+                layout: "point",
+                meta: { faces: currentFaces.length, targetFaces, contractions: contracted.length, errors: contracted.map((entry) => entry.error), pair: [a, b], error: solution.error, point: solution.point },
+            };
+            step += 1;
         }
         if (candidates.length === 0) {
             break;
@@ -252,6 +293,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             .map((face) => face.map((index) => (index === chosen.b ? chosen.a : index)))
             .filter((face) => new Set(face).size === 3);
         contracted.push({ pair: [chosen.a, chosen.b], error: chosen.error, point: chosen.point });
+        yield {
+            stepNumber: step,
+            entities: meshEntities(positions, removed, [chosen.a, chosen.b]),
+            edges: meshEdges(currentFaces),
+            description: `Discarded triangles with repeated vertices; ${currentFaces.length} face(s) remain.`,
+            codeLineNumber: 6,
+            layout: "point",
+            meta: { faces: currentFaces.length, targetFaces, contractions: contracted.length, errors: contracted.map((entry) => entry.error) },
+        };
+        step += 1;
 
         yield {
             stepNumber: step,
@@ -277,8 +328,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: meshEntities(positions, removed, []),
         edges: meshEdges(currentFaces),
-        description: `Simplification stopped with ${currentFaces.length} face(s) after ${contracted.length} contraction(s).`,
+        description: `Recorded ${contracted.length} contraction(s) with their errors.`,
         codeLineNumber: 7,
+        layout: "point",
+        meta: { faces: currentFaces.length, targetFaces, contractions: contracted.length, errors: contracted.map((entry) => entry.error) },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: meshEntities(positions, removed, []),
+        edges: meshEdges(currentFaces),
+        description: `Simplification stopped with ${currentFaces.length} face(s) after ${contracted.length} contraction(s).`,
+        codeLineNumber: 8,
         layout: "point",
         meta: {
             faces: currentFaces.length,
@@ -343,3 +404,4 @@ const module: AlgorithmModule = {
 };
 
 export default module;
+

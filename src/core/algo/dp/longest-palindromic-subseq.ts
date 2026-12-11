@@ -88,10 +88,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     for (let len = 2; len <= n; len += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(dp),
+            edges: [],
+            description: `Length ${len}: fill every substring of this length.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { n, len },
+        };
+        step += 1;
         for (let l = 0; l + len - 1 < n; l += 1) {
             const r = l + len - 1;
-            if (s[l] === s[r]) dp[l][r] = len === 2 ? 2 : (dp[l + 1]?.[r - 1] ?? 0) + 2;
-            else dp[l][r] = Math.max(dp[l + 1]?.[r] ?? 0, dp[l]?.[r - 1] ?? 0);
+            if (s[l] === s[r]) {
+                dp[l][r] = len === 2 ? 2 : (dp[l + 1]?.[r - 1] ?? 0) + 2;
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(dp, new Map<string, EntityState>([[`${l},${r}`, "comparing"]])),
+                    edges: [],
+                    description: `Matching ends "${s[l]}" at [${l}, ${r}] wrap the inner subsequence: ${dp[l]?.[r]}.`,
+                    codeLineNumber: 3,
+                    layout: "grid",
+                    meta: { n, l, r },
+                };
+            } else {
+                dp[l][r] = Math.max(dp[l + 1]?.[r] ?? 0, dp[l]?.[r - 1] ?? 0);
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(dp, new Map<string, EntityState>([[`${l},${r}`, "comparing"]])),
+                    edges: [],
+                    description: `Mismatch at [${l}, ${r}]: drop the weaker end, keep ${dp[l]?.[r]}.`,
+                    codeLineNumber: 4,
+                    layout: "grid",
+                    meta: { n, l, r },
+                };
+            }
+            step += 1;
         }
         const states = new Map<string, EntityState>([[`0,${len - 1}`, "comparing"]]);
         yield {

@@ -79,10 +79,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     for (const u of post) {
         const ch = (kids.get(u) ?? []).map((v) => H.get(v)!).sort((a, b) => a - b);
+        yield frame(`Sorted child hashes of ${u}: [${ch.join(", ") || "leaf"}].`, 1, { node: u });
+        step += 1;
         const h = ch.length === 0 ? 11 : mix(ch);
         H.set(u, h);
         st.set(u, "comparing");
-        yield frame(`hash(${u})=${h} from children [${ch.join(", ") || "leaf"}].`, 2, {
+        yield frame(`hash(${u})=${h} from children [${ch.join(", ") || "leaf"}].`, ch.length === 0 ? 3 : 2, {
             node: u,
             hash: h,
         });

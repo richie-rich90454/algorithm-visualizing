@@ -190,8 +190,7 @@ const module: AlgorithmModule = {
         "measure negative cosine similarity in both directions",
         "average them into the symmetric SimSiam loss",
         "backpropagate only through the predictor branch",
-        "repeat for a fixed number of steps",
-        "done: report the final predictor and loss",
+        "repeat for a fixed number of steps; then report the final predictor and loss",
     ],
 };
 

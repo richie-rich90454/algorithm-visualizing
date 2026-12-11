@@ -207,8 +207,7 @@ const module: AlgorithmModule = {
         "sum residuals over every training point",
         "form gradients for w and b from the mean residuals",
         "subtract learning rate times each gradient",
-        "record the new loss over the full batch",
-        "done: report the fitted line and final loss",
+        "record the new loss over the full batch; then report the fitted line and final loss",
     ],
 };
 

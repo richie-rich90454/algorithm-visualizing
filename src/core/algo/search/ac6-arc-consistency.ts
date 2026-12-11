@@ -113,9 +113,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield emit(new Map(), `AC-6 on ${arcs.length} directed arcs with stored support sets.`, 0);
     step += 1;
+    yield emit(new Map(), `Queued all ${arcs.length} directed arcs for revision.`, 1);
+    step += 1;
 
     if (vars.some((v) => (domains.get(v) ?? []).length === 0)) {
-        yield emit(new Map(vars.map((v) => [v, "error" as EntityState])), "A domain is already empty, so no solution exists.", 5);
+        yield emit(new Map(vars.map((v) => [v, "error" as EntityState])), "A domain is already empty, so no solution exists.", 4);
         return;
     }
 
@@ -148,7 +150,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     [xj, "sorted"],
                 ]),
                 `Arc ${xi}->${xj}: every value still has stored support.`,
-                1,
+                2,
             );
             step += 1;
             continue;
@@ -200,13 +202,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 [xi, "swapped"],
                 [xj, "highlight"],
             ]),
-            `Removed {${removed.join(",")}} from ${xi}; ${supportHits} support lookups so far.`,
+            `Removed {${removed.join(",")}} from ${xi}, rebuilt affected supports and re-queued neighbors; ${supportHits} support lookups so far.`,
             3,
         );
         step += 1;
 
         if ((domains.get(xi) ?? []).length === 0) {
-            yield emit(new Map([[xi, "error"]]), `${xi} is empty, so the CSP is unsatisfiable.`, 5);
+            yield emit(new Map([[xi, "error"]]), `${xi} is empty, so the CSP is unsatisfiable.`, 4);
             return;
         }
         for (const [xk, xm] of arcs) {
@@ -217,7 +219,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield emit(
         new Map(vars.map((v) => [v, "sorted" as EntityState])),
         `Arc consistent after ${revisions} revision(s): ${vars.map((v) => `${v}={${(domains.get(v) ?? []).join(",")}}`).join(" ")}.`,
-        6,
+        4,
     );
 }
 
@@ -257,9 +259,7 @@ const module: AlgorithmModule = {
         "build a support set for each value on each arc",
         "place every directed arc in a queue",
         "pop an arc and check each value's stored supports",
-        "drop values whose supports are no longer in the neighbor",
-        "rebuild only the support sets affected by a deletion",
-        "re-queue neighboring arcs that point into a changed domain",
+        "drop unsupported values, rebuild affected support sets and re-queue neighboring arcs",
         "done: report arc-consistent domains or failure",
     ],
 };

@@ -250,8 +250,7 @@ const module: AlgorithmModule = {
         "for each of five rounds do sixteen steps on both lines",
         "left: rotate A + f(B,C,D) + X[r[i]] + K by s[i] and add E",
         "right: use the mirrored function, word order Rp, and rotation Sp",
-        "after eighty steps fold both lines into the running hash",
-        "serialize the five hash words little-endian into the digest",
+        "after eighty steps fold both lines into the running hash; serialize the five hash words little-endian into the digest",
     ],
 };
 

@@ -122,13 +122,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         0,
     );
     step += 1;
+    yield emit({}, "Trying candidate sets in growing size order.", 1);
+    step += 1;
     for (const cand of tried.slice(0, 3)) {
         const states: Record<string, EntityState> = {};
         for (const c of cand) states[c] = "comparing";
         yield emit(
             states,
             `{${cand.join(", ")}} leaves ${ids.filter((v) => !cand.some((c) => (dist.get(c)?.get(v) as number) <= k)).join(", ")} uncovered – rejected.`,
-            1,
+            2,
         );
         step += 1;
     }
@@ -137,7 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield emit(
         wstates,
         `{${winner.join(", ")}} dominates everything – trying nothing smaller worked.`,
-        2,
+        3,
     );
     step += 1;
     const fstates: Record<string, EntityState> = {};

@@ -114,6 +114,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 stepNumber: step,
                 entities: makeCells(dp, rows, cols, [i, j], new Set()),
                 edges: [],
+                description: `Minimum of up, left, diagonal at (${i}, ${j}) = ${best}.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: { rows, cols, step, cost: dp.flat() },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeCells(dp, rows, cols, [i, j], new Set()),
+                edges: [],
                 description: `dp[${i}][${j}] = |${a[i]} - ${b[j]}| + min(up, left, diagonal) = ${dp[i]?.[j]}.`,
                 codeLineNumber: 1,
                 layout: "grid",
@@ -163,8 +173,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(dp, rows, cols, null, pathSet),
         edges: [],
+        description: `Backtrack from the bottom-right along the cheapest predecessors: ${pathI.length} aligned pairs.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { rows, cols, step, cost: dp.flat() },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(dp, rows, cols, null, pathSet),
+        edges: [],
         description: `Warping distance ${distance.toFixed(4)} along a path of ${pathI.length} aligned pairs.`,
-        codeLineNumber: 2,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { rows, cols, distance, pathI, pathJ, cost: dp.flat() },
     };

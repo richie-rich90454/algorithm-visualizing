@@ -99,7 +99,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells([0]),
             edges: [],
             description: `√0 mod ${p} = 0.`,
-            codeLineNumber: 1,
+            codeLineNumber: 0,
             layout: "grid",
             meta: { root: 0 },
         };
@@ -111,7 +111,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells([n]),
             edges: [],
             description: `mod 2: √${n} = ${n}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { root: n },
         };
@@ -125,7 +125,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells([n]),
             edges: [],
             description: `${n} is NOT a quadratic residue mod ${p} – no square root exists.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "grid",
             meta: { root: -1 },
         };
@@ -158,7 +158,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(working, 0),
         edges: [],
         description: `p−1 = 2^${s}·${q}; found non-residue z = ${z}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { step },
     };
@@ -185,7 +185,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(working, working.length - 1),
             edges: [],
             description: `t^(2^${i}) ≡ 1 → updated x = ${x}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { step },
         };
@@ -197,7 +197,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells([x]),
         edges: [],
         description: `√${n} mod ${p} = ±${x} (since ${x}² ≡ ${n}).`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { root: x },
     };
@@ -235,14 +235,12 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "state √n mod p with inputs n, p",
-        "zero has root zero",
+        "state √n mod p with inputs n, p; zero has root zero",
         "mod 2 the answer is n itself",
-        "a non-residue has no square root: stop",
-        "split p−1 = 2^s·q and find a non-residue z",
+        "a non-residue has no square root: stop; split p−1 = 2^s·q and find a non-residue z",
         "lift x while t^(2^i) disagrees with 1",
         "done: roots ±x with x² ≡ n",
-    ],
+        ],
 };
 
 export default module;

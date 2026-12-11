@@ -179,11 +179,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: frameEntities(sequence, s.connection, s.index, s.discrepancy),
             edges: [],
+            description: `Term ${s.index} = ${s.term}: the discrepancy is ${s.discrepancy}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { step, index: s.index, discrepancy: s.discrepancy },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: frameEntities(sequence, s.connection, s.index, s.discrepancy),
+            edges: [],
             description:
                 s.discrepancy === 0
-                    ? `Term ${s.index} = ${s.term}: discrepancy is zero, the register still fits.`
-                    : `Term ${s.index} = ${s.term}: discrepancy ${s.discrepancy} is nonzero, update the connection polynomial (linear complexity ${s.linearComplexity}).`,
-            codeLineNumber: s.discrepancy === 0 ? 2 : 4,
+                    ? `Discrepancy is zero, so the register still fits and the shift grows.`
+                    : `Discrepancy ${s.discrepancy} is nonzero: update the connection polynomial (linear complexity ${s.linearComplexity}).`,
+            codeLineNumber: s.discrepancy === 0 ? 2 : 3,
             layout: "grid",
             meta: {
                 step,
@@ -203,7 +213,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         })),
         edges: [],
         description: `Minimal LFSR has linear complexity ${result.linearComplexity} with connection polynomial coefficients [${result.connection.join(", ")}].`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             step,
@@ -247,13 +257,10 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "initialize connection and previous polynomials to one",
-        "set linear complexity zero and shift one",
+        "initialize connection and previous polynomials to one, with linear complexity zero and shift one",
         "for each sequence term compute the discrepancy",
-        "if the discrepancy is zero increment the shift",
-        "otherwise scale the previous polynomial and subtract it",
-        "grow the register when two times its size fits the index",
-        "otherwise just increment the shift",
+        "if the discrepancy is zero, increment the shift",
+        "otherwise scale the previous polynomial, subtract it, and grow the register when 2·size fits the index (else bump the shift)",
         "done: the minimal connection polynomial and its degree",
     ],
 };

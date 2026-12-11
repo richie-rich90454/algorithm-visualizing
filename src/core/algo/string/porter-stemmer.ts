@@ -102,10 +102,8 @@ const module: AlgorithmModule = {
         "remove past participles ed and ing with vowel check",
         "map double consonants and terminal y rules",
         "apply step mappings forational and tional endings",
-        "reduce ive ness and ful suffixes by measure",
-        "clean final e and double l conditions",
-        "report stemmed word form",
-    ],
+        "reduce ive ness and ful suffixes by measure; clean final e and double l conditions; report stemmed word form",
+        ],
 };
 
 export default module;

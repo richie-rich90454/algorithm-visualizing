@@ -134,8 +134,7 @@ const module: AlgorithmModule = {
         "for each sample take an evenly spaced point between minus one and one",
         "scale that point by the uniform bound",
         "accumulate squared draws to estimate the variance",
-        "compare with the target variance two over fan-in plus fan-out",
-        "done: report the sampled weights and their variance",
+        "compare with the target variance two over fan-in plus fan-out; then report the sampled weights and their variance",
     ],
 };
 

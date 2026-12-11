@@ -141,8 +141,7 @@ const module: AlgorithmModule = {
         "compute the density lambda times exp of minus lambda x",
         "compute the CDF one minus exp of minus lambda x",
         "store both values and accumulate area",
-        "report the mean one over lambda and variance",
-        "done: emit the density and cumulative curves",
+        "report the mean one over lambda and variance; then emit the density and cumulative curves",
     ],
 };
 

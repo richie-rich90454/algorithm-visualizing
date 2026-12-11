@@ -71,7 +71,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(sizes, -1),
             edges: [],
             description: `Customer ${n}: join table k with probability size_k / (${n - 1} + ${alpha}) = ${probabilities.map((p) => p.toFixed(3)).join(", ")}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "array",
             meta: { ...metaBase, customer: n, probabilities, newTableProbability },
         };
@@ -82,7 +82,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(sizes, -1),
             edges: [],
             description: `Otherwise open a new table with probability alpha / (n - 1 + alpha) = ${newTableProbability.toFixed(3)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "array",
             meta: { ...metaBase, customer: n, newTableProbability },
         };
@@ -109,7 +109,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(sizes, chosen),
             edges: [],
             description: `Uniform draw ${u.toFixed(4)} selects ${openedNew ? "a new table" : `table ${chosen}`}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "array",
             meta: { ...metaBase, customer: n, draw: u, chosen, openedNew },
         };
@@ -121,7 +121,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(sizes, chosen),
             edges: [],
             description: `Seat customer ${n} at table ${chosen}; sizes are now ${sizes.join(", ")}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "array",
             meta: { ...metaBase, customer: n, sizes: [...sizes], assignments: [...assignments] },
         };
@@ -133,7 +133,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(sizes, -1),
         edges: [],
         description: `Done: ${customers} customers occupy ${sizes.length} tables with sizes ${sizes.join(", ")}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: { ...metaBase, sizes: [...sizes], assignments: [...assignments], done: true },
     };
@@ -173,8 +173,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "seat the first customer at a new table",
-        "for each new customer n",
-        "compute the probability of joining each existing table: size / (n - 1 + alpha)",
+        "for each new customer n, compute the probability of joining each existing table: size / (n - 1 + alpha)",
         "the remaining probability alpha / (n - 1 + alpha) opens a new table",
         "draw a table from that distribution and seat the customer",
         "update the table sizes and the assignment",

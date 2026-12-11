@@ -204,8 +204,7 @@ const module: AlgorithmModule = {
         "compute the liquid step size from the current sample",
         "discretize each channel with exp(a times dt)",
         "advance every state with its own decay and input gate",
-        "read out a weighted sum of the states plus a skip term",
-        "done: return the full state and output trajectory",
+        "read out a weighted sum of the states plus a skip term; then return the full state and output trajectory",
     ],
 };
 

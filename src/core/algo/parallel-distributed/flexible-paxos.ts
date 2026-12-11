@@ -170,7 +170,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(data, p1States),
         edges: makeEdges(data, new Set(data.phase1), "comparing"),
         description: `Highest value seen in the prepare quorum is ${data.learnedValue}; the proposer must carry that value into phase 2.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "graph",
         meta: { acceptors: data.acceptors, quorum1: data.quorum1, quorum2: data.quorum2, safe: data.safe, phase: "learn", learnedValue: data.learnedValue, chosen: 0 },
     };
@@ -181,7 +181,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(data, p2States),
         edges: makeEdges(data, new Set(data.phase2), "active"),
         description: `Phase 2: accept(${data.learnedValue}) sent to ${data.quorum2} acceptor(s) at indices ${data.phase2.join(", ")}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "graph",
         meta: { acceptors: data.acceptors, quorum1: data.quorum1, quorum2: data.quorum2, safe: data.safe, phase: "accept", chosen: 0 },
     };
@@ -197,7 +197,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: data.chosen
             ? `Quorums intersect (${data.quorum1} + ${data.quorum2} > ${data.acceptors}); value ${data.chosenValue} is chosen and final.`
             : `Quorums do not intersect (${data.quorum1} + ${data.quorum2} <= ${data.acceptors}); safety cannot be guaranteed, so no value is declared chosen.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "graph",
         meta: {
             acceptors: data.acceptors,
@@ -247,12 +247,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "choose prepare quorum Q1 and accept quorum Q2 with Q1 + Q2 > N",
         "send prepare with ballot b to the acceptors in Q1",
-        "collect promises and the highest value each acceptor accepted",
-        "let v be that highest value, or the proposal value if none",
+        "collect promises and the highest value each acceptor accepted; let v be that highest value, or the proposal value if none",
         "send accept(b, v) to the acceptors in Q2",
-        "collect accepted replies from Q2",
-        "declare v chosen because the quorums intersect",
-        "done: report the chosen value and quorum sizes",
+        "collect accepted replies from Q2; declare v chosen because the quorums intersect; done: report the chosen value and quorum sizes",
     ],
 };
 

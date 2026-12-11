@@ -1,7 +1,7 @@
 /**
  * catalog/ml-ai.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 410 algorithms in the
+ * Metadata and code loaders for the 435 algorithms in the
  * ml-ai category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -151,6 +151,17 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(heads * n^2 * d)", space: "O(heads * n^2)" },
         visualType: "matrix" as const,
         load: () => import("../algo/ml-ai/alibi-attention"),
+    },
+    {
+        id: "alternating-least-squares-matrix-factorization",
+        name: "Alternating Least Squares (Matrix Factorization)",
+        category: "ml-ai" as const,
+        complexity: {
+            time: "O(iterations * (users + items) * rank^3 + ratings * rank^2)",
+            space: "O((users + items) * rank)",
+        },
+        visualType: "matrix" as const,
+        load: () => import("../algo/ml-ai/alternating-least-squares-matrix-factorization"),
     },
     {
         id: "amsgrad",
@@ -593,6 +604,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/densenet"),
     },
     {
+        id: "determinantal-point-process-greedy-map",
+        name: "Determinantal Point Process (Greedy MAP)",
+        category: "ml-ai" as const,
+        complexity: { time: "O(k * n^3)", space: "O(n^2)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/determinantal-point-process-greedy-map"),
+    },
+    {
         id: "detr",
         name: "DETR Set Prediction",
         category: "ml-ai" as const,
@@ -607,6 +626,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/ml-ai/dice-loss"),
+    },
+    {
+        id: "differential-transformer",
+        name: "Differential Attention",
+        category: "ml-ai" as const,
+        complexity: { time: "O(n^2 * d)", space: "O(n^2 + n * d)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ml-ai/differential-transformer"),
     },
     {
         id: "diffgrad",
@@ -729,6 +756,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/eagle-decoding"),
     },
     {
+        id: "early-stopping",
+        name: "Early Stopping",
+        category: "ml-ai" as const,
+        complexity: { time: "O(epochs * (nTrain + nVal))", space: "O(epochs)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/early-stopping"),
+    },
+    {
         id: "echo-state-network",
         name: "Echo State Network",
         category: "ml-ai" as const,
@@ -815,6 +850,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(d 2^h)", space: "O(2^h)" },
         visualType: "tree" as const,
         load: () => import("../algo/ml-ai/extra-trees"),
+    },
+    {
+        id: "factorization-machine",
+        name: "Factorization Machine",
+        category: "ml-ai" as const,
+        complexity: { time: "O(epochs * samples * features^2 * factors)", space: "O(features * factors)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/factorization-machine"),
     },
     {
         id: "fast-gradient-sign-method",
@@ -911,6 +954,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/ml-ai/focal-loss"),
+    },
+    {
+        id: "forward-forward",
+        name: "Forward-Forward Learning",
+        category: "ml-ai" as const,
+        complexity: { time: "O(epochs * samples * d_in * d_out)", space: "O(d_in * d_out)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ml-ai/forward-forward"),
     },
     {
         id: "forward-propagation",
@@ -1177,6 +1228,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/gru"),
     },
     {
+        id: "guided-advantage-estimation",
+        name: "Generalized Advantage Estimation",
+        category: "ml-ai" as const,
+        complexity: { time: "O(T)", space: "O(T)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/guided-advantage-estimation"),
+    },
+    {
         id: "gumbel-softmax",
         name: "Gumbel-Softmax",
         category: "ml-ai" as const,
@@ -1241,6 +1300,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/hnsw"),
     },
     {
+        id: "hoeffding-tree",
+        name: "Hoeffding Tree",
+        category: "ml-ai" as const,
+        complexity: { time: "O(n * depth * v)", space: "O(nodes * v * c)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/ml-ai/hoeffding-tree"),
+    },
+    {
         id: "hopfield-network",
         name: "Hopfield Network",
         category: "ml-ai" as const,
@@ -1271,6 +1338,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^2)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/ml-ai/hyena-operator"),
+    },
+    {
+        id: "hyperdimensional-computing",
+        name: "Hyperdimensional Computing",
+        category: "ml-ai" as const,
+        complexity: { time: "O(classes * d + items * d)", space: "O(items * d)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/hyperdimensional-computing"),
     },
     {
         id: "hypergradient-descent",
@@ -1418,6 +1493,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n d^2 + d^3)", space: "O(d^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/ml-ai/kfac"),
+    },
+    {
+        id: "kneser-ney-smoothing",
+        name: "Kneser-Ney Smoothing",
+        category: "ml-ai" as const,
+        complexity: { time: "O(T + C * V)", space: "O(T + V)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/kneser-ney-smoothing"),
     },
     {
         id: "knowledge-distillation",
@@ -1588,6 +1671,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/llm-int8"),
     },
     {
+        id: "local-outlier-factor",
+        name: "Local Outlier Factor",
+        category: "ml-ai" as const,
+        complexity: { time: "O(n^2 log n)", space: "O(n * k)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/local-outlier-factor"),
+    },
+    {
         id: "local-response-normalization",
         name: "Local Response Normalization",
         category: "ml-ai" as const,
@@ -1732,6 +1823,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/masked-autoregressive-flow"),
     },
     {
+        id: "max-entropy-inverse-reinforcement-learning",
+        name: "Maximum Entropy Inverse RL",
+        category: "ml-ai" as const,
+        complexity: { time: "O(iterations * (sweeps + horizon) * S * A)", space: "O(S * A)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ml-ai/max-entropy-inverse-reinforcement-learning"),
+    },
+    {
         id: "mean-shift-clustering",
         name: "Mean Shift Clustering",
         category: "ml-ai" as const,
@@ -1860,6 +1959,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/monarch-mixer"),
     },
     {
+        id: "monte-carlo-control",
+        name: "Monte Carlo Control",
+        category: "ml-ai" as const,
+        complexity: { time: "O(episodes * steps)", space: "O(states * actions)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/monte-carlo-control"),
+    },
+    {
         id: "mpo",
         name: "Maximum a Posteriori Policy Optimization",
         category: "ml-ai" as const,
@@ -1980,12 +2087,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/nesterov-accelerated-gradient"),
     },
     {
+        id: "neural-gas",
+        name: "Neural Gas",
+        category: "ml-ai" as const,
+        complexity: { time: "O(iterations * (m log m + m * d))", space: "O(m * d)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/neural-gas"),
+    },
+    {
         id: "neural-ode",
         name: "Neural ODE Integration",
         category: "ml-ai" as const,
         complexity: { time: "O(steps * d^2)", space: "O(steps * d)" },
         visualType: "array" as const,
         load: () => import("../algo/ml-ai/neural-ode"),
+    },
+    {
+        id: "neural-spline-flow",
+        name: "Neural Spline Flow",
+        category: "ml-ai" as const,
+        complexity: { time: "O(nK)", space: "O(K + n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/neural-spline-flow"),
     },
     {
         id: "neural-turing-machine",
@@ -2084,6 +2207,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/orthogonal-initialization"),
     },
     {
+        id: "overfitting-olympiad",
+        name: "Overfitting Olympiad",
+        category: "ml-ai" as const,
+        complexity: { time: "O(n * m)", space: "O(n + m)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ml-ai/overfitting-olympiad"),
+    },
+    {
         id: "paged-attention",
         name: "Paged Attention",
         category: "ml-ai" as const,
@@ -2092,12 +2223,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/paged-attention"),
     },
     {
+        id: "partial-least-squares-regression",
+        name: "Partial Least Squares Regression",
+        category: "ml-ai" as const,
+        complexity: { time: "O(K * n * p)", space: "O(n * p)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/partial-least-squares-regression"),
+    },
+    {
         id: "passive-aggressive-classifier",
         name: "Passive-Aggressive Classifier",
         category: "ml-ai" as const,
         complexity: { time: "O(epochs * n * d)", space: "O(d)" },
         visualType: "point" as const,
         load: () => import("../algo/ml-ai/passive-aggressive-classifier"),
+    },
+    {
+        id: "pegasos-svm",
+        name: "Pegasos SVM",
+        category: "ml-ai" as const,
+        complexity: { time: "O(T * d)", space: "O(d)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/pegasos-svm"),
     },
     {
         id: "perceiver",
@@ -2156,6 +2303,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/pix2pix"),
     },
     {
+        id: "poincare-embedding",
+        name: "Poincare Embedding",
+        category: "ml-ai" as const,
+        complexity: { time: "O(epochs * edges * d)", space: "O(nodes * d)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/poincare-embedding"),
+    },
+    {
         id: "policy-gradient-reinforce",
         name: "Policy Gradient (REINFORCE)",
         category: "ml-ai" as const,
@@ -2170,6 +2325,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(T)", space: "O(T)" },
         visualType: "array" as const,
         load: () => import("../algo/ml-ai/ppo"),
+    },
+    {
+        id: "predictive-coding",
+        name: "Predictive Coding",
+        category: "ml-ai" as const,
+        complexity: { time: "O(steps * layers * width^2)", space: "O(layers * width^2)" },
+        visualType: "matrix" as const,
+        load: () => import("../algo/ml-ai/predictive-coding"),
     },
     {
         id: "prefix-tuning",
@@ -2378,6 +2541,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/ml-ai/reparameterization-trick"),
+    },
+    {
+        id: "reptile-meta-learning",
+        name: "Reptile Meta-Learning",
+        category: "ml-ai" as const,
+        complexity: { time: "O(meta-iterations * tasks * inner-steps * points)", space: "O(parameters + points)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/reptile-meta-learning"),
     },
     {
         id: "resnet-residual-network",
@@ -2804,6 +2975,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/squared-hinge-loss"),
     },
     {
+        id: "squeeze-excitation-network",
+        name: "Squeeze-and-Excitation Network",
+        category: "ml-ai" as const,
+        complexity: { time: "O(c * hidden)", space: "O(c * hidden)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/squeeze-excitation-network"),
+    },
+    {
         id: "squeezenet",
         name: "SqueezeNet Fire Module",
         category: "ml-ai" as const,
@@ -2882,6 +3061,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(M^2 * N^2)", space: "O(M^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/ml-ai/stylegan3"),
+    },
+    {
+        id: "successor-representation",
+        name: "Successor Representation",
+        category: "ml-ai" as const,
+        complexity: { time: "O(n^3)", space: "O(n^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ml-ai/successor-representation"),
     },
     {
         id: "supervised-contrastive",
@@ -3060,6 +3247,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/trajectory-transformer"),
     },
     {
+        id: "transe-embedding",
+        name: "TransE Knowledge Graph Embedding",
+        category: "ml-ai" as const,
+        complexity: { time: "O(epochs * triples * dimension)", space: "O((entities + relations) * dimension)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/ml-ai/transe-embedding"),
+    },
+    {
         id: "transformer-block",
         name: "Transformer Block",
         category: "ml-ai" as const,
@@ -3178,6 +3373,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(K * d)", space: "O(K)" },
         visualType: "array" as const,
         load: () => import("../algo/ml-ai/vq-vae"),
+    },
+    {
+        id: "wake-sleep-algorithm",
+        name: "Wake-Sleep Algorithm",
+        category: "ml-ai" as const,
+        complexity: { time: "O(epochs * patterns * V * H)", space: "O(V * H)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/wake-sleep-algorithm"),
     },
     {
         id: "watch-your-step",

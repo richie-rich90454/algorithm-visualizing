@@ -184,10 +184,9 @@ const module: AlgorithmModule = {
         "read grid values, forcing, spacing and boundary conditions",
         "approximate the second derivative at each interior point",
         "subtract the forcing to form the equation residual",
-        "square and average the interior residuals",
+        "square and average the interior residuals; then report the residual array and total loss",
         "add the squared boundary errors",
         "combine the terms into the total weighted loss",
-        "done: report the residual array and total loss",
     ],
 };
 

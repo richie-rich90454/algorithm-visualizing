@@ -153,11 +153,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         leaves = nextLeaves;
         rounds += 1;
+        yield {
+            stepNumber: step,
+            entities: makeEntities(nodes, edges, parents, present, new Set(), new Set()).entities,
+            edges: makeEntities(nodes, edges, parents, present, new Set(), new Set()).edges,
+            description: `Degrees decremented; newly exposed leaves [${nextLeaves.join(", ")}].`,
+            codeLineNumber: 2,
+            layout: "tree",
+            meta: { centers: [], answer: 0, rounds, leaves: nextLeaves },
+        };
+        step += 1;
     }
 
     const centers = [...present].sort((a, b) => a - b);
     const heights = centers.map((c) => heightFrom(c, adjacency));
     const answer = heights.length > 0 ? Math.min(...heights) : 0;
+    yield {
+        stepNumber: step,
+        entities: makeEntities(nodes, edges, parents, present, new Set(), new Set(centers)).entities,
+        edges: makeEntities(nodes, edges, parents, present, new Set(), new Set(centers)).edges,
+        description: `Remaining vertices [${centers.join(", ")}] are the minimum-height centers.`,
+        codeLineNumber: 3,
+        layout: "tree",
+        meta: { centers, answer, rounds },
+    };
+    step += 1;
     const final = makeEntities(nodes, edges, parents, present, new Set(), new Set(centers));
     yield {
         stepNumber: step,

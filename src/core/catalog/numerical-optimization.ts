@@ -1,7 +1,7 @@
 /**
  * catalog/numerical-optimization.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 182 algorithms in the
+ * Metadata and code loaders for the 186 algorithms in the
  * numerical-optimization category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -127,6 +127,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^2 + qn)", space: "O(n)" },
         visualType: "point" as const,
         load: () => import("../algo/numerical-optimization/barycentric-interpolation"),
+    },
+    {
+        id: "barzilai-borwein",
+        name: "Barzilai-Borwein Step",
+        category: "numerical-optimization" as const,
+        complexity: { time: "O(iterations)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/numerical-optimization/barzilai-borwein"),
     },
     {
         id: "basis-pursuit",
@@ -913,6 +921,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/numerical-optimization/levenberg-marquardt"),
     },
     {
+        id: "lsqr",
+        name: "LSQR Least Squares",
+        category: "numerical-optimization" as const,
+        complexity: { time: "O(iterations * m * n)", space: "O(m + n + iterations * n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/numerical-optimization/lsqr"),
+    },
+    {
         id: "lu-decomposition-pivoting",
         name: "LU Decomposition with Partial Pivoting",
         category: "numerical-optimization" as const,
@@ -1025,6 +1041,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/numerical-optimization/nonnegative-least-squares"),
     },
     {
+        id: "numerov-method",
+        name: "Numerov Method",
+        category: "numerical-optimization" as const,
+        complexity: { time: "O(steps)", space: "O(steps)" },
+        visualType: "array" as const,
+        load: () => import("../algo/numerical-optimization/numerov-method"),
+    },
+    {
         id: "orthogonal-matching-pursuit",
         name: "Orthogonal Matching Pursuit (OMP)",
         category: "numerical-optimization" as const,
@@ -1063,6 +1087,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations * d)", space: "O(d)" },
         visualType: "array" as const,
         load: () => import("../algo/numerical-optimization/polak-ribiere"),
+    },
+    {
+        id: "polar-decomposition",
+        name: "Polar Decomposition",
+        category: "numerical-optimization" as const,
+        complexity: { time: "O(iterations * n^3)", space: "O(n^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/numerical-optimization/polar-decomposition"),
     },
     {
         id: "powell-method",

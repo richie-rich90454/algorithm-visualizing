@@ -155,6 +155,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeNodes(polygon, [], 0),
             edges: makeEdges(polygon, 0),
+            description: `Translate edge ${i} outward by ${distance} along its normal.`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: { distance, edge: i, normal, area: area(polygon) },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeNodes(polygon, [], 0),
+            edges: makeEdges(polygon, 0),
             description: `Edge ${i} shifted outward along normal (${normal[0].toFixed(2)}, ${normal[1].toFixed(2)}).`,
             codeLineNumber: 2,
             layout: "point",
@@ -183,10 +193,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeNodes(polygon, offset, offset.length),
             edges: makeEdges(polygon, offset.length),
-            description: `Intersected offset lines ${i} and ${(i + 1) % n} at (${vertex[0].toFixed(2)}, ${vertex[1].toFixed(2)}).`,
+            description: `Intersect adjacent lines ${i} and ${(i + 1) % n} to get offset vertex ${offset.length}.`,
+            codeLineNumber: 3,
+            layout: "point",
+            meta: { distance, offsetCount: offset.length, area: area(polygon) },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeNodes(polygon, offset, offset.length),
+            edges: makeEdges(polygon, offset.length),
+            description: `Collect offset vertices in boundary order: ${offset.length} so far.`,
             codeLineNumber: 4,
             layout: "point",
-            meta: { distance, offset: offset.flatMap((point) => [point[0], point[1]]), offsetCount: offset.length, area: area(polygon) },
+            meta: { distance, offsetCount: offset.length, area: area(polygon) },
         };
         step += 1;
     }

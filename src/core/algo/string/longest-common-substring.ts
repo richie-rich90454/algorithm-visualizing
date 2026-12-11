@@ -203,10 +203,8 @@ const module: AlgorithmModule = {
         "initialize first row and column to zero",
         "extend diagonal by one when characters match",
         "reset cell to zero on character mismatch",
-        "track maximum value and its end position",
-        "trace back diagonally to recover substring",
-        "report longest substring and length",
-    ],
+        "track maximum value and its end position; report longest substring and length; trace back diagonally to recover substring",
+            ],
 };
 
 export default module;

@@ -128,10 +128,8 @@ const module: AlgorithmModule = {
         "order candidates by increasing length",
         "test substrings of current length for uniqueness",
         "select lexicographically smallest unique candidate",
-        "record its position and substring value",
-        "stop at first length containing uniques",
-        "report shortest unique substring and position",
-    ],
+        "record its position and substring value; stop at first length containing uniques; report shortest unique substring and position",
+        ],
 };
 
 export default module;

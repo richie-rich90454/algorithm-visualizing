@@ -155,8 +155,7 @@ const module: AlgorithmModule = {
         "keep the weight when the draw is below the keep probability, else drop it",
         "scale every surviving weight by one over the keep probability",
         "multiply the masked matrix by the input vector to get the output",
-        "repeat with other seeds so the average matches the unmasked output",
-        "done: report the mask, kept count, and resulting outputs",
+        "repeat with other seeds so the average matches the unmasked output; then report the mask, kept count, and resulting outputs",
     ],
 };
 

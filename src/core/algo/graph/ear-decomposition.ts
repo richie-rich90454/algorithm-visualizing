@@ -134,6 +134,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
         if (step > 12) break;
     }
+    yield snap(`Every edge now belongs to the spine or an ear – decomposition complete.`, 3, {
+        ears: ears.length,
+    });
+    step += 1;
     yield snap(`Ear decomposition: spine + ${ears.length} ear(s) rebuild the whole graph.`, 4, {
         ears: ears.length,
     });

@@ -143,8 +143,7 @@ const module: AlgorithmModule = {
         "for each failure count k in the support",
         "compute C(k+r-1, r-1) times C(N-k-r, K-r)",
         "divide by C(N, K) using log-gamma arithmetic",
-        "accumulate the expected number of failures",
-        "done: report the failure-count mass function",
+        "accumulate the expected number of failures; then report the failure-count mass function",
     ],
 };
 

@@ -233,22 +233,71 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeEntities(a, b, result.intersections.slice(0, i + 1), []),
             edges: makeEdges(a, b, []),
-            description: `Crossing ${i + 1} of ${result.intersections.length}: split both boundaries at the shared point.`,
+            description: `Crossing ${i + 1}: split both boundaries at the shared point.`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: { intersections: i + 1, phase: "split" },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeEntities(a, b, result.intersections.slice(0, i + 1), []),
+            edges: makeEdges(a, b, []),
+            description: `Crossing ${i + 1}: both boundaries now carry the split vertex.`,
             codeLineNumber: 2,
             layout: "point",
-            meta: { intersections: i + 1, phase: "intersections" },
+            meta: { intersections: i + 1, phase: "split" },
         };
         step += 1;
     }
 
     yield {
         stepNumber: step,
+        entities: makeEntities(a, b, result.intersections, []),
+        edges: makeEdges(a, b, []),
+        description: `Test the midpoint of each elementary segment in the other polygon.`,
+        codeLineNumber: 3,
+        layout: "point",
+        meta: { phase: "midpoint-test" },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeEntities(a, b, result.intersections, []),
+        edges: makeEdges(a, b, []),
+        description: `Keep the segments whose midpoints lie outside the other polygon.`,
+        codeLineNumber: 4,
+        layout: "point",
+        meta: { phase: "keep" },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeEntities(a, b, result.intersections, []),
+        edges: makeEdges(a, b, []),
+        description: `Index the kept segments by their starting endpoints.`,
+        codeLineNumber: 5,
+        layout: "point",
+        meta: { phase: "index" },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
         entities: makeEntities(a, b, result.intersections, result.boundary),
         edges: makeEdges(a, b, result.boundary),
-        description: result.boundary.length > 0
-            ? `Union complete: the outer boundary has ${result.boundary.length} vertices across ${result.cycles} cycle(s).`
-            : "The union is empty.",
+        description: `Walk from one segment to its matching successor until a cycle closes.`,
         codeLineNumber: 6,
+        layout: "point",
+        meta: { phase: "walk", cycles: result.cycles },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(a, b, result.intersections, result.boundary),
+        edges: makeEdges(a, b, result.boundary),
+        description: `Union complete: the outer boundary has ${result.boundary.length} vertices across ${result.cycles} cycle(s).`,
+        codeLineNumber: 7,
         layout: "point",
         meta: {
             intersections: result.intersections.length,

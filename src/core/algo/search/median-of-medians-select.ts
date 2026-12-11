@@ -136,6 +136,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { comparisons, k, pivot, pivotIndex },
     };
     step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(arr, new Map([[pivotIndex, "highlight"]])),
+        edges: [],
+        description: `Rank ${k} falls in the ${side} part – recursing only there.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { comparisons, k, pivot, pivotIndex, side },
+    };
+    step += 1;
     const verified = [...arr].sort((a, b) => a - b)[k - 1] as number;
     const foundIndex = arr.indexOf(verified);
     yield {

@@ -154,8 +154,7 @@ const module: AlgorithmModule = {
         "transpose the group and position indices",
         "flatten to obtain the destination of each channel",
         "derive the inverse that undoes the shuffle",
-        "check that the inverse composed with the shuffle is the identity",
-        "done: report the permutation and its inverse",
+        "check that the inverse composed with the shuffle is the identity; then report the permutation and its inverse",
     ],
 };
 

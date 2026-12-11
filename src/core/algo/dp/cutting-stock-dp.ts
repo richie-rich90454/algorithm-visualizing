@@ -56,11 +56,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let a = 1; a <= length; a += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeBars(dp, a, false, length),
+            edges: [],
+            description: `Length ${a}: try every piece size up to ${Math.min(a, prices.length - 1)}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { length, answer: 0, dp: [...dp], pieces: [] },
+        };
+        step += 1;
         let best = -1;
         let bestPiece = 0;
         const limit = Math.min(a, prices.length - 1);
         for (let piece = 1; piece <= limit; piece += 1) {
             const candidate = (prices[piece] ?? 0) + (dp[a - piece] ?? 0);
+            yield {
+                stepNumber: step,
+                entities: makeBars(dp, a, false, length),
+                edges: [],
+                description: `Piece ${piece}: price ${prices[piece]} + dp[${a - piece}] = ${candidate}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { length, answer: 0, dp: [...dp], pieces: [] },
+            };
+            step += 1;
             if (candidate > best) {
                 best = candidate;
                 bestPiece = piece;
@@ -73,7 +93,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(dp, a, false, length),
             edges: [],
             description: `Length ${a}: best first cut ${bestPiece} gives price ${prices[bestPiece]} plus dp[${a - bestPiece}], total ${best}.`,
-            codeLineNumber: 1,
+            codeLineNumber: 3,
             layout: "array",
             meta: { length, answer: 0, dp: [...dp], pieces: [] },
         };

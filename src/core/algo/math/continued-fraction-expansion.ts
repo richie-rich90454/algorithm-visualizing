@@ -101,7 +101,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description:
                 `Partial ${i + 1}: m=${m}, d=${d}, a=${a}; ` +
                 `the recurrence keeps m squared congruent to ${D} modulo d.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "array",
             meta: { D, a0, partials: partials.slice(), period: 0, m, d },
         };
@@ -119,7 +119,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description:
             `Period complete: sqrt(${D}) = [${a0}; <${partials.join(", ")}>] ` +
             `with period length ${partials.length}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "array",
         meta: { D, a0, partials: partials.slice(), period: partials.length },
     };
@@ -159,14 +159,12 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "set a0 = floor(sqrt(D)), m = 0, d = 1, a = a0",
-        "repeat the recurrence until the period closes",
-        "set m = d*a - m",
-        "set d = (D - m squared)/d and a = floor((a0 + m)/d)",
+        "set a0 = floor(sqrt(D)), m = 0, d = 1, a = a0; repeat the recurrence until the period closes",
+        "set m = d*a - m; set d = (D - m squared)/d and a = floor((a0 + m)/d)",
         "append a to the partial quotient list",
         "stop when a = 2*a0, completing one period",
         "done: report the repeating block of the expansion",
-    ],
+        ],
 };
 
 export default module;

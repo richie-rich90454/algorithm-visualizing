@@ -75,8 +75,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (;;) {
         const ca = code(a),
             cb = code(b);
+        yield show(
+            a,
+            b,
+            `Outcodes ${ca.toString(2)}/${cb.toString(2)}: shared outside bits ${(ca & cb).toString(2)}.`,
+            2,
+            "comparing",
+        );
+        step += 1;
         if ((ca | cb) === 0) {
             yield show(a, b, "Trivial accept – both endpoints inside.", 1, "comparing");
+            step += 1;
+            yield show(a, b, "Accepted: stop clipping.", 5, "sorted");
             step += 1;
             break;
         }
@@ -89,10 +99,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 ],
                 edges: [],
                 description: "Trivial reject – shared outside bit.",
-                codeLineNumber: 0,
+                codeLineNumber: 2,
                 layout: "point",
                 meta: { clipped: "none" },
             };
+            step += 1;
+            yield show(a, b, "Rejected: stop clipping.", 5, "swapped");
+            step += 1;
             return;
         }
         const out = ca !== 0 ? ca : cb;
@@ -117,7 +130,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             a,
             b,
             `Clipped one endpoint → (${a.map((v) => v.toFixed(2))})→(${b.map((v) => v.toFixed(2))}).`,
-            2,
+            3,
+            "comparing",
+        );
+        step += 1;
+        yield show(
+            a,
+            b,
+            `Outcodes recomputed: ${code(a).toString(2)}/${code(b).toString(2)}; repeat the tests.`,
+            4,
             "comparing",
         );
         step += 1;

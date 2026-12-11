@@ -174,8 +174,7 @@ const module: AlgorithmModule = {
         "find the normal critical value for the confidence level",
         "shrink the proportion toward one half using the squared critical value",
         "form the score margin with the variance and its small-sample correction",
-        "subtract and add the margin, then clamp to zero and one",
-        "done: report the lower bound, center, and upper bound",
+        "subtract and add the margin, clamp to zero and one, and report the lower bound, center, and upper bound",
     ],
 };
 

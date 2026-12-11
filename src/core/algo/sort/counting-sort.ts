@@ -128,6 +128,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(arr),
+        edges: [],
+        description: "Prefix sums ready: each count is the starting position of its value.",
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { range },
+    };
+    step += 1;
+
     // ------------------------------------------------------------------
     // Phase 3: place elements stably using the running positions.
     // The backwards pass keeps the sort stable.

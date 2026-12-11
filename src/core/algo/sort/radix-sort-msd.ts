@@ -176,6 +176,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 continue;
             }
             const bucketEnd = bucketStart + bucket.length - 1;
+            yield {
+                stepNumber: step,
+                entities: makeBars(arr),
+                edges: [],
+                description: `Recursing into bucket ${d} on [${bucketStart}..${bucketEnd}] for the next digit.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: { digitPlace: place },
+            };
+            step += 1;
             yield* msdSort(bucketStart, bucketEnd, place - 1, desc);
             bucketStart = bucketEnd + 1;
         }
@@ -191,18 +201,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < rest.length; i += 1) {
         arr[negatives.length + i] = rest[i] as number;
     }
-    if (negatives.length > 0 && rest.length > 0) {
-        yield {
-            stepNumber: step,
-            entities: makeBars(arr),
-            edges: [],
-            description: `Separated ${negatives.length} negative(s) – they sort by descending magnitude.`,
-            codeLineNumber: 1,
-            layout: "array",
-            meta: { digitPlace: maxDigits },
-        };
-        step += 1;
-    }
+    yield {
+        stepNumber: step,
+        entities: makeBars(arr),
+        edges: [],
+        description: `Separated ${negatives.length} negative(s) and ${rest.length} non-negative(s); negatives sort by descending magnitude.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { digitPlace: maxDigits },
+    };
+    step += 1;
 
     // Start the recursion at the most significant digit over the whole array.
     if (negatives.length > 0) {

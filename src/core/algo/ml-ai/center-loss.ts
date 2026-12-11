@@ -211,8 +211,7 @@ const module: AlgorithmModule = {
         "sum the distances and halve them to get the loss",
         "for each class average the offsets from its center to its samples",
         "move the center by the learning rate times that mean offset",
-        "leave empty classes unchanged",
-        "done: report the loss and the updated centers",
+        "leave empty classes unchanged; then report the loss and the updated centers",
     ],
 };
 

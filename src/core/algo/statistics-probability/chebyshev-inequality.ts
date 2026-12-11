@@ -182,8 +182,7 @@ const module: AlgorithmModule = {
         "count values at least k standard deviations from the mean",
         "set the empirical probability to that count divided by n",
         "compute the Chebyshev bound one over k squared",
-        "check that the empirical probability is at most the bound",
-        "done: report each threshold, empirical probability, and bound",
+        "check that the empirical probability is at most the bound; then report each threshold, empirical probability, and bound",
     ],
 };
 

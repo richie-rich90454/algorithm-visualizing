@@ -82,6 +82,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let iterations = 0;
     for (let k = 1; k <= maxIterations; k += 1) {
+        yield {
+            stepNumber: step,
+            entities: table(a, b, k, true, false),
+            edges: [],
+            description: `Iteration ${k}: repeat the arithmetic and geometric mean updates.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { rows: 4, cols: 1, iteration: k, a, b, gap: Math.abs(a - b) },
+        };
+        step += 1;
         const nextA = (a + b) / 2;
         const nextB = Math.sqrt(a * b);
         a = nextA;
@@ -93,7 +103,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: table(a, b, k, true, false),
             edges: [],
             description: `Iteration ${k}: arithmetic mean ${a.toPrecision(10)}, geometric mean ${b.toPrecision(10)}, gap ${gap.toExponential(2)}.`,
-            codeLineNumber: gap <= tolerance ? 4 : 3,
+            codeLineNumber: gap <= tolerance ? 3 : 2,
             layout: "grid",
             meta: { rows: 4, cols: 1, iteration: k, a, b, gap },
         };
@@ -109,7 +119,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: table(a, b, iterations, false, true),
         edges: [],
         description: `Converged after ${iterations} iteration(s): AGM = ${result.toPrecision(12)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { rows: 4, cols: 1, result, iterations, converged: Math.abs(a - b) <= tolerance },
     };
@@ -126,8 +136,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with a0 = a and b0 = b, both positive",
         "repeat for k = 1, 2, 3, ...",
-        "set a <- (a + b) / 2 (the arithmetic mean)",
-        "set b <- sqrt(a * b) (the geometric mean)",
+        "set a <- (a + b) / 2 and b <- sqrt(a * b)",
         "stop when the gap |a - b| is below the tolerance",
         "return the common limit (a + b) / 2",
     ],

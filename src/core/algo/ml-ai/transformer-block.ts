@@ -116,7 +116,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(attention, "active"),
         edges: [],
         description: "Softmax over each query row turns scores into attention weights that sum to one.",
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { rows: scoreRows, cols: scoreCols, phase: "attention", rowSums: rowSums.map((v) => Number(v.toFixed(8))) },
     };
@@ -125,7 +125,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(attnOut, "sorted"),
         edges: [],
         description: "Multiplying attention by V produces the context vectors for each query.",
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { rows: scoreRows, cols: outCols, phase: "context", rowSums: [] },
     };
@@ -134,7 +134,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(normalized, "path"),
         edges: [],
         description: "Adding the residual and applying layer normalization centers and scales each row.",
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { rows: scoreRows, cols: outCols, phase: "norm", rowSums: [] },
     };
@@ -143,7 +143,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(output, "sorted"),
         edges: [],
         description: "A ReLU feed-forward layer gives the final output of the transformer block.",
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: outRows,
@@ -209,10 +209,8 @@ const module: AlgorithmModule = {
         "compute scores as Q times K transposed divided by square root of the key width",
         "apply softmax to each row of scores to get attention weights",
         "multiply the attention weights by V to get context vectors",
-        "add the input residuals to the context vectors",
-        "apply layer normalization to each row",
-        "multiply by the feed-forward weights, add bias, and apply ReLU",
-        "done: report the block output",
+        "add the input residual to each context vector, then layer-normalize each row",
+        "multiply by the feed-forward weights, add bias, and apply ReLU; then report the block output",
     ],
 };
 

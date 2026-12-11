@@ -130,8 +130,7 @@ const module: AlgorithmModule = {
         "read the ranks in x-sorted order",
         "sum absolute differences of consecutive ranks",
         "multiply the sum by three over n squared minus one",
-        "set xi to one minus that quantity",
-        "done: report the rank correlation xi",
+        "set xi to one minus that quantity; then report the rank correlation xi",
     ],
 };
 

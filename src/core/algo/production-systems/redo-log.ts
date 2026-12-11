@@ -107,7 +107,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: buildEntities(pageKeys, db, log, activeLog, activePage),
             edges: [],
             description: `Forced redo record ${i + 1}: ${update.page} will become ${update.value} after commit.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
             meta: {
                 rows: 2,
@@ -127,7 +127,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: buildEntities(pageKeys, db, log, activeLog, activePage),
         edges: [],
         description: `Commit record is forced to the log; ${log.length} redo record(s) are now durable.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { rows: 2, cols: Math.max(pageKeys.length, log.length, 1), db: { ...db }, logSize: log.length, phase: "commit" },
     };
@@ -141,7 +141,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: buildEntities(pageKeys, db, log, activeLog, activePage),
         edges: [],
         description: "Simulated crash: dirty pages were lost, so the on-disk values are the before-images.",
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { rows: 2, cols: Math.max(pageKeys.length, log.length, 1), db: { ...db }, logSize: log.length, phase: "crash" },
     };
@@ -157,7 +157,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: buildEntities(pageKeys, db, log, activeLog, activePage),
             edges: [],
             description: `Redo record ${i}: wrote after-image ${item.value} back to page ${item.page}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "grid",
             meta: {
                 rows: 2,
@@ -178,7 +178,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: buildEntities(pageKeys, db, log, -1, null),
         edges: [],
         description: `Redo complete: recovery ${recovered ? "reconstructed" : "failed to reconstruct"} the committed state.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "grid",
         meta: { rows: 2, cols: Math.max(pageKeys.length, log.length, 1), db: { ...db }, logSize: log.length, phase: "done", recovered },
     };
@@ -225,8 +225,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the original page values",
-        "for each update in the transaction",
-        "force a redo record with the page's new value",
+        "for each update in the transaction; force a redo record with the page's new value",
         "force the commit record to stable storage",
         "on restart, reload the lost on-disk pages",
         "for each committed redo record, rewrite its after-image",

@@ -99,6 +99,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: points.map((p, i) => node(`p-${i}`, p, "unvisited", String(i), -1)),
         edges: [],
+        description: "Initialize responsibilities and availabilities to zero.",
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { exemplars: [], assignments: [], iterations: 0, clusters: 0 },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: points.map((p, i) => node(`p-${i}`, p, "unvisited", String(i), -1)),
+        edges: [],
         description: `Starting affinity propagation on ${n} candidate exemplars.`,
         codeLineNumber: 0,
         layout: "point",
@@ -108,6 +119,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let iterations = 0;
     for (; iterations < maxIterations; iterations += 1) {
+        yield {
+            stepNumber: step,
+            entities: points.map((p, i) => node(`p-${i}`, p, "unvisited", String(i), -1)),
+            edges: [],
+            description: `Iteration ${iterations + 1}: update messages.`,
+            codeLineNumber: 2,
+            layout: "point",
+            meta: { iteration: iterations + 1 },
+        };
+        step += 1;
         for (let i = 0; i < n; i += 1) {
             for (let k = 0; k < n; k += 1) {
                 let best = -Infinity;
@@ -117,6 +138,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
                 (r[i] as number[])[k] = (S[i] as number[])[k] as number - best;
             }
+        }
+        if (iterations === 0) {
+            yield {
+                stepNumber: step,
+                entities: points.map((p, i) => node(`p-${i}`, p, "unvisited", String(i), -1)),
+                edges: [],
+                description: "Responsibility of every point for every candidate exemplar updated.",
+                codeLineNumber: 3,
+                layout: "point",
+                meta: { iteration: iterations + 1 },
+            };
+            step += 1;
         }
         for (let k = 0; k < n; k += 1) {
             let incomingSelf = 0;
@@ -139,6 +172,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     damping * ((a[i] as number[])[k] as number) + (1 - damping) * target;
             }
         }
+        if (iterations === 0) {
+            yield {
+                stepNumber: step,
+                entities: points.map((p, i) => node(`p-${i}`, p, "unvisited", String(i), -1)),
+                edges: [],
+                description: "Availability of every point updated from its supporting points.",
+                codeLineNumber: 4,
+                layout: "point",
+                meta: { iteration: iterations + 1 },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: points.map((p, i) => node(`p-${i}`, p, "unvisited", String(i), -1)),
+                edges: [],
+                description: `Damping ${damping} applied to stabilize the messages.`,
+                codeLineNumber: 5,
+                layout: "point",
+                meta: { iteration: iterations + 1 },
+            };
+            step += 1;
+        }
 
         const exemplars: number[] = [];
         for (let k = 0; k < n; k += 1) {
@@ -153,7 +208,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ),
             edges: [],
             description: `Iteration ${iterations + 1}: ${exemplars.length} candidate exemplar(s).`,
-            codeLineNumber: 3,
+            codeLineNumber: 6,
             layout: "point",
             meta: { iteration: iterations + 1, exemplars, clusters: exemplars.length },
         };
@@ -182,6 +237,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         assignments.push(effective.includes(i) ? i : bestK);
     }
+    yield {
+        stepNumber: step,
+        entities: points.map((p, i) => node(`p-${i}`, p, "visited", String(i), effective.indexOf(assignments[i] as number))),
+        edges: [],
+        description: "Assign each point to its strongest exemplar.",
+        codeLineNumber: 7,
+        layout: "point",
+        meta: { exemplars: effective, assignments },
+    };
+    step += 1;
     const selfScores = Array.from({ length: n }, (_, k) =>
         (r[k] as number[])[k] as number + ((a[k] as number[])[k] as number),
     );
@@ -201,7 +266,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             directed: true,
         })),
         description: `Done: ${effective.length} exemplar(s) after ${iterations} iteration(s).`,
-        codeLineNumber: 6,
+        codeLineNumber: 8,
         layout: "point",
         meta: {
             exemplars: effective,

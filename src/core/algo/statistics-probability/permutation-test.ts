@@ -203,8 +203,7 @@ const module: AlgorithmModule = {
         "for every subset of the pooled values of size n1",
         "compute the mean difference of that relabeling",
         "add it to the null histogram and count extreme cases",
-        "divide extremes by the total number of subsets",
-        "done: report the exact p-value",
+        "divide extremes by the total number of subsets; then report the exact p-value",
     ],
 };
 

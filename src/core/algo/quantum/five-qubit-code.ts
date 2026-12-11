@@ -322,10 +322,7 @@ const module: AlgorithmModule = {
         "project a basis state onto the common plus-one eigenspace",
         "apply logical X to encode the one state",
         "inject a single-qubit Pauli error",
-        "measure the four stabilizers to get the syndrome",
-        "look up the unique error matching that syndrome",
-        "apply the same Pauli as the correction",
-        "done: verify the restored state matches the codeword",
+        "measure the four stabilizers to get the syndrome; look up the unique error matching that syndrome; apply the same Pauli as the correction; done: verify the restored state matches the codeword",
     ],
 };
 

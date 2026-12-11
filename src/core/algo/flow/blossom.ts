@@ -156,6 +156,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         let augmented = false;
         for (const root of unmatched) {
+            yield {
+                stepNumber: step,
+                entities: entities.map((n) => ({ ...n })),
+                edges: edges.map((e) => ({ ...e })),
+                description: `Searching an alternating forest from unmatched root ${root}.`,
+                codeLineNumber: 1,
+                layout: "graph",
+                meta: { matching: matchingSize, blossoms: blossomsFound },
+            };
+            step += 1;
             // BFS through alternating paths from the root.
             const parent = new Map<string, string>();
             const base = new Map<string, string>();
@@ -348,7 +358,6 @@ const module: AlgorithmModule = {
         "search alternating forest from each unmatched root",
         "augment matching along alternating path when found",
         "shrink odd blossom cycle into a single super vertex",
-        "expand blossoms to lift path and repeat until optimal",
         "report maximum matching size and blossoms shrunk",
     ],
 };

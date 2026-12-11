@@ -183,9 +183,8 @@ const module: AlgorithmModule = {
         "accumulate the cumulative probability before each symbol",
         "set the midpoint to the cumulative plus half the probability",
         "set the length to floor(log2(1/p)) + 1 and take that many binary fraction bits",
-        "verify the code is prefix-free and the Kraft sum is at most one",
-        "encode a message and decode it with a prefix-code trie",
-    ],
+        "verify the code is prefix-free and the Kraft sum is at most one; encode a message and decode it with a prefix-code trie",
+        ],
 };
 
 export default module;

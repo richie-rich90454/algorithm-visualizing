@@ -128,7 +128,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(arr, new Map(arr.map((_, index) => [index, "sorted" as EntityState]))),
         edges: [],
         description: `Partitioned in ${swaps} swap(s): all 0s, then 1s, then 2s.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: { swaps, low, mid, high, size: arr.length },
     };
@@ -168,11 +168,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set low, mid to 0 and high to n-1",
-        "while mid is at most high: inspect A[mid]",
+        "while mid is at most high: inspect A[mid] and repeat until the unknown region is empty",
         "if A[mid] is 0: swap A[low] and A[mid], increment both",
         "if A[mid] is 1: increment mid",
         "if A[mid] is 2: swap A[mid] and A[high], decrement high",
-        "repeat until the unknown region is empty",
         "done: zeros, then ones, then twos",
     ],
 };

@@ -93,8 +93,7 @@ const module: AlgorithmModule = {
         "q1 <- floor(x / 2^(k-1))",
         "q <- floor(q1*mu / 2^(k+1))",
         "r <- x - q*m",
-        "while r >= m: r <- r - m; while r < 0: r <- r + m",
-        "done: r is x mod m",
+        "while r >= m: r <- r - m; while r < 0: r <- r + m; done: r is x mod m",
     ],
     education: {
         intuition:

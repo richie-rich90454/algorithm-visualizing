@@ -119,6 +119,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
             P = P.filter((x) => x !== v);
             X = [...X, v];
+            yield snap(`Move ${v} from P to X; ${P.length} candidate(s) remain.`, 3, {
+                cliques: cliques.length,
+            });
+            step += 1;
         }
     }
     yield* bk([], [...labels].sort(), []);

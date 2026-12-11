@@ -198,7 +198,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells([n], ["n"]),
             edges: [],
             description: `${n} is trivially ${n >= 2 ? "prime" : "not prime"}.`,
-            codeLineNumber: 1,
+            codeLineNumber: 0,
             layout: "grid",
             meta: { step, n, verdict: n >= 2 ? "prime" : "composite" },
         };
@@ -212,7 +212,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells([n], ["n"]),
             edges: [],
             description: `${n} has a small factor and is composite; no elliptic-curve certificate can exist.`,
-            codeLineNumber: 6,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { step, n, verdict: "composite" },
         };
@@ -226,7 +226,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells([n], ["n"]),
             edges: [],
             description: `No elliptic-curve certificate was found for ${n}; ${n} is composite.`,
-            codeLineNumber: 6,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { step, n, verdict: "composite" },
         };
@@ -243,7 +243,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ),
             edges: [],
             description: `For n=${level.n}: curve y^2=x^3+${level.a}x+${level.b} has order ${level.order}; prime q=${level.q} exceeds bound ${Math.round(level.bound)}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 2,
             layout: "grid",
             meta: {
                 step,
@@ -264,7 +264,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells([cert.base], ["base"]),
         edges: [],
         description: `Base case q=${cert.base} verified prime by trial division.`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { step, base: cert.base },
     };
@@ -275,7 +275,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells([n], ["n"], 0),
         edges: [],
         description: `Certificate complete: ${n} is prime, certified through ${cert.levels.length} curve level(s).`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             step,
@@ -321,15 +321,12 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "state candidate n and target bound (n^(1/4)+1)^2",
-        "if n is a small prime, stop",
+        "state candidate n and target bound (n^(1/4)+1)^2; if n is a small prime, stop",
         "search curves y^2 = x^3 + a*x + b modulo n",
-        "count the group order and factor it",
-        "find a point of prime order q above the bound",
+        "count the group order and factor it; find a point of prime order q above the bound",
         "recurse to certify q prime",
-        "if no certificate exists, n is composite",
-        "done: n is prime with a verifiable certificate",
-    ],
+        "if no certificate exists, n is composite; done: n is prime with a verifiable certificate",
+        ],
 };
 
 export default module;

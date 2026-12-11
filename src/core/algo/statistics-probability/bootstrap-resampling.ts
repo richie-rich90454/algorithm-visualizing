@@ -165,8 +165,7 @@ const module: AlgorithmModule = {
         "draw n observations from the data with replacement",
         "compute and store the mean of this resample",
         "sort the stored means from smallest to largest",
-        "read the alpha/2 and one-minus-alpha/2 quantiles",
-        "done: report the bootstrap percentile confidence interval",
+        "read the alpha/2 and one-minus-alpha/2 quantiles; then report the bootstrap percentile confidence interval",
     ],
 };
 

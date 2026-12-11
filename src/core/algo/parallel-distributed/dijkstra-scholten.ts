@@ -170,7 +170,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: makeNodes(parent, busy, reported, terminated),
                     edges: makeEdges(parent, signalFrom),
                     description: `Process ${i} finished its work and becomes idle, waiting for its children to report.`,
-                    codeLineNumber: 2,
+                    codeLineNumber: 1,
                     layout: "point",
                     meta: metaFor(),
                 };
@@ -190,7 +190,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: makeNodes(parent, busy, reported, terminated),
                     edges: makeEdges(parent, signalFrom),
                     description: `Root ${i} is idle and heard from every child; termination is declared.`,
-                    codeLineNumber: 5,
+                    codeLineNumber: 3,
                     layout: "point",
                     meta: metaFor(),
                 };
@@ -205,7 +205,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeNodes(parent, busy, reported, terminated),
                 edges: makeEdges(parent, signalFrom),
                 description: `Process ${i} has no busy descendants and reports up to its parent ${p}.`,
-                codeLineNumber: 4,
+                codeLineNumber: 2,
                 layout: "point",
                 meta: metaFor(),
             };
@@ -220,7 +220,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: terminated
             ? `Termination detected after ${signals} report message(s); every process is idle.`
             : `Stopped before termination; some work or reports were still pending.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "point",
         meta: metaFor(),
     };
@@ -260,13 +260,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "overlay a rooted spanning tree on the processes",
-        "each busy process performs its work and then becomes idle",
-        "an idle process waits until all its children have reported",
-        "once all children reported the process sends one report to its parent",
-        "a leaf reports as soon as its own work is done",
+        "each busy process performs its work and then becomes idle; an idle process waits until all its children have reported",
+        "once all children reported the process sends one report to its parent; a leaf reports as soon as its own work is done",
         "the root declares termination when idle with all children reported",
-        "propagate reports until the root decides",
-        "done: report termination and the message count",
+        "propagate reports until the root decides; done: report termination and the message count",
     ],
 };
 

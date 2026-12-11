@@ -172,6 +172,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const h: number[] = Array<number>(size).fill(0);
+    yield {
+        stepNumber: step,
+        entities: makeCells(n + 1, size, -1, doneRows, new Set()),
+        edges: [],
+        description: `All ranks inverted: read h[mask] from the row of popcount(mask).`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { rows: n + 1, cols: size, n },
+    };
+    step += 1;
     const highlight = new Set<number>();
     for (let mask = 0; mask < size; mask += 1) {
         const rank = popcount(mask);

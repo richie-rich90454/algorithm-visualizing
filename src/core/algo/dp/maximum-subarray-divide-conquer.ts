@@ -122,6 +122,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const event of events) {
         yield {
             stepNumber: step,
+            entities: makeBars(arr, [event.lo, event.hi], event.left),
+            edges: [],
+            description: `Range ${event.lo}-${event.hi}: best suffix of the left half sums to ${event.left.sum}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { bestSum: event.best.sum, bestLo: event.best.lo, bestHi: event.best.hi, merges: step },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
             entities: makeBars(arr, [event.lo, event.hi], event.best),
             edges: [],
             description:
@@ -138,6 +148,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 right: event.right.sum,
                 crossing: event.crossing.sum,
             },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(arr, [event.lo, event.hi], event.best),
+            edges: [],
+            description: `Range ${event.lo}-${event.hi}: return the best of left ${event.left.sum}, right ${event.right.sum}, crossing ${event.crossing.sum} = ${event.best.sum}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { bestSum: event.best.sum, bestLo: event.best.lo, bestHi: event.best.hi, merges: step },
         };
         step += 1;
     }

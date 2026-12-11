@@ -57,7 +57,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     if (n < 2) {
-        yield frame(arr, new Map(), "Fewer than two values: already sorted.", 6, { n });
+        yield frame(arr, new Map(), "Fewer than two values: already sorted.", 4, { n });
         return;
     }
 
@@ -125,7 +125,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             out,
             states,
             `Slot ${s} holds ${bucket.length} key(s); local insertion order is ${bucket.join(", ")}.`,
-            4,
+            3,
             { min, max, slot: s, bucketSizes: buckets.map((b) => b.length) },
         );
         step += 1;
@@ -136,7 +136,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         out,
         allSorted,
         `Interpolated ${n} values into slots and concatenated them into sorted order.`,
-        6,
+        4,
         { min, max, comparisons, moves },
     );
 }
@@ -176,10 +176,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "copy the input and find the minimum and maximum",
         "create one slot per element across the value range",
-        "for each value compute its interpolated slot index",
-        "append the value stably into that slot",
-        "sort the keys inside each slot with insertion sort",
-        "concatenate the slots in increasing index order",
+        "for each value: compute its interpolated slot and append it stably",
+        "sort the keys inside each slot, then concatenate the slots in order",
         "done: the concatenated slots are in sorted order",
     ],
 };

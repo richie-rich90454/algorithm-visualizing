@@ -180,9 +180,7 @@ const module: AlgorithmModule = {
         "set P(X = 0) to one minus p",
         "set P(X = 1) to p",
         "form the cumulative values F(0) and F(1)",
-        "compute the mean p and the variance p times one minus p",
-        "compute the moment generating function and the entropy",
-        "done: report the two probabilities and the summary statistics",
+        "compute the mean and variance, the moment generating function, and the entropy; then report the two probabilities and the summary statistics",
     ],
 };
 

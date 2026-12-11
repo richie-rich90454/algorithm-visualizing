@@ -129,7 +129,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(state.map((z) => z[0] ** 2 + z[1] ** 2), -1, true, false),
         edges: [],
         description: `The zero-outcome amplitude is ${state[0]![0].toFixed(4)}, giving Hamming weight ${2 * (1 - state[0]![0])}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: metaFor(state, true),
     };
@@ -172,9 +172,7 @@ const module: AlgorithmModule = {
         "prepare the uniform superposition over four input indices",
         "flip the sign of each index whose bit is set",
         "apply the inverse four-point Fourier transform",
-        "read the real amplitude of the zero outcome",
-        "recover the weight as twice one minus that amplitude",
-        "done: compare the recovered weight with the classical count",
+        "read the real amplitude of the zero outcome; recover the weight as twice one minus that amplitude; done: compare the recovered weight with the classical count",
     ],
 };
 

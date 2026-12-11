@@ -144,7 +144,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(n, clocks, pending, inCS),
             edges: makeEdges(n, p),
             description,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "point",
             meta: meta(description),
         };
@@ -162,7 +162,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(n, clocks, pending, inCS),
             edges: [],
             description: grant,
-            codeLineNumber: 5,
+            codeLineNumber: 2,
             layout: "point",
             meta: meta(grant),
         };
@@ -175,7 +175,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(n, clocks, pending, inCS),
             edges: [],
             description: release,
-            codeLineNumber: 6,
+            codeLineNumber: 3,
             layout: "point",
             meta: meta(release),
         };
@@ -187,7 +187,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(n, clocks, pending, inCS),
         edges: [],
         description: done,
-        codeLineNumber: 8,
+        codeLineNumber: 4,
         layout: "point",
         meta: meta(done),
     };
@@ -227,14 +227,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "each process keeps a Lamport clock and a request queue",
-        "to request, increment clock and stamp the request with (time, id)",
-        "multicast the stamped request to all other processes",
-        "on receipt, merge clocks, enqueue the request, and reply",
-        "enter when your request is first and all replies arrived",
-        "on exit, multicast RELEASE and drop the head request",
+        "to request, increment clock and stamp the request with (time, id); multicast the stamped request to all other processes",
+        "on receipt, merge clocks, enqueue the request, and reply; enter when your request is first and all replies arrived; on exit, multicast RELEASE and drop the head request",
         "on RELEASE, remove that request from your queue",
-        "repeat until every request has been granted",
-        "done: report the grant order",
+        "repeat until every request has been granted; done: report the grant order",
     ],
 };
 

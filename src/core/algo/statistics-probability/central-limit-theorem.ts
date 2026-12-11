@@ -174,8 +174,7 @@ const module: AlgorithmModule = {
         "for each additional die convolve with one die",
         "compute the mean and variance of the new sum",
         "evaluate the matching normal density on the support",
-        "measure discretized total variation distance",
-        "done: report exact pmf and normal approximation",
+        "measure discretized total variation distance; then report exact pmf and normal approximation",
     ],
 };
 

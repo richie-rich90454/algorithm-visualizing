@@ -166,11 +166,9 @@ const module: AlgorithmModule = {
         "compute epsilon closure of start state set",
         "map new state sets to DFA state numbers",
         "compute move on each alphabet symbol",
-        "close result under epsilon transitions",
+        "close result under epsilon transitions; repeat until worklist empties completely; report DFA states and transition table",
         "add unseen sets to worklist queue",
-        "repeat until worklist empties completely",
-        "report DFA states and transition table",
-    ],
+        ],
 };
 
 export default module;

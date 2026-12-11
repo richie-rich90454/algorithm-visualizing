@@ -125,12 +125,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i + 1 < n; i += 1) {
         dp[i]![i + 1] = 0;
     }
+    yield {
+        stepNumber: step,
+        entities: hull.map((p, i) => node(p, i, "idle")),
+        edges: boundary,
+        description: `Base polygon edges have zero cost.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { n, totalWeight: 0, triangles: 0 },
+    };
+    step += 1;
 
     for (let span = 2; span < n; span += 1) {
+        yield {
+            stepNumber: step,
+            entities: hull.map((p, i) => node(p, i, "idle")),
+            edges: boundary,
+            description: `Span ${span}: solve subpolygons of this size.`,
+            codeLineNumber: 2,
+            layout: "point",
+            meta: { n, span },
+        };
+        step += 1;
         for (let i = 0; i + span < n; i += 1) {
             const j = i + span;
             let best = Infinity;
             let bestK = -1;
+            yield {
+                stepNumber: step,
+                entities: hull.map((p, m) => node(p, m, m === i || m === j ? "comparing" : "idle")),
+                edges: boundary,
+                description: `Base edge (${i}, ${j}): try every third vertex k.`,
+                codeLineNumber: 3,
+                layout: "point",
+                meta: { n, span, i, j },
+            };
+            step += 1;
             for (let k = i + 1; k < j; k += 1) {
                 const cost = dp[i]![k]! + dp[k]![j]! + weight(i, k) + weight(k, j);
                 if (cost < best) {
@@ -150,7 +180,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: hull.map((p, i) => node(p, i, states.get(i) ?? "idle")),
             edges: boundary,
             description: `Solved subpolygons of span ${span}; dp value for (0, ${span}) is ${dp[0]![span]!.toFixed(2)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 4,
             layout: "point",
             meta: { n, span, dpValue: dp[0]![span] ?? 0 },
         };
@@ -170,6 +200,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     build(0, n - 1);
 
+    yield {
+        stepNumber: step,
+        entities: hull.map((p, i) => node(p, i, "path")),
+        edges: [...boundary, ...diagonals.map(([a, b]) => segmentEdge(a, b, "path"))],
+        description: `Backtracked the choices: ${diagonals.length} diagonal(s).`,
+        codeLineNumber: 5,
+        layout: "point",
+        meta: { n, diagonals: diagonals.length, triangles: triangles.length },
+    };
+    step += 1;
+
     const finalEdges = [
         ...boundary,
         ...diagonals.map(([a, b]) => segmentEdge(a, b, "path")),
@@ -179,7 +220,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: hull.map((p, i) => node(p, i, "path")),
         edges: finalEdges,
         description: `Optimal triangulation uses ${diagonals.length} diagonals with total weight ${dp[0]![n - 1]!.toFixed(2)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "point",
         meta: {
             n,

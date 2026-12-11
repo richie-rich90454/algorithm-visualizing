@@ -156,8 +156,7 @@ const module: AlgorithmModule = {
         "for each current hidden state",
         "sum over prior states of alpha times transition probability",
         "multiply the sum by the current state's emission probability",
-        "after the last symbol sum alpha over all states",
-        "done: report the observation sequence probability",
+        "after the last symbol sum alpha over all states; then report the observation sequence probability",
     ],
 };
 

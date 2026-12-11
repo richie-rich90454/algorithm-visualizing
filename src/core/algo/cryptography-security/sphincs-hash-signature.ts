@@ -209,7 +209,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(tree, new Map([[`leaf${leaf}`, "comparing"]])),
         edges: makeEdges(new Map()),
         description: `Sign message "${message}" from leaf ${leaf}; hash splits into digits ${signature.digits.join(", ")}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "tree",
         meta: { root: hex(tree.root), leafIndex: leaf, message, digits: signature.digits, verified: "pending", tamperedVerified: "pending" },
     };
@@ -224,7 +224,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(tree, signStates),
         edges: makeEdges(signStates),
         description: `Signature holds the chain values and the sibling path [${signature.authPath.map(hex).join(", ")}].`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "tree",
         meta: {
             root: hex(tree.root),
@@ -244,7 +244,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(tree, new Map([[`leaf${leaf}`, "sorted"], ["root", "sorted"]])),
         edges: makeEdges(signStates),
         description: `Verification: rebuilt leaf key and authentication path reproduce root ${hex(tree.root)}; verified = ${verified}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 3,
         layout: "tree",
         meta: {
             root: hex(tree.root),
@@ -262,7 +262,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(tree, new Map([[`leaf${leaf}`, "error"], ["root", "highlight"]])),
         edges: makeEdges(signStates),
         description: `Tampering with one digit changes the leaf hash, so the root no longer matches; verified = ${tamperedVerified}. This toy is not secure.`,
-        codeLineNumber: 8,
+        codeLineNumber: 4,
         layout: "tree",
         meta: {
             root: hex(tree.root),
@@ -313,14 +313,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "derive four hash-chain seeds for each Merkle leaf",
-        "hash each chain to its public endpoint to form a one-time public key",
-        "combine the leaf public keys into a Merkle root",
-        "split the message hash into four base-16 digits",
-        "sign by revealing the chain value after each digit's steps",
-        "list the sibling hashes along the path to the root",
-        "verify by extending chains and recomputing the root",
-        "repeat verification with a changed digit to test tamper detection",
-        "done: report whether the signature validates and whether tampering is detected",
+        "hash each chain to its public endpoint to form a one-time public key; combine the leaf public keys into a Merkle root",
+        "split the message hash into four base-16 digits; sign by revealing the chain value after each digit's steps",
+        "list the sibling hashes along the path to the root; verify by extending chains and recomputing the root",
+        "repeat verification with a changed digit to test tamper detection; done: report whether the signature validates and whether tampering is detected",
     ],
 };
 

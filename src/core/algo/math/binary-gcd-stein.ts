@@ -116,6 +116,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "grid",
         meta: { gcd },
     };
+    yield {
+        stepNumber: step + 1,
+        entities: [C(0, 0, `gcd=${gcd}`, gcd, "sorted")],
+        edges: [],
+        description: `Done: gcd ${gcd} verified by construction.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { gcd },
+    };
 }
 const module: AlgorithmModule = {
 

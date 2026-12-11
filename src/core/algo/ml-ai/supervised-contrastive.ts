@@ -216,8 +216,7 @@ const module: AlgorithmModule = {
         "for each anchor with at least one positive",
         "softmax the logits over all other examples",
         "sum negative log probabilities of the positives",
-        "average those anchor losses over the batch",
-        "done: return the supervised contrastive loss",
+        "average those anchor losses over the batch; then return the supervised contrastive loss",
     ],
 };
 

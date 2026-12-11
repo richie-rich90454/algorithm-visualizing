@@ -117,7 +117,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(ideal, ["a0 b0", "a0 b1", "a1 b0", "a1 b1"], true),
         edges: [],
         description: `Ideal correlations give S = ${sIdeal.toFixed(4)}, above the local bound of 2.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "array",
         meta: metaFor(sIdeal, "ideal"),
     };
@@ -128,7 +128,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(local, ["a0 b0", "a0 b1", "a1 b0", "a1 b1"], true),
         edges: [],
         description: `Any deterministic local model reaches at most S = ${sLocal.toFixed(4)}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "array",
         meta: metaFor(sLocal, "local"),
     };
@@ -139,7 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(eve, ["a0 b0", "a0 b1", "a1 b0", "a1 b1"], true),
         edges: [],
         description: `An intercept-resend attack at angle ${phi.toFixed(3)} collapses S to ${sEve.toFixed(4)}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "array",
         meta: metaFor(sEve, "intercept-resend"),
     };
@@ -152,7 +152,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: secure
             ? `Violation confirmed: S = ${sIdeal.toFixed(3)} exceeds 2 and the attack S = ${sEve.toFixed(3)} does not, so the key is certified.`
             : `No usable violation: the attack was not detected at this angle.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: metaFor(sIdeal, "verdict"),
     };
@@ -192,13 +192,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "share entangled Bell pairs between Alice and Bob",
-        "choose random measurement axes from two settings each",
-        "estimate the four correlators from matched outcome pairs",
+        "choose random measurement axes from two settings each; estimate the four correlators from matched outcome pairs",
         "compute S as E00 minus E01 plus E10 plus E11",
         "compare with the local realistic bound of two",
-        "model intercept resend and recompute S for the attack",
-        "accept the key only if the observed S violates the bound",
-        "done: report S values and the security verdict",
+        "model intercept resend and recompute S for the attack; accept the key only if the observed S violates the bound; done: report S values and the security verdict",
     ],
 };
 

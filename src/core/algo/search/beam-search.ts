@@ -105,6 +105,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         beam = candidates.slice(0, width);
         for (const n of beam) seen.add(n);
         level += 1;
+        yield {
+            stepNumber: step,
+            entities: makeNodes(),
+            edges: [],
+            description: `Advancing to level ${level} with ${beam.length} survivor(s).`,
+            codeLineNumber: 4,
+            layout: "graph",
+            meta: { level, start, goal, width },
+        };
+        step += 1;
         const beamStates = new Map<string, EntityState>(
             beam.map((n) => [n, "highlight"] as [string, EntityState]),
         );
@@ -114,7 +124,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeNodes(new Map([[goal, "sorted"]])),
                 edges: [],
                 description: `Goal ${goal} survived the beam at level ${level}.`,
-                codeLineNumber: 2,
+                codeLineNumber: 3,
                 layout: "graph",
                 meta: { level, start, goal, width },
             };
@@ -126,7 +136,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(beamStates),
             edges: [],
             description: `Level ${level} beam keeps the best ${width}: ${beam.join(", ")}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 2,
             layout: "graph",
             meta: { level, start, goal, width },
         };
@@ -137,7 +147,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(),
         edges: [],
         description: `Goal ${goal} was pruned from the beam after ${level} level(s).`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "graph",
         meta: { level, start, goal, width },
     };
@@ -175,9 +185,8 @@ const module: AlgorithmModule = {
         "start with beam ← {start} and width ← w as the survivor limit",
         "collect every unvisited neighbor of the beam as candidates",
         "sort candidates by heuristic h and keep only the best w",
-        "if goal is among the survivors: return it as found",
-        "else advance one level with the survivors as the new beam",
-        "done: return goal or report that it was pruned away",
+        "if goal is among the survivors: return it as found; done: report that it was pruned away",
+        "advance one level with the survivors as the new beam",
     ],
 };
 

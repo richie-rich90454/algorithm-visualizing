@@ -144,6 +144,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const lo = i < j ? (opt[i]?.[j - 1] ?? i) : i;
             const hi = i + 1 < n ? (opt[i + 1]?.[j] ?? j) : j;
 
+            yield {
+                stepNumber: step,
+                entities: makeCells(dp, new Map<string, EntityState>([[`${i},${j}`, "active"]])),
+                edges: [],
+                description: `Knuth bounds for [${i}, ${j}]: k in [${lo}, ${hi}] by the quadrangle inequality.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: { rows: n, cols: n },
+            };
+            step += 1;
+
             let best = Infinity;
             let bestK = lo;
             for (let k = lo; k <= hi; k += 1) {

@@ -151,8 +151,7 @@ const module: AlgorithmModule = {
         "if it is at most delta use one half of the residual squared",
         "otherwise use delta times the absolute residual minus half of delta",
         "assign the chosen value as the example loss",
-        "accumulate the losses over the batch",
-        "done: report the mean Huber loss",
+        "accumulate the losses over the batch; then report the mean Huber loss",
     ],
 };
 

@@ -96,7 +96,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(arr, foundStates),
             edges: [],
             description: `Found ${target} at index 0 immediately.`,
-            codeLineNumber: 1,
+            codeLineNumber: 0,
             layout: "array",
             meta: { comparisons: 1, target, foundIndex: 0 },
         };
@@ -120,7 +120,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(arr, probeStates),
             edges: [],
             description: `Probing index ${bound} – value is ${value}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "array",
             meta: { comparisons, target, bound },
         };
@@ -136,6 +136,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // Bracket the target: it lies in [bound/2, min(bound, n-1)].
     const low = Math.floor(bound / 2);
     const high = Math.min(bound, n - 1);
+    yield {
+        stepNumber: step,
+        entities: makeBars(arr),
+        edges: [],
+        description: `Target bracketed in window [${low}..${high}] by doubling.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { comparisons, target, low, high },
+    };
+    step += 1;
 
     // ------------------------------------------------------------------
     // Phase 2: classic binary search inside the bracketing window.
@@ -162,7 +172,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(arr, states),
             edges: [],
             description: `Binary searching window [${lo}..${hi}] – probing ${midValue} at ${mid}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "array",
             meta: { comparisons, target, lo, hi, mid },
         };
@@ -175,7 +185,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(arr, foundStates),
                 edges: [],
                 description: `Found ${target} at index ${mid} after ${comparisons} comparisons.`,
-                codeLineNumber: 5,
+                codeLineNumber: 4,
                 layout: "array",
                 meta: { comparisons, target, foundIndex: mid },
             };
@@ -193,7 +203,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(arr),
         edges: [],
         description: `${target} is not in the array after ${comparisons} comparisons.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { comparisons, target },
     };
@@ -230,13 +240,11 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "start with bound ← 1 doubling over the sorted array",
-        "if A[0] = target: return index 0 immediately",
+        "start with bound ← 1; if A[0] = target return index 0",
         "while bound < n and A[bound] < target: probe then bound ← bound×2",
         "bracket the target in window [bound/2, min(bound, n-1)]",
         "binary-search the window: mid ← ⌊(lo+hi)/2⌋ and compare A[mid]",
-        "if A[mid] = target: return mid as the match",
-        "done: return found index or report target absent",
+        "done: if A[mid] = target return mid as the match; otherwise report target absent",
     ],
 };
 

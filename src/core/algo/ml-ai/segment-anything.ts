@@ -199,8 +199,7 @@ const module: AlgorithmModule = {
         "for each candidate compute overlap with the prompted region",
         "multiply the overlap by the predicted quality to get a score",
         "track the highest score seen so far",
-        "return the candidate with the maximum score",
-        "done: display the selected mask",
+        "return the candidate with the maximum score; then display the selected mask",
     ],
 };
 

@@ -185,9 +185,8 @@ const module: AlgorithmModule = {
         "read the total steps, cycle count and snapshot predictions",
         "set each cycle length to total steps divided by cycles",
         "compute the cosine learning rate at every step",
-        "record a snapshot whenever the rate reaches its minimum",
+        "record a snapshot whenever the rate reaches its minimum; then report the snapshot steps and ensemble prediction",
         "average the predictions of all saved snapshots",
-        "done: report the snapshot steps and ensemble prediction",
     ],
 };
 

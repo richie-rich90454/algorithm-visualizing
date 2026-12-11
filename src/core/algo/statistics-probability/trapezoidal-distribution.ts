@@ -144,8 +144,7 @@ const module: AlgorithmModule = {
         "for each grid point x evaluate the density piece",
         "evaluate the matching cumulative piece",
         "accumulate trapezoid area under the density",
-        "compute the mean as (a+b+c+d) over four",
-        "done: report density, cumulative curve, and mean",
+        "compute the mean as (a+b+c+d) over four; then report density, cumulative curve, and mean",
     ],
 };
 

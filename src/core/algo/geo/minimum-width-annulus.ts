@@ -109,6 +109,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     const centers = candidateCenters(points);
+    yield {
+        stepNumber: step,
+        entities: pointNodes(points),
+        edges: [],
+        description: `Candidate centers: ${centers.length} midpoint(s) and circumcenter(s).`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { n: points.length, centers: centers.length, bestWidth: Infinity },
+    };
+    step += 1;
     let bestCenter: Pt = centers[0] ?? [0, 0];
     let best = score(bestCenter, points);
     const stride = Math.max(1, Math.ceil(centers.length / 60));
@@ -120,6 +130,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             (Math.abs(current.width - best.width) <= 1e-12 && current.outer < best.outer)) {
             bestCenter = center;
             best = current;
+            yield {
+                stepNumber: step,
+                entities: pointNodes(points),
+                edges: [],
+                description: `New narrowest spread ${best.width.toFixed(3)} at center (${center[0].toFixed(2)}, ${center[1].toFixed(2)}).`,
+                codeLineNumber: 3,
+                layout: "point",
+                meta: { n: points.length, checked: i + 1, center, innerRadius: best.inner, outerRadius: best.outer, bestWidth: best.width },
+            };
+            step += 1;
         }
         if (i % stride === 0 || i === centers.length - 1) {
             const centerNode: VisualEntity = {

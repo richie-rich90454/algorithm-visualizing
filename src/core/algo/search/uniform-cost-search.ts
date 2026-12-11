@@ -91,6 +91,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const [current, g] = frontier.shift() as [string, number];
         if (expanded.has(current)) continue;
         if ((best.get(current) as number) < g) continue;
+        yield {
+            stepNumber: step,
+            entities: makeNodes(best, new Map([[current, "comparing"]])),
+            edges: [],
+            description: `Popped ${current} with the smallest g=${g}.`,
+            codeLineNumber: 1,
+            layout: "graph",
+            meta: { expansions, start, goal, current, g },
+        };
+        step += 1;
         expanded.add(current);
         expansions += 1;
         const states = new Map<string, EntityState>([[current, "comparing"]]);
@@ -118,7 +128,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     .map(([n]) => n)
                     .join(", ") || "no neighbors"
             }.`,
-            codeLineNumber: 1,
+            codeLineNumber: 3,
             layout: "graph",
             meta: { expansions, start, goal, current, g },
         };
@@ -128,6 +138,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (ng < (best.get(nb) ?? Number.POSITIVE_INFINITY)) {
                 best.set(nb, ng);
                 frontier.push([nb, ng]);
+                yield {
+                    stepNumber: step,
+                    entities: makeNodes(best, new Map([[nb, "highlight"]])),
+                    edges: [],
+                    description: `Cheaper arrival at ${nb}: g=${ng}, pushed onto the frontier.`,
+                    codeLineNumber: 4,
+                    layout: "graph",
+                    meta: { expansions, start, goal, node: nb, cost: ng },
+                };
+                step += 1;
             }
         }
     }
@@ -136,7 +156,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(best),
         edges: [],
         description: `Goal ${goal} is unreachable after ${expansions} expansions.`,
-        codeLineNumber: 5,
+        codeLineNumber: 2,
         layout: "graph",
         meta: { expansions, start, goal },
     };
@@ -173,10 +193,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with frontier ← {(start, g=0)} and best costs ← {start: 0}",
         "while frontier is nonempty: pop the node with smallest g",
-        "if popped node = goal: return its path cost as optimal",
+        "if popped node = goal: return its optimal cost; done: report unreachable",
         "else expand it and relax every neighbor with g+edge cost",
         "record cheaper arrivals and push them onto the frontier",
-        "done: return optimal cost or report that goal is unreachable",
     ],
 };
 

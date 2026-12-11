@@ -96,6 +96,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let i = 1; i < n; i += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeBars(values, i, bestStart, bestEnd),
+            edges: [],
+            description: `Value ${i} = ${values[i]}: extend the running extremes.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { best, bestStart, bestEnd, currMin: minVal, currMax: maxVal, index: i },
+        };
+        step += 1;
         const v = values[i] as number;
         const prevMax = maxVal;
         const prevMin = minVal;
@@ -107,19 +117,59 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             maxStart = prevMinStart;
             minVal = prevMax * v;
             minStart = prevMaxStart;
+            yield {
+                stepNumber: step,
+                entities: makeBars(values, i, bestStart, bestEnd),
+                edges: [],
+                description: `Negative value: swap the roles of max and min.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { best, bestStart, bestEnd, currMin: minVal, currMax: maxVal, index: i },
+            };
+            step += 1;
         } else {
             maxVal = prevMax * v;
             maxStart = prevMaxStart;
             minVal = prevMin * v;
             minStart = prevMinStart;
         }
+        yield {
+            stepNumber: step,
+            entities: makeBars(values, i, bestStart, bestEnd),
+            edges: [],
+            description: `Multiplied extremes: max ${maxVal} from ${maxStart}, min ${minVal} from ${minStart}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { best, bestStart, bestEnd, currMin: minVal, currMax: maxVal, index: i },
+        };
+        step += 1;
         if (v > maxVal) {
             maxVal = v;
             maxStart = i;
+            yield {
+                stepNumber: step,
+                entities: makeBars(values, i, bestStart, bestEnd),
+                edges: [],
+                description: `Reset max to ${v} alone at index ${i}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: { best, bestStart, bestEnd, currMin: minVal, currMax: maxVal, index: i },
+            };
+            step += 1;
         }
         if (v < minVal) {
             minVal = v;
             minStart = i;
+            yield {
+                stepNumber: step,
+                entities: makeBars(values, i, bestStart, bestEnd),
+                edges: [],
+                description: `Reset min to ${v} alone at index ${i}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: { best, bestStart, bestEnd, currMin: minVal, currMax: maxVal, index: i },
+            };
+            step += 1;
         }
         if (maxVal > best) {
             best = maxVal;
@@ -132,12 +182,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(values, i, bestStart, bestEnd),
             edges: [],
             description: `Index ${i}: best product so far is ${best} over indices ${bestStart} to ${bestEnd}.`,
-            codeLineNumber: v < 0 ? 4 : 5,
+            codeLineNumber: 5,
             layout: "array",
             meta: { best, bestStart, bestEnd, currMin: minVal, currMax: maxVal, index: i },
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(values, -1, bestStart, bestEnd),
+        edges: [],
+        description: "Continue to the next value until the scan is complete.",
+        codeLineNumber: 6,
+        layout: "array",
+        meta: { best, bestStart, bestEnd, currMin: minVal, currMax: maxVal },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

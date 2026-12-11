@@ -158,9 +158,7 @@ const module: AlgorithmModule = {
         "measure the X observable to estimate rx",
         "measure the Y observable to estimate ry",
         "measure the Z observable to estimate rz",
-        "form rho as half of identity plus half of r dot Pauli",
-        "check trace, purity, and positivity",
-        "done: report the reconstructed density matrix",
+        "form rho as half of identity plus half of r dot Pauli; check trace, purity, and positivity; done: report the reconstructed density matrix",
     ],
 };
 

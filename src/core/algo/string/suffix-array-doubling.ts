@@ -127,7 +127,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeSuffixGrid(text),
             edges: [],
             description: `Round k=${k}: suffix order is [${suffix.join(", ")}].`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { comparisons: k, shifts: 0, rows: n, cols: n, k, matches: [] },
         };
@@ -146,7 +146,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeSuffixGrid(text),
         edges: [],
         description: `Suffix array: [${suffix.join(", ")}] meaning suffixes ${suffix.map((i) => `"${text.slice(i)}"`).join(", ")}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: {
             comparisons: suffix.length,
@@ -190,14 +190,12 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "sort suffixes by first character rank",
-        "double prefix length doubling sort keys",
+        "sort suffixes by first character rank; double prefix length doubling sort keys",
         "re-rank suffixes by paired key order",
         "repeat until all ranks become distinct",
-        "output order of suffix starting positions",
-        "verify lexicographic order of neighbors",
+        "output order of suffix starting positions; verify lexicographic order of neighbors",
         "report final suffix array",
-    ],
+        ],
 };
 
 export default module;

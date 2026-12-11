@@ -223,7 +223,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ],
             edges: [],
             description: "Need an odd prime p between 3 and 13 for this finite-field construction.",
-            codeLineNumber: 1,
+            codeLineNumber: 0,
             layout: "grid",
             meta: { step, valid: false },
         };
@@ -247,7 +247,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         })),
         edges: [],
         description: `Primitive element theta = ${result.theta[0]} + ${result.theta[1]}t; the exponents of theta + a give the Sidon set [${result.sidonSet.join(", ")}].`,
-        codeLineNumber: 3,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { step, theta: result.theta, r: result.r, sidonSet: result.sidonSet },
     };
@@ -258,7 +258,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: sumEntities(result),
         edges: [],
         description: `All pairwise sums modulo ${result.modulus} occupy ${result.distinctSumCount} distinct values out of ${(p * (p + 1)) / 2} unordered pairs.`,
-        codeLineNumber: 5,
+        codeLineNumber: 2,
         layout: "grid",
         meta: {
             step,
@@ -287,7 +287,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: result.isSidon
             ? `Verified: every unordered pair of the ${p} exponents gives a different sum, so the set is Sidon.`
             : `The construction failed the Sidon check; review the primitive element.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             step,
@@ -332,15 +332,12 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "input a small prime p and set modulus to p squared minus one",
-        "choose r so t squared minus r is irreducible over GF(p)",
-        "find a primitive element theta of GF(p squared)",
-        "for each a in GF(p) compute theta plus a",
-        "find its discrete logarithm base theta",
+        "input a small prime p and set modulus to p squared minus one; choose r so t squared minus r is irreducible over GF(p); find a primitive element theta of GF(p squared)",
+        "for each a in GF(p) compute theta plus a; find its discrete logarithm base theta",
         "collect the exponents into the Sidon set",
         "form every pairwise sum modulo the group order",
         "done: accept when all unordered sums are distinct",
-    ],
+        ],
 };
 
 export default module;

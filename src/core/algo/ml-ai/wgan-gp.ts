@@ -214,9 +214,7 @@ const module: AlgorithmModule = {
         "form interpolated points between real and fake pairs",
         "compute the critic gradient norm at each interpolated point",
         "add lambda times the squared deviation from unit norm",
-        "estimate Wasserstein distance as mean fake score minus mean real score",
-        "move fake samples along the critic gradient for the generator step",
-        "done: report penalty, Wasserstein estimate, and critic loss",
+        "estimate Wasserstein distance as mean fake score minus mean real score, move fake samples along the critic gradient for the generator step; then report penalty, Wasserstein estimate, and critic loss",
     ],
 };
 

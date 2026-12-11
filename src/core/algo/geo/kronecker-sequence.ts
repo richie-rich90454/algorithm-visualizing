@@ -39,7 +39,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { count?: number } | null) ?? {};
     const count = Math.max(1, Math.min(256, Math.floor(task.count ?? 16)));
     let step = 0;
-    const emit = (shown: number, final: boolean): VisualFrame => {
+    const emit = (shown: number, final: boolean, line?: number): VisualFrame => {
         const values: number[] = [];
         const entities: VisualEntity[] = [];
         const edges: VisualEdge[] = [];
@@ -66,14 +66,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: final
                 ? `Kronecker: ${shown} golden-ratio multiples modulo one fill the unit interval.`
                 : `Kronecker: add frac(${(shown - 1)} x golden ratio) = ${v.toFixed(3)}.`,
-            codeLineNumber: final ? 4 : 2,
+            codeLineNumber: line ?? (final ? 4 : 2),
             layout: "point",
             meta: { values, count: shown, alpha: ALPHA },
         };
     };
 
-    yield emit(1, false);
-    for (let i = 2; i <= count; i += 1) {
+    yield emit(0, false, 0);
+    for (let i = 1; i <= count; i += 1) {
+        yield emit(i, false, 1);
+        yield emit(i, false, 3);
         yield emit(i, false);
     }
     yield emit(count, true);

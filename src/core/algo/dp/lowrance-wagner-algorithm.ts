@@ -109,8 +109,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const length = solve(start);
+    yield {
+        stepNumber: 0,
+        entities: makeCells(strings, start, cols),
+        edges: [],
+        description: `Memoized shortest completion length from the start state is ${length}.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { rows: k, cols, k, strings: strings.join("|"), positions: [...start], length },
+    };
 
-    let step = 0;
+    let step = 1;
     yield {
         stepNumber: step,
         entities: makeCells(strings, start, cols),
@@ -124,6 +133,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const built: string[] = [];
     let cursor = [...start];
+    yield {
+        stepNumber: step,
+        entities: makeCells(strings, cursor, cols),
+        edges: [],
+        description: "Reconstruct: walk the recorded choices from the initial cursors.",
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: k, cols, k, strings: strings.join("|"), positions: [...cursor], length },
+    };
+    step += 1;
     while (!cursor.every((p, t) => p >= (lengths[t] ?? 0))) {
         const key = keyOf(cursor);
         const ch = choice.get(key) ?? "";
@@ -137,7 +156,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(strings, cursor, cols),
             edges: [],
             description: `Chose '${ch}', advancing the matching cursor(s); supersequence so far "${built.join("")}".`,
-            codeLineNumber: 1,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { rows: k, cols, k, strings: strings.join("|"), positions: [...cursor], scsSoFar: built.join(""), length },
         };
@@ -190,9 +209,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "list the input strings and their first cursor positions; define a state as the tuple of all cursor positions",
-        "for each state collect the characters at the active cursors; for each candidate character advance every matching cursor",
-        "memoize one plus the minimum completion length over candidates",
-        "reconstruct by following the recorded best character per state",
+        "start from the initial cursor tuple to reconstruct",
+        "memoize the shortest completion length for each state",
+        "at each step follow the best character, advancing every matching cursor",
         "done: report the shortest common supersequence and its length",
     ],
 };

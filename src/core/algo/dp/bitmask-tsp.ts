@@ -143,6 +143,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if ((mask & (1 << startIndex)) === 0) {
             continue;
         }
+        yield {
+            stepNumber: step,
+            entities: nodes.map((nn) => ({ ...nn })),
+            edges: edges.map((e) => ({ ...e })),
+            description: `Mask ${mask.toString(2).padStart(n, "0")} contains the start: relax states ending at each visited city.`,
+            codeLineNumber: 2,
+            layout: "graph",
+            meta: { mask },
+        };
+        step += 1;
         for (let v = 0; v < n; v += 1) {
             if ((mask & (1 << v)) === 0) {
                 continue;
@@ -163,6 +173,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (alt < (dp.get(nextKey) ?? Infinity)) {
                     dp.set(nextKey, alt);
                     parent.set(nextKey, v);
+                    yield {
+                        stepNumber: step,
+                        entities: nodes.map((nn) => ({ ...nn })),
+                        edges: edges.map((e) => ({ ...e })),
+                        description: `Relax dp[mask ${nextMask.toString(2).padStart(n, "0")}][${vertices[u]}] = ${alt} via ${vertices[v]}.`,
+                        codeLineNumber: 1,
+                        layout: "graph",
+                        meta: { mask: nextMask, city: u },
+                    };
+                    step += 1;
                 }
 
                 yield {
@@ -170,7 +190,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: nodes.map((nn) => ({ ...nn })),
                     edges: edges.map((e) => ({ ...e })),
                     description: `mask ${mask.toString(2).padStart(n, "0")} ending at ${vertices[v]} → extend to ${vertices[u]} (cost ${alt}).`,
-                    codeLineNumber: 1,
+                    codeLineNumber: 3,
                     layout: "graph",
                     meta: { mask },
                 };

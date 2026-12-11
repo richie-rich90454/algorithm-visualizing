@@ -141,7 +141,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodes.map((n) => ({ ...n })),
             edges: edges.map((e) => ({ ...e })),
             description: `Phase ${phase}: scaling factor ε = ${eps}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "graph",
             meta: { flow: totalFlow, cost: totalCost, eps },
         };
@@ -219,7 +219,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: nodes.map((n) => ({ ...n })),
                 edges: edges.map((e) => ({ ...e })),
                 description: `Phase ${phase}: pushed ${bottleneck} along ${path.join(" → ")} – flow ${totalFlow}, cost ${totalCost}.`,
-                codeLineNumber: 3,
+                codeLineNumber: 2,
                 layout: "graph",
                 meta: { flow: totalFlow, cost: totalCost, eps },
             };
@@ -227,6 +227,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         eps = Math.floor(eps / 2);
+
+        yield {
+            stepNumber: step,
+            entities: nodes.map((n) => ({ ...n })),
+            edges: edges.map((e) => ({ ...e })),
+            description: `Scaling factor halved to ε = ${eps}.`,
+            codeLineNumber: 3,
+            layout: "graph",
+            meta: { flow: totalFlow, cost: totalCost, eps },
+        };
+        step += 1;
     }
 
     // Saturate-color edges.
@@ -301,9 +312,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize zero flow with potentials and scaling factor",
-        "start next phase with current scaling factor epsilon",
-        "push flow along epsilon cheap residual paths only",
-        "augment bottleneck flow and update flow and cost totals",
+        "start each phase: push flow along epsilon-cheap residual paths",
+        "augment bottleneck flow, update flow and cost totals",
         "halve epsilon and repeat until epsilon below one",
         "report minimum cost flow value and total cost",
     ],

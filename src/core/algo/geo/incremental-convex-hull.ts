@@ -192,13 +192,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let hull: number[] = [];
     for (let i = 0; i < points.length; i += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeNodes(points, hull, i),
+            edges: makeEdges(hull),
+            description: `Insert point ${i} into the counterclockwise hull.`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: { hull: hull.slice(), inserted: i },
+        };
+        step += 1;
         hull = insertPoint(hull, i, points);
+        if (hull.length > 2) {
+            yield {
+                stepNumber: step,
+                entities: makeNodes(points, hull, i),
+                edges: makeEdges(hull),
+                description: `Find the contiguous edge chain visible from point ${i}.`,
+                codeLineNumber: 3,
+                layout: "point",
+                meta: { hull: hull.slice(), inserted: i + 1 },
+            };
+            step += 1;
+        }
         yield {
             stepNumber: step,
             entities: makeNodes(points, hull, i),
             edges: makeEdges(hull),
             description: `Inserted point ${i}; the current hull has ${hull.length} vertices: [${hull.join(", ")}].`,
-            codeLineNumber: hull.length <= 2 ? 1 : 4,
+            codeLineNumber: hull.length <= 2 ? 2 : 4,
             layout: "point",
             meta: { hull: hull.slice(), inserted: i + 1 },
         };
@@ -209,8 +231,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeNodes(points, hull),
         edges: makeEdges(hull),
-        description: `Final hull after ${points.length} insertions: [${hull.join(", ")}].`,
+        description: `Replaced each visible chain with the new point, keeping the hull convex.`,
         codeLineNumber: 5,
+        layout: "point",
+        meta: { hull: hull.slice(), inserted: points.length },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeNodes(points, hull),
+        edges: makeEdges(hull),
+        description: `Final hull after ${points.length} insertions: [${hull.join(", ")}].`,
+        codeLineNumber: 6,
         layout: "point",
         meta: { hull: hull.slice(), inserted: points.length },
     };

@@ -269,7 +269,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(points, new Set(), -1),
         edges: levels[0]?.flatMap((tri, i) => triangleEdges(tri, `t0-${i}`, "idle")) ?? [],
         description: `Initial triangulation has ${levels[0]?.length ?? 0} triangles over ${points.length} vertices.`,
-        codeLineNumber: 1,
+        codeLineNumber: 0,
         layout: "point",
         meta: { levels: levels.length, triangles: levels[0]?.length ?? 0, phase: "initial" },
     };
@@ -280,6 +280,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield {
             stepNumber: step,
             entities: makeEntities(points, new Set([removal.vertex]), removal.vertex),
+            edges: (levels[k] ?? []).flatMap((tri, i) => triangleEdges(tri, `t${k}-${i}`, "idle")),
+            description: `An interior vertex of small degree remains: remove ${removal.vertex}.`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: { level: k, removed: removal.vertex },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeEntities(points, new Set([removal.vertex]), removal.vertex),
+            edges: (levels[k] ?? []).flatMap((tri, i) => triangleEdges(tri, `t${k}-${i}`, "idle")),
+            description: `Collect the neighbors of ${removal.vertex} in cyclic order.`,
+            codeLineNumber: 2,
+            layout: "point",
+            meta: { level: k, removed: removal.vertex },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeEntities(points, new Set([removal.vertex]), removal.vertex),
             edges: (levels[k + 1] ?? []).flatMap((tri, i) => triangleEdges(tri, `t${k + 1}-${i}`, "path")),
             description: `Removed interior vertex ${removal.vertex} and retriangulated its hole; level ${k + 1} has ${levels[k + 1]?.length ?? 0} triangles.`,
             codeLineNumber: 3,
@@ -287,7 +307,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: { level: k + 1, removed: removal.vertex, triangles: levels[k + 1]?.length ?? 0 },
         };
         step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeEntities(points, new Set([removal.vertex]), removal.vertex),
+            edges: (levels[k + 1] ?? []).flatMap((tri, i) => triangleEdges(tri, `t${k + 1}-${i}`, "path")),
+            description: `Linked each new triangle to the old triangles it covers.`,
+            codeLineNumber: 4,
+            layout: "point",
+            meta: { level: k + 1, removed: removal.vertex },
+        };
+        step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(points, new Set(), -1),
+        edges: (levels[levels.length - 1] ?? []).flatMap((tri, i) => triangleEdges(tri, `top-${i}`, "idle")),
+        description: `Start the query in a triangle of the coarsest level.`,
+        codeLineNumber: 5,
+        layout: "point",
+        meta: { levels: levels.length, query: query.slice() },
+    };
+    step += 1;
 
     const { path, leaf } = descend(levels, removals, points, query);
     for (let k = 0; k < path.length; k += 1) {

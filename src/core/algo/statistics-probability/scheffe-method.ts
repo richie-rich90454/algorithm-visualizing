@@ -185,9 +185,8 @@ const module: AlgorithmModule = {
     "set degrees of freedom numerator to k - 1",
     "for each unordered pair of groups form the difference of means",
     "set half width to sqrt((k-1) F MSE (1/n_i + 1/n_j))",
-    "form the interval from difference minus to difference plus half width",
+    "form the interval from difference minus to difference plus half width; then report all simultaneous pairwise intervals",
     "flag an interval significant when it excludes zero",
-    "done: report all simultaneous pairwise intervals",
   ],
 };
 

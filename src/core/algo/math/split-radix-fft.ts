@@ -245,10 +245,8 @@ const module: AlgorithmModule = {
         "if n is one or two, return the direct transform",
         "split the even samples into a transform of length n/2",
         "split odd samples into two transforms of length n/4",
-        "multiply the odd results by the twiddle factors",
-        "combine even and odd terms into the output bins",
-        "done: report the magnitude spectrum",
-    ],
+        "multiply the odd results by the twiddle factors; combine even and odd terms into the output bins; done: report the magnitude spectrum",
+        ],
 };
 
 export default module;

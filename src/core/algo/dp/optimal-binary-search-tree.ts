@@ -95,6 +95,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let length = 1; length <= n; length += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(e, n, -1, -1, done),
+            edges: [],
+            description: `Interval length ${length}: consider every start index.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { n, rows: n, cols: n, length },
+        };
+        step += 1;
         for (let i = 0; i + length - 1 < n; i += 1) {
             const j = i + length - 1;
             w[i]![j] = getW(i, j - 1) + (p[j] ?? 0) + (q[j + 1] ?? 0);
@@ -102,6 +112,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             let bestRoot = i;
             for (let k = i; k <= j; k += 1) {
                 const candidate = getE(i, k - 1) + getE(k + 1, j) + (w[i]?.[j] ?? 0);
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(e, n, i, j, done),
+                    edges: [],
+                    description: `Root k = ${k}: e[${i}][${k - 1}] + e[${k + 1}][${j}] + w = ${candidate.toFixed(3)}.`,
+                    codeLineNumber: 3,
+                    layout: "grid",
+                    meta: { n, rows: n, cols: n, i, j, k },
+                };
+                step += 1;
                 if (candidate < best) {
                     best = candidate;
                     bestRoot = k;

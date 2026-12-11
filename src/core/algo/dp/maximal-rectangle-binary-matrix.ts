@@ -110,11 +110,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     for (let i = 0; i < m; i += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(heights),
+            edges: [],
+            description: `Row ${i}: accumulate column runs of ones into the histogram.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { m, cols, row: i },
+        };
+        step += 1;
         for (let j = 0; j < cols; j += 1) {
             heights[i][j] =
                 (matrix[i]?.[j] ?? "0") === "1" ? (i > 0 ? (heights[i - 1]?.[j] ?? 0) : 0) + 1 : 0;
         }
         const rowBest = largestRect(heights[i] ?? []);
+        yield {
+            stepNumber: step,
+            entities: makeCells(heights, new Map<string, EntityState>([[`${i},0`, "active"]])),
+            edges: [],
+            description: `Row ${i} histogram solves a max-rectangle subproblem: row best ${rowBest}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { m, cols, row: i, rowBest },
+        };
+        step += 1;
         if (rowBest > best) best = rowBest;
         const states = new Map<string, EntityState>([[`${i},${cols - 1}`, "comparing"]]);
         yield {

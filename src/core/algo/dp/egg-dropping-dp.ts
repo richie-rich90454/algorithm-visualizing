@@ -73,6 +73,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let e = 2; e <= eggs; e += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(dp),
+            edges: [],
+            description: `Eggs ${e}: fill every floor count from 2 to ${floors}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { eggs, floors, rows: eggs + 1, cols: floors + 1, answer: floors > 0 ? floors : 0, dp: dp.map((r) => [...r]) },
+        };
+        step += 1;
         for (let f = 2; f <= floors; f += 1) {
             let best = Number.POSITIVE_INFINITY;
             for (let x = 1; x <= f; x += 1) {
@@ -81,13 +91,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const worst = Math.max(breaks, survives) + 1;
                 if (worst < best) best = worst;
             }
+            yield {
+                stepNumber: step,
+                entities: makeCells(dp, [e, f]),
+                edges: [],
+                description: `Try x = 1..${f}: smallest worst case is ${best}.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: { eggs, floors, rows: eggs + 1, cols: floors + 1, answer: best, dp: dp.map((r) => [...r]) },
+            };
+            step += 1;
             dp[e]![f] = Number.isFinite(best) ? best : 0;
             yield {
                 stepNumber: step,
                 entities: makeCells(dp, [e, f]),
                 edges: [],
                 description: `With ${e} eggs and ${f} floors, the best first drop needs ${dp[e]![f]} trials in the worst case.`,
-                codeLineNumber: 2,
+                codeLineNumber: 3,
                 layout: "grid",
                 meta: {
                     eggs,

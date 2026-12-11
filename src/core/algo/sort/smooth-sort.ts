@@ -165,7 +165,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 head,
                 child,
                 `Sifting ${String(headVal)} down – parent must exceed its children.`,
-                2,
+                1,
             );
             head = child;
             pshift -= goLeft ? 1 : 2;
@@ -209,7 +209,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 head,
                 stepson,
                 `Trinkling – ${String(stepsonVal)} reclaims the root.`,
-                2,
+                1,
             );
             head = stepson;
             const trail = trailingZeros(p & ~1);
@@ -243,7 +243,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 head,
                 prev,
                 `Semitrinkle – ${String(prevVal)} outranks ${String(headVal)}.`,
-                2,
+                1,
             );
             yield* trinkle(p, pshift, prev, false);
         }
@@ -290,6 +290,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield* trinkle(p, pshift, head, false);
     }
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(arr),
+        edges: [],
+        description: "Leonardo-heap forest now covers the whole prefix.",
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {},
+    };
+    step += 1;
+
     // ------------------------------------------------------------------
     // Phase 2: shrink the forest, depositing each maximum at the end.
     // Roots ascend left to right, so index `head` always holds the maximum
@@ -302,7 +313,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(arr, new Map<number, EntityState>([[head, "sorted"]])),
             edges: [],
             description: `Maximum ${String(rootVal)} extracted – index ${head} is final.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "array",
             meta: { extracted: head },
         };
@@ -332,7 +343,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(arr, sortedStates),
         edges: [],
         description: "Array sorted with Leonardo heaps.",
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { sorted: true, values: [...arr] },
     };
@@ -369,12 +380,10 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "start with empty forest of Leonardo heaps",
-        "fuse heaps or start a new single-element heap",
-        "sift or trinkle: swap root with larger child or stepson",
-        "grow the forest across the whole prefix",
-        "extract each maximum to its final index",
-        "split heaps and restore roots while shrinking",
+        "start with an empty forest of Leonardo heaps",
+        "sift or trinkle: swap the root with a larger child or stepson",
+        "grow the forest across the prefix: fuse heaps or start a new heap",
+        "extract each maximum to its final index; split heaps and restore roots",
         "done: array is fully sorted",
     ],
 };

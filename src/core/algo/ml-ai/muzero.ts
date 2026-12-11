@@ -176,8 +176,7 @@ const module: AlgorithmModule = {
         "predict reward and value from the next hidden state",
         "form the backup score as reward plus gamma times value",
         "record the score for the action",
-        "choose the action with the highest score",
-        "done: report the chosen action and prediction policy",
+        "choose the action with the highest score; then report the chosen action and prediction policy",
     ],
 };
 

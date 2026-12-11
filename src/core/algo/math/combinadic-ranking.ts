@@ -170,9 +170,8 @@ const module: AlgorithmModule = {
         "write the subset in increasing order as c(0) < c(1) < ... < c(k-1)",
         "for each position i add C(c(i), i+1) to the rank",
         "to unrank, for i from k down to 1 pick the largest c with C(c,i) <= remaining",
-        "subtract C(c,i) from the remaining rank and continue",
-        "return the rank and the recovered subset",
-    ],
+        "subtract C(c,i) from the remaining rank and continue; return the rank and the recovered subset",
+        ],
     education: {
         intuition:
             "There is a one-to-one dictionary between k-element subsets and integers below C(n,k). Each element of the subset contributes a binomial coefficient that counts how many smaller combinations come before it, so summing those contributions gives a unique rank and undoing the choices recovers the subset.",

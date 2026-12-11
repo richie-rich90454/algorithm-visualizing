@@ -93,6 +93,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: column(position, 0, 0, 0, 0, 0, "", false, false),
+        edges: [],
+        description: `Loop while digits remain or the carry is nonzero.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: 7, cols: 1, a, b, position },
+    };
+    step += 1;
+
     while (i >= 0 || j >= 0 || carry > 0) {
         const da = i >= 0 ? a.charCodeAt(i) - 48 : 0;
         const db = j >= 0 ? b.charCodeAt(j) - 48 : 0;
@@ -100,6 +111,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const total = da + db + carryIn;
         const sumDigit = total % 10;
         carry = Math.floor(total / 10);
+        yield {
+            stepNumber: step,
+            entities: column(position + 1, da, db, carryIn, sumDigit, carry, prefix, true, false),
+            edges: [],
+            description: `Add ${da} + ${db} + carry ${carryIn} = ${total}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { rows: 7, cols: 1, a, b, position: position + 1, da, db, carryIn },
+        };
+        step += 1;
         digits.push(sumDigit);
         prefix = digits
             .slice()
@@ -112,7 +133,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: column(position, da, db, carryIn, sumDigit, carry, prefix, true, false),
             edges: [],
             description: `Position ${position}: ${da} + ${db} + carry ${carryIn} = ${total}; write ${sumDigit}, carry ${carry}.`,
-            codeLineNumber: carry > 0 ? 3 : 4,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { rows: 7, cols: 1, a, b, position, da, db, carryIn, sumDigit, carryOut: carry },
         };
@@ -131,7 +152,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: column(position, 0, 0, 0, 0, 0, result, false, true),
         edges: [],
         description: `Done: ${a} + ${b} = ${result}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { rows: 7, cols: 1, a, b, result, positions: position },
     };
@@ -149,8 +170,7 @@ const module: AlgorithmModule = {
         "align a and b on their least significant digits and set carry = 0",
         "while digits remain or carry is nonzero",
         "add the current digits of a and b plus the carry",
-        "append the sum modulo 10 and set carry to the sum divided by 10",
-        "move one place left in both numbers",
+        "append the sum modulo 10, set carry, and move one place left",
         "reverse the collected digits and strip leading zeros",
     ],
     education: {

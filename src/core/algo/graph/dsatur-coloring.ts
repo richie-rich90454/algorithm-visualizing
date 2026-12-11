@@ -98,18 +98,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const used = new Set(
             (adjacency[best] ?? []).map((nb) => color.get(nb)).filter((c) => c !== undefined),
         );
+        yield snap(`Selected ${best} with saturation ${bestSat}.`, 1, {
+            saturation: bestSat,
+        });
+        step += 1;
         let c = 0;
         while (used.has(c)) c += 1;
         color.set(best, c);
         clr();
         setN(best, "comparing");
         for (const nb of adjacency[best] ?? []) if (color.has(nb)) setN(nb, "sorted");
-        yield snap(`${best} has saturation ${bestSat}: takes color ${c}.`, 1, {
+        yield snap(`${best} has saturation ${bestSat}: takes color ${c}.`, 2, {
             colored: color.size,
             saturation: bestSat,
         });
         step += 1;
     }
+    yield snap("Every vertex colored – DSATUR complete.", 3, {});
+    step += 1;
     const palette: EntityState[] = ["sorted", "visited", "highlight", "comparing", "active"];
     for (const [v, c] of color) setN(v, palette[c % palette.length] as EntityState);
     const k = Math.max(...color.values()) + 1;

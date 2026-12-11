@@ -233,8 +233,7 @@ const module: AlgorithmModule = {
         "inject at most one bit-flip error on a physical qubit",
         "measure parity checks Z0 Z1 and Z1 Z2",
         "map the two-bit syndrome to the culprit qubit",
-        "apply X on that qubit to cancel the error",
-        "decode and report the recovery fidelity",
+        "apply X on that qubit to cancel the error; decode and report the recovery fidelity",
     ],
 };
 

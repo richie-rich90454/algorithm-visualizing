@@ -141,7 +141,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: { keys: values.length, depth: snapshot.depth, groupSize: snapshot.highlight.length },
         };
         step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(snapshot.order, values),
+            edges: [],
+            description: `Buckets at prefix ${snapshot.depth} concatenated in ascending character order.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { keys: values.length, depth: snapshot.depth },
+        };
+        step += 1;
     }
+    yield {
+        stepNumber: step,
+        entities: makeBars(order, values),
+        edges: [],
+        description: "Prefix recursion finished at every depth.",
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { keys: values.length },
+    };
+    step += 1;
 
     const allSorted = new Map<number, EntityState>();
     for (let i = 0; i < order.length; i += 1) {
@@ -152,7 +172,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(order, values, allSorted),
         edges: [],
         description: `Done: prefix grouping produced the order ${order.map((i) => values[i]).join(", ")}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "array",
         meta: { keys: values.length, result: order.map((i) => values[i]), depth: Math.max(1, ...words.map((w) => w.length)) },
     };

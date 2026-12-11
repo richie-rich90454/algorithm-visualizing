@@ -264,7 +264,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield snap(
         `Layered drawing ready: ${maxLayer + 1} layers, ${dummyIds.size} dummy vertices, ${crossingCount()} crossings.`,
-        6,
+        5,
         "done",
     );
 }
@@ -309,10 +309,8 @@ const module: AlgorithmModule = {
         "assign each vertex a layer by longest incoming path",
         "replace long arcs with chains of dummy vertices",
         "initialize the left-to-right order of every layer",
-        "alternating downward and upward sweeps",
-        "sort each layer by the barycenter of its neighbors",
-        "count crossings between each pair of adjacent layers",
-        "report the layered drawing and its crossing count",
+        "alternating downward and upward sweeps, sorting each layer by barycenter",
+        "count crossings and report the layered drawing",
     ],
 };
 

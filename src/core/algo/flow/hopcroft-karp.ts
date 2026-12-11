@@ -259,8 +259,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: entities.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
+        description: `No augmenting path reaches a free vertex – ${rounds} round(s) complete.`,
+        codeLineNumber: 1,
+        layout: "graph",
+        meta: { matching: matchingSize, rounds },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: entities.map((n) => ({ ...n })),
+        edges: edges.map((e) => ({ ...e })),
         description: `Maximum matching found – size ${matchingSize} after ${rounds} round(s).`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "graph",
         meta: { matching: matchingSize, rounds },
     };
@@ -313,7 +324,6 @@ const module: AlgorithmModule = {
         "repeat BFS layering and DFS augmentation rounds",
         "BFS builds layers along alternating paths to free vertices",
         "DFS flips a maximal set of disjoint augmenting paths",
-        "stop when no augmenting path reaches a free vertex",
         "report maximum matching size and total rounds",
     ],
 };

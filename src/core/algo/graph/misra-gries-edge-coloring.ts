@@ -202,6 +202,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const c = smallestFree(center);
         const d = smallestFree(fan[fan.length - 1] as string);
+        yield emit(
+            `Colors chosen: c=${c} free at ${center}, d=${d} free at the fan end.`,
+            2,
+            center,
+            fan[fan.length - 1] as string,
+            new Map(),
+        );
+        step += 1;
 
         const path: Edge[] = [];
         const start = coloredEdgeAt(center, d, null);
@@ -225,7 +233,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const edge of path) pathStates.set(edge.key, "highlight");
         yield emit(
             `Inverting the ${c}-${d} path through ${center} (${path.length} edge(s)).`,
-            2,
+            3,
             center,
             fan[fan.length - 1] as string,
             pathStates,
@@ -258,6 +266,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
 
+        yield emit(
+            `Shortest fan prefix ending free of d has width ${width}.`,
+            4,
+            center,
+            fan[width] as string,
+            new Map(),
+        );
+        step += 1;
+
         const oldColors: Array<number | null> = [];
         for (let i = 0; i <= width; i += 1) oldColors.push(color.get(keyOf(center, fan[i] as string)) ?? null);
         for (let i = 0; i < width; i += 1) {
@@ -269,7 +286,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const finalStates = new Map<string, EntityState>([[keyOf(center, target.b), "sorted"]]);
         yield emit(
             `Colored edge ${center}-${target.b} with color ${oldColors[1] ?? d}; ${coloredEdges}/${edgeList.length} done.`,
-            4,
+            5,
             center,
             fan[width] as string,
             finalStates,

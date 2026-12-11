@@ -63,13 +63,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
+    yield {
+        stepNumber: step,
+        entities: nodes(shown, new Map()),
+        edges: [],
+        description: `Insertion complete: ${set.size} key(s) stored with terminal markers.`,
+        codeLineNumber: 2,
+        layout: "tree",
+        meta: { size: set.size },
+    };
+    step += 1;
     const hit = set.has(q);
     yield {
         stepNumber: step,
         entities: nodes(shown, new Map()),
         edges: [],
         description: `Search "${q}": ${hit ? "found" : "absent"}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 3,
         layout: "tree",
         meta: { operations: step },
     };
@@ -81,7 +91,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodes(shown, new Map()),
         edges: [],
         description: `Search "${miss}": ${mhit ? "found" : "absent"}. Trie compress invariant holds. "${q}" ${hit ? "found" : "not found"}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "tree",
         meta: { hit },
     };
@@ -119,11 +129,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize empty binary trie with single root node",
         "walk bits of key from most significant to least",
-        "create missing child 0 or 1 along the path",
-        "mark terminal node as end of inserted word",
+        "create missing child 0 or 1 and mark the terminal node",
         "compare query bits against edges to find match",
-        "count stored keys in subtree",
-        "done: binary trie holds keys with lookup answer",
+        "count stored keys in subtree; done with lookup answer",
     ],
 };
 export default module;

@@ -107,7 +107,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(events, i, "commit"),
             edges: [],
             description: `Transaction committed order ${event.order} and inserted its outbox row atomically.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
             meta: snapshot("commit", i, 0, 0),
         };
@@ -129,7 +129,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: makeCells(events, i, "relay"),
                     edges: [],
                     description: `Sweep ${sweep}: publish attempt ${attempt} for order ${event.order} failed; row stays unpublished.`,
-                    codeLineNumber: 4,
+                    codeLineNumber: 2,
                     layout: "grid",
                     meta: { ...snapshot("relay", i, sweep, attempt), failedAttempt: attempt },
                 };
@@ -147,7 +147,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(events, i, "relay"),
                 edges: [],
                 description: `Sweep ${sweep}: published order ${event.order} with dedup key and marked its row published.`,
-                codeLineNumber: 5,
+                codeLineNumber: 3,
                 layout: "grid",
                 meta: snapshot("relay", i, sweep, attempt),
             };
@@ -163,7 +163,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: exactlyOnce
             ? `All ${orders.length} events delivered exactly once after ${sweep} sweep(s).`
             : `Relay finished ${sweep} sweep(s) with ${events.filter((e) => !e.published).length} event(s) undelivered.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ...snapshot("done", -1, sweep, attempt), exactlyOnce, sweeps: sweep, done: true },
     };
@@ -203,13 +203,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the orders and the publish attempts that should fail",
-        "for each order commit the row and outbox event together",
-        "repeat relay sweeps while unpublished rows remain",
-        "pick each committed unpublished outbox row",
-        "attempt publication, leaving the row unchanged on failure",
+        "for each order commit the row and outbox event together; repeat relay sweeps while unpublished rows remain",
+        "pick each committed unpublished outbox row; attempt publication, leaving the row unchanged on failure",
         "on success use the dedup key and mark the row published",
-        "stop when every row is published or sweeps run out",
-        "done: verify exactly-once delivery across all events",
+        "stop when every row is published or sweeps run out; done: verify exactly-once delivery across all events",
     ],
 };
 

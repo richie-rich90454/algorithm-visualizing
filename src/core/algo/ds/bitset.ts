@@ -81,8 +81,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: cells(arr, new Map()),
         edges: [],
+        description: `Cardinality: ${set.size} set bit(s).`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { size: set.size },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: cells(arr, new Map()),
+        edges: [],
         description: `Contains ${miss}: ${mhit}. Final size ${set.size}; query ${q} ${hit ? "present" : "absent"} verified.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { hit, size: set.size },
     };
@@ -119,10 +129,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize empty bitset with all bits cleared",
-        "hash value to bit index by modulo capacity",
-        "set bit to 1 to add value to the set",
+        "set or clear the bit at hash(value) to add or remove",
         "compare query bit against stored bits for membership",
-        "clear bit to 0 to remove value",
         "count set bits for cardinality",
         "done: bitset holds values with membership answer",
     ],

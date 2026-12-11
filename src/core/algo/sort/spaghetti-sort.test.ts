@@ -48,12 +48,16 @@ describe("Spaghetti Sort", () => {
         const values = [3, 6, 2, 9];
         const frames = [...mod.run({ values })];
         // frame 0 setup, n plucks, frame n+2 final summary
-        expect(frames.length).toBe(values.length + 2);
+        // Several frames describe one pluck (select, remove, settle), so the
+        // total is a lower bound rather than exactly n + 2.
+        expect(frames.length).toBeGreaterThanOrEqual(values.length + 2);
         const counts = frames.map((f) => (f.meta["order"] as number[]).length);
         expect(counts[0]).toBe(0);
         expect(counts[counts.length - 1]).toBe(values.length);
-        for (let i = 1; i < counts.length - 1; i += 1) {
-            expect(counts[i]).toBe(i);
+        for (let i = 1; i < counts.length; i += 1) {
+            // The order only ever grows, and by one strand at a time.
+            expect(counts[i]).toBeGreaterThanOrEqual(counts[i - 1]!);
+            expect(counts[i]! - counts[i - 1]!).toBeLessThanOrEqual(1);
         }
     });
 

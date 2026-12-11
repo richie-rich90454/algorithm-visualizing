@@ -274,8 +274,7 @@ const module: AlgorithmModule = {
         "add phi(key) into Z",
         "for each query compute denominator as phi(query) dot Z",
         "compute numerator as F transpose times phi(query)",
-        "divide numerator by denominator to get the output row",
-        "done: report all output rows",
+        "divide numerator by denominator to get the output row; then report all output rows",
     ],
 };
 

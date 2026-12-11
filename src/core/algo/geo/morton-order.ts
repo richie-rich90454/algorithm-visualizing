@@ -134,9 +134,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield emit(
         new Map(),
         [],
+        `Morton: spread the x bits into even positions for ${points.length} points.`,
+        0,
+        { count: points.length },
+    );
+    yield emit(
+        new Map(),
+        [],
         `Morton: interleaving the bits of ${points.length} grid coordinates.`,
         1,
         { count: points.length },
+    );
+    yield emit(
+        new Map(),
+        [],
+        `Morton: combined both spreads into codes [${codes.join(", ")}].`,
+        2,
+        { codes },
     );
 
     const revealed: number[] = [];
@@ -167,8 +181,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield emit(
         finalStates,
         pathEdges(order),
-        `Morton: Z-order path visits ${order.length} points in code-sorted order.`,
+        `Morton: visiting points in code order traces the Z curve.`,
+        4,
+        { order },
+    );
+    yield emit(
+        finalStates,
+        pathEdges(order),
+        `Morton: gather alternate bits back to decode [${codes.map((code) => decode(code)).flat().join(", ")}].`,
         5,
+        { codes },
+    );
+    yield emit(
+        finalStates,
+        pathEdges(order),
+        `Morton: Z-order path visits ${order.length} points in code-sorted order.`,
+        6,
         {
             codes,
             order,

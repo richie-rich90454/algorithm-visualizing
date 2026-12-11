@@ -217,9 +217,7 @@ const module: AlgorithmModule = {
         "encode the secret as a phase on the |111> branch",
         "apply a Hadamard gate on each party qubit",
         "compute the eight outcome probabilities",
-        "sum probabilities by outcome parity",
-        "verify each single qubit is maximally mixed",
-        "done: report even and odd parity probabilities",
+        "sum probabilities by outcome parity; verify each single qubit is maximally mixed; done: report even and odd parity probabilities",
     ],
 };
 

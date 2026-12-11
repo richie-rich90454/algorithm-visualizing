@@ -163,9 +163,8 @@ const module: AlgorithmModule = {
         "for each sample index",
         "reflect its base-two digits for the x coordinate",
         "reflect its base-three digits for the y coordinate",
-        "test whether the point lies in the quarter circle",
+        "test whether the point lies in the quarter circle; then report the estimate and its absolute error",
         "estimate pi as four times the inside fraction",
-        "done: report the estimate and its absolute error",
     ],
 };
 

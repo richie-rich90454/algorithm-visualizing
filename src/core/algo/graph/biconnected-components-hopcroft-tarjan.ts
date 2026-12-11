@@ -105,8 +105,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 yield* dfs(v, u);
                 low.set(u, Math.min(low.get(u) as number, low.get(v) as number));
                 if ((low.get(v) as number) >= (disc.get(u) as number)) {
+                    const artCount = arts.size;
                     if (parent !== null) arts.add(u);
                     else if (kids > 1) arts.add(u);
+                    if (arts.size > artCount) {
+                        yield snap(`${u} is an articulation point: removing it splits the graph.`, 3, {
+                            articulationPoints: arts.size,
+                        });
+                        step += 1;
+                    }
                     const comp: Array<[string, string]> = [];
                     for (;;) {
                         const e = edgeStack.pop();

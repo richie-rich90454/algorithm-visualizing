@@ -234,8 +234,7 @@ const module: AlgorithmModule = {
         "check trivial elimination against rival win totals",
         "build flow network with game nodes and team caps",
         "run max flow to distribute remaining game wins",
-        "compare flow value against total games to decide",
-        "report elimination verdict with maximum flow value",
+        "compare flow value against total games and report the elimination verdict",
     ],
 };
 export default module;

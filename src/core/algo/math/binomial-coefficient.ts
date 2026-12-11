@@ -90,7 +90,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(shown, -1),
         edges: [],
         description: `Using symmetry, only ${Math.min(k, n - k)} multiplicative step(s) are needed.`,
-        codeLineNumber: 3,
+        codeLineNumber: 1,
         layout: "array",
         meta: { n, k, steps: Math.min(k, n - k), values: shown.slice() },
     };
@@ -101,7 +101,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(shown, shown.length - 1),
         edges: [],
         description: `All cancelations complete: C(${n}, ${k}) = ${value.toString()}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { n, k, value: value.toString(), complete: true },
     };
@@ -140,14 +140,12 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "let small be the smaller of k and n minus k",
-        "set the running value to one",
-        "for i from one up to small",
+        "let small be the smaller of k and n minus k; set the running value to one; for i from one up to small",
         "multiply the running value by n minus small plus i",
         "divide the result exactly by i",
         "record the new integer binomial coefficient",
         "report the final value as C(n, k)",
-    ],
+        ],
 };
 
 export default module;

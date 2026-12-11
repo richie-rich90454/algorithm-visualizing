@@ -135,7 +135,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(positions, weights, t % count),
             edges: [],
             description: `Step ${t + 1}: observation ${observation}, estimate ${estimate.toFixed(4)}, effective sample size ${ess.toFixed(2)} of ${count}.`,
-            codeLineNumber: t === 0 ? 1 : t === 1 ? 3 : t === 2 ? 4 : 5,
+            codeLineNumber: t === 0 ? 1 : t === 1 ? 2 : t === 2 ? 3 : 4,
             layout: "point",
             meta: { steps: observations.length, particles: count, observation, estimate, ess },
         };
@@ -148,7 +148,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(positions, weights, -1),
         edges: [],
         description: `Filter finished after ${observations.length} observation(s); final particle mean ${finalEstimate.toFixed(4)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "point",
         meta: { steps: observations.length, particles: count, estimate: finalEstimate, ess: count },
     };
@@ -195,8 +195,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize particles and uniform weights",
-        "for each observation",
-        "predict each particle through the process model",
+        "for each observation, predict each particle through the process model",
         "weight particles by observation likelihood and normalize",
         "compute the weighted mean and effective sample size",
         "resample particles proportionally to their weights",

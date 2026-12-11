@@ -153,7 +153,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(contributions, true, contributions.length),
         edges: [],
         description: `Done: p(${n}) = ${value} from ${contributions.length} series terms.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { rows: contributions.length, cols: 3, n, shown: contributions.length, value, terms: contributions.length },
     };
@@ -171,11 +171,9 @@ const module: AlgorithmModule = {
         "set s to n minus 1/24 and C to pi times sqrt(2/3)",
         "for each series index k up to the chosen cutoff",
         "compute the root-of-unity sum A_k from Dedekind sums",
-        "compute the derivative of sinh((C/k)sqrt(s))/sqrt(s)",
-        "multiply sqrt(k), A_k and that derivative, then add to the total",
-        "divide the total by pi times sqrt(2) and round",
+        "compute the derivative of sinh((C/k)sqrt(s))/sqrt(s); multiply sqrt(k), A_k and that derivative, then add to the total; divide the total by pi times sqrt(2) and round",
         "done: report the integer as the partition number p(n)",
-    ],
+        ],
     education: {
         intuition:
             "The partition function p(n) counts the ways to write n as a sum of positive integers. Hardy and Ramanujan found an asymptotic formula, and Rademacher made it exact by adding a sum of carefully weighted root-of-unity terms. Each term uses the modular symmetries of the generating function, and the series converges so quickly that a short prefix determines p(n) exactly.",

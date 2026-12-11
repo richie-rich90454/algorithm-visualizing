@@ -102,7 +102,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         edges: [],
         description: `Chance node C1 averages leaves: ½×${leaves[0]} + ½×${leaves[1]} = EV ${ev1}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "tree",
         meta: { ev1, ev2, leaves: [...leaves] },
     };
@@ -116,7 +116,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         edges: [],
         description: `Chance node C2 averages leaves: ½×${leaves[2]} + ½×${leaves[3]} = EV ${ev2}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "tree",
         meta: { ev1, ev2, leaves: [...leaves] },
     };
@@ -132,7 +132,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         edges: [],
         description: `MAX root picks max(EV ${ev1}, EV ${ev2}) = ${best} via chance ${pick}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "tree",
         meta: { ev1, ev2, pick, value: best, winning: true },
     };
@@ -146,7 +146,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         edges: [],
         description: `Expectiminimax value ${best} selects optimal move ${pick} for MAX.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "tree",
         meta: { value: best, optimal: best, pick, ev1, ev2 },
     };
@@ -184,10 +184,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "build MAX root with chance nodes C1 and C2 and utility leaves",
         "reveal leaf utilities under each chance node for scoring",
-        "compute EV(C1) ← average of its leaf utilities",
-        "compute EV(C2) ← average of its leaf utilities",
-        "MAX picks max(EV(C1), EV(C2)) as the best chance to take",
-        "highlight the chosen chance branch and back up its value",
+        "compute EV(C1) ← average of its leaf utilities; compute EV(C2) ← average of its leaf utilities",
+        "MAX picks max(EV(C1), EV(C2)) as the best chance to take; highlight the chosen chance branch and back up its value",
         "optimal move is the chance with higher expected value for MAX",
     ],
 };

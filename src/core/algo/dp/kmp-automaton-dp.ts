@@ -151,6 +151,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let l = 0; l < length; l += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(ways),
+            edges: [],
+            description: `Row ${l} is final; fill row ${l + 1} from increasing lengths.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { rows: length + 1, cols: m + 1, l },
+        };
+        step += 1;
         for (let q = 0; q < m; q += 1) {
             const count = ways[l]?.[q] ?? 0;
             if (count === 0) {
@@ -163,6 +173,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
                 ways[l + 1]![next] = (ways[l + 1]?.[next] ?? 0) + count;
             }
+            yield {
+                stepNumber: step,
+                entities: makeCells(ways, new Map<string, EntityState>([[`${l},${q}`, "comparing"]])),
+                edges: [],
+                description: `Added ${count} prefix(es) from state ${q} to each non-accepting next state.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: { rows: length + 1, cols: m + 1, l, q },
+            };
+            step += 1;
 
             const states = new Map<string, EntityState>([
                 [`${l},${q}`, "comparing"],

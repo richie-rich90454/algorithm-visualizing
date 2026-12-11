@@ -180,7 +180,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(deltaW, ["sorted", "sorted", "sorted", "sorted"]),
         edges: [],
         description: `Weight gradient (positive minus negative outer products) = [${deltaW.map((x) => x.toFixed(2)).join(", ")}].`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: {
             k,
@@ -238,8 +238,7 @@ const module: AlgorithmModule = {
         "sample the positive hidden vector",
         "for k steps reconstruct the visible vector and resample hidden units",
         "form the data outer product",
-        "subtract the reconstruction outer product to get the gradient",
-        "done: report the weight gradient",
+        "subtract the reconstruction outer product to get the gradient and report it",
     ],
 };
 

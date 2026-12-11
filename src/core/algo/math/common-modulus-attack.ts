@@ -106,7 +106,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: bars([{ id: "bar0", label: "no recovery", value: 0, state: "error" }]),
             edges: [],
             description: `Exponents share gcd ${g.toString()}, so the common-modulus attack does not apply.`,
-            codeLineNumber: 1,
+            codeLineNumber: 0,
             layout: "array",
             meta: { gcd: g.toString(), recovered: false },
         };
@@ -121,7 +121,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ]),
         edges: [],
         description: `Bezout gives ${a.toString()} times ${e1} plus ${b.toString()} times ${e2} equals 1.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "array",
         meta: { a: a.toString(), b: b.toString() },
     };
@@ -136,7 +136,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ]),
         edges: [],
         description: `Combining the ciphertexts recovers m = ${recovered.toString()}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "array",
         meta: {
             n: n.toString(),
@@ -181,14 +181,12 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "given n, coprime e1 and e2, and two ciphertexts",
-        "compute c1 := m^e1 mod n and c2 := m^e2 mod n",
+        "given n, coprime e1 and e2, and two ciphertexts; compute c1 := m^e1 mod n and c2 := m^e2 mod n",
         "use extended Euclid to find a, b with a*e1 + b*e2 = 1",
-        "if the gcd is not 1, report that recovery fails",
         "for a negative exponent take the modular inverse",
-        "compute m := c1^a times c2^b modulo n",
+        "if the gcd is not 1, report that recovery fails; compute m := c1^a times c2^b modulo n",
         "report the recovered message",
-    ],
+        ],
 };
 
 export default module;

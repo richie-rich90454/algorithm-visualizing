@@ -143,9 +143,8 @@ const module: AlgorithmModule = {
         "for the first input compute delta as sigmoid of x",
         "for later inputs recompute delta from the current x",
         "set the decay to exp of negative delta",
-        "update h to decay times h plus delta times x",
+        "update h to decay times h plus delta times x; then report all emitted outputs",
         "emit the output y equal to the new state h",
-        "done: report all emitted outputs",
     ],
 };
 

@@ -122,10 +122,8 @@ const module: AlgorithmModule = {
         "scan terminal matching input character at position",
         "predict new items from nonterminal after dot",
         "complete finished items advancing waiting items",
-        "repeat closure until no new items added",
-        "advance chart position through entire input",
-        "report acceptance and completed parse sets",
-    ],
+        "repeat closure until no new items added; advance chart position through entire input; report acceptance and completed parse sets",
+        ],
 };
 
 export default module;

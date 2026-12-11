@@ -141,10 +141,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the feature, class weight, scale and cosine margin",
         "normalize both vectors to unit length",
-        "compute their dot product as the cosine",
+        "compute their dot product as the cosine; then report the logit and intermediate values",
         "subtract the margin from the cosine value",
         "multiply by the scale to get the target logit",
-        "done: report the logit and intermediate values",
     ],
 };
 

@@ -147,6 +147,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield F(textEntities(text, -1, encCodes), `Adaptive Huffman coding of "${text}" over ${alphabet.length} symbols.`, 0);
     step += 1;
+    yield F(textEntities(text, -1, encCodes), `Initial Huffman code built from one count per symbol: ${[...encCodes.entries()].map(([ch, code]) => `${ch}=${code}`).join(" ")}.`, 1, { stepBits: 0 });
+    step += 1;
 
     for (let i = 0; i < text.length; i += 1) {
         const ch = text[i] as string;
@@ -167,9 +169,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         yield F(
             textEntities(text, i, encCodes),
-            `Symbol ${i + 1} "${ch}" emitted "${code}"; a prefix-free code of ${encCodes.size} symbols is rebuilt from the new counts.`,
-            i + 1 <= 3 ? 1 : 2,
+            `Symbol ${i + 1} "${ch}" emitted "${code}" and appended it to the bit stream.`,
+            2,
             { symbol: ch, code, stepBits: code.length },
+        );
+        step += 1;
+        yield F(
+            textEntities(text, i, encCodes),
+            `Decoded "${decodedWord.symbol || "?"}" and rebuilt both codes from the updated counts.`,
+            3,
+            { symbol: ch, decodedSoFar: decoded, stepBits: 0 },
         );
         step += 1;
     }
@@ -207,10 +216,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start encoder and decoder counts at one for every alphabet symbol",
-        "build the current Huffman code from the encoder counts",
+        "build the initial Huffman code from the counts",
         "emit the current code for a symbol and append it to the bit stream",
-        "decode one symbol from the stream with the decoder's current code",
-        "increment that symbol's count on both sides and rebuild both codes",
+        "decode one symbol and update both counts, rebuilding both codes",
         "report the decoded text and verify the round trip",
     ],
 };

@@ -316,9 +316,7 @@ const module: AlgorithmModule = {
         "keep the top r singular values and their vectors",
         "set A to sqrt(S_r) times V_r transpose",
         "set B to U_r times sqrt(S_r)",
-        "form the reconstruction B times A",
-        "freeze the residual W minus B A at zero and fine-tune A and B",
-        "done: report the factors, reconstruction, and residual energy",
+        "form the reconstruction B times A, freeze the residual W minus B A, and fine-tune A and B; then report the factors, reconstruction, and residual energy",
     ],
 };
 
