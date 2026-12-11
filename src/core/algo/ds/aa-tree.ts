@@ -132,6 +132,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const rank = ins.filter((v) => v < q).length;
     yield {
         stepNumber: step,
+        entities: ins.length ? nodes(ins, par, fs) : [],
+        edges: [],
+        description: `Rank of ${q}: ${rank} key(s) smaller than the query.`,
+        codeLineNumber: 3,
+        layout: "tree",
+        meta: { rank },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
         entities: ins.length
             ? nodes(ins, par, fs)
             : [
@@ -153,7 +163,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             found >= 0
                 ? `Balance invariant holds. Search ${q} found; rank ${rank}.`
                 : `Search ${q} absent; rank would be ${rank}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "tree",
         meta: { found: found >= 0, rank },
     };
@@ -191,8 +201,6 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize empty AA tree with level 1 sentinel",
         "insert key via BST comparison going left if smaller else right",
-        "apply skew to remove left horizontal link via right rotation",
-        "apply split to fix consecutive right links via left rotation",
         "compare query key against node and go left or right",
         "compute rank as count of keys smaller than query",
         "done: balanced AA tree holds keys and search answer with rank",
