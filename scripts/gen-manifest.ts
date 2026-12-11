@@ -23,12 +23,31 @@ const files = [...new Glob("**/*.ts").scanSync({ cwd: algoDir })]
     .map((f) => path.join(algoDir, f))
     .sort();
 
-const entries: Array<{ meta: Meta; specifier: string }> = [];
-for (const file of files) {
+// Modules are independent metadata files, so import them with bounded
+// concurrency instead of one at a time: a few dozen in flight keeps the
+// event loop and the file system busy without exhausting handles.
+async function mapLimit<T, R>(
+    items: T[],
+    limit: number,
+    fn: (item: T) => Promise<R>,
+): Promise<R[]> {
+    const results = new Array<R>(items.length);
+    let cursor = 0;
+    const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+        while (cursor < items.length) {
+            const index = cursor++;
+            results[index] = await fn(items[index] as T);
+        }
+    });
+    await Promise.all(workers);
+    return results;
+}
+
+const entries: Array<{ meta: Meta; specifier: string }> = await mapLimit(files, 64, async (file) => {
     const meta = (await import(pathToFileURL(file).href)).default as Meta;
     const relative = path.relative(coreDir, file).split(path.sep).join("/");
-    entries.push({ meta, specifier: `./${relative.slice(0, -3)}` });
-}
+    return { meta, specifier: `./${relative.slice(0, -3)}` };
+});
 entries.sort((a, b) => a.meta.id.localeCompare(b.meta.id));
 
 // Ids are the registry key and the deep-link handle, so a collision would
