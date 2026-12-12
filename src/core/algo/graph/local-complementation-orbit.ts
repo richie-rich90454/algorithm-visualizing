@@ -38,7 +38,7 @@
  *     stays inside the orbit.
  */
 
-import type { AlgorithmModule, EntityState, VisualFrame } from "@/types";
+import type { AlgorithmModule, EntityState, MetaValue, VisualFrame } from "@/types";
 import { makeGraphNodes } from "./graph-util";
 
 interface LcInput {
@@ -157,7 +157,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         line: number,
         hot: number | null = null,
         toggled: Array<[number, number]> = [],
-        extra: Record<string, number | string | boolean> = {},
+        extra: Record<string, MetaValue> = {},
     ): VisualFrame => ({
         stepNumber: stepNumber++,
         entities: buildNodes(hot, state),
