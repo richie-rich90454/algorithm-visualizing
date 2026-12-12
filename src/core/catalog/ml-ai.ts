@@ -1,7 +1,7 @@
 /**
  * catalog/ml-ai.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 455 algorithms in the
+ * Metadata and code loaders for the 459 algorithms in the
  * ml-ai category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -396,6 +396,22 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/capsule-network"),
     },
     {
+        id: "carlini-wagner-attack",
+        name: "Carlini-Wagner Attack",
+        category: "ml-ai" as const,
+        complexity: { time: "O(steps * d^2)", space: "O(steps d)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/carlini-wagner-attack"),
+    },
+    {
+        id: "cascade-correlation",
+        name: "Cascade Correlation",
+        category: "ml-ai" as const,
+        complexity: { time: "O(units * epochs * n d)", space: "O(units squared + units d)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/ml-ai/cascade-correlation"),
+    },
+    {
         id: "center-loss",
         name: "Center Loss",
         category: "ml-ai" as const,
@@ -538,6 +554,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(G k)", space: "O(G k)" },
         visualType: "array" as const,
         load: () => import("../algo/ml-ai/dapo"),
+    },
+    {
+        id: "darts-neural-architecture-search",
+        name: "Differentiable Architecture Search",
+        category: "ml-ai" as const,
+        complexity: { time: "O(steps * trainSize * edges * ops)", space: "O(edges * ops)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ml-ai/darts-neural-architecture-search"),
     },
     {
         id: "ddim",
@@ -2125,6 +2149,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(A * d^2 + d^3)", space: "O(d^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/ml-ai/natural-policy-gradient"),
+    },
+    {
+        id: "nearest-centroid-classifier",
+        name: "Nearest Centroid Classifier",
+        category: "ml-ai" as const,
+        complexity: { time: "O(n d + k d)", space: "O(k d)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/nearest-centroid-classifier"),
     },
     {
         id: "nerf",

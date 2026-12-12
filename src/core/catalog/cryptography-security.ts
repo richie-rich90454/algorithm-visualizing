@@ -1,7 +1,7 @@
 /**
  * catalog/cryptography-security.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 270 algorithms in the
+ * Metadata and code loaders for the 272 algorithms in the
  * cryptography-security category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -191,6 +191,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/cryptography-security/beaver-triples-mpc"),
+    },
+    {
+        id: "bech32-address",
+        name: "Bech32 Address Checksum",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/cryptography-security/bech32-address"),
     },
     {
         id: "benaloh",
@@ -879,6 +887,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "text" as const,
         load: () => import("../algo/cryptography-security/homophonic-substitution"),
+    },
+    {
+        id: "hotp-totp",
+        name: "HOTP / TOTP One-Time Passwords",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(L)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/cryptography-security/hotp-totp"),
     },
     {
         id: "hqc-kem",

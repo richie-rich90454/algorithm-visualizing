@@ -1,7 +1,7 @@
 /**
  * catalog/mst.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 71 algorithms in the
+ * Metadata and code loaders for the 73 algorithms in the
  * mst category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -39,6 +39,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(E log V)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/mst/boruvka"),
+    },
+    {
+        id: "bottleneck-arborescence",
+        name: "Minimum Bottleneck Arborescence",
+        category: "mst" as const,
+        complexity: { time: "O(E·(V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/bottleneck-arborescence"),
     },
     {
         id: "chazelle-mst",
@@ -551,6 +559,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(2^E · E log E)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/mst/stochastic-mst"),
+    },
+    {
+        id: "strong-connectivity-augmentation",
+        name: "Strong Connectivity Augmentation",
+        category: "mst" as const,
+        complexity: { time: "O(V·(V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/strong-connectivity-augmentation"),
     },
     {
         id: "strongly-connected-spanning-subgraph",

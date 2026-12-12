@@ -1,7 +1,7 @@
 /**
  * catalog/operating-systems.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 8 algorithms in the
+ * Metadata and code loaders for the 9 algorithms in the
  * operating-systems category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -55,6 +55,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(d)", space: "O(p + L)" },
         visualType: "grid" as const,
         load: () => import("../algo/operating-systems/o1-scheduler"),
+    },
+    {
+        id: "page-table-walk",
+        name: "Two-Level Page Table Walk",
+        category: "operating-systems" as const,
+        complexity: { time: "O(1)", space: "O(2^l1 + 2^l2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/operating-systems/page-table-walk"),
     },
     {
         id: "sleeping-barber",

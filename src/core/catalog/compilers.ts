@@ -1,7 +1,7 @@
 /**
  * catalog/compilers.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 9 algorithms in the
+ * Metadata and code loaders for the 12 algorithms in the
  * compilers category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -15,6 +15,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^3)", space: "O(n^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/compilers/andersen-points-to"),
+    },
+    {
+        id: "brainfuck-interpreter",
+        name: "Brainfuck Interpreter",
+        category: "compilers" as const,
+        complexity: { time: "O(steps + program)", space: "O(cells + program)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/compilers/brainfuck-interpreter"),
     },
     {
         id: "dead-store-elimination",
@@ -57,6 +65,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/compilers/loop-invariant-code-motion"),
     },
     {
+        id: "operator-strength-reduction",
+        name: "Operator Strength Reduction",
+        category: "compilers" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/compilers/operator-strength-reduction"),
+    },
+    {
         id: "sparse-conditional-constant-propagation",
         name: "Sparse Conditional Constant Propagation",
         category: "compilers" as const,
@@ -79,5 +95,13 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(c * alpha(n))", space: "O(v + h)" },
         visualType: "grid" as const,
         load: () => import("../algo/compilers/steensgaard-points-to"),
+    },
+    {
+        id: "y-combinator",
+        name: "Y Combinator",
+        category: "compilers" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/compilers/y-combinator"),
     },
 ];

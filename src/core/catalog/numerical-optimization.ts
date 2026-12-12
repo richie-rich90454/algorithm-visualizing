@@ -1,7 +1,7 @@
 /**
  * catalog/numerical-optimization.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 190 algorithms in the
+ * Metadata and code loaders for the 191 algorithms in the
  * numerical-optimization category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -319,6 +319,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(generations * population * dim)", space: "O(population)" },
         visualType: "point" as const,
         load: () => import("../algo/numerical-optimization/cma-es"),
+    },
+    {
+        id: "column-generation",
+        name: "Column Generation (Cutting Stock)",
+        category: "numerical-optimization" as const,
+        complexity: { time: "O(k * (m^3 * C(c, m) + P * m))", space: "O(c * m + P * m)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/numerical-optimization/column-generation"),
     },
     {
         id: "complete-pivoting",

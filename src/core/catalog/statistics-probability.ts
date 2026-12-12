@@ -1,7 +1,7 @@
 /**
  * catalog/statistics-probability.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 333 algorithms in the
+ * Metadata and code loaders for the 339 algorithms in the
  * statistics-probability category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -753,6 +753,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/empirical-distribution-function"),
     },
     {
+        id: "empirical-likelihood",
+        name: "Empirical Likelihood",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(grid * iterations * n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/empirical-likelihood"),
+    },
+    {
         id: "energy-distance-two-sample",
         name: "Energy Distance Two-Sample Test",
         category: "statistics-probability" as const,
@@ -919,6 +927,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations * predictors * n log n)", space: "O(predictors * n)" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/generalized-additive-model"),
+    },
+    {
+        id: "generalized-estimating-equations",
+        name: "Generalized Estimating Equations",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(iterations * (n + sum cluster cube))", space: "O(n + max cluster squared)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/generalized-estimating-equations"),
     },
     {
         id: "generalized-extreme-value",
@@ -2161,6 +2177,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/rao-blackwellization"),
     },
     {
+        id: "rao-score-test",
+        name: "Rao Score Test",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/rao-score-test"),
+    },
+    {
         id: "rao-spacing-test",
         name: "Rao's Spacing Test",
         category: "statistics-probability" as const,
@@ -2313,6 +2337,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/sinkhorn-algorithm"),
     },
     {
+        id: "skellam-distribution",
+        name: "Skellam Distribution",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(range * terms)", space: "O(range)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/skellam-distribution"),
+    },
+    {
         id: "skew-normal",
         name: "Skew Normal Distribution",
         category: "statistics-probability" as const,
@@ -2343,6 +2375,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "point" as const,
         load: () => import("../algo/statistics-probability/spearman-rank-correlation"),
+    },
+    {
+        id: "st-petersburg-paradox",
+        name: "St. Petersburg Paradox",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(rounds + trials)", space: "O(rounds)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/st-petersburg-paradox"),
     },
     {
         id: "stein-estimation",
@@ -2503,6 +2543,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(points)", space: "O(points)" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/tukey-lambda-distribution"),
+    },
+    {
+        id: "two-envelope-paradox",
+        name: "Two-Envelope Paradox",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(levels)", space: "O(levels)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/two-envelope-paradox"),
     },
     {
         id: "uniform-distribution",

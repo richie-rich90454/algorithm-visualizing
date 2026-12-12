@@ -1,7 +1,7 @@
 /**
  * catalog/math.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 316 algorithms in the
+ * Metadata and code loaders for the 322 algorithms in the
  * math category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -345,6 +345,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/burnside-polya-enumeration"),
     },
     {
+        id: "busy-beaver",
+        name: "Busy Beaver Search",
+        category: "math" as const,
+        complexity: { time: "O((4(n+1))^(2n) * maxSteps)", space: "O(maxSteps)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/busy-beaver"),
+    },
+    {
         id: "calkin-wilf-tree",
         name: "Calkin-Wilf Tree",
         category: "math" as const,
@@ -527,6 +535,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k^2 * p)", space: "O(k^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/cubic-reciprocity"),
+    },
+    {
+        id: "cullen-numbers",
+        name: "Cullen Numbers",
+        category: "math" as const,
+        complexity: { time: "O(n sqrt(C(n)))", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/cullen-numbers"),
     },
     {
         id: "delannoy-numbers",
@@ -969,6 +985,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/special/gibbs-sampling"),
     },
     {
+        id: "giuga-numbers",
+        name: "Giuga Numbers",
+        category: "math" as const,
+        complexity: { time: "O(n sqrt(n))", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/giuga-numbers"),
+    },
+    {
         id: "goldbach-partitions-sieve",
         name: "Goldbach Partitions",
         category: "math" as const,
@@ -1143,6 +1167,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(N sqrt(N))", space: "O(k)" },
         visualType: "array" as const,
         load: () => import("../algo/math/highly-composite-numbers"),
+    },
+    {
+        id: "hilberts-hotel",
+        name: "Hilbert's Hotel",
+        category: "math" as const,
+        complexity: { time: "O(rooms + buses * seats)", space: "O(rooms + buses * seats)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/hilberts-hotel"),
     },
     {
         id: "hill-climbing",
@@ -1535,6 +1567,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(N^2) expected", space: "O(N^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/mian-chowla-sequence"),
+    },
+    {
+        id: "middle-square-method",
+        name: "Middle-Square Method",
+        category: "math" as const,
+        complexity: { time: "O(steps)", space: "O(steps)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/middle-square-method"),
     },
     {
         id: "miller-rabin",
@@ -2215,6 +2255,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(C(m,k)C(n,k) k^3)", space: "O(C(m,k)C(n,k))" },
         visualType: "grid" as const,
         load: () => import("../algo/math/smith-normal-form"),
+    },
+    {
+        id: "smith-numbers",
+        name: "Smith Numbers",
+        category: "math" as const,
+        complexity: { time: "O(n sqrt(n))", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/smith-numbers"),
     },
     {
         id: "solovay-strassen-test",

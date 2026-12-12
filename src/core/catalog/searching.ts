@@ -1,7 +1,7 @@
 /**
  * catalog/searching.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 165 algorithms in the
+ * Metadata and code loaders for the 173 algorithms in the
  * searching category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -79,6 +79,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(e·d²)", space: "O(e·d)" },
         visualType: "grid" as const,
         load: () => import("../algo/search/arc-consistency-ac7"),
+    },
+    {
+        id: "asp-stable-model-search",
+        name: "Answer Set Search",
+        category: "searching" as const,
+        complexity: { time: "O(2^a · r · a)", space: "O(2^a)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/search/asp-stable-model-search"),
     },
     {
         id: "backmarking-search",
@@ -305,6 +313,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/cow-path-search"),
     },
     {
+        id: "ctl-model-checking",
+        name: "CTL Model Checking",
+        category: "searching" as const,
+        complexity: { time: "O(|φ| · (|S| + |E|))", space: "O(|φ| · |S|)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/search/ctl-model-checking"),
+    },
+    {
         id: "cube-and-conquer",
         name: "Cube-and-Conquer SAT Search",
         category: "searching" as const,
@@ -383,6 +399,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(2^n) worst", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/search/dpll-sat-search"),
+    },
+    {
+        id: "dpll-t-smt-search",
+        name: "DPLL(T) SMT Search",
+        category: "searching" as const,
+        complexity: { time: "O(2^n · (c + n·v))", space: "O(n + c)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/search/dpll-t-smt-search"),
     },
     {
         id: "dynamic-backtracking-search",
@@ -647,6 +671,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(|S|^(k+1)) worst case", space: "O(explored paths)" },
         visualType: "tree" as const,
         load: () => import("../algo/search/k-induction"),
+    },
+    {
+        id: "karp-miller-coverability",
+        name: "Karp-Miller Coverability",
+        category: "searching" as const,
+        complexity: { time: "exponential in places", space: "O(nodes · places)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/search/karp-miller-coverability"),
     },
     {
         id: "kd-tree-range-search",
@@ -1225,6 +1257,30 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/superoptimizer"),
     },
     {
+        id: "superposition-calculus-search",
+        name: "Superposition Search",
+        category: "searching" as const,
+        complexity: { time: "exponential in clauses", space: "O(clauses · size)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/search/superposition-calculus-search"),
+    },
+    {
+        id: "swap-matching",
+        name: "Swap Matching",
+        category: "searching" as const,
+        complexity: { time: "O(n·m)", space: "O(m)" },
+        visualType: "text" as const,
+        load: () => import("../algo/search/swap-matching"),
+    },
+    {
+        id: "symbolic-bdd-search",
+        name: "Symbolic BDD Search",
+        category: "searching" as const,
+        complexity: { time: "O(iterations · |BDD|)", space: "O(|BDD|)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/search/symbolic-bdd-search"),
+    },
+    {
         id: "ternary-search",
         name: "Ternary Search",
         category: "searching" as const,
@@ -1295,6 +1351,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(rounds × Σ C(n,k) × clauses)", space: "O(variables)" },
         visualType: "grid" as const,
         load: () => import("../algo/search/variable-neighborhood-search"),
+    },
+    {
+        id: "version-space-learning",
+        name: "Version Space Learning",
+        category: "searching" as const,
+        complexity: { time: "O(e·h·a)", space: "O(h·a)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/search/version-space-learning"),
     },
     {
         id: "walksat-search",

@@ -1,7 +1,7 @@
 /**
  * catalog/game.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 126 algorithms in the
+ * Metadata and code loaders for the 129 algorithms in the
  * game category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -281,6 +281,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/game/dutch-auction"),
     },
     {
+        id: "elo-rating",
+        name: "Elo Rating System",
+        category: "game" as const,
+        complexity: { time: "O(m)", space: "O(p)" },
+        visualType: "array" as const,
+        load: () => import("../algo/game/elo-rating"),
+    },
+    {
         id: "english-auction",
         name: "English Auction",
         category: "game" as const,
@@ -351,6 +359,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(2^links * links * vertices)", space: "O(2^links)" },
         visualType: "graph" as const,
         load: () => import("../algo/game/gale-bridg-it"),
+    },
+    {
+        id: "game-of-life",
+        name: "Conway's Game of Life",
+        category: "game" as const,
+        complexity: { time: "O(generations * rows * cols)", space: "O(rows * cols)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/game/game-of-life"),
     },
     {
         id: "geography-game",
@@ -447,6 +463,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(nodes after pruning)", space: "O(b^d + d)" },
         visualType: "tree" as const,
         load: () => import("../algo/game/killer-move-heuristic"),
+    },
+    {
+        id: "langtons-ant",
+        name: "Langton's Ant",
+        category: "game" as const,
+        complexity: { time: "O(steps + rows * cols)", space: "O(rows * cols)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/game/langtons-ant"),
     },
     {
         id: "last-diminisher-method",

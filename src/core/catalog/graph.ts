@@ -1,7 +1,7 @@
 /**
  * catalog/graph.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 291 algorithms in the
+ * Metadata and code loaders for the 297 algorithms in the
  * graph category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -23,6 +23,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(P * min(deg(u), deg(v)))", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/adamic-adar-index"),
+    },
+    {
+        id: "apollonian-network",
+        name: "Apollonian Network",
+        category: "graph" as const,
+        complexity: { time: "O(k)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/apollonian-network"),
     },
     {
         id: "approximate-max-cut",
@@ -239,6 +247,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V_H·V_K + E_H·V_K + E_K·V_H)", space: "O(V_H·V_K + E_H·V_K + E_K·V_H)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/cartesian-product-graph"),
+    },
+    {
+        id: "cayley-graph",
+        name: "Cayley Graph",
+        category: "graph" as const,
+        complexity: { time: "O(n * |S|)", space: "O(n + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/cayley-graph"),
     },
     {
         id: "chain-graph-recognition",
@@ -623,6 +639,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V * (V + E))", space: "O(V^2 + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/dulmage-mendelsohn-decomposition"),
+    },
+    {
+        id: "duplication-divergence-model",
+        name: "Duplication-Divergence Model",
+        category: "graph" as const,
+        complexity: { time: "O(steps * V)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/duplication-divergence-model"),
     },
     {
         id: "dynamic-connectivity",
@@ -1377,6 +1401,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/list-coloring"),
     },
     {
+        id: "local-complementation-orbit",
+        name: "Local Complementation Orbit",
+        category: "graph" as const,
+        complexity: { time: "O(|orbit| * n^3)", space: "O(|orbit| * n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/local-complementation-orbit"),
+    },
+    {
         id: "loop-erased-random-walk",
         name: "Loop-Erased Random Walk",
         category: "graph" as const,
@@ -1487,6 +1519,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(2^n · (n + m))", space: "O(n + m)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/maximum-cut-exact"),
+    },
+    {
+        id: "maximum-genus",
+        name: "Maximum Genus (Xuong Tree)",
+        category: "graph" as const,
+        complexity: { time: "O(C(E, V - c) * (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/maximum-genus"),
     },
     {
         id: "maximum-induced-matching",
@@ -2335,5 +2375,13 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(2^V * (V + E))", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/zero-forcing-number"),
+    },
+    {
+        id: "zig-zag-product",
+        name: "Zig-Zag Product",
+        category: "graph" as const,
+        complexity: { time: "O(N * D * d^2)", space: "O(N * D * d^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/zig-zag-product"),
     },
 ];
