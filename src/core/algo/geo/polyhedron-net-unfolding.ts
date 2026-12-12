@@ -397,7 +397,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let area = 0;
     for (const [face, positions] of state.placed) {
-        const polygon = (faces[face] ?? []).map((vertex) => positions.get(vertex) ?? [0, 0]);
+        const polygon = (faces[face] ?? []).map((vertex) => (positions.get(vertex) ?? [0, 0]) as Point2);
         area += polygonArea(polygon);
     }
     yield {
