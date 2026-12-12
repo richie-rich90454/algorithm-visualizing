@@ -1,7 +1,7 @@
 /**
  * catalog/flow.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 99 algorithms in the
+ * Metadata and code loaders for the 101 algorithms in the
  * flow category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -529,6 +529,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/flow/maximum-density-subgraph"),
     },
     {
+        id: "micali-vazirani",
+        name: "Micali-Vazirani Matching",
+        category: "flow" as const,
+        complexity: { time: "O(V³)", space: "O(V)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/flow/micali-vazirani"),
+    },
+    {
         id: "min-cost-max-flow",
         name: "Min-Cost Max-Flow",
         category: "flow" as const,
@@ -719,6 +727,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^3)", space: "O(n^2)" },
         visualType: "graph" as const,
         load: () => import("../algo/flow/rank-maximal-matching"),
+    },
+    {
+        id: "relabel-to-front",
+        name: "Relabel-to-Front Max Flow",
+        category: "flow" as const,
+        complexity: { time: "O(V³)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/flow/relabel-to-front"),
     },
     {
         id: "replace-by",

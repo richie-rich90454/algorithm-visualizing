@@ -1,7 +1,7 @@
 /**
  * catalog/parallel-distributed.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 198 algorithms in the
+ * Metadata and code loaders for the 199 algorithms in the
  * parallel-distributed category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -639,6 +639,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/parallel-distributed/hybrid-logical-clock"),
+    },
+    {
+        id: "interval-tree-clock",
+        name: "Interval Tree Clocks",
+        category: "parallel-distributed" as const,
+        complexity: { time: "O(events * processes * intervals)", space: "O(processes * intervals)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/parallel-distributed/interval-tree-clock"),
     },
     {
         id: "jump-consistent-hashing",

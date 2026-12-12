@@ -1,7 +1,7 @@
 /**
  * catalog/quantum.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 160 algorithms in the
+ * Metadata and code loaders for the 161 algorithms in the
  * quantum category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -135,6 +135,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(depth)", space: "O(2^depth)" },
         visualType: "array" as const,
         load: () => import("../algo/quantum/bucket-brigade-qram"),
+    },
+    {
+        id: "chsh-game",
+        name: "CHSH Game",
+        category: "quantum" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/quantum/chsh-game"),
     },
     {
         id: "classical-shadows",

@@ -1,7 +1,7 @@
 /**
  * catalog/shortest-path.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 101 algorithms in the
+ * Metadata and code loaders for the 103 algorithms in the
  * shortest-path category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -151,6 +151,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V + E)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/path/dag-path-counting"),
+    },
+    {
+        id: "decremental-sssp",
+        name: "Decremental Single-Source Shortest Paths",
+        category: "shortest-path" as const,
+        complexity: { time: "O(V·E) total", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/path/decremental-sssp"),
     },
     {
         id: "delta-stepping-parallel-sssp",
@@ -359,6 +367,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V·H log(V·H))", space: "O(V·H)" },
         visualType: "graph" as const,
         load: () => import("../algo/path/hybrid-a-star"),
+    },
+    {
+        id: "incremental-apsp",
+        name: "Incremental All-Pairs Shortest Paths",
+        category: "shortest-path" as const,
+        complexity: { time: "O(V³ + k·V²)", space: "O(V²)" },
+        visualType: "matrix" as const,
+        load: () => import("../algo/path/incremental-apsp"),
     },
     {
         id: "johnson",

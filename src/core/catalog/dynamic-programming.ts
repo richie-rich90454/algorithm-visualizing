@@ -1,7 +1,7 @@
 /**
  * catalog/dynamic-programming.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 211 algorithms in the
+ * Metadata and code loaders for the 215 algorithms in the
  * dynamic-programming category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -31,6 +31,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log range)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/aliens-trick"),
+    },
+    {
+        id: "alternating-sign-matrix-count",
+        name: "Count Alternating Sign Matrices",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n·4^n)", space: "O(2^n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/alternating-sign-matrix-count"),
     },
     {
         id: "arithmetic-slices-count",
@@ -657,6 +665,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/jump-game-min-jumps"),
     },
     {
+        id: "k-server-work-function",
+        name: "k-Server Work Function",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(R·S·k)", space: "O(R·S)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/k-server-work-function"),
+    },
+    {
         id: "kadane",
         name: "Kadane's Algorithm",
         category: "dynamic-programming" as const,
@@ -1105,6 +1121,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/optimal-game-strategy-pick-ends"),
     },
     {
+        id: "optimal-stopping-threshold-dp",
+        name: "Optimal Stopping (Threshold Policy)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(T·M)", space: "O(T·M)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/optimal-stopping-threshold-dp"),
+    },
+    {
         id: "out-of-boundary-paths",
         name: "Out of Boundary Paths",
         category: "dynamic-programming" as const,
@@ -1471,6 +1495,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iters · S² · A²)", space: "O(S + A²)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/stochastic-game-value-iteration"),
+    },
+    {
+        id: "stochastic-knapsack-dp",
+        name: "Stochastic Knapsack (Adaptive)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n·C)", space: "O(n·C)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/stochastic-knapsack-dp"),
     },
     {
         id: "stock-III-two-transactions",

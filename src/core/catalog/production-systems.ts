@@ -1,7 +1,7 @@
 /**
  * catalog/production-systems.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 217 algorithms in the
+ * Metadata and code loaders for the 219 algorithms in the
  * production-systems category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -617,6 +617,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/production-systems/fsck-checking"),
     },
     {
+        id: "futex",
+        name: "Futex (Fast Userspace Mutex)",
+        category: "production-systems" as const,
+        complexity: { time: "O(schedule length)", space: "O(threads)" },
+        visualType: "array" as const,
+        load: () => import("../algo/production-systems/futex"),
+    },
+    {
         id: "garbage-collection-copying",
         name: "Semi-Space Copying Garbage Collection",
         category: "production-systems" as const,
@@ -775,6 +783,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(total tokens + query postings)", space: "O(term-document pairs)" },
         visualType: "grid" as const,
         load: () => import("../algo/production-systems/inverted-index"),
+    },
+    {
+        id: "io-uring",
+        name: "io_uring Rings",
+        category: "production-systems" as const,
+        complexity: { time: "O(ops)", space: "O(queue size + storage slots)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/production-systems/io-uring"),
     },
     {
         id: "journaling-file-system",

@@ -1,7 +1,7 @@
 /**
  * catalog/data-structures.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 306 algorithms in the
+ * Metadata and code loaders for the 307 algorithms in the
  * data-structures category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -71,6 +71,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n) scan per delete-min (log W layers)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/ds/af-heap"),
+    },
+    {
+        id: "ams-frequency-moment",
+        name: "AMS Frequency-Moment Sketch",
+        category: "data-structures" as const,
+        complexity: { time: "O(m) per element", space: "O(m)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/ams-frequency-moment"),
     },
     {
         id: "and-inverter-graph",

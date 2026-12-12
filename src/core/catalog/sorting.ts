@@ -1,7 +1,7 @@
 /**
  * catalog/sorting.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 205 algorithms in the
+ * Metadata and code loaders for the 206 algorithms in the
  * sorting category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -503,6 +503,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/sort/h-index"),
+    },
+    {
+        id: "hanoi-sort",
+        name: "Hanoi Sort",
+        category: "sorting" as const,
+        complexity: { time: "O(n · 3^n)", space: "O(n · 3^n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/sort/hanoi-sort"),
     },
     {
         id: "hash-sort",

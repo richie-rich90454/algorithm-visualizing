@@ -1,7 +1,7 @@
 /**
  * catalog/math.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 304 algorithms in the
+ * Metadata and code loaders for the 308 algorithms in the
  * math category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -375,6 +375,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(t * sqrt(D))", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/math/chakravala-method"),
+    },
+    {
+        id: "champernowne-constant",
+        name: "Champernowne Constant Digit",
+        category: "math" as const,
+        complexity: { time: "O(log k)", space: "O(1)" },
+        visualType: "text" as const,
+        load: () => import("../algo/math/champernowne-constant"),
     },
     {
         id: "chudnovsky-pi-algorithm",
@@ -815,6 +823,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log n)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/fibonacci-fast-doubling"),
+    },
+    {
+        id: "fincke-pohst-enumeration",
+        name: "Fincke–Pohst Enumeration",
+        category: "math" as const,
+        complexity: { time: "O(n! · rⁿ)", space: "O(n²)" },
+        visualType: "point" as const,
+        load: () => import("../algo/math/fincke-pohst-enumeration"),
     },
     {
         id: "floor-sum-algorithm",
@@ -1449,6 +1465,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/magic-square-siamese"),
     },
     {
+        id: "matrix-exponential",
+        name: "Matrix Exponential",
+        category: "math" as const,
+        complexity: { time: "O(n³(K+s))", space: "O(n²)" },
+        visualType: "matrix" as const,
+        load: () => import("../algo/math/matrix-exponential"),
+    },
+    {
         id: "matrix-exponentiation",
         name: "Matrix Exponentiation",
         category: "math" as const,
@@ -1999,6 +2023,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^2)", space: "O(n^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/robinson-schensted"),
+    },
+    {
+        id: "routh-hurwitz-stability",
+        name: "Routh–Hurwitz Stability",
+        category: "math" as const,
+        complexity: { time: "O(n²)", space: "O(n²)" },
+        visualType: "matrix" as const,
+        load: () => import("../algo/math/routh-hurwitz-stability"),
     },
     {
         id: "rowland-sequence",

@@ -1,7 +1,7 @@
 /**
  * catalog/graph.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 277 algorithms in the
+ * Metadata and code loaders for the 283 algorithms in the
  * graph category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -223,6 +223,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V · Δ^2)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/burt-constraint"),
+    },
+    {
+        id: "canonical-ordering",
+        name: "Canonical Ordering",
+        category: "graph" as const,
+        complexity: { time: "O(n^2)", space: "O(n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/canonical-ordering"),
     },
     {
         id: "cartesian-product-graph",
@@ -1041,6 +1049,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/hitting-time-matrix"),
     },
     {
+        id: "homomorphism-count",
+        name: "Homomorphism Count",
+        category: "graph" as const,
+        complexity: { time: "O(|V(H)|^|V(G)| * |E(G)|)", space: "O(|V(G)|)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/homomorphism-count"),
+    },
+    {
         id: "hopcroft-tarjan-planarity",
         name: "Hopcroft-Tarjan Planarity",
         category: "graph" as const,
@@ -1271,6 +1287,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(2^C * C)", space: "O(n + C)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/labeled-graph-enumeration"),
+    },
+    {
+        id: "laman-graph-pebble-game",
+        name: "Laman Pebble Game",
+        category: "graph" as const,
+        complexity: { time: "O(nm)", space: "O(n + m)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/laman-graph-pebble-game"),
     },
     {
         id: "leiden-community",
@@ -1535,6 +1559,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V + E)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/minimum-vertex-cover-approx"),
+    },
+    {
+        id: "mirsky-antichain-cover",
+        name: "Mirsky Antichain Cover",
+        category: "graph" as const,
+        complexity: { time: "O(n + m)", space: "O(n + m)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/mirsky-antichain-cover"),
     },
     {
         id: "misra-gries-edge-coloring",
@@ -1825,6 +1857,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/seidel-switching"),
     },
     {
+        id: "series-parallel-recognition",
+        name: "Series-Parallel Recognition",
+        category: "graph" as const,
+        complexity: { time: "O(nm)", space: "O(n + m)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/series-parallel-recognition"),
+    },
+    {
         id: "shortest-cycle-girth-bfs",
         name: "Shortest Cycle / Girth (BFS)",
         category: "graph" as const,
@@ -2071,6 +2111,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(m·√m)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/triangle-counting"),
+    },
+    {
+        id: "trivially-perfect-recognition",
+        name: "Trivially Perfect Recognition",
+        category: "graph" as const,
+        complexity: { time: "O(n^3)", space: "O(n + m)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/trivially-perfect-recognition"),
     },
     {
         id: "trustrank",

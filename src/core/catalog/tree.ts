@@ -1,7 +1,7 @@
 /**
  * catalog/tree.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 125 algorithms in the
+ * Metadata and code loaders for the 127 algorithms in the
  * tree category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -481,6 +481,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/tree-augmentation-bridgeless"),
     },
     {
+        id: "tree-automaton-determinization",
+        name: "Tree Automaton Determinization",
+        category: "tree" as const,
+        complexity: { time: "O(n * |Q|^2)", space: "O(n * |Q|)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/tree-automaton-determinization"),
+    },
+    {
         id: "tree-automaton-minimization",
         name: "Tree Automaton Minimization",
         category: "tree" as const,
@@ -503,6 +511,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n · h)", space: "O(n · h)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/tree-automorphism-count"),
+    },
+    {
+        id: "tree-broadcast-time",
+        name: "Tree Broadcast Time",
+        category: "tree" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/tree-broadcast-time"),
     },
     {
         id: "tree-center",
