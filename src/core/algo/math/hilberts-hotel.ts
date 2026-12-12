@@ -121,6 +121,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let r = rooms.length - 1; r >= 0; r -= 1) {
         const guest = rooms[r] as string;
         if (guest === "") continue;
+        // Extend with empty rooms instead of jumping past the end, which would
+        // leave holes and produce undefined entities in the frame.
+        while (rooms.length <= r + busGuests) rooms.push("");
         rooms[r + busGuests] = guest;
         rooms[r] = "";
         yield frame(
