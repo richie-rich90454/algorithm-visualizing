@@ -1,7 +1,7 @@
 /**
  * catalog/geometry.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 233 algorithms in the
+ * Metadata and code loaders for the 237 algorithms in the
  * geometry category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1209,6 +1209,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/multidimensional-delaunay"),
     },
     {
+        id: "multiview-triangulation-dlt",
+        name: "Multiview Triangulation (DLT)",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/geo/multiview-triangulation-dlt"),
+    },
+    {
         id: "natural-cubic-spline",
         name: "Natural Cubic Spline",
         category: "geometry" as const,
@@ -1433,6 +1441,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/quickhull"),
     },
     {
+        id: "radon-transform-reconstruction",
+        name: "Radon Transform Reconstruction",
+        category: "geometry" as const,
+        complexity: { time: "O(K·D·L + K·n²)", space: "O(K·D + n²)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/geo/radon-transform-reconstruction"),
+    },
+    {
         id: "ransac-consensus",
         name: "RANSAC Consensus",
         category: "geometry" as const,
@@ -1463,6 +1479,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n²)", space: "O(n)" },
         visualType: "graph" as const,
         load: () => import("../algo/geo/rectangle-union-klee-measure-sweep"),
+    },
+    {
+        id: "reflectional-symmetry-detection",
+        name: "Reflectional Symmetry Detection",
+        category: "geometry" as const,
+        complexity: { time: "O(n⁴)", space: "O(n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/geo/reflectional-symmetry-detection"),
     },
     {
         id: "relative-neighborhood-graph",
@@ -1639,6 +1663,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(1)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/spherical-polygon-area"),
+    },
+    {
+        id: "sqrt3-subdivision",
+        name: "√3 Subdivision",
+        category: "geometry" as const,
+        complexity: { time: "O(V + F)", space: "O(V + F)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/geo/sqrt3-subdivision"),
     },
     {
         id: "squarified-treemap",

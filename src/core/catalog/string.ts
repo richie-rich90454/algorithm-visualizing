@@ -1,7 +1,7 @@
 /**
  * catalog/string.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 215 algorithms in the
+ * Metadata and code loaders for the 219 algorithms in the
  * string category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -465,6 +465,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/elias-omega-coding"),
     },
     {
+        id: "email-address-parsing",
+        name: "Email Address Parsing",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/email-address-parsing"),
+    },
+    {
         id: "episode-matching",
         name: "Episode Matching",
         category: "string" as const,
@@ -695,6 +703,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/string/ipv4-cidr-subnetting"),
+    },
+    {
+        id: "ipv6-address-parsing",
+        name: "IPv6 Address Parsing",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(1)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/ipv6-address-parsing"),
     },
     {
         id: "jaro-winkler-similarity",
@@ -1497,6 +1513,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/superpermutation"),
     },
     {
+        id: "syllabification-maximum-onset",
+        name: "Syllabification (Maximum Onset)",
+        category: "string" as const,
+        complexity: { time: "O(n * k)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/syllabification-maximum-onset"),
+    },
+    {
         id: "symspell-correction",
         name: "SymSpell Correction",
         category: "string" as const,
@@ -1591,6 +1615,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "text" as const,
         load: () => import("../algo/string/unicode-confusable-skeleton"),
+    },
+    {
+        id: "unicode-line-breaking",
+        name: "Unicode Line Breaking",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/unicode-line-breaking"),
     },
     {
         id: "unicode-normalization",

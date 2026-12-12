@@ -1,7 +1,7 @@
 /**
  * catalog/mst.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 67 algorithms in the
+ * Metadata and code loaders for the 69 algorithms in the
  * mst category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -65,6 +65,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/mst/counting-mst"),
     },
     {
+        id: "degree-constrained-mst-exact",
+        name: "Degree-Constrained MST (Exact)",
+        category: "mst" as const,
+        complexity: { time: "O(2^E · V)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/degree-constrained-mst-exact"),
+    },
+    {
         id: "degree-constrained-mst-heuristic",
         name: "Degree-Constrained MST Heuristic",
         category: "mst" as const,
@@ -79,6 +87,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(3^k · V + 2^k · (V + E) log V)", space: "O(2^k · V)" },
         visualType: "graph" as const,
         load: () => import("../algo/mst/directed-steiner-tree"),
+    },
+    {
+        id: "dixon-rauch-tarjan-mst",
+        name: "Dixon-Rauch-Tarjan MST",
+        category: "mst" as const,
+        complexity: { time: "O(E) expected", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/dixon-rauch-tarjan-mst"),
     },
     {
         id: "dreyfus-wagner-steiner-tree",

@@ -1,7 +1,7 @@
 /**
  * catalog/game.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 125 algorithms in the
+ * Metadata and code loaders for the 126 algorithms in the
  * game category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -191,6 +191,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(v * m^2)", space: "O(m^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/game/condorcet-method"),
+    },
+    {
+        id: "connect-four",
+        name: "Connect Four (Alpha-Beta)",
+        category: "game" as const,
+        complexity: { time: "O(cols^depth)", space: "O(rows * cols + depth)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/game/connect-four"),
     },
     {
         id: "copelands-method",

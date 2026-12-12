@@ -1,7 +1,7 @@
 /**
  * catalog/searching.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 154 algorithms in the
+ * Metadata and code loaders for the 158 algorithms in the
  * searching category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -305,6 +305,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/cow-path-search"),
     },
     {
+        id: "cube-and-conquer",
+        name: "Cube-and-Conquer SAT Search",
+        category: "searching" as const,
+        complexity: { time: "O(2^n · m)", space: "O(2^n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/search/cube-and-conquer"),
+    },
+    {
         id: "cycle-cutset-conditioning",
         name: "Cycle Cutset Conditioning",
         category: "searching" as const,
@@ -343,6 +351,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log n)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/search/dichotomous-search"),
+    },
+    {
+        id: "direct-global-optimization",
+        name: "DIRECT Global Optimization",
+        category: "searching" as const,
+        complexity: { time: "O(E² log E)", space: "O(E)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/direct-global-optimization"),
     },
     {
         id: "double-hashing",
@@ -817,6 +833,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/not-so-naive-search"),
     },
     {
+        id: "novelty-search",
+        name: "Novelty Search",
+        category: "searching" as const,
+        complexity: { time: "O(g · p · a log a)", space: "O(g · p)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/novelty-search"),
+    },
+    {
         id: "online-median",
         name: "Online Median (Two Heaps)",
         category: "searching" as const,
@@ -983,6 +1007,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(N*m)", space: "O(r)" },
         visualType: "text" as const,
         load: () => import("../algo/search/rle-pattern-matching"),
+    },
+    {
+        id: "robbins-monro",
+        name: "Robbins-Monro Stochastic Approximation",
+        category: "searching" as const,
+        complexity: { time: "O(iterations)", space: "O(iterations)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/search/robbins-monro"),
     },
     {
         id: "rotated-array-search",

@@ -1,7 +1,7 @@
 /**
  * catalog/numerical-optimization.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 188 algorithms in the
+ * Metadata and code loaders for the 189 algorithms in the
  * numerical-optimization category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1359,6 +1359,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/numerical-optimization/simpsons-rule"),
+    },
+    {
+        id: "sparse-grid-quadrature",
+        name: "Smolyak Sparse-Grid Quadrature",
+        category: "numerical-optimization" as const,
+        complexity: { time: "O(tensor nodes)", space: "O(unique sparse nodes)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/numerical-optimization/sparse-grid-quadrature"),
     },
     {
         id: "sr1",

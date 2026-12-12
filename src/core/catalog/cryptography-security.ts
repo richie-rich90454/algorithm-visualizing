@@ -1,7 +1,7 @@
 /**
  * catalog/cryptography-security.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 266 algorithms in the
+ * Metadata and code loaders for the 268 algorithms in the
  * cryptography-security category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -87,6 +87,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "text" as const,
         load: () => import("../algo/cryptography-security/affine-cipher"),
+    },
+    {
+        id: "alberti-cipher",
+        name: "Alberti Cipher Disk",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/cryptography-security/alberti-cipher"),
     },
     {
         id: "argon2id",
@@ -903,6 +911,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log p)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/cryptography-security/j-pake"),
+    },
+    {
+        id: "jefferson-disk",
+        name: "Jefferson Disk",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/cryptography-security/jefferson-disk"),
     },
     {
         id: "k-anonymity",

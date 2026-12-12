@@ -112,7 +112,7 @@ export const useVisualizerStore = defineStore("visualizer", () => {
     const compareAlgorithm = computed(() => byId.value.get(compareId.value ?? "") ?? null);
 
     /** Default input of the loaded module, read from the lazy-loaded chunk.
-     *  Kept off the eager manifest so 4311 input objects are not bundled into
+     *  Kept off the eager manifest so 4363 input objects are not bundled into
      *  the initial download. */
     const defaultInput = computed(() => loadedModule.value?.defaultInput ?? null);
 

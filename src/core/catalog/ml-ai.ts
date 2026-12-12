@@ -1,7 +1,7 @@
 /**
  * catalog/ml-ai.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 447 algorithms in the
+ * Metadata and code loaders for the 451 algorithms in the
  * ml-ai category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -127,6 +127,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(d * r)", space: "O(d * r)" },
         visualType: "array" as const,
         load: () => import("../algo/ml-ai/adapter-tuning"),
+    },
+    {
+        id: "adaptive-resonance-theory",
+        name: "ART1 Adaptive Resonance",
+        category: "ml-ai" as const,
+        complexity: { time: "O(N * P * d)", space: "O(P * d)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ml-ai/adaptive-resonance-theory"),
     },
     {
         id: "adasgd",
@@ -274,6 +282,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations * grid * n^2)", space: "O(n^2 + grid)" },
         visualType: "point" as const,
         load: () => import("../algo/ml-ai/bayesian-optimization"),
+    },
+    {
+        id: "bcm-learning-rule",
+        name: "BCM Learning Rule",
+        category: "ml-ai" as const,
+        complexity: { time: "O(samples * d)", space: "O(d)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/bcm-learning-rule"),
     },
     {
         id: "beam-search-decoding",
@@ -1282,6 +1298,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(T * K^2)", space: "O(T * K)" },
         visualType: "grid" as const,
         load: () => import("../algo/ml-ai/hidden-markov-model-forward"),
+    },
+    {
+        id: "hierarchical-softmax",
+        name: "Hierarchical Softmax",
+        category: "ml-ai" as const,
+        complexity: { time: "O(V log V + depth * d)", space: "O(V)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/ml-ai/hierarchical-softmax"),
     },
     {
         id: "hindsight-experience-replay",
@@ -2517,6 +2541,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(trees * depth * n log n)", space: "O(trees * nodes + n)" },
         visualType: "grid" as const,
         load: () => import("../algo/ml-ai/random-forest"),
+    },
+    {
+        id: "random-fourier-features",
+        name: "Random Fourier Features",
+        category: "ml-ai" as const,
+        complexity: { time: "O(D)", space: "O(D)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/random-fourier-features"),
     },
     {
         id: "random-projection",

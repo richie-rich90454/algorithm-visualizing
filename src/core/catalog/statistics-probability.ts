@@ -1,7 +1,7 @@
 /**
  * catalog/statistics-probability.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 325 algorithms in the
+ * Metadata and code loaders for the 329 algorithms in the
  * statistics-probability category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -439,6 +439,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(grid^2)", space: "O(grid^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/statistics-probability/clayton-copula"),
+    },
+    {
+        id: "clopper-pearson-interval",
+        name: "Clopper-Pearson Interval",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n log(1/epsilon))", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/clopper-pearson-interval"),
     },
     {
         id: "cochran-armitage-trend-test",
@@ -1209,6 +1217,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/interquartile-range"),
     },
     {
+        id: "intraclass-correlation",
+        name: "Intraclass Correlation ICC(1,1)",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n * k)", space: "O(n * k)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/intraclass-correlation"),
+    },
+    {
         id: "inverse-gamma",
         name: "Inverse Gamma Distribution",
         category: "statistics-probability" as const,
@@ -1311,6 +1327,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^2)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/statistics-probability/kaplan-meier-estimator"),
+    },
+    {
+        id: "kendall-coefficient-of-concordance",
+        name: "Kendall Coefficient of Concordance",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(m n log n)", space: "O(m n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/kendall-coefficient-of-concordance"),
     },
     {
         id: "kendall-tau",
@@ -1495,6 +1519,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k)", space: "O(k)" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/likelihood-ratio-test"),
+    },
+    {
+        id: "lin-concordance-correlation",
+        name: "Lin Concordance Correlation",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/statistics-probability/lin-concordance-correlation"),
     },
     {
         id: "ljung-box-test",
