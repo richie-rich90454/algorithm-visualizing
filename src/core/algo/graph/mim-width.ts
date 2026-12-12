@@ -210,7 +210,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const crossing = left.has(u) !== left.has(v);
             return {
                 ...edge,
-                state: matchedEdges.has(key) ? "path" : crossing ? "active" : "idle",
+                state: (matchedEdges.has(key) ? "path" : crossing ? "active" : "idle") as EntityState,
             };
         });
         return {

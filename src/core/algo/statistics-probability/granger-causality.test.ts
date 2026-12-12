@@ -121,7 +121,7 @@ describe("Granger Causality F-Test", () => {
     });
 
     it("does not reject for an unrelated X", () => {
-        const y = mod.defaultInput.y;
+        const y = (mod.defaultInput as { y: number[] }).y;
         const x = y.map((_value, t) => Math.sin(3 * t) + 0.2 * ((t % 5) - 2));
         const frames = [...mod.run({ x, y, lag: 2 })];
         const meta = frames[frames.length - 1]!.meta;
