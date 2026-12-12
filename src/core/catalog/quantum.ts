@@ -1,7 +1,7 @@
 /**
  * catalog/quantum.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 161 algorithms in the
+ * Metadata and code loaders for the 162 algorithms in the
  * quantum category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -375,6 +375,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(L)", space: "O(L)" },
         visualType: "array" as const,
         load: () => import("../algo/quantum/gibbs-state-preparation"),
+    },
+    {
+        id: "gkp-code",
+        name: "GKP Bosonic Error Correction (Teaching Model)",
+        category: "quantum" as const,
+        complexity: { time: "O(e)", space: "O(e)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/quantum/gkp-code"),
     },
     {
         id: "grover-rudolph",

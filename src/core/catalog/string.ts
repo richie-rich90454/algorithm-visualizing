@@ -1,7 +1,7 @@
 /**
  * catalog/string.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 219 algorithms in the
+ * Metadata and code loaders for the 227 algorithms in the
  * string category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -143,6 +143,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(d)" },
         visualType: "text" as const,
         load: () => import("../algo/string/bencode-parser"),
+    },
+    {
+        id: "bibtex-parser",
+        name: "BibTeX Parser",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/bibtex-parser"),
     },
     {
         id: "bleu-score",
@@ -409,6 +417,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/distinct-substrings-count"),
     },
     {
+        id: "dns-name-wire-parsing",
+        name: "DNS Name Wire Parsing",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/dns-name-wire-parsing"),
+    },
+    {
         id: "dot-plot-alignment",
         name: "Dot Plot",
         category: "string" as const,
@@ -577,6 +593,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/generalized-suffix-tree"),
     },
     {
+        id: "gitignore-pattern-matching",
+        name: ".gitignore Pattern Matching",
+        category: "string" as const,
+        complexity: { time: "O(paths * patterns * path length)", space: "O(paths * patterns)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/gitignore-pattern-matching"),
+    },
+    {
         id: "glr-parsing",
         name: "GLR Parsing",
         category: "string" as const,
@@ -617,6 +641,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/grapheme-cluster-segmentation"),
     },
     {
+        id: "graphql-query-parser",
+        name: "GraphQL Query Parser",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(d + n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/graphql-query-parser"),
+    },
+    {
         id: "hamming-distance",
         name: "Hamming Distance",
         category: "string" as const,
@@ -655,6 +687,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "text" as const,
         load: () => import("../algo/string/html-entity-encoding"),
+    },
+    {
+        id: "html-tokenizer",
+        name: "HTML Tokenizer",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/html-tokenizer"),
     },
     {
         id: "http-header-parser",
@@ -727,6 +767,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(d)" },
         visualType: "text" as const,
         load: () => import("../algo/string/json-parser"),
+    },
+    {
+        id: "jsonpath-query",
+        name: "JSONPath Query",
+        category: "string" as const,
+        complexity: { time: "O(segments * nodes)", space: "O(nodes)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/jsonpath-query"),
     },
     {
         id: "kangaroo-approximate-matching",
@@ -1433,6 +1481,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/spaced-seed-matching"),
     },
     {
+        id: "sql-tokenizer",
+        name: "SQL Tokenizer",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/sql-tokenizer"),
+    },
+    {
         id: "string-attractor-greedy",
         name: "String Attractor (Greedy)",
         category: "string" as const,
@@ -1655,6 +1711,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "text" as const,
         load: () => import("../algo/string/uri-parsing"),
+    },
+    {
+        id: "url-template-expansion",
+        name: "URI Template Expansion",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/url-template-expansion"),
     },
     {
         id: "utf16-encoding",

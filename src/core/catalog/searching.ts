@@ -1,7 +1,7 @@
 /**
  * catalog/searching.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 158 algorithms in the
+ * Metadata and code loaders for the 165 algorithms in the
  * searching category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -401,6 +401,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/elastic-degenerate-matching"),
     },
     {
+        id: "enumerative-synthesis",
+        name: "Enumerative Program Synthesis",
+        category: "searching" as const,
+        complexity: { time: "exponential in the size bound", space: "O(pool·|examples|)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/search/enumerative-synthesis"),
+    },
+    {
         id: "exponential-search",
         name: "Exponential Search",
         category: "searching" as const,
@@ -633,6 +641,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/jump-search"),
     },
     {
+        id: "k-induction",
+        name: "k-Induction",
+        category: "searching" as const,
+        complexity: { time: "O(|S|^(k+1)) worst case", space: "O(explored paths)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/search/k-induction"),
+    },
+    {
         id: "kd-tree-range-search",
         name: "KD-Tree Range Search",
         category: "searching" as const,
@@ -721,6 +737,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/map-elites"),
     },
     {
+        id: "matrix-profile",
+        name: "Matrix Profile",
+        category: "searching" as const,
+        complexity: { time: "O(k²·m)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/search/matrix-profile"),
+    },
+    {
         id: "maxsat",
         name: "MaxSAT (Branch and Bound)",
         category: "searching" as const,
@@ -801,12 +825,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/move-to-front-search"),
     },
     {
+        id: "multiplicative-weights-update",
+        name: "Multiplicative Weights Update",
+        category: "searching" as const,
+        complexity: { time: "O(T·N)", space: "O(N)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/multiplicative-weights-update"),
+    },
+    {
         id: "nearly-sorted-array-search",
         name: "Nearly Sorted Array Search",
         category: "searching" as const,
         complexity: { time: "O(n)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/search/nearly-sorted-array-search"),
+    },
+    {
+        id: "nextclosure",
+        name: "NextClosure Concept Enumeration",
+        category: "searching" as const,
+        complexity: { time: "O(|C|·m²·|O|)", space: "O(|O|·m)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/search/nextclosure"),
     },
     {
         id: "noisy-binary-search",
@@ -983,6 +1023,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(b^d)", space: "O(d)" },
         visualType: "graph" as const,
         load: () => import("../algo/search/rbfs-search"),
+    },
+    {
+        id: "recursive-conditioning",
+        name: "Recursive Conditioning",
+        category: "searching" as const,
+        complexity: { time: "O(distinct residuals · simplification)", space: "O(cached residuals + depth)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/search/recursive-conditioning"),
     },
     {
         id: "regular-constraint-search",
@@ -1199,6 +1247,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(m) per query", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/search/transpose-sequential-search"),
+    },
+    {
+        id: "two-dimensional-pattern-matching",
+        name: "Two-Dimensional Pattern Matching",
+        category: "searching" as const,
+        complexity: { time: "O(R·C·n + k·m·n)", space: "O(R·C)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/search/two-dimensional-pattern-matching"),
     },
     {
         id: "two-pointer-pair-sum-search",

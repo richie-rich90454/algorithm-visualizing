@@ -1,7 +1,7 @@
 /**
  * catalog/cryptography-security.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 268 algorithms in the
+ * Metadata and code loaders for the 270 algorithms in the
  * cryptography-security category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -935,6 +935,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(rounds)", space: "O(rounds)" },
         visualType: "array" as const,
         load: () => import("../algo/cryptography-security/kalyna"),
+    },
+    {
+        id: "kasiski-examination",
+        name: "Kasiski Examination",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(n) expected", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/cryptography-security/kasiski-examination"),
     },
     {
         id: "kyber-kem",
@@ -1919,6 +1927,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(rounds)", space: "O(rounds)" },
         visualType: "grid" as const,
         load: () => import("../algo/cryptography-security/threefish"),
+    },
+    {
+        id: "time-lock-puzzle",
+        name: "Time-Lock Puzzle",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(t) sequential", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/cryptography-security/time-lock-puzzle"),
     },
     {
         id: "timing-attack",

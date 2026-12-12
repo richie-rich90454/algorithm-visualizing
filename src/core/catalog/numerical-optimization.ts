@@ -1,7 +1,7 @@
 /**
  * catalog/numerical-optimization.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 189 algorithms in the
+ * Metadata and code loaders for the 190 algorithms in the
  * numerical-optimization category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1351,6 +1351,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^3) initial, O(n^2) update", space: "O(n^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/numerical-optimization/sherman-morrison-formula"),
+    },
+    {
+        id: "shooting-method",
+        name: "Shooting Method",
+        category: "numerical-optimization" as const,
+        complexity: { time: "O(iterations * steps)", space: "O(steps)" },
+        visualType: "array" as const,
+        load: () => import("../algo/numerical-optimization/shooting-method"),
     },
     {
         id: "simpsons-rule",

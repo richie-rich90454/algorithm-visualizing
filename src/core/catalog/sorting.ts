@@ -1,7 +1,7 @@
 /**
  * catalog/sorting.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 206 algorithms in the
+ * Metadata and code loaders for the 211 algorithms in the
  * sorting category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -207,6 +207,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/sort/car-fleet"),
+    },
+    {
+        id: "car-pooling",
+        name: "Car Pooling",
+        category: "sorting" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/car-pooling"),
     },
     {
         id: "cartesian-tree-sort",
@@ -415,6 +423,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n) average", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/sort/fluxsort"),
+    },
+    {
+        id: "foldsort",
+        name: "Foldsort",
+        category: "sorting" as const,
+        complexity: { time: "O(n log² n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/foldsort"),
     },
     {
         id: "franken-sort",
@@ -689,6 +705,22 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/sort/loser-tree-merge-sort"),
     },
     {
+        id: "maximum-chunks-to-make-sorted",
+        name: "Maximum Chunks to Make Sorted",
+        category: "sorting" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/maximum-chunks-to-make-sorted"),
+    },
+    {
+        id: "maximum-events-attended",
+        name: "Maximum Events That Can Be Attended",
+        category: "sorting" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/maximum-events-attended"),
+    },
+    {
         id: "maximum-gap",
         name: "Maximum Gap",
         category: "sorting" as const,
@@ -791,6 +823,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n + n log k)", space: "O(n + k)" },
         visualType: "array" as const,
         load: () => import("../algo/sort/minimum-cost-to-hire-k-workers"),
+    },
+    {
+        id: "minimum-increment-to-make-array-unique",
+        name: "Minimum Increment to Make Array Unique",
+        category: "sorting" as const,
+        complexity: { time: "O(n log n)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/minimum-increment-to-make-array-unique"),
     },
     {
         id: "minimum-platforms",

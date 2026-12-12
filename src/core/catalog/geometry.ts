@@ -1,7 +1,7 @@
 /**
  * catalog/geometry.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 237 algorithms in the
+ * Metadata and code loaders for the 245 algorithms in the
  * geometry category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -55,6 +55,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(rows · cols · sites)", space: "O(rows · cols + sites)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/apollonius-diagram"),
+    },
+    {
+        id: "arap-deformation",
+        name: "ARAP Deformation",
+        category: "geometry" as const,
+        complexity: { time: "O(k · sweeps · (V + T))", space: "O(V + T)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/arap-deformation"),
     },
     {
         id: "arc-length-parameterization",
@@ -257,6 +265,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/circle-inversion-transform"),
     },
     {
+        id: "circle-involute",
+        name: "Circle Involute",
+        category: "geometry" as const,
+        complexity: { time: "O(steps)", space: "O(steps)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/circle-involute"),
+    },
+    {
         id: "circle-packing-in-circle",
         name: "Circle Packing in a Circle",
         category: "geometry" as const,
@@ -375,6 +391,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(1)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/cyrus-beck-line-clipping"),
+    },
+    {
+        id: "d8-flow-accumulation",
+        name: "D8 Flow Accumulation",
+        category: "geometry" as const,
+        complexity: { time: "O(cells log cells)", space: "O(cells)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/geo/d8-flow-accumulation"),
     },
     {
         id: "dbscan-clustering",
@@ -1009,6 +1033,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/line-integral-convolution"),
     },
     {
+        id: "log-polar-transform",
+        name: "Log-Polar Transform",
+        category: "geometry" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/log-polar-transform"),
+    },
+    {
         id: "loop-subdivision",
         name: "Loop Subdivision",
         category: "geometry" as const,
@@ -1079,6 +1111,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(items * freeRects^2)", space: "O(items + freeRects)" },
         visualType: "grid" as const,
         load: () => import("../algo/geo/maxrects-bin-packing"),
+    },
+    {
+        id: "mean-value-coordinates",
+        name: "Mean Value Coordinates",
+        category: "geometry" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/mean-value-coordinates"),
     },
     {
         id: "meanshift-clustering",
@@ -1167,6 +1207,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1)", space: "O(1)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/moller-trumbore-ray-triangle"),
+    },
+    {
+        id: "mollweide-projection",
+        name: "Mollweide Projection",
+        category: "geometry" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/mollweide-projection"),
     },
     {
         id: "monotone-polygon-triangulation",
@@ -1761,6 +1809,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/triangle-triangle-intersection"),
     },
     {
+        id: "truchet-tiling",
+        name: "Truchet Tiling",
+        category: "geometry" as const,
+        complexity: { time: "O(N² · segments)", space: "O(N² · segments)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/truchet-tiling"),
+    },
+    {
         id: "turning-function-polygon-similarity",
         name: "Turning-Function Polygon Similarity",
         category: "geometry" as const,
@@ -1783,6 +1839,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^3 + n^2 log n)", space: "O(n^2)" },
         visualType: "graph" as const,
         load: () => import("../algo/geo/vietoris-rips-filtration"),
+    },
+    {
+        id: "viewshed-analysis",
+        name: "Viewshed Analysis",
+        category: "geometry" as const,
+        complexity: { time: "O(cells · samples)", space: "O(cells)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/geo/viewshed-analysis"),
     },
     {
         id: "vincenty-inverse-geodesic",

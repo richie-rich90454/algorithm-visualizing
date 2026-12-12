@@ -1,7 +1,7 @@
 /**
  * catalog/mst.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 69 algorithms in the
+ * Metadata and code loaders for the 71 algorithms in the
  * mst category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -15,6 +15,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(2^E) worst", space: "O(subgraphs)" },
         visualType: "tree" as const,
         load: () => import("../algo/mst/all-terminal-reliability"),
+    },
+    {
+        id: "bicircular-matroid-basis",
+        name: "Bicircular Matroid Basis",
+        category: "mst" as const,
+        complexity: { time: "O(E log E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/bicircular-matroid-basis"),
     },
     {
         id: "bird-rule-mst-cost-sharing",
@@ -263,6 +271,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(E log E) build, O(log n) query", space: "O(V)" },
         visualType: "tree" as const,
         load: () => import("../algo/mst/kruskal-reconstruction-tree"),
+    },
+    {
+        id: "laminar-matroid-basis",
+        name: "Laminar Matroid Basis",
+        category: "mst" as const,
+        complexity: { time: "O(n log n + n · depth)", space: "O(n + |sets|)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/mst/laminar-matroid-basis"),
     },
     {
         id: "matrix-tree-theorem-counting",

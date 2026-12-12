@@ -1,7 +1,7 @@
 /**
  * catalog/statistics-probability.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 329 algorithms in the
+ * Metadata and code loaders for the 333 algorithms in the
  * statistics-probability category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -719,6 +719,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^2)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/effective-sample-size"),
+    },
+    {
+        id: "eggers-test",
+        name: "Egger's Test",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(k)", space: "O(k)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/eggers-test"),
     },
     {
         id: "elliptical-slice-sampling",
@@ -1617,6 +1625,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/manova-wilks-lambda"),
     },
     {
+        id: "marchenko-pastur-distribution",
+        name: "Marchenko-Pastur Distribution",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n p^2 + p^3)", space: "O(n p + p^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/marchenko-pastur-distribution"),
+    },
+    {
         id: "markov-chain-stationary-distribution",
         name: "Markov Chain Stationary Distribution",
         category: "statistics-probability" as const,
@@ -1783,6 +1799,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(N log N)", space: "O(k)" },
         visualType: "grid" as const,
         load: () => import("../algo/statistics-probability/mood-test"),
+    },
+    {
+        id: "multilevel-monte-carlo",
+        name: "Multilevel Monte Carlo",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(sum_l N_l 2^l)", space: "O(levels + max N_l)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/multilevel-monte-carlo"),
     },
     {
         id: "multinomial-distribution",
@@ -2367,6 +2391,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n * s^2)", space: "O(n * s)" },
         visualType: "grid" as const,
         load: () => import("../algo/statistics-probability/sum-product-algorithm"),
+    },
+    {
+        id: "synthetic-control",
+        name: "Synthetic Control",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(iterations * pre * donors^2)", space: "O(periods * donors)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/synthetic-control"),
     },
     {
         id: "t-distribution",

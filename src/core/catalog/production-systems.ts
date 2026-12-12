@@ -1,7 +1,7 @@
 /**
  * catalog/production-systems.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 219 algorithms in the
+ * Metadata and code loaders for the 221 algorithms in the
  * production-systems category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -737,6 +737,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/production-systems/heavy-keepers"),
     },
     {
+        id: "hedged-requests",
+        name: "Hedged Requests",
+        category: "production-systems" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/production-systems/hedged-requests"),
+    },
+    {
         id: "hierarchical-timing-wheel",
         name: "Hierarchical Timing Wheel",
         category: "production-systems" as const,
@@ -1391,6 +1399,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(requests + steps)", space: "O(keys + steps)" },
         visualType: "grid" as const,
         load: () => import("../algo/production-systems/single-flight-cache"),
+    },
+    {
+        id: "singleflight",
+        name: "Singleflight Request Coalescing",
+        category: "production-systems" as const,
+        complexity: { time: "O(n)", space: "O(n + k)" },
+        visualType: "array" as const,
+        load: () => import("../algo/production-systems/singleflight"),
     },
     {
         id: "skip-scan-index",

@@ -1,7 +1,7 @@
 /**
  * catalog/math.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 308 algorithms in the
+ * Metadata and code loaders for the 316 algorithms in the
  * math category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -327,6 +327,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "exponential in variables and degrees", space: "O(number of monomials)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/buchberger-groebner-basis"),
+    },
+    {
+        id: "budan-fourier-root-count",
+        name: "Budan-Fourier Root Count",
+        category: "math" as const,
+        complexity: { time: "O(n^2)", space: "O(n^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/budan-fourier-root-count"),
     },
     {
         id: "burnside-polya-enumeration",
@@ -1233,6 +1241,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/josephus-problem"),
     },
     {
+        id: "jury-stability-test",
+        name: "Jury Stability Test",
+        category: "math" as const,
+        complexity: { time: "O(n^2)", space: "O(n^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/jury-stability-test"),
+    },
+    {
         id: "kahan-summation",
         name: "Kahan Summation",
         category: "math" as const,
@@ -1263,6 +1279,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(limit * terms)", space: "O(terms)" },
         visualType: "array" as const,
         load: () => import("../algo/math/keith-numbers"),
+    },
+    {
+        id: "kempner-function",
+        name: "Kempner Function",
+        category: "math" as const,
+        complexity: { time: "O(sqrt(n) + K(n) log K(n))", space: "O(log n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/kempner-function"),
     },
     {
         id: "kitamasa-linear-recurrence",
@@ -1745,6 +1769,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/partition-number-hardy-ramanujan"),
     },
     {
+        id: "paterson-stockmeyer",
+        name: "Paterson-Stockmeyer Evaluation",
+        category: "math" as const,
+        complexity: { time: "O(sqrt n) non-scalar multiplications, O(n) additions", space: "O(sqrt n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/paterson-stockmeyer"),
+    },
+    {
         id: "pepins-test",
         name: "Pepin's Test",
         category: "math" as const,
@@ -1967,6 +1999,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(p^2) naive, O(p log p) with fast convolution", space: "O(p)" },
         visualType: "array" as const,
         load: () => import("../algo/math/raders-fft"),
+    },
+    {
+        id: "ramanujan-sums",
+        name: "Ramanujan Sums",
+        category: "math" as const,
+        complexity: { time: "O(Q^2)", space: "O(Q)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/ramanujan-sums"),
     },
     {
         id: "random-number-lcg",
@@ -2313,6 +2353,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/taxicab-numbers"),
     },
     {
+        id: "thiele-interpolation",
+        name: "Thiele Interpolation",
+        category: "math" as const,
+        complexity: { time: "O(n^2)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/thiele-interpolation"),
+    },
+    {
         id: "tonelli-shanks",
         name: "Tonelli-Shanks",
         category: "math" as const,
@@ -2351,6 +2399,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(sqrt(n))", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/trial-division-factorization"),
+    },
+    {
+        id: "truncatable-primes",
+        name: "Truncatable Primes",
+        category: "math" as const,
+        complexity: { time: "O(n log log n + pi(n) d)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/truncatable-primes"),
     },
     {
         id: "twin-prime-sieve",
@@ -2431,6 +2487,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(sqrt(n) * phi(M) / M)", space: "O(M)" },
         visualType: "array" as const,
         load: () => import("../algo/math/wheel-factorization"),
+    },
+    {
+        id: "wieferich-primes",
+        name: "Wieferich Primes",
+        category: "math" as const,
+        complexity: { time: "O(n log log n + pi(n) log n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/wieferich-primes"),
     },
     {
         id: "wiener-attack",
