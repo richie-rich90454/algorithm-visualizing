@@ -234,7 +234,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "hull <- seed set S",
-        "repeat",
+        "repeat the closure until the hull is stable",
         "  scan every vertex outside the hull",
         "  add v if v has two neighbors already in the hull",
         "until no vertex was added",

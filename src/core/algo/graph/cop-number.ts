@@ -348,7 +348,7 @@ const module: AlgorithmModule = {
         "for k <- 1, 2, ...",
         "  build states (cop positions, robber position, turn)",
         "  mark every capture state as winning",
-        "  repeat",
+        "  repeat until no new states are reached",
         "    on a cops' turn, mark a state winning if some cop move reaches a win",
         "    on a robber's turn, mark a state winning if every robber move reaches a win",
         "  until no new state is marked",
