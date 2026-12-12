@@ -124,7 +124,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(limit, prime, composite, n),
             edges: [],
-            description: `2^${n} = ${power.toString()}.`,
+            description: `2^${n} = ${power.toString()}, then C(${n}) = ${n} * 2^${n} + 1.`,
             codeLineNumber: 1,
             layout: "grid",
             meta: { n, power: power.toString(), primes: [...prime] },
