@@ -1,7 +1,7 @@
 /**
  * catalog/flow.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 93 algorithms in the
+ * Metadata and code loaders for the 99 algorithms in the
  * flow category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -81,6 +81,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/flow/blossom"),
     },
     {
+        id: "boston-mechanism",
+        name: "Boston Mechanism",
+        category: "flow" as const,
+        complexity: { time: "O(rounds·(n+m))", space: "O(n·m)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/flow/boston-mechanism"),
+    },
+    {
         id: "bottleneck-assignment",
         name: "Bottleneck Assignment",
         category: "flow" as const,
@@ -129,12 +137,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/flow/cost-scaling"),
     },
     {
+        id: "cut-sparsifier",
+        name: "Cut Sparsifier",
+        category: "flow" as const,
+        complexity: { time: "O(E) max-flow calls", space: "O(V²)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/flow/cut-sparsifier"),
+    },
+    {
         id: "cycle-canceling-min-cost-flow",
         name: "Cycle Canceling Min-Cost Flow",
         category: "flow" as const,
         complexity: { time: "O(V^2 E^2 U)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/flow/cycle-canceling-min-cost-flow"),
+    },
+    {
+        id: "d-hondt-apportionment",
+        name: "D'Hondt Apportionment",
+        category: "flow" as const,
+        complexity: { time: "O(seats·parties)", space: "O(parties)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/flow/d-hondt-apportionment"),
     },
     {
         id: "dag-minimum-path-cover",
@@ -271,6 +295,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V²·E) with Dinic", space: "O(V + E)" },
         visualType: "grid" as const,
         load: () => import("../algo/flow/graph-cut-image-segmentation"),
+    },
+    {
+        id: "hamilton-largest-remainder",
+        name: "Hamilton Largest Remainder",
+        category: "flow" as const,
+        complexity: { time: "O(p log p)", space: "O(p)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/flow/hamilton-largest-remainder"),
     },
     {
         id: "hao-orlin-min-cut",
@@ -447,6 +479,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(E * C * (V E))", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/flow/lexicographic-max-flow"),
+    },
+    {
+        id: "linear-matroid-parity",
+        name: "Linear Matroid Parity",
+        category: "flow" as const,
+        complexity: { time: "O(r²m + r³)", space: "O(r²)" },
+        visualType: "matrix" as const,
+        load: () => import("../algo/flow/linear-matroid-parity"),
     },
     {
         id: "matrix-rounding",
@@ -711,6 +751,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(E log V)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/flow/suurballe-edge-disjoint-pair"),
+    },
+    {
+        id: "temporally-repeated-flow",
+        name: "Temporally Repeated Flow",
+        category: "flow" as const,
+        complexity: { time: "O(V·E·F)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/flow/temporally-repeated-flow"),
     },
     {
         id: "transportation-problem",

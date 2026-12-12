@@ -1,7 +1,7 @@
 /**
  * catalog/data-structures.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 301 algorithms in the
+ * Metadata and code loaders for the 306 algorithms in the
  * data-structures category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -55,6 +55,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1) edge test", space: "O(V + E)" },
         visualType: "grid" as const,
         load: () => import("../algo/ds/adjacency-set"),
+    },
+    {
+        id: "aesa-metric-index",
+        name: "AESA Metric Index",
+        category: "data-structures" as const,
+        complexity: { time: "O(n²) query worst case", space: "O(n²)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/aesa-metric-index"),
     },
     {
         id: "af-heap",
@@ -1201,6 +1209,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ds/leftist-heap"),
     },
     {
+        id: "level-linked-tree",
+        name: "Level-Linked (2,4) Tree",
+        category: "data-structures" as const,
+        complexity: { time: "O(log n) update", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/ds/level-linked-tree"),
+    },
+    {
         id: "lfu-cache",
         name: "LFU Cache",
         category: "data-structures" as const,
@@ -1703,6 +1719,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log C) amortized", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/ds/radix-heap"),
+    },
+    {
+        id: "range-mode-query",
+        name: "Range Mode Query",
+        category: "data-structures" as const,
+        complexity: { time: "O(√n log n) per query", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ds/range-mode-query"),
     },
     {
         id: "range-tree-2d",
@@ -2241,6 +2265,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ds/union-find-deletions"),
     },
     {
+        id: "union-split-find",
+        name: "Union-Split-Find",
+        category: "data-structures" as const,
+        complexity: { time: "O(log n) per operation", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/union-split-find"),
+    },
+    {
         id: "unrolled-linked-list",
         name: "Unrolled Linked List",
         category: "data-structures" as const,
@@ -2367,6 +2399,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log log U)", space: "O(n log U)" },
         visualType: "grid" as const,
         load: () => import("../algo/ds/x-fast-trie"),
+    },
+    {
+        id: "xor-basis",
+        name: "XOR Basis",
+        category: "data-structures" as const,
+        complexity: { time: "O(n·B)", space: "O(B)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/xor-basis"),
     },
     {
         id: "xor-filter",

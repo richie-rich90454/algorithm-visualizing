@@ -1,0 +1,75 @@
+/**
+ * catalog/computational-biology.ts - GENERATED. Do not edit by hand.
+ *
+ * Metadata and code loaders for the 8 algorithms in the
+ * computational-biology category. Regenerate with: bun scripts/gen-manifest.ts
+ */
+
+import type { CatalogEntry } from "./index";
+
+export const ENTRIES: CatalogEntry[] = [
+    {
+        id: "codon-usage-bias",
+        name: "Codon Usage Bias (RSCU)",
+        category: "computational-biology" as const,
+        complexity: { time: "O(L)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/computational-biology/codon-usage-bias"),
+    },
+    {
+        id: "cpg-island-detection",
+        name: "CpG Island Detection",
+        category: "computational-biology" as const,
+        complexity: { time: "O(n·w)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/computational-biology/cpg-island-detection"),
+    },
+    {
+        id: "haplotype-phasing",
+        name: "Haplotype Phasing",
+        category: "computational-biology" as const,
+        complexity: { time: "O(R·K·α(S))", space: "O(S + edges)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/computational-biology/haplotype-phasing"),
+    },
+    {
+        id: "hardy-weinberg-equilibrium",
+        name: "Hardy-Weinberg Equilibrium Test",
+        category: "computational-biology" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/computational-biology/hardy-weinberg-equilibrium"),
+    },
+    {
+        id: "overlap-layout-consensus",
+        name: "Overlap-Layout-Consensus Assembly",
+        category: "computational-biology" as const,
+        complexity: { time: "O(R²·L²) per round", space: "O(R·L)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/computational-biology/overlap-layout-consensus"),
+    },
+    {
+        id: "restriction-site-mapping",
+        name: "Restriction Site Mapping",
+        category: "computational-biology" as const,
+        complexity: { time: "O(exponential)", space: "O(L + s²)" },
+        visualType: "array" as const,
+        load: () => import("../algo/computational-biology/restriction-site-mapping"),
+    },
+    {
+        id: "rna-partition-function",
+        name: "RNA Partition Function (McCaskill)",
+        category: "computational-biology" as const,
+        complexity: { time: "O(n³)", space: "O(n²)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computational-biology/rna-partition-function"),
+    },
+    {
+        id: "sequence-logo",
+        name: "Sequence Logo",
+        category: "computational-biology" as const,
+        complexity: { time: "O(k·L)", space: "O(L)" },
+        visualType: "array" as const,
+        load: () => import("../algo/computational-biology/sequence-logo"),
+    },
+];

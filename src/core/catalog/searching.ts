@@ -1,7 +1,7 @@
 /**
  * catalog/searching.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 143 algorithms in the
+ * Metadata and code loaders for the 154 algorithms in the
  * searching category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -201,6 +201,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/branch-and-bound-search"),
     },
     {
+        id: "brent-cycle-detection",
+        name: "Brent Cycle Detection",
+        category: "searching" as const,
+        complexity: { time: "O(mu + lambda)", space: "O(1)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/search/brent-cycle-detection"),
+    },
+    {
         id: "bucket-elimination",
         name: "Bucket Elimination",
         category: "searching" as const,
@@ -271,6 +279,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(leaves^2) teaching form", space: "O(leaves)" },
         visualType: "tree" as const,
         load: () => import("../algo/search/conspiracy-number-search"),
+    },
+    {
+        id: "cost-shifting",
+        name: "Cost Shifting Lower Bound",
+        category: "searching" as const,
+        complexity: { time: "O(passes * constraints * domain^2)", space: "O(variables + constraints)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/cost-shifting"),
     },
     {
         id: "count-search",
@@ -481,6 +497,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/graphplan"),
     },
     {
+        id: "great-deluge",
+        name: "Great Deluge Algorithm",
+        category: "searching" as const,
+        complexity: { time: "O(iterations × clauses)", space: "O(variables)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/search/great-deluge"),
+    },
+    {
         id: "greedy-best-first-search",
         name: "Greedy Best-First Search",
         category: "searching" as const,
@@ -495,6 +519,22 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(restarts * flips * vars * clauses)", space: "O(vars + clauses)" },
         visualType: "grid" as const,
         load: () => import("../algo/search/gsat-satisfiability"),
+    },
+    {
+        id: "guided-local-search",
+        name: "Guided Local Search",
+        category: "searching" as const,
+        complexity: { time: "O(rounds × steps × variables × clauses)", space: "O(variables + clauses)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/search/guided-local-search"),
+    },
+    {
+        id: "harmony-search",
+        name: "Harmony Search",
+        category: "searching" as const,
+        complexity: { time: "O(iterations × memory)", space: "O(memory)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/harmony-search"),
     },
     {
         id: "heap-select",
@@ -545,12 +585,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/introselect"),
     },
     {
+        id: "inverted-file-index-search",
+        name: "Inverted File Index Search",
+        category: "searching" as const,
+        complexity: { time: "O(n L T + probes · listSize)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/inverted-file-index-search"),
+    },
+    {
         id: "iterative-broadening-search",
         name: "Iterative Broadening Search",
         category: "searching" as const,
         complexity: { time: "O(b^d) worst", space: "O(d)" },
         visualType: "tree" as const,
         load: () => import("../algo/search/iterative-broadening-search"),
+    },
+    {
+        id: "iterative-width",
+        name: "Iterative Width Search",
+        category: "searching" as const,
+        complexity: { time: "O(states * 2^width)", space: "O(states * width)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/iterative-width"),
     },
     {
         id: "jump-search",
@@ -583,6 +639,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations·n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/search/lagrangian-relaxation"),
+    },
+    {
+        id: "late-acceptance-hill-climbing",
+        name: "Late Acceptance Hill Climbing",
+        category: "searching" as const,
+        complexity: { time: "O(iterations × clauses)", space: "O(variables + history)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/search/late-acceptance-hill-climbing"),
     },
     {
         id: "lazy-select",
@@ -695,6 +759,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations × n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/search/min-conflicts-search"),
+    },
+    {
+        id: "mini-bucket-elimination",
+        name: "Mini-Bucket Elimination",
+        category: "searching" as const,
+        complexity: { time: "O(n * 2^(iBound+1) * f)", space: "O(2^(iBound+1))" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/mini-bucket-elimination"),
     },
     {
         id: "mo-algorithm",
@@ -895,6 +967,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n·|Q|·|Σ|) per sweep", space: "O(n·|Q|)" },
         visualType: "grid" as const,
         load: () => import("../algo/search/regular-constraint-search"),
+    },
+    {
+        id: "ridders-method",
+        name: "Ridders' Method",
+        category: "searching" as const,
+        complexity: { time: "O(t)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/ridders-method"),
     },
     {
         id: "rle-pattern-matching",
@@ -1119,6 +1199,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(b^(C*/ε))", space: "O(b^(C*/ε))" },
         visualType: "graph" as const,
         load: () => import("../algo/search/uniform-cost-search"),
+    },
+    {
+        id: "variable-neighborhood-search",
+        name: "Variable Neighborhood Search",
+        category: "searching" as const,
+        complexity: { time: "O(rounds × Σ C(n,k) × clauses)", space: "O(variables)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/search/variable-neighborhood-search"),
     },
     {
         id: "walksat-search",

@@ -1,7 +1,7 @@
 /**
  * catalog/parallel-distributed.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 195 algorithms in the
+ * Metadata and code loaders for the 198 algorithms in the
  * parallel-distributed category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -793,6 +793,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/parallel-distributed/massively-parallel-transaction"),
     },
     {
+        id: "matrix-clock",
+        name: "Matrix Logical Clock",
+        category: "parallel-distributed" as const,
+        complexity: { time: "O(n^2) per receive", space: "O(n^2) per process" },
+        visualType: "grid" as const,
+        load: () => import("../algo/parallel-distributed/matrix-clock"),
+    },
+    {
         id: "mcs-lock",
         name: "MCS Queue Lock",
         category: "parallel-distributed" as const,
@@ -937,6 +945,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/parallel-distributed/parallel-radix-sort"),
     },
     {
+        id: "parallel-spmv",
+        name: "Distributed Sparse Matrix-Vector Product",
+        category: "parallel-distributed" as const,
+        complexity: { time: "O(nnz / workers + communication)", space: "O(nnz + n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/parallel-distributed/parallel-spmv"),
+    },
+    {
         id: "parameter-server",
         name: "Parameter Server",
         category: "parallel-distributed" as const,
@@ -1007,6 +1023,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(w) per tick", space: "O(w)" },
         visualType: "grid" as const,
         load: () => import("../algo/parallel-distributed/phi-accrual-failure-detector"),
+    },
+    {
+        id: "plumtree-gossip",
+        name: "Plumtree Gossip",
+        category: "parallel-distributed" as const,
+        complexity: { time: "O(n + m)", space: "O(n + m)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/parallel-distributed/plumtree-gossip"),
     },
     {
         id: "practical-byzantine-fault-tolerance",

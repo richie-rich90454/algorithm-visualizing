@@ -1,13 +1,21 @@
 /**
  * catalog/sorting.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 193 algorithms in the
+ * Metadata and code loaders for the 205 algorithms in the
  * sorting category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
 import type { CatalogEntry } from "./index";
 
 export const ENTRIES: CatalogEntry[] = [
+    {
+        id: "advantage-shuffle",
+        name: "Advantage Shuffle",
+        category: "sorting" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/advantage-shuffle"),
+    },
     {
         id: "aks-sorting-network",
         name: "AKS Sorting Network",
@@ -23,6 +31,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n + k)", space: "O(k)" },
         visualType: "array" as const,
         load: () => import("../algo/sort/american-flag-sort"),
+    },
+    {
+        id: "array-of-doubled-pairs",
+        name: "Array of Doubled Pairs",
+        category: "sorting" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/array-of-doubled-pairs"),
     },
     {
         id: "batcher-odd-even-merge-sort",
@@ -183,6 +199,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/sort/cache-oblivious-sort"),
+    },
+    {
+        id: "car-fleet",
+        name: "Car Fleet",
+        category: "sorting" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/car-fleet"),
     },
     {
         id: "cartesian-tree-sort",
@@ -497,6 +521,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/sort/heap-sort"),
     },
     {
+        id: "histogram-sort",
+        name: "Histogram Sort",
+        category: "sorting" as const,
+        complexity: { time: "O(n log n) expected", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/histogram-sort"),
+    },
+    {
         id: "in-place-merge-sort",
         name: "In-Place Merge Sort",
         category: "sorting" as const,
@@ -575,6 +607,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log k)", space: "O(k)" },
         visualType: "array" as const,
         load: () => import("../algo/sort/k-sorted-array-sort"),
+    },
+    {
+        id: "kinetic-sort",
+        name: "Kinetic Sort",
+        category: "sorting" as const,
+        complexity: { time: "O(n² log n)", space: "O(n²)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/kinetic-sort"),
     },
     {
         id: "kirkpatrick-reisch-sort",
@@ -657,6 +697,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/sort/maximum-product-of-three"),
     },
     {
+        id: "maximum-units-on-a-truck",
+        name: "Maximum Units on a Truck",
+        category: "sorting" as const,
+        complexity: { time: "O(k log k)", space: "O(k)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/maximum-units-on-a-truck"),
+    },
+    {
         id: "median-of-three-quicksort",
         name: "Median-of-Three Quicksort",
         category: "sorting" as const,
@@ -727,6 +775,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/sort/min-max-heap-sort"),
+    },
+    {
+        id: "minimum-cost-to-hire-k-workers",
+        name: "Minimum Cost to Hire K Workers",
+        category: "sorting" as const,
+        complexity: { time: "O(n log n + n log k)", space: "O(n + k)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/minimum-cost-to-hire-k-workers"),
     },
     {
         id: "minimum-platforms",
@@ -1065,6 +1121,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/sort/replacement-selection-sort"),
     },
     {
+        id: "reveal-cards-in-increasing-order",
+        name: "Reveal Cards in Increasing Order",
+        category: "sorting" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/reveal-cards-in-increasing-order"),
+    },
+    {
         id: "robin-hood-sort",
         name: "Robin Hood Sort",
         category: "sorting" as const,
@@ -1079,6 +1143,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/sort/samplesort"),
+    },
+    {
+        id: "schwartzian-transform-sort",
+        name: "Schwartzian Transform Sort",
+        category: "sorting" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/schwartzian-transform-sort"),
     },
     {
         id: "selection-sort",
@@ -1257,6 +1329,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/sort/smoothed-quicksort"),
     },
     {
+        id: "sorting-with-lies",
+        name: "Sorting with Lies",
+        category: "sorting" as const,
+        complexity: { time: "O(k n²)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/sorting-with-lies"),
+    },
+    {
         id: "spaghetti-sort",
         name: "Spaghetti Sort",
         category: "sorting" as const,
@@ -1377,6 +1457,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/sort/tag-sort"),
     },
     {
+        id: "task-scheduler",
+        name: "Task Scheduler",
+        category: "sorting" as const,
+        complexity: { time: "O(n + u log u)", space: "O(u)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/task-scheduler"),
+    },
+    {
         id: "thanos-sort",
         name: "Thanos Sort",
         category: "sorting" as const,
@@ -1431,6 +1519,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/sort/tree-sort"),
+    },
+    {
+        id: "two-city-scheduling",
+        name: "Two City Scheduling",
+        category: "sorting" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/two-city-scheduling"),
     },
     {
         id: "two-pass-heapify-sort",

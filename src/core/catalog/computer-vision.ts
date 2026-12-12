@@ -1,0 +1,83 @@
+/**
+ * catalog/computer-vision.ts - GENERATED. Do not edit by hand.
+ *
+ * Metadata and code loaders for the 9 algorithms in the
+ * computer-vision category. Regenerate with: bun scripts/gen-manifest.ts
+ */
+
+import type { CatalogEntry } from "./index";
+
+export const ENTRIES: CatalogEntry[] = [
+    {
+        id: "clahe",
+        name: "Contrast-Limited Adaptive Histogram Equalization",
+        category: "computer-vision" as const,
+        complexity: { time: "O(W·H + tiles·L)", space: "O(tiles·L)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-vision/clahe"),
+    },
+    {
+        id: "difference-of-gaussians",
+        name: "Difference of Gaussians (Blob Detection)",
+        category: "computer-vision" as const,
+        complexity: { time: "O(W·H·k²)", space: "O(W·H)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-vision/difference-of-gaussians"),
+    },
+    {
+        id: "fast-corner-detection",
+        name: "FAST Corner Detection",
+        category: "computer-vision" as const,
+        complexity: { time: "O(W·H)", space: "O(W·H)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-vision/fast-corner-detection"),
+    },
+    {
+        id: "histogram-equalization",
+        name: "Histogram Equalization",
+        category: "computer-vision" as const,
+        complexity: { time: "O(W·H + L)", space: "O(L)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-vision/histogram-equalization"),
+    },
+    {
+        id: "hog-descriptor",
+        name: "HOG Descriptor",
+        category: "computer-vision" as const,
+        complexity: { time: "O(W*H + cells*bins)", space: "O(cells*bins)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-vision/hog-descriptor"),
+    },
+    {
+        id: "integral-image",
+        name: "Integral Image (Summed-Area Table)",
+        category: "computer-vision" as const,
+        complexity: { time: "O(W·H) build, O(1) query", space: "O(W·H)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-vision/integral-image"),
+    },
+    {
+        id: "local-binary-patterns",
+        name: "Local Binary Patterns",
+        category: "computer-vision" as const,
+        complexity: { time: "O(W·H)", space: "O(W·H)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-vision/local-binary-patterns"),
+    },
+    {
+        id: "median-filter",
+        name: "Median Filter",
+        category: "computer-vision" as const,
+        complexity: { time: "O(W·H·k² log k)", space: "O(W·H)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-vision/median-filter"),
+    },
+    {
+        id: "normalized-cross-correlation",
+        name: "Normalized Cross-Correlation",
+        category: "computer-vision" as const,
+        complexity: { time: "O(W·H·w·h)", space: "O(W·H)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-vision/normalized-cross-correlation"),
+    },
+];

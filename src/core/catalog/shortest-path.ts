@@ -1,7 +1,7 @@
 /**
  * catalog/shortest-path.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 95 algorithms in the
+ * Metadata and code loaders for the 101 algorithms in the
  * shortest-path category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -215,6 +215,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O((E + V) log C)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/path/dijkstra-radix-heap"),
+    },
+    {
+        id: "direction-optimizing-bfs",
+        name: "Direction-Optimizing BFS",
+        category: "shortest-path" as const,
+        complexity: { time: "O(V + E)", space: "O(V)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/path/direction-optimizing-bfs"),
     },
     {
         id: "eppstein-k-shortest",
@@ -505,6 +513,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/path/pallottino-algorithm"),
     },
     {
+        id: "parametric-shortest-path",
+        name: "Parametric Shortest Path",
+        category: "shortest-path" as const,
+        complexity: { time: "O(V·E·K²)", space: "O(V·K)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/path/parametric-shortest-path"),
+    },
+    {
         id: "pareto-bicriteria-shortest-path",
         name: "Pareto Bicriteria Shortest Path",
         category: "shortest-path" as const,
@@ -559,6 +575,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(C·E log V)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/path/quickest-path"),
+    },
+    {
+        id: "ramalingam-reps-incremental-sssp",
+        name: "Ramalingam-Reps Incremental SSSP",
+        category: "shortest-path" as const,
+        complexity: { time: "O((V + E) log V) per batch", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/path/ramalingam-reps-incremental-sssp"),
     },
     {
         id: "raptor-transit-routing",
@@ -625,6 +649,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/path/robust-shortest-path"),
     },
     {
+        id: "rrt-connect",
+        name: "RRT-Connect",
+        category: "shortest-path" as const,
+        complexity: { time: "O(iterations · n)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/path/rrt-connect"),
+    },
+    {
         id: "rrt-star-motion-planning",
         name: "RRT* Motion Planning",
         category: "shortest-path" as const,
@@ -673,6 +705,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/path/shortest-path-verification"),
     },
     {
+        id: "sipp-safe-interval-path-planning",
+        name: "SIPP (Safe Interval Path Planning)",
+        category: "shortest-path" as const,
+        complexity: { time: "O(S log S)", space: "O(S)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/path/sipp-safe-interval-path-planning"),
+    },
+    {
         id: "spfa",
         name: "SPFA",
         category: "shortest-path" as const,
@@ -687,6 +727,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(I * S * A * O)", space: "O(S)" },
         visualType: "array" as const,
         load: () => import("../algo/path/stochastic-shortest-path"),
+    },
+    {
+        id: "subgoal-graphs",
+        name: "Subgoal Graphs",
+        category: "shortest-path" as const,
+        complexity: { time: "O(n³) preprocessing", space: "O(n + k²)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/path/subgoal-graphs"),
     },
     {
         id: "theta-star-any-angle",

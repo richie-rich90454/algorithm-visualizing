@@ -1,7 +1,7 @@
 /**
  * catalog/tree.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 119 algorithms in the
+ * Metadata and code loaders for the 125 algorithms in the
  * tree category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -15,6 +15,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k n^2)", space: "O(k n)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/adams-consensus-tree"),
+    },
+    {
+        id: "additive-phylogeny",
+        name: "Additive Phylogeny",
+        category: "tree" as const,
+        complexity: { time: "O(n^3)", space: "O(n^2)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/additive-phylogeny"),
     },
     {
         id: "alphabetic-tree-optimal",
@@ -63,6 +71,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V log V)", space: "O(V)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/centroid-decomposition"),
+    },
+    {
+        id: "chaid-decision-tree",
+        name: "CHAID Decision Tree",
+        category: "tree" as const,
+        complexity: { time: "O(nodes · predictors · categories^2 · classes · rows)", space: "O(rows + nodes)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/chaid-decision-tree"),
     },
     {
         id: "component-tree",
@@ -151,6 +167,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n * k^2)", space: "O(n * k)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/felsenstein-pruning"),
+    },
+    {
+        id: "fitch-parsimony",
+        name: "Fitch Parsimony",
+        category: "tree" as const,
+        complexity: { time: "O(n * k)", space: "O(n * k)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/fitch-parsimony"),
     },
     {
         id: "garsia-wachs-algorithm",
@@ -329,6 +353,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/pedigree-inbreeding-coefficient"),
     },
     {
+        id: "perfect-phylogeny",
+        name: "Perfect Phylogeny",
+        category: "tree" as const,
+        complexity: { time: "O(t · c + c^2 · t)", space: "O(t · c)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/perfect-phylogeny"),
+    },
+    {
         id: "persistent-balanced-tree",
         name: "Persistent Balanced Tree",
         category: "tree" as const,
@@ -367,6 +399,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/robinson-foulds-distance"),
+    },
+    {
+        id: "sackin-index",
+        name: "Sackin Index",
+        category: "tree" as const,
+        complexity: { time: "O(V)", space: "O(V)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/sackin-index"),
     },
     {
         id: "sankoff-parsimony",
@@ -855,6 +895,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/tree-serialize-deserialize"),
+    },
+    {
+        id: "tree-square-coloring",
+        name: "Tree Square Coloring (Distance-2)",
+        category: "tree" as const,
+        complexity: { time: "O(n * Delta^2)", space: "O(n * Delta)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/tree-square-coloring"),
     },
     {
         id: "tree-steiner-subtree",
