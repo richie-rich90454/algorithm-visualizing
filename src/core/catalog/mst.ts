@@ -1,7 +1,7 @@
 /**
  * catalog/mst.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 61 algorithms in the
+ * Metadata and code loaders for the 67 algorithms in the
  * mst category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -169,6 +169,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/mst/held-karp-one-tree"),
     },
     {
+        id: "hop-constrained-mst",
+        name: "Hop-Constrained MST",
+        category: "mst" as const,
+        complexity: { time: "O(H^(n-1) · (n + m))", space: "O(n + m)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/hop-constrained-mst"),
+    },
+    {
         id: "hypergraph-spanning-tree",
         name: "Hypergraph Spanning Tree",
         category: "mst" as const,
@@ -313,6 +321,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/mst/minimum-labeling-spanning-tree"),
     },
     {
+        id: "minimum-power-spanning-tree",
+        name: "Minimum Power Spanning Tree",
+        category: "mst" as const,
+        complexity: { time: "exponential (exact branch-and-bound)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/minimum-power-spanning-tree"),
+    },
+    {
         id: "minimum-range-spanning-tree",
         name: "Minimum Range Spanning Tree",
         category: "mst" as const,
@@ -383,6 +399,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(3^|T|·V + 2^|T|·(V² + E))", space: "O(2^|T|·V)" },
         visualType: "graph" as const,
         load: () => import("../algo/mst/node-weighted-steiner-tree"),
+    },
+    {
+        id: "online-mst",
+        name: "Online MST",
+        category: "mst" as const,
+        complexity: { time: "O(E log V) with link-cut", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/online-mst"),
     },
     {
         id: "parametric-mst",
@@ -473,12 +497,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/mst/spanning-tree-enumeration"),
     },
     {
+        id: "spanning-tree-interdiction",
+        name: "Spanning Tree Interdiction",
+        category: "mst" as const,
+        complexity: { time: "O(C(m, k) · m log m)", space: "O(n + m)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/spanning-tree-interdiction"),
+    },
+    {
         id: "steiner-forest-approximation",
         name: "Steiner Forest (Primal-Dual)",
         category: "mst" as const,
         complexity: { time: "O(E² log V)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/mst/steiner-forest-approximation"),
+    },
+    {
+        id: "stochastic-mst",
+        name: "Stochastic MST (Expected Weight)",
+        category: "mst" as const,
+        complexity: { time: "O(2^E · E log E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/stochastic-mst"),
     },
     {
         id: "strongly-connected-spanning-subgraph",
@@ -495,5 +535,13 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(P·R·V·E²)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/mst/survivable-network-design"),
+    },
+    {
+        id: "takahashi-matsuyama-steiner-tree",
+        name: "Takahashi-Matsuyama Steiner Tree",
+        category: "mst" as const,
+        complexity: { time: "O(t·E log V)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/takahashi-matsuyama-steiner-tree"),
     },
 ];

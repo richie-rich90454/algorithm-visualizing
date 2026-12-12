@@ -1,0 +1,83 @@
+/**
+ * catalog/computer-graphics.ts - GENERATED. Do not edit by hand.
+ *
+ * Metadata and code loaders for the 9 algorithms in the
+ * computer-graphics category. Regenerate with: bun scripts/gen-manifest.ts
+ */
+
+import type { CatalogEntry } from "./index";
+
+export const ENTRIES: CatalogEntry[] = [
+    {
+        id: "bilinear-texture-sampling",
+        name: "Bilinear Texture Sampling",
+        category: "computer-graphics" as const,
+        complexity: { time: "O(S)", space: "O(S)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-graphics/bilinear-texture-sampling"),
+    },
+    {
+        id: "fxaa-antialiasing",
+        name: "FXAA Antialiasing",
+        category: "computer-graphics" as const,
+        complexity: { time: "O(W·H)", space: "O(W·H)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-graphics/fxaa-antialiasing"),
+    },
+    {
+        id: "gamma-correction",
+        name: "Gamma Correction (sRGB)",
+        category: "computer-graphics" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/computer-graphics/gamma-correction"),
+    },
+    {
+        id: "mipmap-generation",
+        name: "Mipmap Generation",
+        category: "computer-graphics" as const,
+        complexity: { time: "O(N)", space: "O(N)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/computer-graphics/mipmap-generation"),
+    },
+    {
+        id: "painters-algorithm",
+        name: "Painter's Algorithm",
+        category: "computer-graphics" as const,
+        complexity: { time: "O(n² + n·A)", space: "O(W·H)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-graphics/painters-algorithm"),
+    },
+    {
+        id: "phong-shading",
+        name: "Phong Shading",
+        category: "computer-graphics" as const,
+        complexity: { time: "O(W·H)", space: "O(W·H)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-graphics/phong-shading"),
+    },
+    {
+        id: "reinhard-tone-mapping",
+        name: "Reinhard Tone Mapping",
+        category: "computer-graphics" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/computer-graphics/reinhard-tone-mapping"),
+    },
+    {
+        id: "shadow-mapping",
+        name: "Shadow Mapping",
+        category: "computer-graphics" as const,
+        complexity: { time: "O(O + W·H)", space: "O(W·H)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-graphics/shadow-mapping"),
+    },
+    {
+        id: "z-buffer-rasterization",
+        name: "Z-Buffer Rasterization",
+        category: "computer-graphics" as const,
+        complexity: { time: "O(T · W · H)", space: "O(W · H)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-graphics/z-buffer-rasterization"),
+    },
+];

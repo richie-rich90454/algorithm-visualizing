@@ -1,7 +1,7 @@
 /**
  * catalog/geometry.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 222 algorithms in the
+ * Metadata and code loaders for the 233 algorithms in the
  * geometry category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -497,6 +497,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/dynamic-window-approach"),
     },
     {
+        id: "eden-growth-cluster",
+        name: "Eden Growth Cluster",
+        category: "geometry" as const,
+        complexity: { time: "O(steps) expected", space: "O(steps)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/geo/eden-growth-cluster"),
+    },
+    {
         id: "eight-point-fundamental-matrix",
         name: "Eight-Point Fundamental Matrix",
         category: "geometry" as const,
@@ -559,6 +567,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(rows * cols)", space: "O(rows * cols)" },
         visualType: "grid" as const,
         load: () => import("../algo/geo/floyd-steinberg-dithering"),
+    },
+    {
+        id: "ford-circles",
+        name: "Ford Circles",
+        category: "geometry" as const,
+        complexity: { time: "O(F^2)", space: "O(F)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/ford-circles"),
     },
     {
         id: "frechet-distance-discrete",
@@ -631,6 +647,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(W·H)", space: "O(W·H)" },
         visualType: "grid" as const,
         load: () => import("../algo/geo/greedy-meshing"),
+    },
+    {
+        id: "greedy-triangulation",
+        name: "Greedy Triangulation",
+        category: "geometry" as const,
+        complexity: { time: "O(n⁴)", space: "O(n²)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/geo/greedy-triangulation"),
     },
     {
         id: "greiner-hormann",
@@ -1009,6 +1033,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/mandelbrot-escape-time"),
     },
     {
+        id: "mapper-algorithm",
+        name: "Mapper Algorithm",
+        category: "geometry" as const,
+        complexity: { time: "O(I · n²)", space: "O(I · n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/geo/mapper-algorithm"),
+    },
+    {
         id: "marching-cubes",
         name: "Marching Cubes",
         category: "geometry" as const,
@@ -1063,6 +1095,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(F·B)", space: "O(F)" },
         visualType: "grid" as const,
         load: () => import("../algo/geo/medial-axis"),
+    },
+    {
+        id: "melkman-convex-hull",
+        name: "Melkman Convex Hull",
+        category: "geometry" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/melkman-convex-hull"),
     },
     {
         id: "midpoint-circle-rasterization",
@@ -1167,6 +1207,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^(1 + ceil(d/2)))", space: "O(n^ceil(d/2))" },
         visualType: "point" as const,
         load: () => import("../algo/geo/multidimensional-delaunay"),
+    },
+    {
+        id: "natural-cubic-spline",
+        name: "Natural Cubic Spline",
+        category: "geometry" as const,
+        complexity: { time: "O(n · samples)", space: "O(n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/geo/natural-cubic-spline"),
     },
     {
         id: "natural-neighbor-interpolation-sibson",
@@ -1351,6 +1399,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n*m + k)", space: "O(n + m + k)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/polygon-union"),
+    },
+    {
+        id: "polyhedron-net-unfolding",
+        name: "Polyhedron Net Unfolding",
+        category: "geometry" as const,
+        complexity: { time: "O(F · k)", space: "O(F · k)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/geo/polyhedron-net-unfolding"),
     },
     {
         id: "power-diagram",
@@ -1561,6 +1617,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/sobol-sequence"),
     },
     {
+        id: "space-colonization-branching",
+        name: "Space Colonization Branching",
+        category: "geometry" as const,
+        complexity: { time: "O(iters · A · N)", space: "O(N + A)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/geo/space-colonization-branching"),
+    },
+    {
         id: "sphere-tracing-sdf",
         name: "Sphere Tracing (SDF)",
         category: "geometry" as const,
@@ -1633,6 +1697,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/sweep-line-segment-intersection"),
     },
     {
+        id: "thermal-erosion",
+        name: "Thermal Erosion",
+        category: "geometry" as const,
+        complexity: { time: "O(passes · cells)", space: "O(cells)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/geo/thermal-erosion"),
+    },
+    {
         id: "thin-plate-spline-warp",
         name: "Thin-Plate Spline Warp",
         category: "geometry" as const,
@@ -1663,6 +1735,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n_A n_B (n_A + n_B))", space: "O(n_A + n_B)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/turning-function-polygon-similarity"),
+    },
+    {
+        id: "vicsek-flocking",
+        name: "Vicsek Flocking Model",
+        category: "geometry" as const,
+        complexity: { time: "O(steps * n^2)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/vicsek-flocking"),
     },
     {
         id: "vietoris-rips-filtration",
@@ -1751,6 +1831,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n log n)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/well-separated-pair-decomposition"),
+    },
+    {
+        id: "witness-complex",
+        name: "Witness Complex",
+        category: "geometry" as const,
+        complexity: { time: "O(witnesses · points)", space: "O(points + edges)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/geo/witness-complex"),
     },
     {
         id: "worley-noise",

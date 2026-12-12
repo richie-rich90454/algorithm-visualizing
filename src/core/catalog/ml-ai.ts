@@ -1,7 +1,7 @@
 /**
  * catalog/ml-ai.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 435 algorithms in the
+ * Metadata and code loaders for the 447 algorithms in the
  * ml-ai category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -812,6 +812,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/elu-activation"),
     },
     {
+        id: "equilibrium-propagation",
+        name: "Equilibrium Propagation",
+        category: "ml-ai" as const,
+        complexity: { time: "O(sweeps * V * H)", space: "O(V * H)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/ml-ai/equilibrium-propagation"),
+    },
+    {
         id: "euler-ancestral-sampler",
         name: "Euler Ancestral Sampler",
         category: "ml-ai" as const,
@@ -1244,6 +1252,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/gumbel-softmax"),
     },
     {
+        id: "hdbscan-clustering",
+        name: "HDBSCAN Clustering",
+        category: "ml-ai" as const,
+        complexity: { time: "O(n^2 + n log n)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/hdbscan-clustering"),
+    },
+    {
         id: "he-initialization",
         name: "He (Kaiming) Initialization",
         category: "ml-ai" as const,
@@ -1661,6 +1677,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(steps * d)", space: "O(d)" },
         visualType: "array" as const,
         load: () => import("../algo/ml-ai/lion-optimizer"),
+    },
+    {
+        id: "liquid-time-constant-network",
+        name: "Liquid Time-Constant Network",
+        category: "ml-ai" as const,
+        complexity: { time: "O(steps * n^2)", space: "O(steps * n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/liquid-time-constant-network"),
     },
     {
         id: "llm-int8",
@@ -2111,6 +2135,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/neural-spline-flow"),
     },
     {
+        id: "neural-tangent-kernel",
+        name: "Neural Tangent Kernel",
+        category: "ml-ai" as const,
+        complexity: { time: "O(n^2 * P)", space: "O(n * P)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ml-ai/neural-tangent-kernel"),
+    },
+    {
         id: "neural-turing-machine",
         name: "Neural Turing Machine",
         category: "ml-ai" as const,
@@ -2165,6 +2197,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n * m * d + m^3)", space: "O(n * m + m^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/ml-ai/nystromformer"),
+    },
+    {
+        id: "oja-rule",
+        name: "Oja's Rule",
+        category: "ml-ai" as const,
+        complexity: { time: "O(epochs * samples * d)", space: "O(d)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/oja-rule"),
     },
     {
         id: "one-class-svm",
@@ -2237,6 +2277,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(epochs * n * d)", space: "O(d)" },
         visualType: "point" as const,
         load: () => import("../algo/ml-ai/passive-aggressive-classifier"),
+    },
+    {
+        id: "pc-algorithm-causal-discovery",
+        name: "PC Algorithm for Causal Discovery",
+        category: "ml-ai" as const,
+        complexity: { time: "O(d^2 * 2^d)", space: "O(d^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/ml-ai/pc-algorithm-causal-discovery"),
     },
     {
         id: "pegasos-svm",
@@ -2373,6 +2421,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(steps * examples * (p + n) * d * classes)", space: "O(p * d)" },
         visualType: "grid" as const,
         load: () => import("../algo/ml-ai/prompt-tuning"),
+    },
+    {
+        id: "prototypical-networks",
+        name: "Prototypical Networks",
+        category: "ml-ai" as const,
+        complexity: { time: "O(steps * (S + Q) * K)", space: "O((S + Q) * d)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/prototypical-networks"),
     },
     {
         id: "q-learning",
@@ -2751,6 +2807,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/self-organizing-map"),
     },
     {
+        id: "self-training",
+        name: "Self-Training",
+        category: "ml-ai" as const,
+        complexity: { time: "O(rounds * n * d)", space: "O(n * d)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/self-training"),
+    },
+    {
         id: "selu-activation",
         name: "Scaled Exponential Linear Unit",
         category: "ml-ai" as const,
@@ -2871,6 +2935,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/smoothquant"),
     },
     {
+        id: "smote-oversampling",
+        name: "SMOTE Oversampling",
+        category: "ml-ai" as const,
+        complexity: { time: "O(m^2 + s * k)", space: "O(m * k + n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/smote-oversampling"),
+    },
+    {
         id: "snapshot-ensembles",
         name: "Snapshot Ensembles",
         category: "ml-ai" as const,
@@ -2917,6 +2989,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(steps * d)", space: "O(d)" },
         visualType: "array" as const,
         load: () => import("../algo/ml-ai/sophia-optimizer"),
+    },
+    {
+        id: "sparse-autoencoder",
+        name: "Sparse Autoencoder",
+        category: "ml-ai" as const,
+        complexity: { time: "O(steps * d * h)", space: "O(d * h)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/sparse-autoencoder"),
     },
     {
         id: "spectral-clustering",
@@ -3175,6 +3255,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/temperature-sampling"),
     },
     {
+        id: "temperature-scaling",
+        name: "Temperature Scaling",
+        category: "ml-ai" as const,
+        complexity: { time: "O(candidates * n * c)", space: "O(n * c)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/temperature-scaling"),
+    },
+    {
         id: "temporal-convolutional-network",
         name: "Temporal Convolutional Network",
         category: "ml-ai" as const,
@@ -3277,6 +3365,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V log V)", space: "O(V)" },
         visualType: "tree" as const,
         load: () => import("../algo/ml-ai/tree-of-thoughts"),
+    },
+    {
+        id: "tree-structured-parzen-estimator",
+        name: "Tree-Structured Parzen Estimator",
+        category: "ml-ai" as const,
+        complexity: { time: "O(rounds * candidates * observations)", space: "O(observations + candidates)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/tree-structured-parzen-estimator"),
     },
     {
         id: "triplet-loss",

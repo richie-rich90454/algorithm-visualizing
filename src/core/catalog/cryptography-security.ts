@@ -1,7 +1,7 @@
 /**
  * catalog/cryptography-security.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 260 algorithms in the
+ * Metadata and code loaders for the 266 algorithms in the
  * cryptography-security category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1041,6 +1041,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/cryptography-security/md5"),
     },
     {
+        id: "mental-poker",
+        name: "Mental Poker (SRA)",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(players * deck * log e)", space: "O(deck)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/cryptography-security/mental-poker"),
+    },
+    {
         id: "merkle-damgard-construction",
         name: "Merkle-Damgard Construction",
         category: "cryptography-security" as const,
@@ -1063,6 +1071,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(total key length)", space: "O(total key length)" },
         visualType: "tree" as const,
         load: () => import("../algo/cryptography-security/merkle-patricia-tree"),
+    },
+    {
+        id: "merkle-puzzles",
+        name: "Merkle Puzzle Key Exchange",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(n * 2^b) for an eavesdropper", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/cryptography-security/merkle-puzzles"),
     },
     {
         id: "merkle-signature-scheme",
@@ -1313,6 +1329,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/cryptography-security/pedersen-commitment"),
     },
     {
+        id: "pippenger-msm",
+        name: "Pippenger Multi-Scalar Multiplication",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(N * windows + windows * 2^w)", space: "O(2^w + N)" },
+        visualType: "array" as const,
+        load: () => import("../algo/cryptography-security/pippenger-msm"),
+    },
+    {
         id: "playfair-cipher",
         name: "Playfair Cipher",
         category: "cryptography-security" as const,
@@ -1527,6 +1551,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log e + log d)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/cryptography-security/rsa-encryption-decryption"),
+    },
+    {
+        id: "rsa-fault-attack",
+        name: "RSA-CRT Fault Attack",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(log e) modular multiplications", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/cryptography-security/rsa-fault-attack"),
     },
     {
         id: "rsa-key-generation",
@@ -1753,6 +1785,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/cryptography-security/spake2"),
     },
     {
+        id: "sparse-merkle-tree",
+        name: "Sparse Merkle Tree",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(depth)", space: "O(2^depth)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/cryptography-security/sparse-merkle-tree"),
+    },
+    {
         id: "speck-cipher",
         name: "SPECK Block Cipher (Teaching Core)",
         category: "cryptography-security" as const,
@@ -1815,6 +1855,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(v * 2^v)", space: "O(v)" },
         visualType: "array" as const,
         load: () => import("../algo/cryptography-security/sum-check-protocol"),
+    },
+    {
+        id: "sumcheck-protocol",
+        name: "Sumcheck Protocol",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(m * 2^m)", space: "O(2^m)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/cryptography-security/sumcheck-protocol"),
     },
     {
         id: "t-closeness",

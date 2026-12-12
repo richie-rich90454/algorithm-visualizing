@@ -1,7 +1,7 @@
 /**
  * catalog/numerical-optimization.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 186 algorithms in the
+ * Metadata and code loaders for the 188 algorithms in the
  * numerical-optimization category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -15,6 +15,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations * n^2)", space: "O(n)" },
         visualType: "point" as const,
         load: () => import("../algo/numerical-optimization/aberth-method"),
+    },
+    {
+        id: "aca-low-rank",
+        name: "Adaptive Cross Approximation",
+        category: "numerical-optimization" as const,
+        complexity: { time: "O(r * rows * cols)", space: "O(rows * cols)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/numerical-optimization/aca-low-rank"),
     },
     {
         id: "accelerated-proximal-gradient",
@@ -567,6 +575,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations * d)", space: "O(d)" },
         visualType: "array" as const,
         load: () => import("../algo/numerical-optimization/fletcher-reeves"),
+    },
+    {
+        id: "forward-mode-automatic-differentiation",
+        name: "Forward-Mode Automatic Differentiation",
+        category: "numerical-optimization" as const,
+        complexity: { time: "O(nodes)", space: "O(nodes)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/numerical-optimization/forward-mode-automatic-differentiation"),
     },
     {
         id: "frank-wolfe",

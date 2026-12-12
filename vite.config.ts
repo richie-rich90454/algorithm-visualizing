@@ -14,13 +14,19 @@ import vueDevTools from "vite-plugin-vue-devtools";
 import { defineConfig } from "vitest/config";
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
     base: "/algorithm-visualizing/",
-    plugins: [vue(), vueDevTools()],
+    // Devtools only exist while serving; keeping them out of the production
+    // build removes their config hooks and any injected code.
+    plugins: [vue(), ...(mode === "production" ? [] : [vueDevTools()])],
     resolve: {
         alias: {
             "@": fileURLToPath(new URL("./src", import.meta.url)),
         },
+    },
+    // Prebundle the two runtime dependencies once so dev starts do not re-scan.
+    optimizeDeps: {
+        include: ["vue", "pinia"],
     },
     test: {
         // Tests are plain Node unit tests; no DOM is needed.
@@ -53,6 +59,13 @@ export default defineConfig({
         },
     },
     build: {
+        // Gzip every emitted chunk just to print a table is wasted work with
+        // thousands of lazy chunks; the bundle-budget script measures sizes
+        // itself when it needs them.
+        reportCompressedSize: false,
+        // Lightning CSS is faster than esbuild and emits smaller, spec-correct
+        // output for the same declarations.
+        cssMinify: "lightningcss",
         rollupOptions: {
             output: {
                 // Framework code changes rarely; splitting it off keeps the
@@ -73,4 +86,4 @@ export default defineConfig({
             },
         },
     },
-});
+}));

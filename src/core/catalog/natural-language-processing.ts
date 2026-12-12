@@ -1,0 +1,83 @@
+/**
+ * catalog/natural-language-processing.ts - GENERATED. Do not edit by hand.
+ *
+ * Metadata and code loaders for the 9 algorithms in the
+ * natural-language-processing category. Regenerate with: bun scripts/gen-manifest.ts
+ */
+
+import type { CatalogEntry } from "./index";
+
+export const ENTRIES: CatalogEntry[] = [
+    {
+        id: "arc-standard-dependency-parser",
+        name: "Arc-Standard Dependency Parser",
+        category: "natural-language-processing" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/natural-language-processing/arc-standard-dependency-parser"),
+    },
+    {
+        id: "brill-tagger",
+        name: "Brill Tagger (Transformation-Based Learning)",
+        category: "natural-language-processing" as const,
+        complexity: { time: "O(R * n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/natural-language-processing/brill-tagger"),
+    },
+    {
+        id: "ibm-model-1-alignment",
+        name: "IBM Model 1 Word Alignment",
+        category: "natural-language-processing" as const,
+        complexity: { time: "O(iterations * pairs * sentenceLength^2)", space: "O(sourceVocabulary * targetVocabulary)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/natural-language-processing/ibm-model-1-alignment"),
+    },
+    {
+        id: "katz-backoff",
+        name: "Katz Backoff Smoothing",
+        category: "natural-language-processing" as const,
+        complexity: { time: "O(T + V)", space: "O(V)" },
+        visualType: "array" as const,
+        load: () => import("../algo/natural-language-processing/katz-backoff"),
+    },
+    {
+        id: "lesk-word-sense-disambiguation",
+        name: "Lesk Word Sense Disambiguation",
+        category: "natural-language-processing" as const,
+        complexity: { time: "O(W + S*G)", space: "O(W + S*G)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/natural-language-processing/lesk-word-sense-disambiguation"),
+    },
+    {
+        id: "punkt-sentence-tokenizer",
+        name: "Punkt Sentence Tokenizer",
+        category: "natural-language-processing" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/natural-language-processing/punkt-sentence-tokenizer"),
+    },
+    {
+        id: "rake-keyword-extraction",
+        name: "RAKE Keyword Extraction",
+        category: "natural-language-processing" as const,
+        complexity: { time: "O(n + k log k)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/natural-language-processing/rake-keyword-extraction"),
+    },
+    {
+        id: "rouge-n-summarization",
+        name: "ROUGE-N Summarization Metric",
+        category: "natural-language-processing" as const,
+        complexity: { time: "O(C * R)", space: "O(C + R)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/natural-language-processing/rouge-n-summarization"),
+    },
+    {
+        id: "tf-idf-weighting",
+        name: "TF-IDF Weighting",
+        category: "natural-language-processing" as const,
+        complexity: { time: "O(T + D * V)", space: "O(D * V)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/natural-language-processing/tf-idf-weighting"),
+    },
+];

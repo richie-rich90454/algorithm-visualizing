@@ -1,0 +1,83 @@
+/**
+ * catalog/databases.ts - GENERATED. Do not edit by hand.
+ *
+ * Metadata and code loaders for the 9 algorithms in the
+ * databases category. Regenerate with: bun scripts/gen-manifest.ts
+ */
+
+import type { CatalogEntry } from "./index";
+
+export const ENTRIES: CatalogEntry[] = [
+    {
+        id: "cascades-optimizer",
+        name: "Cascades Optimizer",
+        category: "databases" as const,
+        complexity: { time: "O(3^n) splits", space: "O(2^n) groups" },
+        visualType: "grid" as const,
+        load: () => import("../algo/databases/cascades-optimizer"),
+    },
+    {
+        id: "database-cracking",
+        name: "Database Cracking",
+        category: "databases" as const,
+        complexity: { time: "O(n) per new boundary", space: "O(n + C)" },
+        visualType: "array" as const,
+        load: () => import("../algo/databases/database-cracking"),
+    },
+    {
+        id: "datalog-semi-naive",
+        name: "Semi-Naive Datalog",
+        category: "databases" as const,
+        complexity: { time: "O(rounds * |delta| * |edge|)", space: "O(|reach|)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/databases/datalog-semi-naive"),
+    },
+    {
+        id: "hash-aggregation",
+        name: "Hash Aggregation",
+        category: "databases" as const,
+        complexity: { time: "O(n) expected", space: "O(groups)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/databases/hash-aggregation"),
+    },
+    {
+        id: "magic-sets",
+        name: "Magic Sets",
+        category: "databases" as const,
+        complexity: { time: "O(|magic| * |edge| + |answer|)", space: "O(|magic| + |answer|)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/databases/magic-sets"),
+    },
+    {
+        id: "slotted-page",
+        name: "Slotted Page",
+        category: "databases" as const,
+        complexity: { time: "O(1) insert, O(page) compact", space: "O(page)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/databases/slotted-page"),
+    },
+    {
+        id: "sort-aggregation",
+        name: "Sort Aggregation",
+        category: "databases" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/databases/sort-aggregation"),
+    },
+    {
+        id: "window-function",
+        name: "Window Function",
+        category: "databases" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/databases/window-function"),
+    },
+    {
+        id: "wisckey",
+        name: "WiscKey Key-Value Separation",
+        category: "databases" as const,
+        complexity: { time: "O(log n) + O(1) value read", space: "O(keys + values)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/databases/wisckey"),
+    },
+];

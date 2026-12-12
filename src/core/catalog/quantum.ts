@@ -1,7 +1,7 @@
 /**
  * catalog/quantum.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 157 algorithms in the
+ * Metadata and code loaders for the 160 algorithms in the
  * quantum category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -167,6 +167,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/quantum/concatenated-code"),
+    },
+    {
+        id: "concurrence",
+        name: "Two-Qubit Concurrence",
+        category: "quantum" as const,
+        complexity: { time: "O(1) for fixed 4 by 4 matrices", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/quantum/concurrence"),
     },
     {
         id: "continuous-time-quantum-walk",
@@ -689,6 +697,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/quantum/quantum-fourier-transform"),
     },
     {
+        id: "quantum-full-adder",
+        name: "Quantum Full Adder",
+        category: "quantum" as const,
+        complexity: { time: "O(2^q)", space: "O(2^q)" },
+        visualType: "array" as const,
+        load: () => import("../algo/quantum/quantum-full-adder"),
+    },
+    {
         id: "quantum-generative-adversarial-network",
         name: "Quantum Generative Adversarial Network",
         category: "quantum" as const,
@@ -943,6 +959,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/quantum/quantum-swap-test"),
+    },
+    {
+        id: "quantum-switch",
+        name: "Quantum Switch (Coherent Gate Order)",
+        category: "quantum" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/quantum/quantum-switch"),
     },
     {
         id: "quantum-teleportation",

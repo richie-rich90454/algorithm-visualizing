@@ -1,7 +1,7 @@
 /**
  * catalog/dynamic-programming.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 199 algorithms in the
+ * Metadata and code loaders for the 211 algorithms in the
  * dynamic-programming category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -199,6 +199,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^3)", space: "O(n^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/cherry-pickup-dp"),
+    },
+    {
+        id: "circle-graph-independent-set-dp",
+        name: "Circle Graph Independent Set (Interval DP)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n^3)", space: "O(n^2)" },
+        visualType: "point" as const,
+        load: () => import("../algo/dp/circle-graph-independent-set-dp"),
     },
     {
         id: "climbing-stairs-dp",
@@ -417,6 +425,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/eulerian-numbers"),
     },
     {
+        id: "exact-multiple-sequence-alignment",
+        name: "Exact Multiple Sequence Alignment",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(2^k · n₁n₂n₃)", space: "O(n₁n₂n₃)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/exact-multiple-sequence-alignment"),
+    },
+    {
         id: "fast-subset-convolution",
         name: "Fast Subset Convolution",
         category: "dynamic-programming" as const,
@@ -433,6 +449,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/forward-backward-algorithm"),
     },
     {
+        id: "four-key-keyboard",
+        name: "4 Keys Keyboard",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n²)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/four-key-keyboard"),
+    },
+    {
         id: "four-part-harmonization-dp",
         name: "Four-Part Harmonization (Voice-Leading DP)",
         category: "dynamic-programming" as const,
@@ -447,6 +471,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^3 / log n)", space: "O(n^3 / log n)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/four-russians-algorithm"),
+    },
+    {
+        id: "freedom-trail",
+        name: "Freedom Trail",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(|key| · |ring|²)", space: "O(|ring|)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/freedom-trail"),
     },
     {
         id: "friends-pairing-count",
@@ -879,6 +911,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/dp/maximum-circular-subarray"),
+    },
+    {
+        id: "maximum-students-taking-exam",
+        name: "Maximum Students Taking Exam",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(rows · 4^width)", space: "O(2^width)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/maximum-students-taking-exam"),
     },
     {
         id: "maximum-subarray-divide-conquer",
@@ -1321,6 +1361,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/segmented-least-squares"),
     },
     {
+        id: "semi-markov-decision-process",
+        name: "Semi-Markov Decision Process",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(iters · S² · A)", space: "O(S)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/semi-markov-decision-process"),
+    },
+    {
         id: "sethi-ullman-register-numbering",
         name: "Sethi-Ullman Register Numbering",
         category: "dynamic-programming" as const,
@@ -1385,6 +1433,22 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/sos-dp-sum-over-subsets"),
     },
     {
+        id: "soup-servings",
+        name: "Soup Servings",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O((n/25)²)", space: "O((n/25)²)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/soup-servings"),
+    },
+    {
+        id: "sS-inventory-policy-dp",
+        name: "Inventory Control with Fixed Order Cost (DP)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(periods * levels * capacity)", space: "O(periods * levels)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/sS-inventory-policy-dp"),
+    },
+    {
         id: "standard-young-tableaux-dp",
         name: "Standard Young Tableaux (DP)",
         category: "dynamic-programming" as const,
@@ -1399,6 +1463,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n·D²)", space: "O(n·D)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/stereo-matching-dp"),
+    },
+    {
+        id: "stochastic-game-value-iteration",
+        name: "Stochastic Game Value Iteration",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(iters · S² · A²)", space: "O(S + A²)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/stochastic-game-value-iteration"),
     },
     {
         id: "stock-III-two-transactions",
@@ -1521,6 +1593,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/ugly-numbers"),
     },
     {
+        id: "unequal-letter-cost-code-dp",
+        name: "Unequal Letter Cost Prefix Code (DP)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(levels * n^3)", space: "O(levels * n^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/unequal-letter-cost-code-dp"),
+    },
+    {
         id: "unit-commitment-dp",
         name: "Unit Commitment",
         category: "dynamic-programming" as const,
@@ -1553,6 +1633,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/wagner-whitin-lot-sizing"),
     },
     {
+        id: "waterman-smith-beyer-gap",
+        name: "Waterman-Smith-Beyer Alignment",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n · m · (n + m))", space: "O(n · m)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/waterman-smith-beyer-gap"),
+    },
+    {
         id: "wedderburn-etherington-numbers",
         name: "Wedderburn-Etherington Numbers",
         category: "dynamic-programming" as const,
@@ -1567,6 +1655,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/weighted-interval-scheduling"),
+    },
+    {
+        id: "weighted-tardiness-scheduling-dp",
+        name: "Weighted Tardiness Scheduling (Subset DP)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n * 2^n)", space: "O(2^n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/weighted-tardiness-scheduling-dp"),
     },
     {
         id: "wildcard-matching",

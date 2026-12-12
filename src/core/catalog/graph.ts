@@ -1,7 +1,7 @@
 /**
  * catalog/graph.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 260 algorithms in the
+ * Metadata and code loaders for the 277 algorithms in the
  * graph category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -57,12 +57,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/at-free-recognition"),
     },
     {
+        id: "axelrod-cultural-dissemination",
+        name: "Axelrod Cultural Dissemination",
+        category: "graph" as const,
+        complexity: { time: "O(steps * (V + E))", space: "O(V * F + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/axelrod-cultural-dissemination"),
+    },
+    {
         id: "b-coloring",
         name: "b-Coloring",
         category: "graph" as const,
         complexity: { time: "O(B_V * (V + E))", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/b-coloring"),
+    },
+    {
+        id: "bak-sneppen-model",
+        name: "Bak-Sneppen Model",
+        category: "graph" as const,
+        complexity: { time: "O(steps * (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/bak-sneppen-model"),
     },
     {
         id: "balanced-tree-embedding",
@@ -327,6 +343,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V·(V + E))", space: "O(V)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/closeness-centrality"),
+    },
+    {
+        id: "cluster-editing-exact",
+        name: "Cluster Editing (Exact)",
+        category: "graph" as const,
+        complexity: { time: "O(3^k * (V + E))", space: "O(V^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/cluster-editing-exact"),
     },
     {
         id: "cnm-community-detection",
@@ -673,6 +697,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/feedback-vertex-set"),
     },
     {
+        id: "fiduccia-mattheyses",
+        name: "Fiduccia-Mattheyses Bisection",
+        category: "graph" as const,
+        complexity: { time: "O(passes · V · (V + P))", space: "O(V + P)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/fiduccia-mattheyses"),
+    },
+    {
         id: "firefighter-greedy",
         name: "Firefighter Containment (Greedy)",
         category: "graph" as const,
@@ -785,6 +817,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/graceful-labeling"),
     },
     {
+        id: "graph-automorphism-count",
+        name: "Graph Automorphism Count",
+        category: "graph" as const,
+        complexity: { time: "O(n!)", space: "O(n^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/graph-automorphism-count"),
+    },
+    {
         id: "graph-burning",
         name: "Graph Burning",
         category: "graph" as const,
@@ -847,6 +887,22 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^3 * sweeps)", space: "O(n^2)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/graph-energy"),
+    },
+    {
+        id: "graph-genus-rotation",
+        name: "Graph Genus (Rotation Systems)",
+        category: "graph" as const,
+        complexity: { time: "O(prod(deg(v)-1)! * (V+E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/graph-genus-rotation"),
+    },
+    {
+        id: "graph-prisoners-dilemma",
+        name: "Spatial Prisoner's Dilemma",
+        category: "graph" as const,
+        complexity: { time: "O(rounds * (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/graph-prisoners-dilemma"),
     },
     {
         id: "graphlet-degree-vector",
@@ -1015,6 +1071,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k^V * H)", space: "O(V + H)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/hypergraph-coloring"),
+    },
+    {
+        id: "hypergraph-transversal",
+        name: "Hypergraph Transversal",
+        category: "graph" as const,
+        complexity: { time: "O(m · |T| · |H| · n)", space: "O(|T| · n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/graph/hypergraph-transversal"),
     },
     {
         id: "independent-cascade-model",
@@ -1193,6 +1257,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/label-propagation-communities"),
     },
     {
+        id: "label-spreading",
+        name: "Label Spreading",
+        category: "graph" as const,
+        complexity: { time: "O(iterations * E * C)", space: "O(V * C + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/label-spreading"),
+    },
+    {
         id: "labeled-graph-enumeration",
         name: "Labeled Graph Enumeration",
         category: "graph" as const,
@@ -1369,6 +1441,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/maximum-common-subgraph"),
     },
     {
+        id: "maximum-cut-exact",
+        name: "Exact Maximum Cut",
+        category: "graph" as const,
+        complexity: { time: "O(2^n · (n + m))", space: "O(n + m)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/maximum-cut-exact"),
+    },
+    {
         id: "maximum-induced-matching",
         name: "Maximum Induced Matching",
         category: "graph" as const,
@@ -1423,6 +1503,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V^3)", space: "O(V + F)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/minimum-degree-ordering"),
+    },
+    {
+        id: "minimum-fill-in-exact",
+        name: "Minimum Fill-In (Chordal Completion)",
+        category: "graph" as const,
+        complexity: { time: "O(n!)", space: "O(n^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/minimum-fill-in-exact"),
     },
     {
         id: "minimum-latency",
@@ -1553,6 +1641,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/outerplanar-recognition"),
     },
     {
+        id: "packing-coloring",
+        name: "Packing Coloring",
+        category: "graph" as const,
+        complexity: { time: "exponential", space: "O(V^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/packing-coloring"),
+    },
+    {
         id: "pagerank-power-iteration",
         name: "PageRank (Power Iteration)",
         category: "graph" as const,
@@ -1647,6 +1743,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^2)", space: "O(n + m)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/random-geometric-graph"),
+    },
+    {
+        id: "rank-width-exact",
+        name: "Exact Rank-Width",
+        category: "graph" as const,
+        complexity: { time: "O(3^n · n^2 / 64)", space: "O(2^n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/rank-width-exact"),
     },
     {
         id: "redei-tournament-hamiltonian-path",
@@ -1777,6 +1881,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/spectral-graph-partitioning"),
     },
     {
+        id: "sperner-lemma",
+        name: "Sperner's Lemma",
+        category: "graph" as const,
+        complexity: { time: "O(T)", space: "O(T)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/sperner-lemma"),
+    },
+    {
         id: "split-graph-recognition",
         name: "Split Graph Recognition",
         category: "graph" as const,
@@ -1823,6 +1935,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(K · V^3)", space: "O(V^2)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/subgraph-centrality"),
+    },
+    {
+        id: "szemeredi-regularity-partition",
+        name: "Szemerédi Regularity Partition",
+        category: "graph" as const,
+        complexity: { time: "O(2^(2s) · k²) per round", space: "O(n + k²)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/szemeredi-regularity-partition"),
     },
     {
         id: "sznajd-opinion-dynamics",
@@ -1929,6 +2049,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/tree-decomposition"),
     },
     {
+        id: "tree-depth-exact",
+        name: "Tree-Depth (Exact)",
+        category: "graph" as const,
+        complexity: { time: "O(2^n * (n + m))", space: "O(2^n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/tree-depth-exact"),
+    },
+    {
         id: "tree-pebbling",
         name: "Tree Pebbling",
         category: "graph" as const,
@@ -2031,6 +2159,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(m * n)", space: "O(n + m)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/vizing-edge-coloring"),
+    },
+    {
+        id: "voltage-graph-lift",
+        name: "Voltage Graph Lift",
+        category: "graph" as const,
+        complexity: { time: "O(V + E + m(V + E))", space: "O(m(V + E))" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/voltage-graph-lift"),
     },
     {
         id: "walktrap-community",

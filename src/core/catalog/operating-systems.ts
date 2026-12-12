@@ -1,0 +1,75 @@
+/**
+ * catalog/operating-systems.ts - GENERATED. Do not edit by hand.
+ *
+ * Metadata and code loaders for the 8 algorithms in the
+ * operating-systems category. Regenerate with: bun scripts/gen-manifest.ts
+ */
+
+import type { CatalogEntry } from "./index";
+
+export const ENTRIES: CatalogEntry[] = [
+    {
+        id: "counting-semaphore",
+        name: "Counting Semaphore",
+        category: "operating-systems" as const,
+        complexity: { time: "O(k)", space: "O(b)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/operating-systems/counting-semaphore"),
+    },
+    {
+        id: "elevator-look-disk-scheduling",
+        name: "Elevator (LOOK) Disk Scheduling",
+        category: "operating-systems" as const,
+        complexity: { time: "O(r log r)", space: "O(r)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/operating-systems/elevator-look-disk-scheduling"),
+    },
+    {
+        id: "file-descriptor-table",
+        name: "File Descriptor Table",
+        category: "operating-systems" as const,
+        complexity: { time: "O(k * s)", space: "O(s)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/operating-systems/file-descriptor-table"),
+    },
+    {
+        id: "inode-allocation",
+        name: "Inode Allocation",
+        category: "operating-systems" as const,
+        complexity: { time: "O(k * n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/operating-systems/inode-allocation"),
+    },
+    {
+        id: "memory-compaction",
+        name: "Memory Compaction",
+        category: "operating-systems" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/operating-systems/memory-compaction"),
+    },
+    {
+        id: "o1-scheduler",
+        name: "O(1) Scheduler",
+        category: "operating-systems" as const,
+        complexity: { time: "O(d)", space: "O(p + L)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/operating-systems/o1-scheduler"),
+    },
+    {
+        id: "sleeping-barber",
+        name: "Sleeping Barber",
+        category: "operating-systems" as const,
+        complexity: { time: "O(a)", space: "O(c)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/operating-systems/sleeping-barber"),
+    },
+    {
+        id: "working-set-model",
+        name: "Working-Set Model",
+        category: "operating-systems" as const,
+        complexity: { time: "O(m * w)", space: "O(w)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/operating-systems/working-set-model"),
+    },
+];

@@ -1,7 +1,7 @@
 /**
  * catalog/math.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 296 algorithms in the
+ * Metadata and code loaders for the 304 algorithms in the
  * math category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -103,6 +103,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n*m)", space: "O(n+m)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/arbitrary-precision-multiplication"),
+    },
+    {
+        id: "automorphic-numbers",
+        name: "Automorphic Numbers",
+        category: "math" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/automorphic-numbers"),
     },
     {
         id: "babai-nearest-plane",
@@ -511,6 +519,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(m n)", space: "O(m n)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/delannoy-numbers"),
+    },
+    {
+        id: "descartes-rule-of-signs",
+        name: "Descartes' Rule of Signs",
+        category: "math" as const,
+        complexity: { time: "O(d)", space: "O(d)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/descartes-rule-of-signs"),
     },
     {
         id: "determinant-gaussian",
@@ -1017,6 +1033,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/gray-code-generation"),
     },
     {
+        id: "hadamard-matrix",
+        name: "Hadamard Matrix Construction",
+        category: "math" as const,
+        complexity: { time: "O(n²)", space: "O(n²)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/hadamard-matrix"),
+    },
+    {
         id: "hamming-code-encode-decode",
         name: "Hamming Code (7,4)",
         category: "math" as const,
@@ -1031,6 +1055,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log n) per step", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/happy-number"),
+    },
+    {
+        id: "harshad-numbers",
+        name: "Harshad Numbers",
+        category: "math" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/harshad-numbers"),
     },
     {
         id: "hart-one-line-factorization",
@@ -1441,6 +1473,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/menage-numbers"),
     },
     {
+        id: "mertens-function",
+        name: "Mertens Function",
+        category: "math" as const,
+        complexity: { time: "O(n log log n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/mertens-function"),
+    },
+    {
         id: "mian-chowla-sequence",
         name: "Mian-Chowla Sequence",
         category: "math" as const,
@@ -1551,6 +1591,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(sqrt(n) + log n)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/multiplicative-order-finding"),
+    },
+    {
+        id: "multiplicative-persistence",
+        name: "Multiplicative Persistence",
+        category: "math" as const,
+        complexity: { time: "O(k log n)", space: "O(log n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/multiplicative-persistence"),
     },
     {
         id: "multipoint-evaluation",
@@ -2137,6 +2185,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/stanley-sequence"),
     },
     {
+        id: "steiner-triple-system",
+        name: "Steiner Triple System",
+        category: "math" as const,
+        complexity: { time: "O(v²)", space: "O(v²)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/steiner-triple-system"),
+    },
+    {
         id: "stern-brocot-tree",
         name: "Stern-Brocot Tree Search",
         category: "math" as const,
@@ -2319,6 +2375,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(b^2)", space: "O(b^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/wallace-tree-multiplication"),
+    },
+    {
+        id: "wallis-product",
+        name: "Wallis Product",
+        category: "math" as const,
+        complexity: { time: "O(terms)", space: "O(terms)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/wallis-product"),
     },
     {
         id: "walsh-hadamard-transform",

@@ -1,7 +1,7 @@
 /**
  * catalog/string.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 207 algorithms in the
+ * Metadata and code loaders for the 215 algorithms in the
  * string category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -103,6 +103,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(nk)", space: "O(nk)" },
         visualType: "grid" as const,
         load: () => import("../algo/string/banded-dp-approx-matching"),
+    },
+    {
+        id: "base32-encoding",
+        name: "Base32 Encoding",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/base32-encoding"),
     },
     {
         id: "base58-encoding",
@@ -319,6 +327,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n + m)", space: "O(k)" },
         visualType: "text" as const,
         load: () => import("../algo/string/crochemore-permutation-matching"),
+    },
+    {
+        id: "cron-expression-parser",
+        name: "Cron Expression Parser",
+        category: "string" as const,
+        complexity: { time: "O(fields · values)", space: "O(values)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/cron-expression-parser"),
     },
     {
         id: "csv-rfc4180-parser",
@@ -625,6 +641,22 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/horspool-search"),
     },
     {
+        id: "html-entity-encoding",
+        name: "HTML Entity Encoding",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/html-entity-encoding"),
+    },
+    {
+        id: "http-header-parser",
+        name: "HTTP Header Parser",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(h)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/http-header-parser"),
+    },
+    {
         id: "huffman-coding",
         name: "Huffman Coding",
         category: "string" as const,
@@ -881,6 +913,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/manacher"),
     },
     {
+        id: "markdown-inline-parser",
+        name: "Markdown Inline Parser",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/markdown-inline-parser"),
+    },
+    {
         id: "markov-algorithm-string-rewriting",
         name: "Markov Algorithm",
         category: "string" as const,
@@ -911,6 +951,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(1)" },
         visualType: "text" as const,
         load: () => import("../algo/string/metaphone-phonetic-coding"),
+    },
+    {
+        id: "mime-multipart-parser",
+        name: "MIME Multipart Parser",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/mime-multipart-parser"),
     },
     {
         id: "minimal-absent-word",
@@ -1489,6 +1537,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/thue-morse-sequence"),
     },
     {
+        id: "toml-parser",
+        name: "TOML Parser",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(d)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/toml-parser"),
+    },
+    {
         id: "tunstall-coding",
         name: "Tunstall Coding",
         category: "string" as const,
@@ -1639,6 +1695,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(d)" },
         visualType: "text" as const,
         load: () => import("../algo/string/xml-parser"),
+    },
+    {
+        id: "yaml-subset-parser",
+        name: "YAML Subset Parser",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/yaml-subset-parser"),
     },
     {
         id: "z-algorithm",

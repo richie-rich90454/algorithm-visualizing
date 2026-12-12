@@ -1,7 +1,7 @@
 /**
  * catalog/production-systems.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 211 algorithms in the
+ * Metadata and code loaders for the 217 algorithms in the
  * production-systems category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -873,6 +873,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/production-systems/leveled-compaction"),
     },
     {
+        id: "lmax-disruptor",
+        name: "LMAX Disruptor Ring Buffer",
+        category: "production-systems" as const,
+        complexity: { time: "O(events + drains)", space: "O(capacity + consumers)" },
+        visualType: "array" as const,
+        load: () => import("../algo/production-systems/lmax-disruptor"),
+    },
+    {
         id: "local-reconstruction-codes",
         name: "Local Reconstruction Codes",
         category: "production-systems" as const,
@@ -1129,6 +1137,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/production-systems/quic-handshake"),
     },
     {
+        id: "radix-join",
+        name: "Radix-Partitioned Hash Join",
+        category: "production-systems" as const,
+        complexity: { time: "O(|R| + |S| + matches)", space: "O(|R| + |S|)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/production-systems/radix-join"),
+    },
+    {
         id: "random-early-detection",
         name: "Random Early Detection",
         category: "production-systems" as const,
@@ -1175,6 +1191,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1) amortized", space: "O(c + s)" },
         visualType: "grid" as const,
         load: () => import("../algo/production-systems/read-through-cache"),
+    },
+    {
+        id: "readers-writers-lock",
+        name: "Readers-Writers Lock",
+        category: "production-systems" as const,
+        complexity: { time: "O(n) events", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/production-systems/readers-writers-lock"),
     },
     {
         id: "redis-active-expiration",
@@ -1247,6 +1271,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n * capacity)", space: "O(capacity)" },
         visualType: "array" as const,
         load: () => import("../algo/production-systems/s3-fifo-cache"),
+    },
+    {
+        id: "sampling-profiler",
+        name: "Sampling Profiler",
+        category: "production-systems" as const,
+        complexity: { time: "O(samples * depth + f log f)", space: "O(functions)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/production-systems/sampling-profiler"),
     },
     {
         id: "scope-graph",
@@ -1407,6 +1439,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(T * p)", space: "O(p)" },
         visualType: "grid" as const,
         load: () => import("../algo/production-systems/stride-scheduling"),
+    },
+    {
+        id: "tail-based-trace-sampling",
+        name: "Tail-Based Trace Sampling",
+        category: "production-systems" as const,
+        complexity: { time: "O(spans)", space: "O(spans)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/production-systems/tail-based-trace-sampling"),
     },
     {
         id: "tcp-bbr",
@@ -1671,6 +1711,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/production-systems/zigzag-encoding"),
+    },
+    {
+        id: "zns-zone-append",
+        name: "ZNS Zone Append",
+        category: "production-systems" as const,
+        complexity: { time: "O(w * s)", space: "O(z * s + w)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/production-systems/zns-zone-append"),
     },
     {
         id: "zone-maps",

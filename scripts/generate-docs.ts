@@ -1068,7 +1068,12 @@ export default defineConfig({
         socialLinks: [{ icon: "github", link: ${j(GITHUB_URL)} }],
     },
     vite: {
-        build: { chunkSizeWarningLimit: 5000 },
+        build: {
+            chunkSizeWarningLimit: 5000,
+            // Gzipping every asset just for the size table costs time on a
+            // site with thousands of pages; nothing depends on the report.
+            reportCompressedSize: false,
+        },
     },
 });
 `;

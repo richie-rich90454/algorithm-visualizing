@@ -1,0 +1,83 @@
+/**
+ * catalog/computational-finance.ts - GENERATED. Do not edit by hand.
+ *
+ * Metadata and code loaders for the 9 algorithms in the
+ * computational-finance category. Regenerate with: bun scripts/gen-manifest.ts
+ */
+
+import type { CatalogEntry } from "./index";
+
+export const ENTRIES: CatalogEntry[] = [
+    {
+        id: "almgren-chriss-optimal-execution",
+        name: "Almgren-Chriss Optimal Execution",
+        category: "computational-finance" as const,
+        complexity: { time: "O(N)", space: "O(N)" },
+        visualType: "array" as const,
+        load: () => import("../algo/computational-finance/almgren-chriss-optimal-execution"),
+    },
+    {
+        id: "black-scholes-merton",
+        name: "Black-Scholes-Merton Option Pricing",
+        category: "computational-finance" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computational-finance/black-scholes-merton"),
+    },
+    {
+        id: "bond-duration-convexity",
+        name: "Bond Duration and Convexity",
+        category: "computational-finance" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/computational-finance/bond-duration-convexity"),
+    },
+    {
+        id: "historical-value-at-risk",
+        name: "Historical Value at Risk",
+        category: "computational-finance" as const,
+        complexity: { time: "O(n^2)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/computational-finance/historical-value-at-risk"),
+    },
+    {
+        id: "kelly-criterion",
+        name: "Kelly Criterion",
+        category: "computational-finance" as const,
+        complexity: { time: "O(k)", space: "O(k)" },
+        visualType: "array" as const,
+        load: () => import("../algo/computational-finance/kelly-criterion"),
+    },
+    {
+        id: "longstaff-schwartz-american-option",
+        name: "Longstaff-Schwartz American Option",
+        category: "computational-finance" as const,
+        complexity: { time: "O(paths x steps)", space: "O(paths x steps)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computational-finance/longstaff-schwartz-american-option"),
+    },
+    {
+        id: "markowitz-mean-variance",
+        name: "Markowitz Mean-Variance Portfolio",
+        category: "computational-finance" as const,
+        complexity: { time: "O(k)", space: "O(k)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computational-finance/markowitz-mean-variance"),
+    },
+    {
+        id: "nelson-siegel-yield-curve",
+        name: "Nelson-Siegel Yield Curve",
+        category: "computational-finance" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/computational-finance/nelson-siegel-yield-curve"),
+    },
+    {
+        id: "vasicek-short-rate",
+        name: "Vasicek Short-Rate Model",
+        category: "computational-finance" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/computational-finance/vasicek-short-rate"),
+    },
+];

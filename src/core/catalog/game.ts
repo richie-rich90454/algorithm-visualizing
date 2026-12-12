@@ -1,7 +1,7 @@
 /**
  * catalog/game.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 122 algorithms in the
+ * Metadata and code loaders for the 125 algorithms in the
  * game category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -649,6 +649,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/game/null-move-pruning"),
     },
     {
+        id: "othello-reversi",
+        name: "Othello (Reversi)",
+        category: "game" as const,
+        complexity: { time: "O(m * d^2)", space: "O(d^2 + m)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/game/othello-reversi"),
+    },
+    {
         id: "outcome-sampling-mcts",
         name: "Outcome Sampling Monte Carlo Tree Search",
         category: "game" as const,
@@ -937,6 +945,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/game/tweedledum-tweedledee"),
     },
     {
+        id: "ultimatum-game",
+        name: "Ultimatum Game (Backward Induction)",
+        category: "game" as const,
+        complexity: { time: "O(pot)", space: "O(pot)" },
+        visualType: "array" as const,
+        load: () => import("../algo/game/ultimatum-game"),
+    },
+    {
         id: "undirected-vertex-geography",
         name: "Undirected Vertex Geography",
         category: "game" as const,
@@ -959,6 +975,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/game/vickrey-auction"),
+    },
+    {
+        id: "walrasian-tatonnement",
+        name: "Walrasian Tâtonnement",
+        category: "game" as const,
+        complexity: { time: "O(iterations * consumers * goods)", space: "O(consumers * goods)" },
+        visualType: "array" as const,
+        load: () => import("../algo/game/walrasian-tatonnement"),
     },
     {
         id: "welters-game",
