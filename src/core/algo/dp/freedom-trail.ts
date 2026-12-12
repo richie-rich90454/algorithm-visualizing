@@ -141,9 +141,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const previous = matrix[i - 1];
         if (!current || !previous) continue;
 
+        const activeRow = new Map<string, EntityState>(
+            (current ?? []).map((_value, col) => [`cell-${i}-${col}`, "active"]),
+        );
         yield {
             stepNumber: step,
-            entities: makeCells(matrix, new Map([[i, "active"]])),
+            entities: makeCells(matrix, activeRow),
             edges: [],
             description: `Type key ${i} ("${key[i]}"), reading the row above.`,
             codeLineNumber: 1,
