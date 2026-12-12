@@ -410,7 +410,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read graph G, the tolerance ε, and an initial partition",
-        "repeat",
+        "repeat the refinement rounds",
         "  compute the density d(Vi,Vj) for every pair of parts",
         "  test each pair: is |d(X,Y) − d(Vi,Vj)| ≤ ε for all X ⊆ Vi, Y ⊆ Vj?",
         "  count the irregular pairs",

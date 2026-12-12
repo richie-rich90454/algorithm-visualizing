@@ -216,9 +216,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < n - 1; i += 1) {
         yield {
             stepNumber: step,
-            entities: knotEntities.map((e, index) =>
-                index === i || index === i + 1 ? { ...e, state: "active" as const } : { ...e },
-            ),
+            entities: [
+                ...knotEntities.map((e, index) =>
+                    index === i || index === i + 1 ? { ...e, state: "active" as const } : { ...e },
+                ),
+                // Include the samples drawn so far: the edge list carries the
+                // polyline, and every edge must reference an entity here.
+                ...curveEntities.map((e) => ({ ...e })),
+            ],
             edges: edges.map((e) => ({ ...e })),
             description: `Interval ${i}: endpoints and M[${i}], M[${i + 1}] determine the cubic.`,
             codeLineNumber: 5,

@@ -114,7 +114,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(limit, found, checked, new Map([[value, "highlight"]])),
             edges: [],
-            description: `${value}² = ${square}.`,
+            description: `${value}² = ${square}; check whether it ends in ${value}.`,
             codeLineNumber: 2,
             layout: "grid",
             meta: { count: found.size, value, square },

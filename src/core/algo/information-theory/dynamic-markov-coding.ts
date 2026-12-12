@@ -219,7 +219,7 @@ const module: AlgorithmModule = {
             "Comparing universal coding against fixed-order Markov models",
         ],
         references: [
-            "G. Cormack, R. Horspool, 'Data Compression Using Dynamic Markov Modelling', The Computer Journal, 1987",
+            "G. Cormack, R. Horspool, 'Data Compression Using Dynamic Markov modeling', The Computer Journal, 1987",
             "D. Bell, J. Cleary, I. Witten, Text Compression, Prentice Hall, 1990",
             "T. Cover, J. Thomas, Elements of Information Theory, Chapter 13",
         ],

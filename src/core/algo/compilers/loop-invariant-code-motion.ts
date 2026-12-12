@@ -211,7 +211,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "identify the loop body and the definitions available outside it",
         "available <- outside definitions not redefined in the loop",
-        "repeat",
+        "repeat until no statement is invariant",
         "for each statement s in the body, in order",
         "if every use of s is available",
         "hoist s to the preheader and add its definition to available",

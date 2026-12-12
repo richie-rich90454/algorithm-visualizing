@@ -37,17 +37,17 @@ interface SelfTrainingInput {
     maxRounds?: number;
 }
 
-interface LabelledPoint {
+interface labeledPoint {
     x: number;
     y: number;
 }
 
-function distance(a: LabelledPoint, b: LabelledPoint): number {
+function distance(a: labeledPoint, b: labeledPoint): number {
     return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
 /** Mean position of the points whose current label equals the class. */
-export function centerOf(points: LabelledPoint[], labels: number[], cls: number): LabelledPoint {
+export function centerOf(points: labeledPoint[], labels: number[], cls: number): labeledPoint {
     let x = 0;
     let y = 0;
     let count = 0;
@@ -62,7 +62,7 @@ export function centerOf(points: LabelledPoint[], labels: number[], cls: number)
 }
 
 function makeNodes(
-    points: LabelledPoint[],
+    points: labeledPoint[],
     labels: number[],
     original: number[],
     selected: Set<number>,
@@ -123,7 +123,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                   [-2.1, -2.1],
                   [-0.4, 0.4],
               ];
-    const points: LabelledPoint[] = rawPoints.map((pair) => ({ x: pair[0] ?? 0, y: pair[1] ?? 0 }));
+    const points: labeledPoint[] = rawPoints.map((pair) => ({ x: pair[0] ?? 0, y: pair[1] ?? 0 }));
     const rawLabels =
         Array.isArray(task.labels) && task.labels.length === points.length
             ? task.labels
@@ -142,7 +142,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `${points.length} points with ${original.filter((value) => value !== 0).length} labels and the rest unlabeled.`,
         codeLineNumber: 0,
         layout: "point",
-        meta: { round: 0, labelled: original.filter((value) => value !== 0).length, threshold, perRound },
+        meta: { round: 0, labeled: original.filter((value) => value !== 0).length, threshold, perRound },
     };
     step += 1;
 
@@ -225,7 +225,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Add ${chosen.length} pseudo-labeled points to the labeled set.`,
             codeLineNumber: 4,
             layout: "point",
-            meta: { round, labelled: labels.filter((value) => value !== 0).length, added: chosen.length },
+            meta: { round, labeled: labels.filter((value) => value !== 0).length, added: chosen.length },
         };
         step += 1;
 
@@ -249,7 +249,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Round ${round} complete: repeat while confident unlabeled points remain.`,
             codeLineNumber: 6,
             layout: "point",
-            meta: { round, labelled: labels.filter((value) => value !== 0).length },
+            meta: { round, labeled: labels.filter((value) => value !== 0).length },
         };
         step += 1;
     }
@@ -262,7 +262,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         codeLineNumber: 7,
         layout: "point",
         meta: {
-            labelled: labels.filter((value) => value !== 0).length,
+            labeled: labels.filter((value) => value !== 0).length,
             labels: labels.slice(),
             positive: [positive.x, positive.y],
             negative: [negative.x, negative.y],

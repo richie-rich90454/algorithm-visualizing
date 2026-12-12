@@ -166,9 +166,9 @@ const module: AlgorithmModule = {
             "Correct blending and antialiasing in perceptual space",
         ],
         references: [
-            "IEC 61966-2-1:1999, Multimedia systems and equipment – Colour measurement and management – Part 2-1: Default RGB colour space – sRGB",
+            "IEC 61966-2-1:1999, Multimedia systems and equipment – color measurement and management – Part 2-1: Default RGB color space – sRGB",
             "Poynton, Digital Video and HD: Algorithms and Interfaces",
-            "Gustafson et al., 'The sRGB Color Space' in Colour Engineering",
+            "Gustafson et al., 'The sRGB Color Space' in color Engineering",
         ],
         workedExample:
             "For v = 0.5 a linear display would show 0.5, but the eye under-reports midtones. The sRGB curve gives 1.055·0.5^(1/2.4) − 0.055 ≈ 0.735, a visibly brighter mid-gray. At v = 0.002 the value stays on the linear branch: 12.92·0.002 = 0.02584.",

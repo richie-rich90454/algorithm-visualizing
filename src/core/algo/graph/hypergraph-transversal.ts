@@ -270,7 +270,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the hypergraph H = {H1, …, Hm}",
-        "T ← {∅}",
+        "T ← {∅} (start with the empty transversal)",
         "for each hyperedge H in order",
         "  classify each transversal X in T: does X meet H?",
         "  if X meets H, keep X",

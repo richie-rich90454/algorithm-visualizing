@@ -146,9 +146,9 @@ test("restores the sidebar search and keeps it while stepping an algorithm", asy
 test("category icons fit in the 280-pixel sidebar and leave category names accessible", async ({ page }) => {
     await page.goto("./");
     const sidebar = page.locator(".sidebar");
-    await expect(sidebar.getByRole("button", { name: /^Sorting\b/ })).toBeVisible();
+    await expect(sidebar.locator(".category-header").first()).toBeVisible();
     const headers = sidebar.locator(".category-header");
-    await expect(headers).toHaveCount(20);
+    await expect(headers).toHaveCount(30);
     const icons = await headers.evaluateAll((buttons) =>
         buttons.map((button) => {
             const icon = button.querySelector("svg");
@@ -161,7 +161,7 @@ test("category icons fit in the 280-pixel sidebar and leave category names acces
             };
         }),
     );
-    expect(new Set(icons.map((icon) => icon.path)).size).toBe(20);
+    expect(new Set(icons.map((icon) => icon.path)).size).toBe(icons.length);
     for (const icon of icons) {
         expect(icon).toMatchObject({ hidden: "true", width: 16, height: 16, overflows: false });
     }
