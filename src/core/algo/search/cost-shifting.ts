@@ -176,7 +176,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 );
                 yield {
                     stepNumber: step,
-                    entities: variableBars(new Map<number, EntityState>([[cost.i, "highlight"]])),
+                    entities: variableBars(new Map<number, EntityState>([[cost.i, "highlight"]]), variables),
                     edges: [],
                     description: `For x${cost.i} = ${value} the cheapest partner cost is ${amount}.`,
                     codeLineNumber: 3,
@@ -190,7 +190,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     (unary[cost.i] as number[])[value] = ((unary[cost.i] as number[])[value] as number) + amount;
                     yield {
                         stepNumber: step,
-                        entities: variableBars(new Map<number, EntityState>([[cost.i, "sorted"]])),
+                        entities: variableBars(new Map<number, EntityState>([[cost.i, "sorted"]]), variables),
                         edges: [],
                         description: `Moved ${amount} into unary x${cost.i} = ${value}.`,
                         codeLineNumber: 4,
@@ -214,7 +214,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
                 yield {
                     stepNumber: step,
-                    entities: variableBars(new Map<number, EntityState>([[cost.j, "visited"]])),
+                    entities: variableBars(new Map<number, EntityState>([[cost.j, "visited"]]), variables),
                     edges: [],
                     description: `From x${cost.j} = ${value}: measured ${amount} and shifted it.`,
                     codeLineNumber: 5,

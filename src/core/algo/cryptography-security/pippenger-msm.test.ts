@@ -108,7 +108,7 @@ describe("PippengerMSM", () => {
         expect(samePoint(ecDouble(p), ecAdd(p, p))).toBe(true);
         expect(samePoint(scalarMul(7, p), refMul(7, p))).toBe(true);
         expect(samePoint(scalarMul(3 + 5, p), ecAdd(scalarMul(3, p), scalarMul(5, p)))).toBe(true);
-        expect(modp(BASE.y * BASE.y)).toBe(modp(BASE.x ** 3 + A * BASE.x + B));
+        expect(modp(BASE!.y * BASE!.y)).toBe(modp(BASE!.x ** 3 + A * BASE!.x + B));
     });
 
     it("agrees with the closed-form scalar when every point is a multiple of the base", () => {

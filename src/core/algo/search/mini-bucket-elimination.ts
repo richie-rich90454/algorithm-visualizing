@@ -167,7 +167,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield {
             stepNumber: step,
-            entities: variableBars(new Map()),
+            entities: variableBars(new Map(), variables),
             edges: [],
             description:
                 factor.scope.length === 0
