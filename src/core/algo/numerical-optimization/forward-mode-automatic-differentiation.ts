@@ -112,7 +112,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             nodes[right]!.parent = id;
             return id;
         }
-        const child = build(current.arg, depth + 1);
+        const child = build("arg" in current ? current.arg : current.left, depth + 1);
         const id = nodes.length;
         nodes.push({ id, op: current.op, left: child, right: -1, parent: -1, depth, label: current.op });
         nodes[child]!.parent = id;

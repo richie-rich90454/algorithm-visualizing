@@ -123,7 +123,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: string,
         highlight: Set<string>,
         ranked: boolean,
-        extra: Record<string, number | string | boolean | number[] | Record<string, number>>,
+        extra: Record<string, number | string | boolean | number[] | string[] | Record<string, number>>,
     ): VisualFrame => ({
         stepNumber: step,
         entities: picture(highlight, ranked),
