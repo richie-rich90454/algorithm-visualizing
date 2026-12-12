@@ -195,7 +195,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             lastChoice = "none";
             root = meld(root, { value, left: null, right: null, size: 1 });
             yield snap(
-                `Meld: the larger root wins, so ${root.value} sits at the root.`,
+                `Meld: the larger root wins, so ${root?.value ?? value} sits at the root.`,
                 2,
                 new Set(["n"]),
                 { pushed: value, choice: lastChoice },
@@ -203,7 +203,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield snap(
                 `The loser was melded into the ${lastChoice} child; sizes update on the way back.`,
                 3,
-                new Set([`n${lastChoice === "left" ? "L" : "R"}!`]),
+                new Set([`n${(lastChoice as "left" | "right" | "none") === "left" ? "L" : "R"}!`]),
                 { pushed: value, choice: lastChoice },
             );
         } else {
