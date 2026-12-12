@@ -67,7 +67,7 @@ const keyOf = (states: Set<string>): string =>
     states.size === 0 ? "∅" : [...states].sort().join(",");
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as Task | null) ?? {};
+    const task = (input as Partial<Task> | null) ?? {};
     const automaton: Automaton = task.automaton ?? {
         states: ["p", "q"],
         accepting: ["q"],
@@ -196,7 +196,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     );
 
-    const walk = function* (node: TreeNode): Generator<VisualFrame, Set<string>, Set<string>> {
+    const walk = function* (node: TreeNode): Generator<VisualFrame, Set<string>, unknown> {
         const childSets: Set<string>[] = [];
         for (const child of node.children) {
             childSets.push(yield* walk(child));
