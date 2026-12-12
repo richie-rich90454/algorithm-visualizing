@@ -9,8 +9,8 @@ authors:
 repository-code: "https://github.com/richie-rich90454/algorithm-visualizing"
 url: "https://richie-rich90454.github.io/algorithm-visualizing/"
 license: MIT
-version: 1.4.0
-date-released: "2026-12-11"
+version: 1.5.0
+date-released: "2026-12-12"
 keywords:
   - algorithms
   - algorithm visualization

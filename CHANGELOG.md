@@ -10,6 +10,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Nothing yet.
 
+## [1.5.0] - 2026-12-12
+
+### Added
+
+- The catalog grows from 4,311 to 4,363 verified algorithms through seven more parallel review lanes, each with full metadata, textbook pseudocode, all seven education fields, deterministic frames, and a companion oracle test.
+
+### Fixed
+
+- `belady-optimal-cache` was removed as a duplicate of the existing `optimal-page-replacement` (both are the offline MIN policy).
+- Remaining strict-mode type errors in new modules, including partial task types, generator delegation, and test input casts.
+- The category-icon end-to-end test no longer depends on a hardcoded button list or category count.
+
 ## [1.4.0] - 2026-12-11
 
 ### Added
