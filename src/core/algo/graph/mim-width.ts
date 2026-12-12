@@ -43,6 +43,7 @@
 
 import type {
     AlgorithmModule,
+    EntityState,
     MetaValue,
     VisualEdge,
     VisualEntity,
