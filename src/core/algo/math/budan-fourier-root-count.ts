@@ -245,7 +245,7 @@ const module: AlgorithmModule = {
         ],
         references: [
             "Budan de Boislaurent, Nouvelle méthode pour la résolution des équations numériques, 1807",
-            "Fourier, Analyse des équations déterminées, 1831",
+            "Fourier, analyze des équations déterminées, 1831",
             "Basu, Pollack, and Roy, Algorithms in Real Algebraic Geometry, Chapter 2",
         ],
         workedExample:
