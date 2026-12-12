@@ -1,7 +1,7 @@
 /**
  * catalog/string.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 227 algorithms in the
+ * Metadata and code loaders for the 231 algorithms in the
  * string category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -137,6 +137,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/baudot-code"),
     },
     {
+        id: "bcp47-language-tag-parsing",
+        name: "BCP 47 Language Tag Parsing",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/bcp47-language-tag-parsing"),
+    },
+    {
         id: "bencode-parser",
         name: "Bencode Parser",
         category: "string" as const,
@@ -207,6 +215,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n·m)", space: "O(σ + m)" },
         visualType: "text" as const,
         load: () => import("../algo/string/boyer-moore"),
+    },
+    {
+        id: "brace-expansion",
+        name: "Brace Expansion",
+        category: "string" as const,
+        complexity: { time: "O(r * n)", space: "O(r * n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/brace-expansion"),
     },
     {
         id: "braille-encoding",
@@ -1193,6 +1209,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/percent-encoding"),
     },
     {
+        id: "pig-latin-translation",
+        name: "Pig Latin Translation",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/pig-latin-translation"),
+    },
+    {
         id: "pike-vm",
         name: "Pike VM",
         category: "string" as const,
@@ -1487,6 +1511,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "text" as const,
         load: () => import("../algo/string/sql-tokenizer"),
+    },
+    {
+        id: "srt-subtitle-parsing",
+        name: "SRT Subtitle Parsing",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/srt-subtitle-parsing"),
     },
     {
         id: "string-attractor-greedy",

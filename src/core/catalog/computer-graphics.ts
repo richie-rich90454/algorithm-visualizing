@@ -1,7 +1,7 @@
 /**
  * catalog/computer-graphics.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 9 algorithms in the
+ * Metadata and code loaders for the 10 algorithms in the
  * computer-graphics category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -31,6 +31,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/computer-graphics/gamma-correction"),
+    },
+    {
+        id: "gouraud-shading",
+        name: "Gouraud Shading",
+        category: "computer-graphics" as const,
+        complexity: { time: "O(W·H)", space: "O(W·H)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-graphics/gouraud-shading"),
     },
     {
         id: "mipmap-generation",

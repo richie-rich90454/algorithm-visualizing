@@ -1,7 +1,7 @@
 /**
  * catalog/computational-finance.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 9 algorithms in the
+ * Metadata and code loaders for the 10 algorithms in the
  * computational-finance category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -63,6 +63,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k)", space: "O(k)" },
         visualType: "grid" as const,
         load: () => import("../algo/computational-finance/markowitz-mean-variance"),
+    },
+    {
+        id: "maximum-drawdown",
+        name: "Maximum Drawdown",
+        category: "computational-finance" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/computational-finance/maximum-drawdown"),
     },
     {
         id: "nelson-siegel-yield-curve",

@@ -1,7 +1,7 @@
 /**
  * catalog/production-systems.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 221 algorithms in the
+ * Metadata and code loaders for the 223 algorithms in the
  * production-systems category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -391,6 +391,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(attempts)", space: "O(attempts)" },
         visualType: "grid" as const,
         load: () => import("../algo/production-systems/dead-letter-queue"),
+    },
+    {
+        id: "deadline-propagation",
+        name: "Deadline Propagation",
+        category: "production-systems" as const,
+        complexity: { time: "O(h)", space: "O(h)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/production-systems/deadline-propagation"),
     },
     {
         id: "deficit-round-robin",
@@ -1647,6 +1655,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n + flows)" },
         visualType: "grid" as const,
         load: () => import("../algo/production-systems/virtual-clock"),
+    },
+    {
+        id: "visibility-timeout",
+        name: "Queue Visibility Timeout",
+        category: "production-systems" as const,
+        complexity: { time: "O(e log e)", space: "O(m + e)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/production-systems/visibility-timeout"),
     },
     {
         id: "volcano-iterator-model",

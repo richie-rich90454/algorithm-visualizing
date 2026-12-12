@@ -1,7 +1,7 @@
 /**
  * catalog/computational-biology.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 8 algorithms in the
+ * Metadata and code loaders for the 9 algorithms in the
  * computational-biology category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -39,6 +39,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/computational-biology/hardy-weinberg-equilibrium"),
+    },
+    {
+        id: "k-mer-spectrum",
+        name: "k-mer Spectrum",
+        category: "computational-biology" as const,
+        complexity: { time: "O(n * k)", space: "O(d)" },
+        visualType: "array" as const,
+        load: () => import("../algo/computational-biology/k-mer-spectrum"),
     },
     {
         id: "overlap-layout-consensus",

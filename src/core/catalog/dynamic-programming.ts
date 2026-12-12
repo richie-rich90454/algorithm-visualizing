@@ -1,13 +1,21 @@
 /**
  * catalog/dynamic-programming.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 223 algorithms in the
+ * Metadata and code loaders for the 227 algorithms in the
  * dynamic-programming category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
 import type { CatalogEntry } from "./index";
 
 export const ENTRIES: CatalogEntry[] = [
+    {
+        id: "2048-expectimax-dp",
+        name: "2048 Expectimax (DP)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(states·directions·empty)", space: "O(states)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/2048-expectimax-dp"),
+    },
     {
         id: "activity-selection-greedy",
         name: "Activity Selection (Greedy)",
@@ -63,6 +71,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n²·2^n)", space: "O(2^n)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/assignment-bitmask-dp"),
+    },
+    {
+        id: "backgammon-bearoff-dp",
+        name: "Backgammon Bearoff (DP)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(states·36·moves)", space: "O(states)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/backgammon-bearoff-dp"),
     },
     {
         id: "battery-energy-arbitrage-dp",
@@ -239,6 +255,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n·amount)", space: "O(amount)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/coin-change-min-coins"),
+    },
+    {
+        id: "container-relocation-dp",
+        name: "Container Relocation (DP)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(states·stacks·capacity)", space: "O(states)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/container-relocation-dp"),
     },
     {
         id: "convex-hull-trick-static",
@@ -903,6 +927,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(T)", space: "O(T)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/lqr-riccati-dp"),
+    },
+    {
+        id: "mahjong-shanten-dp",
+        name: "Mahjong Shanten (DP)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(states)", space: "O(states)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/mahjong-shanten-dp"),
     },
     {
         id: "max-product-subarray",

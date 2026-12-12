@@ -1,7 +1,7 @@
 /**
  * catalog/quantum.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 162 algorithms in the
+ * Metadata and code loaders for the 163 algorithms in the
  * quantum category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -455,6 +455,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(N^2)", space: "O(N)" },
         visualType: "array" as const,
         load: () => import("../algo/quantum/hidden-subgroup-problem"),
+    },
+    {
+        id: "holevo-bound",
+        name: "Holevo Bound",
+        category: "quantum" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/quantum/holevo-bound"),
     },
     {
         id: "instantaneous-quantum-polynomial",

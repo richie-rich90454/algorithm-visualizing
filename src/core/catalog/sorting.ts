@@ -1,7 +1,7 @@
 /**
  * catalog/sorting.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 211 algorithms in the
+ * Metadata and code loaders for the 219 algorithms in the
  * sorting category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -279,6 +279,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n + k)", space: "O(n + k)" },
         visualType: "array" as const,
         load: () => import("../algo/sort/counting-sort"),
+    },
+    {
+        id: "course-schedule-iii",
+        name: "Course Schedule III",
+        category: "sorting" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/course-schedule-iii"),
     },
     {
         id: "cube-sort",
@@ -601,6 +609,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/sort/inversion-count"),
     },
     {
+        id: "ipo-project-selection",
+        name: "IPO (Project Selection)",
+        category: "sorting" as const,
+        complexity: { time: "O(n log n + k log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/ipo-project-selection"),
+    },
+    {
         id: "ips4o-sort",
         name: "IPS4o Sort",
         category: "sorting" as const,
@@ -729,6 +745,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/sort/maximum-gap"),
     },
     {
+        id: "maximum-performance-of-a-team",
+        name: "Maximum Performance of a Team",
+        category: "sorting" as const,
+        complexity: { time: "O(n log n + n log k)", space: "O(n + k)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/maximum-performance-of-a-team"),
+    },
+    {
         id: "maximum-product-of-three",
         name: "Maximum Product of Three",
         category: "sorting" as const,
@@ -831,6 +855,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/sort/minimum-increment-to-make-array-unique"),
+    },
+    {
+        id: "minimum-number-of-refueling-stops",
+        name: "Minimum Number of Refueling Stops",
+        category: "sorting" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/minimum-number-of-refueling-stops"),
     },
     {
         id: "minimum-platforms",
@@ -943,6 +975,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n + k log k) expected", space: "O(log n)" },
         visualType: "array" as const,
         load: () => import("../algo/sort/partial-quicksort"),
+    },
+    {
+        id: "partition-labels",
+        name: "Partition Labels",
+        category: "sorting" as const,
+        complexity: { time: "O(n)", space: "O(1)" },
+        visualType: "text" as const,
+        load: () => import("../algo/sort/partition-labels"),
     },
     {
         id: "patience-sort",
@@ -1185,6 +1225,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/sort/robin-hood-sort"),
     },
     {
+        id: "russian-doll-envelopes",
+        name: "Russian Doll Envelopes",
+        category: "sorting" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/russian-doll-envelopes"),
+    },
+    {
         id: "samplesort",
         name: "Samplesort",
         category: "sorting" as const,
@@ -1359,6 +1407,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^(log n))", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/sort/slow-sort"),
+    },
+    {
+        id: "smallest-range-covering-elements-from-k-lists",
+        name: "Smallest Range Covering Elements from K Lists",
+        category: "sorting" as const,
+        complexity: { time: "O(n log k)", space: "O(n + k)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/smallest-range-covering-elements-from-k-lists"),
     },
     {
         id: "smooth-sort",
@@ -1543,6 +1599,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/sort/tim-sort"),
+    },
+    {
+        id: "top-k-frequent-elements",
+        name: "Top K Frequent Elements",
+        category: "sorting" as const,
+        complexity: { time: "O(n + d log d)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/top-k-frequent-elements"),
     },
     {
         id: "tournament-sort",

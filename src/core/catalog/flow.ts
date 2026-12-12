@@ -1,7 +1,7 @@
 /**
  * catalog/flow.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 104 algorithms in the
+ * Metadata and code loaders for the 106 algorithms in the
  * flow category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -473,6 +473,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/flow/konig-min-vertex-cover"),
     },
     {
+        id: "lawlers-algorithm",
+        name: "Lawler's Algorithm",
+        category: "flow" as const,
+        complexity: { time: "O(n·(n + m))", space: "O(n + m)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/flow/lawlers-algorithm"),
+    },
+    {
         id: "leighton-rao-sparsest-cut",
         name: "Leighton-Rao Sparsest Cut",
         category: "flow" as const,
@@ -495,6 +503,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(r²m + r³)", space: "O(r²)" },
         visualType: "matrix" as const,
         load: () => import("../algo/flow/linear-matroid-parity"),
+    },
+    {
+        id: "lpt-scheduling",
+        name: "Longest Processing Time Scheduling",
+        category: "flow" as const,
+        complexity: { time: "O(n log n + n·m)", space: "O(n + m)" },
+        visualType: "array" as const,
+        load: () => import("../algo/flow/lpt-scheduling"),
     },
     {
         id: "matrix-rounding",

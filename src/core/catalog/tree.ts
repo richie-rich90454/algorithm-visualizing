@@ -1,7 +1,7 @@
 /**
  * catalog/tree.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 134 algorithms in the
+ * Metadata and code loaders for the 136 algorithms in the
  * tree category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -423,6 +423,22 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n²)", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/prufer-encode"),
+    },
+    {
+        id: "radial-tree-layout",
+        name: "Radial Tree Layout",
+        category: "tree" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/tree/radial-tree-layout"),
+    },
+    {
+        id: "random-recursive-tree",
+        name: "Random Recursive Tree",
+        category: "tree" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/random-recursive-tree"),
     },
     {
         id: "rerooting-dp",

@@ -1,7 +1,7 @@
 /**
  * catalog/geometry.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 245 algorithms in the
+ * Metadata and code loaders for the 249 algorithms in the
  * geometry category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -561,6 +561,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/euclidean-shortest-path"),
     },
     {
+        id: "fabrik-inverse-kinematics",
+        name: "FABRIK Inverse Kinematics",
+        category: "geometry" as const,
+        complexity: { time: "O(iterations·joints)", space: "O(joints)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/geo/fabrik-inverse-kinematics"),
+    },
+    {
         id: "felzenszwalb-graph-segmentation",
         name: "Felzenszwalb Graph Segmentation",
         category: "geometry" as const,
@@ -599,6 +607,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(F^2)", space: "O(F)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/ford-circles"),
+    },
+    {
+        id: "frangi-vesselness-filter",
+        name: "Frangi Vesselness",
+        category: "geometry" as const,
+        complexity: { time: "O(scales·pixels·kernel)", space: "O(pixels)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/geo/frangi-vesselness-filter"),
     },
     {
         id: "frechet-distance-discrete",
@@ -1481,6 +1497,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/quadric-error-metrics"),
     },
     {
+        id: "quaternion-slerp",
+        name: "Quaternion SLERP",
+        category: "geometry" as const,
+        complexity: { time: "O(steps·points)", space: "O(points)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/geo/quaternion-slerp"),
+    },
+    {
         id: "quickhull",
         name: "QuickHull",
         category: "geometry" as const,
@@ -1903,6 +1927,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(voxels visited)", space: "O(voxels)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/voxel-traversal-dda"),
+    },
+    {
+        id: "wang-tiling-solver",
+        name: "Wang Tiling",
+        category: "geometry" as const,
+        complexity: { time: "O(tiles^(rows·cols))", space: "O(rows·cols)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/geo/wang-tiling-solver"),
     },
     {
         id: "watershed-segmentation",

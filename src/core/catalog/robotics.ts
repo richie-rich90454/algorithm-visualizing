@@ -1,7 +1,7 @@
 /**
  * catalog/robotics.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 9 algorithms in the
+ * Metadata and code loaders for the 10 algorithms in the
  * robotics category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -23,6 +23,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(I L T)", space: "O(T)" },
         visualType: "grid" as const,
         load: () => import("../algo/robotics/iterative-lqr"),
+    },
+    {
+        id: "markov-localization",
+        name: "Grid Markov Localization",
+        category: "robotics" as const,
+        complexity: { time: "O(T·W·H·K)", space: "O(W·H)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/robotics/markov-localization"),
     },
     {
         id: "occupancy-grid-mapping",

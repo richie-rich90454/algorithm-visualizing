@@ -1,7 +1,7 @@
 /**
  * catalog/data-structures.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 313 algorithms in the
+ * Metadata and code loaders for the 314 algorithms in the
  * data-structures category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1463,6 +1463,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(log log n)" },
         visualType: "grid" as const,
         load: () => import("../algo/special/morris-counter"),
+    },
+    {
+        id: "mos-algorithm",
+        name: "Mo's Algorithm",
+        category: "data-structures" as const,
+        complexity: { time: "O((n + q)·√n)", space: "O(n + q)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/mos-algorithm"),
     },
     {
         id: "octree",

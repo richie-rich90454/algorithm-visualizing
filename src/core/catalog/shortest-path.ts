@@ -1,7 +1,7 @@
 /**
  * catalog/shortest-path.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 106 algorithms in the
+ * Metadata and code loaders for the 108 algorithms in the
  * shortest-path category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -505,6 +505,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/path/minimum-cycle-through-vertex"),
     },
     {
+        id: "minimum-link-path",
+        name: "Minimum-Link Path",
+        category: "shortest-path" as const,
+        complexity: { time: "O(R·C)", space: "O(R·C)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/path/minimum-link-path"),
+    },
+    {
         id: "minimum-weight-cycle",
         name: "Minimum Weight Cycle",
         category: "shortest-path" as const,
@@ -743,6 +751,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V + E)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/path/shortest-path-verification"),
+    },
+    {
+        id: "shortest-path-with-refueling",
+        name: "Shortest Path with Refueling",
+        category: "shortest-path" as const,
+        complexity: { time: "O((V·C + E·C) log(V·C))", space: "O(V·C)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/path/shortest-path-with-refueling"),
     },
     {
         id: "sipp-safe-interval-path-planning",

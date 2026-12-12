@@ -26,117 +26,117 @@ export interface CategoryShard {
 export const CATEGORY_INDEX: CategoryShard[] = [
     {
         id: "sorting" as const,
-        count: 211,
+        count: 219,
         load: () => import("./sorting"),
     },
     {
         id: "searching" as const,
-        count: 165,
+        count: 173,
         load: () => import("./searching"),
     },
     {
         id: "graph" as const,
-        count: 291,
+        count: 297,
         load: () => import("./graph"),
     },
     {
         id: "shortest-path" as const,
-        count: 106,
+        count: 108,
         load: () => import("./shortest-path"),
     },
     {
         id: "mst" as const,
-        count: 71,
+        count: 73,
         load: () => import("./mst"),
     },
     {
         id: "flow" as const,
-        count: 104,
+        count: 106,
         load: () => import("./flow"),
     },
     {
         id: "tree" as const,
-        count: 134,
+        count: 136,
         load: () => import("./tree"),
     },
     {
         id: "string" as const,
-        count: 227,
+        count: 231,
         load: () => import("./string"),
     },
     {
         id: "math" as const,
-        count: 316,
+        count: 322,
         load: () => import("./math"),
     },
     {
         id: "dynamic-programming" as const,
-        count: 223,
+        count: 227,
         load: () => import("./dynamic-programming"),
     },
     {
         id: "game" as const,
-        count: 126,
+        count: 129,
         load: () => import("./game"),
     },
     {
         id: "geometry" as const,
-        count: 245,
+        count: 249,
         load: () => import("./geometry"),
     },
     {
         id: "data-structures" as const,
-        count: 313,
+        count: 314,
         load: () => import("./data-structures"),
     },
     {
         id: "ml-ai" as const,
-        count: 455,
+        count: 459,
         load: () => import("./ml-ai"),
     },
     {
         id: "cryptography-security" as const,
-        count: 270,
+        count: 272,
         load: () => import("./cryptography-security"),
     },
     {
         id: "parallel-distributed" as const,
-        count: 200,
+        count: 201,
         load: () => import("./parallel-distributed"),
     },
     {
         id: "numerical-optimization" as const,
-        count: 190,
+        count: 191,
         load: () => import("./numerical-optimization"),
     },
     {
         id: "quantum" as const,
-        count: 162,
+        count: 163,
         load: () => import("./quantum"),
     },
     {
         id: "statistics-probability" as const,
-        count: 333,
+        count: 339,
         load: () => import("./statistics-probability"),
     },
     {
         id: "production-systems" as const,
-        count: 221,
+        count: 223,
         load: () => import("./production-systems"),
     },
     {
         id: "compilers" as const,
-        count: 9,
+        count: 12,
         load: () => import("./compilers"),
     },
     {
         id: "computational-biology" as const,
-        count: 8,
+        count: 9,
         load: () => import("./computational-biology"),
     },
     {
         id: "computer-graphics" as const,
-        count: 9,
+        count: 10,
         load: () => import("./computer-graphics"),
     },
     {
@@ -146,7 +146,7 @@ export const CATEGORY_INDEX: CategoryShard[] = [
     },
     {
         id: "operating-systems" as const,
-        count: 8,
+        count: 9,
         load: () => import("./operating-systems"),
     },
     {
@@ -156,12 +156,12 @@ export const CATEGORY_INDEX: CategoryShard[] = [
     },
     {
         id: "robotics" as const,
-        count: 9,
+        count: 10,
         load: () => import("./robotics"),
     },
     {
         id: "computational-finance" as const,
-        count: 9,
+        count: 10,
         load: () => import("./computational-finance"),
     },
     {
@@ -171,7 +171,7 @@ export const CATEGORY_INDEX: CategoryShard[] = [
     },
     {
         id: "computer-vision" as const,
-        count: 9,
+        count: 10,
         load: () => import("./computer-vision"),
     },
 ];

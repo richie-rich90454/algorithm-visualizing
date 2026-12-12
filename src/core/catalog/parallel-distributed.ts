@@ -1,7 +1,7 @@
 /**
  * catalog/parallel-distributed.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 200 algorithms in the
+ * Metadata and code loaders for the 201 algorithms in the
  * parallel-distributed category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -367,6 +367,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(E)", space: "O(E)" },
         visualType: "grid" as const,
         load: () => import("../algo/parallel-distributed/crdt-two-phase-set"),
+    },
+    {
+        id: "cristian-clock-sync",
+        name: "Cristian's Clock Synchronization",
+        category: "parallel-distributed" as const,
+        complexity: { time: "O(e)", space: "O(e)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/parallel-distributed/cristian-clock-sync"),
     },
     {
         id: "cuda-thread-hierarchy",
