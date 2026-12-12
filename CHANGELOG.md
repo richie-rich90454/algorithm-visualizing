@@ -10,6 +10,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Nothing yet.
 
+## [1.6.0] - 2026-12-12
+
+### Added
+
+- The catalog grows from 4,451 to 4,529 verified algorithms through twelve more parallel lanes, each with full metadata, textbook pseudocode, all seven education fields, deterministic frames, and a companion oracle test.
+
+### Fixed
+
+- A hole in Hilbert's Hotel's room array produced an undefined entity; the frame harness caught it.
+- A Cullen number caption was shorter than the description contract.
+- Type errors across new modules, the Y combinator, and the HOTP oracle, which now uses Web Crypto instead of Node-only types.
+- Duplicate modules were rejected rather than added: locality-sensitive hashing, a second rANS coder, and earlier hash-table, DCEL, VDF, Bell-triangle, Kadane-2D, Space-Saving, and BURS copies.
+
+### Changed
+
+- The living counts now also report 30 categories, which had lagged at 20.
+
 ## [1.5.0] - 2026-12-12
 
 ### Added
