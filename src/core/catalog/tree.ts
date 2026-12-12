@@ -1,7 +1,7 @@
 /**
  * catalog/tree.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 127 algorithms in the
+ * Metadata and code loaders for the 134 algorithms in the
  * tree category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -49,12 +49,52 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/binary-lifting-max-edge-query"),
     },
     {
+        id: "binary-tree-maximum-width",
+        name: "Binary Tree Maximum Width",
+        category: "tree" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/binary-tree-maximum-width"),
+    },
+    {
+        id: "binary-tree-pruning",
+        name: "Binary Tree Pruning",
+        category: "tree" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/binary-tree-pruning"),
+    },
+    {
+        id: "binary-tree-to-doubly-linked-list",
+        name: "Binary Tree to Doubly Linked List",
+        category: "tree" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/binary-tree-to-doubly-linked-list"),
+    },
+    {
+        id: "binomial-tree-option-pricing",
+        name: "Binomial Tree Option Pricing",
+        category: "tree" as const,
+        complexity: { time: "O(steps^2)", space: "O(steps^2)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/binomial-tree-option-pricing"),
+    },
+    {
         id: "block-cut-tree",
         name: "Block-Cut Tree",
         category: "tree" as const,
         complexity: { time: "O(V+E)", space: "O(V+E)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/block-cut-tree"),
+    },
+    {
+        id: "boundary-traversal",
+        name: "Boundary Traversal",
+        category: "tree" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/boundary-traversal"),
     },
     {
         id: "buneman-tree-reconstruction",
@@ -455,6 +495,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(1)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/threaded-binary-tree"),
+    },
+    {
+        id: "total-cophenetic-index",
+        name: "Total Cophenetic Index",
+        category: "tree" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/total-cophenetic-index"),
     },
     {
         id: "tree-absolute-center",
@@ -1007,6 +1055,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^3)", space: "O(n^2)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/upgma-clustering"),
+    },
+    {
+        id: "vertical-order-traversal",
+        name: "Vertical Order Traversal",
+        category: "tree" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/vertical-order-traversal"),
     },
     {
         id: "virtual-tree",

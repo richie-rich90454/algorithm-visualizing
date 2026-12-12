@@ -1,7 +1,7 @@
 /**
  * catalog/graph.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 283 algorithms in the
+ * Metadata and code loaders for the 291 algorithms in the
  * graph category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -431,6 +431,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(E α(V))", space: "O(V)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/connected-components-union-find"),
+    },
+    {
+        id: "cop-number",
+        name: "Cop Number",
+        category: "graph" as const,
+        complexity: { time: "O(sum_k S_k * (D^k + V))", space: "O(S_k * D^k)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/cop-number"),
     },
     {
         id: "cop-win-dismantling",
@@ -1063,6 +1071,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V + E) full HT", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/hopcroft-tarjan-planarity"),
+    },
+    {
+        id: "hull-number",
+        name: "Hull Number (P3-Convexity)",
+        category: "graph" as const,
+        complexity: { time: "O(2^V * V * (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/hull-number"),
     },
     {
         id: "hunter-rabbit-game",
@@ -1713,6 +1729,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/paton-cycle-basis"),
     },
     {
+        id: "perfect-graph-recognition",
+        name: "Perfect Graph Recognition",
+        category: "graph" as const,
+        complexity: { time: "O(2^V * V^2)", space: "O(V^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/perfect-graph-recognition"),
+    },
+    {
         id: "permutation-graph-recognition",
         name: "Permutation Graph Recognition",
         category: "graph" as const,
@@ -1767,6 +1791,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V + E^2)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/queue-number-bfs"),
+    },
+    {
+        id: "ramsey-r33",
+        name: "Ramsey Number R(3,3)",
+        category: "graph" as const,
+        complexity: { time: "O(2^(n choose 2))", space: "O(n^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/ramsey-r33"),
     },
     {
         id: "random-geometric-graph",
@@ -2065,6 +2097,22 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/total-coloring"),
     },
     {
+        id: "toughness",
+        name: "Vertex Toughness",
+        category: "graph" as const,
+        complexity: { time: "O(2^V * (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/toughness"),
+    },
+    {
+        id: "tournament-score-sequence",
+        name: "Tournament Score Sequence (Landau)",
+        category: "graph" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/tournament-score-sequence"),
+    },
+    {
         id: "transitive-closure",
         name: "Transitive Closure (Warshall)",
         category: "graph" as const,
@@ -2127,6 +2175,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k * E)", space: "O(V)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/trustrank"),
+    },
+    {
+        id: "turan-graph",
+        name: "Turán Graph",
+        category: "graph" as const,
+        complexity: { time: "O(n^2)", space: "O(n + m)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/turan-graph"),
     },
     {
         id: "tutte-embedding",
@@ -2215,6 +2271,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V + E + m(V + E))", space: "O(m(V + E))" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/voltage-graph-lift"),
+    },
+    {
+        id: "walk-regular-graph",
+        name: "Walk-Regular Graph Recognition",
+        category: "graph" as const,
+        complexity: { time: "O(n^4)", space: "O(n^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/walk-regular-graph"),
     },
     {
         id: "walktrap-community",

@@ -1,7 +1,7 @@
 /**
  * catalog/ml-ai.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 451 algorithms in the
+ * Metadata and code loaders for the 455 algorithms in the
  * ml-ai category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -354,6 +354,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(m * total_symbols)", space: "O(total_symbols + vocabulary)" },
         visualType: "grid" as const,
         load: () => import("../algo/ml-ai/bpe-tokenization"),
+    },
+    {
+        id: "bpr-matrix-factorization",
+        name: "BPR Matrix Factorization",
+        category: "ml-ai" as const,
+        complexity: { time: "O(epochs * pairs * factors)", space: "O((users + items) * factors)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ml-ai/bpr-matrix-factorization"),
     },
     {
         id: "byol",
@@ -1378,6 +1386,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^2)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/ml-ai/hyena-operator"),
+    },
+    {
+        id: "hyperband",
+        name: "Hyperband",
+        category: "ml-ai" as const,
+        complexity: { time: "O(B log_eta R)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/hyperband"),
     },
     {
         id: "hyperdimensional-computing",
@@ -2615,6 +2631,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/relevance-vector-machine"),
     },
     {
+        id: "relief-f",
+        name: "ReliefF Feature Weighting",
+        category: "ml-ai" as const,
+        complexity: { time: "O(n^2 d + n d k)", space: "O(n d)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/relief-f"),
+    },
+    {
         id: "relu6",
         name: "ReLU6",
         category: "ml-ai" as const,
@@ -2949,6 +2973,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n*w*d)", space: "O(n*w)" },
         visualType: "grid" as const,
         load: () => import("../algo/ml-ai/sliding-window-attention"),
+    },
+    {
+        id: "slow-feature-analysis",
+        name: "Slow Feature Analysis",
+        category: "ml-ai" as const,
+        complexity: { time: "O(T d^2)", space: "O(T d)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ml-ai/slow-feature-analysis"),
     },
     {
         id: "sm3",

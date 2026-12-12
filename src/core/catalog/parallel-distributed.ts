@@ -1,7 +1,7 @@
 /**
  * catalog/parallel-distributed.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 199 algorithms in the
+ * Metadata and code loaders for the 200 algorithms in the
  * parallel-distributed category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1319,6 +1319,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(dataSize) per operation", space: "O(dataSize)" },
         visualType: "array" as const,
         load: () => import("../algo/parallel-distributed/seqlock"),
+    },
+    {
+        id: "shuffle-exchange-network",
+        name: "Shuffle-Exchange Network Routing",
+        category: "parallel-distributed" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/parallel-distributed/shuffle-exchange-network"),
     },
     {
         id: "slasher",

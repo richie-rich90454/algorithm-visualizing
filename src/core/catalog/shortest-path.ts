@@ -1,7 +1,7 @@
 /**
  * catalog/shortest-path.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 103 algorithms in the
+ * Metadata and code loaders for the 106 algorithms in the
  * shortest-path category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -417,6 +417,22 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/path/karp-minimum-mean-cycle"),
     },
     {
+        id: "latest-departure-path",
+        name: "Latest Departure Path",
+        category: "shortest-path" as const,
+        complexity: { time: "O((V + E) log V)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/path/latest-departure-path"),
+    },
+    {
+        id: "lazy-theta-star",
+        name: "Lazy Theta*",
+        category: "shortest-path" as const,
+        complexity: { time: "O(V log V) per expansion", space: "O(V)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/path/lazy-theta-star"),
+    },
+    {
         id: "lpa-star",
         name: "Lifelong Planning A* (LPA*)",
         category: "shortest-path" as const,
@@ -575,6 +591,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(E log V)", space: "O(V)" },
         visualType: "graph" as const,
         load: () => import("../algo/path/plateau-branching"),
+    },
+    {
+        id: "potential-search",
+        name: "Potential Search",
+        category: "shortest-path" as const,
+        complexity: { time: "O(V² + E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/path/potential-search"),
     },
     {
         id: "probabilistic-roadmap",

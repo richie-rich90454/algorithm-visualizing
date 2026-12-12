@@ -1,7 +1,7 @@
 /**
  * catalog/flow.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 101 algorithms in the
+ * Metadata and code loaders for the 104 algorithms in the
  * flow category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -385,6 +385,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/flow/job-sequencing-deadlines-profits"),
     },
     {
+        id: "johnsons-rule-flow-shop",
+        name: "Johnson's Rule (Flow Shop)",
+        category: "flow" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/flow/johnsons-rule-flow-shop"),
+    },
+    {
         id: "jonker-volgenant-algorithm",
         name: "Jonker-Volgenant Assignment Algorithm",
         category: "flow" as const,
@@ -569,6 +577,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/flow/minimum-t-join"),
     },
     {
+        id: "moore-hodgson-scheduling",
+        name: "Moore-Hodgson Scheduling",
+        category: "flow" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/flow/moore-hodgson-scheduling"),
+    },
+    {
         id: "mpm-algorithm",
         name: "MPM Maximum Flow",
         category: "flow" as const,
@@ -751,6 +767,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(A·P)", space: "O(A + I + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/flow/serial-dictatorship-allocation"),
+    },
+    {
+        id: "star-voting",
+        name: "STAR Voting",
+        category: "flow" as const,
+        complexity: { time: "O(b · c + c log c)", space: "O(b · c)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/flow/star-voting"),
     },
     {
         id: "stoer-wagner-min-cut",

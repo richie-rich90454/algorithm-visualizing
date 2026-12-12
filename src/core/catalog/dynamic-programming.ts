@@ -1,7 +1,7 @@
 /**
  * catalog/dynamic-programming.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 215 algorithms in the
+ * Metadata and code loaders for the 223 algorithms in the
  * dynamic-programming category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -793,6 +793,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/lifecycle-consumption-savings-dp"),
     },
     {
+        id: "linear-partition-dp",
+        name: "Linear Partition",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(k·n²)", space: "O(k·n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/linear-partition-dp"),
+    },
+    {
         id: "lis",
         name: "Longest Increasing Subsequence",
         category: "dynamic-programming" as const,
@@ -929,6 +937,22 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/maximum-circular-subarray"),
     },
     {
+        id: "maximum-dot-product-subsequence",
+        name: "Maximum Dot Product of Two Subsequences",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n·m)", space: "O(n·m)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/maximum-dot-product-subsequence"),
+    },
+    {
+        id: "maximum-points-with-cost",
+        name: "Maximum Points with Cost",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(R·C²)", space: "O(R·C)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/maximum-points-with-cost"),
+    },
+    {
         id: "maximum-students-taking-exam",
         name: "Maximum Students Taking Exam",
         category: "dynamic-programming" as const,
@@ -985,6 +1009,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/min-plus-convolution"),
     },
     {
+        id: "minimum-cost-cut-stick",
+        name: "Minimum Cost to Cut a Stick",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(m³)", space: "O(m²)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/minimum-cost-cut-stick"),
+    },
+    {
         id: "minimum-cost-for-tickets",
         name: "Minimum Cost for Tickets",
         category: "dynamic-programming" as const,
@@ -1025,6 +1057,22 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/minimum-set-cover"),
     },
     {
+        id: "minimum-swaps-sequences-increasing",
+        name: "Minimum Swaps to Make Sequences Increasing",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/minimum-swaps-sequences-increasing"),
+    },
+    {
+        id: "minimum-total-distance-robots-factories",
+        name: "Minimum Total Distance Traveled",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(R·F·limit)", space: "O(R·F)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/minimum-total-distance-robots-factories"),
+    },
+    {
         id: "monotonic-queue-dp",
         name: "Monotonic Queue DP",
         category: "dynamic-programming" as const,
@@ -1047,6 +1095,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(L·N)", space: "O(L·N)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/music-playlist-count"),
+    },
+    {
+        id: "new-21-game",
+        name: "New 21 Game",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(N)", space: "O(N)" },
+        visualType: "array" as const,
+        load: () => import("../algo/dp/new-21-game"),
     },
     {
         id: "newsvendor-inventory-dp",
@@ -1575,6 +1631,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n·S)", space: "O(S)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/tallest-billboard"),
+    },
+    {
+        id: "target-string-ways",
+        name: "Number of Ways to Form a Target String",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(columns·m)", space: "O(m)" },
+        visualType: "array" as const,
+        load: () => import("../algo/dp/target-string-ways"),
     },
     {
         id: "telephone-dp",

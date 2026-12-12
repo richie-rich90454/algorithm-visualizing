@@ -1,7 +1,7 @@
 /**
  * catalog/data-structures.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 307 algorithms in the
+ * Metadata and code loaders for the 313 algorithms in the
  * data-structures category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -777,6 +777,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ds/dsu-rollback"),
     },
     {
+        id: "dual-queue",
+        name: "Dual Queue",
+        category: "data-structures" as const,
+        complexity: { time: "O(1) amortized", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/dual-queue"),
+    },
+    {
         id: "dynamic-array",
         name: "Dynamic Array",
         category: "data-structures" as const,
@@ -1017,6 +1025,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ds/harris-michael-list"),
     },
     {
+        id: "hash-consing",
+        name: "Hash Consing",
+        category: "data-structures" as const,
+        complexity: { time: "O(1) expected per intern", space: "O(u) distinct nodes" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/hash-consing"),
+    },
+    {
         id: "hash-map-chaining",
         name: "Hash Map (Chaining)",
         category: "data-structures" as const,
@@ -1127,6 +1143,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k) insert, O(n m) peel", space: "O(m)" },
         visualType: "grid" as const,
         load: () => import("../algo/ds/invertible-bloom-filter"),
+    },
+    {
+        id: "ivf-index",
+        name: "Inverted File Index",
+        category: "data-structures" as const,
+        complexity: { time: "O(n k d) build, O(k d + m d) query", space: "O(n d)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/ivf-index"),
     },
     {
         id: "judy-array",
@@ -1729,6 +1753,22 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ds/radix-heap"),
     },
     {
+        id: "random-access-list",
+        name: "Random-Access List",
+        category: "data-structures" as const,
+        complexity: { time: "O(1) cons, O(log n) lookup", space: "O(n) shared" },
+        visualType: "tree" as const,
+        load: () => import("../algo/ds/random-access-list"),
+    },
+    {
+        id: "randomized-meldable-heap",
+        name: "Randomized Meldable Heap",
+        category: "data-structures" as const,
+        complexity: { time: "O(log n) expected", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/ds/randomized-meldable-heap"),
+    },
+    {
         id: "range-mode-query",
         name: "Range Mode Query",
         category: "data-structures" as const,
@@ -2263,6 +2303,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log n) ops", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/ds/ub-tree"),
+    },
+    {
+        id: "uniform-grid",
+        name: "Uniform Grid",
+        category: "data-structures" as const,
+        complexity: { time: "O(1) insert, O(k + c) query", space: "O(n + cells)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/uniform-grid"),
     },
     {
         id: "union-find-deletions",
