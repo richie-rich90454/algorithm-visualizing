@@ -25,7 +25,7 @@
  *   - Metadata carries primary, hedge, and effective samples plus percentiles.
  */
 
-import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
+import type { AlgorithmModule, EntityState, MetaValue, VisualEntity, VisualFrame } from "@/types";
 
 interface HedgeInput {
     requests?: number;
@@ -92,7 +92,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: string,
         codeLineNumber: number,
         current: number,
-        extra: Record<string, number | string | boolean> = {},
+        extra: Record<string, MetaValue> = {},
     ): VisualFrame => ({
         stepNumber: step++,
         entities: makeBars(effective, current),
