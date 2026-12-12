@@ -81,7 +81,7 @@ describe("FxaaAntialiasing", () => {
         const flat = Array.from({ length: 4 }, () => new Array<number>(5).fill(0.37));
         expect(finalOutput(collect({ image: flat, threshold: 0.2 }))).toEqual(flat);
 
-        const image = mod.defaultInput.image as number[][];
+        const image = (mod.defaultInput as { image: number[][] }).image;
         const output = finalOutput(collect(mod.defaultInput));
         const rows = image.length;
         const cols = image[0]!.length;

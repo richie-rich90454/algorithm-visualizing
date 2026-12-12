@@ -20,7 +20,7 @@ function frames(input: unknown): VisualFrame[] {
 
 function finalTokens(text: string): Token[] {
     const all = frames({ text });
-    return all[all.length - 1]!.meta["tokenList"] as Token[];
+    return all[all.length - 1]!.meta["tokenList"] as unknown as Token[];
 }
 
 function normalize(tokens: Token[]): Token[] {

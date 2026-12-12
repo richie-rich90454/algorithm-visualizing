@@ -117,7 +117,7 @@ describe("Velocity Obstacle Avoidance", () => {
 
     it("moves the robot by chosen velocity times dt", () => {
         const frames = collect();
-        const dt = mod.defaultInput.dt;
+        const dt = (mod.defaultInput as { dt: number }).dt;
         let previous: number[] | null = null;
         let checked = 0;
         for (const frame of frames) {
