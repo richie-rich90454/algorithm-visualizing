@@ -165,7 +165,7 @@ function hotp(secret: string, counter: number, digits: number): { digest: number
     return { digest, ...truncate(digest, digits) };
 }
 
-/** Hex byte label or a blank placeholder. */
+/** Hex byte label or a blank entry. */
 function hex(byte: number | undefined): string {
     return byte === undefined ? "-" : byte.toString(16).padStart(2, "0");
 }
