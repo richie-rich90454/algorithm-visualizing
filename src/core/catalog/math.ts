@@ -1,7 +1,7 @@
 /**
  * catalog/math.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 322 algorithms in the
+ * Metadata and code loaders for the 326 algorithms in the
  * math category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1913,6 +1913,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/pollard-strassen"),
     },
     {
+        id: "polynomial-composition",
+        name: "Polynomial Composition (Horner)",
+        category: "math" as const,
+        complexity: { time: "O(n·m²)", space: "O(n·m)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/polynomial-composition"),
+    },
+    {
         id: "polynomial-gcd-euclid",
         name: "Polynomial GCD (Euclid)",
         category: "math" as const,
@@ -2089,6 +2097,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/residue-number-system"),
     },
     {
+        id: "reverse-mode-automatic-differentiation",
+        name: "Reverse-Mode Automatic Differentiation",
+        category: "math" as const,
+        complexity: { time: "O(V + E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/math/reverse-mode-automatic-differentiation"),
+    },
+    {
         id: "riemann-zeta-euler-maclaurin",
         name: "Riemann Zeta (Euler-Maclaurin)",
         category: "math" as const,
@@ -2175,6 +2191,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(L log L)", space: "O(L)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/self-numbers-sieve"),
+    },
+    {
+        id: "series-reversion",
+        name: "Power Series Reversion",
+        category: "math" as const,
+        complexity: { time: "O(N³·deg f)", space: "O(N·deg f)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/series-reversion"),
     },
     {
         id: "shamir-secret-sharing",
@@ -2359,6 +2383,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(sqrt n)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/sum-of-two-squares"),
+    },
+    {
+        id: "sylvester-equation",
+        name: "Sylvester Equation",
+        category: "math" as const,
+        complexity: { time: "O(n⁶)", space: "O(n⁴)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/sylvester-equation"),
     },
     {
         id: "sylvester-matrix-resultant",

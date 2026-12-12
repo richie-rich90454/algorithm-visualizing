@@ -1,7 +1,7 @@
 /**
  * catalog/flow.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 106 algorithms in the
+ * Metadata and code loaders for the 108 algorithms in the
  * flow category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -537,6 +537,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/flow/max-closure-directed-graph"),
     },
     {
+        id: "max-flow-with-lower-bounds",
+        name: "Maximum Flow with Lower Bounds",
+        category: "flow" as const,
+        complexity: { time: "O(V E^2)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/flow/max-flow-with-lower-bounds"),
+    },
+    {
         id: "max-min-fair-flow",
         name: "Max-Min Fair Flow",
         category: "flow" as const,
@@ -783,6 +791,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(A·P)", space: "O(A + I + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/flow/serial-dictatorship-allocation"),
+    },
+    {
+        id: "sinkhorn-matrix-scaling",
+        name: "Sinkhorn Matrix Scaling",
+        category: "flow" as const,
+        complexity: { time: "O(R n^2)", space: "O(n^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/flow/sinkhorn-matrix-scaling"),
     },
     {
         id: "star-voting",

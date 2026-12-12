@@ -1,7 +1,7 @@
 /**
  * catalog/shortest-path.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 108 algorithms in the
+ * Metadata and code loaders for the 110 algorithms in the
  * shortest-path category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -465,6 +465,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/path/mehlhorn-shortest-path"),
     },
     {
+        id: "mha-star",
+        name: "Multi-Heuristic A* (MHA*)",
+        category: "shortest-path" as const,
+        complexity: { time: "O(k V^2)", space: "O(k V)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/path/mha-star"),
+    },
+    {
         id: "min-plus-matrix-multiplication-apsp",
         name: "Min-Plus Matrix Multiplication APSP",
         category: "shortest-path" as const,
@@ -535,6 +543,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(L·E·log L)", space: "O(V + E + L)" },
         visualType: "graph" as const,
         load: () => import("../algo/path/multiobjective-shortest-path"),
+    },
+    {
+        id: "non-fifo-time-dependent-shortest-path",
+        name: "Non-FIFO Time-Dependent Shortest Path",
+        category: "shortest-path" as const,
+        complexity: { time: "O((V + E) H)", space: "O(V H)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/path/non-fifo-time-dependent-shortest-path"),
     },
     {
         id: "orienteering-problem",

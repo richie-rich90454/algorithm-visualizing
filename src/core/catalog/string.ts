@@ -1,7 +1,7 @@
 /**
  * catalog/string.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 231 algorithms in the
+ * Metadata and code loaders for the 235 algorithms in the
  * string category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1025,12 +1025,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/mccreight-algorithm"),
     },
     {
+        id: "messagepack-decoding",
+        name: "MessagePack Decoding",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(d)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/messagepack-decoding"),
+    },
+    {
         id: "metaphone-phonetic-coding",
         name: "Metaphone",
         category: "string" as const,
         complexity: { time: "O(n)", space: "O(1)" },
         visualType: "text" as const,
         load: () => import("../algo/string/metaphone-phonetic-coding"),
+    },
+    {
+        id: "midi-parsing",
+        name: "MIDI File Parsing",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(e)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/midi-parsing"),
     },
     {
         id: "mime-multipart-parser",
@@ -1769,12 +1785,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/utf8-encoding"),
     },
     {
+        id: "vcard-parsing",
+        name: "vCard Parsing",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/vcard-parsing"),
+    },
+    {
         id: "wadler-pretty-printer",
         name: "Wadler Pretty Printer",
         category: "string" as const,
         complexity: { time: "O(n · w)", space: "O(n)" },
         visualType: "text" as const,
         load: () => import("../algo/string/wadler-pretty-printer"),
+    },
+    {
+        id: "websocket-frame-parsing",
+        name: "WebSocket Frame Parsing",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(f)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/websocket-frame-parsing"),
     },
     {
         id: "weighted-edit-distance",

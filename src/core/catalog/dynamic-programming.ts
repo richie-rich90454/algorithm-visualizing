@@ -1,7 +1,7 @@
 /**
  * catalog/dynamic-programming.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 227 algorithms in the
+ * Metadata and code loaders for the 231 algorithms in the
  * dynamic-programming category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -297,6 +297,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/counting-dp"),
     },
     {
+        id: "crop-rotation-dp",
+        name: "Crop Rotation (Dynamic Programming)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(T·C²·N)", space: "O(T·C·N)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/crop-rotation-dp"),
+    },
+    {
         id: "cutting-stock-dp",
         name: "Cutting Stock / Rod Cutting (DP)",
         category: "dynamic-programming" as const,
@@ -351,6 +359,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(rolls·target·faces)", space: "O(rolls·target)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/dice-throw-count-dp"),
+    },
+    {
+        id: "diet-problem-dp",
+        name: "Diet Problem (Dynamic Programming)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(F·r0·r1)", space: "O(r0·r1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/diet-problem-dp"),
     },
     {
         id: "digit-dp",
@@ -1321,6 +1337,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/pig-dice-optimal-dp"),
     },
     {
+        id: "pit-stop-strategy-dp",
+        name: "Pit-Stop Strategy (Dynamic Programming)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(L²·C)", space: "O(L)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/pit-stop-strategy-dp"),
+    },
+    {
         id: "policy-iteration",
         name: "Policy Iteration",
         category: "dynamic-programming" as const,
@@ -1415,6 +1439,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^4)", space: "O(n^3)" },
         visualType: "array" as const,
         load: () => import("../algo/dp/remove-boxes"),
+    },
+    {
+        id: "reservoir-operation-dp",
+        name: "Reservoir Operation (Dynamic Programming)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(T·C²)", space: "O(T·C)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/reservoir-operation-dp"),
     },
     {
         id: "rod-cutting",

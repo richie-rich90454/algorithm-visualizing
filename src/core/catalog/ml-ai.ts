@@ -1,7 +1,7 @@
 /**
  * catalog/ml-ai.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 459 algorithms in the
+ * Metadata and code loaders for the 463 algorithms in the
  * ml-ai category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -906,6 +906,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(d 2^h)", space: "O(2^h)" },
         visualType: "tree" as const,
         load: () => import("../algo/ml-ai/extra-trees"),
+    },
+    {
+        id: "factor-analysis",
+        name: "Factor Analysis (EM)",
+        category: "ml-ai" as const,
+        complexity: { time: "O(iterations * n * d)", space: "O(n * d)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ml-ai/factor-analysis"),
     },
     {
         id: "factorization-machine",
@@ -2231,6 +2239,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/noise-conditioned-score-network"),
     },
     {
+        id: "noise-contrastive-estimation",
+        name: "Noise Contrastive Estimation",
+        category: "ml-ai" as const,
+        complexity: { time: "O(iterations * n)", space: "O(iterations)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ml-ai/noise-contrastive-estimation"),
+    },
+    {
         id: "noisy-sgd",
         name: "Noisy SGD",
         category: "ml-ai" as const,
@@ -2391,6 +2407,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/performer"),
     },
     {
+        id: "permutation-importance",
+        name: "Permutation Feature Importance",
+        category: "ml-ai" as const,
+        complexity: { time: "O(features * repeats * n^2 * d)", space: "O(n * d)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ml-ai/permutation-importance"),
+    },
+    {
         id: "physics-informed-neural-network",
         name: "Physics-Informed Neural Network (PINN)",
         category: "ml-ai" as const,
@@ -2477,6 +2501,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n + batch)", space: "O(n + batch)" },
         visualType: "array" as const,
         load: () => import("../algo/ml-ai/prioritized-experience-replay"),
+    },
+    {
+        id: "product-of-experts",
+        name: "Product of Experts",
+        category: "ml-ai" as const,
+        complexity: { time: "O(experts * gridPoints)", space: "O(experts * gridPoints)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ml-ai/product-of-experts"),
     },
     {
         id: "projected-gradient-descent-adversarial",

@@ -1,7 +1,7 @@
 /**
  * catalog/graph.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 297 algorithms in the
+ * Metadata and code loaders for the 303 algorithms in the
  * graph category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -705,6 +705,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/elimination-tree"),
     },
     {
+        id: "erdos-gallai",
+        name: "Erdős–Gallai Test",
+        category: "graph" as const,
+        complexity: { time: "O(n^2)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/graph/erdos-gallai"),
+    },
+    {
         id: "erdos-renyi-generator",
         name: "Erdos-Renyi Generator",
         category: "graph" as const,
@@ -1025,6 +1033,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/gyo-algorithm"),
     },
     {
+        id: "hadwiger-number",
+        name: "Hadwiger Number",
+        category: "graph" as const,
+        complexity: { time: "O(B_n · (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/hadwiger-number"),
+    },
+    {
         id: "hamiltonian-cycle-backtracking",
         name: "Hamiltonian Cycle (Backtracking)",
         category: "graph" as const,
@@ -1159,6 +1175,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V^4)", space: "O(V^2)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/infomap-community"),
+    },
+    {
+        id: "interlace-polynomial",
+        name: "Interlace Polynomial",
+        category: "graph" as const,
+        complexity: { time: "O(2^n · n^2)", space: "O(n^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/interlace-polynomial"),
     },
     {
         id: "interval-graph-recognition",
@@ -1559,6 +1583,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(2^V · V^2)", space: "O(V^2)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/metric-dimension-exact"),
+    },
+    {
+        id: "mim-width",
+        name: "Mim-Width of an Ordering",
+        category: "graph" as const,
+        complexity: { time: "O(n · 2^n) worst case", space: "O(n^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/mim-width"),
     },
     {
         id: "min-dominating-set-greedy",
@@ -2313,6 +2345,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/voltage-graph-lift"),
     },
     {
+        id: "voter-model",
+        name: "Voter Model",
+        category: "graph" as const,
+        complexity: { time: "O(steps · (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/voter-model"),
+    },
+    {
         id: "walk-regular-graph",
         name: "Walk-Regular Graph Recognition",
         category: "graph" as const,
@@ -2343,6 +2383,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n * k)", space: "O(n + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/watts-strogatz-model"),
+    },
+    {
+        id: "waxman-model",
+        name: "Waxman Model",
+        category: "graph" as const,
+        complexity: { time: "O(n^2)", space: "O(n + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/waxman-model"),
     },
     {
         id: "weisfeiler-leman-refinement",

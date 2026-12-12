@@ -1,7 +1,7 @@
 /**
  * catalog/statistics-probability.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 339 algorithms in the
+ * Metadata and code loaders for the 343 algorithms in the
  * statistics-probability category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -73,6 +73,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/antithetic-variates"),
     },
     {
+        id: "approximate-bayesian-computation",
+        name: "Approximate Bayesian Computation",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(candidates * trials + accepted log accepted)", space: "O(accepted)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/approximate-bayesian-computation"),
+    },
+    {
         id: "arch-model",
         name: "ARCH(q) Model",
         category: "statistics-probability" as const,
@@ -95,6 +103,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/auc-roc"),
+    },
+    {
+        id: "augmented-dickey-fuller-test",
+        name: "Augmented Dickey-Fuller Test",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n * p^2 + p^3)", space: "O(n * p)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/augmented-dickey-fuller-test"),
     },
     {
         id: "autocorrelation-function",
@@ -1039,6 +1055,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n + V)", space: "O(V)" },
         visualType: "grid" as const,
         load: () => import("../algo/statistics-probability/good-turing-estimation"),
+    },
+    {
+        id: "granger-causality",
+        name: "Granger Causality F-Test",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n * p^2 + p^3)", space: "O(n * p)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/granger-causality"),
     },
     {
         id: "graphical-lasso",
@@ -2327,6 +2351,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(g)", space: "O(g)" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/simpsons-paradox"),
+    },
+    {
+        id: "singular-spectrum-analysis",
+        name: "Singular Spectrum Analysis",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(K * L^2 + L^3 * sweeps)", space: "O(K * L)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/singular-spectrum-analysis"),
     },
     {
         id: "sinkhorn-algorithm",
