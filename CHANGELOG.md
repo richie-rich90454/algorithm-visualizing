@@ -10,6 +10,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Nothing yet.
 
+## [1.9.0] - 2026-12-13
+
+### Added
+
+- The catalog grows from 4,615 to 4,681 verified algorithms, each with full metadata, textbook pseudocode, all seven education fields, deterministic frames, and a companion oracle test.
+
+### Fixed
+
+- The documentation build ran out of memory at 4,722 pages; VitePress now runs with a configurable 5 GB heap.
+
+### Changed
+
+- Duplicates rejected this round: `pointer-jumping`, `misra-gries`, `linear-extension-counting`, plus earlier copies.
+
 ## [1.8.0] - 2026-12-13
 
 ### Added
