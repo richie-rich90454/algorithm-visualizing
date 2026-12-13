@@ -154,6 +154,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const adjacency = new Map<string, Array<{ vertex: string; edge: number }>>();
+    if (tree.size !== vertices.length - 1) {
+        yield frame(5, "Graph is disconnected, so no spanning tree exists.", { unique: false });
+        return;
+    }
     for (const index of tree) {
         const edge = edgeList[index];
         if (!edge) {

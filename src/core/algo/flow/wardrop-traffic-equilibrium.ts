@@ -267,7 +267,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const finalCost = costs();
     const used = finalCost.filter((_, index) => (flow[index] ?? 0) > 1e-9);
-    const wardropGap = used.length > 1 ? Math.max(...used) - Math.min(...used) : 0;
+    const bestCost = finalCost.length > 0 ? Math.min(...finalCost) : 0;
+    const wardropGap = used.length > 0 ? Math.max(...used) - bestCost : 0;
     yield frame(
         5,
         `Equilibrium reached: used routes have nearly equal cost (spread ${wardropGap.toFixed(3)}).`,
