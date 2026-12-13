@@ -1,7 +1,7 @@
 /**
  * catalog/data-structures.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 315 algorithms in the
+ * Metadata and code loaders for the 317 algorithms in the
  * data-structures category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1121,6 +1121,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ds/incidence-matrix"),
     },
     {
+        id: "indexed-priority-queue",
+        name: "Indexed Priority Queue",
+        category: "data-structures" as const,
+        complexity: { time: "O(log n) push, pop, decrease-key", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/indexed-priority-queue"),
+    },
+    {
         id: "interval-heap",
         name: "Interval Heap",
         category: "data-structures" as const,
@@ -1255,6 +1263,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1)", space: "O(capacity)" },
         visualType: "grid" as const,
         load: () => import("../algo/ds/lfu-cache"),
+    },
+    {
+        id: "linear-counting",
+        name: "Linear Counting",
+        category: "data-structures" as const,
+        complexity: { time: "O(1) per item, O(m) to estimate", space: "O(m) bits" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/linear-counting"),
     },
     {
         id: "linear-hashing",

@@ -1,7 +1,7 @@
 /**
  * catalog/sorting.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 226 algorithms in the
+ * Metadata and code loaders for the 232 algorithms in the
  * sorting category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -95,6 +95,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log² n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/sort/bitonic-sort"),
+    },
+    {
+        id: "block-move-sort",
+        name: "Genome Block Move Sort",
+        category: "sorting" as const,
+        complexity: { time: "O(n²)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/block-move-sort"),
     },
     {
         id: "block-quicksort",
@@ -577,6 +585,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/sort/in-place-merge-sort"),
     },
     {
+        id: "input-restricted-deque-sort",
+        name: "Input-Restricted Deque Sort",
+        category: "sorting" as const,
+        complexity: { time: "O(n · 2^n)", space: "O(n · 2^n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/input-restricted-deque-sort"),
+    },
+    {
         id: "insertion-sort",
         name: "Insertion Sort",
         category: "sorting" as const,
@@ -985,6 +1001,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/sort/oscillating-merge-sort"),
     },
     {
+        id: "output-restricted-deque-sort",
+        name: "Output-Restricted Deque Sort",
+        category: "sorting" as const,
+        complexity: { time: "O(n · 2^n)", space: "O(n · 2^n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/output-restricted-deque-sort"),
+    },
+    {
         id: "pairing-heap-sort",
         name: "Pairing Heap Sort",
         category: "sorting" as const,
@@ -1201,6 +1225,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/sort/quick-sort-lomuto"),
     },
     {
+        id: "quickheapsort",
+        name: "Quickheapsort",
+        category: "sorting" as const,
+        complexity: { time: "O(n log n)", space: "O(log n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/quickheapsort"),
+    },
+    {
         id: "radix-exchange-sort",
         name: "Radix Exchange Sort",
         category: "sorting" as const,
@@ -1415,6 +1447,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n²)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/sort/signed-reversal-sort"),
+    },
+    {
+        id: "signed-transposition-sort",
+        name: "Signed Transposition Sort",
+        category: "sorting" as const,
+        complexity: { time: "O(n²)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/signed-transposition-sort"),
     },
     {
         id: "skew-heap-sort",
@@ -1703,6 +1743,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n) + inversions", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/sort/two-pass-heapify-sort"),
+    },
+    {
+        id: "two-queue-sort",
+        name: "Two Queues in Parallel Sort",
+        category: "sorting" as const,
+        complexity: { time: "O(n · 2^n)", space: "O(n · 2^n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/two-queue-sort"),
     },
     {
         id: "two-stacks-in-parallel-sortable",

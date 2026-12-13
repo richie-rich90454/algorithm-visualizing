@@ -26,7 +26,7 @@ export interface CategoryShard {
 export const CATEGORY_INDEX: CategoryShard[] = [
     {
         id: "sorting" as const,
-        count: 226,
+        count: 232,
         load: () => import("./sorting"),
     },
     {
@@ -36,22 +36,22 @@ export const CATEGORY_INDEX: CategoryShard[] = [
     },
     {
         id: "graph" as const,
-        count: 303,
+        count: 310,
         load: () => import("./graph"),
     },
     {
         id: "shortest-path" as const,
-        count: 110,
+        count: 112,
         load: () => import("./shortest-path"),
     },
     {
         id: "mst" as const,
-        count: 74,
+        count: 76,
         load: () => import("./mst"),
     },
     {
         id: "flow" as const,
-        count: 108,
+        count: 110,
         load: () => import("./flow"),
     },
     {
@@ -61,17 +61,17 @@ export const CATEGORY_INDEX: CategoryShard[] = [
     },
     {
         id: "string" as const,
-        count: 235,
+        count: 239,
         load: () => import("./string"),
     },
     {
         id: "math" as const,
-        count: 326,
+        count: 330,
         load: () => import("./math"),
     },
     {
         id: "dynamic-programming" as const,
-        count: 231,
+        count: 235,
         load: () => import("./dynamic-programming"),
     },
     {
@@ -86,12 +86,12 @@ export const CATEGORY_INDEX: CategoryShard[] = [
     },
     {
         id: "data-structures" as const,
-        count: 315,
+        count: 317,
         load: () => import("./data-structures"),
     },
     {
         id: "ml-ai" as const,
-        count: 463,
+        count: 467,
         load: () => import("./ml-ai"),
     },
     {
@@ -116,7 +116,7 @@ export const CATEGORY_INDEX: CategoryShard[] = [
     },
     {
         id: "statistics-probability" as const,
-        count: 343,
+        count: 347,
         load: () => import("./statistics-probability"),
     },
     {

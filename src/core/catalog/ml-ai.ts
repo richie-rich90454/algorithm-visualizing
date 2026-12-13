@@ -1,7 +1,7 @@
 /**
  * catalog/ml-ai.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 463 algorithms in the
+ * Metadata and code loaders for the 467 algorithms in the
  * ml-ai category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -460,6 +460,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/clip-model"),
     },
     {
+        id: "co-training",
+        name: "Co-Training",
+        category: "ml-ai" as const,
+        complexity: { time: "O(rounds * n)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/co-training"),
+    },
+    {
         id: "conditional-random-field",
         name: "Linear-Chain CRF (Forward-Backward)",
         category: "ml-ai" as const,
@@ -538,6 +546,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(T * L)", space: "O(L)" },
         visualType: "grid" as const,
         load: () => import("../algo/ml-ai/ctc-loss"),
+    },
+    {
+        id: "cutmix",
+        name: "CutMix Augmentation",
+        category: "ml-ai" as const,
+        complexity: { time: "O(h * w)", space: "O(h * w)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ml-ai/cutmix"),
     },
     {
         id: "cyclegan",
@@ -764,6 +780,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/dreamerv3"),
     },
     {
+        id: "dropblock",
+        name: "DropBlock Regularization",
+        category: "ml-ai" as const,
+        complexity: { time: "O(h * w)", space: "O(h * w)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ml-ai/dropblock"),
+    },
+    {
         id: "dropconnect",
         name: "DropConnect",
         category: "ml-ai" as const,
@@ -906,6 +930,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(d 2^h)", space: "O(2^h)" },
         visualType: "tree" as const,
         load: () => import("../algo/ml-ai/extra-trees"),
+    },
+    {
+        id: "extreme-learning-machine",
+        name: "Extreme Learning Machine",
+        category: "ml-ai" as const,
+        complexity: { time: "O(n * h^2 + h^3)", space: "O(n * h)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ml-ai/extreme-learning-machine"),
     },
     {
         id: "factor-analysis",

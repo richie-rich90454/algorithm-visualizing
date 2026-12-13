@@ -1,7 +1,7 @@
 /**
  * catalog/math.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 326 algorithms in the
+ * Metadata and code loaders for the 330 algorithms in the
  * math category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -39,6 +39,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/agm-arithmetic-geometric-mean"),
+    },
+    {
+        id: "airy-function",
+        name: "Airy Functions (Ai, Bi)",
+        category: "math" as const,
+        complexity: { time: "O(terms)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/airy-function"),
     },
     {
         id: "aks-primality-test",
@@ -353,6 +361,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/busy-beaver"),
     },
     {
+        id: "butterworth-filter-design",
+        name: "Butterworth Filter Design",
+        category: "math" as const,
+        complexity: { time: "O(N)", space: "O(N)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/butterworth-filter-design"),
+    },
+    {
         id: "calkin-wilf-tree",
         name: "Calkin-Wilf Tree",
         category: "math" as const,
@@ -583,6 +599,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log p)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/special/diffie-hellman-exchange"),
+    },
+    {
+        id: "dilogarithm",
+        name: "Dilogarithm (Spence Function)",
+        category: "math" as const,
+        complexity: { time: "O(terms)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/dilogarithm"),
     },
     {
         id: "dirichlet-convolution",
@@ -1095,6 +1119,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/hamming-code-encode-decode"),
+    },
+    {
+        id: "hampel-filter",
+        name: "Hampel Filter",
+        category: "math" as const,
+        complexity: { time: "O(n w log w)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/hampel-filter"),
     },
     {
         id: "happy-number",

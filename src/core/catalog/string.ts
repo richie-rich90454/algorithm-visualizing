@@ -1,7 +1,7 @@
 /**
  * catalog/string.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 235 algorithms in the
+ * Metadata and code loaders for the 239 algorithms in the
  * string category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -769,6 +769,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/ipv6-address-parsing"),
     },
     {
+        id: "iso8601-date-parsing",
+        name: "ISO 8601 Date Parsing",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(1)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/iso8601-date-parsing"),
+    },
+    {
         id: "jaro-winkler-similarity",
         name: "Jaro-Winkler",
         category: "string" as const,
@@ -847,6 +855,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n) prep, O(1) query", space: "O(n log n)" },
         visualType: "text" as const,
         load: () => import("../algo/string/lcp-rmq-queries"),
+    },
+    {
+        id: "ldap-dn-parsing",
+        name: "LDAP Distinguished Name Parsing",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(p)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/ldap-dn-parsing"),
     },
     {
         id: "length-limited-huffman-coding",
@@ -1241,6 +1257,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/pike-vm"),
     },
     {
+        id: "png-chunk-parsing",
+        name: "PNG Chunk Parsing",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(chunks)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/png-chunk-parsing"),
+    },
+    {
         id: "porter-stemmer",
         name: "Porter Stemmer",
         category: "string" as const,
@@ -1263,6 +1287,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n + m·σ)", space: "O(m·σ)" },
         visualType: "graph" as const,
         load: () => import("../algo/string/prefix-function-auto"),
+    },
+    {
+        id: "protobuf-wire-format",
+        name: "Protocol Buffers Wire Format",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(fields)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/protobuf-wire-format"),
     },
     {
         id: "punycode",
