@@ -104,7 +104,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: pairs.length,
     });
 
-    const maximalSets: number[][] = [];
+    const maximalSets: number[] = [];
     for (let mask = 0; mask < 1 << n; mask += 1) {
         let independent = true;
         for (let v = 0; v < n && independent; v += 1) {
