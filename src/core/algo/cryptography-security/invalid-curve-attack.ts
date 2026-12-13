@@ -392,7 +392,7 @@ const module: AlgorithmModule = {
             "RFC 5480, Elliptic Curve Cryptography Subject Public Key Information",
         ],
         workedExample:
-            "On the curve over F_101 with a=2 and b=3 the victim publishes Q. Rogue curves with the same a but b=1, b=4, and b=5 supply points of orders 3, 5, and 7. The victim's multiples reveal d=2 mod 3, d=2 mod 5, and d=2 mod 7, so the CRT gives d=37 modulo 105, which is the true key, and 37G equals Q.",
+            "On the curve over F_101 with a=2 and b=3 the victim publishes Q = (10, 66). Rogue curves with the same a but a different b supply points of orders 23 and 17. The victim's multiples reveal d = 14 mod 23 and d = 3 mod 17, so the CRT gives d = 37 modulo 391, which is the true key, and 37G = (10, 66) equals Q.",
     },
     id: "invalid-curve-attack",
     name: "Invalid Curve Attack",
