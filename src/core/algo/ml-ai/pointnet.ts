@@ -180,19 +180,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         logits: number[] = [],
         probabilities: number[] = [],
         extra: Record<string, MetaValue> = {},
-    ): VisualFrame => ({
-        stepNumber: step,
-        entities: makeEntities(points, active, global, logits, probabilities),
-        edges,
-        description,
-        codeLineNumber,
-        layout: "point",
-        meta: {
-            global: [...global],
-            pointCount: points.length,
-            ...extra,
-        },
-    });
+    ): VisualFrame => {
+        const entities = makeEntities(points, active, global, logits, probabilities);
+        // Edges may only reference entities that exist in this frame; the
+        // logit nodes appear only once the classifier produces them.
+        const present = new Set(entities.map((entity) => entity.id));
+        return {
+            stepNumber: step,
+            entities,
+            edges: edges.filter((edge) => present.has(edge.sourceId) && present.has(edge.targetId)),
+            description,
+            codeLineNumber,
+            layout: "point",
+            meta: {
+                global: [...global],
+                pointCount: points.length,
+                ...extra,
+            },
+        };
+    };
 
     yield frame("Read the point cloud; the global descriptor starts at zero.", 0, -1);
     step += 1;

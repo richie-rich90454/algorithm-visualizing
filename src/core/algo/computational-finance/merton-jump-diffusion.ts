@@ -253,7 +253,7 @@ const module: AlgorithmModule = {
         references: [
             "R. Merton, 'Option Pricing when Underlying Stock Returns are Discontinuous', Journal of Financial Economics, 1976",
             "S. Shreve, Stochastic Calculus for Finance II, Chapter 11",
-            "Cont and Tankov, Financial Modelling with Jump Processes",
+            "Cont and Tankov, Financial modeling with Jump Processes",
         ],
         workedExample:
             "With S = K = 100, T = 1, r = 0.05, sigma = 0.2, lambda = 0.5, muJ = -0.1, sigmaJ = 0.15, the compensator is about -0.085 and the drift adjustment about 0.092. The n = 0 term is the Black-Scholes price at those parameters times e^{-0.5}, and the n = 1 and n = 2 terms add smaller corrections with higher effective volatility, converging to about 11.4.",

@@ -47,7 +47,12 @@ function checkFrames(frames: VisualFrame[], points: number): void {
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("point");
-        expect(frame.edges.length).toBe(2);
+        // Edges must always connect entities that exist in the same frame.
+        const ids = new Set(frame.entities.map((entity) => entity.id));
+        for (const edge of frame.edges) {
+            expect(ids.has(edge.sourceId)).toBe(true);
+            expect(ids.has(edge.targetId)).toBe(true);
+        }
         expect(frame.description.length).toBeGreaterThan(0);
         expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);
         expect(frame.codeLineNumber).toBeLessThan(mod.pseudocode?.length ?? 0);
