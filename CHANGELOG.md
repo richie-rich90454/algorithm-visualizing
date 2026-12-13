@@ -10,6 +10,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Nothing yet.
 
+## [1.7.0] - 2026-12-13
+
+### Added
+
+- The catalog grows from 4,529 to 4,574 verified algorithms through six more parallel lanes, each with full metadata, textbook pseudocode, all seven education fields, deterministic frames, and a companion oracle test.
+
+### Fixed
+
+- MIM edge states are typed as `EntityState`, and a Granger test input is read through its declared shape.
+- A permutation-importance comparator and an ABC reduce accumulator are typed explicitly.
+
+### Changed
+
+- Verification for this release ran in a clean git worktree at the branch head, so the counts (4,594 test files, 17,035 tests, zero frame findings, zero new quality-gate violations) describe exactly the committed tree.
+
 ## [1.6.0] - 2026-12-12
 
 ### Added
