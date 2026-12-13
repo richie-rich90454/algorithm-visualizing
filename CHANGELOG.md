@@ -10,6 +10,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Nothing yet.
 
+## [1.16.0] - 2026-12-13
+
+### Added
+
+- The catalog grows from 5,063 to 5,159 verified algorithms through waves 33 and 34, each module with full metadata, textbook pseudocode, all seven education fields, deterministic frames, and a companion oracle test.
+
+### Fixed
+
+- A dozen strict-mode type errors across metadata records, inferred literal arrays, and test input casts.
+- One quality-gate marker comment.
+
+### Changed
+
+- Duplicates rejected this round: `bcjr-algorithm`, `linear-extension-count` (twice), `nonnegative-matrix-factorization` (twice), a second `read-copy-update`, `belady-optimal-page-replacement`, and `maximum-sum-submatrix`.
+
 ## [1.15.0] - 2026-12-13
 
 ### Added
