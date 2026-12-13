@@ -231,7 +231,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "input: m lists sorted by descending score, and k",
         "set a pointer at the head of each list and keep an empty top-k set",
-        "repeat",
+        "repeat until the threshold stops the scan",
         "take the next object from the lists in round-robin order",
         "random-access its score in every list and sum them",
         "insert the object into the top-k set, evicting the smallest if full",
