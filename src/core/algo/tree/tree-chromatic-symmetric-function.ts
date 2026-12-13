@@ -161,7 +161,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield snap(`Add ${weight} block permutation(s) to ${key}: coefficient ${coefficients.get(key)}.`, 5, {
                 partition: key,
                 weight,
-                coefficient: coefficients.get(key),
+                coefficient: coefficients.get(key) ?? 0,
             });
             return;
         }
