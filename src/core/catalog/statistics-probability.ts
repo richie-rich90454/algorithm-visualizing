@@ -1,7 +1,7 @@
 /**
  * catalog/statistics-probability.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 343 algorithms in the
+ * Metadata and code loaders for the 347 algorithms in the
  * statistics-probability category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -929,6 +929,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/garch-model"),
     },
     {
+        id: "gaussian-copula",
+        name: "Gaussian Copula",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n^2)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/statistics-probability/gaussian-copula"),
+    },
+    {
         id: "gelman-rubin-diagnostic",
         name: "Gelman-Rubin Diagnostic",
         category: "statistics-probability" as const,
@@ -1673,6 +1681,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/marchenko-pastur-distribution"),
     },
     {
+        id: "mardia-test",
+        name: "Mardia's Multivariate Normality Test",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n * p^2 + p^3)", space: "O(n * p)" },
+        visualType: "point" as const,
+        load: () => import("../algo/statistics-probability/mardia-test"),
+    },
+    {
         id: "markov-chain-stationary-distribution",
         name: "Markov Chain Stationary Distribution",
         category: "statistics-probability" as const,
@@ -1807,6 +1823,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/mm1-queue"),
+    },
+    {
+        id: "mmc-queue",
+        name: "M/M/c Queue",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(c + N)", space: "O(c)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/mmc-queue"),
     },
     {
         id: "moment-generating-function",
@@ -2479,6 +2503,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(steps + fine)", space: "O(steps + fine)" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/t-distribution"),
+    },
+    {
+        id: "tetrachoric-correlation",
+        name: "Tetrachoric Correlation",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(iterations * quadrature)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/tetrachoric-correlation"),
     },
     {
         id: "theil-sen-estimator",

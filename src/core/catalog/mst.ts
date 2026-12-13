@@ -1,7 +1,7 @@
 /**
  * catalog/mst.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 74 algorithms in the
+ * Metadata and code loaders for the 76 algorithms in the
  * mst category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -425,6 +425,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/mst/mst-sensitivity-analysis"),
     },
     {
+        id: "mst-uniqueness",
+        name: "MST Uniqueness Test",
+        category: "mst" as const,
+        complexity: { time: "O(E log E + E·V)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/mst-uniqueness"),
+    },
+    {
         id: "mst-verification-tarjan",
         name: "MST Verification (Tarjan)",
         category: "mst" as const,
@@ -543,6 +551,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(2^E V)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/mst/spanning-tree-enumeration"),
+    },
+    {
+        id: "spanning-tree-exchange",
+        name: "Spanning Tree Exchange",
+        category: "mst" as const,
+        complexity: { time: "O(V·E) per exchange", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/spanning-tree-exchange"),
     },
     {
         id: "spanning-tree-interdiction",

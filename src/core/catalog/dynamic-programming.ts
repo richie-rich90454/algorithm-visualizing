@@ -1,7 +1,7 @@
 /**
  * catalog/dynamic-programming.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 231 algorithms in the
+ * Metadata and code loaders for the 235 algorithms in the
  * dynamic-programming category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -81,6 +81,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/backgammon-bearoff-dp"),
     },
     {
+        id: "batch-processing-scheduling-dp",
+        name: "Batch Processing Scheduling",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n²)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/batch-processing-scheduling-dp"),
+    },
+    {
         id: "battery-energy-arbitrage-dp",
         name: "Battery Energy Arbitrage",
         category: "dynamic-programming" as const,
@@ -95,6 +103,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations * T * K^2)", space: "O(T * K)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/baum-welch-algorithm"),
+    },
+    {
+        id: "bayesian-network-structure-learning-dp",
+        name: "Bayesian Network Structure Learning",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n² · 2^n + n · 2^n · m)", space: "O(n · 2^n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/bayesian-network-structure-learning-dp"),
     },
     {
         id: "beat-tracking-dp",
@@ -1393,6 +1409,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/profile-plug-dp-broken-profile"),
     },
     {
+        id: "project-crashing-series-parallel-dp",
+        name: "Project Crashing (Series-Parallel DP)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(nodes · D²)", space: "O(nodes · D)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/project-crashing-series-parallel-dp"),
+    },
+    {
         id: "quicksort-expected-comparisons-dp",
         name: "Quicksort Expected Comparisons",
         category: "dynamic-programming" as const,
@@ -1447,6 +1471,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(T·C²)", space: "O(T·C)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/reservoir-operation-dp"),
+    },
+    {
+        id: "restless-bandit-whittle-index-dp",
+        name: "Whittle Index (Restless Bandit)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(states² · iterations)", space: "O(iterations)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/restless-bandit-whittle-index-dp"),
     },
     {
         id: "rod-cutting",

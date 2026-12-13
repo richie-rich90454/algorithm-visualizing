@@ -1,13 +1,21 @@
 /**
  * catalog/graph.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 303 algorithms in the
+ * Metadata and code loaders for the 310 algorithms in the
  * graph category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
 import type { CatalogEntry } from "./index";
 
 export const ENTRIES: CatalogEntry[] = [
+    {
+        id: "achromatic-number",
+        name: "Achromatic Number",
+        category: "graph" as const,
+        complexity: { time: "O(Bell(V) · (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/achromatic-number"),
+    },
     {
         id: "acyclic-vertex-coloring",
         name: "Acyclic Vertex Coloring",
@@ -161,12 +169,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/bipartite-check-two-coloring"),
     },
     {
+        id: "bipartite-dimension",
+        name: "Bipartite Dimension",
+        category: "graph" as const,
+        complexity: { time: "exponential in V + E", space: "O(2^V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/bipartite-dimension"),
+    },
+    {
         id: "bipartite-double-cover",
         name: "Bipartite Double Cover",
         category: "graph" as const,
         complexity: { time: "O(V + E)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/bipartite-double-cover"),
+    },
+    {
+        id: "block-graph-recognition",
+        name: "Block Graph Recognition",
+        category: "graph" as const,
+        complexity: { time: "O(V + E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/block-graph-recognition"),
     },
     {
         id: "bondy-chvatal-closure",
@@ -593,6 +617,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/dominance-drawing"),
     },
     {
+        id: "domination-game",
+        name: "Domination Game",
+        category: "graph" as const,
+        complexity: { time: "O(2^V · V)", space: "O(2^V)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/domination-game"),
+    },
+    {
         id: "domination-polynomial",
         name: "Domination Polynomial",
         category: "graph" as const,
@@ -703,6 +735,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V * (V + E))", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/elimination-tree"),
+    },
+    {
+        id: "equitable-coloring",
+        name: "Equitable Coloring",
+        category: "graph" as const,
+        complexity: { time: "exponential in V", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/equitable-coloring"),
     },
     {
         id: "erdos-gallai",
@@ -2001,6 +2041,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/sir-epidemic"),
     },
     {
+        id: "sloan-ordering",
+        name: "Sloan Ordering",
+        category: "graph" as const,
+        complexity: { time: "O(V + E + V log V)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/sloan-ordering"),
+    },
+    {
         id: "smallest-last-coloring",
         name: "Smallest-Last Ordering Coloring",
         category: "graph" as const,
@@ -2071,6 +2119,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V + E)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/strong-orientation"),
+    },
+    {
+        id: "strongly-chordal-recognition",
+        name: "Strongly Chordal Recognition",
+        category: "graph" as const,
+        complexity: { time: "O(V^4)", space: "O(V^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/strongly-chordal-recognition"),
     },
     {
         id: "subgraph-centrality",
