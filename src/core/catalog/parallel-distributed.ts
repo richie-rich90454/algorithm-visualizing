@@ -1,7 +1,7 @@
 /**
  * catalog/parallel-distributed.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 205 algorithms in the
+ * Metadata and code loaders for the 206 algorithms in the
  * parallel-distributed category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1063,6 +1063,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(w) per tick", space: "O(w)" },
         visualType: "grid" as const,
         load: () => import("../algo/parallel-distributed/phi-accrual-failure-detector"),
+    },
+    {
+        id: "pipeline-parallel-1f1b",
+        name: "Pipeline Parallelism (GPipe vs 1F1B)",
+        category: "parallel-distributed" as const,
+        complexity: { time: "O(p*m + makespan*p)", space: "O(p*makespan)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/parallel-distributed/pipeline-parallel-1f1b"),
     },
     {
         id: "plumtree-gossip",

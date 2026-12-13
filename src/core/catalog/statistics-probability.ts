@@ -1,7 +1,7 @@
 /**
  * catalog/statistics-probability.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 367 algorithms in the
+ * Metadata and code loaders for the 371 algorithms in the
  * statistics-probability category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -697,6 +697,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/cross-entropy-information"),
     },
     {
+        id: "crps",
+        name: "Continuous Ranked Probability Score",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/crps"),
+    },
+    {
         id: "cusum",
         name: "CUSUM Control Chart",
         category: "statistics-probability" as const,
@@ -1127,6 +1135,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/gini-coefficient"),
+    },
+    {
+        id: "goldfeld-quandt-test",
+        name: "Goldfeld-Quandt Test",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/statistics-probability/goldfeld-quandt-test"),
     },
     {
         id: "gompertz-distribution",
@@ -2313,6 +2329,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/propensity-score-matching"),
     },
     {
+        id: "quade-test",
+        name: "Quade Test",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(b * k log k)", space: "O(b * k)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/quade-test"),
+    },
+    {
         id: "quantile-regression",
         name: "Median (Quantile) Regression",
         category: "statistics-probability" as const,
@@ -2327,6 +2351,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(samples * log samples)", space: "O(samples)" },
         visualType: "point" as const,
         load: () => import("../algo/statistics-probability/quasi-monte-carlo"),
+    },
+    {
+        id: "ramsey-reset-test",
+        name: "Ramsey RESET Test",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n * p^2)", space: "O(n * p)" },
+        visualType: "point" as const,
+        load: () => import("../algo/statistics-probability/ramsey-reset-test"),
     },
     {
         id: "rao-blackwellization",

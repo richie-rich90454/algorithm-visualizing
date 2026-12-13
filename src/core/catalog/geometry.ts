@@ -1,7 +1,7 @@
 /**
  * catalog/geometry.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 285 algorithms in the
+ * Metadata and code loaders for the 288 algorithms in the
  * geometry category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -457,6 +457,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ds/corner-table"),
     },
     {
+        id: "curve-shortening-flow",
+        name: "Curve Shortening Flow",
+        category: "geometry" as const,
+        complexity: { time: "O(steps·n)", space: "O(n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/geo/curve-shortening-flow"),
+    },
+    {
         id: "cycloid-curve",
         name: "Cycloid Curve",
         category: "geometry" as const,
@@ -687,6 +695,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(rows * cols)", space: "O(rows * cols)" },
         visualType: "grid" as const,
         load: () => import("../algo/geo/floyd-steinberg-dithering"),
+    },
+    {
+        id: "force-closure-grasp",
+        name: "Force-Closure Grasp",
+        category: "geometry" as const,
+        complexity: { time: "O(m⁴)", space: "O(m)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/geo/force-closure-grasp"),
     },
     {
         id: "ford-circles",
@@ -1999,6 +2015,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(sites^3)", space: "O(sites^2)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/spherical-voronoi"),
+    },
+    {
+        id: "spin-image-descriptor",
+        name: "Spin Image Descriptor",
+        category: "geometry" as const,
+        complexity: { time: "O(k² + k·m)", space: "O(b² + k)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/geo/spin-image-descriptor"),
     },
     {
         id: "sqrt3-subdivision",

@@ -1,7 +1,7 @@
 /**
  * catalog/string.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 259 algorithms in the
+ * Metadata and code loaders for the 263 algorithms in the
  * string category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -63,6 +63,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "text" as const,
         load: () => import("../algo/string/ansi-escape-parser"),
+    },
+    {
+        id: "antimirov-partial-derivatives",
+        name: "Antimirov Partial Derivatives",
+        category: "string" as const,
+        complexity: { time: "O(states × terms × n)", space: "O(states × terms)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/antimirov-partial-derivatives"),
     },
     {
         id: "apostolico-giancarlo-search",
@@ -135,6 +143,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "text" as const,
         load: () => import("../algo/string/base64-encoding"),
+    },
+    {
+        id: "base91-encoding",
+        name: "Base91 Encoding",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/base91-encoding"),
     },
     {
         id: "baudot-code",
@@ -559,6 +575,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n · m)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/string/episode-matching"),
+    },
+    {
+        id: "erlang-term-format-parsing",
+        name: "Erlang External Term Format",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(depth)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/erlang-term-format-parsing"),
     },
     {
         id: "exp-golomb-coding",
@@ -1959,6 +1983,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/string/utf16-encoding"),
+    },
+    {
+        id: "utf7-encoding",
+        name: "UTF-7 Encoding",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/utf7-encoding"),
     },
     {
         id: "utf8-encoding",

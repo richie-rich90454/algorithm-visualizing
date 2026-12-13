@@ -1,7 +1,7 @@
 /**
  * catalog/operating-systems.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 10 algorithms in the
+ * Metadata and code loaders for the 11 algorithms in the
  * operating-systems category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -79,6 +79,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(a)", space: "O(c)" },
         visualType: "grid" as const,
         load: () => import("../algo/operating-systems/sleeping-barber"),
+    },
+    {
+        id: "sstf-disk-scheduling",
+        name: "SSTF Disk Scheduling",
+        category: "operating-systems" as const,
+        complexity: { time: "O(R^2)", space: "O(R)" },
+        visualType: "array" as const,
+        load: () => import("../algo/operating-systems/sstf-disk-scheduling"),
     },
     {
         id: "working-set-model",

@@ -1,7 +1,7 @@
 /**
  * catalog/production-systems.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 233 algorithms in the
+ * Metadata and code loaders for the 235 algorithms in the
  * production-systems category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -471,6 +471,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(T * n)", space: "O(T)" },
         visualType: "array" as const,
         load: () => import("../algo/production-systems/earliest-deadline-first"),
+    },
+    {
+        id: "ebpf-verifier",
+        name: "eBPF Verifier (Abstract Interpretation)",
+        category: "production-systems" as const,
+        complexity: { time: "O(P * S)", space: "O(S)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/production-systems/ebpf-verifier"),
     },
     {
         id: "eevdf-scheduler",
@@ -1151,6 +1159,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(T * (R * V + C * W))", space: "O(committed writes + workspaces)" },
         visualType: "grid" as const,
         load: () => import("../algo/production-systems/optimistic-concurrency-control"),
+    },
+    {
+        id: "overlayfs-copy-up",
+        name: "OverlayFS Copy-Up and Whiteouts",
+        category: "production-systems" as const,
+        complexity: { time: "O(P * D)", space: "O(P)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/production-systems/overlayfs-copy-up"),
     },
     {
         id: "page-cache-readahead",

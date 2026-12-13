@@ -1,7 +1,7 @@
 /**
  * catalog/ml-ai.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 486 algorithms in the
+ * Metadata and code loaders for the 490 algorithms in the
  * ml-ai category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -868,6 +868,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/eagle-decoding"),
     },
     {
+        id: "early-exit",
+        name: "Early Exit Inference",
+        category: "ml-ai" as const,
+        complexity: { time: "O(samples * exits)", space: "O(samples * exits)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/early-exit"),
+    },
+    {
         id: "early-stopping",
         name: "Early Stopping",
         category: "ml-ai" as const,
@@ -1655,6 +1663,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/k-svd-dictionary-learning"),
     },
     {
+        id: "kernel-herding",
+        name: "Kernel Herding",
+        category: "ml-ai" as const,
+        complexity: { time: "O(n * N^2)", space: "O(N^2)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/kernel-herding"),
+    },
+    {
         id: "kernel-pca",
         name: "Kernel PCA",
         category: "ml-ai" as const,
@@ -1847,6 +1863,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/linformer"),
     },
     {
+        id: "linucb",
+        name: "LinUCB Contextual Bandit",
+        category: "ml-ai" as const,
+        complexity: { time: "O(rounds * arms * d^2)", space: "O(arms * d^2)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/linucb"),
+    },
+    {
         id: "lion-optimizer",
         name: "Lion Optimizer",
         category: "ml-ai" as const,
@@ -2005,6 +2029,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/ml-ai/margin-ranking-loss"),
+    },
+    {
+        id: "mars-regression",
+        name: "MARS Regression",
+        category: "ml-ai" as const,
+        complexity: { time: "O(steps * knots * n * p^2)", space: "O(n * p)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/mars-regression"),
     },
     {
         id: "mask-rcnn",

@@ -1,7 +1,7 @@
 /**
  * catalog/game.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 134 algorithms in the
+ * Metadata and code loaders for the 135 algorithms in the
  * game category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -855,6 +855,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n! * n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/game/shapley-value"),
+    },
+    {
+        id: "signaling-game-equilibrium",
+        name: "Signaling Game Equilibria (Spence)",
+        category: "game" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/game/signaling-game-equilibrium"),
     },
     {
         id: "silver-dollar-game",

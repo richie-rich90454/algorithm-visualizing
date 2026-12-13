@@ -1,7 +1,7 @@
 /**
  * catalog/data-structures.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 327 algorithms in the
+ * Metadata and code loaders for the 329 algorithms in the
  * data-structures category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1177,6 +1177,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ds/interval-heap"),
     },
     {
+        id: "interval-skip-list",
+        name: "Interval Skip List",
+        category: "data-structures" as const,
+        complexity: { time: "O((k+1) log n)", space: "O(n log n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/interval-skip-list"),
+    },
+    {
         id: "interval-tree",
         name: "Interval Tree",
         category: "data-structures" as const,
@@ -1455,6 +1463,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/ds/min-max-heap"),
+    },
+    {
+        id: "min-max-median-heap",
+        name: "Min-Max-Median Heap",
+        category: "data-structures" as const,
+        complexity: { time: "O(1) find, O(n) update", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/min-max-median-heap"),
     },
     {
         id: "min-queue",

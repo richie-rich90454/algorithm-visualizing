@@ -1,7 +1,7 @@
 /**
  * catalog/searching.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 198 algorithms in the
+ * Metadata and code loaders for the 202 algorithms in the
  * searching category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -545,6 +545,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/first-missing-positive-search"),
     },
     {
+        id: "flower-pollination",
+        name: "Flower Pollination Algorithm",
+        category: "searching" as const,
+        complexity: { time: "O(iterations · flowers)", space: "O(flowers)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/flower-pollination"),
+    },
+    {
         id: "floyd-duplicate-search",
         name: "Floyd Duplicate Search",
         category: "searching" as const,
@@ -631,6 +639,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(restarts × (n log n + local search))", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/search/grasp"),
+    },
+    {
+        id: "gravitational-search",
+        name: "Gravitational Search Algorithm",
+        category: "searching" as const,
+        complexity: { time: "O(iterations · agents²)", space: "O(agents)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/gravitational-search"),
     },
     {
         id: "great-deluge",
@@ -975,6 +991,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O((n + q) sqrt n)", space: "O(n + q)" },
         visualType: "array" as const,
         load: () => import("../algo/search/mo-algorithm"),
+    },
+    {
+        id: "moth-flame-optimization",
+        name: "Moth-Flame Optimization",
+        category: "searching" as const,
+        complexity: { time: "O(iterations · moths log moths)", space: "O(moths)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/moth-flame-optimization"),
     },
     {
         id: "move-to-front-search",
@@ -1455,6 +1479,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations · |BDD|)", space: "O(|BDD|)" },
         visualType: "graph" as const,
         load: () => import("../algo/search/symbolic-bdd-search"),
+    },
+    {
+        id: "teaching-learning-optimization",
+        name: "Teaching-Learning-Based Optimization",
+        category: "searching" as const,
+        complexity: { time: "O(iterations · learners)", space: "O(learners)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/teaching-learning-optimization"),
     },
     {
         id: "ternary-search",

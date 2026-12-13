@@ -1,7 +1,7 @@
 /**
  * catalog/cryptography-security.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 282 algorithms in the
+ * Metadata and code loaders for the 284 algorithms in the
  * cryptography-security category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -945,6 +945,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/cryptography-security/hotp-totp"),
     },
     {
+        id: "hpke-hybrid-encryption",
+        name: "HPKE Hybrid Encryption (Toy Core)",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(L)", space: "O(L)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/cryptography-security/hpke-hybrid-encryption"),
+    },
+    {
         id: "hqc-kem",
         name: "HQC KEM (Toy Syndrome Decoding Core)",
         category: "cryptography-security" as const,
@@ -1015,6 +1023,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n) expected", space: "O(n)" },
         visualType: "text" as const,
         load: () => import("../algo/cryptography-security/kasiski-examination"),
+    },
+    {
+        id: "kerberos-authentication",
+        name: "Kerberos Ticket Exchange (Toy Crypto)",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(1) messages", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/cryptography-security/kerberos-authentication"),
     },
     {
         id: "kyber-kem",

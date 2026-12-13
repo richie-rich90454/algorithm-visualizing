@@ -1,7 +1,7 @@
 /**
  * catalog/databases.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 10 algorithms in the
+ * Metadata and code loaders for the 11 algorithms in the
  * databases category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -39,6 +39,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n) expected", space: "O(groups)" },
         visualType: "grid" as const,
         load: () => import("../algo/databases/hash-aggregation"),
+    },
+    {
+        id: "histogram-cardinality-estimation",
+        name: "Histogram Cardinality Estimation",
+        category: "databases" as const,
+        complexity: { time: "O(B·V)", space: "O(B)" },
+        visualType: "array" as const,
+        load: () => import("../algo/databases/histogram-cardinality-estimation"),
     },
     {
         id: "magic-sets",
