@@ -10,6 +10,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Nothing yet.
 
+## [1.15.0] - 2026-12-13
+
+### Added
+
+- The catalog grows from 5,004 to 5,063 verified algorithms, each with full metadata, textbook pseudocode, all seven education fields, deterministic frames, and a companion oracle test.
+
+### Fixed
+
+- An unreachable lock-mode comparison in multi-granularity locking.
+- Metadata record widenings, generator return types, and test casts across several modules.
+- American spelling and a short pseudocode line in the new batches.
+
+### Changed
+
+- `belady-optimal-page-replacement` was rejected because `optimal-page-replacement` already exists.
+
 ## [1.14.0] - 2026-12-13
 
 ### Added
