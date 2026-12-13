@@ -1,7 +1,7 @@
 /**
  * catalog/sorting.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 243 algorithms in the
+ * Metadata and code loaders for the 245 algorithms in the
  * sorting category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -311,6 +311,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/sort/course-schedule-iii"),
+    },
+    {
+        id: "crowding-distance-sort",
+        name: "Crowding Distance Sorting",
+        category: "sorting" as const,
+        complexity: { time: "O(m · n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/crowding-distance-sort"),
     },
     {
         id: "cube-sort",
@@ -1063,6 +1071,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(r n log n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/sort/noisy-comparison-sort"),
+    },
+    {
+        id: "non-dominated-sort",
+        name: "Non-Dominated Sorting",
+        category: "sorting" as const,
+        complexity: { time: "O(n²)", space: "O(n²)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/non-dominated-sort"),
     },
     {
         id: "odd-even-transposition-sort",

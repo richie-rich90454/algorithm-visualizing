@@ -1,7 +1,7 @@
 /**
  * catalog/numerical-optimization.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 195 algorithms in the
+ * Metadata and code loaders for the 196 algorithms in the
  * numerical-optimization category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1247,6 +1247,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k*(n+w)^3)", space: "O((n+w)^2)" },
         visualType: "array" as const,
         load: () => import("../algo/numerical-optimization/quadratic-programming-active-set"),
+    },
+    {
+        id: "radau-iiia-collocation",
+        name: "Radau IIA Collocation (3-Stage)",
+        category: "numerical-optimization" as const,
+        complexity: { time: "O(steps)", space: "O(steps)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/numerical-optimization/radau-iiia-collocation"),
     },
     {
         id: "randomized-kaczmarz",

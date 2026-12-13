@@ -1,7 +1,7 @@
 /**
  * catalog/computer-graphics.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 13 algorithms in the
+ * Metadata and code loaders for the 14 algorithms in the
  * computer-graphics category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -87,6 +87,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(W·H)", space: "O(W·H)" },
         visualType: "grid" as const,
         load: () => import("../algo/computer-graphics/phong-shading"),
+    },
+    {
+        id: "porter-duff-compositing",
+        name: "Porter-Duff Compositing",
+        category: "computer-graphics" as const,
+        complexity: { time: "O(O·P)", space: "O(P)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-graphics/porter-duff-compositing"),
     },
     {
         id: "reinhard-tone-mapping",

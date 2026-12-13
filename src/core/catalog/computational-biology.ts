@@ -1,7 +1,7 @@
 /**
  * catalog/computational-biology.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 11 algorithms in the
+ * Metadata and code loaders for the 12 algorithms in the
  * computational-biology category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -63,6 +63,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(steps)", space: "O(steps)" },
         visualType: "array" as const,
         load: () => import("../algo/computational-biology/lotka-volterra"),
+    },
+    {
+        id: "michaelis-menten-kinetics",
+        name: "Michaelis-Menten Kinetics",
+        category: "computational-biology" as const,
+        complexity: { time: "O(N)", space: "O(N)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computational-biology/michaelis-menten-kinetics"),
     },
     {
         id: "overlap-layout-consensus",

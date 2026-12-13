@@ -1,7 +1,7 @@
 /**
  * catalog/mst.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 85 algorithms in the
+ * Metadata and code loaders for the 87 algorithms in the
  * mst category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -601,6 +601,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/mst/single-linkage-clustering"),
     },
     {
+        id: "spanning-tree-congestion",
+        name: "Minimum Spanning Tree Congestion",
+        category: "mst" as const,
+        complexity: { time: "O(C(m, n-1) · n · (n + d))", space: "O(n + m + d)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/spanning-tree-congestion"),
+    },
+    {
         id: "spanning-tree-enumeration",
         name: "Spanning Tree Enumeration",
         category: "mst" as const,
@@ -679,6 +687,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(r·E²·(V+E))", space: "O(V+E)" },
         visualType: "graph" as const,
         load: () => import("../algo/mst/weighted-matroid-intersection"),
+    },
+    {
+        id: "xor-mst",
+        name: "XOR Minimum Spanning Tree",
+        category: "mst" as const,
+        complexity: { time: "O(n log V)", space: "O(n log V)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/mst/xor-mst"),
     },
     {
         id: "yao-mst",

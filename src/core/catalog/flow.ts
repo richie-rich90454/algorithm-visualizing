@@ -1,7 +1,7 @@
 /**
  * catalog/flow.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 120 algorithms in the
+ * Metadata and code loaders for the 122 algorithms in the
  * flow category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -737,6 +737,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/flow/pfaffian-matching-count"),
     },
     {
+        id: "phragmen-method",
+        name: "Phragmén's Sequential Method",
+        category: "flow" as const,
+        complexity: { time: "O(seats · candidates · voters log voters)", space: "O(voters + candidates)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/flow/phragmen-method"),
+    },
+    {
         id: "picard-queyranne-min-cuts",
         name: "All Minimum Cuts (Picard-Queyranne)",
         category: "flow" as const,
@@ -807,6 +815,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n! * n^2)", space: "O(n^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/flow/quadratic-assignment-exact"),
+    },
+    {
+        id: "quadratic-voting",
+        name: "Quadratic Voting",
+        category: "flow" as const,
+        complexity: { time: "O(voters · options)", space: "O(voters · options)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/flow/quadratic-voting"),
     },
     {
         id: "queyranne-algorithm",

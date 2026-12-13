@@ -1,7 +1,7 @@
 /**
  * catalog/math.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 349 algorithms in the
+ * Metadata and code loaders for the 353 algorithms in the
  * math category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -817,6 +817,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/euclidean-rhythm"),
     },
     {
+        id: "euler-factorization",
+        name: "Euler's Factorization Method",
+        category: "math" as const,
+        complexity: { time: "O(√N)", space: "O(1)" },
+        visualType: "text" as const,
+        load: () => import("../algo/math/euler-factorization"),
+    },
+    {
         id: "euler-mascheroni-constant",
         name: "Euler-Mascheroni Constant",
         category: "math" as const,
@@ -895,6 +903,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/fast-inverse-square-root"),
+    },
+    {
+        id: "faulhaber-sums",
+        name: "Faulhaber's Power Sums",
+        category: "math" as const,
+        complexity: { time: "O(p²)", space: "O(p)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/faulhaber-sums"),
     },
     {
         id: "fermat-factorization",
@@ -1161,6 +1177,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/gray-code-generation"),
     },
     {
+        id: "haar-wavelet-transform",
+        name: "Haar Wavelet Transform",
+        category: "math" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/haar-wavelet-transform"),
+    },
+    {
         id: "hadamard-matrix",
         name: "Hadamard Matrix Construction",
         category: "math" as const,
@@ -1279,6 +1303,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(N)", space: "O(N)" },
         visualType: "array" as const,
         load: () => import("../algo/math/hofstadter-q"),
+    },
+    {
+        id: "hook-length-formula",
+        name: "Hook-Length Formula",
+        category: "math" as const,
+        complexity: { time: "O(n²)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/hook-length-formula"),
     },
     {
         id: "horner-method",

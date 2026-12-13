@@ -1,7 +1,7 @@
 /**
  * catalog/dynamic-programming.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 259 algorithms in the
+ * Metadata and code loaders for the 262 algorithms in the
  * dynamic-programming category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -79,6 +79,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n²·2^n)", space: "O(2^n)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/assignment-bitmask-dp"),
+    },
+    {
+        id: "average-reward-mdp",
+        name: "Average-Reward MDP",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(k·S²·A)", space: "O(S)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/average-reward-mdp"),
     },
     {
         id: "backgammon-bearoff-dp",
@@ -295,6 +303,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^3)", space: "O(n^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/cherry-pickup-dp"),
+    },
+    {
+        id: "chromatic-number-subset-dp",
+        name: "Chromatic Number (Subset DP)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(3^n)", space: "O(2^n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/chromatic-number-subset-dp"),
     },
     {
         id: "circle-graph-independent-set-dp",
@@ -1191,6 +1207,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n + m) convex, O(n·m) otherwise", space: "O(n + m)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/min-plus-convolution"),
+    },
+    {
+        id: "minesweeper-frontier-dp",
+        name: "Minesweeper Frontier DP",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(cols·2^(3·rows))", space: "O(2^(2·rows))" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/minesweeper-frontier-dp"),
     },
     {
         id: "minimum-cost-cut-stick",

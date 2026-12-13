@@ -1,13 +1,21 @@
 /**
  * catalog/information-theory.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 11 algorithms in the
+ * Metadata and code loaders for the 12 algorithms in the
  * information-theory category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
 import type { CatalogEntry } from "./index";
 
 export const ENTRIES: CatalogEntry[] = [
+    {
+        id: "berlekamp-welch-decoding",
+        name: "Berlekamp-Welch Decoding",
+        category: "information-theory" as const,
+        complexity: { time: "O(n^3)", space: "O(n^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/information-theory/berlekamp-welch-decoding"),
+    },
     {
         id: "bit-flip-ldpc-decoding",
         name: "Bit-Flipping LDPC Decoding",

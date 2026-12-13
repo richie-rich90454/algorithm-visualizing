@@ -1,7 +1,7 @@
 /**
  * catalog/graph.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 344 algorithms in the
+ * Metadata and code loaders for the 350 algorithms in the
  * graph category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -305,6 +305,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/characteristic-polynomial"),
     },
     {
+        id: "cheeger-constant-exact",
+        name: "Cheeger Constant (Conductance)",
+        category: "graph" as const,
+        complexity: { time: "O(2^n * n)", space: "O(n + m)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/cheeger-constant-exact"),
+    },
+    {
         id: "chinese-postman-route-inspection",
         name: "Chinese Postman (Route Inspection)",
         category: "graph" as const,
@@ -375,6 +383,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(Σ d(v)^3)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/claw-free-graph-recognition"),
+    },
+    {
+        id: "clique-complex-betti-numbers",
+        name: "Clique Complex Betti Numbers",
+        category: "graph" as const,
+        complexity: { time: "O(2^n * n^2 + S^3 / 64)", space: "O(S^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/clique-complex-betti-numbers"),
     },
     {
         id: "clique-cover",
@@ -543,6 +559,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(2^n * n)", space: "O(2^n)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/cutwidth-exact"),
+    },
+    {
+        id: "d-separation",
+        name: "d-Separation",
+        category: "graph" as const,
+        complexity: { time: "O(V + E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/d-separation"),
     },
     {
         id: "deepwalk",
@@ -1577,6 +1601,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/line-graph-construction"),
     },
     {
+        id: "linear-arboricity",
+        name: "Linear Arboricity",
+        category: "graph" as const,
+        complexity: { time: "O(m * k^m) worst case", space: "O(k * n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/linear-arboricity"),
+    },
+    {
         id: "linear-threshold-model",
         name: "Linear Threshold Model",
         category: "graph" as const,
@@ -1975,6 +2007,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V * (V + E))", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/odd-girth-bfs"),
+    },
+    {
+        id: "ollivier-ricci-curvature",
+        name: "Ollivier-Ricci Curvature",
+        category: "graph" as const,
+        complexity: { time: "O(E * n * (n + E) * transport)", space: "O(n^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/ollivier-ricci-curvature"),
     },
     {
         id: "one-factorization",
@@ -2535,6 +2575,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V + E)", space: "O(V)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/tree-pebbling"),
+    },
+    {
+        id: "treewidth-exact",
+        name: "Treewidth (Exact)",
+        category: "graph" as const,
+        complexity: { time: "O(n!) worst case", space: "O(n^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/treewidth-exact"),
     },
     {
         id: "triangle-counting",

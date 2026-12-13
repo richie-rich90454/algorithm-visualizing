@@ -1,7 +1,7 @@
 /**
  * catalog/quantum.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 168 algorithms in the
+ * Metadata and code loaders for the 169 algorithms in the
  * quantum category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -895,6 +895,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(2^m)", space: "O(2^m)" },
         visualType: "array" as const,
         load: () => import("../algo/quantum/quantum-multiplexer"),
+    },
+    {
+        id: "quantum-natural-gradient",
+        name: "Quantum Natural Gradient (Fubini-Study)",
+        category: "quantum" as const,
+        complexity: { time: "O(iter * params^2 * 2^qubits)", space: "O(iter * params)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/quantum/quantum-natural-gradient"),
     },
     {
         id: "quantum-ordered-search",

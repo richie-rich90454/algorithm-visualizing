@@ -1,7 +1,7 @@
 /**
  * catalog/compilers.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 15 algorithms in the
+ * Metadata and code loaders for the 16 algorithms in the
  * compilers category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -31,6 +31,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(B*S*V)", space: "O(B*V)" },
         visualType: "grid" as const,
         load: () => import("../algo/compilers/dead-store-elimination"),
+    },
+    {
+        id: "escape-analysis",
+        name: "Escape Analysis",
+        category: "compilers" as const,
+        complexity: { time: "O(V + E)", space: "O(V)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/compilers/escape-analysis"),
     },
     {
         id: "global-value-numbering",

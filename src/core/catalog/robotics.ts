@@ -1,7 +1,7 @@
 /**
  * catalog/robotics.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 12 algorithms in the
+ * Metadata and code loaders for the 13 algorithms in the
  * robotics category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -55,6 +55,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(M (R + W H))", space: "O(W H)" },
         visualType: "grid" as const,
         load: () => import("../algo/robotics/occupancy-grid-mapping"),
+    },
+    {
+        id: "planar-forward-kinematics",
+        name: "Planar Forward Kinematics",
+        category: "robotics" as const,
+        complexity: { time: "O(L)", space: "O(L)" },
+        visualType: "point" as const,
+        load: () => import("../algo/robotics/planar-forward-kinematics"),
     },
     {
         id: "pose-graph-optimization",

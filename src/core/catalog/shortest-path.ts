@@ -1,7 +1,7 @@
 /**
  * catalog/shortest-path.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 121 algorithms in the
+ * Metadata and code loaders for the 123 algorithms in the
  * shortest-path category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -175,6 +175,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V * E)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/path/desopo-pape-algorithm"),
+    },
+    {
+        id: "dial-a-ride",
+        name: "Dial-a-Ride Insertion",
+        category: "shortest-path" as const,
+        complexity: { time: "O(requests · route³)", space: "O(requests + route)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/path/dial-a-ride"),
     },
     {
         id: "dial-bucket-dijkstra",
@@ -879,6 +887,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V × E)", space: "O(V)" },
         visualType: "graph" as const,
         load: () => import("../algo/path/spfa"),
+    },
+    {
+        id: "stacker-crane",
+        name: "Stacker Crane Problem",
+        category: "shortest-path" as const,
+        complexity: { time: "O(n³ + 2^n n²)", space: "O(n² + 2^n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/path/stacker-crane"),
     },
     {
         id: "stochastic-shortest-path",
