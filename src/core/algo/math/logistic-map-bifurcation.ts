@@ -31,7 +31,7 @@
  *   - The map is chaotic on a set of positive measure for r = 4.
  */
 
-import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
+import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame, MetaValue } from "@/types";
 
 /** Number of x buckets across the unit interval. */
 const BUCKETS = 50;
@@ -55,7 +55,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const rows: number[][] = [];
     let step = 0;
 
-    const frame = (description: string, line: number, currentRow: number, extra: Record<string, number | string | boolean> = {}): VisualFrame => {
+    const frame = (description: string, line: number, currentRow: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
         const entities: VisualEntity[] = [];
         rows.forEach((buckets, row) => {
             buckets.forEach((col) => {
