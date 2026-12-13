@@ -10,6 +10,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Nothing yet.
 
+## [1.12.0] - 2026-12-13
+
+### Added
+
+- The catalog grows from 4,815 to 4,888 verified algorithms, each with full metadata, textbook pseudocode, all seven education fields, deterministic frames, and a companion oracle test.
+
+### Fixed
+
+- Fractional chromatic number stored independent sets as bitmasks rather than rows.
+- Two tree generators were typed as frame streams.
+- Extremal-optimization spins, swept-collision impact time, and Myerson active indices were typed incorrectly.
+- Six pseudocode listings were shorter than the contract, and two parser tests read default inputs without a shape cast.
+
 ## [1.11.0] - 2026-12-13
 
 ### Added
