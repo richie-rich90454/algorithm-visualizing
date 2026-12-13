@@ -74,9 +74,9 @@ interface Snapshot {
 
 function makeCells(snapshot: Snapshot): VisualEntity[] {
     const entities: VisualEntity[] = [];
-    const push = (row: number, col: number, kind: string, label: string, value: number, state: EntityState, extra: Record<string, number | string> = {}): void => {
+    const push = (row: number, col: number, kind: string, label: string, value: number, state: EntityState, extra: Record<string, number | string> = {}, idSuffix = ""): void => {
         entities.push({
-            id: `cell-${kind}-${row}-${col}`,
+            id: `cell-${kind}-${row}-${col}${idSuffix}`,
             type: "cell",
             label,
             value,
@@ -94,7 +94,7 @@ function makeCells(snapshot: Snapshot): VisualEntity[] {
     snapshot.channels.forEach((channel, g) => {
         channel.forEach((row, r) => row.forEach((value, c) => {
             const state: EntityState = g === snapshot.active ? (g < snapshot.stored ? "sorted" : "comparing") : g < snapshot.stored ? "visited" : "idle";
-            push(5 + r, 4 + c, "output", value.toFixed(2), value, state, { channel: g });
+            push(5 + r, 4 + c, "output", value.toFixed(2), value, state, { channel: g }, `-ch${g}`);
         }));
     });
     push(8, 0, "check", `shift=${snapshot.shift} err=${snapshot.error.toExponential(2)}`, snapshot.error, snapshot.stored > 0 ? "highlight" : "idle");
