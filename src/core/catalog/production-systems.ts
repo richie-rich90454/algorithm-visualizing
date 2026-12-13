@@ -1,7 +1,7 @@
 /**
  * catalog/production-systems.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 231 algorithms in the
+ * Metadata and code loaders for the 233 algorithms in the
  * production-systems category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -473,6 +473,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/production-systems/earliest-deadline-first"),
     },
     {
+        id: "eevdf-scheduler",
+        name: "EEVDF Scheduler",
+        category: "production-systems" as const,
+        complexity: { time: "O(q * t)", space: "O(t)" },
+        visualType: "array" as const,
+        load: () => import("../algo/production-systems/eevdf-scheduler"),
+    },
+    {
         id: "enhanced-clock-page-replacement",
         name: "Enhanced Second-Chance CLOCK Page Replacement",
         category: "production-systems" as const,
@@ -839,6 +847,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(events)", space: "O(keys + events)" },
         visualType: "array" as const,
         load: () => import("../algo/production-systems/kappa-architecture"),
+    },
+    {
+        id: "karn-rtt-estimation",
+        name: "Karn RTT Estimation",
+        category: "production-systems" as const,
+        complexity: { time: "O(e)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/production-systems/karn-rtt-estimation"),
     },
     {
         id: "lambda-architecture",

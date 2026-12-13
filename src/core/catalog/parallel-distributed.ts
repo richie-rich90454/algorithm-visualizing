@@ -1,7 +1,7 @@
 /**
  * catalog/parallel-distributed.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 204 algorithms in the
+ * Metadata and code loaders for the 205 algorithms in the
  * parallel-distributed category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -983,6 +983,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(nnz / workers + communication)", space: "O(nnz + n)" },
         visualType: "grid" as const,
         load: () => import("../algo/parallel-distributed/parallel-spmv"),
+    },
+    {
+        id: "parallel-topological-sort",
+        name: "Parallel Topological Sort",
+        category: "parallel-distributed" as const,
+        complexity: { time: "O(V + E) work, O(longest path) depth", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/parallel-distributed/parallel-topological-sort"),
     },
     {
         id: "parameter-server",

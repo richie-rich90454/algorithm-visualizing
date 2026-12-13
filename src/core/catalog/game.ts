@@ -1,7 +1,7 @@
 /**
  * catalog/game.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 133 algorithms in the
+ * Metadata and code loaders for the 134 algorithms in the
  * game category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -551,6 +551,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/game/matching-pennies"),
+    },
+    {
+        id: "max-n",
+        name: "Max^n Multi-Player Search",
+        category: "game" as const,
+        complexity: { time: "O(b^d)", space: "O(d)" },
+        visualType: "array" as const,
+        load: () => import("../algo/game/max-n"),
     },
     {
         id: "mcts-uct",

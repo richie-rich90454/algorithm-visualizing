@@ -1,7 +1,7 @@
 /**
  * catalog/geometry.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 281 algorithms in the
+ * Metadata and code loaders for the 285 algorithms in the
  * geometry category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -359,6 +359,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1)", space: "O(1)" },
         visualType: "graph" as const,
         load: () => import("../algo/geo/cohen-sutherland-line-clipping"),
+    },
+    {
+        id: "coherent-point-drift",
+        name: "Coherent Point Drift (Rigid)",
+        category: "geometry" as const,
+        complexity: { time: "O(iterations·M·N)", space: "O(M·N)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/coherent-point-drift"),
     },
     {
         id: "conic-through-5-points",
@@ -735,6 +743,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n³)", space: "O(n)" },
         visualType: "graph" as const,
         load: () => import("../algo/geo/gabriel-graph-proximity"),
+    },
+    {
+        id: "geometric-hashing",
+        name: "Geometric Hashing",
+        category: "geometry" as const,
+        complexity: { time: "O(M³ + S³ + S²·bins)", space: "O(M³ + votes)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/geometric-hashing"),
     },
     {
         id: "geometric-median-weiszfeld",
@@ -1545,6 +1561,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/perspective-correct-texture-mapping"),
     },
     {
+        id: "phase-correlation",
+        name: "Phase Correlation",
+        category: "geometry" as const,
+        complexity: { time: "O((N·M)²)", space: "O(N·M)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/geo/phase-correlation"),
+    },
+    {
         id: "pick-theorem-lattice-points",
         name: "Pick's Theorem (Lattice Points)",
         category: "geometry" as const,
@@ -1935,6 +1959,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iters · A · N)", space: "O(N + A)" },
         visualType: "graph" as const,
         load: () => import("../algo/geo/space-colonization-branching"),
+    },
+    {
+        id: "sph-fluid-simulation",
+        name: "Smoothed Particle Hydrodynamics",
+        category: "geometry" as const,
+        complexity: { time: "O(steps·n²)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/sph-fluid-simulation"),
     },
     {
         id: "sphere-tracing-sdf",

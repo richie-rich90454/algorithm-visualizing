@@ -1,7 +1,7 @@
 /**
  * catalog/string.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 255 algorithms in the
+ * Metadata and code loaders for the 259 algorithms in the
  * string category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -729,6 +729,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/hirschberg-alignment"),
     },
     {
+        id: "hl7-parsing",
+        name: "HL7 v2 Message Parsing",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/hl7-parsing"),
+    },
+    {
         id: "hopcroft-dfa-minimization",
         name: "Hopcroft Minimization",
         category: "string" as const,
@@ -743,6 +751,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(nm) worst, O(n) avg", space: "O(σ)" },
         visualType: "text" as const,
         load: () => import("../algo/string/horspool-search"),
+    },
+    {
+        id: "hpack-header-compression",
+        name: "HPACK Header Compression",
+        category: "string" as const,
+        complexity: { time: "O(h * (S + T))", space: "O(T)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/hpack-header-compression"),
     },
     {
         id: "html-entity-encoding",
@@ -1313,6 +1329,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/percent-encoding"),
     },
     {
+        id: "pgn-parsing",
+        name: "Chess PGN Parsing",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(t)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/pgn-parsing"),
+    },
+    {
         id: "pig-latin-translation",
         name: "Pig Latin Translation",
         category: "string" as const,
@@ -1551,6 +1575,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n + m) average", space: "O(patterns)" },
         visualType: "text" as const,
         load: () => import("../algo/string/set-horspool-search"),
+    },
+    {
+        id: "sgf-parsing",
+        name: "SGF Game Tree Parsing",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/sgf-parsing"),
     },
     {
         id: "shannon-fano-coding",

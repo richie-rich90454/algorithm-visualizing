@@ -1,7 +1,7 @@
 /**
  * catalog/sorting.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 240 algorithms in the
+ * Metadata and code loaders for the 243 algorithms in the
  * sorting category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -55,6 +55,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n · max)", space: "O(n · max)" },
         visualType: "array" as const,
         load: () => import("../algo/sort/bead-sort"),
+    },
+    {
+        id: "bentley-mcilroy-quicksort",
+        name: "Bentley-McIlroy Quicksort",
+        category: "sorting" as const,
+        complexity: { time: "O(n log n) average", space: "O(log n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/bentley-mcilroy-quicksort"),
     },
     {
         id: "bidirectional-selection-sort",
@@ -633,6 +641,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/sort/insertion-sort"),
     },
     {
+        id: "insertion-sorting-network",
+        name: "Insertion Sorting Network",
+        category: "sorting" as const,
+        complexity: { time: "O(n²)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/insertion-sorting-network"),
+    },
+    {
         id: "intelligent-design-sort",
         name: "Intelligent Design Sort",
         category: "sorting" as const,
@@ -783,6 +799,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/sort/library-sort"),
+    },
+    {
+        id: "linked-list-merge-sort",
+        name: "Linked-List Merge Sort",
+        category: "sorting" as const,
+        complexity: { time: "O(n log n)", space: "O(n) nodes, O(1) pointers" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/linked-list-merge-sort"),
     },
     {
         id: "longest-harmonious-subsequence",

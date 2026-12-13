@@ -1,7 +1,7 @@
 /**
  * catalog/flow.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 118 algorithms in the
+ * Metadata and code loaders for the 120 algorithms in the
  * flow category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -625,6 +625,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/flow/min-cut-cactus"),
     },
     {
+        id: "minimum-bisection-exact",
+        name: "Minimum Bisection (Exact)",
+        category: "flow" as const,
+        complexity: { time: "O(2^n * (n + m))", space: "O(n + m)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/flow/minimum-bisection-exact"),
+    },
+    {
         id: "minimum-t-join",
         name: "Minimum T-Join",
         category: "flow" as const,
@@ -791,6 +799,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V²·E)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/flow/push-relabel"),
+    },
+    {
+        id: "quadratic-assignment-exact",
+        name: "Quadratic Assignment (Exact)",
+        category: "flow" as const,
+        complexity: { time: "O(n! * n^2)", space: "O(n^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/flow/quadratic-assignment-exact"),
     },
     {
         id: "queyranne-algorithm",

@@ -1,7 +1,7 @@
 /**
  * catalog/statistics-probability.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 363 algorithms in the
+ * Metadata and code loaders for the 367 algorithms in the
  * statistics-probability category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -289,6 +289,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/bootstrap-resampling"),
     },
     {
+        id: "boschloo-exact-test",
+        name: "Boschloo's Exact Test",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(grid * n1 * n2 * min(n1, n2))", space: "O(grid)" },
+        visualType: "point" as const,
+        load: () => import("../algo/statistics-probability/boschloo-exact-test"),
+    },
+    {
         id: "bouncy-particle-sampler",
         name: "Bouncy Particle Sampler",
         category: "statistics-probability" as const,
@@ -559,6 +567,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(maxS * support)", space: "O(maxS)" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/compound-poisson-distribution"),
+    },
+    {
+        id: "concordance-index",
+        name: "Concordance Index",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n^2)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/statistics-probability/concordance-index"),
     },
     {
         id: "conditional-entropy",
@@ -2785,6 +2801,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/wald-confidence-interval"),
     },
     {
+        id: "wald-test",
+        name: "Wald Test",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/wald-test"),
+    },
+    {
         id: "wasserstein-distance",
         name: "Wasserstein Distance (1D)",
         category: "statistics-probability" as const,
@@ -2823,6 +2847,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n + 2^n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/statistics-probability/wilcoxon-signed-rank"),
+    },
+    {
+        id: "wild-bootstrap",
+        name: "Wild Bootstrap",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(B * n)", space: "O(B * n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/wild-bootstrap"),
     },
     {
         id: "wilson-confidence-interval",

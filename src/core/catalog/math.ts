@@ -1,7 +1,7 @@
 /**
  * catalog/math.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 346 algorithms in the
+ * Metadata and code loaders for the 349 algorithms in the
  * math category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -345,6 +345,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/budan-fourier-root-count"),
     },
     {
+        id: "bulgarian-solitaire",
+        name: "Bulgarian Solitaire",
+        category: "math" as const,
+        complexity: { time: "O(m * p log p)", space: "O(m * p)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/bulgarian-solitaire"),
+    },
+    {
         id: "burnside-polya-enumeration",
         name: "Burnside-Polya Enumeration",
         category: "math" as const,
@@ -663,6 +671,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(L^3 + L^2 * trials)", space: "O(L^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/dixon-algorithm"),
+    },
+    {
+        id: "doomsday-rule",
+        name: "Doomsday Rule",
+        category: "math" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/doomsday-rule"),
     },
     {
         id: "double-dabble-bcd",
@@ -2215,6 +2231,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(e^3)", space: "O(e)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/related-message-attack"),
+    },
+    {
+        id: "repeating-decimal-expansion",
+        name: "Repeating Decimal Expansion",
+        category: "math" as const,
+        complexity: { time: "O(d)", space: "O(d)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/repeating-decimal-expansion"),
     },
     {
         id: "residue-number-system",

@@ -1,7 +1,7 @@
 /**
  * catalog/dynamic-programming.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 255 algorithms in the
+ * Metadata and code loaders for the 259 algorithms in the
  * dynamic-programming category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -255,6 +255,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/dp/candy-dp"),
+    },
+    {
+        id: "capacitated-vehicle-routing-dp",
+        name: "Capacitated Vehicle Routing (DP)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(2^n·n²·Q)", space: "O(2^n·n·Q)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/dp/capacitated-vehicle-routing-dp"),
     },
     {
         id: "catalan-dp-counting",
@@ -1265,6 +1273,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/multistage-graph-dp"),
     },
     {
+        id: "multistage-scenario-tree-dp",
+        name: "Multistage Scenario Tree DP",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(nodes·wealth·allocations)", space: "O(nodes·wealth)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/dp/multistage-scenario-tree-dp"),
+    },
+    {
         id: "music-playlist-count",
         name: "Music Playlist Counting",
         category: "dynamic-programming" as const,
@@ -1553,6 +1569,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/race-car-dp"),
     },
     {
+        id: "reachability-game-attractor",
+        name: "Reachability Game (Attractor)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O((V + E)·V)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/dp/reachability-game-attractor"),
+    },
+    {
         id: "red-black-card-game-dp",
         name: "Red-Black Card Game (Optimal Stopping)",
         category: "dynamic-programming" as const,
@@ -1727,6 +1751,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations * squares)", space: "O(squares)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/snakes-and-ladders-expected-turns"),
+    },
+    {
+        id: "soft-dynamic-time-warping",
+        name: "Soft Dynamic Time Warping",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n·m)", space: "O(n·m)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/soft-dynamic-time-warping"),
     },
     {
         id: "sos-dp-sum-over-subsets",

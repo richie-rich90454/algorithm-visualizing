@@ -1,7 +1,7 @@
 /**
  * catalog/computer-graphics.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 12 algorithms in the
+ * Metadata and code loaders for the 13 algorithms in the
  * computer-graphics category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -55,6 +55,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(W·H)", space: "O(W·H)" },
         visualType: "grid" as const,
         load: () => import("../algo/computer-graphics/gouraud-shading"),
+    },
+    {
+        id: "jpeg-compression",
+        name: "JPEG Block Compression",
+        category: "computer-graphics" as const,
+        complexity: { time: "O(64^2) DCT, O(64) rest", space: "O(64)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-graphics/jpeg-compression"),
     },
     {
         id: "mipmap-generation",
