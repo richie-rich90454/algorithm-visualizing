@@ -70,7 +70,7 @@ function makeEdges(states: Map<number, EntityState> = new Map()): VisualEdge[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { points?: Array<[number, number]> } | null) ?? {};
-    const points =
+    const points: Array<[number, number]> =
         task.points && task.points.length === 4
             ? task.points
             : [
