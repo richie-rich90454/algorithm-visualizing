@@ -10,6 +10,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Nothing yet.
 
+## [1.10.0] - 2026-12-13
+
+### Added
+
+- The catalog grows from 4,681 to 4,744 verified algorithms, each with full metadata, textbook pseudocode, all seven education fields, deterministic frames, and a companion oracle test.
+
+### Fixed
+
+- Generator and metadata types in five modules (domatic number, harmonious coloring, suffix-link tree, assembly-line balancing, wavelet packet best basis).
+
+### Changed
+
+- `nonnegative-matrix-factorization` was rejected because `non-negative-matrix-factorization` already exists.
+
 ## [1.9.0] - 2026-12-13
 
 ### Added
