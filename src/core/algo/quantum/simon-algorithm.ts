@@ -112,7 +112,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const secret = ((task.secret ?? SECRET) & (SIZE - 1)) || SECRET;
     const f = buildFunction(secret);
 
-    let amp = Array.from({ length: SIZE }, (_, x) =>
+    let amp: number[][] = Array.from({ length: SIZE }, (_, x) =>
         Array.from({ length: SIZE }, (_, y) => (x === 0 && y === 0 ? 1 : 0)),
     );
     const equations: number[] = [];
