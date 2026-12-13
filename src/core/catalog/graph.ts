@@ -1,7 +1,7 @@
 /**
  * catalog/graph.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 318 algorithms in the
+ * Metadata and code loaders for the 324 algorithms in the
  * graph category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -625,6 +625,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/distance-regular-graph"),
     },
     {
+        id: "domatic-number",
+        name: "Domatic Number",
+        category: "graph" as const,
+        complexity: { time: "O(B_n * n^2)", space: "O(n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/domatic-number"),
+    },
+    {
         id: "dominance-drawing",
         name: "Dominance Drawing",
         category: "graph" as const,
@@ -1129,6 +1137,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/harmonic-centrality"),
     },
     {
+        id: "harmonious-coloring",
+        name: "Harmonious Coloring",
+        category: "graph" as const,
+        complexity: { time: "O(k^n) worst case", space: "O(n + m)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/harmonious-coloring"),
+    },
+    {
         id: "havel-hakimi",
         name: "Havel-Hakimi Graph Realization",
         category: "graph" as const,
@@ -1143,6 +1159,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(R * N^2)", space: "O(N^2)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/hegselmann-krause-consensus"),
+    },
+    {
+        id: "helly-property",
+        name: "Helly Property of a Set Family",
+        category: "graph" as const,
+        complexity: { time: "O(2^m · m^2 · e)", space: "O(m^2 + e)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/helly-property"),
     },
     {
         id: "hierholzer-eulerian",
@@ -1319,6 +1343,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V + E)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/k-core-decomposition"),
+    },
+    {
+        id: "k-plex-enumeration",
+        name: "Maximal k-Plex Enumeration",
+        category: "graph" as const,
+        complexity: { time: "O(2^n · n^2 + 4^n)", space: "O(2^n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/k-plex-enumeration"),
     },
     {
         id: "k-truss-decomposition",
@@ -1841,6 +1873,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/odd-cycle-transversal"),
     },
     {
+        id: "one-factorization",
+        name: "One-Factorization (Round Robin)",
+        category: "graph" as const,
+        complexity: { time: "O(n^2)", space: "O(n^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/one-factorization"),
+    },
+    {
         id: "outerplanar-recognition",
         name: "Outerplanar Recognition",
         category: "graph" as const,
@@ -2167,6 +2207,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V + E)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/strong-orientation"),
+    },
+    {
+        id: "strong-product-graph",
+        name: "Strong Product of Graphs",
+        category: "graph" as const,
+        complexity: { time: "O(V1·V2 + E1·V2 + V1·E2 + E1·E2)", space: "O(V1·V2 + E1·V2 + V1·E2 + E1·E2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/strong-product-graph"),
     },
     {
         id: "strongly-chordal-recognition",

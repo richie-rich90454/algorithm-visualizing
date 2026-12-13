@@ -1,7 +1,7 @@
 /**
  * catalog/sorting.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 232 algorithms in the
+ * Metadata and code loaders for the 236 algorithms in the
  * sorting category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -457,6 +457,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/sort/franken-sort"),
     },
     {
+        id: "furthest-building",
+        name: "Furthest Building You Can Reach",
+        category: "sorting" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/furthest-building"),
+    },
+    {
         id: "galloping-merge",
         name: "Galloping Merge",
         category: "sorting" as const,
@@ -673,6 +681,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/sort/k-sorted-array-sort"),
     },
     {
+        id: "k-weakest-rows",
+        name: "K Weakest Rows",
+        category: "sorting" as const,
+        complexity: { time: "O(rows² + rows log cols)", space: "O(rows)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/sort/k-weakest-rows"),
+    },
+    {
         id: "kinetic-sort",
         name: "Kinetic Sort",
         category: "sorting" as const,
@@ -711,6 +727,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n) expected", space: "O(log n)" },
         visualType: "array" as const,
         load: () => import("../algo/special/las-vegas"),
+    },
+    {
+        id: "last-stone-weight",
+        name: "Last Stone Weight",
+        category: "sorting" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/last-stone-weight"),
     },
     {
         id: "learned-sort",
@@ -887,6 +911,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/sort/min-max-heap-sort"),
+    },
+    {
+        id: "minimum-absolute-difference",
+        name: "Minimum Absolute Difference",
+        category: "sorting" as const,
+        complexity: { time: "O(n²)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/minimum-absolute-difference"),
     },
     {
         id: "minimum-cost-to-hire-k-workers",

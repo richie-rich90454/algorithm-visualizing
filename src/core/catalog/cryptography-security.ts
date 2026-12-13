@@ -1,7 +1,7 @@
 /**
  * catalog/cryptography-security.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 274 algorithms in the
+ * Metadata and code loaders for the 276 algorithms in the
  * cryptography-security category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -585,6 +585,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/cryptography-security/dual-ec-drbg"),
     },
     {
+        id: "ecdsa-nonce-reuse-attack",
+        name: "ECDSA Nonce Reuse Attack",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(log n)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/cryptography-security/ecdsa-nonce-reuse-attack"),
+    },
+    {
         id: "ecdsa-signature",
         name: "ECDSA Signature (Tiny Curve)",
         category: "cryptography-security" as const,
@@ -919,6 +927,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1) toy", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/cryptography-security/identity-based-encryption"),
+    },
+    {
+        id: "invalid-curve-attack",
+        name: "Invalid Curve Attack",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(p^2 + sum r)", space: "O(p)" },
+        visualType: "array" as const,
+        load: () => import("../algo/cryptography-security/invalid-curve-attack"),
     },
     {
         id: "j-pake",

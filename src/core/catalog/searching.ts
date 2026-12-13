@@ -1,7 +1,7 @@
 /**
  * catalog/searching.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 180 algorithms in the
+ * Metadata and code loaders for the 184 algorithms in the
  * searching category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -263,6 +263,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations · candidates · examples)", space: "O(candidates + examples)" },
         visualType: "grid" as const,
         load: () => import("../algo/search/cegis-synthesis-search"),
+    },
+    {
+        id: "celebrity-search",
+        name: "Celebrity Search",
+        category: "searching" as const,
+        complexity: { time: "O(n)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/search/celebrity-search"),
     },
     {
         id: "chandrupatla",
@@ -769,6 +777,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/limited-discrepancy-search"),
     },
     {
+        id: "linear-probing-search",
+        name: "Linear Probing Search",
+        category: "searching" as const,
+        complexity: { time: "O(1) average, O(n) worst", space: "O(m)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/linear-probing-search"),
+    },
+    {
         id: "linear-search",
         name: "Linear Search",
         category: "searching" as const,
@@ -935,6 +951,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(d·t·n)", space: "O(t·n)" },
         visualType: "grid" as const,
         load: () => import("../algo/search/non-adaptive-group-testing"),
+    },
+    {
+        id: "non-repeating-numbers",
+        name: "Non-Repeating Numbers",
+        category: "searching" as const,
+        complexity: { time: "O(n)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/non-repeating-numbers"),
     },
     {
         id: "not-so-naive-search",
@@ -1367,6 +1391,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(R·C·n + k·m·n)", space: "O(R·C)" },
         visualType: "grid" as const,
         load: () => import("../algo/search/two-dimensional-pattern-matching"),
+    },
+    {
+        id: "two-opt-local-search",
+        name: "2-Opt Local Search",
+        category: "searching" as const,
+        complexity: { time: "O(n³)", space: "O(n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/search/two-opt-local-search"),
     },
     {
         id: "two-pointer-pair-sum-search",

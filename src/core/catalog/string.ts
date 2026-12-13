@@ -1,7 +1,7 @@
 /**
  * catalog/string.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 243 algorithms in the
+ * Metadata and code loaders for the 247 algorithms in the
  * string category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -425,6 +425,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/de-bruijn-sequence"),
     },
     {
+        id: "decode-string",
+        name: "Decode String",
+        category: "string" as const,
+        complexity: { time: "O(m + L)", space: "O(depth + L)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/decode-string"),
+    },
+    {
         id: "dice-coefficient",
         name: "Sørensen-Dice Coefficient",
         category: "string" as const,
@@ -793,6 +801,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/iso8601-date-parsing"),
     },
     {
+        id: "isomorphic-strings",
+        name: "Isomorphic Strings",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(k)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/isomorphic-strings"),
+    },
+    {
         id: "jaro-winkler-similarity",
         name: "Jaro-Winkler",
         category: "string" as const,
@@ -951,6 +967,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^2 log n)", space: "O(n)" },
         visualType: "text" as const,
         load: () => import("../algo/string/longest-repeated-substring"),
+    },
+    {
+        id: "longest-substring-without-repeating",
+        name: "Longest Substring Without Repeating Characters",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(k)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/longest-substring-without-repeating"),
     },
     {
         id: "lr0-shift-reduce-parsing",
@@ -1591,6 +1615,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^3)", space: "O(n^2)" },
         visualType: "text" as const,
         load: () => import("../algo/string/string-attractor-greedy"),
+    },
+    {
+        id: "string-to-integer-atoi",
+        name: "String to Integer (atoi)",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(1)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/string-to-integer-atoi"),
     },
     {
         id: "subsequence-automaton",

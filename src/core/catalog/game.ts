@@ -1,7 +1,7 @@
 /**
  * catalog/game.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 130 algorithms in the
+ * Metadata and code loaders for the 131 algorithms in the
  * game category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -711,6 +711,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(b^d)", space: "O(d)" },
         visualType: "tree" as const,
         load: () => import("../algo/game/paranoid-search"),
+    },
+    {
+        id: "penneys-game",
+        name: "Penney's Game",
+        category: "game" as const,
+        complexity: { time: "O(4^k k^2)", space: "O(4^k)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/game/penneys-game"),
     },
     {
         id: "plurality-voting",

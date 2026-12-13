@@ -1,7 +1,7 @@
 /**
  * catalog/math.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 334 algorithms in the
+ * Metadata and code loaders for the 338 algorithms in the
  * math category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -729,6 +729,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/elliptic-curve-point-multiplication"),
     },
     {
+        id: "engel-expansion",
+        name: "Engel Expansion",
+        category: "math" as const,
+        complexity: { time: "O(T)", space: "O(T)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/engel-expansion"),
+    },
+    {
         id: "equal-degree-factorization",
         name: "Equal-Degree Factorization",
         category: "math" as const,
@@ -767,6 +775,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/euclidean-rhythm"),
+    },
+    {
+        id: "euler-mascheroni-constant",
+        name: "Euler-Mascheroni Constant",
+        category: "math" as const,
+        complexity: { time: "O(n)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/euler-mascheroni-constant"),
     },
     {
         id: "euler-totient",
@@ -1745,6 +1761,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/n-queens"),
     },
     {
+        id: "narayana-numbers",
+        name: "Narayana Numbers",
+        category: "math" as const,
+        complexity: { time: "O(N^2)", space: "O(N^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/narayana-numbers"),
+    },
+    {
         id: "narcissistic-numbers",
         name: "Narcissistic Numbers",
         category: "math" as const,
@@ -1759,6 +1783,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n + log p)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/ncr-precompute-factorials"),
+    },
+    {
+        id: "negabinary-conversion",
+        name: "Negabinary (Base -2) Conversion",
+        category: "math" as const,
+        complexity: { time: "O(log |n|)", space: "O(log |n|)" },
+        visualType: "text" as const,
+        load: () => import("../algo/math/negabinary-conversion"),
     },
     {
         id: "nelder-mead-simplex",

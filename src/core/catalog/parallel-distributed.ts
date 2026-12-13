@@ -1,7 +1,7 @@
 /**
  * catalog/parallel-distributed.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 201 algorithms in the
+ * Metadata and code loaders for the 202 algorithms in the
  * parallel-distributed category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -591,6 +591,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(adds + merges * elements)", space: "O(replicas * elements)" },
         visualType: "grid" as const,
         load: () => import("../algo/parallel-distributed/g-set"),
+    },
+    {
+        id: "ghost-fork-choice",
+        name: "GHOST Fork Choice",
+        category: "parallel-distributed" as const,
+        complexity: { time: "O(V)", space: "O(V)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/parallel-distributed/ghost-fork-choice"),
     },
     {
         id: "gradecast",

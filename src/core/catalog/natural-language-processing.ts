@@ -1,7 +1,7 @@
 /**
  * catalog/natural-language-processing.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 9 algorithms in the
+ * Metadata and code loaders for the 10 algorithms in the
  * natural-language-processing category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -71,6 +71,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(C * R)", space: "O(C + R)" },
         visualType: "grid" as const,
         load: () => import("../algo/natural-language-processing/rouge-n-summarization"),
+    },
+    {
+        id: "text-tiling",
+        name: "TextTiling Segmentation",
+        category: "natural-language-processing" as const,
+        complexity: { time: "O(S·k + S·V)", space: "O(S + V)" },
+        visualType: "array" as const,
+        load: () => import("../algo/natural-language-processing/text-tiling"),
     },
     {
         id: "tf-idf-weighting",

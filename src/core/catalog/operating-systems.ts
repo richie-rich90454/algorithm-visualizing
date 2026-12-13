@@ -1,7 +1,7 @@
 /**
  * catalog/operating-systems.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 9 algorithms in the
+ * Metadata and code loaders for the 10 algorithms in the
  * operating-systems category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -23,6 +23,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(r log r)", space: "O(r)" },
         visualType: "grid" as const,
         load: () => import("../algo/operating-systems/elevator-look-disk-scheduling"),
+    },
+    {
+        id: "extent-allocation",
+        name: "Extent-Based File Allocation",
+        category: "operating-systems" as const,
+        complexity: { time: "O(P·N)", space: "O(N)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/operating-systems/extent-allocation"),
     },
     {
         id: "file-descriptor-table",

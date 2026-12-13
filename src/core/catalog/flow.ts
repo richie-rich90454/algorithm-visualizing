@@ -1,7 +1,7 @@
 /**
  * catalog/flow.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 112 algorithms in the
+ * Metadata and code loaders for the 114 algorithms in the
  * flow category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -215,6 +215,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V E log U)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/flow/excess-scaling-max-flow"),
+    },
+    {
+        id: "facility-location-primal-dual",
+        name: "Facility Location (Primal-Dual)",
+        category: "flow" as const,
+        complexity: { time: "O((F·C)²)", space: "O(F·C)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/flow/facility-location-primal-dual"),
     },
     {
         id: "feasible-circulation-demands",
@@ -559,6 +567,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V^2 E^2 log V)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/flow/maximum-density-subgraph"),
+    },
+    {
+        id: "mcnaughton-wrap-around",
+        name: "McNaughton's Rule",
+        category: "flow" as const,
+        complexity: { time: "O(n + m)", space: "O(n + m)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/flow/mcnaughton-wrap-around"),
     },
     {
         id: "micali-vazirani",

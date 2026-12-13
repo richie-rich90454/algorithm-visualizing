@@ -1,7 +1,7 @@
 /**
  * catalog/statistics-probability.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 351 algorithms in the
+ * Metadata and code loaders for the 355 algorithms in the
  * statistics-probability category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -121,6 +121,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/autocorrelation-function"),
     },
     {
+        id: "barnard-exact-test",
+        name: "Barnard's Exact Test",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(grid * n1 * n2)", space: "O(grid)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/barnard-exact-test"),
+    },
+    {
         id: "bartlett-test",
         name: "Bartlett's Test",
         category: "statistics-probability" as const,
@@ -191,6 +199,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/bernoulli-distribution"),
+    },
+    {
+        id: "bertrands-paradox",
+        name: "Bertrand's Paradox",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(samples)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/statistics-probability/bertrands-paradox"),
     },
     {
         id: "beta-binomial",
@@ -463,6 +479,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(grid^2)", space: "O(grid^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/statistics-probability/clayton-copula"),
+    },
+    {
+        id: "cliffs-delta",
+        name: "Cliff's Delta",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n * m)", space: "O(n * m)" },
+        visualType: "matrix" as const,
+        load: () => import("../algo/statistics-probability/cliffs-delta"),
     },
     {
         id: "clopper-pearson-interval",
@@ -1263,6 +1287,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n * K)", space: "O(n * K)" },
         visualType: "grid" as const,
         load: () => import("../algo/statistics-probability/indian-buffet-process"),
+    },
+    {
+        id: "inspection-paradox",
+        name: "Inspection Paradox",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(arrivals + passengers * arrivals)", space: "O(arrivals)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/inspection-paradox"),
     },
     {
         id: "instrumental-variables",
