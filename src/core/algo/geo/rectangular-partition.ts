@@ -263,7 +263,7 @@ const module: AlgorithmModule = {
         "  intersect the slab's midline with every horizontal edge",
         "  sort the crossing heights and pair them into inside intervals",
         "  emit one rectangle per interval across the slab",
-        "end for",
+        "end for (continue with the next item)",
         "done: the rectangles tile the polygon exactly",
     ],
     education: {

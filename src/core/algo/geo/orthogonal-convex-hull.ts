@@ -221,7 +221,7 @@ const module: AlgorithmModule = {
         "for each of the four quadrant orientations NE, NW, SW, SE",
         "  mark every cell that is dominated by some point in that quadrant",
         "  keep only cells accepted by all orientations seen so far",
-        "end for",
+        "end for (continue with the next item)",
         "the orthogonal convex hull is the four-way intersection",
         "done: report the hull cells and their staircase boundary",
     ],

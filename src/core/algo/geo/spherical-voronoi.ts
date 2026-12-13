@@ -332,7 +332,7 @@ const module: AlgorithmModule = {
         "  write that as one linear inequality per other site",
         "  the cell corners are feasible intersections of two boundary great circles",
         "  order the corners around p and measure the spherical area",
-        "end for",
+        "end for (continue with the next item)",
         "done: the cell areas sum to the whole sphere",
     ],
     education: {

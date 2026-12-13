@@ -358,7 +358,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize V = heuristic and the explicit graph with the start state",
-        "repeat",
+        "repeat the heuristic search step",
         "follow the greedy policy from the start to build the envelope",
         "pick the envelope tip with the smallest V",
         "expand the tip and add its successors to the explicit graph",

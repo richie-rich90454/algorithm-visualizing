@@ -263,7 +263,7 @@ const module: AlgorithmModule = {
         "  update the histogram: inside cells grow a bar, outside cells reset it",
         "  pop a stack to find the largest rectangle in this histogram",
         "  keep it if its area beats the best rectangle so far",
-        "end for",
+        "end for (continue with the next item)",
         "done: report the best inscribed rectangle and its area",
     ],
     education: {

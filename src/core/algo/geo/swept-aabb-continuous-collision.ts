@@ -236,7 +236,7 @@ const module: AlgorithmModule = {
         "for each axis x and y do",
         "  form the relative position and velocity of the two projections",
         "  solve the linear inequalities for the overlap interval",
-        "end for",
+        "end for (continue with the next item)",
         "intersect the x and y intervals to get [enter, exit]",
         "if enter <= exit and exit >= 0, a collision happens at max(enter, 0)",
         "done: report the time of impact",
