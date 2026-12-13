@@ -1,7 +1,7 @@
 /**
  * catalog/computer-vision.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 13 algorithms in the
+ * Metadata and code loaders for the 14 algorithms in the
  * computer-vision category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -95,6 +95,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(W·H·w·h)", space: "O(W·H)" },
         visualType: "grid" as const,
         load: () => import("../algo/computer-vision/normalized-cross-correlation"),
+    },
+    {
+        id: "semi-global-matching",
+        name: "Semi-Global Matching",
+        category: "computer-vision" as const,
+        complexity: { time: "O(R·W·H·D)", space: "O(W·H·D)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-vision/semi-global-matching"),
     },
     {
         id: "ssim",

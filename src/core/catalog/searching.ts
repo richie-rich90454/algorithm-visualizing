@@ -1,7 +1,7 @@
 /**
  * catalog/searching.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 202 algorithms in the
+ * Metadata and code loaders for the 206 algorithms in the
  * searching category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1033,6 +1033,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/nextclosure"),
     },
     {
+        id: "nivasch-cycle-detection",
+        name: "Nivasch Stack Cycle Detection",
+        category: "searching" as const,
+        complexity: { time: "O(mu + lambda)", space: "O(log n) expected" },
+        visualType: "graph" as const,
+        load: () => import("../algo/search/nivasch-cycle-detection"),
+    },
+    {
         id: "noisy-binary-search",
         name: "Noisy Binary Search",
         category: "searching" as const,
@@ -1167,6 +1175,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log S + log ε) per query", space: "O(S)" },
         visualType: "array" as const,
         load: () => import("../algo/search/pgm-index-search"),
+    },
+    {
+        id: "pledge-maze-search",
+        name: "Pledge Maze Search",
+        category: "searching" as const,
+        complexity: { time: "O(cells)", space: "O(cells)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/search/pledge-maze-search"),
     },
     {
         id: "ppsz-sat-search",
@@ -1401,6 +1417,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/sparse-sampling-search"),
     },
     {
+        id: "spsa-search",
+        name: "SPSA Search",
+        category: "searching" as const,
+        complexity: { time: "O(steps · d)", space: "O(d)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/spsa-search"),
+    },
+    {
         id: "sqrt-decomposition-search",
         name: "Sqrt Decomposition Search",
         category: "searching" as const,
@@ -1447,6 +1471,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k log k)", space: "O(k)" },
         visualType: "array" as const,
         load: () => import("../algo/search/successive-halving"),
+    },
+    {
+        id: "successive-parabolic-interpolation",
+        name: "Successive Parabolic Interpolation",
+        category: "searching" as const,
+        complexity: { time: "O(t)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/successive-parabolic-interpolation"),
     },
     {
         id: "superoptimizer",

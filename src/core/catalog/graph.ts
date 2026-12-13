@@ -1,7 +1,7 @@
 /**
  * catalog/graph.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 350 algorithms in the
+ * Metadata and code loaders for the 356 algorithms in the
  * graph category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -263,6 +263,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V · Δ^2)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/burt-constraint"),
+    },
+    {
+        id: "cactus-graph-recognition",
+        name: "Cactus Graph Recognition",
+        category: "graph" as const,
+        complexity: { time: "O(V + E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/cactus-graph-recognition"),
     },
     {
         id: "canonical-ordering",
@@ -969,6 +977,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/girvan-newman-edge-betweenness"),
     },
     {
+        id: "glauber-ising-dynamics",
+        name: "Glauber Dynamics (Ising Model)",
+        category: "graph" as const,
+        complexity: { time: "O(steps * (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/glauber-ising-dynamics"),
+    },
+    {
         id: "goemans-williamson-max-cut",
         name: "Goemans-Williamson Max-Cut",
         category: "graph" as const,
@@ -1359,6 +1375,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V^4)", space: "O(V^2)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/infomap-community"),
+    },
+    {
+        id: "injective-coloring",
+        name: "Injective Coloring",
+        category: "graph" as const,
+        complexity: { time: "O(k^V) worst case", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/injective-coloring"),
     },
     {
         id: "interlace-polynomial",
@@ -1945,6 +1969,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/mycielskian-graph"),
     },
     {
+        id: "naming-game",
+        name: "Naming Game",
+        category: "graph" as const,
+        complexity: { time: "O(interactions * (V + E + W))", space: "O(V * W)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/naming-game"),
+    },
+    {
         id: "nested-dissection-ordering",
         name: "Nested Dissection Ordering",
         category: "graph" as const,
@@ -2279,6 +2311,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V·(V + E))", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/shortest-cycle-girth-bfs"),
+    },
+    {
+        id: "sigma-coloring",
+        name: "Sigma Coloring",
+        category: "graph" as const,
+        complexity: { time: "O(k^V) worst case", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/sigma-coloring"),
     },
     {
         id: "signed-graph-balancing",
@@ -2687,6 +2727,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(N D)", space: "O(N)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/universal-cover"),
+    },
+    {
+        id: "upper-domination",
+        name: "Upper Domination",
+        category: "graph" as const,
+        complexity: { time: "O(2^V * (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/upper-domination"),
     },
     {
         id: "vertex-arboricity",

@@ -1,7 +1,7 @@
 /**
  * catalog/numerical-optimization.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 196 algorithms in the
+ * Metadata and code loaders for the 197 algorithms in the
  * numerical-optimization category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -895,6 +895,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations * (d+m)^3)", space: "O((d+m)^2)" },
         visualType: "array" as const,
         load: () => import("../algo/numerical-optimization/kkt-conditions"),
+    },
+    {
+        id: "korobov-lattice-quadrature",
+        name: "Korobov Lattice Quadrature",
+        category: "numerical-optimization" as const,
+        complexity: { time: "O(q * s)", space: "O(q)" },
+        visualType: "point" as const,
+        load: () => import("../algo/numerical-optimization/korobov-lattice-quadrature"),
     },
     {
         id: "krasnoselskii-mann",

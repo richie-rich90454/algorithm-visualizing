@@ -1,7 +1,7 @@
 /**
  * catalog/statistics-probability.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 371 algorithms in the
+ * Metadata and code loaders for the 375 algorithms in the
  * statistics-probability category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -687,6 +687,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/statistics-probability/cramer-von-mises-test"),
+    },
+    {
+        id: "cronbach-alpha",
+        name: "Cronbach's Alpha",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(respondents * items)", space: "O(items)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/cronbach-alpha"),
     },
     {
         id: "cross-entropy-information",
@@ -2593,6 +2601,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/slice-sampling"),
     },
     {
+        id: "sliced-inverse-regression",
+        name: "Sliced Inverse Regression",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n p + n log n + H p^2 + p^3)", space: "O(n + H + p^2)" },
+        visualType: "point" as const,
+        load: () => import("../algo/statistics-probability/sliced-inverse-regression"),
+    },
+    {
         id: "spearman-rank-correlation",
         name: "Spearman Rank Correlation",
         category: "statistics-probability" as const,
@@ -2615,6 +2631,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(p)", space: "O(p)" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/stein-estimation"),
+    },
+    {
+        id: "stein-variational-gradient-descent",
+        name: "Stein Variational Gradient Descent",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(iterations * n^2)", space: "O(n^2)" },
+        visualType: "point" as const,
+        load: () => import("../algo/statistics-probability/stein-variational-gradient-descent"),
     },
     {
         id: "storey-q-value",
@@ -2839,6 +2863,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/statistics-probability/wald-test"),
+    },
+    {
+        id: "wang-landau-density-of-states",
+        name: "Wang-Landau Density of States",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(R * W * n^2)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/wang-landau-density-of-states"),
     },
     {
         id: "wasserstein-distance",

@@ -1,7 +1,7 @@
 /**
  * catalog/cryptography-security.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 284 algorithms in the
+ * Metadata and code loaders for the 286 algorithms in the
  * cryptography-security category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -881,6 +881,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/cryptography-security/hash-drbg"),
     },
     {
+        id: "hc-128-stream-cipher",
+        name: "HC-128 Stream Cipher",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(n) keystream words", space: "O(1) fixed 1280-word state" },
+        visualType: "grid" as const,
+        load: () => import("../algo/cryptography-security/hc-128-stream-cipher"),
+    },
+    {
         id: "hight-cipher",
         name: "HIGHT Cipher (Teaching Core)",
         category: "cryptography-security" as const,
@@ -1103,6 +1111,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(LEN * BASE + log LEN)", space: "O(LEN)" },
         visualType: "tree" as const,
         load: () => import("../algo/cryptography-security/lms-signature"),
+    },
+    {
+        id: "lorenz-sz40-stream-cipher",
+        name: "Lorenz SZ40 Stream Cipher",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(n)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/cryptography-security/lorenz-sz40-stream-cipher"),
     },
     {
         id: "lwe-encryption",

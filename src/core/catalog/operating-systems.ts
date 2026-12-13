@@ -1,7 +1,7 @@
 /**
  * catalog/operating-systems.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 11 algorithms in the
+ * Metadata and code loaders for the 12 algorithms in the
  * operating-systems category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -23,6 +23,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(r log r)", space: "O(r)" },
         visualType: "grid" as const,
         load: () => import("../algo/operating-systems/elevator-look-disk-scheduling"),
+    },
+    {
+        id: "elf-dynamic-linker",
+        name: "ELF Dynamic Symbol Resolution",
+        category: "operating-systems" as const,
+        complexity: { time: "O(R·(L + S))", space: "O(R + L + S)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/operating-systems/elf-dynamic-linker"),
     },
     {
         id: "extent-allocation",

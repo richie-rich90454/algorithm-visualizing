@@ -1,7 +1,7 @@
 /**
  * catalog/math.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 353 algorithms in the
+ * Metadata and code loaders for the 357 algorithms in the
  * math category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -855,6 +855,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log min(a, b))", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/math/extended-euclid"),
+    },
+    {
+        id: "exterior-algebra-wedge-product",
+        name: "Exterior Algebra Wedge Product",
+        category: "math" as const,
+        complexity: { time: "O(4^n)", space: "O(2^n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/exterior-algebra-wedge-product"),
     },
     {
         id: "f4-groebner-basis",
@@ -1889,6 +1897,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/newton-divided-differences"),
     },
     {
+        id: "newton-identities",
+        name: "Newton's Identities",
+        category: "math" as const,
+        complexity: { time: "O(n^2)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/newton-identities"),
+    },
+    {
         id: "newton-polygon",
         name: "Newton Polygon",
         category: "math" as const,
@@ -2401,6 +2417,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/shanks-square-forms"),
     },
     {
+        id: "sidon-set-greedy",
+        name: "Sidon Set (Greedy)",
+        category: "math" as const,
+        complexity: { time: "O(m^2)", space: "O(m^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/sidon-set-greedy"),
+    },
+    {
         id: "sieve-eratosthenes",
         name: "Sieve of Eratosthenes",
         category: "math" as const,
@@ -2823,6 +2847,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(t * c * log c)", space: "O(t)" },
         visualType: "array" as const,
         load: () => import("../algo/math/yellowstone-permutation"),
+    },
+    {
+        id: "yun-square-free-factorization",
+        name: "Yun Square-Free Factorization",
+        category: "math" as const,
+        complexity: { time: "O(n^2) gcd steps", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/yun-square-free-factorization"),
     },
     {
         id: "zeckendorf-representation",

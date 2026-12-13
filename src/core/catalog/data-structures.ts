@@ -1,7 +1,7 @@
 /**
  * catalog/data-structures.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 329 algorithms in the
+ * Metadata and code loaders for the 330 algorithms in the
  * data-structures category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -2455,6 +2455,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(√n) search", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/ds/unrolled-linked-list"),
+    },
+    {
+        id: "vacuum-filter",
+        name: "Vacuum Filter",
+        category: "data-structures" as const,
+        complexity: { time: "O(1) expected", space: "O(buckets·slots)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/vacuum-filter"),
     },
     {
         id: "van-emde-boas-tree",

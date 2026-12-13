@@ -1,7 +1,7 @@
 /**
  * catalog/databases.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 11 algorithms in the
+ * Metadata and code loaders for the 12 algorithms in the
  * databases category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -55,6 +55,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(|magic| * |edge| + |answer|)", space: "O(|magic| + |answer|)" },
         visualType: "grid" as const,
         load: () => import("../algo/databases/magic-sets"),
+    },
+    {
+        id: "multi-granularity-locking",
+        name: "Multi-Granularity Locking",
+        category: "databases" as const,
+        complexity: { time: "O(O·H·L)", space: "O(N + K + Q)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/databases/multi-granularity-locking"),
     },
     {
         id: "slotted-page",

@@ -1,7 +1,7 @@
 /**
  * catalog/dynamic-programming.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 262 algorithms in the
+ * Metadata and code loaders for the 266 algorithms in the
  * dynamic-programming category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -233,6 +233,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/bridge-single-suit-dp"),
     },
     {
+        id: "buffer-insertion-vlsi",
+        name: "Buffer Insertion (Van Ginneken)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(V B^2)", space: "O(V B)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/dp/buffer-insertion-vlsi"),
+    },
+    {
         id: "burst-balloons",
         name: "Burst Balloons",
         category: "dynamic-programming" as const,
@@ -351,6 +359,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n·amount)", space: "O(amount)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/coin-change-min-coins"),
+    },
+    {
+        id: "combinatorial-game-canonical-form",
+        name: "Combinatorial Game Canonical Form",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(N^2) order tests", space: "O(N^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/dp/combinatorial-game-canonical-form"),
     },
     {
         id: "consecutive-k-out-of-n-reliability",
@@ -1177,6 +1193,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/maximum-sum-of-3-non-overlapping-subarrays"),
     },
     {
+        id: "mean-field-game-stationary",
+        name: "Mean-Field Game (Stationary Equilibrium)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(I (|S|^2 |A| + |S|^3))", space: "O(|S|^2 + |S| |A|)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/dp/mean-field-game-stationary"),
+    },
+    {
         id: "memoization-theater",
         name: "Memoization Theater",
         category: "dynamic-programming" as const,
@@ -1647,6 +1671,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(states² · iterations)", space: "O(iterations)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/restless-bandit-whittle-index-dp"),
+    },
+    {
+        id: "retiming-optimal-clock-period",
+        name: "Retiming (Optimal Clock Period)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(log(1/eps) V E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/dp/retiming-optimal-clock-period"),
     },
     {
         id: "rod-cutting",
