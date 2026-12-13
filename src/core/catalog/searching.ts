@@ -1,7 +1,7 @@
 /**
  * catalog/searching.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 184 algorithms in the
+ * Metadata and code loaders for the 190 algorithms in the
  * searching category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -113,6 +113,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/backtracking-csp-search"),
     },
     {
+        id: "bacterial-foraging",
+        name: "Bacterial Foraging Optimization",
+        category: "searching" as const,
+        complexity: { time: "O(rounds · reproductions · chemotaxis · bacteria · swim)", space: "O(bacteria)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/bacterial-foraging"),
+    },
+    {
         id: "basin-hopping",
         name: "Basin Hopping",
         category: "searching" as const,
@@ -135,6 +143,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(R log R)", space: "O(V + E)" },
         visualType: "point" as const,
         load: () => import("../algo/search/beam-stack-search"),
+    },
+    {
+        id: "bernoulli-method",
+        name: "Bernoulli's Method",
+        category: "searching" as const,
+        complexity: { time: "O(steps · degree)", space: "O(steps)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/bernoulli-method"),
     },
     {
         id: "berry-ravindran-search",
@@ -279,6 +295,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/search/chandrupatla"),
+    },
+    {
+        id: "clonal-selection",
+        name: "Clonal Selection Algorithm",
+        category: "searching" as const,
+        complexity: { time: "O(generations · (population + clones))", space: "O(population + clones)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/clonal-selection"),
     },
     {
         id: "concolic-testing",
@@ -471,6 +495,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log i)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/search/exponential-search"),
+    },
+    {
+        id: "extremal-optimization",
+        name: "Extremal Optimization",
+        category: "searching" as const,
+        complexity: { time: "O(steps · n²)", space: "O(n²)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/extremal-optimization"),
     },
     {
         id: "fast-forward-planning",
@@ -753,6 +785,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/lagrangian-relaxation"),
     },
     {
+        id: "large-neighborhood-search",
+        name: "Large Neighborhood Search",
+        category: "searching" as const,
+        complexity: { time: "O(iterations · destroy · n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/large-neighborhood-search"),
+    },
+    {
         id: "late-acceptance-hill-climbing",
         name: "Late Acceptance Hill Climbing",
         category: "searching" as const,
@@ -1007,6 +1047,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "exponential worst case", space: "O(steps²)" },
         visualType: "graph" as const,
         load: () => import("../algo/search/partial-order-planning"),
+    },
+    {
+        id: "path-relinking",
+        name: "Path Relinking",
+        category: "searching" as const,
+        complexity: { time: "O(n² · steps)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/path-relinking"),
     },
     {
         id: "pattern-database-search",

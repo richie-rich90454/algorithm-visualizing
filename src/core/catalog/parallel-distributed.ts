@@ -1,7 +1,7 @@
 /**
  * catalog/parallel-distributed.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 202 algorithms in the
+ * Metadata and code loaders for the 203 algorithms in the
  * parallel-distributed category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1559,6 +1559,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/parallel-distributed/uuid-v7"),
+    },
+    {
+        id: "vector-clock-race-detection",
+        name: "Happens-Before Race Detection",
+        category: "parallel-distributed" as const,
+        complexity: { time: "O(events * threads)", space: "O(threads^2 + threads * variables)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/parallel-distributed/vector-clock-race-detection"),
     },
     {
         id: "vector-timestamp-antichain",

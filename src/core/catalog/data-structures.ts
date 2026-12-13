@@ -1,7 +1,7 @@
 /**
  * catalog/data-structures.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 321 algorithms in the
+ * Metadata and code loaders for the 323 algorithms in the
  * data-structures category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -287,6 +287,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(W/s + p)", space: "O(total prefix bits / s)" },
         visualType: "tree" as const,
         load: () => import("../algo/ds/bit-slice-tree"),
+    },
+    {
+        id: "bitboard",
+        name: "Bitboard",
+        category: "data-structures" as const,
+        complexity: { time: "O(1) per bitwise operation", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/bitboard"),
     },
     {
         id: "bitset",
@@ -1671,6 +1679,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log n) get/set, amortized O(1) push", space: "O(n) shared" },
         visualType: "array" as const,
         load: () => import("../algo/ds/persistent-vector"),
+    },
+    {
+        id: "pfordelta-compression",
+        name: "PForDelta Compression",
+        category: "data-structures" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/pfordelta-compression"),
     },
     {
         id: "ph-tree",

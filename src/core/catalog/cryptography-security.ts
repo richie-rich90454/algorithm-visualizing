@@ -1,7 +1,7 @@
 /**
  * catalog/cryptography-security.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 276 algorithms in the
+ * Metadata and code loaders for the 278 algorithms in the
  * cryptography-security category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -95,6 +95,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "text" as const,
         load: () => import("../algo/cryptography-security/alberti-cipher"),
+    },
+    {
+        id: "aont-package-transform",
+        name: "All-or-Nothing Transform",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(s)", space: "O(s)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/cryptography-security/aont-package-transform"),
     },
     {
         id: "argon2id",
@@ -655,6 +663,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log exponent)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/cryptography-security/ephemeral-diffie-hellman"),
+    },
+    {
+        id: "equihash",
+        name: "Equihash Proof of Work",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(k * L log L)", space: "O(L * 2^k)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/cryptography-security/equihash"),
     },
     {
         id: "even-mansour-cipher",

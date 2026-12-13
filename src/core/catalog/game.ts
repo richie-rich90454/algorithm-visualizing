@@ -1,7 +1,7 @@
 /**
  * catalog/game.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 131 algorithms in the
+ * Metadata and code loaders for the 132 algorithms in the
  * game category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -623,6 +623,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(b^d * b)", space: "O(b^d * b)" },
         visualType: "tree" as const,
         load: () => import("../algo/game/multi-probability-search"),
+    },
+    {
+        id: "myerson-optimal-auction",
+        name: "Myerson Optimal Auction",
+        category: "game" as const,
+        complexity: { time: "O(profiles * bidders)", space: "O(bidders * values)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/game/myerson-optimal-auction"),
     },
     {
         id: "nash-equilibrium-support-enumeration",

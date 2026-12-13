@@ -1,7 +1,7 @@
 /**
  * catalog/mst.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 80 algorithms in the
+ * Metadata and code loaders for the 82 algorithms in the
  * mst category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -369,12 +369,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/mst/minimum-diameter-spanning-tree"),
     },
     {
+        id: "minimum-interference-spanning-tree",
+        name: "Minimum Interference Spanning Tree",
+        category: "mst" as const,
+        complexity: { time: "O(2^E * V^2)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/minimum-interference-spanning-tree"),
+    },
+    {
         id: "minimum-labeling-spanning-tree",
         name: "Minimum Labeling Spanning Tree",
         category: "mst" as const,
         complexity: { time: "O(2^L · (V + E))", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/mst/minimum-labeling-spanning-tree"),
+    },
+    {
+        id: "minimum-leaf-spanning-tree",
+        name: "Minimum Leaf Spanning Tree",
+        category: "mst" as const,
+        complexity: { time: "O(2^E * V)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/minimum-leaf-spanning-tree"),
     },
     {
         id: "minimum-power-spanning-tree",

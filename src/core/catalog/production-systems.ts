@@ -1,7 +1,7 @@
 /**
  * catalog/production-systems.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 227 algorithms in the
+ * Metadata and code loaders for the 229 algorithms in the
  * production-systems category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -857,6 +857,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/production-systems/laplace-mechanism-differential-privacy"),
     },
     {
+        id: "late-materialization",
+        name: "Late Materialization",
+        category: "production-systems" as const,
+        complexity: { time: "O(rows + survivors * selected)", space: "O(rows * columns)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/production-systems/late-materialization"),
+    },
+    {
         id: "leaky-bucket-rate-limiter",
         name: "Leaky Bucket Rate Limiter",
         category: "production-systems" as const,
@@ -1015,6 +1023,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k) hops", space: "O(k)" },
         visualType: "graph" as const,
         load: () => import("../algo/production-systems/microservices-task-app"),
+    },
+    {
+        id: "mq-deadline-io-scheduler",
+        name: "MQ-Deadline I/O Scheduler",
+        category: "production-systems" as const,
+        complexity: { time: "O(n^2)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/production-systems/mq-deadline-io-scheduler"),
     },
     {
         id: "mru-cache",

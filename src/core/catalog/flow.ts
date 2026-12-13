@@ -1,7 +1,7 @@
 /**
  * catalog/flow.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 114 algorithms in the
+ * Metadata and code loaders for the 116 algorithms in the
  * flow category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -303,6 +303,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V²·E) with Dinic", space: "O(V + E)" },
         visualType: "grid" as const,
         load: () => import("../algo/flow/graph-cut-image-segmentation"),
+    },
+    {
+        id: "hakimi-orientation",
+        name: "Degree-Constrained Orientation (Hakimi)",
+        category: "flow" as const,
+        complexity: { time: "O(V E^2)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/flow/hakimi-orientation"),
     },
     {
         id: "hamilton-largest-remainder",
@@ -711,6 +719,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V^3 + matching terms)", space: "O(V^2)" },
         visualType: "graph" as const,
         load: () => import("../algo/flow/pfaffian-matching-count"),
+    },
+    {
+        id: "picard-queyranne-min-cuts",
+        name: "All Minimum Cuts (Picard-Queyranne)",
+        category: "flow" as const,
+        complexity: { time: "O(V E^2 + 2^c)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/flow/picard-queyranne-min-cuts"),
     },
     {
         id: "planar-min-cut-duality",

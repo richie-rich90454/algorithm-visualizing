@@ -1,7 +1,7 @@
 /**
  * catalog/quantum.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 165 algorithms in the
+ * Metadata and code loaders for the 166 algorithms in the
  * quantum category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1319,6 +1319,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(terms * nodes)", space: "O(nodes)" },
         visualType: "array" as const,
         load: () => import("../algo/quantum/welded-tree-algorithm"),
+    },
+    {
+        id: "wiesner-quantum-money",
+        name: "Wiesner Quantum Money",
+        category: "quantum" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/quantum/wiesner-quantum-money"),
     },
     {
         id: "zero-noise-extrapolation",

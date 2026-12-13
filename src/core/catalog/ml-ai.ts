@@ -1,7 +1,7 @@
 /**
  * catalog/ml-ai.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 475 algorithms in the
+ * Metadata and code loaders for the 479 algorithms in the
  * ml-ai category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -572,6 +572,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/cyclegan"),
     },
     {
+        id: "dagger-imitation-learning",
+        name: "DAgger Imitation Learning",
+        category: "ml-ai" as const,
+        complexity: { time: "O(T * H * S * d^2)", space: "O(T * H * S)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/dagger-imitation-learning"),
+    },
+    {
         id: "dapo",
         name: "DAPO: Decoupled Clip and Dynamic Sampling Policy Optimization",
         category: "ml-ai" as const,
@@ -762,6 +770,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(dOut * dIn * r)", space: "O(dOut * dIn)" },
         visualType: "grid" as const,
         load: () => import("../algo/ml-ai/dora"),
+    },
+    {
+        id: "double-machine-learning",
+        name: "Double Machine Learning",
+        category: "ml-ai" as const,
+        complexity: { time: "O(K * n * d^2)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/double-machine-learning"),
     },
     {
         id: "double-q-learning",
@@ -1767,6 +1783,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/least-squares-gan"),
     },
     {
+        id: "lime-explanation",
+        name: "LIME Explanation",
+        category: "ml-ai" as const,
+        complexity: { time: "O(S * d^2 + d^3)", space: "O(S * d)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/lime-explanation"),
+    },
+    {
         id: "linear-attention",
         name: "Linear Attention",
         category: "ml-ai" as const,
@@ -2709,6 +2733,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(samples * dim)", space: "O(samples * dim)" },
         visualType: "point" as const,
         load: () => import("../algo/ml-ai/random-search-hyperparameter"),
+    },
+    {
+        id: "randomized-smoothing",
+        name: "Randomized Smoothing",
+        category: "ml-ai" as const,
+        complexity: { time: "O(N)", space: "O(N)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/randomized-smoothing"),
     },
     {
         id: "ranger-optimizer",
