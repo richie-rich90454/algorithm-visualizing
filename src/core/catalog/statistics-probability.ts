@@ -1,7 +1,7 @@
 /**
  * catalog/statistics-probability.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 375 algorithms in the
+ * Metadata and code loaders for the 383 algorithms in the
  * statistics-probability category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -255,6 +255,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/birthday-paradox"),
+    },
+    {
+        id: "bland-altman-analysis",
+        name: "Bland-Altman Analysis",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/statistics-probability/bland-altman-analysis"),
     },
     {
         id: "block-bootstrap",
@@ -745,6 +753,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/deming-regression"),
     },
     {
+        id: "diebold-mariano-test",
+        name: "Diebold-Mariano Forecast Test",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n * h)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/diebold-mariano-test"),
+    },
+    {
         id: "difference-in-differences",
         name: "Difference in Differences",
         category: "statistics-probability" as const,
@@ -1007,6 +1023,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(I) per CDF", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/gamma-distribution"),
+    },
+    {
+        id: "gap-statistic",
+        name: "Gap Statistic",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(K * B * n * k * iterations)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/statistics-probability/gap-statistic"),
     },
     {
         id: "garch-model",
@@ -1311,6 +1335,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/horvitz-thompson-estimator"),
+    },
+    {
+        id: "hosmer-lemeshow-test",
+        name: "Hosmer-Lemeshow Calibration Test",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/hosmer-lemeshow-test"),
     },
     {
         id: "hotelling-t-squared",
@@ -1993,6 +2025,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/mood-test"),
     },
     {
+        id: "morans-i-spatial-autocorrelation",
+        name: "Moran's I Spatial Autocorrelation",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(permutations * n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/morans-i-spatial-autocorrelation"),
+    },
+    {
         id: "multilevel-monte-carlo",
         name: "Multilevel Monte Carlo",
         category: "statistics-probability" as const,
@@ -2239,6 +2279,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(C(m, n1) * m)", space: "O(C(m, n1))" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/permutation-test"),
+    },
+    {
+        id: "pettitt-test",
+        name: "Pettitt Change Point Test",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n^2)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/pettitt-test"),
     },
     {
         id: "phase-type-distribution",
@@ -2705,6 +2753,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/tetrachoric-correlation"),
     },
     {
+        id: "theil-index",
+        name: "Theil Index Decomposition",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n + g log g)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/theil-index"),
+    },
+    {
         id: "theil-sen-estimator",
         name: "Theil-Sen Estimator",
         category: "statistics-probability" as const,
@@ -2799,6 +2855,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(points)", space: "O(points)" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/tukey-lambda-distribution"),
+    },
+    {
+        id: "turnbull-estimator",
+        name: "Turnbull Estimator",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(iterations * n * m)", space: "O(n * m)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/turnbull-estimator"),
     },
     {
         id: "two-envelope-paradox",

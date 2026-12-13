@@ -1,7 +1,7 @@
 /**
  * catalog/flow.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 124 algorithms in the
+ * Metadata and code loaders for the 126 algorithms in the
  * flow category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -191,6 +191,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V·E²)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/flow/edmonds-karp"),
+    },
+    {
+        id: "egalitarian-stable-marriage",
+        name: "Egalitarian Stable Marriage",
+        category: "flow" as const,
+        complexity: { time: "O(n!·n²)", space: "O(n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/flow/egalitarian-stable-marriage"),
     },
     {
         id: "electrical-flow",
@@ -687,6 +695,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V E + V^2 log V)", space: "O(V^2)" },
         visualType: "graph" as const,
         load: () => import("../algo/flow/nagamochi-ibaraki-min-cut"),
+    },
+    {
+        id: "nash-welfare-allocation",
+        name: "Maximum Nash Welfare Allocation",
+        category: "flow" as const,
+        complexity: { time: "O(n^m) worst case", space: "O(n + m)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/flow/nash-welfare-allocation"),
     },
     {
         id: "network-interdiction",

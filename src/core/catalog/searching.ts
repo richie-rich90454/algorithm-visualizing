@@ -1,7 +1,7 @@
 /**
  * catalog/searching.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 206 algorithms in the
+ * Metadata and code loaders for the 214 algorithms in the
  * searching category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -95,6 +95,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(2^a · r · a)", space: "O(2^a)" },
         visualType: "grid" as const,
         load: () => import("../algo/search/asp-stable-model-search"),
+    },
+    {
+        id: "b-star-search",
+        name: "B* Search",
+        category: "searching" as const,
+        complexity: { time: "O(b^d)", space: "O(b^d)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/search/b-star-search"),
     },
     {
         id: "backmarking-search",
@@ -231,6 +239,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(m²·k²)", space: "O(m·k)" },
         visualType: "grid" as const,
         load: () => import("../algo/search/blocked-clause-elimination"),
+    },
+    {
+        id: "bounded-model-checking",
+        name: "Bounded Model Checking",
+        category: "searching" as const,
+        complexity: { time: "O(k·|T|) + SAT", space: "O(k·|S|)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/bounded-model-checking"),
     },
     {
         id: "bounds-consistency",
@@ -479,6 +495,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k^V) worst case", space: "O(V + nogoods)" },
         visualType: "array" as const,
         load: () => import("../algo/search/dynamic-backtracking-search"),
+    },
+    {
+        id: "eclat",
+        name: "Eclat (Frequent Itemsets)",
+        category: "searching" as const,
+        complexity: { time: "O(frequent itemsets × tidset size)", space: "O(items × transactions)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/search/eclat"),
     },
     {
         id: "elastic-degenerate-matching",
@@ -879,6 +903,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(N) amortized", space: "O((1/epsilon) log(epsilon N))" },
         visualType: "grid" as const,
         load: () => import("../algo/search/lossy-counting"),
+    },
+    {
+        id: "lucb",
+        name: "LUCB Best-Arm Identification",
+        category: "searching" as const,
+        complexity: { time: "O(K) per round plus pulls", space: "O(K)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/lucb"),
     },
     {
         id: "maintaining-arc-consistency",
@@ -1353,12 +1385,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/sentinel-linear-search"),
     },
     {
+        id: "set-of-support-resolution",
+        name: "Set-of-Support Resolution",
+        category: "searching" as const,
+        complexity: { time: "O(4^m) worst case", space: "O(3^n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/set-of-support-resolution"),
+    },
+    {
         id: "simplex-range-searching",
         name: "Simplex Range Searching",
         category: "searching" as const,
         complexity: { time: "O(n log n) build, ~O(√n) query", space: "O(n)" },
         visualType: "point" as const,
         load: () => import("../algo/search/simplex-range-searching"),
+    },
+    {
+        id: "simultaneous-min-max",
+        name: "Simultaneous Minimum and Maximum",
+        category: "searching" as const,
+        complexity: { time: "O(n)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/simultaneous-min-max"),
     },
     {
         id: "singleton-arc-consistency",
@@ -1383,6 +1431,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(b^d) worst", space: "O(d)" },
         visualType: "tree" as const,
         load: () => import("../algo/search/sld-resolution"),
+    },
+    {
+        id: "slg-tabling",
+        name: "SLG Tabling",
+        category: "searching" as const,
+        complexity: { time: "O(r·a·iterations)", space: "O(a)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/search/slg-tabling"),
     },
     {
         id: "sma-star-search",
@@ -1583,6 +1639,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(total literal visits)", space: "O(total literals)" },
         visualType: "grid" as const,
         load: () => import("../algo/search/two-watched-literals"),
+    },
+    {
+        id: "ullmann-subgraph-isomorphism",
+        name: "Ullmann Subgraph Isomorphism",
+        category: "searching" as const,
+        complexity: { time: "O(p! / (p-g)!) worst case", space: "O(pg)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/search/ullmann-subgraph-isomorphism"),
     },
     {
         id: "uniform-binary-search",

@@ -1,7 +1,7 @@
 /**
  * catalog/ml-ai.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 494 algorithms in the
+ * Metadata and code loaders for the 502 algorithms in the
  * ml-ai category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -740,6 +740,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/diffgrad"),
     },
     {
+        id: "diffpool-graph-pooling",
+        name: "DiffPool Graph Pooling",
+        category: "ml-ai" as const,
+        complexity: { time: "O(layers * (n^2 k + n k^2))", space: "O(n^2 + n k)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/ml-ai/diffpool-graph-pooling"),
+    },
+    {
         id: "diffusion-policy",
         name: "Diffusion Policy",
         category: "ml-ai" as const,
@@ -964,6 +972,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/evidential-deep-learning"),
     },
     {
+        id: "exp3",
+        name: "EXP3 Adversarial Bandit",
+        category: "ml-ai" as const,
+        complexity: { time: "O(rounds * arms)", space: "O(arms)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/exp3"),
+    },
+    {
         id: "expected-sarsa",
         name: "Expected SARSA",
         category: "ml-ai" as const,
@@ -1106,6 +1122,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n*steps)", space: "O(n)" },
         visualType: "point" as const,
         load: () => import("../algo/ml-ai/flow-matching"),
+    },
+    {
+        id: "fnet-fourier-mixing",
+        name: "FNet Fourier Token Mixing",
+        category: "ml-ai" as const,
+        complexity: { time: "O(layers * n^2)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/fnet-fourier-mixing"),
     },
     {
         id: "focal-loss",
@@ -2055,6 +2079,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/mask-rcnn"),
     },
     {
+        id: "masked-autoencoder",
+        name: "Masked Autoencoder",
+        category: "ml-ai" as const,
+        complexity: { time: "O(steps * n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ml-ai/masked-autoencoder"),
+    },
+    {
         id: "masked-autoregressive-flow",
         name: "Masked Autoregressive Flow",
         category: "ml-ai" as const,
@@ -2655,6 +2687,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/prefix-tuning"),
     },
     {
+        id: "prefixspan",
+        name: "PrefixSpan",
+        category: "ml-ai" as const,
+        complexity: { time: "O(P * L * N)", space: "O(N)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ml-ai/prefixspan"),
+    },
+    {
         id: "principal-component-analysis",
         name: "Principal Component Analysis",
         category: "ml-ai" as const,
@@ -2967,6 +3007,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/ridge-regression"),
     },
     {
+        id: "ripper-rule-induction",
+        name: "RIPPER Rule Induction",
+        category: "ml-ai" as const,
+        complexity: { time: "O(r * d * n * c)", space: "O(n * d)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ml-ai/ripper-rule-induction"),
+    },
+    {
         id: "rms-norm",
         name: "RMS Norm",
         category: "ml-ai" as const,
@@ -2981,6 +3029,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(epochs * n)", space: "O(n)" },
         visualType: "point" as const,
         load: () => import("../algo/ml-ai/rmsprop"),
+    },
+    {
+        id: "robust-pca",
+        name: "Robust PCA",
+        category: "ml-ai" as const,
+        complexity: { time: "O(iterations * m * n * min(m, n))", space: "O(m * n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ml-ai/robust-pca"),
     },
     {
         id: "rotary-position-embedding",
@@ -3341,6 +3397,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(steps * d * h)", space: "O(d * h)" },
         visualType: "array" as const,
         load: () => import("../algo/ml-ai/sparse-autoencoder"),
+    },
+    {
+        id: "sparsemax-activation",
+        name: "Sparsemax Activation",
+        category: "ml-ai" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/sparsemax-activation"),
     },
     {
         id: "spectral-biclustering",

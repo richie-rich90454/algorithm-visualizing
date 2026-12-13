@@ -1,7 +1,7 @@
 /**
  * catalog/information-theory.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 13 algorithms in the
+ * Metadata and code loaders for the 14 algorithms in the
  * information-theory category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -31,6 +31,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(t |X| |Y|)", space: "O(|X| |Y|)" },
         visualType: "grid" as const,
         load: () => import("../algo/information-theory/blahut-arimoto-channel-capacity"),
+    },
+    {
+        id: "dpcm",
+        name: "Differential Pulse Code Modulation",
+        category: "information-theory" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/information-theory/dpcm"),
     },
     {
         id: "dynamic-markov-coding",

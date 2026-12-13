@@ -1,7 +1,7 @@
 /**
  * catalog/dynamic-programming.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 266 algorithms in the
+ * Metadata and code loaders for the 272 algorithms in the
  * dynamic-programming category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1313,6 +1313,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/monotonic-queue-dp"),
     },
     {
+        id: "multiprocessor-scheduling-dp",
+        name: "Multiprocessor Scheduling (DP)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(k^n)", space: "O(k^n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/dp/multiprocessor-scheduling-dp"),
+    },
+    {
         id: "multistage-graph-dp",
         name: "Multistage Graph (Backward DP)",
         category: "dynamic-programming" as const,
@@ -1393,6 +1401,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/odd-even-jump-dp"),
     },
     {
+        id: "optimal-account-balancing",
+        name: "Optimal Account Balancing",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(3^n)", space: "O(2^n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/dp/optimal-account-balancing"),
+    },
+    {
         id: "optimal-binary-search-tree",
         name: "Optimal Binary Search Tree",
         category: "dynamic-programming" as const,
@@ -1415,6 +1431,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n²)", space: "O(n²)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/optimal-game-strategy-pick-ends"),
+    },
+    {
+        id: "optimal-lz77-parsing",
+        name: "Optimal LZ77 Parsing",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n³)", space: "O(n²)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/optimal-lz77-parsing"),
     },
     {
         id: "optimal-stopping-threshold-dp",
@@ -1511,6 +1535,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(P·R)", space: "O(P)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/peptide-sequencing-dp"),
+    },
+    {
+        id: "perishable-inventory-dp",
+        name: "Perishable Inventory (DP)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(T·q·S)", space: "O(T·S)" },
+        visualType: "array" as const,
+        load: () => import("../algo/dp/perishable-inventory-dp"),
     },
     {
         id: "permutation-inversions-dp",
@@ -1679,6 +1711,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log(1/eps) V E)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/dp/retiming-optimal-clock-period"),
+    },
+    {
+        id: "rnn-transducer-loss",
+        name: "RNN Transducer Loss",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(T·U)", space: "O(T·U)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/rnn-transducer-loss"),
     },
     {
         id: "rod-cutting",
@@ -2103,6 +2143,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n * 2^n)", space: "O(2^n)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/weighted-tardiness-scheduling-dp"),
+    },
+    {
+        id: "wfst-composition",
+        name: "WFST Composition",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(V·E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/dp/wfst-composition"),
     },
     {
         id: "wildcard-matching",

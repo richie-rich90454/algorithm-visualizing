@@ -1,7 +1,7 @@
 /**
  * catalog/production-systems.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 237 algorithms in the
+ * Metadata and code loaders for the 241 algorithms in the
  * production-systems category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -87,6 +87,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(criteria * routes)", space: "O(routes)" },
         visualType: "grid" as const,
         load: () => import("../algo/production-systems/bgp-best-path-selection"),
+    },
+    {
+        id: "bgp-route-flap-damping",
+        name: "BGP Route Flap Damping",
+        category: "production-systems" as const,
+        complexity: { time: "O(events)", space: "O(events)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/production-systems/bgp-route-flap-damping"),
     },
     {
         id: "bitcask",
@@ -849,6 +857,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/production-systems/journaling-file-system"),
     },
     {
+        id: "kafka-cooperative-rebalance",
+        name: "Kafka Cooperative Rebalance",
+        category: "production-systems" as const,
+        complexity: { time: "O(p + c)", space: "O(p + c)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/production-systems/kafka-cooperative-rebalance"),
+    },
+    {
         id: "kafka-isr-replication",
         name: "Kafka In-Sync Replica Replication",
         category: "production-systems" as const,
@@ -879,6 +895,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(e)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/production-systems/karn-rtt-estimation"),
+    },
+    {
+        id: "kernel-same-page-merging",
+        name: "Kernel Same-Page Merging",
+        category: "production-systems" as const,
+        complexity: { time: "O(n) expected", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/production-systems/kernel-same-page-merging"),
     },
     {
         id: "lambda-architecture",
@@ -1159,6 +1183,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(a + p * scans)", space: "O(p + n)" },
         visualType: "graph" as const,
         load: () => import("../algo/production-systems/numa-page-migration"),
+    },
+    {
+        id: "oom-killer",
+        name: "OOM Killer Victim Selection",
+        category: "production-systems" as const,
+        complexity: { time: "O(k * n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/production-systems/oom-killer"),
     },
     {
         id: "optimal-page-replacement",

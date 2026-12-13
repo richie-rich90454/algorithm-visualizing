@@ -1,7 +1,7 @@
 /**
  * catalog/game.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 136 algorithms in the
+ * Metadata and code loaders for the 138 algorithms in the
  * game category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -511,6 +511,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(pivots)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/game/lemke-howson-nash"),
+    },
+    {
+        id: "lmsr-prediction-market",
+        name: "LMSR Prediction Market",
+        category: "game" as const,
+        complexity: { time: "O(m)", space: "O(m)" },
+        visualType: "array" as const,
+        load: () => import("../algo/game/lmsr-prediction-market"),
     },
     {
         id: "lone-divider-method",
@@ -1079,6 +1087,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(2^n * coins * n)", space: "O(2^n)" },
         visualType: "array" as const,
         load: () => import("../algo/game/welters-game"),
+    },
+    {
+        id: "wordle-solver",
+        name: "Wordle Solver",
+        category: "game" as const,
+        complexity: { time: "O(attempts * words * candidates * 5)", space: "O(words + candidates)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/game/wordle-solver"),
     },
     {
         id: "wythoff",

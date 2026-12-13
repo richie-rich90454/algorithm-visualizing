@@ -1,7 +1,7 @@
 /**
  * catalog/tree.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 168 algorithms in the
+ * Metadata and code loaders for the 172 algorithms in the
  * tree category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -305,6 +305,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/hu-tucker-algorithm"),
     },
     {
+        id: "hyperbolic-tree-layout",
+        name: "Hyperbolic Tree Layout",
+        category: "tree" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/tree/hyperbolic-tree-layout"),
+    },
+    {
         id: "icicle-tree-layout",
         name: "Icicle Tree Layout",
         category: "tree" as const,
@@ -433,6 +441,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/maximum-agreement-subtree"),
     },
     {
+        id: "median-joining-network",
+        name: "Median-Joining Network",
+        category: "tree" as const,
+        complexity: { time: "O(T k^2 log k)", space: "O(k^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/tree/median-joining-network"),
+    },
+    {
         id: "morris-preorder-traversal",
         name: "Morris Preorder Traversal",
         category: "tree" as const,
@@ -463,6 +479,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V³)", space: "O(V²)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/neighbor-joining"),
+    },
+    {
+        id: "neighbor-net",
+        name: "Neighbor-Net Ordering",
+        category: "tree" as const,
+        complexity: { time: "O(n^3)", space: "O(n^2)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/neighbor-net"),
     },
     {
         id: "net-relatedness-index",
@@ -919,6 +943,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V)", space: "O(V)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/tree-euler-tour"),
+    },
+    {
+        id: "tree-grammar-compression",
+        name: "Tree Grammar Compression",
+        category: "tree" as const,
+        complexity: { time: "O(r·n²)", space: "O(n²)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/tree-grammar-compression"),
     },
     {
         id: "tree-hackenbush-nim-value",

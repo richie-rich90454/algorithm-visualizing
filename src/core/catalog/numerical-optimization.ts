@@ -1,7 +1,7 @@
 /**
  * catalog/numerical-optimization.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 197 algorithms in the
+ * Metadata and code loaders for the 198 algorithms in the
  * numerical-optimization category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -359,6 +359,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations * n^2)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/numerical-optimization/conjugate-gradient"),
+    },
+    {
+        id: "conjugate-residual",
+        name: "Conjugate Residual Method",
+        category: "numerical-optimization" as const,
+        complexity: { time: "O(n^2) per iteration", space: "O(n^2 + n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/numerical-optimization/conjugate-residual"),
     },
     {
         id: "coordinate-descent",

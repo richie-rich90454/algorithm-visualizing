@@ -1,7 +1,7 @@
 /**
  * catalog/string.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 267 algorithms in the
+ * Metadata and code loaders for the 275 algorithms in the
  * string category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -737,6 +737,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/graphql-query-parser"),
     },
     {
+        id: "gsm-7-bit-encoding",
+        name: "GSM 7-bit Encoding",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/gsm-7-bit-encoding"),
+    },
+    {
         id: "hamming-distance",
         name: "Hamming Distance",
         category: "string" as const,
@@ -799,6 +807,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "text" as const,
         load: () => import("../algo/string/html-tokenizer"),
+    },
+    {
+        id: "http-chunked-transfer-decoding",
+        name: "HTTP Chunked Transfer Decoding",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/http-chunked-transfer-decoding"),
     },
     {
         id: "http-header-parser",
@@ -881,6 +897,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/jaro-winkler-similarity"),
     },
     {
+        id: "java-class-file-parsing",
+        name: "Java Class File Parsing",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/java-class-file-parsing"),
+    },
+    {
         id: "json-parser",
         name: "JSON Recursive Descent Parser",
         category: "string" as const,
@@ -895,6 +919,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(p * (n + m))", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/string/json-patch-application"),
+    },
+    {
+        id: "json-pointer",
+        name: "JSON Pointer",
+        category: "string" as const,
+        complexity: { time: "O(p + d)", space: "O(p)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/json-pointer"),
     },
     {
         id: "jsonpath-query",
@@ -1177,6 +1209,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/midi-parsing"),
     },
     {
+        id: "mime-encoded-word-decoding",
+        name: "MIME Encoded-Word Decoding",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/mime-encoded-word-decoding"),
+    },
+    {
         id: "mime-multipart-parser",
         name: "MIME Multipart Parser",
         category: "string" as const,
@@ -1273,6 +1313,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/needleman-wunsch-alignment"),
     },
     {
+        id: "netstring",
+        name: "Netstring Framing",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/netstring"),
+    },
+    {
         id: "newick-tree-parsing",
         name: "Newick Tree Parsing",
         category: "string" as const,
@@ -1359,6 +1407,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n) avg", space: "O(n)" },
         visualType: "text" as const,
         load: () => import("../algo/string/patience-diff"),
+    },
+    {
+        id: "pcap-file-parsing",
+        name: "PCAP File Parsing",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/pcap-file-parsing"),
     },
     {
         id: "percent-encoding",
@@ -2023,6 +2079,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/string/utf8-encoding"),
+    },
+    {
+        id: "uuencode",
+        name: "UUencode",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/uuencode"),
     },
     {
         id: "vcard-parsing",
