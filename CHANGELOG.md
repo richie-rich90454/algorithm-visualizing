@@ -10,6 +10,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Nothing yet.
 
+## [1.13.0] - 2026-12-13
+
+### Added
+
+- The catalog grows from 4,888 to 4,944 verified algorithms, each with full metadata, textbook pseudocode, all seven education fields, deterministic frames, and a companion oracle test.
+
+### Fixed
+
+- PointNet drew classifier edges in frames that did not contain the logit nodes; the frame-integrity harness caught it, and the test now checks endpoint validity instead of a fixed edge count.
+- Metadata records widened to MetaValue in PointNet and wild bootstrap, and optional pseudocode line numbers are guarded in six coverage checks.
+- Four HL7, AMS, Belady, and relabel-to-front test inputs are read through their declared shapes.
+
+### Changed
+
+- Duplicates rejected this round: `ucb1-bandit`, `greedy-spanner` (graph copy), `johnson-apsp`, `rcu-grace-period`, `discrete-cosine-transform` (math copy).
+
 ## [1.12.0] - 2026-12-13
 
 ### Added
