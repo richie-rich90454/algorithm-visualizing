@@ -114,10 +114,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const tau = Math.max(0.5, Math.min(3, task.tau ?? 1.4));
     const rand = makeRng(Math.floor(task.seed ?? 987654321));
 
-    const spins = Array.from({ length: SPINS }, () => (rand() < 0.5 ? -1 : 1));
+    const spins: number[] = Array.from({ length: SPINS }, () => (rand() < 0.5 ? -1 : 1));
     let current = energy(spins);
     let best = current;
-    const bestSpins = [...spins];
+    const bestSpins: number[] = [...spins];
     let step = 0;
 
     const emit = (
