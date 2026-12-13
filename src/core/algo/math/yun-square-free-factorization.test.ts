@@ -62,13 +62,13 @@ describe("Yun Square-Free Factorization", () => {
         const frames = [...mod.run(mod.defaultInput)];
         checkFrames(frames);
         const last = frames[frames.length - 1] as VisualFrame;
-        const factors = last.meta["factors"] as Factor[];
+        const factors = last.meta["factors"] as unknown as Factor[];
         expect(reconstruct(factors)).toEqual([2, -3, 0, 1]);
     });
 
     it("splits (x-1)^2 (x+2) into the expected factors", () => {
         const frames = [...mod.run(mod.defaultInput)];
-        const factors = (frames[frames.length - 1] as VisualFrame).meta["factors"] as Factor[];
+        const factors = (frames[frames.length - 1] as VisualFrame).meta["factors"] as unknown as Factor[];
         const byMultiplicity = new Map(factors.map((f) => [f.multiplicity, f.coeffs]));
         expect(byMultiplicity.get(1)).toEqual([2, 1]);
         expect(byMultiplicity.get(2)).toEqual([-1, 1]);
@@ -77,7 +77,7 @@ describe("Yun Square-Free Factorization", () => {
     it("reports a square-free polynomial as a single multiplicity-one factor", () => {
         const frames = [...mod.run({ coeffs: [0, -1, 1] })];
         checkFrames(frames, false);
-        const factors = (frames[frames.length - 1] as VisualFrame).meta["factors"] as Factor[];
+        const factors = (frames[frames.length - 1] as VisualFrame).meta["factors"] as unknown as Factor[];
         expect(factors.length).toBe(1);
         expect(factors[0]?.multiplicity).toBe(1);
         expect(reconstruct(factors)).toEqual([0, -1, 1]);
@@ -86,7 +86,7 @@ describe("Yun Square-Free Factorization", () => {
     it("reconstructs a polynomial with a triple root", () => {
         // (x+1)^3 = x^3 + 3x^2 + 3x + 1
         const frames = [...mod.run({ coeffs: [1, 3, 3, 1] })];
-        const factors = (frames[frames.length - 1] as VisualFrame).meta["factors"] as Factor[];
+        const factors = (frames[frames.length - 1] as VisualFrame).meta["factors"] as unknown as Factor[];
         expect(reconstruct(factors)).toEqual([1, 3, 3, 1]);
         expect(factors.some((f) => f.multiplicity === 3)).toBe(true);
     });
