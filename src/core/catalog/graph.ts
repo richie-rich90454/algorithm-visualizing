@@ -1,7 +1,7 @@
 /**
  * catalog/graph.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 332 algorithms in the
+ * Metadata and code loaders for the 340 algorithms in the
  * graph category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -513,6 +513,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/counting-cliques"),
     },
     {
+        id: "cover-time",
+        name: "Expected Cover Time",
+        category: "graph" as const,
+        complexity: { time: "O(2^V V^3)", space: "O(2^V V)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/cover-time"),
+    },
+    {
         id: "cuthill-mckee-ordering",
         name: "Cuthill–McKee Ordering",
         category: "graph" as const,
@@ -873,6 +881,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/forest-fire-model"),
     },
     {
+        id: "fractional-chromatic-number",
+        name: "Fractional Chromatic Number",
+        category: "graph" as const,
+        complexity: { time: "O(2^V V^2 + pivots (M + V)^2)", space: "O((M + V)^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/fractional-chromatic-number"),
+    },
+    {
         id: "fruchterman-reingold-layout",
         name: "Fruchterman-Reingold Layout",
         category: "graph" as const,
@@ -1007,6 +1023,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^3 * sweeps)", space: "O(n^2)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/graph-energy"),
+    },
+    {
+        id: "graph-fourier-transform",
+        name: "Graph Fourier Transform",
+        category: "graph" as const,
+        complexity: { time: "O(V^3)", space: "O(V^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/graph-fourier-transform"),
     },
     {
         id: "graph-genus-rotation",
@@ -1279,6 +1303,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(E)", space: "O(V)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/independent-cascade-model"),
+    },
+    {
+        id: "independent-set-count",
+        name: "Counting Independent Sets",
+        category: "graph" as const,
+        complexity: { time: "O(2^V (V + E))", space: "O(2^V)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/independent-set-count"),
     },
     {
         id: "influence-maximization-greedy",
@@ -1601,6 +1633,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/maker-breaker-game"),
     },
     {
+        id: "markov-chain-tree-theorem",
+        name: "Markov Chain Tree Theorem",
+        category: "graph" as const,
+        complexity: { time: "O(V^4)", space: "O(V^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/markov-chain-tree-theorem"),
+    },
+    {
         id: "markov-cluster-graph",
         name: "Markov Cluster Algorithm",
         category: "graph" as const,
@@ -1887,6 +1927,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(R * E * Delta)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/non-backtracking-centrality"),
+    },
+    {
+        id: "nowhere-zero-flow",
+        name: "Nowhere-Zero Z_k Flow",
+        category: "graph" as const,
+        complexity: { time: "O(V E^2 + k^(E - V + 1) E)", space: "O(V E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/nowhere-zero-flow"),
     },
     {
         id: "nucleus-decomposition",
@@ -2551,6 +2599,22 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V (V + E))", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/unit-interval-recognition"),
+    },
+    {
+        id: "universal-cover",
+        name: "Universal Covering Tree",
+        category: "graph" as const,
+        complexity: { time: "O(N D)", space: "O(N)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/universal-cover"),
+    },
+    {
+        id: "vertex-arboricity",
+        name: "Vertex Arboricity",
+        category: "graph" as const,
+        complexity: { time: "O(k^V (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/vertex-arboricity"),
     },
     {
         id: "vf2-isomorphism",

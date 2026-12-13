@@ -1,7 +1,7 @@
 /**
  * catalog/game.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 132 algorithms in the
+ * Metadata and code loaders for the 133 algorithms in the
  * game category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -383,6 +383,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(2^n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/game/geography-game"),
+    },
+    {
+        id: "glicko-rating",
+        name: "Glicko Rating Update",
+        category: "game" as const,
+        complexity: { time: "O(k)", space: "O(k)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/game/glicko-rating"),
     },
     {
         id: "go-atari-capture",

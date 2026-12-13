@@ -1,7 +1,7 @@
 /**
  * catalog/tree.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 154 algorithms in the
+ * Metadata and code loaders for the 162 algorithms in the
  * tree category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -31,6 +31,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n³)", space: "O(n²)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/alphabetic-tree-optimal"),
+    },
+    {
+        id: "behavior-tree",
+        name: "Behavior Tree Tick",
+        category: "tree" as const,
+        complexity: { time: "O(n)", space: "O(h)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/behavior-tree"),
     },
     {
         id: "berkman-vishkin-rmq",
@@ -185,6 +193,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/dollo-parsimony"),
     },
     {
+        id: "dominance-frontier",
+        name: "Dominance Frontier",
+        category: "tree" as const,
+        complexity: { time: "O(n^2)", space: "O(n^2)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/dominance-frontier"),
+    },
+    {
         id: "dsu-on-tree",
         name: "DSU on Tree",
         category: "tree" as const,
@@ -265,6 +281,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/heavy-light-decomposition"),
     },
     {
+        id: "hindley-milner-inference",
+        name: "Hindley-Milner Inference",
+        category: "tree" as const,
+        complexity: { time: "O(n^2)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/hindley-milner-inference"),
+    },
+    {
         id: "hu-scheduling",
         name: "Hu's Tree Scheduling",
         category: "tree" as const,
@@ -287,6 +311,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/icicle-tree-layout"),
+    },
+    {
+        id: "independent-contrasts",
+        name: "Independent Contrasts",
+        category: "tree" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/independent-contrasts"),
     },
     {
         id: "kingman-coalescent",
@@ -585,6 +617,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/self-adjusting-top-tree"),
     },
     {
+        id: "spanning-tree-protocol",
+        name: "Spanning Tree Protocol",
+        category: "tree" as const,
+        complexity: { time: "O(L log B)", space: "O(B + L)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/spanning-tree-protocol"),
+    },
+    {
         id: "spr-distance",
         name: "SPR Distance",
         category: "tree" as const,
@@ -601,6 +641,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/strahler-number"),
     },
     {
+        id: "subset-tree-kernel",
+        name: "Subset Tree Kernel",
+        category: "tree" as const,
+        complexity: { time: "O(n^2 m^2)", space: "O(n m)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/subset-tree-kernel"),
+    },
+    {
         id: "subtree-size-dp",
         name: "Subtree Size DP",
         category: "tree" as const,
@@ -615,6 +663,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/suffix-link-tree"),
+    },
+    {
+        id: "symbolic-differentiation",
+        name: "Symbolic Differentiation",
+        category: "tree" as const,
+        complexity: { time: "O(n^2)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/symbolic-differentiation"),
     },
     {
         id: "threaded-binary-tree",
@@ -943,6 +999,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n * span^3)", space: "O(n * span^2)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/tree-l21-labeling"),
+    },
+    {
+        id: "tree-lstm",
+        name: "Tree-LSTM",
+        category: "tree" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/tree-lstm"),
     },
     {
         id: "tree-max-subtree-sum",

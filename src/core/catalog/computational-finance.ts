@@ -1,7 +1,7 @@
 /**
  * catalog/computational-finance.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 11 algorithms in the
+ * Metadata and code loaders for the 12 algorithms in the
  * computational-finance category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -55,6 +55,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k)", space: "O(k)" },
         visualType: "array" as const,
         load: () => import("../algo/computational-finance/kelly-criterion"),
+    },
+    {
+        id: "limit-order-book-matching",
+        name: "Limit Order Book Matching",
+        category: "computational-finance" as const,
+        complexity: { time: "O(orders * book)", space: "O(orders + trades)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computational-finance/limit-order-book-matching"),
     },
     {
         id: "longstaff-schwartz-american-option",

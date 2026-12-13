@@ -1,7 +1,7 @@
 /**
  * catalog/flow.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 116 algorithms in the
+ * Metadata and code loaders for the 118 algorithms in the
  * flow category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -279,6 +279,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V³)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/flow/gap-relabel-heuristic"),
+    },
+    {
+        id: "generalized-assignment",
+        name: "Generalized Assignment",
+        category: "flow" as const,
+        complexity: { time: "O(m^n) worst case", space: "O(n + m)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/flow/generalized-assignment"),
     },
     {
         id: "global-relabel-heuristic",
@@ -863,6 +871,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V E + V^2 log V)", space: "O(V^2)" },
         visualType: "graph" as const,
         load: () => import("../algo/flow/stoer-wagner-min-cut"),
+    },
+    {
+        id: "submodular-maximization",
+        name: "Submodular Maximization",
+        category: "flow" as const,
+        complexity: { time: "O(k · n · m)", space: "O(m + n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/flow/submodular-maximization"),
     },
     {
         id: "suurballe-edge-disjoint-pair",

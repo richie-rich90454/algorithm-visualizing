@@ -1,7 +1,7 @@
 /**
  * catalog/sorting.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 239 algorithms in the
+ * Metadata and code loaders for the 240 algorithms in the
  * sorting category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -335,6 +335,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/sort/d-ary-heap-sort"),
+    },
+    {
+        id: "dcj-sort",
+        name: "DCJ Sort",
+        category: "sorting" as const,
+        complexity: { time: "O(n²)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/dcj-sort"),
     },
     {
         id: "deque-sortable-permutations",

@@ -1,7 +1,7 @@
 /**
  * catalog/geometry.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 273 algorithms in the
+ * Metadata and code loaders for the 281 algorithms in the
  * geometry category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -191,6 +191,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(rows · cols)", space: "O(rows · cols)" },
         visualType: "grid" as const,
         load: () => import("../algo/geo/canny-edge-detection"),
+    },
+    {
+        id: "catenary-curve",
+        name: "Catenary Curve",
+        category: "geometry" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/geo/catenary-curve"),
     },
     {
         id: "catmull-clark-subdivision",
@@ -441,6 +449,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ds/corner-table"),
     },
     {
+        id: "cycloid-curve",
+        name: "Cycloid Curve",
+        category: "geometry" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/geo/cycloid-curve"),
+    },
+    {
         id: "cyrus-beck-line-clipping",
         name: "Cyrus-Beck Line Clipping",
         category: "geometry" as const,
@@ -511,6 +527,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(particles * walk length)", space: "O(particles)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/diffusion-limited-aggregation"),
+    },
+    {
+        id: "discrete-gaussian-curvature",
+        name: "Discrete Gaussian Curvature",
+        category: "geometry" as const,
+        complexity: { time: "O(V + F)", space: "O(V + F)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/geo/discrete-gaussian-curvature"),
     },
     {
         id: "divide-conquer-convex-hull",
@@ -1249,6 +1273,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/melkman-convex-hull"),
     },
     {
+        id: "mercator-projection",
+        name: "Mercator Projection",
+        category: "geometry" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/geo/mercator-projection"),
+    },
+    {
         id: "merge-tree",
         name: "Merge Tree (Topological Component Tree)",
         category: "geometry" as const,
@@ -1447,6 +1479,22 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(W·H + L)", space: "O(L)" },
         visualType: "grid" as const,
         load: () => import("../algo/geo/otsu-threshold"),
+    },
+    {
+        id: "p3p-pose-estimation",
+        name: "P3P Pose Estimation",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/geo/p3p-pose-estimation"),
+    },
+    {
+        id: "parallel-transport-frame",
+        name: "Parallel Transport Frame",
+        category: "geometry" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/geo/parallel-transport-frame"),
     },
     {
         id: "patchmatch-nearest-neighbor-field",
@@ -1809,6 +1857,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/shamos-hoey"),
     },
     {
+        id: "shape-context-matching",
+        name: "Shape Context Matching",
+        category: "geometry" as const,
+        complexity: { time: "O(n³ + n² · bins)", space: "O(n²)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/geo/shape-context-matching"),
+    },
+    {
         id: "shortest-path-in-polygon-funnel",
         name: "Shortest Path in Polygon (Funnel)",
         category: "geometry" as const,
@@ -1887,6 +1943,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(rays · steps · primitives)", space: "O(rays · steps)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/sphere-tracing-sdf"),
+    },
+    {
+        id: "spherical-harmonics",
+        name: "Spherical Harmonics",
+        category: "geometry" as const,
+        complexity: { time: "O(L²G)", space: "O(G)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/geo/spherical-harmonics"),
     },
     {
         id: "spherical-polygon-area",

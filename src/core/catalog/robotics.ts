@@ -1,7 +1,7 @@
 /**
  * catalog/robotics.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 11 algorithms in the
+ * Metadata and code loaders for the 12 algorithms in the
  * robotics category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -31,6 +31,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(T·W·H·K)", space: "O(W·H)" },
         visualType: "grid" as const,
         load: () => import("../algo/robotics/markov-localization"),
+    },
+    {
+        id: "minimum-jerk-trajectory",
+        name: "Minimum-Jerk Trajectory",
+        category: "robotics" as const,
+        complexity: { time: "O(samples)", space: "O(samples)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/robotics/minimum-jerk-trajectory"),
     },
     {
         id: "ndt-scan-matching",

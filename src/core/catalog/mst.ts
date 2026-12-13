@@ -1,7 +1,7 @@
 /**
  * catalog/mst.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 82 algorithms in the
+ * Metadata and code loaders for the 84 algorithms in the
  * mst category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -457,6 +457,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/mst/minimum-two-edge-connected-spanning-subgraph"),
     },
     {
+        id: "minimum-variance-spanning-tree",
+        name: "Minimum-Variance Spanning Tree",
+        category: "mst" as const,
+        complexity: { time: "O(2^E) worst case", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/minimum-variance-spanning-tree"),
+    },
+    {
         id: "mst-sensitivity-analysis",
         name: "MST Sensitivity Analysis",
         category: "mst" as const,
@@ -583,6 +591,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(E·V)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/mst/second-best-mst"),
+    },
+    {
+        id: "single-linkage-clustering",
+        name: "Single-Linkage Clustering",
+        category: "mst" as const,
+        complexity: { time: "O(n² log n)", space: "O(n²)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/single-linkage-clustering"),
     },
     {
         id: "spanning-tree-enumeration",

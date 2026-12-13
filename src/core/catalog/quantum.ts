@@ -1,7 +1,7 @@
 /**
  * catalog/quantum.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 166 algorithms in the
+ * Metadata and code loaders for the 167 algorithms in the
  * quantum category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -567,6 +567,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(r)", space: "O(r)" },
         visualType: "grid" as const,
         load: () => import("../algo/quantum/measurement-device-independent-qkd"),
+    },
+    {
+        id: "mermin-magic-square",
+        name: "Mermin-Peres Magic Square",
+        category: "quantum" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/quantum/mermin-magic-square"),
     },
     {
         id: "minimum-weight-perfect-matching-decoder",
