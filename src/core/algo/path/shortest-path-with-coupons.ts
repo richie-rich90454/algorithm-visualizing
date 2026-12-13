@@ -35,7 +35,7 @@
  *   - With K = 0 the algorithm is exactly ordinary Dijkstra.
  */
 
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type { AlgorithmModule, MetaValue, VisualFrame } from "@/types";
 import { makeGraphNodes, makeWeightedEdges } from "../graph/graph-util";
 
 interface CouponInput {
