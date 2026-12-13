@@ -41,7 +41,7 @@
  *   - The tree is invariant under strictly increasing transformations of f.
  */
 
-import type { AlgorithmModule, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type { AlgorithmModule, VisualEntity, VisualFrame } from "@/types";
 
 const DEFAULT_VALUES: number[][] = [
     [3, 5, 2, 6, 4],
