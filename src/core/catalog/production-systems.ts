@@ -1,7 +1,7 @@
 /**
  * catalog/production-systems.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 223 algorithms in the
+ * Metadata and code loaders for the 225 algorithms in the
  * production-systems category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1273,6 +1273,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/production-systems/request-hedging"),
     },
     {
+        id: "retry-budget",
+        name: "Client Retry Budget",
+        category: "production-systems" as const,
+        complexity: { time: "O(requests)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/production-systems/retry-budget"),
+    },
+    {
         id: "rolling-update",
         name: "Rolling Update",
         category: "production-systems" as const,
@@ -1391,6 +1399,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(T * p)", space: "O(p + T)" },
         visualType: "grid" as const,
         load: () => import("../algo/production-systems/shortest-remaining-time-first"),
+    },
+    {
+        id: "shuffle-sharding",
+        name: "Shuffle Sharding",
+        category: "production-systems" as const,
+        complexity: { time: "O(tenants * shardSize)", space: "O(tenants * shardSize)" },
+        visualType: "array" as const,
+        load: () => import("../algo/production-systems/shuffle-sharding"),
     },
     {
         id: "sieve-cache",

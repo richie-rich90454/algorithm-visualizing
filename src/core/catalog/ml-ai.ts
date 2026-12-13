@@ -1,7 +1,7 @@
 /**
  * catalog/ml-ai.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 467 algorithms in the
+ * Metadata and code loaders for the 471 algorithms in the
  * ml-ai category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -194,6 +194,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(d)", space: "O(d)" },
         visualType: "array" as const,
         load: () => import("../algo/ml-ai/arcface"),
+    },
+    {
+        id: "archetypal-analysis",
+        name: "Archetypal Analysis",
+        category: "ml-ai" as const,
+        complexity: { time: "O(iterations * (n * 2^k + k * 2^n))", space: "O(n * k + k * d)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/archetypal-analysis"),
     },
     {
         id: "awac",
@@ -732,6 +740,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/dinov2"),
     },
     {
+        id: "direct-feedback-alignment",
+        name: "Direct Feedback Alignment",
+        category: "ml-ai" as const,
+        complexity: { time: "O(epochs * h * d)", space: "O(h * d + h)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/direct-feedback-alignment"),
+    },
+    {
         id: "direct-preference-optimization",
         name: "Direct Preference Optimization",
         category: "ml-ai" as const,
@@ -898,6 +914,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(T d)", space: "O(T d)" },
         visualType: "array" as const,
         load: () => import("../algo/ml-ai/euler-ancestral-sampler"),
+    },
+    {
+        id: "evidential-deep-learning",
+        name: "Evidential Classification (Dirichlet)",
+        category: "ml-ai" as const,
+        complexity: { time: "O(epochs * classes)", space: "O(classes)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ml-ai/evidential-deep-learning"),
     },
     {
         id: "expected-sarsa",
@@ -3541,6 +3565,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k * d)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/ml-ai/triplet-loss"),
+    },
+    {
+        id: "tsetlin-machine",
+        name: "Tsetlin Machine",
+        category: "ml-ai" as const,
+        complexity: { time: "O(examples * epochs * clauses * literals)", space: "O(clauses * literals)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ml-ai/tsetlin-machine"),
     },
     {
         id: "tukey-loss",

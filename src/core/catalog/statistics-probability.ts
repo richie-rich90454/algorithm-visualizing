@@ -1,7 +1,7 @@
 /**
  * catalog/statistics-probability.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 347 algorithms in the
+ * Metadata and code loaders for the 351 algorithms in the
  * statistics-probability category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -327,6 +327,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(N log N)", space: "O(N)" },
         visualType: "grid" as const,
         load: () => import("../algo/statistics-probability/brunner-munzel-test"),
+    },
+    {
+        id: "buffons-needle",
+        name: "Buffon's Needle",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(needles)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/buffons-needle"),
     },
     {
         id: "burr-distribution",
@@ -1023,6 +1031,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(points)", space: "O(points)" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/geometric-stable-distribution"),
+    },
+    {
+        id: "german-tank",
+        name: "German Tank Problem",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(population + k)", space: "O(population)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/german-tank"),
     },
     {
         id: "geweke-diagnostic",
@@ -2249,6 +2265,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/ratio-estimation"),
     },
     {
+        id: "ratio-of-uniforms",
+        name: "Ratio of Uniforms Sampling",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(proposals) expected", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/ratio-of-uniforms"),
+    },
+    {
         id: "rayleigh-distribution",
         name: "Rayleigh Distribution",
         category: "statistics-probability" as const,
@@ -2295,6 +2319,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "text" as const,
         load: () => import("../algo/statistics-probability/runs-test"),
+    },
+    {
+        id: "saddlepoint-approximation",
+        name: "Saddlepoint Approximation (Lugannani-Rice)",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(iterations * targets)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/saddlepoint-approximation"),
     },
     {
         id: "sample-entropy",

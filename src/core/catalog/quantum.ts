@@ -1,7 +1,7 @@
 /**
  * catalog/quantum.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 163 algorithms in the
+ * Metadata and code loaders for the 164 algorithms in the
  * quantum category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1095,6 +1095,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(r*log N)", space: "O(r)" },
         visualType: "array" as const,
         load: () => import("../algo/quantum/shor-factorization"),
+    },
+    {
+        id: "simon-algorithm",
+        name: "Simon's Algorithm",
+        category: "quantum" as const,
+        complexity: { time: "O(rounds * n * 2^n * 2^m)", space: "O(2^n * 2^m)" },
+        visualType: "array" as const,
+        load: () => import("../algo/quantum/simon-algorithm"),
     },
     {
         id: "simons-problem",

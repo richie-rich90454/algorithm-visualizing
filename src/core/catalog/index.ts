@@ -31,72 +31,72 @@ export const CATEGORY_INDEX: CategoryShard[] = [
     },
     {
         id: "searching" as const,
-        count: 173,
+        count: 180,
         load: () => import("./searching"),
     },
     {
         id: "graph" as const,
-        count: 310,
+        count: 318,
         load: () => import("./graph"),
     },
     {
         id: "shortest-path" as const,
-        count: 112,
+        count: 114,
         load: () => import("./shortest-path"),
     },
     {
         id: "mst" as const,
-        count: 76,
+        count: 78,
         load: () => import("./mst"),
     },
     {
         id: "flow" as const,
-        count: 110,
+        count: 112,
         load: () => import("./flow"),
     },
     {
         id: "tree" as const,
-        count: 138,
+        count: 146,
         load: () => import("./tree"),
     },
     {
         id: "string" as const,
-        count: 239,
+        count: 243,
         load: () => import("./string"),
     },
     {
         id: "math" as const,
-        count: 330,
+        count: 334,
         load: () => import("./math"),
     },
     {
         id: "dynamic-programming" as const,
-        count: 235,
+        count: 239,
         load: () => import("./dynamic-programming"),
     },
     {
         id: "game" as const,
-        count: 129,
+        count: 130,
         load: () => import("./game"),
     },
     {
         id: "geometry" as const,
-        count: 253,
+        count: 261,
         load: () => import("./geometry"),
     },
     {
         id: "data-structures" as const,
-        count: 317,
+        count: 319,
         load: () => import("./data-structures"),
     },
     {
         id: "ml-ai" as const,
-        count: 467,
+        count: 471,
         load: () => import("./ml-ai"),
     },
     {
         id: "cryptography-security" as const,
-        count: 272,
+        count: 274,
         load: () => import("./cryptography-security"),
     },
     {
@@ -106,22 +106,22 @@ export const CATEGORY_INDEX: CategoryShard[] = [
     },
     {
         id: "numerical-optimization" as const,
-        count: 191,
+        count: 192,
         load: () => import("./numerical-optimization"),
     },
     {
         id: "quantum" as const,
-        count: 163,
+        count: 164,
         load: () => import("./quantum"),
     },
     {
         id: "statistics-probability" as const,
-        count: 347,
+        count: 351,
         load: () => import("./statistics-probability"),
     },
     {
         id: "production-systems" as const,
-        count: 223,
+        count: 225,
         load: () => import("./production-systems"),
     },
     {

@@ -1,7 +1,7 @@
 /**
  * catalog/flow.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 110 algorithms in the
+ * Metadata and code loaders for the 112 algorithms in the
  * flow category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -641,6 +641,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/flow/nagamochi-ibaraki-min-cut"),
     },
     {
+        id: "network-interdiction",
+        name: "Maximum-Flow Interdiction",
+        category: "flow" as const,
+        complexity: { time: "O(2^E · max-flow)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/flow/network-interdiction"),
+    },
+    {
         id: "network-simplex",
         name: "Network Simplex",
         category: "flow" as const,
@@ -831,6 +839,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(E log V)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/flow/suurballe-edge-disjoint-pair"),
+    },
+    {
+        id: "talmud-bankruptcy",
+        name: "Talmud Bankruptcy Rule",
+        category: "flow" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/flow/talmud-bankruptcy"),
     },
     {
         id: "temporally-repeated-flow",

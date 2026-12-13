@@ -1,7 +1,7 @@
 /**
  * catalog/graph.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 310 algorithms in the
+ * Metadata and code loaders for the 318 algorithms in the
  * graph category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -31,6 +31,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(P * min(deg(u), deg(v)))", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/adamic-adar-index"),
+    },
+    {
+        id: "aldous-broder-spanning-tree",
+        name: "Aldous-Broder Spanning Tree",
+        category: "graph" as const,
+        complexity: { time: "O(τ) cover time", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/aldous-broder-spanning-tree"),
     },
     {
         id: "apollonian-network",
@@ -593,6 +601,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/dilworth-maximum-antichain"),
     },
     {
+        id: "disparity-filter",
+        name: "Disparity Filter",
+        category: "graph" as const,
+        complexity: { time: "O(V + E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/disparity-filter"),
+    },
+    {
         id: "distance-hereditary-recognition",
         name: "Distance–Hereditary Recognition",
         category: "graph" as const,
@@ -1001,6 +1017,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/graphlet-degree-vector"),
     },
     {
+        id: "graphon-estimation",
+        name: "Graphon Estimation",
+        category: "graph" as const,
+        complexity: { time: "O(V log V + E + k²)", space: "O(V + E + k²)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/graphon-estimation"),
+    },
+    {
         id: "graphwave",
         name: "GraphWave (Heat Kernel Diffusion)",
         category: "graph" as const,
@@ -1079,6 +1103,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(B_n · (V + E))", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/hadwiger-number"),
+    },
+    {
+        id: "hajos-construction",
+        name: "Hajós Construction",
+        category: "graph" as const,
+        complexity: { time: "O(2^n · n)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/hajos-construction"),
     },
     {
         id: "hamiltonian-cycle-backtracking",
@@ -1191,6 +1223,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(m · |T| · |H| · n)", space: "O(|T| · n)" },
         visualType: "grid" as const,
         load: () => import("../algo/graph/hypergraph-transversal"),
+    },
+    {
+        id: "ihara-zeta-function",
+        name: "Ihara Zeta Function",
+        category: "graph" as const,
+        complexity: { time: "O(A · (Δ − 1)^L)", space: "O(A + P)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/ihara-zeta-function"),
     },
     {
         id: "independent-cascade-model",
@@ -1761,6 +1801,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/nested-dissection-ordering"),
     },
     {
+        id: "nestedness-nodf",
+        name: "Nestedness (NODF)",
+        category: "graph" as const,
+        complexity: { time: "O(R · C · (R + C))", space: "O(R · C)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/nestedness-nodf"),
+    },
+    {
         id: "node2vec",
         name: "Node2vec",
         category: "graph" as const,
@@ -2137,6 +2185,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/subgraph-centrality"),
     },
     {
+        id: "synchronizing-automaton-word",
+        name: "Synchronizing Automaton Word",
+        category: "graph" as const,
+        complexity: { time: "O(2^n · |Σ| · n)", space: "O(2^n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/synchronizing-automaton-word"),
+    },
+    {
         id: "szemeredi-regularity-partition",
         name: "Szemerédi Regularity Partition",
         category: "graph" as const,
@@ -2191,6 +2247,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V^2)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/threshold-graph-recognition"),
+    },
+    {
+        id: "thue-coloring",
+        name: "Thue Coloring",
+        category: "graph" as const,
+        complexity: { time: "O(k^n · n · 2^n)", space: "O(n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/thue-coloring"),
     },
     {
         id: "token-sliding-puzzle",

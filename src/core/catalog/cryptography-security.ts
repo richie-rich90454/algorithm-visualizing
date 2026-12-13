@@ -1,7 +1,7 @@
 /**
  * catalog/cryptography-security.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 272 algorithms in the
+ * Metadata and code loaders for the 274 algorithms in the
  * cryptography-security category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1241,6 +1241,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/cryptography-security/oblivious-prf"),
     },
     {
+        id: "oblivious-transfer",
+        name: "1-out-of-2 Oblivious Transfer",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(log n) per exponentiation", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/cryptography-security/oblivious-transfer"),
+    },
+    {
         id: "oblivious-transfer-1-2",
         name: "1-out-of-2 Oblivious Transfer (Toy)",
         category: "cryptography-security" as const,
@@ -2103,6 +2111,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log k)", space: "O(log k)" },
         visualType: "grid" as const,
         load: () => import("../algo/cryptography-security/x25519-key-exchange"),
+    },
+    {
+        id: "x3dh",
+        name: "X3DH Key Agreement",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(log e) per Diffie-Hellman value", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/cryptography-security/x3dh"),
     },
     {
         id: "xcbc-mac",

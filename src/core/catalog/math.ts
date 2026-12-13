@@ -1,7 +1,7 @@
 /**
  * catalog/math.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 330 algorithms in the
+ * Metadata and code loaders for the 334 algorithms in the
  * math category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1537,6 +1537,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/lucky-number-sieve"),
     },
     {
+        id: "lychrel-number",
+        name: "Lychrel Number Process",
+        category: "math" as const,
+        complexity: { time: "O(steps * digits)", space: "O(steps * digits)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/lychrel-number"),
+    },
+    {
         id: "machin-formula",
         name: "Machin's Formula for Pi",
         category: "math" as const,
@@ -1943,6 +1951,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(sqrt(n) log n)", space: "O(n^(1/4))" },
         visualType: "array" as const,
         load: () => import("../algo/math/pollard-strassen"),
+    },
+    {
+        id: "polydivisible-numbers",
+        name: "Polydivisible Numbers",
+        category: "math" as const,
+        complexity: { time: "O(10 * b)", space: "O(length)" },
+        visualType: "text" as const,
+        load: () => import("../algo/math/polydivisible-numbers"),
     },
     {
         id: "polynomial-composition",
@@ -2593,6 +2609,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/walsh-hadamard-transform"),
     },
     {
+        id: "weird-numbers",
+        name: "Weird Numbers",
+        category: "math" as const,
+        complexity: { time: "O(sqrt(n) + d * n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/weird-numbers"),
+    },
+    {
         id: "wheel-factorization",
         name: "Wheel Factorization",
         category: "math" as const,
@@ -2639,6 +2663,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^2)", space: "O(n^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/wynn-epsilon"),
+    },
+    {
+        id: "yellowstone-permutation",
+        name: "Yellowstone Permutation",
+        category: "math" as const,
+        complexity: { time: "O(t * c * log c)", space: "O(t)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/yellowstone-permutation"),
     },
     {
         id: "zeckendorf-representation",

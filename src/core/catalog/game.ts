@@ -1,7 +1,7 @@
 /**
  * catalog/game.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 129 algorithms in the
+ * Metadata and code loaders for the 130 algorithms in the
  * game category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -215,6 +215,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(C^(N-1) * N^3)", space: "O(N^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/game/correlated-equilibrium"),
+    },
+    {
+        id: "cournot-competition",
+        name: "Cournot Competition",
+        category: "game" as const,
+        complexity: { time: "O(iterations)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/game/cournot-competition"),
     },
     {
         id: "cram",
