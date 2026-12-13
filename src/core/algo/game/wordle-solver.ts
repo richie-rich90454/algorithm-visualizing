@@ -27,7 +27,7 @@
  *   - The metadata reports the chosen entropy and the survivor count.
  */
 
-import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
+import type { AlgorithmModule, EntityState, MetaValue, VisualEntity, VisualFrame } from "@/types";
 
 const WORD_LENGTH = 5;
 const MAX_ATTEMPTS = 6;
@@ -156,7 +156,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let solved = false;
     let lastEntropy = 0;
 
-    const frame = (description: string, line: number, meta: Record<string, number | string | boolean>): VisualFrame => ({
+    const frame = (description: string, line: number, meta: Record<string, MetaValue>): VisualFrame => ({
         stepNumber: step++,
         entities: makeCells(attempts),
         edges: [],

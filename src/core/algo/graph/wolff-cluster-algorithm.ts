@@ -110,7 +110,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             directed: false,
         };
     });
-    const spins = Array.from({ length: n }, () => (random() < 0.5 ? 1 : -1));
+    const spins: number[] = Array.from({ length: n }, () => (random() < 0.5 ? 1 : -1));
     const beta = 1 / temperature;
     const pAdd = 1 - Math.exp(-2 * beta);
 

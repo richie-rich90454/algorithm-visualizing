@@ -26,7 +26,7 @@
  *   - The metadata reports the freed memory and the remaining need.
  */
 
-import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
+import type { AlgorithmModule, EntityState, MetaValue, VisualEntity, VisualFrame } from "@/types";
 
 export interface OomProcess {
     pid: number;
@@ -107,7 +107,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const frame = (
         description: string,
         line: number,
-        extra: Record<string, number | string | boolean | string[]> = {},
+        extra: Record<string, MetaValue> = {},
     ): VisualFrame => ({
         stepNumber: step++,
         entities: makeCells({ processes, dead, victim, scores }),

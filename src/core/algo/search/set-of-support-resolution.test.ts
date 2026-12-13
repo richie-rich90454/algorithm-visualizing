@@ -40,7 +40,7 @@ describe("Set-of-Support Resolution", () => {
     });
 
     it("refutes exactly the unsatisfiable default formula", () => {
-        const clauses = sos.defaultInput.clauses as number[][];
+        const clauses = (sos.defaultInput as { clauses: number[][] }).clauses;
         const oracle = satisfiable(clauses);
         const frames = collect(sos.defaultInput);
         const last = frames[frames.length - 1];
