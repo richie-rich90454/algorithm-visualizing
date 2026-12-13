@@ -1,7 +1,7 @@
 /**
  * catalog/tree.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 172 algorithms in the
+ * Metadata and code loaders for the 174 algorithms in the
  * tree category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -177,6 +177,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/decision-tree-id3"),
     },
     {
+        id: "dendrogram-layout",
+        name: "Dendrogram Layout",
+        category: "tree" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/tree/dendrogram-layout"),
+    },
+    {
         id: "digital-search-tree",
         name: "Digital Search Tree",
         category: "tree" as const,
@@ -207,6 +215,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/dsu-on-tree"),
+    },
+    {
+        id: "equal-angle-tree-layout",
+        name: "Equal-Angle Tree Layout",
+        category: "tree" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/tree/equal-angle-tree-layout"),
     },
     {
         id: "et-tree",

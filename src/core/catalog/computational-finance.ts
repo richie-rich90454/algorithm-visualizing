@@ -1,7 +1,7 @@
 /**
  * catalog/computational-finance.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 15 algorithms in the
+ * Metadata and code loaders for the 16 algorithms in the
  * computational-finance category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -15,6 +15,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(N)", space: "O(N)" },
         visualType: "array" as const,
         load: () => import("../algo/computational-finance/almgren-chriss-optimal-execution"),
+    },
+    {
+        id: "black-litterman-model",
+        name: "Black-Litterman Model",
+        category: "computational-finance" as const,
+        complexity: { time: "O(n^3 + k^3)", space: "O(n^2 + k^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computational-finance/black-litterman-model"),
     },
     {
         id: "black-scholes-merton",

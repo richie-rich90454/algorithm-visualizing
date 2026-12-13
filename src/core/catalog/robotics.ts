@@ -1,7 +1,7 @@
 /**
  * catalog/robotics.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 15 algorithms in the
+ * Metadata and code loaders for the 16 algorithms in the
  * robotics category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -127,5 +127,13 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(S C O)", space: "O(S + C + O)" },
         visualType: "point" as const,
         load: () => import("../algo/robotics/velocity-obstacle"),
+    },
+    {
+        id: "zero-moment-point",
+        name: "Zero Moment Point",
+        category: "robotics" as const,
+        complexity: { time: "O(n·S)", space: "O(n + S)" },
+        visualType: "point" as const,
+        load: () => import("../algo/robotics/zero-moment-point"),
     },
 ];

@@ -1,7 +1,7 @@
 /**
  * catalog/string.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 275 algorithms in the
+ * Metadata and code loaders for the 279 algorithms in the
  * string category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -55,6 +55,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n + m)", space: "O(alphabet)" },
         visualType: "text" as const,
         load: () => import("../algo/string/anagram-substring-search"),
+    },
+    {
+        id: "angluin-lstar-learning",
+        name: "Angluin L* Learning",
+        category: "string" as const,
+        complexity: { time: "O(k · n² · |A|)", space: "O(k · n · |A|)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/angluin-lstar-learning"),
     },
     {
         id: "ansi-escape-parser",
@@ -673,6 +681,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/gapped-palindrome"),
     },
     {
+        id: "gedcom-parsing",
+        name: "GEDCOM Parsing",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(nodes)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/gedcom-parsing"),
+    },
+    {
         id: "generalized-suffix-tree",
         name: "Generalized Suffix Tree",
         category: "string" as const,
@@ -927,6 +943,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(p + d)", space: "O(p)" },
         visualType: "text" as const,
         load: () => import("../algo/string/json-pointer"),
+    },
+    {
+        id: "json-schema-validation",
+        name: "JSON Schema Validation",
+        category: "string" as const,
+        complexity: { time: "O(instance + schema)", space: "O(depth)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/json-schema-validation"),
     },
     {
         id: "jsonpath-query",
@@ -1447,6 +1471,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n·m)", space: "O(m)" },
         visualType: "grid" as const,
         load: () => import("../algo/string/pike-vm"),
+    },
+    {
+        id: "plist-parsing",
+        name: "ASCII Property List Parsing",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(depth)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/plist-parsing"),
     },
     {
         id: "png-chunk-parsing",

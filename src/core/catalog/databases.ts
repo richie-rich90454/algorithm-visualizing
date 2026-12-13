@@ -1,7 +1,7 @@
 /**
  * catalog/databases.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 12 algorithms in the
+ * Metadata and code loaders for the 13 algorithms in the
  * databases category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -31,6 +31,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(rounds * |delta| * |edge|)", space: "O(|reach|)" },
         visualType: "grid" as const,
         load: () => import("../algo/databases/datalog-semi-naive"),
+    },
+    {
+        id: "fsst-string-compression",
+        name: "FSST String Compression",
+        category: "databases" as const,
+        complexity: { time: "O(R·n) train, O(n) encode", space: "O(n + S)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/databases/fsst-string-compression"),
     },
     {
         id: "hash-aggregation",

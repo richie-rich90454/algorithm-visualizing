@@ -1,7 +1,7 @@
 /**
  * catalog/dynamic-programming.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 272 algorithms in the
+ * Metadata and code loaders for the 276 algorithms in the
  * dynamic-programming category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -713,6 +713,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/fubini-numbers"),
     },
     {
+        id: "gessel-viennot-nonintersecting-paths",
+        name: "Gessel-Viennot Nonintersecting Paths",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(k·rows·cols + k³)", space: "O(rows·cols)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/gessel-viennot-nonintersecting-paths"),
+    },
+    {
         id: "gittins-index",
         name: "Gittins Index",
         category: "dynamic-programming" as const,
@@ -887,6 +895,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(rows·cols²)", space: "O(rows)" },
         visualType: "grid" as const,
         load: () => import("../algo/special/kadane-2d"),
+    },
+    {
+        id: "kauffman-bracket",
+        name: "Kauffman Bracket (Jones Polynomial)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(2^c·c·α(c))", space: "O(c + e)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/dp/kauffman-bracket"),
     },
     {
         id: "kmp-automaton-dp",
@@ -1143,6 +1159,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(m·n)", space: "O(m·n)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/maximal-square"),
+    },
+    {
+        id: "maximum-average-segment",
+        name: "Maximum Average Segment (Length at Least k)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n²)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/dp/maximum-average-segment"),
     },
     {
         id: "maximum-circular-subarray",
@@ -1575,6 +1599,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(L²·C)", space: "O(L)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/pit-stop-strategy-dp"),
+    },
+    {
+        id: "plane-partitions-in-a-box",
+        name: "Plane Partitions in a Box",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(c·P²·b)", space: "O(P)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/plane-partitions-in-a-box"),
     },
     {
         id: "policy-iteration",

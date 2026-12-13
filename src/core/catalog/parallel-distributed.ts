@@ -1,7 +1,7 @@
 /**
  * catalog/parallel-distributed.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 209 algorithms in the
+ * Metadata and code loaders for the 210 algorithms in the
  * parallel-distributed category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1447,6 +1447,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^3 / sqrt(p))", space: "O(n^2 / p)" },
         visualType: "grid" as const,
         load: () => import("../algo/parallel-distributed/summa-algorithm"),
+    },
+    {
+        id: "suzuki-kasami-mutex",
+        name: "Suzuki-Kasami Mutual Exclusion",
+        category: "parallel-distributed" as const,
+        complexity: { time: "O(events * sites)", space: "O(events * sites)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/parallel-distributed/suzuki-kasami-mutex"),
     },
     {
         id: "swim-membership",

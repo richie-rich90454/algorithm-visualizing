@@ -1,7 +1,7 @@
 /**
  * catalog/flow.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 126 algorithms in the
+ * Metadata and code loaders for the 128 algorithms in the
  * flow category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -175,6 +175,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V²·E)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/flow/dinic"),
+    },
+    {
+        id: "directed-global-min-cut",
+        name: "Directed Global Min Cut",
+        category: "flow" as const,
+        complexity: { time: "O(V²·E²)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/flow/directed-global-min-cut"),
     },
     {
         id: "earliest-arrival-flow",
@@ -727,6 +735,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V E)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/flow/online-bipartite-matching-ranking"),
+    },
+    {
+        id: "open-shop-scheduling",
+        name: "Open Shop Scheduling",
+        category: "flow" as const,
+        complexity: { time: "O(Δ·N·E)", space: "O(N + E)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/flow/open-shop-scheduling"),
     },
     {
         id: "out-of-kilter-algorithm",

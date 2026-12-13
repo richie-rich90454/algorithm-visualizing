@@ -1,7 +1,7 @@
 /**
  * catalog/searching.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 214 algorithms in the
+ * Metadata and code loaders for the 218 algorithms in the
  * searching category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -713,6 +713,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/harmony-search"),
     },
     {
+        id: "harris-hawks-optimization",
+        name: "Harris Hawks Optimization",
+        category: "searching" as const,
+        complexity: { time: "O(iterations · hawks)", space: "O(hawks)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/harris-hawks-optimization"),
+    },
+    {
         id: "heap-select",
         name: "Heap Select",
         category: "searching" as const,
@@ -1361,6 +1369,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/saddleback-search"),
     },
     {
+        id: "salp-swarm",
+        name: "Salp Swarm Algorithm",
+        category: "searching" as const,
+        complexity: { time: "O(iterations · salps)", space: "O(salps)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/salp-swarm"),
+    },
+    {
         id: "scatter-search",
         name: "Scatter Search",
         category: "searching" as const,
@@ -1393,6 +1409,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/set-of-support-resolution"),
     },
     {
+        id: "shuffled-frog-leaping",
+        name: "Shuffled Frog Leaping Algorithm",
+        category: "searching" as const,
+        complexity: { time: "O(iterations · frogs · log frogs)", space: "O(frogs)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/shuffled-frog-leaping"),
+    },
+    {
         id: "simplex-range-searching",
         name: "Simplex Range Searching",
         category: "searching" as const,
@@ -1407,6 +1431,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/search/simultaneous-min-max"),
+    },
+    {
+        id: "sine-cosine-algorithm",
+        name: "Sine Cosine Algorithm",
+        category: "searching" as const,
+        complexity: { time: "O(iterations · agents)", space: "O(agents)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/sine-cosine-algorithm"),
     },
     {
         id: "singleton-arc-consistency",

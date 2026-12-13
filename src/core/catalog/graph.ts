@@ -1,7 +1,7 @@
 /**
  * catalog/graph.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 366 algorithms in the
+ * Metadata and code loaders for the 371 algorithms in the
  * graph category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -281,6 +281,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/cactus-graph-recognition"),
     },
     {
+        id: "canonical-labeling-refinement",
+        name: "Canonical Labeling (Individualization-Refinement)",
+        category: "graph" as const,
+        complexity: { time: "O(n!) worst case", space: "O(n^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/canonical-labeling-refinement"),
+    },
+    {
         id: "canonical-ordering",
         name: "Canonical Ordering",
         category: "graph" as const,
@@ -495,6 +503,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V * (V + E))", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/color-refinement"),
+    },
+    {
+        id: "coloring-game",
+        name: "Coloring Game",
+        category: "graph" as const,
+        complexity: { time: "O((k+1)^V * V * k)", space: "O((k+1)^V)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/coloring-game"),
     },
     {
         id: "common-neighbors-link-prediction",
@@ -1143,6 +1159,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(prod(deg(v)-1)! * (V+E))", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/graph-genus-rotation"),
+    },
+    {
+        id: "graph-kth-power",
+        name: "Graph k-th Power",
+        category: "graph" as const,
+        complexity: { time: "O(V(V + E))", space: "O(V^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/graph-kth-power"),
     },
     {
         id: "graph-prisoners-dilemma",
@@ -2041,6 +2065,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/naming-game"),
     },
     {
+        id: "neighborhood-diversity",
+        name: "Neighborhood Diversity",
+        category: "graph" as const,
+        complexity: { time: "O(V^3)", space: "O(V^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/neighborhood-diversity"),
+    },
+    {
         id: "nested-dissection-ordering",
         name: "Nested Dissection Ordering",
         category: "graph" as const,
@@ -2151,6 +2183,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(q²)", space: "O(q + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/paley-graph"),
+    },
+    {
+        id: "partial-cube-recognition",
+        name: "Partial Cube Recognition",
+        category: "graph" as const,
+        complexity: { time: "O(V(V + E) + E^2)", space: "O(V^2 + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/partial-cube-recognition"),
     },
     {
         id: "pathwidth-vertex-separation",

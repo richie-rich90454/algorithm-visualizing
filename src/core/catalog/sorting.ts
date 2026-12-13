@@ -1,7 +1,7 @@
 /**
  * catalog/sorting.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 245 algorithms in the
+ * Metadata and code loaders for the 249 algorithms in the
  * sorting category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -761,6 +761,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/sort/largest-number"),
     },
     {
+        id: "largest-perimeter-triangle",
+        name: "Largest Perimeter Triangle",
+        category: "sorting" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/largest-perimeter-triangle"),
+    },
+    {
         id: "largest-values-from-labels",
         name: "Largest Values From Labels",
         category: "sorting" as const,
@@ -1033,6 +1041,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/sort/monkey-sort"),
     },
     {
+        id: "move-zeroes",
+        name: "Move Zeroes (Stable Partition)",
+        category: "sorting" as const,
+        complexity: { time: "O(n)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/move-zeroes"),
+    },
+    {
         id: "multi-pivot-quicksort",
         name: "Multi-Pivot Quick Sort",
         category: "sorting" as const,
@@ -1055,6 +1071,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/sort/natural-merge-sort"),
+    },
+    {
+        id: "next-permutation",
+        name: "Next Permutation",
+        category: "sorting" as const,
+        complexity: { time: "O(n)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/next-permutation"),
     },
     {
         id: "ninther-quicksort",
@@ -1391,6 +1415,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log log n) average, O(n log n) worst", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/sort/robin-hood-sort"),
+    },
+    {
+        id: "rotate-array",
+        name: "Rotate Array by Reversal",
+        category: "sorting" as const,
+        complexity: { time: "O(n)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/rotate-array"),
     },
     {
         id: "russian-doll-envelopes",

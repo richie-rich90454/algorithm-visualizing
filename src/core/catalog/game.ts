@@ -1,7 +1,7 @@
 /**
  * catalog/game.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 138 algorithms in the
+ * Metadata and code loaders for the 139 algorithms in the
  * game category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -759,6 +759,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(v + m)", space: "O(m)" },
         visualType: "array" as const,
         load: () => import("../algo/game/plurality-voting"),
+    },
+    {
+        id: "poker-hand-evaluator",
+        name: "Poker Hand Evaluator",
+        category: "game" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/game/poker-hand-evaluator"),
     },
     {
         id: "principal-variation-search",

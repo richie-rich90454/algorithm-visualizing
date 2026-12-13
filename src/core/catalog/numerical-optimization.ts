@@ -1,7 +1,7 @@
 /**
  * catalog/numerical-optimization.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 198 algorithms in the
+ * Metadata and code loaders for the 199 algorithms in the
  * numerical-optimization category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -351,6 +351,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^3)", space: "O(n^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/numerical-optimization/complete-pivoting"),
+    },
+    {
+        id: "complex-step-differentiation",
+        name: "Complex-Step Differentiation",
+        category: "numerical-optimization" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/numerical-optimization/complex-step-differentiation"),
     },
     {
         id: "conjugate-gradient",

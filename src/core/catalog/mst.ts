@@ -1,7 +1,7 @@
 /**
  * catalog/mst.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 91 algorithms in the
+ * Metadata and code loaders for the 92 algorithms in the
  * mst category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -15,6 +15,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(2^E) worst", space: "O(subgraphs)" },
         visualType: "tree" as const,
         load: () => import("../algo/mst/all-terminal-reliability"),
+    },
+    {
+        id: "arborescence-packing",
+        name: "Arborescence Packing",
+        category: "mst" as const,
+        complexity: { time: "O(2^E·E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/arborescence-packing"),
     },
     {
         id: "bicircular-matroid-basis",
