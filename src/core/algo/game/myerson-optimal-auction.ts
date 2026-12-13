@@ -146,7 +146,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const cols = Math.max(4, ...bidders.map((bidder) => bidder.values.length));
     const rows = bidders.length + 1;
 
-    const active: number[][] = bidders.map(() => -1);
+    const active: number[] = bidders.map(() => -1);
     let winner = -1;
     let payment = 0;
     let revenue = 0;
