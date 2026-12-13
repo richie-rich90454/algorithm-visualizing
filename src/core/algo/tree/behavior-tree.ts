@@ -239,7 +239,7 @@ const module: AlgorithmModule = {
             "Simulation agents that combine conditions and actions",
         ],
         references: [
-            "Isla, Hacking AI: Building a Better Behavior Tree, GDC 2005",
+            "Isla, Building a Better Behavior Tree, GDC 2005",
             "Millington and Funge, Artificial Intelligence for Games, Chapter 6",
         ],
         workedExample:
