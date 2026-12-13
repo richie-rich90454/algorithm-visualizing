@@ -1,7 +1,7 @@
 /**
  * catalog/shortest-path.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 116 algorithms in the
+ * Metadata and code loaders for the 118 algorithms in the
  * shortest-path category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -441,6 +441,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/path/karp-minimum-mean-cycle"),
     },
     {
+        id: "lao-star",
+        name: "LAO*",
+        category: "shortest-path" as const,
+        complexity: { time: "O(expansions × envelope × actions × outcomes)", space: "O(states + outcomes)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/path/lao-star"),
+    },
+    {
         id: "latest-departure-path",
         name: "Latest Departure Path",
         category: "shortest-path" as const,
@@ -471,6 +479,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(steps * b)", space: "O(V)" },
         visualType: "graph" as const,
         load: () => import("../algo/path/lrta-star"),
+    },
+    {
+        id: "lrtdp",
+        name: "LRTDP (Labeled Real-Time DP)",
+        category: "shortest-path" as const,
+        complexity: { time: "O(trials × trial length × actions × outcomes)", space: "O(states + outcomes)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/path/lrtdp"),
     },
     {
         id: "max-plus-shortest-path",

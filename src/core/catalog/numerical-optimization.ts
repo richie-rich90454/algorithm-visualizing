@@ -1,7 +1,7 @@
 /**
  * catalog/numerical-optimization.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 192 algorithms in the
+ * Metadata and code loaders for the 193 algorithms in the
  * numerical-optimization category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1087,6 +1087,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k * m * n + k^3)", space: "O(m * n + k^2)" },
         visualType: "array" as const,
         load: () => import("../algo/numerical-optimization/orthogonal-matching-pursuit"),
+    },
+    {
+        id: "parareal",
+        name: "Parareal Integration",
+        category: "numerical-optimization" as const,
+        complexity: { time: "O(iterations * slices * fineSteps)", space: "O(slices * fineSteps)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/numerical-optimization/parareal"),
     },
     {
         id: "pattern-search",

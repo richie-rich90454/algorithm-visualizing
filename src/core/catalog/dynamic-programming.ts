@@ -1,7 +1,7 @@
 /**
  * catalog/dynamic-programming.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 243 algorithms in the
+ * Metadata and code loaders for the 251 algorithms in the
  * dynamic-programming category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -209,6 +209,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/box-stacking"),
     },
     {
+        id: "bridge-single-suit-dp",
+        name: "Bridge Single-Suit Ending",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(S * C)", space: "O(S)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/bridge-single-suit-dp"),
+    },
+    {
         id: "burst-balloons",
         name: "Burst Balloons",
         category: "dynamic-programming" as const,
@@ -249,6 +257,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/champagne-tower-dp"),
     },
     {
+        id: "checkpoint-interval-dp",
+        name: "Optimal Checkpoint Interval",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(T^2)", space: "O(T)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/checkpoint-interval-dp"),
+    },
+    {
         id: "cherry-pickup-dp",
         name: "Cherry Pickup (Two-Walker DP)",
         category: "dynamic-programming" as const,
@@ -271,6 +287,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/climbing-stairs-dp"),
+    },
+    {
+        id: "codon-optimization-dp",
+        name: "Codon Optimization",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n * k^2)", space: "O(n * k)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/codon-optimization-dp"),
     },
     {
         id: "coin-change-count",
@@ -543,6 +567,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^2 * 2^n)", space: "O(n * 2^n)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/fast-subset-convolution"),
+    },
+    {
+        id: "flow-shop-pareto-dp",
+        name: "Flow-Shop Scheduling (Pareto DP)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(2^n * n * F * m)", space: "O(2^n * F * m)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/flow-shop-pareto-dp"),
     },
     {
         id: "forward-backward-algorithm",
@@ -1369,6 +1401,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/partition-equal-subset-sum"),
     },
     {
+        id: "peephole-optimization-dp",
+        name: "Peephole Optimization",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n * R * L)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/peephole-optimization-dp"),
+    },
+    {
         id: "peptide-sequencing-dp",
         name: "De Novo Peptide Sequencing",
         category: "dynamic-programming" as const,
@@ -1785,6 +1825,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/tallest-billboard"),
     },
     {
+        id: "tandem-repeat-dp",
+        name: "Longest Tandem Repeat",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n^2)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/tandem-repeat-dp"),
+    },
+    {
         id: "target-string-ways",
         name: "Number of Ways to Form a Target String",
         category: "dynamic-programming" as const,
@@ -1793,12 +1841,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/target-string-ways"),
     },
     {
+        id: "tax-loss-harvesting-dp",
+        name: "Tax-Loss Harvesting",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(T^2)", space: "O(T^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/tax-loss-harvesting-dp"),
+    },
+    {
         id: "telephone-dp",
         name: "Telephone Numbers (Dynamic Programming)",
         category: "dynamic-programming" as const,
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/telephone-dp"),
+    },
+    {
+        id: "tennis-game-win-probability-dp",
+        name: "Tennis Game Win Probability",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/tennis-game-win-probability-dp"),
     },
     {
         id: "tensor-contraction-order-dp",

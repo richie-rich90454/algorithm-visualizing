@@ -1,7 +1,7 @@
 /**
  * catalog/geometry.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 265 algorithms in the
+ * Metadata and code loaders for the 273 algorithms in the
  * geometry category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -351,6 +351,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1)", space: "O(1)" },
         visualType: "graph" as const,
         load: () => import("../algo/geo/cohen-sutherland-line-clipping"),
+    },
+    {
+        id: "conic-through-5-points",
+        name: "Conic Through Five Points",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/conic-through-5-points"),
     },
     {
         id: "convex-hull-3d-incremental",
@@ -1057,6 +1065,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/largest-inscribed-circle-convex-polygon"),
     },
     {
+        id: "largest-inscribed-rectangle",
+        name: "Largest Inscribed Rectangle",
+        category: "geometry" as const,
+        complexity: { time: "O(cells)", space: "O(cols)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/geo/largest-inscribed-rectangle"),
+    },
+    {
         id: "lattice-boltzmann",
         name: "Lattice Boltzmann D2Q9",
         category: "geometry" as const,
@@ -1385,6 +1401,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/natural-neighbor-interpolation-sibson"),
     },
     {
+        id: "nine-point-circle-euler-line",
+        name: "Nine-Point Circle and Euler Line",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/nine-point-circle-euler-line"),
+    },
+    {
         id: "non-local-means-denoising",
         name: "Non-Local Means Denoising",
         category: "geometry" as const,
@@ -1407,6 +1431,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n³ · v)", space: "O(n² · v)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/order-2-voronoi"),
+    },
+    {
+        id: "orthogonal-convex-hull",
+        name: "Orthogonal Convex Hull",
+        category: "geometry" as const,
+        complexity: { time: "O(cells · points)", space: "O(cells)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/geo/orthogonal-convex-hull"),
     },
     {
         id: "otsu-threshold",
@@ -1665,6 +1697,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/rectangle-union-klee-measure-sweep"),
     },
     {
+        id: "rectangular-partition",
+        name: "Rectangular Partition",
+        category: "geometry" as const,
+        complexity: { time: "O(slabs · edges)", space: "O(rectangles)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/rectangular-partition"),
+    },
+    {
         id: "reflectional-symmetry-detection",
         name: "Reflectional Symmetry Detection",
         category: "geometry" as const,
@@ -1857,6 +1897,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/spherical-polygon-area"),
     },
     {
+        id: "spherical-voronoi",
+        name: "Spherical Voronoi Diagram",
+        category: "geometry" as const,
+        complexity: { time: "O(sites^3)", space: "O(sites^2)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/spherical-voronoi"),
+    },
+    {
         id: "sqrt3-subdivision",
         name: "√3 Subdivision",
         category: "geometry" as const,
@@ -1919,6 +1967,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O((n+k) log n)", space: "O(n)" },
         visualType: "graph" as const,
         load: () => import("../algo/geo/sweep-line-segment-intersection"),
+    },
+    {
+        id: "swept-aabb-continuous-collision",
+        name: "Swept AABB Continuous Collision",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/swept-aabb-continuous-collision"),
     },
     {
         id: "thermal-erosion",
@@ -2063,6 +2119,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(tiles^(rows·cols))", space: "O(rows·cols)" },
         visualType: "grid" as const,
         load: () => import("../algo/geo/wang-tiling-solver"),
+    },
+    {
+        id: "warnock-area-subdivision",
+        name: "Warnock Area Subdivision",
+        category: "geometry" as const,
+        complexity: { time: "O(leaves · polygons · edges)", space: "O(leaves)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/geo/warnock-area-subdivision"),
     },
     {
         id: "watershed-segmentation",

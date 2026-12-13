@@ -1,7 +1,7 @@
 /**
  * catalog/statistics-probability.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 355 algorithms in the
+ * Metadata and code loaders for the 359 algorithms in the
  * statistics-probability category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -825,6 +825,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/erlang-distribution"),
     },
     {
+        id: "ewma-control-chart",
+        name: "EWMA Control Chart",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/ewma-control-chart"),
+    },
+    {
         id: "expectation-and-variance",
         name: "Expectation and Variance",
         category: "statistics-probability" as const,
@@ -911,6 +919,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k)", space: "O(k)" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/fisher-method"),
+    },
+    {
+        id: "fleiss-kappa",
+        name: "Fleiss' Kappa",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(N * k)", space: "O(N * k)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/fleiss-kappa"),
     },
     {
         id: "frechet-distribution",
@@ -1881,6 +1897,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/mmc-queue"),
     },
     {
+        id: "mmd-two-sample-test",
+        name: "MMD Two-Sample Test",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(B * (n + m)^2)", space: "O((n + m)^2)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/mmd-two-sample-test"),
+    },
+    {
         id: "moment-generating-function",
         name: "Moment Generating Function",
         category: "statistics-probability" as const,
@@ -2431,6 +2455,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/sign-test"),
+    },
+    {
+        id: "silhouette-coefficient",
+        name: "Silhouette Coefficient",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n^2)", space: "O(n^2)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/silhouette-coefficient"),
     },
     {
         id: "simpsons-paradox",

@@ -1,7 +1,7 @@
 /**
  * catalog/tree.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 148 algorithms in the
+ * Metadata and code loaders for the 154 algorithms in the
  * tree category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -47,6 +47,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O((n+q) log n)", space: "O(n log n)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/binary-lifting-max-edge-query"),
+    },
+    {
+        id: "binary-tree-from-traversals",
+        name: "Rebuild Tree from Traversals",
+        category: "tree" as const,
+        complexity: { time: "O(n²)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/binary-tree-from-traversals"),
     },
     {
         id: "binary-tree-maximum-width",
@@ -97,6 +105,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/boundary-traversal"),
     },
     {
+        id: "bst-validation",
+        name: "BST Validation (Bounds)",
+        category: "tree" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/bst-validation"),
+    },
+    {
         id: "buneman-tree-reconstruction",
         name: "Buneman Tree Reconstruction",
         category: "tree" as const,
@@ -119,6 +135,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(nodes · predictors · categories^2 · classes · rows)", space: "O(rows + nodes)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/chaid-decision-tree"),
+    },
+    {
+        id: "chow-liu-tree",
+        name: "Chow-Liu Tree",
+        category: "tree" as const,
+        complexity: { time: "O(V² S + V² log V)", space: "O(V² + S)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/chow-liu-tree"),
     },
     {
         id: "component-tree",
@@ -223,6 +247,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n) with balanced lists", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/garsia-wachs-algorithm"),
+    },
+    {
+        id: "ggm-tree",
+        name: "GGM Pseudorandom Tree",
+        category: "tree" as const,
+        complexity: { time: "O(2^depth)", space: "O(2^depth)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/ggm-tree"),
     },
     {
         id: "heavy-light-decomposition",
@@ -487,6 +519,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n²)", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/rao-quadratic-entropy"),
+    },
+    {
+        id: "recursion-tree-method",
+        name: "Recursion Tree Method",
+        category: "tree" as const,
+        complexity: { time: "O(n log n) when a = b", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/recursion-tree-method"),
     },
     {
         id: "reingold-tilford-tree-layout",
@@ -1167,6 +1207,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/vertical-order-traversal"),
+    },
+    {
+        id: "virtual-dom-diff",
+        name: "Virtual DOM Diff",
+        category: "tree" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/virtual-dom-diff"),
     },
     {
         id: "virtual-tree",

@@ -1,7 +1,7 @@
 /**
  * catalog/math.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 338 algorithms in the
+ * Metadata and code loaders for the 342 algorithms in the
  * math category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -743,6 +743,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^2 log n) expected", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/equal-degree-factorization"),
+    },
+    {
+        id: "error-function",
+        name: "Error Function (erf)",
+        category: "math" as const,
+        complexity: { time: "O(1) terms", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/error-function"),
     },
     {
         id: "estrin-scheme",
@@ -1601,6 +1609,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/matrix-multiplication-block"),
     },
     {
+        id: "matrix-square-root",
+        name: "Matrix Square Root",
+        category: "math" as const,
+        complexity: { time: "O(iterations * n^3)", space: "O(n^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/matrix-square-root"),
+    },
+    {
         id: "menage-numbers",
         name: "Menage Numbers",
         category: "math" as const,
@@ -1847,6 +1863,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "L_n[1/3, (64/9)^(1/3)]", space: "O(B pi(B))" },
         visualType: "grid" as const,
         load: () => import("../algo/math/number-field-sieve"),
+    },
+    {
+        id: "ostrowski-numeration",
+        name: "Ostrowski Numeration",
+        category: "math" as const,
+        complexity: { time: "O(d)", space: "O(d)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/ostrowski-numeration"),
     },
     {
         id: "pade-approximant",
@@ -2519,6 +2543,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^2)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/thiele-interpolation"),
+    },
+    {
+        id: "todd-coxeter-coset-enumeration",
+        name: "Todd-Coxeter Coset Enumeration",
+        category: "math" as const,
+        complexity: { time: "O(passes * relators * cosets * length)", space: "O(cosets * generators)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/todd-coxeter-coset-enumeration"),
     },
     {
         id: "tonelli-shanks",

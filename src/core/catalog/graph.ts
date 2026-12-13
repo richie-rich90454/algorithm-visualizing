@@ -1,7 +1,7 @@
 /**
  * catalog/graph.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 324 algorithms in the
+ * Metadata and code loaders for the 332 algorithms in the
  * graph category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -785,6 +785,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/erdos-renyi-generator"),
     },
     {
+        id: "ergm-mcmc",
+        name: "Exponential Random Graph Model (Metropolis)",
+        category: "graph" as const,
+        complexity: { time: "O(proposals · n^2)", space: "O(n^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/ergm-mcmc"),
+    },
+    {
         id: "eternal-domination",
         name: "Eternal Domination",
         category: "graph" as const,
@@ -1015,6 +1023,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(rounds * (V + E))", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/graph-prisoners-dilemma"),
+    },
+    {
+        id: "graph-summarization-mdl",
+        name: "Graph Summarization (MDL)",
+        category: "graph" as const,
+        complexity: { time: "O(merges · m^3 · n)", space: "O(n^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/graph-summarization-mdl"),
     },
     {
         id: "graphlet-degree-vector",
@@ -1489,6 +1505,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/lexicographic-bfs"),
     },
     {
+        id: "lfr-benchmark",
+        name: "LFR Benchmark",
+        category: "graph" as const,
+        complexity: { time: "O(E · n · dmax)", space: "O(n + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/lfr-benchmark"),
+    },
+    {
         id: "lights-out-gf2",
         name: "Lights Out (GF(2))",
         category: "graph" as const,
@@ -1695,6 +1719,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(2^V · V^2)", space: "O(V^2)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/metric-dimension-exact"),
+    },
+    {
+        id: "metropolis-hastings-random-walk",
+        name: "Metropolis-Hastings Random Walk",
+        category: "graph" as const,
+        complexity: { time: "O(steps)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/metropolis-hastings-random-walk"),
     },
     {
         id: "mim-width",
@@ -1945,6 +1977,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/permutation-graph-recognition"),
     },
     {
+        id: "pivot-mds-layout",
+        name: "Pivot MDS Layout",
+        category: "graph" as const,
+        complexity: { time: "O(k·(V+E) + i·d·V^2)", space: "O(k·V + V^2)" },
+        visualType: "point" as const,
+        load: () => import("../algo/graph/pivot-mds-layout"),
+    },
+    {
         id: "planar-graph-dual",
         name: "Planar Graph Dual",
         category: "graph" as const,
@@ -2001,12 +2041,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/ramsey-r33"),
     },
     {
+        id: "random-dot-product-graph",
+        name: "Random Dot Product Graph",
+        category: "graph" as const,
+        complexity: { time: "O(n^2 · d)", space: "O(n · d + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/random-dot-product-graph"),
+    },
+    {
         id: "random-geometric-graph",
         name: "Random Geometric Graph",
         category: "graph" as const,
         complexity: { time: "O(n^2)", space: "O(n + m)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/random-geometric-graph"),
+    },
+    {
+        id: "random-intersection-graph",
+        name: "Random Intersection Graph",
+        category: "graph" as const,
+        complexity: { time: "O(n^2 · k)", space: "O(n · k + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/random-intersection-graph"),
     },
     {
         id: "rank-width-exact",
@@ -2191,6 +2247,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V²)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/stochastic-block-model"),
+    },
+    {
+        id: "stress-majorization-layout",
+        name: "Stress Majorization Layout",
+        category: "graph" as const,
+        complexity: { time: "O(V·(V + E) + k·V^2)", space: "O(V^2)" },
+        visualType: "point" as const,
+        load: () => import("../algo/graph/stress-majorization-layout"),
     },
     {
         id: "strong-bridges",

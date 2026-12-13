@@ -1,7 +1,7 @@
 /**
  * catalog/sorting.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 236 algorithms in the
+ * Metadata and code loaders for the 239 algorithms in the
  * sorting category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -95,6 +95,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log² n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/sort/bitonic-sort"),
+    },
+    {
+        id: "blitsort",
+        name: "Blitsort",
+        category: "sorting" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/blitsort"),
     },
     {
         id: "block-move-sort",
@@ -303,6 +311,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/sort/cube-sort"),
+    },
+    {
+        id: "cubesort",
+        name: "Cubesort",
+        category: "sorting" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/cubesort"),
     },
     {
         id: "cycle-sort",
@@ -1863,6 +1879,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/sort/wiggle-sort"),
+    },
+    {
+        id: "wolfsort",
+        name: "Wolfsort",
+        category: "sorting" as const,
+        complexity: { time: "O(n log n) expected", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/wolfsort"),
     },
     {
         id: "worst-sort",

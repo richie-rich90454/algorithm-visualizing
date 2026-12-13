@@ -1,7 +1,7 @@
 /**
  * catalog/string.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 247 algorithms in the
+ * Metadata and code loaders for the 251 algorithms in the
  * string category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -465,6 +465,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/dns-zone-parsing"),
     },
     {
+        id: "dot-graph-parser",
+        name: "DOT Graph Parser",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/dot-graph-parser"),
+    },
+    {
         id: "dot-plot-alignment",
         name: "Dot Plot",
         category: "string" as const,
@@ -823,6 +831,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(d)" },
         visualType: "text" as const,
         load: () => import("../algo/string/json-parser"),
+    },
+    {
+        id: "json-patch-application",
+        name: "JSON Patch Application",
+        category: "string" as const,
+        complexity: { time: "O(p * (n + m))", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/json-patch-application"),
     },
     {
         id: "jsonpath-query",
@@ -1721,6 +1737,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/symspell-correction"),
     },
     {
+        id: "syslog-rfc5424-parser",
+        name: "Syslog RFC 5424 Parser",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/syslog-rfc5424-parser"),
+    },
+    {
         id: "t9-predictive-text",
         name: "T9 Predictive Text",
         category: "string" as const,
@@ -1951,6 +1975,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(d)" },
         visualType: "text" as const,
         load: () => import("../algo/string/xml-parser"),
+    },
+    {
+        id: "xpath-expression-evaluator",
+        name: "XPath Expression Evaluator",
+        category: "string" as const,
+        complexity: { time: "O(s * n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/xpath-expression-evaluator"),
     },
     {
         id: "yaml-subset-parser",
