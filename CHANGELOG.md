@@ -10,6 +10,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Nothing yet.
 
+## [1.17.0] - 2026-12-13
+
+### Added
+
+- The catalog grows from 5,159 to 5,221 verified algorithms, each with full metadata, textbook pseudocode, all seven education fields, deterministic frames, and a companion oracle test.
+
+### Fixed
+
+- Group-equivariant CNN duplicated entity ids across channels (432 frame-integrity findings); ids now include the channel.
+- Strict-mode type errors in the L-star learner and the circulant test.
+- A stale incremental build referenced a deleted file; the build cache is reset on demand.
+
+### Changed
+
+- `linear-extension-counting` was rejected again because `count-topological-sorts` already exists.
+
 ## [1.16.0] - 2026-12-13
 
 ### Added
