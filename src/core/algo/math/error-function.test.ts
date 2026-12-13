@@ -68,7 +68,7 @@ describe("Error function", () => {
     });
 
     it("references every pseudocode line on the default input", () => {
-        const used = new Set(frames(Number(mod.defaultInput.x)).map((frame) => frame.codeLineNumber));
+        const used = new Set(frames(Number((mod.defaultInput as { x: number }).x)).map((frame) => frame.codeLineNumber));
         const missing: number[] = [];
         for (let line = 0; line < (mod.pseudocode?.length ?? 0); line += 1) {
             if (!used.has(line)) missing.push(line);
@@ -77,7 +77,7 @@ describe("Error function", () => {
     });
 
     it("has well-shaped frames and terminates", () => {
-        const list = frames(Number(mod.defaultInput.x));
+        const list = frames(Number((mod.defaultInput as { x: number }).x));
         checkShape(list);
         const generator = mod.run(mod.defaultInput);
         let count = 0;
@@ -87,8 +87,8 @@ describe("Error function", () => {
     });
 
     it("is deterministic", () => {
-        expect(JSON.stringify(frames(Number(mod.defaultInput.x)))).toBe(
-            JSON.stringify(frames(Number(mod.defaultInput.x))),
+        expect(JSON.stringify(frames(Number((mod.defaultInput as { x: number }).x)))).toBe(
+            JSON.stringify(frames(Number((mod.defaultInput as { x: number }).x))),
         );
     });
 });

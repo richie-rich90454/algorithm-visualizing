@@ -109,7 +109,7 @@ describe("Ostrowski numeration", () => {
     });
 
     it("references every pseudocode line on the default input", () => {
-        const used = new Set(runCase(mod.defaultInput).map((frame) => frame.codeLineNumber));
+        const used = new Set(runCase(mod.defaultInput as Case).map((frame) => frame.codeLineNumber));
         const missing: number[] = [];
         for (let line = 0; line < (mod.pseudocode?.length ?? 0); line += 1) {
             if (!used.has(line)) missing.push(line);
