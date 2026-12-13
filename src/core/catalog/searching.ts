@@ -1,7 +1,7 @@
 /**
  * catalog/searching.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 190 algorithms in the
+ * Metadata and code loaders for the 194 algorithms in the
  * searching category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -223,6 +223,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(|D| + seeds·(|Q| + |D|))", space: "O(|D|)" },
         visualType: "text" as const,
         load: () => import("../algo/search/blast-seed-and-extend-search"),
+    },
+    {
+        id: "blocked-clause-elimination",
+        name: "Blocked Clause Elimination",
+        category: "searching" as const,
+        complexity: { time: "O(m²·k²)", space: "O(m·k)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/search/blocked-clause-elimination"),
     },
     {
         id: "bounds-consistency",
@@ -479,6 +487,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(N*m)", space: "O(m)" },
         visualType: "text" as const,
         load: () => import("../algo/search/elastic-degenerate-matching"),
+    },
+    {
+        id: "enforced-hill-climbing",
+        name: "Enforced Hill Climbing",
+        category: "searching" as const,
+        complexity: { time: "O(V·(V+E))", space: "O(V)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/search/enforced-hill-climbing"),
     },
     {
         id: "enumerative-synthesis",
@@ -1185,6 +1201,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/recursive-conditioning"),
     },
     {
+        id: "regin-all-different",
+        name: "Régin's All-Different Filtering",
+        category: "searching" as const,
+        complexity: { time: "O(V·E + (V+D)³)", space: "O(V·D)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/search/regin-all-different"),
+    },
+    {
         id: "regular-constraint-search",
         name: "Regular Constraint Propagation",
         category: "searching" as const,
@@ -1415,6 +1439,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log₃ n)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/search/ternary-search"),
+    },
+    {
+        id: "timetable-scheduling",
+        name: "Time-Table Constraint Propagation",
+        category: "searching" as const,
+        complexity: { time: "O(iterations · n · H · p)", space: "O(n·H)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/search/timetable-scheduling"),
     },
     {
         id: "tortoise-and-hare-cycle-detection",

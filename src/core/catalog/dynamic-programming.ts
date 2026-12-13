@@ -1,7 +1,7 @@
 /**
  * catalog/dynamic-programming.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 251 algorithms in the
+ * Metadata and code loaders for the 255 algorithms in the
  * dynamic-programming category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -121,6 +121,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/baum-welch-algorithm"),
     },
     {
+        id: "baxter-numbers",
+        name: "Baxter Numbers",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/dp/baxter-numbers"),
+    },
+    {
         id: "bayesian-network-structure-learning-dp",
         name: "Bayesian Network Structure Learning",
         category: "dynamic-programming" as const,
@@ -225,6 +233,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/burst-balloons"),
     },
     {
+        id: "buzen-convolution",
+        name: "Buzen's Convolution Algorithm",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(K·N)", space: "O(K·N)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/buzen-convolution"),
+    },
+    {
         id: "cactus-maximum-independent-set-dp",
         name: "Maximum Independent Set on a Cactus",
         category: "dynamic-programming" as const,
@@ -311,6 +327,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n·amount)", space: "O(amount)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/coin-change-min-coins"),
+    },
+    {
+        id: "consecutive-k-out-of-n-reliability",
+        name: "Consecutive-k-out-of-n:F Reliability",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n·k)", space: "O(n·k)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/consecutive-k-out-of-n-reliability"),
     },
     {
         id: "container-relocation-dp",
@@ -927,6 +951,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(H·W²)", space: "O(H·W)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/lifecycle-consumption-savings-dp"),
+    },
+    {
+        id: "lindley-recursion",
+        name: "Lindley's Waiting-Time Recursion",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(m)", space: "O(m)" },
+        visualType: "array" as const,
+        load: () => import("../algo/dp/lindley-recursion"),
     },
     {
         id: "linear-partition-dp",

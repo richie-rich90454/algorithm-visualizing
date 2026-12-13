@@ -1,7 +1,7 @@
 /**
  * catalog/computational-biology.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 10 algorithms in the
+ * Metadata and code loaders for the 11 algorithms in the
  * computational-biology category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -55,6 +55,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n * k)", space: "O(d)" },
         visualType: "array" as const,
         load: () => import("../algo/computational-biology/k-mer-spectrum"),
+    },
+    {
+        id: "lotka-volterra",
+        name: "Lotka-Volterra Predator-Prey",
+        category: "computational-biology" as const,
+        complexity: { time: "O(steps)", space: "O(steps)" },
+        visualType: "array" as const,
+        load: () => import("../algo/computational-biology/lotka-volterra"),
     },
     {
         id: "overlap-layout-consensus",

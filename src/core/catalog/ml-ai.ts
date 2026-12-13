@@ -1,7 +1,7 @@
 /**
  * catalog/ml-ai.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 479 algorithms in the
+ * Metadata and code loaders for the 483 algorithms in the
  * ml-ai category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -474,6 +474,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(rounds * n)", space: "O(n)" },
         visualType: "point" as const,
         load: () => import("../algo/ml-ai/co-training"),
+    },
+    {
+        id: "colbert",
+        name: "ColBERT Late Interaction",
+        category: "ml-ai" as const,
+        complexity: { time: "O(q * d * e)", space: "O(q * d)" },
+        visualType: "matrix" as const,
+        load: () => import("../algo/ml-ai/colbert"),
     },
     {
         id: "conditional-random-field",
@@ -1572,6 +1580,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/instance-normalization"),
     },
     {
+        id: "integrated-gradients",
+        name: "Integrated Gradients",
+        category: "ml-ai" as const,
+        complexity: { time: "O(m * d)", space: "O(d)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/integrated-gradients"),
+    },
+    {
         id: "ipo-alignment",
         name: "IPO Alignment (Identity Preference Optimization)",
         category: "ml-ai" as const,
@@ -2013,6 +2029,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations * (sweeps + horizon) * S * A)", space: "O(S * A)" },
         visualType: "grid" as const,
         load: () => import("../algo/ml-ai/max-entropy-inverse-reinforcement-learning"),
+    },
+    {
+        id: "mc-dropout",
+        name: "Monte Carlo Dropout",
+        category: "ml-ai" as const,
+        complexity: { time: "O(T * h * e)", space: "O(T)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/mc-dropout"),
     },
     {
         id: "mean-shift-clustering",
@@ -3693,6 +3717,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(d * r * dout)", space: "O(d * dout)" },
         visualType: "matrix" as const,
         load: () => import("../algo/ml-ai/vera"),
+    },
+    {
+        id: "vicreg",
+        name: "VICReg",
+        category: "ml-ai" as const,
+        complexity: { time: "O(n * d^2)", space: "O(n * d + d^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ml-ai/vicreg"),
     },
     {
         id: "vision-transformer",

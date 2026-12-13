@@ -2,7 +2,7 @@
 
 ## Tagline
 
-Watch 4815 algorithms think, one step at a time
+Watch 4888 algorithms think, one step at a time
 
 ## Description
 

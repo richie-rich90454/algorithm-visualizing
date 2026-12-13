@@ -1,7 +1,7 @@
 /**
  * catalog/data-structures.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 323 algorithms in the
+ * Metadata and code loaders for the 325 algorithms in the
  * data-structures category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -495,6 +495,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n) expected build, O(1) lookup", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/ds/chd-minimal-perfect-hashing"),
+    },
+    {
+        id: "cheney-copying-collector",
+        name: "Cheney Copying Collector",
+        category: "data-structures" as const,
+        complexity: { time: "O(reachable objects)", space: "O(reachable objects)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/cheney-copying-collector"),
     },
     {
         id: "chord-dht-lookup",
@@ -2055,6 +2063,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log n) expected", space: "O(n) expected" },
         visualType: "graph" as const,
         load: () => import("../algo/ds/skip-list"),
+    },
+    {
+        id: "skip-quadtree",
+        name: "Skip Quadtree",
+        category: "data-structures" as const,
+        complexity: { time: "O(log n) expected", space: "O(n) expected" },
+        visualType: "point" as const,
+        load: () => import("../algo/ds/skip-quadtree"),
     },
     {
         id: "skyline-matrix",

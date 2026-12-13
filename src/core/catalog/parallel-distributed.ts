@@ -1,7 +1,7 @@
 /**
  * catalog/parallel-distributed.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 203 algorithms in the
+ * Metadata and code loaders for the 204 algorithms in the
  * parallel-distributed category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -615,6 +615,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V*H) tally", space: "O(V)" },
         visualType: "array" as const,
         load: () => import("../algo/parallel-distributed/grandpa-consensus"),
+    },
+    {
+        id: "hashgraph-consensus",
+        name: "Hashgraph Consensus (Teaching Model)",
+        category: "parallel-distributed" as const,
+        complexity: { time: "O(e^2)", space: "O(e^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/parallel-distributed/hashgraph-consensus"),
     },
     {
         id: "hinted-handoff",

@@ -1,7 +1,7 @@
 /**
  * catalog/cryptography-security.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 278 algorithms in the
+ * Metadata and code loaders for the 280 algorithms in the
  * cryptography-security category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -167,6 +167,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "text" as const,
         load: () => import("../algo/cryptography-security/bacon-cipher"),
+    },
+    {
+        id: "bazeries-cipher",
+        name: "Bazeries Cipher",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/cryptography-security/bazeries-cipher"),
     },
     {
         id: "bch-code",
@@ -911,6 +919,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "text" as const,
         load: () => import("../algo/cryptography-security/homophonic-substitution"),
+    },
+    {
+        id: "honey-encryption",
+        name: "Honey Encryption (Toy Model)",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(d)", space: "O(d)" },
+        visualType: "array" as const,
+        load: () => import("../algo/cryptography-security/honey-encryption"),
     },
     {
         id: "hotp-totp",

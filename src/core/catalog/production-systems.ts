@@ -1,7 +1,7 @@
 /**
  * catalog/production-systems.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 229 algorithms in the
+ * Metadata and code loaders for the 231 algorithms in the
  * production-systems category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1113,6 +1113,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/production-systems/nested-loop-join"),
     },
     {
+        id: "numa-page-migration",
+        name: "NUMA Page Migration",
+        category: "production-systems" as const,
+        complexity: { time: "O(a + p * scans)", space: "O(p + n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/production-systems/numa-page-migration"),
+    },
+    {
         id: "optimal-page-replacement",
         name: "Optimal Page Replacement (MIN)",
         category: "production-systems" as const,
@@ -1127,6 +1135,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(T * (R * V + C * W))", space: "O(committed writes + workspaces)" },
         visualType: "grid" as const,
         load: () => import("../algo/production-systems/optimistic-concurrency-control"),
+    },
+    {
+        id: "page-cache-readahead",
+        name: "Adaptive Page Cache Readahead",
+        category: "production-systems" as const,
+        complexity: { time: "O(n * window)", space: "O(cache size)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/production-systems/page-cache-readahead"),
     },
     {
         id: "pie-aqm",

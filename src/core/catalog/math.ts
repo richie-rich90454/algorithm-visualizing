@@ -1,7 +1,7 @@
 /**
  * catalog/math.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 342 algorithms in the
+ * Metadata and code loaders for the 346 algorithms in the
  * math category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -561,6 +561,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/cullen-numbers"),
     },
     {
+        id: "cycle-decomposition",
+        name: "Cycle Decomposition",
+        category: "math" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/math/cycle-decomposition"),
+    },
+    {
         id: "delannoy-numbers",
         name: "Delannoy Numbers",
         category: "math" as const,
@@ -719,6 +727,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log p)", space: "O(1)" },
         visualType: "point" as const,
         load: () => import("../algo/math/elliptic-curve-point-addition"),
+    },
+    {
+        id: "elliptic-curve-point-counting",
+        name: "Elliptic Curve Point Counting",
+        category: "math" as const,
+        complexity: { time: "O(p log p)", space: "O(p)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/elliptic-curve-point-counting"),
     },
     {
         id: "elliptic-curve-point-multiplication",
@@ -2065,6 +2081,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/popcount-swar"),
     },
     {
+        id: "powerful-numbers",
+        name: "Powerful Numbers",
+        category: "math" as const,
+        complexity: { time: "O(sqrt(N) * cbrt(N))", space: "O(K)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/powerful-numbers"),
+    },
+    {
         id: "practical-numbers",
         name: "Practical Numbers",
         category: "math" as const,
@@ -2479,6 +2503,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(d^2) integer operations", space: "O(d^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/subresultant-gcd"),
+    },
+    {
+        id: "sudoku-solver",
+        name: "Sudoku Solver",
+        category: "math" as const,
+        complexity: { time: "O(9^E) worst case", space: "O(81)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/sudoku-solver"),
     },
     {
         id: "sum-of-two-squares",

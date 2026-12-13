@@ -1,7 +1,7 @@
 /**
  * catalog/compilers.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 13 algorithms in the
+ * Metadata and code loaders for the 14 algorithms in the
  * compilers category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -55,6 +55,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n + n*k)", space: "O(n + k)" },
         visualType: "grid" as const,
         load: () => import("../algo/compilers/linear-scan-register-allocation"),
+    },
+    {
+        id: "loop-interchange",
+        name: "Loop Interchange",
+        category: "compilers" as const,
+        complexity: { time: "O(rows * cols)", space: "O(rows * cols + cache)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/compilers/loop-interchange"),
     },
     {
         id: "loop-invariant-code-motion",

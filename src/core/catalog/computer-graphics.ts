@@ -1,7 +1,7 @@
 /**
  * catalog/computer-graphics.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 11 algorithms in the
+ * Metadata and code loaders for the 12 algorithms in the
  * computer-graphics category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -39,6 +39,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/computer-graphics/gamma-correction"),
+    },
+    {
+        id: "gerstner-waves",
+        name: "Gerstner Waves",
+        category: "computer-graphics" as const,
+        complexity: { time: "O(steps * samples * waves)", space: "O(samples)" },
+        visualType: "point" as const,
+        load: () => import("../algo/computer-graphics/gerstner-waves"),
     },
     {
         id: "gouraud-shading",

@@ -1,7 +1,7 @@
 /**
  * catalog/string.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 251 algorithms in the
+ * Metadata and code loaders for the 255 algorithms in the
  * string category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -23,6 +23,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n * alphabet log alphabet)", space: "O(alphabet + total bits)" },
         visualType: "text" as const,
         load: () => import("../algo/string/adaptive-huffman-coding"),
+    },
+    {
+        id: "affix-compression",
+        name: "Affix Compression",
+        category: "string" as const,
+        complexity: { time: "O(A * |word|)", space: "O(S + A)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/affix-compression"),
     },
     {
         id: "aho-corasick",
@@ -295,6 +303,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/string/checksum-fletcher"),
+    },
+    {
+        id: "chomsky-normal-form",
+        name: "Chomsky Normal Form",
+        category: "string" as const,
+        complexity: { time: "O(R^2 * L)", space: "O(R * L)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/chomsky-normal-form"),
     },
     {
         id: "christoffel-word-generation",
@@ -1329,6 +1345,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/porter-stemmer"),
     },
     {
+        id: "post-correspondence",
+        name: "Post Correspondence",
+        category: "string" as const,
+        complexity: { time: "O(V * P * L)", space: "O(V * L)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/post-correspondence"),
+    },
+    {
         id: "pratt-parser",
         name: "Pratt Parser",
         category: "string" as const,
@@ -1751,6 +1775,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(d * w)", space: "O(w)" },
         visualType: "text" as const,
         load: () => import("../algo/string/t9-predictive-text"),
+    },
+    {
+        id: "tag-system",
+        name: "Tag System",
+        category: "string" as const,
+        complexity: { time: "O(T * L)", space: "O(T * L)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/tag-system"),
     },
     {
         id: "text-justification",

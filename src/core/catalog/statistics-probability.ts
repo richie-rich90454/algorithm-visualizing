@@ -1,7 +1,7 @@
 /**
  * catalog/statistics-probability.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 359 algorithms in the
+ * Metadata and code loaders for the 363 algorithms in the
  * statistics-probability category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -817,6 +817,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/energy-distance-two-sample"),
     },
     {
+        id: "equivalence-testing",
+        name: "Equivalence Testing (TOST)",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n1 + n2)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/statistics-probability/equivalence-testing"),
+    },
+    {
         id: "erlang-distribution",
         name: "Erlang Distribution",
         category: "statistics-probability" as const,
@@ -1191,6 +1199,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(m)", space: "O(m)" },
         visualType: "grid" as const,
         load: () => import("../algo/statistics-probability/hellinger-distance"),
+    },
+    {
+        id: "highest-density-interval",
+        name: "Highest Density Interval",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/highest-density-interval"),
     },
     {
         id: "hill-estimator",
@@ -2049,6 +2065,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/nuts-sampler"),
     },
     {
+        id: "odds-ratio",
+        name: "Odds Ratio (Woolf Interval)",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/odds-ratio"),
+    },
+    {
         id: "one-way-anova",
         name: "One-Way ANOVA",
         category: "statistics-probability" as const,
@@ -2719,6 +2743,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(points + samples)", space: "O(points + samples)" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/uniform-distribution"),
+    },
+    {
+        id: "variance-inflation-factor",
+        name: "Variance Inflation Factor",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(p^4)", space: "O(p^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/variance-inflation-factor"),
     },
     {
         id: "variational-inference-elbo",
