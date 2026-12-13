@@ -28,7 +28,7 @@
  *   - Meta carries every intermediate feature vector for verification.
  */
 
-import type { AlgorithmModule, EntityState, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
 
 const W1: number[][] = [
     [1, 0.5, -0.5, 0],
@@ -179,7 +179,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         active: number,
         logits: number[] = [],
         probabilities: number[] = [],
-        extra: Record<string, number | string | boolean | number[]> = {},
+        extra: Record<string, MetaValue> = {},
     ): VisualFrame => ({
         stepNumber: step,
         entities: makeEntities(points, active, global, logits, probabilities),

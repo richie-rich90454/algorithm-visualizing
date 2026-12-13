@@ -25,7 +25,7 @@
  *   - After the interval is formed, bars inside it turn green.
  */
 
-import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
+import type { AlgorithmModule, EntityState, MetaValue, VisualEntity, VisualFrame } from "@/types";
 
 /** Small deterministic 32-bit PRNG. */
 function mulberry32(seed: number): () => number {
@@ -120,7 +120,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: string,
         codeLineNumber: number,
         current: number,
-        extra: Record<string, number | string | boolean | number[]> = {},
+        extra: Record<string, MetaValue> = {},
         interval?: { lower: number; upper: number },
     ): VisualFrame => {
         const hasInterval = interval !== undefined;
