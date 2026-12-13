@@ -129,10 +129,6 @@ function findGenerator(a: number, b: number, prime: number): { generator: Point;
             best = { generator: multiply(order / largest, point, a, prime) as Point, order: largest };
         }
     }
-    if (best && best.order >= 5) return best;
-    // A curve whose group is a power of two has no usable odd order; the
-    // published default curve always supplies one.
-    if (a !== 2 || b !== 1 || prime !== 101) return findGenerator(2, 1, 101);
     return best ?? { generator: { x: 0, y: 1 }, order: 2 };
 }
 
@@ -178,10 +174,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             z1?: number;
             z2?: number;
         } | null) ?? {};
-    const prime = typeof task.prime === "number" && task.prime > 4 ? Math.floor(task.prime) : 101;
-    const a = typeof task.a === "number" ? task.a : 2;
-    const b = typeof task.b === "number" ? task.b : 1;
-    const { generator, order } = findGenerator(a, b, prime);
+    let prime = typeof task.prime === "number" && task.prime > 4 ? Math.floor(task.prime) : 101;
+    let a = typeof task.a === "number" ? task.a : 2;
+    let b = typeof task.b === "number" ? task.b : 1;
+    let found = findGenerator(a, b, prime);
+    if (found.order < 5) {
+        // A curve whose group has no odd factor cannot host a usable signature;
+        // the published default curve always can.
+        prime = 101;
+        a = 2;
+        b = 1;
+        found = findGenerator(a, b, prime);
+    }
+    const { generator, order } = found;
     const n = order;
 
     let privateKey = mod(task.privateKey ?? 7, n - 2) + 2;
