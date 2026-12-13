@@ -1,7 +1,7 @@
 /**
  * catalog/quantum.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 171 algorithms in the
+ * Metadata and code loaders for the 172 algorithms in the
  * quantum category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1079,6 +1079,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(steps)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/quantum/rabi-oscillation"),
+    },
+    {
+        id: "ramsey-interferometry",
+        name: "Ramsey Interferometry",
+        category: "quantum" as const,
+        complexity: { time: "O(sweep)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/quantum/ramsey-interferometry"),
     },
     {
         id: "random-circuit-sampling",

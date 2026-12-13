@@ -1,7 +1,7 @@
 /**
  * catalog/shortest-path.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 127 algorithms in the
+ * Metadata and code loaders for the 129 algorithms in the
  * shortest-path category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -103,6 +103,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(E log V)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/path/contraction-hierarchies"),
+    },
+    {
+        id: "cooperative-a-star",
+        name: "Cooperative A*",
+        category: "shortest-path" as const,
+        complexity: { time: "O(A·T·V·log(T·V))", space: "O(T·V)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/path/cooperative-a-star"),
     },
     {
         id: "count-shortest-paths",
@@ -263,6 +271,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(E log V + k * E)", space: "O(V + E + k)" },
         visualType: "graph" as const,
         load: () => import("../algo/path/eppstein-k-shortest"),
+    },
+    {
+        id: "expansive-space-tree",
+        name: "Expansive Space Trees",
+        category: "shortest-path" as const,
+        complexity: { time: "O(S²·cells)", space: "O(cells + S)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/path/expansive-space-tree"),
     },
     {
         id: "fast-sweeping",

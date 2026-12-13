@@ -1,7 +1,7 @@
 /**
  * catalog/geometry.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 300 algorithms in the
+ * Metadata and code loaders for the 304 algorithms in the
  * geometry category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -801,6 +801,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/geometric-median-weiszfeld"),
     },
     {
+        id: "gergonne-point",
+        name: "Gergonne Point",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/gergonne-point"),
+    },
+    {
         id: "gjk-convex-polygon-distance",
         name: "GJK Convex Polygon Distance",
         category: "geometry" as const,
@@ -943,6 +951,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n + 8^3)", space: "O(8^2)" },
         visualType: "graph" as const,
         load: () => import("../algo/geo/homography-dlt"),
+    },
+    {
+        id: "hopf-fibration",
+        name: "Hopf Fibration",
+        category: "geometry" as const,
+        complexity: { time: "O(m·T)", space: "O(m·T)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/hopf-fibration"),
     },
     {
         id: "horn-schunck-optical-flow",
@@ -1769,6 +1785,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/polyhedron-net-unfolding"),
     },
     {
+        id: "poncelet-porism",
+        name: "Poncelet Porism",
+        category: "geometry" as const,
+        complexity: { time: "O(starts·sides)", space: "O(starts·sides)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/poncelet-porism"),
+    },
+    {
         id: "power-diagram",
         name: "Power Diagram",
         category: "geometry" as const,
@@ -2111,6 +2135,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n + n · rows)", space: "O(n)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/squarified-treemap"),
+    },
+    {
+        id: "steiner-chain",
+        name: "Steiner Chain",
+        category: "geometry" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/steiner-chain"),
     },
     {
         id: "stereographic-projection",

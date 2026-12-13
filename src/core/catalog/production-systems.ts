@@ -1,7 +1,7 @@
 /**
  * catalog/production-systems.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 241 algorithms in the
+ * Metadata and code loaders for the 243 algorithms in the
  * production-systems category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -263,6 +263,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(capacity + rows)", space: "O(capacity + rows * width)" },
         visualType: "grid" as const,
         load: () => import("../algo/production-systems/cache-replacement-tinylfu"),
+    },
+    {
+        id: "cache-stampede-early-expiration",
+        name: "Cache Stampede Early Expiration",
+        category: "production-systems" as const,
+        complexity: { time: "O(steps * arrivals)", space: "O(steps)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/production-systems/cache-stampede-early-expiration"),
     },
     {
         id: "canary-release",
@@ -527,6 +535,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(ticks * descriptors)", space: "O(descriptors)" },
         visualType: "graph" as const,
         load: () => import("../algo/production-systems/epoll-event-loop"),
+    },
+    {
+        id: "error-budget-burn-rate",
+        name: "Error Budget Burn Rate",
+        category: "production-systems" as const,
+        complexity: { time: "O(minutes * windows)", space: "O(minutes)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/production-systems/error-budget-burn-rate"),
     },
     {
         id: "explicit-congestion-notification",

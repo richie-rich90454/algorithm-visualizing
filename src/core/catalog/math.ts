@@ -1,7 +1,7 @@
 /**
  * catalog/math.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 364 algorithms in the
+ * Metadata and code loaders for the 368 algorithms in the
  * math category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -439,6 +439,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log p)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/cipollas-algorithm"),
+    },
+    {
+        id: "circulant-matrix-diagonalization",
+        name: "Circulant Matrix Diagonalization",
+        category: "math" as const,
+        complexity: { time: "O(n²)", space: "O(n²)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/circulant-matrix-diagonalization"),
     },
     {
         id: "clenshaw-chebyshev",
@@ -959,6 +967,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n! · rⁿ)", space: "O(n²)" },
         visualType: "point" as const,
         load: () => import("../algo/math/fincke-pohst-enumeration"),
+    },
+    {
+        id: "fisher-yates-shuffle",
+        name: "Fisher-Yates Shuffle",
+        category: "math" as const,
+        complexity: { time: "O(n)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/fisher-yates-shuffle"),
     },
     {
         id: "floor-sum-algorithm",
@@ -2001,6 +2017,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/paperfolding-sequence"),
     },
     {
+        id: "parking-functions",
+        name: "Parking Functions",
+        category: "math" as const,
+        complexity: { time: "O(n^n · n log n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/parking-functions"),
+    },
+    {
         id: "particle-swarm-optimization",
         name: "Particle Swarm Optimization",
         category: "math" as const,
@@ -2783,6 +2807,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(√n · d log d)", space: "O(d)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/vampire-numbers"),
+    },
+    {
+        id: "van-der-waerden-number",
+        name: "Van der Waerden Number",
+        category: "math" as const,
+        complexity: { time: "O(r^N)", space: "O(N)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/van-der-waerden-number"),
     },
     {
         id: "van-eck-sequence",

@@ -1,7 +1,7 @@
 /**
  * catalog/cryptography-security.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 290 algorithms in the
+ * Metadata and code loaders for the 292 algorithms in the
  * cryptography-security category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -495,6 +495,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(steps)", space: "O(steps)" },
         visualType: "array" as const,
         load: () => import("../algo/cryptography-security/convolutional-code"),
+    },
+    {
+        id: "correlation-power-analysis",
+        name: "Correlation Power Analysis",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(256 * t)", space: "O(t)" },
+        visualType: "array" as const,
+        load: () => import("../algo/cryptography-security/correlation-power-analysis"),
     },
     {
         id: "counter-mode",
@@ -1135,6 +1143,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/cryptography-security/lorenz-sz40-stream-cipher"),
+    },
+    {
+        id: "lsb-steganography",
+        name: "LSB Steganography",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(n)", space: "O(c)" },
+        visualType: "array" as const,
+        load: () => import("../algo/cryptography-security/lsb-steganography"),
     },
     {
         id: "lwe-encryption",

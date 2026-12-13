@@ -1,7 +1,7 @@
 /**
  * catalog/computer-graphics.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 15 algorithms in the
+ * Metadata and code loaders for the 16 algorithms in the
  * computer-graphics category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -63,6 +63,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(64^2) DCT, O(64) rest", space: "O(64)" },
         visualType: "grid" as const,
         load: () => import("../algo/computer-graphics/jpeg-compression"),
+    },
+    {
+        id: "linear-blend-skinning",
+        name: "Linear Blend Skinning",
+        category: "computer-graphics" as const,
+        complexity: { time: "O(V · B)", space: "O(V + B)" },
+        visualType: "point" as const,
+        load: () => import("../algo/computer-graphics/linear-blend-skinning"),
     },
     {
         id: "mipmap-generation",

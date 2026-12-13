@@ -1,7 +1,7 @@
 /**
  * catalog/compilers.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 18 algorithms in the
+ * Metadata and code loaders for the 19 algorithms in the
  * compilers category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -143,6 +143,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(c * alpha(n))", space: "O(v + h)" },
         visualType: "grid" as const,
         load: () => import("../algo/compilers/steensgaard-points-to"),
+    },
+    {
+        id: "two-pass-assembler",
+        name: "Two-Pass Assembler",
+        category: "compilers" as const,
+        complexity: { time: "O(L)", space: "O(L + S)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/compilers/two-pass-assembler"),
     },
     {
         id: "y-combinator",

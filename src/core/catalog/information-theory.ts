@@ -1,7 +1,7 @@
 /**
  * catalog/information-theory.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 14 algorithms in the
+ * Metadata and code loaders for the 15 algorithms in the
  * information-theory category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -63,6 +63,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V + E + V^3)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/information-theory/index-coding"),
+    },
+    {
+        id: "information-bottleneck",
+        name: "Information Bottleneck",
+        category: "information-theory" as const,
+        complexity: { time: "O(I·|X|·|T|·|Y|)", space: "O(|X|·|T| + |T|·|Y|)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/information-theory/information-bottleneck"),
     },
     {
         id: "kraft-mcmillan-inequality",

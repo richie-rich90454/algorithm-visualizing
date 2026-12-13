@@ -1,7 +1,7 @@
 /**
  * catalog/ml-ai.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 502 algorithms in the
+ * Metadata and code loaders for the 506 algorithms in the
  * ml-ai category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1380,6 +1380,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/graph-sage"),
     },
     {
+        id: "group-equivariant-cnn",
+        name: "Group-Equivariant CNN",
+        category: "ml-ai" as const,
+        complexity: { time: "O(G * H * W * k^2)", space: "O(G * H' * W')" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ml-ai/group-equivariant-cnn"),
+    },
+    {
         id: "group-normalization",
         name: "Group Normalization",
         category: "ml-ai" as const,
@@ -2391,6 +2399,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/neural-ode"),
     },
     {
+        id: "neural-process",
+        name: "Conditional Neural Process",
+        category: "ml-ai" as const,
+        complexity: { time: "O(C * d + T * d)", space: "O(d + T)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/neural-process"),
+    },
+    {
         id: "neural-spline-flow",
         name: "Neural Spline Flow",
         category: "ml-ai" as const,
@@ -2501,6 +2517,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(epochs * n)", space: "O(n)" },
         visualType: "point" as const,
         load: () => import("../algo/ml-ai/optimistic-gradient-descent"),
+    },
+    {
+        id: "option-critic",
+        name: "Option-Critic",
+        category: "ml-ai" as const,
+        complexity: { time: "O(O * A)", space: "O(S * O * A)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ml-ai/option-critic"),
     },
     {
         id: "orpo",
@@ -2765,6 +2789,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(m * n * r)", space: "O(m * n + r * (m + n))" },
         visualType: "grid" as const,
         load: () => import("../algo/ml-ai/qlora"),
+    },
+    {
+        id: "qmix",
+        name: "QMIX Value Factorization",
+        category: "ml-ai" as const,
+        complexity: { time: "O(A * S + A * K)", space: "O(A * K + A)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/ml-ai/qmix"),
     },
     {
         id: "qr-dqn",

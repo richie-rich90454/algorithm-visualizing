@@ -1,7 +1,7 @@
 /**
  * catalog/computational-biology.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 14 algorithms in the
+ * Metadata and code loaders for the 15 algorithms in the
  * computational-biology category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -79,6 +79,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(N)", space: "O(N)" },
         visualType: "grid" as const,
         load: () => import("../algo/computational-biology/michaelis-menten-kinetics"),
+    },
+    {
+        id: "nearest-neighbor-melting-temperature",
+        name: "Nearest-Neighbor Melting Temperature",
+        category: "computational-biology" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/computational-biology/nearest-neighbor-melting-temperature"),
     },
     {
         id: "overlap-layout-consensus",

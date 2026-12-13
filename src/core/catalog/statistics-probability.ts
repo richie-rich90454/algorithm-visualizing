@@ -1,7 +1,7 @@
 /**
  * catalog/statistics-probability.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 383 algorithms in the
+ * Metadata and code loaders for the 387 algorithms in the
  * statistics-probability category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -23,6 +23,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(steps * m)", space: "O(steps + m)" },
         visualType: "point" as const,
         load: () => import("../algo/statistics-probability/adaptive-rejection-metropolis"),
+    },
+    {
+        id: "adjusted-rand-index",
+        name: "Adjusted Rand Index",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n + R * C)", space: "O(R * C)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/adjusted-rand-index"),
     },
     {
         id: "akaike-information-criterion",
@@ -863,6 +871,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(permutations * n^2)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/energy-distance-two-sample"),
+    },
+    {
+        id: "epps-singleton-test",
+        name: "Epps-Singleton Test",
+        category: "statistics-probability" as const,
+        complexity: { time: "O((n + m) * K + K^3)", space: "O(K^2)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/epps-singleton-test"),
     },
     {
         id: "equivalence-testing",
@@ -1825,6 +1841,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/manova-wilks-lambda"),
     },
     {
+        id: "mantel-test",
+        name: "Mantel Test",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n! * n^2)", space: "O(n^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/mantel-test"),
+    },
+    {
         id: "marchenko-pastur-distribution",
         name: "Marchenko-Pastur Distribution",
         category: "statistics-probability" as const,
@@ -2031,6 +2055,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(permutations * n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/statistics-probability/morans-i-spatial-autocorrelation"),
+    },
+    {
+        id: "moses-test",
+        name: "Moses Test",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(C(N,n) * C(n,h) * h)", space: "O(N)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/moses-test"),
     },
     {
         id: "multilevel-monte-carlo",
