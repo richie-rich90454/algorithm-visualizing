@@ -40,7 +40,7 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
  *
  * @param arr The current array values, in display order.
  * @param states Optional index → state overrides for this frame.
- * @returns An array of `VisualEntity` bars with placeholder positions.
+ * @returns An array of `VisualEntity` bars with initial positions.
  */
 function makeBars(arr: number[], states: Map<number, EntityState> = new Map()): VisualEntity[] {
     return arr.map((value, index) => ({
