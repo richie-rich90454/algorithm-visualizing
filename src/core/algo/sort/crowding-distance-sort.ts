@@ -23,7 +23,7 @@
  * ---------------------------------------------------------------------------
  * Visualization mapping
  * ---------------------------------------------------------------------------
- *   - One bar per point, labelled with its coordinate pair; height is the
+ *   - One bar per point, labeled with its coordinate pair; height is the
  *     crowding distance (boundary points are drawn at a capped height).
  *   - The point being updated is YELLOW (comparing).
  *   - The two neighbors used in the gap are PINK (highlight).

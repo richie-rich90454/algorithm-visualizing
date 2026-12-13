@@ -24,7 +24,7 @@
  * ---------------------------------------------------------------------------
  * Visualization mapping
  * ---------------------------------------------------------------------------
- *   - One bar per point, labelled with its two objective values.
+ *   - One bar per point, labeled with its two objective values.
  *   - The pair under test is YELLOW (comparing), the dominated point PINK
  *     (highlight).
  *   - Points just assigned to a front turn GREEN (sorted).
