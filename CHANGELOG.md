@@ -10,6 +10,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Nothing yet.
 
+## [1.14.0] - 2026-12-13
+
+### Added
+
+- The catalog grows from 4,944 to 5,004 verified algorithms, each with full metadata, textbook pseudocode, all seven education fields, deterministic frames, and a companion oracle test.
+
+### Fixed
+
+- American spelling in two Pareto sort modules.
+- An untested leftover module was removed rather than registered.
+
+### Changed
+
+- Duplicates rejected this round: `treedepth-exact-dp` and a geometry copy of `latin-hypercube-sampling`.
+
 ## [1.13.0] - 2026-12-13
 
 ### Added
