@@ -10,6 +10,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Nothing yet.
 
+## [1.11.0] - 2026-12-13
+
+### Added
+
+- The catalog grows from 4,744 to 4,815 verified algorithms, each with full metadata, textbook pseudocode, all seven education fields, deterministic frames, and a companion oracle test.
+
+### Fixed
+
+- Extremal-optimization spins, swept-collision impact time, and Myerson active-index arrays were typed incorrectly.
+- Six pseudocode listings were shorter than the eight-character contract.
+- Two parser tests read their default inputs without a shape cast.
+
 ## [1.10.0] - 2026-12-13
 
 ### Added
