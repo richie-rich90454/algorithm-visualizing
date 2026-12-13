@@ -53,7 +53,7 @@ function finalMeta(message: string): Record<string, unknown> {
 describe("HL7 v2 Message Parsing", () => {
     it("matches the independent splitting oracle", () => {
         const cases = [
-            mod.defaultInput.message as string,
+            (mod.defaultInput as { message: string }).message,
             "MSH*%$!?*A*B\rPID*1*2",
             "PID|1||12345^^^MRN",
             "",
