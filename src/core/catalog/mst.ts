@@ -1,7 +1,7 @@
 /**
  * catalog/mst.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 73 algorithms in the
+ * Metadata and code loaders for the 74 algorithms in the
  * mst category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -463,6 +463,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V^(V-2) · (V + P))", space: "O(V + E + P)" },
         visualType: "graph" as const,
         load: () => import("../algo/mst/pareto-spanning-tree"),
+    },
+    {
+        id: "planar-dual-mst",
+        name: "Planar Dual MST",
+        category: "mst" as const,
+        complexity: { time: "O(E F + E log E)", space: "O(F + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/planar-dual-mst"),
     },
     {
         id: "prim-heap",

@@ -1,7 +1,7 @@
 /**
  * catalog/sorting.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 219 algorithms in the
+ * Metadata and code loaders for the 226 algorithms in the
  * sorting category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -521,6 +521,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/sort/grail-sort"),
     },
     {
+        id: "group-the-people-given-the-group-size",
+        name: "Group the People Given the Group Size",
+        category: "sorting" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/group-the-people-given-the-group-size"),
+    },
+    {
         id: "h-index",
         name: "H-Index",
         category: "sorting" as const,
@@ -673,6 +681,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/sort/largest-number"),
     },
     {
+        id: "largest-values-from-labels",
+        name: "Largest Values From Labels",
+        category: "sorting" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/largest-values-from-labels"),
+    },
+    {
         id: "las-vegas",
         name: "Las Vegas (Randomized Quicksort)",
         category: "sorting" as const,
@@ -745,6 +761,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/sort/maximum-gap"),
     },
     {
+        id: "maximum-number-of-consecutive-values-you-can-make",
+        name: "Maximum Number of Consecutive Values You Can Make",
+        category: "sorting" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/maximum-number-of-consecutive-values-you-can-make"),
+    },
+    {
         id: "maximum-performance-of-a-team",
         name: "Maximum Performance of a Team",
         category: "sorting" as const,
@@ -767,6 +791,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k log k)", space: "O(k)" },
         visualType: "array" as const,
         load: () => import("../algo/sort/maximum-units-on-a-truck"),
+    },
+    {
+        id: "maximum-width-ramp",
+        name: "Maximum Width Ramp",
+        category: "sorting" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/maximum-width-ramp"),
     },
     {
         id: "median-of-three-quicksort",
@@ -855,6 +887,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/sort/minimum-increment-to-make-array-unique"),
+    },
+    {
+        id: "minimum-number-of-moves-to-seat-everyone",
+        name: "Minimum Number of Moves to Seat Everyone",
+        category: "sorting" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/sort/minimum-number-of-moves-to-seat-everyone"),
     },
     {
         id: "minimum-number-of-refueling-stops",
@@ -1431,6 +1471,22 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n) expected", space: "O(log n)" },
         visualType: "array" as const,
         load: () => import("../algo/sort/smoothed-quicksort"),
+    },
+    {
+        id: "sort-characters-by-frequency",
+        name: "Sort Characters by Frequency",
+        category: "sorting" as const,
+        complexity: { time: "O(n + k)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/sort/sort-characters-by-frequency"),
+    },
+    {
+        id: "sort-matrix-diagonally",
+        name: "Sort the Matrix Diagonally",
+        category: "sorting" as const,
+        complexity: { time: "O(r * c * log(min(r, c)))", space: "O(min(r, c))" },
+        visualType: "grid" as const,
+        load: () => import("../algo/sort/sort-matrix-diagonally"),
     },
     {
         id: "sorting-with-lies",

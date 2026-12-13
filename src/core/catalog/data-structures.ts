@@ -1,7 +1,7 @@
 /**
  * catalog/data-structures.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 314 algorithms in the
+ * Metadata and code loaders for the 315 algorithms in the
  * data-structures category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1479,6 +1479,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log n) avg", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/ds/octree"),
+    },
+    {
+        id: "offline-dynamic-connectivity",
+        name: "Offline Dynamic Connectivity",
+        category: "data-structures" as const,
+        complexity: { time: "O(E log T log V)", space: "O(V + E log T)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/ds/offline-dynamic-connectivity"),
     },
     {
         id: "okasaki-real-time-queue",

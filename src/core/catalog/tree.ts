@@ -1,7 +1,7 @@
 /**
  * catalog/tree.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 136 algorithms in the
+ * Metadata and code loaders for the 138 algorithms in the
  * tree category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -487,6 +487,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log n) amortized per operation", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/self-adjusting-top-tree"),
+    },
+    {
+        id: "spr-distance",
+        name: "SPR Distance",
+        category: "tree" as const,
+        complexity: { time: "O(b^d) worst case", space: "O(b^d)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/spr-distance"),
     },
     {
         id: "strahler-number",
@@ -1095,5 +1103,13 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log n) per operation", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/weight-biased-leftist-tree"),
+    },
+    {
+        id: "yule-harding-model",
+        name: "Yule-Harding Model",
+        category: "tree" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/yule-harding-model"),
     },
 ];

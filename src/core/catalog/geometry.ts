@@ -1,7 +1,7 @@
 /**
  * catalog/geometry.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 249 algorithms in the
+ * Metadata and code loaders for the 253 algorithms in the
  * geometry category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1153,6 +1153,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/medial-axis"),
     },
     {
+        id: "median-cut-color-quantization",
+        name: "Median Cut Color Quantization",
+        category: "geometry" as const,
+        complexity: { time: "O(k·n log n)", space: "O(n + k)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/geo/median-cut-color-quantization"),
+    },
+    {
         id: "melkman-convex-hull",
         name: "Melkman Convex Hull",
         category: "geometry" as const,
@@ -1361,6 +1369,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/persistent-homology-matrix-reduction"),
     },
     {
+        id: "perspective-correct-texture-mapping",
+        name: "Perspective-Correct Texture Mapping",
+        category: "geometry" as const,
+        complexity: { time: "O(pixels)", space: "O(screen)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/geo/perspective-correct-texture-mapping"),
+    },
+    {
         id: "pick-theorem-lattice-points",
         name: "Pick's Theorem (Lattice Points)",
         category: "geometry" as const,
@@ -1519,6 +1535,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(K·D·L + K·n²)", space: "O(K·D + n²)" },
         visualType: "grid" as const,
         load: () => import("../algo/geo/radon-transform-reconstruction"),
+    },
+    {
+        id: "random-walker-segmentation",
+        name: "Random Walker Segmentation",
+        category: "geometry" as const,
+        complexity: { time: "O(sweeps·pixels)", space: "O(pixels)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/geo/random-walker-segmentation"),
     },
     {
         id: "ransac-consensus",
@@ -1711,6 +1735,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/sobol-sequence"),
+    },
+    {
+        id: "space-carving",
+        name: "Space Carving (Visual Hull)",
+        category: "geometry" as const,
+        complexity: { time: "O(V·views·spheres)", space: "O(N³)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/geo/space-carving"),
     },
     {
         id: "space-colonization-branching",

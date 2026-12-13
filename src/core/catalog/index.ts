@@ -26,7 +26,7 @@ export interface CategoryShard {
 export const CATEGORY_INDEX: CategoryShard[] = [
     {
         id: "sorting" as const,
-        count: 219,
+        count: 226,
         load: () => import("./sorting"),
     },
     {
@@ -36,42 +36,42 @@ export const CATEGORY_INDEX: CategoryShard[] = [
     },
     {
         id: "graph" as const,
-        count: 297,
+        count: 303,
         load: () => import("./graph"),
     },
     {
         id: "shortest-path" as const,
-        count: 108,
+        count: 110,
         load: () => import("./shortest-path"),
     },
     {
         id: "mst" as const,
-        count: 73,
+        count: 74,
         load: () => import("./mst"),
     },
     {
         id: "flow" as const,
-        count: 106,
+        count: 108,
         load: () => import("./flow"),
     },
     {
         id: "tree" as const,
-        count: 136,
+        count: 138,
         load: () => import("./tree"),
     },
     {
         id: "string" as const,
-        count: 231,
+        count: 235,
         load: () => import("./string"),
     },
     {
         id: "math" as const,
-        count: 322,
+        count: 326,
         load: () => import("./math"),
     },
     {
         id: "dynamic-programming" as const,
-        count: 227,
+        count: 231,
         load: () => import("./dynamic-programming"),
     },
     {
@@ -81,17 +81,17 @@ export const CATEGORY_INDEX: CategoryShard[] = [
     },
     {
         id: "geometry" as const,
-        count: 249,
+        count: 253,
         load: () => import("./geometry"),
     },
     {
         id: "data-structures" as const,
-        count: 314,
+        count: 315,
         load: () => import("./data-structures"),
     },
     {
         id: "ml-ai" as const,
-        count: 459,
+        count: 463,
         load: () => import("./ml-ai"),
     },
     {
@@ -116,7 +116,7 @@ export const CATEGORY_INDEX: CategoryShard[] = [
     },
     {
         id: "statistics-probability" as const,
-        count: 339,
+        count: 343,
         load: () => import("./statistics-probability"),
     },
     {
