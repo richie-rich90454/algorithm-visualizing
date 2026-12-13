@@ -118,7 +118,7 @@ describe("Ostrowski numeration", () => {
     });
 
     it("has well-shaped frames and terminates", () => {
-        const list = runCase(mod.defaultInput);
+        const list = runCase(mod.defaultInput as Case);
         checkShape(list);
         const generator = mod.run(mod.defaultInput);
         let count = 0;
@@ -128,6 +128,6 @@ describe("Ostrowski numeration", () => {
     });
 
     it("is deterministic", () => {
-        expect(JSON.stringify(runCase(mod.defaultInput))).toBe(JSON.stringify(runCase(mod.defaultInput)));
+        expect(JSON.stringify(runCase(mod.defaultInput as Case))).toBe(JSON.stringify(runCase(mod.defaultInput as Case)));
     });
 });
