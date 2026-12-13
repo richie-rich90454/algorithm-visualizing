@@ -106,7 +106,7 @@ describe("Vamana Graph ANN Search", () => {
                 expect(edge.targetId).toMatch(/^node-s\d+$/);
                 expect(edge.directed).toBe(true);
             }
-            referenced.add(frame.codeLineNumber);
+            if (frame.codeLineNumber !== undefined) referenced.add(frame.codeLineNumber);
         });
         for (let line = 0; line < (mod.pseudocode?.length ?? 0); line += 1) {
             expect(referenced.has(line), `pseudocode line ${line} is never referenced`).toBe(true);

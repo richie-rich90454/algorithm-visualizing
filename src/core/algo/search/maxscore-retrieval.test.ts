@@ -85,7 +85,7 @@ describe("MaxScore Top-k Retrieval", () => {
                 expect(entity.type).toBe("bar");
                 expect(entity.id).toMatch(/^bar-\d+$/);
             }
-            referenced.add(frame.codeLineNumber);
+            if (frame.codeLineNumber !== undefined) referenced.add(frame.codeLineNumber);
         });
         for (let line = 0; line < (mod.pseudocode?.length ?? 0); line += 1) {
             expect(referenced.has(line), `pseudocode line ${line} is never referenced`).toBe(true);
