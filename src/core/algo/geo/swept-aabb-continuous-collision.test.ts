@@ -52,7 +52,7 @@ describe("SweptAABBContinuousCollision", () => {
             }
         }
         const last = all().at(-1)!;
-        const toi = last.meta.toi as number | null;
+        const toi = last.meta.toi as number;
         expect(toi).not.toBeNull();
         expect(expected).not.toBeNull();
         expect(Math.abs(toi - expected!)).toBeLessThan(2 * dt);
