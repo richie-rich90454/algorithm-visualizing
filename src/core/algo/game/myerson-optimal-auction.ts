@@ -87,7 +87,7 @@ function normalize(raw: Array<{ name?: string; values?: number[]; weights?: numb
 
 function makeCells(
     bidders: Bidder[],
-    active: number[][],
+    active: number[],
     winner: number,
     payment: number,
     revenue: number,
