@@ -1,7 +1,7 @@
 /**
  * catalog/ml-ai.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 490 algorithms in the
+ * Metadata and code loaders for the 494 algorithms in the
  * ml-ai category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -554,6 +554,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n * d * d_v)", space: "O(d * d_v + n * d_v)" },
         visualType: "grid" as const,
         load: () => import("../algo/ml-ai/cosformer"),
+    },
+    {
+        id: "counterfactual-explanation",
+        name: "Counterfactual Explanation",
+        category: "ml-ai" as const,
+        complexity: { time: "O(iterations)", space: "O(iterations)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/counterfactual-explanation"),
     },
     {
         id: "ctc-loss",
@@ -2615,6 +2623,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/policy-gradient-reinforce"),
     },
     {
+        id: "population-based-training",
+        name: "Population-Based Training",
+        category: "ml-ai" as const,
+        complexity: { time: "O(generations * P log P)", space: "O(P)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/population-based-training"),
+    },
+    {
         id: "ppo",
         name: "Proximal Policy Optimization",
         category: "ml-ai" as const,
@@ -3151,6 +3167,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/shampoo-optimizer"),
     },
     {
+        id: "shapelet-transform",
+        name: "Shapelet Transform",
+        category: "ml-ai" as const,
+        complexity: { time: "O(S^2 * T^2 * L)", space: "O(S * T)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/shapelet-transform"),
+    },
+    {
         id: "sharpness-aware-minimization",
         name: "Sharpness-Aware Minimization (SAM)",
         category: "ml-ai" as const,
@@ -3221,6 +3245,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n*w*d)", space: "O(n*w)" },
         visualType: "grid" as const,
         load: () => import("../algo/ml-ai/sliding-window-attention"),
+    },
+    {
+        id: "slope-one-recommender",
+        name: "Slope One Recommender",
+        category: "ml-ai" as const,
+        complexity: { time: "O(users * items^2)", space: "O(items^2)" },
+        visualType: "matrix" as const,
+        load: () => import("../algo/ml-ai/slope-one-recommender"),
     },
     {
         id: "slow-feature-analysis",

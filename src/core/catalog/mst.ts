@@ -1,7 +1,7 @@
 /**
  * catalog/mst.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 87 algorithms in the
+ * Metadata and code loaders for the 89 algorithms in the
  * mst category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -489,6 +489,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/mst/mst-verification-tarjan"),
     },
     {
+        id: "multiobjective-spanning-tree",
+        name: "Multiobjective Spanning Tree (Pareto Front)",
+        category: "mst" as const,
+        complexity: { time: "O(2^E · (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/multiobjective-spanning-tree"),
+    },
+    {
         id: "node-weighted-steiner-tree",
         name: "Node-Weighted Steiner Tree",
         category: "mst" as const,
@@ -599,6 +607,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n² log n)", space: "O(n²)" },
         visualType: "graph" as const,
         load: () => import("../algo/mst/single-linkage-clustering"),
+    },
+    {
+        id: "sliding-window-mst",
+        name: "Sliding-Window Minimum Spanning Forest",
+        category: "mst" as const,
+        complexity: { time: "O(m·(V + W))", space: "O(V + W)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/sliding-window-mst"),
     },
     {
         id: "spanning-tree-congestion",

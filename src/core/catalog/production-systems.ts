@@ -1,7 +1,7 @@
 /**
  * catalog/production-systems.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 235 algorithms in the
+ * Metadata and code loaders for the 237 algorithms in the
  * production-systems category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -609,6 +609,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/production-systems/fletchers-checksum"),
     },
     {
+        id: "foster-b-tree",
+        name: "Foster B-Tree",
+        category: "production-systems" as const,
+        complexity: { time: "O(t log n) per operation", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/production-systems/foster-b-tree"),
+    },
+    {
         id: "fountain-code",
         name: "Fountain Code",
         category: "production-systems" as const,
@@ -839,6 +847,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(records)", space: "O(records + pages)" },
         visualType: "array" as const,
         load: () => import("../algo/production-systems/journaling-file-system"),
+    },
+    {
+        id: "kafka-isr-replication",
+        name: "Kafka In-Sync Replica Replication",
+        category: "production-systems" as const,
+        complexity: { time: "O(n * r)", space: "O(r)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/production-systems/kafka-isr-replication"),
     },
     {
         id: "kafka-log-compaction",

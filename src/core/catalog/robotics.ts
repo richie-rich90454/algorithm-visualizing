@@ -1,7 +1,7 @@
 /**
  * catalog/robotics.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 13 algorithms in the
+ * Metadata and code loaders for the 14 algorithms in the
  * robotics category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -47,6 +47,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(C + I·M·S)", space: "O(C + S)" },
         visualType: "point" as const,
         load: () => import("../algo/robotics/ndt-scan-matching"),
+    },
+    {
+        id: "newton-euler-inverse-dynamics",
+        name: "Newton-Euler Inverse Dynamics",
+        category: "robotics" as const,
+        complexity: { time: "O(L)", space: "O(L)" },
+        visualType: "point" as const,
+        load: () => import("../algo/robotics/newton-euler-inverse-dynamics"),
     },
     {
         id: "occupancy-grid-mapping",

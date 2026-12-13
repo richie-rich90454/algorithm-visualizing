@@ -1,7 +1,7 @@
 /**
  * catalog/shortest-path.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 123 algorithms in the
+ * Metadata and code loaders for the 125 algorithms in the
  * shortest-path category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -705,6 +705,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/path/prioritized-sweeping"),
     },
     {
+        id: "priority-based-search",
+        name: "Priority-Based Search (Multi-Agent)",
+        category: "shortest-path" as const,
+        complexity: { time: "O(branch^depth · A·V·H)", space: "O(A·H)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/path/priority-based-search"),
+    },
+    {
         id: "probabilistic-roadmap",
         name: "Probabilistic Roadmap",
         category: "shortest-path" as const,
@@ -895,6 +903,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n³ + 2^n n²)", space: "O(n² + 2^n)" },
         visualType: "grid" as const,
         load: () => import("../algo/path/stacker-crane"),
+    },
+    {
+        id: "state-lattice-planner",
+        name: "State Lattice Planner",
+        category: "shortest-path" as const,
+        complexity: { time: "O(S²)", space: "O(S)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/path/state-lattice-planner"),
     },
     {
         id: "stochastic-shortest-path",

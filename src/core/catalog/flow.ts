@@ -1,7 +1,7 @@
 /**
  * catalog/flow.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 122 algorithms in the
+ * Metadata and code loaders for the 124 algorithms in the
  * flow category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -585,6 +585,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/flow/maximum-density-subgraph"),
     },
     {
+        id: "maximum-flow-with-vertex-capacities",
+        name: "Maximum Flow with Vertex Capacities",
+        category: "flow" as const,
+        complexity: { time: "O(V·E²)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/flow/maximum-flow-with-vertex-capacities"),
+    },
+    {
         id: "mcnaughton-wrap-around",
         name: "McNaughton's Rule",
         category: "flow" as const,
@@ -959,6 +967,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V³)", space: "O(V²)" },
         visualType: "graph" as const,
         load: () => import("../algo/flow/tutte-matrix-matching"),
+    },
+    {
+        id: "unrelated-machines-scheduling-dp",
+        name: "Unrelated Machines Scheduling (2 Machines, DP)",
+        category: "flow" as const,
+        complexity: { time: "O(n·P)", space: "O(P)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/flow/unrelated-machines-scheduling-dp"),
     },
     {
         id: "vertex-split-disjoint-paths",

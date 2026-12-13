@@ -1,7 +1,7 @@
 /**
  * catalog/tree.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 166 algorithms in the
+ * Metadata and code loaders for the 168 algorithms in the
  * tree category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -785,6 +785,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/tree-centroid"),
     },
     {
+        id: "tree-chromatic-symmetric-function",
+        name: "Tree Chromatic Symmetric Function",
+        category: "tree" as const,
+        complexity: { time: "O(B * V)", space: "O(V + P)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/tree-chromatic-symmetric-function"),
+    },
+    {
         id: "tree-colless-index",
         name: "Colless Tree Imbalance",
         category: "tree" as const,
@@ -911,6 +919,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V)", space: "O(V)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/tree-euler-tour"),
+    },
+    {
+        id: "tree-hackenbush-nim-value",
+        name: "Green Hackenbush on a Tree",
+        category: "tree" as const,
+        complexity: { time: "O(S * V * E), S <= 2^(V-1)", space: "O(S * V)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/tree-hackenbush-nim-value"),
     },
     {
         id: "tree-hashing",

@@ -1,7 +1,7 @@
 /**
  * catalog/compilers.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 16 algorithms in the
+ * Metadata and code loaders for the 17 algorithms in the
  * compilers category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -103,6 +103,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/compilers/operator-strength-reduction"),
+    },
+    {
+        id: "phi-elimination",
+        name: "Phi Elimination (Out of SSA)",
+        category: "compilers" as const,
+        complexity: { time: "O(V + E + C²)", space: "O(V + C)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/compilers/phi-elimination"),
     },
     {
         id: "sparse-conditional-constant-propagation",

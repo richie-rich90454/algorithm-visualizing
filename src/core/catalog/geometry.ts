@@ -1,7 +1,7 @@
 /**
  * catalog/geometry.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 288 algorithms in the
+ * Metadata and code loaders for the 292 algorithms in the
  * geometry category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1241,6 +1241,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/marching-squares-isocontour"),
     },
     {
+        id: "marden-steiner-inellipse",
+        name: "Marden's Theorem (Steiner Inellipse)",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(K)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/marden-steiner-inellipse"),
+    },
+    {
         id: "max-collinear-points-line-through-most",
         name: "Max Collinear Points",
         category: "geometry" as const,
@@ -1377,6 +1385,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/minkowski-sum"),
     },
     {
+        id: "miquel-point",
+        name: "Miquel Point",
+        category: "geometry" as const,
+        complexity: { time: "O(K)", space: "O(K)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/miquel-point"),
+    },
+    {
         id: "moller-trumbore-ray-triangle",
         name: "Möller–Trumbore Ray/Triangle Intersection",
         category: "geometry" as const,
@@ -1447,6 +1463,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/geo/multiview-triangulation-dlt"),
+    },
+    {
+        id: "napoleon-theorem",
+        name: "Napoleon's Theorem",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/napoleon-theorem"),
     },
     {
         id: "natural-cubic-spline",
@@ -1919,6 +1943,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(t * b)", space: "O(b)" },
         visualType: "array" as const,
         load: () => import("../algo/geo/simhash"),
+    },
+    {
+        id: "simson-line",
+        name: "Simson Line",
+        category: "geometry" as const,
+        complexity: { time: "O(K)", space: "O(K)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/simson-line"),
     },
     {
         id: "skyline-divide-conquer",

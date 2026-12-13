@@ -1,7 +1,7 @@
 /**
  * catalog/parallel-distributed.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 206 algorithms in the
+ * Metadata and code loaders for the 207 algorithms in the
  * parallel-distributed category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -103,6 +103,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k) insert", space: "O(m) bits" },
         visualType: "grid" as const,
         load: () => import("../algo/ds/bloom-clock"),
+    },
+    {
+        id: "bracha-reliable-broadcast",
+        name: "Bracha's Reliable Broadcast",
+        category: "parallel-distributed" as const,
+        complexity: { time: "O(n^2) messages", space: "O(n^2)" },
+        visualType: "point" as const,
+        load: () => import("../algo/parallel-distributed/bracha-reliable-broadcast"),
     },
     {
         id: "bulk-synchronous-parallel",

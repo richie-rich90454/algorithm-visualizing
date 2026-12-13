@@ -1,7 +1,7 @@
 /**
  * catalog/quantum.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 169 algorithms in the
+ * Metadata and code loaders for the 170 algorithms in the
  * quantum category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1279,6 +1279,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n) matrix products", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/quantum/trotter-suzuki-decomposition"),
+    },
+    {
+        id: "unambiguous-state-discrimination",
+        name: "Unambiguous State Discrimination",
+        category: "quantum" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/quantum/unambiguous-state-discrimination"),
     },
     {
         id: "union-find-decoder",

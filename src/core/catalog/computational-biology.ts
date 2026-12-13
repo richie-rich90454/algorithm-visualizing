@@ -1,7 +1,7 @@
 /**
  * catalog/computational-biology.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 12 algorithms in the
+ * Metadata and code loaders for the 13 algorithms in the
  * computational-biology category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -39,6 +39,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/computational-biology/hardy-weinberg-equilibrium"),
+    },
+    {
+        id: "hp-lattice-protein-folding",
+        name: "HP Lattice Protein Folding",
+        category: "computational-biology" as const,
+        complexity: { time: "O(c^n) walks", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/computational-biology/hp-lattice-protein-folding"),
     },
     {
         id: "isoelectric-point",

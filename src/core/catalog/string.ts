@@ -1,7 +1,7 @@
 /**
  * catalog/string.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 263 algorithms in the
+ * Metadata and code loaders for the 267 algorithms in the
  * string category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1225,6 +1225,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/move-to-front-transform"),
     },
     {
+        id: "mustache-template-rendering",
+        name: "Mustache Template Rendering",
+        category: "string" as const,
+        complexity: { time: "O(template + output)", space: "O(template)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/mustache-template-rendering"),
+    },
+    {
         id: "myers-bitparallel-approx",
         name: "Myers Bit-Parallel Approx",
         category: "string" as const,
@@ -1263,6 +1271,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(nm)", space: "O(nm)" },
         visualType: "grid" as const,
         load: () => import("../algo/string/needleman-wunsch-alignment"),
+    },
+    {
+        id: "newick-tree-parsing",
+        name: "Newick Tree Parsing",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/string/newick-tree-parsing"),
     },
     {
         id: "non-trivial-period",
@@ -1665,6 +1681,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/shunting-yard-parse"),
     },
     {
+        id: "smiles-graph-parsing",
+        name: "SMILES Graph Parsing",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(atoms + bonds)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/string/smiles-graph-parsing"),
+    },
+    {
         id: "smith-waterman-alignment",
         name: "Smith-Waterman",
         category: "string" as const,
@@ -2015,6 +2039,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n · w)", space: "O(n)" },
         visualType: "text" as const,
         load: () => import("../algo/string/wadler-pretty-printer"),
+    },
+    {
+        id: "webassembly-module-parsing",
+        name: "WebAssembly Module Parsing",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/webassembly-module-parsing"),
     },
     {
         id: "websocket-frame-parsing",

@@ -1,7 +1,7 @@
 /**
  * catalog/computer-graphics.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 14 algorithms in the
+ * Metadata and code loaders for the 15 algorithms in the
  * computer-graphics category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -111,6 +111,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(O + W·H)", space: "O(W·H)" },
         visualType: "grid" as const,
         load: () => import("../algo/computer-graphics/shadow-mapping"),
+    },
+    {
+        id: "whitted-ray-tracing",
+        name: "Whitted Ray Tracing",
+        category: "computer-graphics" as const,
+        complexity: { time: "O(P·D·S)", space: "O(P + D)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-graphics/whitted-ray-tracing"),
     },
     {
         id: "z-buffer-rasterization",
