@@ -1,7 +1,7 @@
 /**
  * catalog/quantum.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 167 algorithms in the
+ * Metadata and code loaders for the 168 algorithms in the
  * quantum category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -607,6 +607,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(g)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/quantum/pauli-gates"),
+    },
+    {
+        id: "pretty-good-measurement",
+        name: "Pretty-Good Measurement",
+        category: "quantum" as const,
+        complexity: { time: "O(k)", space: "O(k)" },
+        visualType: "array" as const,
+        load: () => import("../algo/quantum/pretty-good-measurement"),
     },
     {
         id: "probabilistic-error-cancellation",

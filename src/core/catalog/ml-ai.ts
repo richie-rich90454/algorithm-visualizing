@@ -1,7 +1,7 @@
 /**
  * catalog/ml-ai.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 483 algorithms in the
+ * Metadata and code loaders for the 486 algorithms in the
  * ml-ai category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -2567,6 +2567,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/poincare-embedding"),
     },
     {
+        id: "pointnet",
+        name: "PointNet",
+        category: "ml-ai" as const,
+        complexity: { time: "O(n * d * f)", space: "O(n * f)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/pointnet"),
+    },
+    {
         id: "policy-gradient-reinforce",
         name: "Policy Gradient (REINFORCE)",
         category: "ml-ai" as const,
@@ -2613,6 +2621,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n + batch)", space: "O(n + batch)" },
         visualType: "array" as const,
         load: () => import("../algo/ml-ai/prioritized-experience-replay"),
+    },
+    {
+        id: "probit-regression",
+        name: "Probit Regression",
+        category: "ml-ai" as const,
+        complexity: { time: "O(iterations * n)", space: "O(iterations * n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/probit-regression"),
     },
     {
         id: "product-of-experts",
@@ -3509,6 +3525,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n_enc^2 * d + n_enc * d^2 + n_dec * n_enc * d)", space: "O(n_dec * n_enc)" },
         visualType: "grid" as const,
         load: () => import("../algo/ml-ai/t5-model"),
+    },
+    {
+        id: "td-lambda",
+        name: "TD(lambda) with Eligibility Traces",
+        category: "ml-ai" as const,
+        complexity: { time: "O(episodes * steps * states)", space: "O(states)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/td-lambda"),
     },
     {
         id: "td3",

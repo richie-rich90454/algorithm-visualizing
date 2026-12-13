@@ -1,7 +1,7 @@
 /**
  * catalog/computer-vision.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 12 algorithms in the
+ * Metadata and code loaders for the 13 algorithms in the
  * computer-vision category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -103,5 +103,13 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(W·H·w²)", space: "O(W·H)" },
         visualType: "grid" as const,
         load: () => import("../algo/computer-vision/ssim"),
+    },
+    {
+        id: "viola-jones-face-detection",
+        name: "Viola-Jones Face Detection",
+        category: "computer-vision" as const,
+        complexity: { time: "O(W H + windows * features)", space: "O(W H)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-vision/viola-jones-face-detection"),
     },
 ];

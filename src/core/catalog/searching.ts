@@ -1,7 +1,7 @@
 /**
  * catalog/searching.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 194 algorithms in the
+ * Metadata and code loaders for the 198 algorithms in the
  * searching category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -689,6 +689,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/horn-sat"),
     },
     {
+        id: "houdini-invariant-inference",
+        name: "Houdini Invariant Inference",
+        category: "searching" as const,
+        complexity: { time: "O(m² · e)", space: "O(n + m)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/search/houdini-invariant-inference"),
+    },
+    {
         id: "htn-planning",
         name: "HTN Planning",
         category: "searching" as const,
@@ -895,6 +903,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(2^n m)", space: "O(n + m)" },
         visualType: "grid" as const,
         load: () => import("../algo/search/maxsat"),
+    },
+    {
+        id: "maxscore-retrieval",
+        name: "MaxScore Top-k Retrieval",
+        category: "searching" as const,
+        complexity: { time: "O(total postings) worst, pruned in practice", space: "O(terms + k)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/maxscore-retrieval"),
     },
     {
         id: "median-of-medians-select",
@@ -1119,6 +1135,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(C(n,m)*m^2)", space: "O(m)" },
         visualType: "array" as const,
         load: () => import("../algo/search/permutation-pattern-matching"),
+    },
+    {
+        id: "pgm-index-search",
+        name: "PGM-Index Search",
+        category: "searching" as const,
+        complexity: { time: "O(log S + log ε) per query", space: "O(S)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/pgm-index-search"),
     },
     {
         id: "ppsz-sat-search",
@@ -1511,6 +1535,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(b^(C*/ε))", space: "O(b^(C*/ε))" },
         visualType: "graph" as const,
         load: () => import("../algo/search/uniform-cost-search"),
+    },
+    {
+        id: "vamana-ann-search",
+        name: "Vamana Graph ANN Search",
+        category: "searching" as const,
+        complexity: { time: "O(n · L · R) build, O(L · R) query", space: "O(n · R)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/search/vamana-ann-search"),
     },
     {
         id: "variable-neighborhood-search",

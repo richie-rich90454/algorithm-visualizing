@@ -1,7 +1,7 @@
 /**
  * catalog/information-theory.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 10 algorithms in the
+ * Metadata and code loaders for the 11 algorithms in the
  * information-theory category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -39,6 +39,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(d n)", space: "O(d)" },
         visualType: "grid" as const,
         load: () => import("../algo/information-theory/gilbert-varshamov-bound"),
+    },
+    {
+        id: "index-coding",
+        name: "Index Coding (Clique Cover)",
+        category: "information-theory" as const,
+        complexity: { time: "O(V + E + V^3)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/information-theory/index-coding"),
     },
     {
         id: "kraft-mcmillan-inequality",

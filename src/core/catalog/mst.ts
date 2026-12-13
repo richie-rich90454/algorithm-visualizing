@@ -1,7 +1,7 @@
 /**
  * catalog/mst.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 84 algorithms in the
+ * Metadata and code loaders for the 85 algorithms in the
  * mst category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -679,5 +679,13 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(r·E²·(V+E))", space: "O(V+E)" },
         visualType: "graph" as const,
         load: () => import("../algo/mst/weighted-matroid-intersection"),
+    },
+    {
+        id: "yao-mst",
+        name: "Yao's MST",
+        category: "mst" as const,
+        complexity: { time: "O(E log log V)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/yao-mst"),
     },
 ];

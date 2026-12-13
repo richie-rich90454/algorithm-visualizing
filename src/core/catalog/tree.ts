@@ -1,7 +1,7 @@
 /**
  * catalog/tree.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 162 algorithms in the
+ * Metadata and code loaders for the 164 algorithms in the
  * tree category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -391,6 +391,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/lukasiewicz-word-tree"),
+    },
+    {
+        id: "lyndon-tree",
+        name: "Lyndon Tree",
+        category: "tree" as const,
+        complexity: { time: "O(n^3)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/lyndon-tree"),
     },
     {
         id: "majority-rule-consensus-tree",
@@ -1127,6 +1135,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^5)", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/tree-quartet-distance"),
+    },
+    {
+        id: "tree-rainbow-domination-dp",
+        name: "Tree Rainbow Domination DP",
+        category: "tree" as const,
+        complexity: { time: "O(n * 4^r * 2^r)", space: "O(n * 4^r)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/tree-rainbow-domination-dp"),
     },
     {
         id: "tree-reconciliation",

@@ -1,7 +1,7 @@
 /**
  * catalog/graph.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 340 algorithms in the
+ * Metadata and code loaders for the 344 algorithms in the
  * graph category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -351,6 +351,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^2)", space: "O(n + m)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/chung-lu-model"),
+    },
+    {
+        id: "circular-chromatic-number",
+        name: "Circular Chromatic Number",
+        category: "graph" as const,
+        complexity: { time: "exponential, exact over d <= n", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/circular-chromatic-number"),
     },
     {
         id: "clarke-wright-savings",
@@ -1529,6 +1537,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/leiden-community"),
     },
     {
+        id: "leverage-centrality",
+        name: "Leverage Centrality",
+        category: "graph" as const,
+        complexity: { time: "O(V + E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/leverage-centrality"),
+    },
+    {
         id: "lexicographic-bfs",
         name: "Lexicographic BFS",
         category: "graph" as const,
@@ -1953,6 +1969,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/odd-cycle-transversal"),
     },
     {
+        id: "odd-girth-bfs",
+        name: "Odd Girth (Shortest Odd Cycle)",
+        category: "graph" as const,
+        complexity: { time: "O(V * (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/odd-girth-bfs"),
+    },
+    {
         id: "one-factorization",
         name: "One-Factorization (Round Robin)",
         category: "graph" as const,
@@ -2183,6 +2207,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V + E)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/scc-condensation-graph"),
+    },
+    {
+        id: "schreier-graph",
+        name: "Schreier Graph",
+        category: "graph" as const,
+        complexity: { time: "O(|orbit| * |generators| * n)", space: "O(|orbit| * n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/schreier-graph"),
     },
     {
         id: "seidel-switching",

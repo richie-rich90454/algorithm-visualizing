@@ -1,7 +1,7 @@
 /**
  * catalog/computational-finance.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 12 algorithms in the
+ * Metadata and code loaders for the 13 algorithms in the
  * computational-finance category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -87,6 +87,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/computational-finance/maximum-drawdown"),
+    },
+    {
+        id: "merton-jump-diffusion",
+        name: "Merton Jump-Diffusion Pricing",
+        category: "computational-finance" as const,
+        complexity: { time: "O(N)", space: "O(N)" },
+        visualType: "array" as const,
+        load: () => import("../algo/computational-finance/merton-jump-diffusion"),
     },
     {
         id: "nelson-siegel-yield-curve",

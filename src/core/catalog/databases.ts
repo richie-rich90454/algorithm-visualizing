@@ -1,7 +1,7 @@
 /**
  * catalog/databases.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 9 algorithms in the
+ * Metadata and code loaders for the 10 algorithms in the
  * databases category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -63,6 +63,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/databases/sort-aggregation"),
+    },
+    {
+        id: "threshold-algorithm",
+        name: "Threshold Algorithm (Top-k)",
+        category: "databases" as const,
+        complexity: { time: "O(S * m)", space: "O(m * L + S)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/databases/threshold-algorithm"),
     },
     {
         id: "window-function",

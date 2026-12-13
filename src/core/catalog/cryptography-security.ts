@@ -1,7 +1,7 @@
 /**
  * catalog/cryptography-security.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 280 algorithms in the
+ * Metadata and code loaders for the 282 algorithms in the
  * cryptography-security category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -535,6 +535,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(rounds)", space: "O(rounds)" },
         visualType: "grid" as const,
         load: () => import("../algo/cryptography-security/des-block-cipher"),
+    },
+    {
+        id: "dghv-homomorphic-encryption",
+        name: "DGHV Homomorphic Encryption",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(g) big-integer operations", space: "O(g)" },
+        visualType: "array" as const,
+        load: () => import("../algo/cryptography-security/dghv-homomorphic-encryption"),
     },
     {
         id: "dh-psi",
@@ -1855,6 +1863,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k * 2^a + k * a)", space: "O(k * 2^a)" },
         visualType: "grid" as const,
         load: () => import("../algo/cryptography-security/slh-dsa"),
+    },
+    {
+        id: "sm3-hash",
+        name: "SM3 Hash",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(n)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/cryptography-security/sm3-hash"),
     },
     {
         id: "snow-3g",

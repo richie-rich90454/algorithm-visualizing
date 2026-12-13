@@ -1,7 +1,7 @@
 /**
  * catalog/shortest-path.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 120 algorithms in the
+ * Metadata and code loaders for the 121 algorithms in the
  * shortest-path category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -567,6 +567,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(E·(V + E) log V)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/path/minimum-weight-cycle"),
+    },
+    {
+        id: "mm-bidirectional-search",
+        name: "MM Bidirectional Search",
+        category: "shortest-path" as const,
+        complexity: { time: "O(E log V)", space: "O(V)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/path/mm-bidirectional-search"),
     },
     {
         id: "multi-source-bfs",

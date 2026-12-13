@@ -1,7 +1,7 @@
 /**
  * catalog/numerical-optimization.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 194 algorithms in the
+ * Metadata and code loaders for the 195 algorithms in the
  * numerical-optimization category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -247,6 +247,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations * d^2)", space: "O(d^2)" },
         visualType: "array" as const,
         load: () => import("../algo/numerical-optimization/broydens-method"),
+    },
+    {
+        id: "bulirsch-stoer",
+        name: "Bulirsch-Stoer Integration",
+        category: "numerical-optimization" as const,
+        complexity: { time: "O(n_max * L)", space: "O(L^2)" },
+        visualType: "array" as const,
+        load: () => import("../algo/numerical-optimization/bulirsch-stoer"),
     },
     {
         id: "bundle-method",

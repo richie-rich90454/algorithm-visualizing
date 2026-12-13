@@ -1,7 +1,7 @@
 /**
  * catalog/data-structures.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 325 algorithms in the
+ * Metadata and code loaders for the 327 algorithms in the
  * data-structures category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -2009,6 +2009,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ds/segment-tree-recursive"),
     },
     {
+        id: "sentential-decision-diagram",
+        name: "Sentential Decision Diagram",
+        category: "data-structures" as const,
+        complexity: { time: "O(2^n) per vtree node", space: "O(SDD size)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/sentential-decision-diagram"),
+    },
+    {
         id: "simple8b",
         name: "SIMPLE8B Integer Packing",
         category: "data-structures" as const,
@@ -2207,6 +2215,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1) access and rank, O(log n) select", space: "n + O(n/128) bits" },
         visualType: "grid" as const,
         load: () => import("../algo/ds/succinct-bit-vector"),
+    },
+    {
+        id: "succinct-range-filter",
+        name: "Succinct Range Filter",
+        category: "data-structures" as const,
+        complexity: { time: "O(levels) per key", space: "O(keys * levels)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/succinct-range-filter"),
     },
     {
         id: "suffix-trie",
