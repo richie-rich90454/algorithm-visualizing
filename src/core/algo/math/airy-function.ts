@@ -163,7 +163,7 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "read x",
+        "read the argument x",
         "f <- sum of x^(3k) * (1*4*...*(3k-2)) / (3k)!",
         "g <- sum of x^(3k+1) * (2*5*...*(3k-1)) / (3k+1)!",
         "Ai <- Ai(0)*f + Ai'(0)*g",
