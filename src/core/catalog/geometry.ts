@@ -1,7 +1,7 @@
 /**
  * catalog/geometry.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 261 algorithms in the
+ * Metadata and code loaders for the 265 algorithms in the
  * geometry category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -215,6 +215,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^2 + k*n)", space: "O(n)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/cdt-constrained-delaunay"),
+    },
+    {
+        id: "centerpoint",
+        name: "Centerpoint (Maximum Halfspace Depth)",
+        category: "geometry" as const,
+        complexity: { time: "O(n⁶)", space: "O(n²)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/centerpoint"),
     },
     {
         id: "chaikin-subdivision",
@@ -1225,6 +1233,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/melkman-convex-hull"),
     },
     {
+        id: "merge-tree",
+        name: "Merge Tree (Topological Component Tree)",
+        category: "geometry" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/geo/merge-tree"),
+    },
+    {
         id: "midpoint-circle-rasterization",
         name: "Midpoint Circle Rasterization",
         category: "geometry" as const,
@@ -1337,6 +1353,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/multidimensional-delaunay"),
     },
     {
+        id: "multiplicatively-weighted-voronoi",
+        name: "Multiplicatively Weighted Voronoi",
+        category: "geometry" as const,
+        complexity: { time: "O(k·n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/geo/multiplicatively-weighted-voronoi"),
+    },
+    {
         id: "multiview-triangulation-dlt",
         name: "Multiview Triangulation (DLT)",
         category: "geometry" as const,
@@ -1399,6 +1423,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations * rows * cols * patchArea * log(maxSide))", space: "O(rows * cols)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/patchmatch-nearest-neighbor-field"),
+    },
+    {
+        id: "penrose-tiling",
+        name: "Penrose Tiling (Robinson Inflation)",
+        category: "geometry" as const,
+        complexity: { time: "O(φ^(2k))", space: "O(φ^(2k))" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/penrose-tiling"),
     },
     {
         id: "perlin-noise",

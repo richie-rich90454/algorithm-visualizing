@@ -1,7 +1,7 @@
 /**
  * catalog/production-systems.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 225 algorithms in the
+ * Metadata and code loaders for the 227 algorithms in the
  * production-systems category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -87,6 +87,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(criteria * routes)", space: "O(routes)" },
         visualType: "grid" as const,
         load: () => import("../algo/production-systems/bgp-best-path-selection"),
+    },
+    {
+        id: "bitcask",
+        name: "Bitcask Storage Engine",
+        category: "production-systems" as const,
+        complexity: { time: "O(1) per operation", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/production-systems/bitcask"),
     },
     {
         id: "bitmap-index",
@@ -1375,6 +1383,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(e log e)", space: "O(e)" },
         visualType: "grid" as const,
         load: () => import("../algo/production-systems/session-window"),
+    },
+    {
+        id: "set-similarity-join",
+        name: "Set Similarity Join",
+        category: "production-systems" as const,
+        complexity: { time: "O(R^2 L)", space: "O(R L)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/production-systems/set-similarity-join"),
     },
     {
         id: "shadow-paging",

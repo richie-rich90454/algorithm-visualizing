@@ -1,7 +1,7 @@
 /**
  * catalog/dynamic-programming.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 239 algorithms in the
+ * Metadata and code loaders for the 243 algorithms in the
  * dynamic-programming category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -55,6 +55,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/arithmetic-slices-count"),
+    },
+    {
+        id: "assembly-line-balancing-dp",
+        name: "Assembly Line Balancing (Subset DP)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(2ⁿ·n)", space: "O(2ⁿ)" },
+        visualType: "array" as const,
+        load: () => import("../algo/dp/assembly-line-balancing-dp"),
     },
     {
         id: "assembly-line-scheduling",
@@ -487,6 +495,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^3)", space: "O(n^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/eisner-dependency-parsing"),
+    },
+    {
+        id: "elston-stewart-pedigree",
+        name: "Elston-Stewart Pedigree Peeling",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n·3ʷ)", space: "O(3ʷ)" },
+        visualType: "point" as const,
+        load: () => import("../algo/dp/elston-stewart-pedigree"),
     },
     {
         id: "entringer-alternating-permutations",
@@ -1545,6 +1561,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/schroder-numbers"),
     },
     {
+        id: "schroeppel-shamir-subset-sum",
+        name: "Schroeppel-Shamir Subset Sum",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(2^(n/2))", space: "O(2^(n/4))" },
+        visualType: "array" as const,
+        load: () => import("../algo/dp/schroeppel-shamir-subset-sum"),
+    },
+    {
         id: "scramble-string",
         name: "Scramble String Check",
         category: "dynamic-programming" as const,
@@ -1863,6 +1887,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n · m · (n + m))", space: "O(n · m)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/waterman-smith-beyer-gap"),
+    },
+    {
+        id: "wavelet-packet-best-basis",
+        name: "Wavelet Packet Best Basis",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/dp/wavelet-packet-best-basis"),
     },
     {
         id: "wedderburn-etherington-numbers",

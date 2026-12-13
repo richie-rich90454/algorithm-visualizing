@@ -1,7 +1,7 @@
 /**
  * catalog/data-structures.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 319 algorithms in the
+ * Metadata and code loaders for the 321 algorithms in the
  * data-structures category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -569,6 +569,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ds/confluent-persistent-queue"),
     },
     {
+        id: "consecutive-ones-property",
+        name: "Consecutive Ones Property",
+        category: "data-structures" as const,
+        complexity: { time: "O(n! r n) worst", space: "O(r + n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/consecutive-ones-property"),
+    },
+    {
         id: "consistent-hashing",
         name: "Consistent Hashing",
         category: "data-structures" as const,
@@ -743,6 +751,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(t log w)", space: "O(w)" },
         visualType: "tree" as const,
         load: () => import("../algo/ds/diffracting-tree"),
+    },
+    {
+        id: "discrimination-tree",
+        name: "Discrimination Tree",
+        category: "data-structures" as const,
+        complexity: { time: "O(b) per operation", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/ds/discrimination-tree"),
     },
     {
         id: "disjoint-sparse-table",

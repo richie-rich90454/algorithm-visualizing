@@ -1,7 +1,7 @@
 /**
  * catalog/shortest-path.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 114 algorithms in the
+ * Metadata and code loaders for the 116 algorithms in the
  * shortest-path category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -239,6 +239,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k · E log V)", space: "O(V)" },
         visualType: "grid" as const,
         load: () => import("../algo/path/dwa-star"),
+    },
+    {
+        id: "dyck-shortest-path",
+        name: "Dyck Shortest Path",
+        category: "shortest-path" as const,
+        complexity: { time: "O(n(V+E) log(nV))", space: "O(nV)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/path/dyck-shortest-path"),
     },
     {
         id: "eppstein-k-shortest",
@@ -799,6 +807,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V + E)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/path/shortest-path-verification"),
+    },
+    {
+        id: "shortest-path-with-coupons",
+        name: "Shortest Path with Coupons",
+        category: "shortest-path" as const,
+        complexity: { time: "O((K+1)(V+E) log((K+1)V))", space: "O((K+1)V)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/path/shortest-path-with-coupons"),
     },
     {
         id: "shortest-path-with-refueling",

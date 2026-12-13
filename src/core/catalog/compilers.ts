@@ -1,7 +1,7 @@
 /**
  * catalog/compilers.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 12 algorithms in the
+ * Metadata and code loaders for the 13 algorithms in the
  * compilers category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -63,6 +63,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(passes * S * U)", space: "O(S + V)" },
         visualType: "grid" as const,
         load: () => import("../algo/compilers/loop-invariant-code-motion"),
+    },
+    {
+        id: "loop-unrolling",
+        name: "Loop Unrolling",
+        category: "compilers" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/compilers/loop-unrolling"),
     },
     {
         id: "operator-strength-reduction",

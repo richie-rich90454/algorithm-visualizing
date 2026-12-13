@@ -1,7 +1,7 @@
 /**
  * catalog/ml-ai.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 471 algorithms in the
+ * Metadata and code loaders for the 475 algorithms in the
  * ml-ai category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1631,6 +1631,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/kernel-pca"),
     },
     {
+        id: "kernel-ridge-regression",
+        name: "Kernel Ridge Regression",
+        category: "ml-ai" as const,
+        complexity: { time: "O(n^3)", space: "O(n^2)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/kernel-ridge-regression"),
+    },
+    {
         id: "kfac",
         name: "KFAC",
         category: "ml-ai" as const,
@@ -2711,6 +2719,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/ranger-optimizer"),
     },
     {
+        id: "ranknet-pairwise-ranking",
+        name: "RankNet Pairwise Ranking",
+        category: "ml-ai" as const,
+        complexity: { time: "O(epochs * pairs * features)", space: "O(documents * features)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/ranknet-pairwise-ranking"),
+    },
+    {
         id: "real-nvp",
         name: "RealNVP Affine Coupling",
         category: "ml-ai" as const,
@@ -2853,6 +2869,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n * d + n^2 * d)", space: "O(n * d)" },
         visualType: "grid" as const,
         load: () => import("../algo/ml-ai/rotary-position-embedding"),
+    },
+    {
+        id: "rotate-embedding",
+        name: "RotatE Embedding",
+        category: "ml-ai" as const,
+        complexity: { time: "O(epochs * triplets * d)", space: "O(entities * d + relations)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/ml-ai/rotate-embedding"),
     },
     {
         id: "rprop",
@@ -3181,6 +3205,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(steps * d * h)", space: "O(d * h)" },
         visualType: "array" as const,
         load: () => import("../algo/ml-ai/sparse-autoencoder"),
+    },
+    {
+        id: "spectral-biclustering",
+        name: "Spectral Biclustering",
+        category: "ml-ai" as const,
+        complexity: { time: "O(iterations * rows * cols)", space: "O(rows * cols)" },
+        visualType: "matrix" as const,
+        load: () => import("../algo/ml-ai/spectral-biclustering"),
     },
     {
         id: "spectral-clustering",

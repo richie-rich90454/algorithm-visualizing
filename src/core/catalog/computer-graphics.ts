@@ -1,7 +1,7 @@
 /**
  * catalog/computer-graphics.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 10 algorithms in the
+ * Metadata and code loaders for the 11 algorithms in the
  * computer-graphics category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -15,6 +15,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(S)", space: "O(S)" },
         visualType: "grid" as const,
         load: () => import("../algo/computer-graphics/bilinear-texture-sampling"),
+    },
+    {
+        id: "cook-torrance-brdf",
+        name: "Cook-Torrance BRDF",
+        category: "computer-graphics" as const,
+        complexity: { time: "O(S)", space: "O(S)" },
+        visualType: "array" as const,
+        load: () => import("../algo/computer-graphics/cook-torrance-brdf"),
     },
     {
         id: "fxaa-antialiasing",

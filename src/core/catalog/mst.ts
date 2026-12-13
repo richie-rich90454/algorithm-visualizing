@@ -1,7 +1,7 @@
 /**
  * catalog/mst.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 78 algorithms in the
+ * Metadata and code loaders for the 80 algorithms in the
  * mst category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -345,6 +345,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/mst/melzak-steiner-tree"),
     },
     {
+        id: "minimum-2-vertex-connected-spanning-subgraph",
+        name: "Minimum 2-Vertex-Connected Spanning Subgraph",
+        category: "mst" as const,
+        complexity: { time: "O(2^E (V+E))", space: "O(V+E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/minimum-2-vertex-connected-spanning-subgraph"),
+    },
+    {
         id: "minimum-bottleneck-spanning-tree",
         name: "Minimum Bottleneck Spanning Tree",
         category: "mst" as const,
@@ -631,5 +639,13 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(t·E log V)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/mst/takahashi-matsuyama-steiner-tree"),
+    },
+    {
+        id: "weighted-matroid-intersection",
+        name: "Weighted Matroid Intersection",
+        category: "mst" as const,
+        complexity: { time: "O(r·E²·(V+E))", space: "O(V+E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/weighted-matroid-intersection"),
     },
 ];

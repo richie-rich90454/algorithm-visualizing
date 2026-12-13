@@ -1,7 +1,7 @@
 /**
  * catalog/quantum.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 164 algorithms in the
+ * Metadata and code loaders for the 165 algorithms in the
  * quantum category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -215,6 +215,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(N^3)", space: "O(N^2)" },
         visualType: "array" as const,
         load: () => import("../algo/quantum/density-matrix-renormalization-group"),
+    },
+    {
+        id: "depolarizing-channel",
+        name: "Depolarizing Channel",
+        category: "quantum" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/quantum/depolarizing-channel"),
     },
     {
         id: "deutsch-jozsa",
