@@ -78,14 +78,14 @@ describe("Syslog RFC 5424 parser", () => {
     });
 
     it("references every pseudocode line on the default input", () => {
-        const used = new Set(frames(String(mod.defaultInput.message)).map((frame) => frame.codeLineNumber));
+        const used = new Set(frames(String((mod.defaultInput as Record<string, unknown>).message)).map((frame) => frame.codeLineNumber));
         for (let line = 0; line < (mod.pseudocode?.length ?? 0); line += 1) {
             expect(used.has(line)).toBe(true);
         }
     });
 
     it("has well-shaped frames and terminates", () => {
-        const list = frames(String(mod.defaultInput.message));
+        const list = frames(String((mod.defaultInput as Record<string, unknown>).message));
         checkShape(list);
         expect(list[list.length - 1]?.meta["valid"]).toBe(true);
         const generator = mod.run(mod.defaultInput);
@@ -96,8 +96,8 @@ describe("Syslog RFC 5424 parser", () => {
     });
 
     it("is deterministic", () => {
-        const first = JSON.stringify(frames(String(mod.defaultInput.message)));
-        const second = JSON.stringify(frames(String(mod.defaultInput.message)));
+        const first = JSON.stringify(frames(String((mod.defaultInput as Record<string, unknown>).message)));
+        const second = JSON.stringify(frames(String((mod.defaultInput as Record<string, unknown>).message)));
         expect(first).toBe(second);
     });
 });

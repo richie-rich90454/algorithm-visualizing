@@ -30,7 +30,7 @@ function checkShape(list: VisualFrame[]): void {
 
 describe("DOT graph parser", () => {
     it("collects nodes, edges, attributes, and subgraphs", () => {
-        const result = meta(String(mod.defaultInput.source));
+        const result = meta(String((mod.defaultInput as Record<string, unknown>).source));
         expect(result["valid"]).toBe(true);
         expect(result["directed"]).toBe(true);
         expect(result["nodes"]).toEqual(["a", "b", "c", "d"]);
@@ -67,14 +67,14 @@ describe("DOT graph parser", () => {
     });
 
     it("references every pseudocode line on the default input", () => {
-        const used = new Set(frames(String(mod.defaultInput.source)).map((frame) => frame.codeLineNumber));
+        const used = new Set(frames(String((mod.defaultInput as Record<string, unknown>).source)).map((frame) => frame.codeLineNumber));
         for (let line = 0; line < (mod.pseudocode?.length ?? 0); line += 1) {
             expect(used.has(line)).toBe(true);
         }
     });
 
     it("has well-shaped frames and terminates", () => {
-        const list = frames(String(mod.defaultInput.source));
+        const list = frames(String((mod.defaultInput as Record<string, unknown>).source));
         checkShape(list);
         const generator = mod.run(mod.defaultInput);
         let count = 0;
@@ -84,8 +84,8 @@ describe("DOT graph parser", () => {
     });
 
     it("is deterministic", () => {
-        expect(JSON.stringify(frames(String(mod.defaultInput.source)))).toBe(
-            JSON.stringify(frames(String(mod.defaultInput.source))),
+        expect(JSON.stringify(frames(String((mod.defaultInput as Record<string, unknown>).source)))).toBe(
+            JSON.stringify(frames(String((mod.defaultInput as Record<string, unknown>).source))),
         );
     });
 });
