@@ -1,0 +1,46 @@
+/**
+ * splash-sort.test.ts – Companion test for Splash Sort.
+ */
+import { describe, expect, it } from "vitest";
+import mod from "./splash-sort";
+
+function collect(input: unknown) {
+    return [...mod.run(input)];
+}
+
+describe("Splash Sort", () => {
+    it("sorts the default input against an independent oracle", () => {
+        const frames = collect(mod.defaultInput);
+        const last = frames[frames.length - 1]!;
+        const values = last.entities.map((entity) => Number(entity.value));
+        const expected = [...(mod.defaultInput as number[])].sort((a, b) => a - b);
+        expect(values).toEqual(expected);
+    });
+
+    it("emits well-formed frames that reference every pseudocode line", () => {
+        const frames = collect(mod.defaultInput);
+        const referenced = new Set<number>();
+        frames.forEach((frame, index) => {
+            expect(frame.stepNumber).toBe(index);
+            expect(Array.isArray(frame.entities)).toBe(true);
+            expect(frame.entities.length).toBeGreaterThan(0);
+            expect(Array.isArray(frame.edges)).toBe(true);
+            expect(frame.layout).toBe(mod.visualType);
+            expect(typeof frame.meta).toBe("object");
+            expect(frame.codeLineNumber).toBeTypeOf("number");
+            expect(frame.codeLineNumber!).toBeGreaterThanOrEqual(0);
+            expect(frame.codeLineNumber!).toBeLessThan(mod.pseudocode!.length);
+            referenced.add(frame.codeLineNumber!);
+        });
+        expect([...referenced].sort((a, b) => a - b)).toEqual(mod.pseudocode!.map((_, index) => index));
+    });
+
+    it("terminates", () => {
+        const frames = collect(mod.defaultInput);
+        expect(frames.length).toBeGreaterThan(0);
+    });
+
+    it("is deterministic", () => {
+        expect(collect(mod.defaultInput)).toEqual(collect(mod.defaultInput));
+    });
+});
