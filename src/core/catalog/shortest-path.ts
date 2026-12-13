@@ -1,7 +1,7 @@
 /**
  * catalog/shortest-path.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 125 algorithms in the
+ * Metadata and code loaders for the 127 algorithms in the
  * shortest-path category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -343,6 +343,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(m^2 log n)", space: "O(n + m)" },
         visualType: "graph" as const,
         load: () => import("../algo/path/greedy-spanner"),
+    },
+    {
+        id: "h-max-heuristic",
+        name: "h-max Heuristic",
+        category: "shortest-path" as const,
+        complexity: { time: "O(iter·A·(P+E))", space: "O(facts + actions)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/path/h-max-heuristic"),
     },
     {
         id: "heat-method",
@@ -855,6 +863,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V + E)", space: "O(V)" },
         visualType: "graph" as const,
         load: () => import("../algo/path/shortest-path-dag"),
+    },
+    {
+        id: "shortest-path-exactly-k-edges",
+        name: "Shortest Path With Exactly k Edges",
+        category: "shortest-path" as const,
+        complexity: { time: "O(k·E)", space: "O(k·V)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/path/shortest-path-exactly-k-edges"),
     },
     {
         id: "shortest-path-verification",

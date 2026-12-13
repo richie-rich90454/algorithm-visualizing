@@ -1,7 +1,7 @@
 /**
  * catalog/math.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 357 algorithms in the
+ * Metadata and code loaders for the 364 algorithms in the
  * math category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1097,6 +1097,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/giuga-numbers"),
     },
     {
+        id: "godel-numbering",
+        name: "Gödel Numbering",
+        category: "math" as const,
+        complexity: { time: "O(m log C)", space: "O(m)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/godel-numbering"),
+    },
+    {
         id: "goldbach-partitions-sieve",
         name: "Goldbach Partitions",
         category: "math" as const,
@@ -1329,6 +1337,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/horner-method"),
     },
     {
+        id: "hydra-game",
+        name: "Hydra Game",
+        category: "math" as const,
+        complexity: { time: "O(steps * nodes)", space: "O(nodes)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/math/hydra-game"),
+    },
+    {
         id: "inclusion-exclusion-counting",
         name: "Inclusion-Exclusion Counting",
         category: "math" as const,
@@ -1471,6 +1487,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(M(bits))", space: "O(bits)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/kronecker-substitution"),
+    },
+    {
+        id: "kummer-theorem",
+        name: "Kummer's Theorem",
+        category: "math" as const,
+        complexity: { time: "O(log_p n)", space: "O(log_p n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/kummer-theorem"),
     },
     {
         id: "lagrange-four-square",
@@ -1951,6 +1975,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(d)", space: "O(d)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/ostrowski-numeration"),
+    },
+    {
+        id: "p-adic-expansion",
+        name: "p-adic Expansion",
+        category: "math" as const,
+        complexity: { time: "O(K p)", space: "O(K)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/p-adic-expansion"),
     },
     {
         id: "pade-approximant",
@@ -2649,6 +2681,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/taxicab-numbers"),
     },
     {
+        id: "taylor-shift",
+        name: "Taylor Shift of a Polynomial",
+        category: "math" as const,
+        complexity: { time: "O(n²)", space: "O(n²)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/taylor-shift"),
+    },
+    {
         id: "thiele-interpolation",
         name: "Thiele Interpolation",
         category: "math" as const,
@@ -2801,6 +2841,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/wheel-factorization"),
     },
     {
+        id: "wiedemann-algorithm",
+        name: "Wiedemann's Linear Solver",
+        category: "math" as const,
+        complexity: { time: "O(n · matvec + n²)", space: "O(n²)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/wiedemann-algorithm"),
+    },
+    {
         id: "wieferich-primes",
         name: "Wieferich Primes",
         category: "math" as const,
@@ -2863,5 +2911,13 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log n)", space: "O(log n)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/zeckendorf-representation"),
+    },
+    {
+        id: "zumkeller-numbers",
+        name: "Zumkeller Numbers",
+        category: "math" as const,
+        complexity: { time: "O(sigma(n) * tau(n))", space: "O(sigma(n) * tau(n))" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/zumkeller-numbers"),
     },
 ];

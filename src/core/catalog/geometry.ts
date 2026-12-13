@@ -1,7 +1,7 @@
 /**
  * catalog/geometry.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 292 algorithms in the
+ * Metadata and code loaders for the 300 algorithms in the
  * geometry category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -71,6 +71,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k · sweeps · (V + T))", space: "O(V + T)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/arap-deformation"),
+    },
+    {
+        id: "arbelos-twin-circles",
+        name: "Arbelos Twin Circles",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/arbelos-twin-circles"),
     },
     {
         id: "arc-length-parameterization",
@@ -665,6 +673,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/fabrik-inverse-kinematics"),
     },
     {
+        id: "farthest-point-sampling",
+        name: "Farthest Point Sampling",
+        category: "geometry" as const,
+        complexity: { time: "O(k·n)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/farthest-point-sampling"),
+    },
+    {
         id: "felzenszwalb-graph-segmentation",
         name: "Felzenszwalb Graph Segmentation",
         category: "geometry" as const,
@@ -735,6 +751,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(m n)", space: "O(m n)" },
         visualType: "grid" as const,
         load: () => import("../algo/geo/frechet-distance-discrete"),
+    },
+    {
+        id: "free-form-deformation",
+        name: "Free-Form Deformation",
+        category: "geometry" as const,
+        complexity: { time: "O(s·L)", space: "O(L)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/free-form-deformation"),
     },
     {
         id: "frenet-serret-frame",
@@ -1425,6 +1449,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/moore-neighbor-contour-tracing"),
     },
     {
+        id: "morley-trisector-triangle",
+        name: "Morley's Trisector Triangle",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/morley-trisector-triangle"),
+    },
+    {
         id: "morphological-erode-dilate",
         name: "Morphological Erosion and Dilation",
         category: "geometry" as const,
@@ -1687,6 +1719,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(1)" },
         visualType: "graph" as const,
         load: () => import("../algo/geo/polygon-centroid"),
+    },
+    {
+        id: "polygon-moment-of-inertia",
+        name: "Polygon Moment of Inertia",
+        category: "geometry" as const,
+        complexity: { time: "O(n)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/polygon-moment-of-inertia"),
     },
     {
         id: "polygon-offset",
@@ -2145,6 +2185,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/thin-plate-spline-warp"),
     },
     {
+        id: "torricelli-fermat-point",
+        name: "Fermat–Torricelli Point",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/torricelli-fermat-point"),
+    },
+    {
         id: "trapezoidal-map-point-location",
         name: "Trapezoidal Map Point Location",
         category: "geometry" as const,
@@ -2183,6 +2231,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n_A n_B (n_A + n_B))", space: "O(n_A + n_B)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/turning-function-polygon-similarity"),
+    },
+    {
+        id: "van-aubel-theorem",
+        name: "Van Aubel's Theorem",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/van-aubel-theorem"),
     },
     {
         id: "vicsek-flocking",
@@ -2263,6 +2319,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(voxels visited)", space: "O(voxels)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/voxel-traversal-dda"),
+    },
+    {
+        id: "wachspress-coordinates",
+        name: "Wachspress Coordinates",
+        category: "geometry" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/wachspress-coordinates"),
     },
     {
         id: "wang-tiling-solver",

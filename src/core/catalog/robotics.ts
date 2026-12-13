@@ -1,7 +1,7 @@
 /**
  * catalog/robotics.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 14 algorithms in the
+ * Metadata and code loaders for the 15 algorithms in the
  * robotics category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -63,6 +63,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(M (R + W H))", space: "O(W H)" },
         visualType: "grid" as const,
         load: () => import("../algo/robotics/occupancy-grid-mapping"),
+    },
+    {
+        id: "pid-controller",
+        name: "PID Controller",
+        category: "robotics" as const,
+        complexity: { time: "O(steps)", space: "O(steps)" },
+        visualType: "array" as const,
+        load: () => import("../algo/robotics/pid-controller"),
     },
     {
         id: "planar-forward-kinematics",

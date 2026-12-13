@@ -1,7 +1,7 @@
 /**
  * catalog/cryptography-security.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 286 algorithms in the
+ * Metadata and code loaders for the 290 algorithms in the
  * cryptography-security category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -263,6 +263,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^2) encode, O(1) decode", space: "O(2^11)" },
         visualType: "grid" as const,
         load: () => import("../algo/cryptography-security/binary-golay-code"),
+    },
+    {
+        id: "bip32-hd-wallet",
+        name: "BIP32 HD Wallet Derivation",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(depth)", space: "O(depth)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/cryptography-security/bip32-hd-wallet"),
     },
     {
         id: "blake2b-hash",
@@ -1063,6 +1071,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/cryptography-security/l-diversity"),
+    },
+    {
+        id: "lai-massey-scheme",
+        name: "Lai-Massey Round Structure",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(r)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/cryptography-security/lai-massey-scheme"),
     },
     {
         id: "lamport-signature",
@@ -2153,6 +2169,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/cryptography-security/verifiable-delay-function"),
     },
     {
+        id: "verifiable-random-function",
+        name: "Verifiable Random Function",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(log p) per exponentiation", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/cryptography-security/verifiable-random-function"),
+    },
+    {
         id: "verifiable-secret-sharing",
         name: "Verifiable Secret Sharing (Toy Field)",
         category: "cryptography-security" as const,
@@ -2295,5 +2319,13 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(bytes + blocks)", space: "O(pools)" },
         visualType: "array" as const,
         load: () => import("../algo/cryptography-security/yarrow-prng"),
+    },
+    {
+        id: "zk-graph-isomorphism",
+        name: "Zero-Knowledge Graph Isomorphism",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(rounds * n^2)", space: "O(n^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/cryptography-security/zk-graph-isomorphism"),
     },
 ];

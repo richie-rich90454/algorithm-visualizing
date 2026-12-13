@@ -1,13 +1,21 @@
 /**
  * catalog/graph.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 356 algorithms in the
+ * Metadata and code loaders for the 366 algorithms in the
  * graph category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
 import type { CatalogEntry } from "./index";
 
 export const ENTRIES: CatalogEntry[] = [
+    {
+        id: "achlioptas-process",
+        name: "Achlioptas Process (Explosive Percolation)",
+        category: "graph" as const,
+        complexity: { time: "O(R α(V))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/achlioptas-process"),
+    },
     {
         id: "achromatic-number",
         name: "Achromatic Number",
@@ -465,6 +473,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/cograph-recognition"),
     },
     {
+        id: "collective-influence",
+        name: "Collective Influence Dismantling",
+        category: "graph" as const,
+        complexity: { time: "O(R V (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/collective-influence"),
+    },
+    {
         id: "color-coding-simple-path",
         name: "Color-Coding Simple Path",
         category: "graph" as const,
@@ -489,12 +505,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/common-neighbors-link-prediction"),
     },
     {
+        id: "communicability",
+        name: "Communicability Centrality",
+        category: "graph" as const,
+        complexity: { time: "O(n³·(K + s))", space: "O(n²)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/communicability"),
+    },
+    {
         id: "comparability-recognition",
         name: "Comparability Graph Recognition",
         category: "graph" as const,
         complexity: { time: "O(2^m · (n + m))", space: "O(n + m)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/comparability-recognition"),
+    },
+    {
+        id: "complement-graph-bfs",
+        name: "Complement Graph BFS",
+        category: "graph" as const,
+        complexity: { time: "O(V + E)", space: "O(V)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/complement-graph-bfs"),
     },
     {
         id: "configuration-model",
@@ -777,6 +809,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/ear-decomposition"),
     },
     {
+        id: "edge-clique-cover",
+        name: "Minimum Edge Clique Cover",
+        category: "graph" as const,
+        complexity: { time: "O(3^(V/3) + exponential set cover)", space: "O(2^V)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/edge-clique-cover"),
+    },
+    {
         id: "edge-vertex-connectivity",
         name: "Edge and Vertex Connectivity",
         category: "graph" as const,
@@ -969,6 +1009,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/gallai-edmonds-decomposition"),
     },
     {
+        id: "game-chromatic-number",
+        name: "Game Chromatic Number",
+        category: "graph" as const,
+        complexity: { time: "O(k^V · V²)", space: "O(k^V · V)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/game-chromatic-number"),
+    },
+    {
         id: "girvan-newman-edge-betweenness",
         name: "Girvan–Newman (Edge Betweenness)",
         category: "graph" as const,
@@ -1071,6 +1119,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^3 * sweeps)", space: "O(n^2)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/graph-energy"),
+    },
+    {
+        id: "graph-entropy",
+        name: "Graph Von Neumann Entropy",
+        category: "graph" as const,
+        complexity: { time: "O(n^3)", space: "O(n^2)" },
+        visualType: "matrix" as const,
+        load: () => import("../algo/graph/graph-entropy"),
     },
     {
         id: "graph-fourier-transform",
@@ -1809,6 +1865,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/maximum-induced-matching"),
     },
     {
+        id: "maximum-weight-closure",
+        name: "Maximum Weight Closure",
+        category: "graph" as const,
+        complexity: { time: "O(V·E²)", space: "O(V²)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/maximum-weight-closure"),
+    },
+    {
         id: "median-graph-recognition",
         name: "Median Graph Recognition",
         category: "graph" as const,
@@ -2449,6 +2513,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/strongly-chordal-recognition"),
     },
     {
+        id: "strongly-regular-graph-recognition",
+        name: "Strongly Regular Graph Recognition",
+        category: "graph" as const,
+        complexity: { time: "O(V³)", space: "O(V²)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/strongly-regular-graph-recognition"),
+    },
+    {
         id: "subgraph-centrality",
         name: "Subgraph Centrality",
         category: "graph" as const,
@@ -2839,6 +2911,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n * 4^m * m)", space: "O(n * 4^m)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/windy-postman-problem"),
+    },
+    {
+        id: "wolff-cluster-algorithm",
+        name: "Wolff Cluster Algorithm",
+        category: "graph" as const,
+        complexity: { time: "O(moves (V + E)) expected", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/wolff-cluster-algorithm"),
     },
     {
         id: "zero-forcing-number",

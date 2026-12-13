@@ -1,7 +1,7 @@
 /**
  * catalog/parallel-distributed.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 207 algorithms in the
+ * Metadata and code loaders for the 209 algorithms in the
  * parallel-distributed category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1281,6 +1281,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/parallel-distributed/ring-allreduce"),
     },
     {
+        id: "ring-attention",
+        name: "Ring Attention",
+        category: "parallel-distributed" as const,
+        complexity: { time: "O(tokens^2 * dim)", space: "O(tokens * dim)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/parallel-distributed/ring-attention"),
+    },
+    {
         id: "ring-leader-election",
         name: "Ring Leader Election",
         category: "parallel-distributed" as const,
@@ -1663,5 +1671,13 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n + m)", space: "O(n + m)" },
         visualType: "grid" as const,
         load: () => import("../algo/parallel-distributed/zab-consensus"),
+    },
+    {
+        id: "zero-optimizer-sharding",
+        name: "ZeRO Optimizer Sharding",
+        category: "parallel-distributed" as const,
+        complexity: { time: "O(P / R) local", space: "O(P / R)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/parallel-distributed/zero-optimizer-sharding"),
     },
 ];

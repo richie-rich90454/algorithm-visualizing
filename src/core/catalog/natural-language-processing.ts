@@ -1,7 +1,7 @@
 /**
  * catalog/natural-language-processing.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 12 algorithms in the
+ * Metadata and code loaders for the 13 algorithms in the
  * natural-language-processing category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -23,6 +23,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(R * n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/natural-language-processing/brill-tagger"),
+    },
+    {
+        id: "gale-church-sentence-alignment",
+        name: "Gale-Church Sentence Alignment",
+        category: "natural-language-processing" as const,
+        complexity: { time: "O(n · m)", space: "O(n · m)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/natural-language-processing/gale-church-sentence-alignment"),
     },
     {
         id: "hobbs-algorithm",

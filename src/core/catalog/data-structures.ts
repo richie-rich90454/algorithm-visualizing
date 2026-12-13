@@ -1,7 +1,7 @@
 /**
  * catalog/data-structures.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 330 algorithms in the
+ * Metadata and code loaders for the 331 algorithms in the
  * data-structures category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -2159,6 +2159,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log n) amortized", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/ds/splay-tree"),
+    },
+    {
+        id: "split-ordered-list",
+        name: "Split-Ordered List",
+        category: "data-structures" as const,
+        complexity: { time: "O(1) expected ops", space: "O(n + b)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/ds/split-ordered-list"),
     },
     {
         id: "spqr-tree-ds",

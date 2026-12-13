@@ -1,7 +1,7 @@
 /**
  * catalog/computational-biology.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 13 algorithms in the
+ * Metadata and code loaders for the 14 algorithms in the
  * computational-biology category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -111,5 +111,13 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k·L)", space: "O(L)" },
         visualType: "array" as const,
         load: () => import("../algo/computational-biology/sequence-logo"),
+    },
+    {
+        id: "shrake-rupley-sasa",
+        name: "Shrake-Rupley SASA",
+        category: "computational-biology" as const,
+        complexity: { time: "O(A^2 · n)", space: "O(A)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computational-biology/shrake-rupley-sasa"),
     },
 ];

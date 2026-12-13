@@ -1,7 +1,7 @@
 /**
  * catalog/quantum.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 170 algorithms in the
+ * Metadata and code loaders for the 171 algorithms in the
  * quantum category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -727,6 +727,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/quantum/quantum-fidelity-estimation"),
+    },
+    {
+        id: "quantum-fingerprinting",
+        name: "Quantum Fingerprinting",
+        category: "quantum" as const,
+        complexity: { time: "O(2^k)", space: "O(2^k)" },
+        visualType: "array" as const,
+        load: () => import("../algo/quantum/quantum-fingerprinting"),
     },
     {
         id: "quantum-fisher-information",
