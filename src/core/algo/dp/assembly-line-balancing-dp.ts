@@ -63,7 +63,7 @@ function better(a: State, b: State): boolean {
 
 function makeBars(
     times: number[],
-    assigned: number[],
+    assigned: boolean[],
     current: number,
     stationOf: number[] | null,
 ): VisualEntity[] {

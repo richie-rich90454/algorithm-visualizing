@@ -165,7 +165,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
-    const backtrack = function* (v: number, k: number): Generator<boolean, boolean, unknown> {
+    const backtrack = function* (v: number, k: number): Generator<VisualFrame, boolean, unknown> {
         if (v === n) {
             solved = true;
             best = k;

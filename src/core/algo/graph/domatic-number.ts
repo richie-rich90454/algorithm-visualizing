@@ -174,7 +174,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return true;
     };
 
-    const search = function* (v: number): Generator<void, void, unknown> {
+    const search = function* (v: number): Generator<VisualFrame, void, unknown> {
         if (done) return;
         if (v === n) {
             current = -1;

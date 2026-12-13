@@ -183,7 +183,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield emit("States are ordered by length so children are processed before parents.", 6, baseMeta());
 
-    const occ = states.map((state) => (state.clone ? 0 : 1));
+    const occ: number[] = states.map((state) => (state.clone ? 0 : 1));
     occ[0] = 0;
     const order = states.map((_, index) => index).sort((a, b) => (states[b]?.len ?? 0) - (states[a]?.len ?? 0) || a - b);
     for (const id of order) {

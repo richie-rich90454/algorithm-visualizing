@@ -51,7 +51,7 @@ describe("WaveletPacketBestBasis", () => {
 
     it("matches an explicit enumeration of every pruning", () => {
         const last = finalFrame(mod.defaultInput);
-        const nodes = last.meta["nodes"] as NodeMeta[];
+        const nodes = last.meta["nodes"] as unknown as NodeMeta[];
         const cost = new Map(nodes.map((n) => [n.key, n.cost]));
         const children = new Map<string, string[]>();
         for (const node of nodes) {
