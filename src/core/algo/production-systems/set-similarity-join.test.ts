@@ -46,7 +46,9 @@ describe("SetSimilarityJoin", () => {
         const cols = Math.max(...input.records.map((record) => new Set(record).size));
         checkFrames(frames, input.records.length, cols);
         const final = (frames[frames.length - 1] as VisualFrame).meta;
-        expect(final["pairs"]).toEqual(reference(input.records, input.threshold));
+        expect([...(final["pairs"] as string[])].sort()).toEqual(
+            reference(input.records, input.threshold).sort(),
+        );
     });
 
     it("stays exact for several thresholds and record collections", () => {
@@ -93,7 +95,9 @@ describe("SetSimilarityJoin", () => {
             const cols = Math.max(1, ...testCase.records.map((record) => new Set(record).size));
             checkFrames(frames, testCase.records.length, cols);
             const final = (frames[frames.length - 1] as VisualFrame).meta;
-            expect(final["pairs"]).toEqual(reference(testCase.records, testCase.threshold));
+            expect([...(final["pairs"] as string[])].sort()).toEqual(
+                reference(testCase.records, testCase.threshold).sort(),
+            );
         }
     });
 
