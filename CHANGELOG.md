@@ -10,6 +10,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Nothing yet.
 
+## [1.8.0] - 2026-12-13
+
+### Added
+
+- The catalog grows from 4,574 to 4,615 verified algorithms, each with full metadata, textbook pseudocode, all seven education fields, deterministic frames, and a companion oracle test.
+
+### Fixed
+
+- An Airy function pseudocode line was shorter than the eight-character contract.
+- The end-to-end Input test now scopes to the header toggle, since a second control shares the accessible name.
+
+### Changed
+
+- The manifest, unit suite, frame integrity, and quality gate were verified in a clean git worktree at the branch head before merging.
+
 ## [1.7.0] - 2026-12-13
 
 ### Added

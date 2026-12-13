@@ -1,6 +1,6 @@
 {
     "name": "algorithm-visualizing",
-    "version": "1.7.0",
+    "version": "1.8.0",
     "private": true,
     "description": "Interactive, offline-capable visualizer for 4615 algorithms across 30 computer science categories.",
     "type": "module",
