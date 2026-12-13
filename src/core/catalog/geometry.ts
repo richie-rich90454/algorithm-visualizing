@@ -1,7 +1,7 @@
 /**
  * catalog/geometry.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 253 algorithms in the
+ * Metadata and code loaders for the 261 algorithms in the
  * geometry category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -15,6 +15,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations * points)", space: "O(rows * cols + points)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/active-contour-snakes"),
+    },
+    {
+        id: "advancing-front-mesh-generation",
+        name: "Advancing Front Mesh Generation",
+        category: "geometry" as const,
+        complexity: { time: "O(F²)", space: "O(V + T)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/geo/advancing-front-mesh-generation"),
     },
     {
         id: "affinity-propagation-clustering",
@@ -113,6 +121,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/best-candidate-sampling"),
     },
     {
+        id: "bezier-curve-intersection",
+        name: "Bézier Curve Intersection",
+        category: "geometry" as const,
+        complexity: { time: "O(2^d)", space: "O(d)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/geo/bezier-curve-intersection"),
+    },
+    {
         id: "bezier-de-casteljau",
         name: "Bézier Curve (de Casteljau)",
         category: "geometry" as const,
@@ -207,6 +223,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n·2^r)", space: "O(n·2^r)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/chaikin-subdivision"),
+    },
+    {
+        id: "chair-substitution-tiling",
+        name: "Chair Substitution Tiling",
+        category: "geometry" as const,
+        complexity: { time: "O(4^L)", space: "O(4^L)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/geo/chair-substitution-tiling"),
     },
     {
         id: "chan-convex-hull",
@@ -321,6 +345,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/cohen-sutherland-line-clipping"),
     },
     {
+        id: "convex-hull-3d-incremental",
+        name: "3D Convex Hull (Incremental)",
+        category: "geometry" as const,
+        complexity: { time: "O(n²)", space: "O(n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/geo/convex-hull-3d-incremental"),
+    },
+    {
         id: "convex-hull-graham",
         name: "Convex Hull (Graham)",
         category: "geometry" as const,
@@ -375,6 +407,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n·m)", space: "O(n+m)" },
         visualType: "graph" as const,
         load: () => import("../algo/geo/convex-polygon-intersection"),
+    },
+    {
+        id: "coons-patch",
+        name: "Coons Patch",
+        category: "geometry" as const,
+        complexity: { time: "O(N²)", space: "O(N²)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/geo/coons-patch"),
     },
     {
         id: "corner-table",
@@ -609,6 +649,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/ford-circles"),
     },
     {
+        id: "four-point-subdivision",
+        name: "Four-Point Subdivision",
+        category: "geometry" as const,
+        complexity: { time: "O(n·2^L)", space: "O(n·2^L)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/geo/four-point-subdivision"),
+    },
+    {
         id: "frangi-vesselness-filter",
         name: "Frangi Vesselness",
         category: "geometry" as const,
@@ -735,6 +783,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/hammersley-point-set"),
+    },
+    {
+        id: "harmonic-mesh-parameterization",
+        name: "Harmonic Mesh Parameterization",
+        category: "geometry" as const,
+        complexity: { time: "O(V·E·iterations)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/geo/harmonic-mesh-parameterization"),
     },
     {
         id: "harris-corner-detection",
@@ -1855,6 +1911,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "graph" as const,
         load: () => import("../algo/geo/trapezoidal-map-point-location"),
+    },
+    {
+        id: "triangle-mesh-voxelization",
+        name: "Triangle Mesh Voxelization",
+        category: "geometry" as const,
+        complexity: { time: "O(R³·T)", space: "O(R³)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/geo/triangle-mesh-voxelization"),
     },
     {
         id: "triangle-triangle-intersection",

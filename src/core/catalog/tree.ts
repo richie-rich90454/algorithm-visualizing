@@ -1,7 +1,7 @@
 /**
  * catalog/tree.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 138 algorithms in the
+ * Metadata and code loaders for the 146 algorithms in the
  * tree category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -249,6 +249,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/hu-tucker-algorithm"),
     },
     {
+        id: "icicle-tree-layout",
+        name: "Icicle Tree Layout",
+        category: "tree" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/icicle-tree-layout"),
+    },
+    {
         id: "kingman-coalescent",
         name: "Kingman Coalescent",
         category: "tree" as const,
@@ -377,12 +385,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/neighbor-joining"),
     },
     {
+        id: "net-relatedness-index",
+        name: "Net Relatedness Index",
+        category: "tree" as const,
+        complexity: { time: "O(C(p, k) k²)", space: "O(p²)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/net-relatedness-index"),
+    },
+    {
         id: "optimal-bst",
         name: "Optimal BST",
         category: "tree" as const,
         complexity: { time: "O(n³)", space: "O(n²)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/optimal-bst"),
+    },
+    {
+        id: "pagel-lambda-phylogenetic-signal",
+        name: "Pagel's Lambda",
+        category: "tree" as const,
+        complexity: { time: "O(g n³)", space: "O(n²)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/pagel-lambda-phylogenetic-signal"),
     },
     {
         id: "pedigree-inbreeding-coefficient",
@@ -409,6 +433,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/persistent-balanced-tree"),
     },
     {
+        id: "phylogenetic-diversity",
+        name: "Phylogenetic Diversity",
+        category: "tree" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/phylogenetic-diversity"),
+    },
+    {
         id: "prufer-decode",
         name: "Prüfer Decode",
         category: "tree" as const,
@@ -425,6 +457,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/prufer-encode"),
     },
     {
+        id: "pybus-harvey-gamma",
+        name: "Pybus-Harvey Gamma",
+        category: "tree" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/pybus-harvey-gamma"),
+    },
+    {
         id: "radial-tree-layout",
         name: "Radial Tree Layout",
         category: "tree" as const,
@@ -439,6 +479,22 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/random-recursive-tree"),
+    },
+    {
+        id: "rao-quadratic-entropy",
+        name: "Rao's Quadratic Entropy",
+        category: "tree" as const,
+        complexity: { time: "O(n²)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/rao-quadratic-entropy"),
+    },
+    {
+        id: "reingold-tilford-tree-layout",
+        name: "Reingold-Tilford Tree Layout",
+        category: "tree" as const,
+        complexity: { time: "O(n²)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/reingold-tilford-tree-layout"),
     },
     {
         id: "rerooting-dp",
@@ -1071,6 +1127,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/tree-xor-path-count"),
+    },
+    {
+        id: "unifrac-distance",
+        name: "UniFrac Distance",
+        category: "tree" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/unifrac-distance"),
     },
     {
         id: "upgma-clustering",

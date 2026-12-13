@@ -1,7 +1,7 @@
 /**
  * catalog/searching.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 173 algorithms in the
+ * Metadata and code loaders for the 180 algorithms in the
  * searching category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -81,6 +81,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/arc-consistency-ac7"),
     },
     {
+        id: "artificial-bee-colony",
+        name: "Artificial Bee Colony",
+        category: "searching" as const,
+        complexity: { time: "O(cycles × colony size)", space: "O(colony size)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/artificial-bee-colony"),
+    },
+    {
         id: "asp-stable-model-search",
         name: "Answer Set Search",
         category: "searching" as const,
@@ -103,6 +111,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(d^n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/search/backtracking-csp-search"),
+    },
+    {
+        id: "basin-hopping",
+        name: "Basin Hopping",
+        category: "searching" as const,
+        complexity: { time: "O(iterations × local minimization)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/basin-hopping"),
     },
     {
         id: "beam-search",
@@ -247,6 +263,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations · candidates · examples)", space: "O(candidates + examples)" },
         visualType: "grid" as const,
         load: () => import("../algo/search/cegis-synthesis-search"),
+    },
+    {
+        id: "chandrupatla",
+        name: "Chandrupatla's Method",
+        category: "searching" as const,
+        complexity: { time: "O(iterations)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/chandrupatla"),
     },
     {
         id: "concolic-testing",
@@ -545,6 +569,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/graphplan"),
     },
     {
+        id: "grasp",
+        name: "GRASP",
+        category: "searching" as const,
+        complexity: { time: "O(restarts × (n log n + local search))", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/grasp"),
+    },
+    {
         id: "great-deluge",
         name: "Great Deluge Algorithm",
         category: "searching" as const,
@@ -639,6 +671,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n L T + probes · listSize)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/search/inverted-file-index-search"),
+    },
+    {
+        id: "iterated-local-search",
+        name: "Iterated Local Search",
+        category: "searching" as const,
+        complexity: { time: "O(iterations × (n + descent))", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/iterated-local-search"),
     },
     {
         id: "iterative-broadening-search",
@@ -1001,6 +1041,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/ppsz-sat-search"),
     },
     {
+        id: "proxmap-search",
+        name: "Proxmap Search",
+        category: "searching" as const,
+        complexity: { time: "O(n) build, O(1 + bucket) search", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/proxmap-search"),
+    },
+    {
         id: "qbf-dpll",
         name: "QBF DPLL",
         category: "searching" as const,
@@ -1119,6 +1167,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n + m)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/search/saddleback-search"),
+    },
+    {
+        id: "scatter-search",
+        name: "Scatter Search",
+        category: "searching" as const,
+        complexity: { time: "O(rounds × pairs × n)", space: "O(population × n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/search/scatter-search"),
     },
     {
         id: "semantic-tableau",

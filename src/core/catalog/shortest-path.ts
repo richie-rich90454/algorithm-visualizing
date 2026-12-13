@@ -1,7 +1,7 @@
 /**
  * catalog/shortest-path.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 112 algorithms in the
+ * Metadata and code loaders for the 114 algorithms in the
  * shortest-path category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -233,6 +233,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/path/direction-optimizing-bfs"),
     },
     {
+        id: "dwa-star",
+        name: "Dynamic Weighted A*",
+        category: "shortest-path" as const,
+        complexity: { time: "O(k · E log V)", space: "O(V)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/path/dwa-star"),
+    },
+    {
         id: "eppstein-k-shortest",
         name: "Eppstein's K Shortest Paths",
         category: "shortest-path" as const,
@@ -319,6 +327,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(m^2 log n)", space: "O(n + m)" },
         visualType: "graph" as const,
         load: () => import("../algo/path/greedy-spanner"),
+    },
+    {
+        id: "heat-method",
+        name: "Heat Method for Geodesic Distance",
+        category: "shortest-path" as const,
+        complexity: { time: "O((k_heat + k_poisson) · V)", space: "O(V)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/path/heat-method"),
     },
     {
         id: "hop-constrained-shortest-path",

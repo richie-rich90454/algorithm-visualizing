@@ -1,7 +1,7 @@
 /**
  * catalog/string.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 239 algorithms in the
+ * Metadata and code loaders for the 243 algorithms in the
  * string category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -361,6 +361,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/cron-expression-parser"),
     },
     {
+        id: "css-selector-parsing",
+        name: "CSS Selector Parsing",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(s)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/css-selector-parsing"),
+    },
+    {
         id: "csv-rfc4180-parser",
         name: "CSV Parser (RFC 4180)",
         category: "string" as const,
@@ -439,6 +447,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/string/dns-name-wire-parsing"),
+    },
+    {
+        id: "dns-zone-parsing",
+        name: "DNS Zone Parsing",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(r)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/dns-zone-parsing"),
     },
     {
         id: "dot-plot-alignment",
@@ -1649,6 +1665,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/superpermutation"),
     },
     {
+        id: "svg-path-parsing",
+        name: "SVG Path Parsing",
+        category: "string" as const,
+        complexity: { time: "O(t)", space: "O(c)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/svg-path-parsing"),
+    },
+    {
         id: "syllabification-maximum-onset",
         name: "Syllabification (Maximum Onset)",
         category: "string" as const,
@@ -1663,6 +1687,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(L^d + C · L²)", space: "O(N · L^d)" },
         visualType: "grid" as const,
         load: () => import("../algo/string/symspell-correction"),
+    },
+    {
+        id: "t9-predictive-text",
+        name: "T9 Predictive Text",
+        category: "string" as const,
+        complexity: { time: "O(d * w)", space: "O(w)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/t9-predictive-text"),
     },
     {
         id: "text-justification",

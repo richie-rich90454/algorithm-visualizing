@@ -1,7 +1,7 @@
 /**
  * catalog/mst.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 76 algorithms in the
+ * Metadata and code loaders for the 78 algorithms in the
  * mst category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -305,6 +305,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/mst/matroid-intersection"),
     },
     {
+        id: "matroid-secretary",
+        name: "Matroid Secretary",
+        category: "mst" as const,
+        complexity: { time: "O(E log E)", space: "O(V)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/matroid-secretary"),
+    },
+    {
         id: "maximum-edge-disjoint-spanning-trees",
         name: "Maximum Edge-Disjoint Spanning Trees",
         category: "mst" as const,
@@ -367,6 +375,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "exponential (exact branch-and-bound)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/mst/minimum-power-spanning-tree"),
+    },
+    {
+        id: "minimum-pseudoforest",
+        name: "Minimum Pseudoforest",
+        category: "mst" as const,
+        complexity: { time: "O(E log E)", space: "O(V)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/minimum-pseudoforest"),
     },
     {
         id: "minimum-range-spanning-tree",

@@ -1,7 +1,7 @@
 /**
  * catalog/dynamic-programming.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 235 algorithms in the
+ * Metadata and code loaders for the 239 algorithms in the
  * dynamic-programming category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -95,6 +95,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(T·C·R)", space: "O(T·C)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/battery-energy-arbitrage-dp"),
+    },
+    {
+        id: "battleship-optimal-search-dp",
+        name: "Battleship Targeting (Optimal Search DP)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(states * cells * placements)", space: "O(states)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/battleship-optimal-search-dp"),
     },
     {
         id: "baum-welch-algorithm",
@@ -297,6 +305,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/count-all-possible-routes"),
     },
     {
+        id: "count-distinct-palindromic-subsequences",
+        name: "Count Distinct Palindromic Subsequences",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n^2)", space: "O(n^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/count-distinct-palindromic-subsequences"),
+    },
+    {
         id: "count-topological-sorts",
         name: "Counting Topological Orders",
         category: "dynamic-programming" as const,
@@ -311,6 +327,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/counting-dp"),
+    },
+    {
+        id: "cribbage-pegging-dp",
+        name: "Cribbage Pegging (Optimal Play)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(states * hand size)", space: "O(states)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/cribbage-pegging-dp"),
     },
     {
         id: "crop-rotation-dp",
@@ -535,6 +559,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^3 / log n)", space: "O(n^3 / log n)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/four-russians-algorithm"),
+    },
+    {
+        id: "frame-stewart-tower-of-hanoi",
+        name: "Reve's Puzzle (Frame-Stewart DP)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(pegs * disks^2)", space: "O(pegs * disks)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/frame-stewart-tower-of-hanoi"),
     },
     {
         id: "freedom-trail",

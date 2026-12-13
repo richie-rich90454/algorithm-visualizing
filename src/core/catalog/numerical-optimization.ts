@@ -1,7 +1,7 @@
 /**
  * catalog/numerical-optimization.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 191 algorithms in the
+ * Metadata and code loaders for the 192 algorithms in the
  * numerical-optimization category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -103,6 +103,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(m^2*n)", space: "O(m*n)" },
         visualType: "array" as const,
         load: () => import("../algo/numerical-optimization/arnoldi-iteration"),
+    },
+    {
+        id: "augmented-lagrangian",
+        name: "Augmented Lagrangian Method",
+        category: "numerical-optimization" as const,
+        complexity: { time: "O(iterations)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/numerical-optimization/augmented-lagrangian"),
     },
     {
         id: "backtracking-line-search",

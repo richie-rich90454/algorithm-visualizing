@@ -1,7 +1,7 @@
 /**
  * catalog/data-structures.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 317 algorithms in the
+ * Metadata and code loaders for the 319 algorithms in the
  * data-structures category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -239,6 +239,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log n) ops", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/ds/binary-heap"),
+    },
+    {
+        id: "binary-random-access-list",
+        name: "Binary Random-Access List",
+        category: "data-structures" as const,
+        complexity: { time: "O(log n) lookup", space: "O(n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/ds/binary-random-access-list"),
     },
     {
         id: "binary-search-tree-delete",
@@ -2399,6 +2407,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1) update, O(d) query", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/ds/version-tree"),
+    },
+    {
+        id: "violation-heap",
+        name: "Violation Heap",
+        category: "data-structures" as const,
+        complexity: { time: "O(1) amortized decrease-key", space: "O(n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/ds/violation-heap"),
     },
     {
         id: "vlist",
