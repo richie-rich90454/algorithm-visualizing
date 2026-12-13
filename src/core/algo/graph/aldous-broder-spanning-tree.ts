@@ -256,7 +256,7 @@ const module: AlgorithmModule = {
             "A simple proof technique for electrical network and Markov chain identities",
         ],
         references: [
-            "Aldous, The random walk construction of uniform spanning trees and uniform labelled trees, SIAM Journal on Discrete Mathematics 1990",
+            "Aldous, The random walk construction of uniform spanning trees and uniform labeled trees, SIAM Journal on Discrete Mathematics 1990",
             "Broder, Generating random spanning trees, Proceedings of FOCS 1989",
             "Levin and Peres, Markov Chains and Mixing Times, Chapter 4",
         ],

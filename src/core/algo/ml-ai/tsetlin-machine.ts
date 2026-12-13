@@ -337,7 +337,7 @@ const module: AlgorithmModule = {
             "Pattern recognition tasks such as digit and sensor-signal classification",
         ],
         references: [
-            "Tsetlin, On Behaviour of Finite Automata in Random Medium, 1961",
+            "Tsetlin, On behavior of Finite Automata in Random Medium, 1961",
             "Granmo, The Tsetlin Machine: A Game Theoretic Bandit Driven Approach to Optimal Pattern Recognition, 2018",
         ],
         workedExample:
