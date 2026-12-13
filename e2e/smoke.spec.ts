@@ -301,7 +301,7 @@ test("embed mode drops the app chrome", async ({ page }) => {
 
 test("opens the palette in an input without triggering playback", async ({ page }) => {
     await page.goto("/?algo=bubble-sort");
-    await page.getByRole("button", { name: "Input" }).click();
+    await page.locator(".header-actions").getByRole("button", { name: "Input", exact: true }).click();
     const textarea = page.locator(".input-form textarea").first();
     if (await textarea.count()) {
         await textarea.focus();
