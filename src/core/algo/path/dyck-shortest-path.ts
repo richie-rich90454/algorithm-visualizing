@@ -288,7 +288,7 @@ const module: AlgorithmModule = {
             "Esparza and Schwoon, A BDD-Based Model Checker for Recursive Programs, CAV 2001",
         ],
         workedExample:
-            "With edges A→B \"(\", B→D \"(\", D→E \")\", E→F \")\" the label word is \"(()) \", which stays nonnegative and ends at zero, so the route is accepted with depth sequence 1, 2, 1, 0. A route that closes at depth zero, like A→B \"(\" then B→C \")\" then C→D \")\", is rejected at the last step.",
+            "With edges A→B \"(\", B→D \"(\", D→E \")\", E→F \")\" the label word is \"(())\", which stays nonnegative and ends at zero, so the route is accepted with depth sequence 1, 2, 1, 0. A route that closes at depth zero, like A→B \"(\" then B→C \")\" then C→D \")\", is rejected at the last step.",
     },
 };
 
