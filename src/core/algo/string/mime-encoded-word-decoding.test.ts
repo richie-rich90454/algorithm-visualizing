@@ -17,16 +17,16 @@ function oracle(header: string): string {
         const charset = match[1] ?? "us-ascii";
         const encoding = (match[2] ?? "B").toUpperCase();
         const text = match[3] ?? "";
-        let bytes: Buffer;
+        let bytes: Uint8Array;
         if (encoding === "B") {
-            bytes = Buffer.from(text, "base64");
+            bytes = Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
         } else {
             const expanded = text
                 .replace(/_/g, " ")
                 .replace(/=([0-9A-Fa-f]{2})/g, (_whole, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)));
-            bytes = Buffer.from(expanded, "latin1");
+            bytes = Uint8Array.from(expanded, (char) => char.charCodeAt(0));
         }
-        out += bytes.toString(charset.toLowerCase() === "iso-8859-1" ? "latin1" : "utf8");
+        out += new TextDecoder(charset.toLowerCase() === "iso-8859-1" ? "iso-8859-1" : "utf-8").decode(bytes);
         cursor = start + match[0].length;
     });
     return out + header.slice(cursor);
