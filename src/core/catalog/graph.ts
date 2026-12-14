@@ -1,7 +1,7 @@
 /**
  * catalog/graph.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 371 algorithms in the
+ * Metadata and code loaders for the 376 algorithms in the
  * graph category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -385,6 +385,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/chung-lu-model"),
     },
     {
+        id: "circle-graph-recognition",
+        name: "Circle Graph Recognition",
+        category: "graph" as const,
+        complexity: { time: "O((2n)!/2^n) worst case", space: "O(n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/circle-graph-recognition"),
+    },
+    {
         id: "circular-chromatic-number",
         name: "Circular Chromatic Number",
         category: "graph" as const,
@@ -559,6 +567,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(E α(V))", space: "O(V)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/connected-components-union-find"),
+    },
+    {
+        id: "convex-crossing-number-exact",
+        name: "Convex Crossing Number",
+        category: "graph" as const,
+        complexity: { time: "O((n-1)! * m^2)", space: "O(n + m)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/convex-crossing-number-exact"),
     },
     {
         id: "cop-number",
@@ -975,6 +991,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V + E)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/forest-fire-model"),
+    },
+    {
+        id: "formal-concept-analysis",
+        name: "Formal Concept Analysis",
+        category: "graph" as const,
+        complexity: { time: "O(|G| * |M| * concepts)", space: "O(|G| + |M|)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/formal-concept-analysis"),
     },
     {
         id: "fractional-chromatic-number",
@@ -2009,6 +2033,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/misra-gries-edge-coloring"),
     },
     {
+        id: "mobius-function-poset",
+        name: "Moebius Function of a Poset",
+        category: "graph" as const,
+        complexity: { time: "O(n^3)", space: "O(n^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/mobius-function-poset"),
+    },
+    {
         id: "modular-decomposition",
         name: "Modular Decomposition",
         category: "graph" as const,
@@ -2927,6 +2959,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^2)", space: "O(n + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/waxman-model"),
+    },
+    {
+        id: "weakly-chordal-recognition",
+        name: "Weakly Chordal Recognition",
+        category: "graph" as const,
+        complexity: { time: "O(2^n * n^2)", space: "O(n^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/weakly-chordal-recognition"),
     },
     {
         id: "weisfeiler-leman-refinement",

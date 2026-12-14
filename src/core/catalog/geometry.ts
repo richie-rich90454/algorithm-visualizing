@@ -1,7 +1,7 @@
 /**
  * catalog/geometry.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 304 algorithms in the
+ * Metadata and code loaders for the 312 algorithms in the
  * geometry category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -177,6 +177,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/box-counting-dimension"),
     },
     {
+        id: "brahmagupta-cyclic-quadrilateral-area",
+        name: "Brahmagupta Cyclic Quadrilateral Area",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/brahmagupta-cyclic-quadrilateral-area"),
+    },
+    {
         id: "bresenham-line-rasterization",
         name: "Bresenham Line Rasterization",
         category: "geometry" as const,
@@ -191,6 +199,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(s * o)", space: "O(p)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/bug-algorithm-navigation"),
+    },
+    {
+        id: "butterfly-theorem-circle",
+        name: "Butterfly Theorem",
+        category: "geometry" as const,
+        complexity: { time: "O(K)", space: "O(K)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/butterfly-theorem-circle"),
     },
     {
         id: "canny-edge-detection",
@@ -463,6 +479,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1) neighbor lookup", space: "O(t)" },
         visualType: "graph" as const,
         load: () => import("../algo/ds/corner-table"),
+    },
+    {
+        id: "cross-ratio-of-four-collinear-points",
+        name: "Cross Ratio of Four Collinear Points",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/cross-ratio-of-four-collinear-points"),
     },
     {
         id: "curve-shortening-flow",
@@ -943,6 +967,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "graph" as const,
         load: () => import("../algo/geo/hilbert-curve-point-ordering"),
+    },
+    {
+        id: "hippocrates-lunes-area",
+        name: "Hippocrates' Lunes",
+        category: "geometry" as const,
+        complexity: { time: "O(K)", space: "O(K)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/hippocrates-lunes-area"),
     },
     {
         id: "homography-dlt",
@@ -1449,6 +1481,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/mollweide-projection"),
     },
     {
+        id: "monge-theorem-homothety",
+        name: "Monge's Theorem",
+        category: "geometry" as const,
+        complexity: { time: "O(K)", space: "O(K)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/monge-theorem-homothety"),
+    },
+    {
         id: "monotone-polygon-triangulation",
         name: "Monotone Polygon Triangulation",
         category: "geometry" as const,
@@ -1897,6 +1937,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/relative-neighborhood-graph"),
     },
     {
+        id: "reuleaux-triangle-constant-width",
+        name: "Reuleaux Triangle",
+        category: "geometry" as const,
+        complexity: { time: "O(DK)", space: "O(K)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/reuleaux-triangle-constant-width"),
+    },
+    {
         id: "rhumb-line-navigation",
         name: "Rhumb Line Navigation",
         category: "geometry" as const,
@@ -1919,6 +1967,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1) per query", space: "O(1)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/robust-orientation-predicate"),
+    },
+    {
+        id: "rodrigues-rotation",
+        name: "Rodrigues Rotation",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/rodrigues-rotation"),
     },
     {
         id: "rotating-calipers",
@@ -2231,6 +2287,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "graph" as const,
         load: () => import("../algo/geo/trapezoidal-map-point-location"),
+    },
+    {
+        id: "triangle-incenter",
+        name: "Triangle Incenter and Inradius",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/triangle-incenter"),
     },
     {
         id: "triangle-mesh-voxelization",

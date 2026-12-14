@@ -1,7 +1,7 @@
 /**
  * catalog/robotics.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 16 algorithms in the
+ * Metadata and code loaders for the 18 algorithms in the
  * robotics category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -15,6 +15,22 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(W*H + F)", space: "O(W*H)" },
         visualType: "grid" as const,
         load: () => import("../algo/robotics/boustrophedon-coverage"),
+    },
+    {
+        id: "cyclic-coordinate-descent-ik",
+        name: "Cyclic Coordinate Descent IK",
+        category: "robotics" as const,
+        complexity: { time: "O(I*L^2)", space: "O(L)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/robotics/cyclic-coordinate-descent-ik"),
+    },
+    {
+        id: "damped-least-squares-ik",
+        name: "Damped Least-Squares IK",
+        category: "robotics" as const,
+        complexity: { time: "O(iterations)", space: "O(iterations)" },
+        visualType: "point" as const,
+        load: () => import("../algo/robotics/damped-least-squares-ik"),
     },
     {
         id: "iterative-lqr",

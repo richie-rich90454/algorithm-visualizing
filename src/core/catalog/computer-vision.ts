@@ -1,7 +1,7 @@
 /**
  * catalog/computer-vision.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 15 algorithms in the
+ * Metadata and code loaders for the 16 algorithms in the
  * computer-vision category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -103,6 +103,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(W·H·w·h)", space: "O(W·H)" },
         visualType: "grid" as const,
         load: () => import("../algo/computer-vision/normalized-cross-correlation"),
+    },
+    {
+        id: "photometric-stereo",
+        name: "Photometric Stereo",
+        category: "computer-vision" as const,
+        complexity: { time: "O(W·H·k)", space: "O(W·H)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-vision/photometric-stereo"),
     },
     {
         id: "semi-global-matching",

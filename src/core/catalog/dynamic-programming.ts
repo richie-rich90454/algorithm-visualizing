@@ -1,7 +1,7 @@
 /**
  * catalog/dynamic-programming.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 276 algorithms in the
+ * Metadata and code loaders for the 284 algorithms in the
  * dynamic-programming category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -159,6 +159,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/dp/best-time-to-buy-sell-stock"),
+    },
+    {
+        id: "binary-strings-no-consecutive-ones",
+        name: "Binary Strings with No Consecutive Ones",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/binary-strings-no-consecutive-ones"),
     },
     {
         id: "binary-tree-maximum-path-sum",
@@ -407,6 +415,22 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^2)", space: "O(n^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/count-distinct-palindromic-subsequences"),
+    },
+    {
+        id: "count-paths-with-k-turns",
+        name: "Count Paths with K Turns",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(rows * cols * K)", space: "O(rows * cols * K)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/count-paths-with-k-turns"),
+    },
+    {
+        id: "count-subsequences-aibjck",
+        name: "Count Subsequences a^i b^j c^k",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/count-subsequences-aibjck"),
     },
     {
         id: "count-topological-sorts",
@@ -985,6 +1009,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/lah-numbers"),
     },
     {
+        id: "largest-plus-sign",
+        name: "Largest Plus Sign",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(rows·cols)", space: "O(rows·cols)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/largest-plus-sign"),
+    },
+    {
         id: "lcs",
         name: "Longest Common Subsequence",
         category: "dynamic-programming" as const,
@@ -1105,6 +1137,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/longest-repeating-subsequence"),
     },
     {
+        id: "longest-subsequence-adjacent-difference-one",
+        name: "Longest Subsequence with Adjacent Difference One",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n) expected", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/longest-subsequence-adjacent-difference-one"),
+    },
+    {
         id: "longest-valid-parentheses-dp",
         name: "Longest Valid Parentheses (DP)",
         category: "dynamic-programming" as const,
@@ -1209,12 +1249,36 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/maximum-subarray-divide-conquer"),
     },
     {
+        id: "maximum-subarray-sum-with-one-deletion",
+        name: "Maximum Subarray Sum with One Deletion",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/dp/maximum-subarray-sum-with-one-deletion"),
+    },
+    {
+        id: "maximum-sum-increasing-subsequence",
+        name: "Maximum Sum Increasing Subsequence",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n²)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/maximum-sum-increasing-subsequence"),
+    },
+    {
         id: "maximum-sum-of-3-non-overlapping-subarrays",
         name: "Maximum Sum of 3 Non-Overlapping Subarrays",
         category: "dynamic-programming" as const,
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/maximum-sum-of-3-non-overlapping-subarrays"),
+    },
+    {
+        id: "maximum-sum-path-two-arrays",
+        name: "Maximum Sum Path in Two Arrays",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n + m)", space: "O(n + m)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/maximum-sum-path-two-arrays"),
     },
     {
         id: "mean-field-game-stationary",

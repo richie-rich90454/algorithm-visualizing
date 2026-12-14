@@ -1,7 +1,7 @@
 /**
  * catalog/computational-finance.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 16 algorithms in the
+ * Metadata and code loaders for the 18 algorithms in the
  * computational-finance category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -49,12 +49,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/computational-finance/capm-security-market-line"),
     },
     {
+        id: "glosten-milgrom",
+        name: "Glosten-Milgrom Market Making",
+        category: "computational-finance" as const,
+        complexity: { time: "O(T)", space: "O(T)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computational-finance/glosten-milgrom"),
+    },
+    {
         id: "heston-stochastic-volatility",
         name: "Heston Stochastic Volatility",
         category: "computational-finance" as const,
         complexity: { time: "O(paths · steps)", space: "O(paths)" },
         visualType: "array" as const,
         load: () => import("../algo/computational-finance/heston-stochastic-volatility"),
+    },
+    {
+        id: "hierarchical-risk-parity",
+        name: "Hierarchical Risk Parity",
+        category: "computational-finance" as const,
+        complexity: { time: "O(n³)", space: "O(n²)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/computational-finance/hierarchical-risk-parity"),
     },
     {
         id: "historical-value-at-risk",

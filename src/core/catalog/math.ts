@@ -1,7 +1,7 @@
 /**
  * catalog/math.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 368 algorithms in the
+ * Metadata and code loaders for the 376 algorithms in the
  * math category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -321,6 +321,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/bose-chowla-sequences"),
     },
     {
+        id: "bostan-mori",
+        name: "Bostan-Mori Coefficient",
+        category: "math" as const,
+        complexity: { time: "O(M(d) log n)", space: "O(d)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/bostan-mori"),
+    },
+    {
         id: "brent-salamin-pi",
         name: "Brent-Salamin Pi Algorithm",
         category: "math" as const,
@@ -585,6 +593,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/cycle-decomposition"),
     },
     {
+        id: "dedekind-sum",
+        name: "Dedekind Sum",
+        category: "math" as const,
+        complexity: { time: "O(k)", space: "O(k)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/dedekind-sum"),
+    },
+    {
         id: "delannoy-numbers",
         name: "Delannoy Numbers",
         category: "math" as const,
@@ -735,6 +751,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n·max value)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/math/ekg-sequence"),
+    },
+    {
+        id: "elementary-cellular-automaton",
+        name: "Elementary Cellular Automaton",
+        category: "math" as const,
+        complexity: { time: "O(g·w)", space: "O(g·w)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/elementary-cellular-automaton"),
     },
     {
         id: "elgamal-encryption-toy",
@@ -1617,6 +1641,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/lll-lattice-reduction"),
     },
     {
+        id: "logistic-map-bifurcation",
+        name: "Logistic Map Bifurcation",
+        category: "math" as const,
+        complexity: { time: "O(samples·iterations)", space: "O(samples·buckets)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/logistic-map-bifurcation"),
+    },
+    {
         id: "look-and-say-sequence",
         name: "Look-and-Say Sequence",
         category: "math" as const,
@@ -1695,6 +1727,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^2)", space: "O(n^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/magic-square-siamese"),
+    },
+    {
+        id: "markov-equation",
+        name: "Markov Equation",
+        category: "math" as const,
+        complexity: { time: "O(T)", space: "O(T)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/markov-equation"),
     },
     {
         id: "matrix-exponential",
@@ -2049,6 +2089,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/paterson-stockmeyer"),
     },
     {
+        id: "pell-equation",
+        name: "Pell Equation",
+        category: "math" as const,
+        complexity: { time: "O(period of sqrt(D))", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/pell-equation"),
+    },
+    {
         id: "pepins-test",
         name: "Pepin's Test",
         category: "math" as const,
@@ -2375,6 +2423,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^2)", space: "O(n^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/robinson-schensted"),
+    },
+    {
+        id: "rook-polynomial",
+        name: "Rook Polynomial",
+        category: "math" as const,
+        complexity: { time: "O(rows·2^cols·cols)", space: "O(2^cols)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/rook-polynomial"),
     },
     {
         id: "routh-hurwitz-stability",
@@ -2855,6 +2911,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/math/walsh-hadamard-transform"),
+    },
+    {
+        id: "wave-equation-finite-difference",
+        name: "Wave Equation (Finite Difference)",
+        category: "math" as const,
+        complexity: { time: "O(steps·nx)", space: "O(nx)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/wave-equation-finite-difference"),
     },
     {
         id: "weird-numbers",
