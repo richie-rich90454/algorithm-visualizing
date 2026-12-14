@@ -1,7 +1,7 @@
 /**
  * catalog/geometry.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 312 algorithms in the
+ * Metadata and code loaders for the 316 algorithms in the
  * geometry category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1217,6 +1217,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/lattice-points-gauss-circle"),
     },
     {
+        id: "lemniscate-of-bernoulli",
+        name: "Lemniscate of Bernoulli",
+        category: "geometry" as const,
+        complexity: { time: "O(steps)", space: "O(steps)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/lemniscate-of-bernoulli"),
+    },
+    {
         id: "liang-barsky-line-clipping",
         name: "Liang-Barsky Line Clipping",
         category: "geometry" as const,
@@ -1255,6 +1263,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(rows * cols * steps)", space: "O(rows * cols)" },
         visualType: "grid" as const,
         load: () => import("../algo/geo/line-integral-convolution"),
+    },
+    {
+        id: "lissajous-curve",
+        name: "Lissajous Curve",
+        category: "geometry" as const,
+        complexity: { time: "O(steps)", space: "O(steps)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/lissajous-curve"),
     },
     {
         id: "log-polar-transform",
@@ -2177,6 +2193,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/spin-image-descriptor"),
     },
     {
+        id: "spirograph-hypotrochoid",
+        name: "Spirograph (Hypotrochoid)",
+        category: "geometry" as const,
+        complexity: { time: "O(steps)", space: "O(steps)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/spirograph-hypotrochoid"),
+    },
+    {
         id: "sqrt3-subdivision",
         name: "√3 Subdivision",
         category: "geometry" as const,
@@ -2215,6 +2239,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^2)", space: "O(n)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/straight-skeleton"),
+    },
+    {
+        id: "superellipse-lame-curve",
+        name: "Superellipse (Lamé Curve)",
+        category: "geometry" as const,
+        complexity: { time: "O(steps)", space: "O(steps)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/superellipse-lame-curve"),
     },
     {
         id: "sutherland-hodgman-polygon-clipping",

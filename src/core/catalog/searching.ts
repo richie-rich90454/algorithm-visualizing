@@ -1,7 +1,7 @@
 /**
  * catalog/searching.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 226 algorithms in the
+ * Metadata and code loaders for the 229 algorithms in the
  * searching category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -529,6 +529,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/enumerative-synthesis"),
     },
     {
+        id: "estimation-of-distribution-search",
+        name: "Estimation of Distribution Search",
+        category: "searching" as const,
+        complexity: { time: "O(generations × population × bits)", space: "O(population × bits)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/search/estimation-of-distribution-search"),
+    },
+    {
         id: "exponential-search",
         name: "Exponential Search",
         category: "searching" as const,
@@ -959,6 +967,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations × genome length)", space: "O(archive cells)" },
         visualType: "grid" as const,
         load: () => import("../algo/search/map-elites"),
+    },
+    {
+        id: "marriage-before-conquest-search",
+        name: "Marriage-Before-Conquest Search",
+        category: "searching" as const,
+        complexity: { time: "O(n + m)", space: "O(log n + m)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/marriage-before-conquest-search"),
     },
     {
         id: "matrix-profile",
@@ -1799,6 +1815,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n) expected", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/search/weighted-median"),
+    },
+    {
+        id: "wittrick-williams-search",
+        name: "Wittrick-Williams Eigenvalue Search",
+        category: "searching" as const,
+        complexity: { time: "O(n log((hi - lo) / ε))", space: "O(1)" },
+        visualType: "matrix" as const,
+        load: () => import("../algo/search/wittrick-williams-search"),
     },
     {
         id: "xor-sat",

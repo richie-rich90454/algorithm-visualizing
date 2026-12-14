@@ -1,7 +1,7 @@
 /**
  * catalog/robotics.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 18 algorithms in the
+ * Metadata and code loaders for the 19 algorithms in the
  * robotics category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -111,6 +111,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(S(N + S))", space: "O(S + N)" },
         visualType: "point" as const,
         load: () => import("../algo/robotics/pure-pursuit-tracking"),
+    },
+    {
+        id: "sliding-mode-control",
+        name: "Sliding Mode Control",
+        category: "robotics" as const,
+        complexity: { time: "O(steps)", space: "O(steps)" },
+        visualType: "array" as const,
+        load: () => import("../algo/robotics/sliding-mode-control"),
     },
     {
         id: "stanley-controller",

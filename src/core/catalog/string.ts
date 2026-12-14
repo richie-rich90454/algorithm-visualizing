@@ -1,7 +1,7 @@
 /**
  * catalog/string.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 287 algorithms in the
+ * Metadata and code loaders for the 291 algorithms in the
  * string category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -87,6 +87,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n + m) typical", space: "O(m + sigma)" },
         visualType: "text" as const,
         load: () => import("../algo/string/apostolico-giancarlo-search"),
+    },
+    {
+        id: "arabic-shaping",
+        name: "Arabic Joining Forms",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/arabic-shaping"),
     },
     {
         id: "arithmetic-coding",
@@ -535,6 +543,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n³)", space: "O(n²)" },
         visualType: "grid" as const,
         load: () => import("../algo/string/earley-parsing"),
+    },
+    {
+        id: "east-asian-width",
+        name: "East Asian Display Width",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(1)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/east-asian-width"),
     },
     {
         id: "eertree",
@@ -1737,6 +1753,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/semver-version-parsing"),
     },
     {
+        id: "sentence-boundary-detection",
+        name: "Sentence Boundary Detection",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/sentence-boundary-detection"),
+    },
+    {
         id: "sequitur-grammar-inference",
         name: "Sequitur Grammar Inference",
         category: "string" as const,
@@ -1775,6 +1799,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(total bits)", space: "O(total bits)" },
         visualType: "text" as const,
         load: () => import("../algo/string/shannon-fano-elias-coding"),
+    },
+    {
+        id: "shell-parameter-expansion",
+        name: "Shell Parameter Expansion",
+        category: "string" as const,
+        complexity: { time: "O(n * m)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/shell-parameter-expansion"),
     },
     {
         id: "shell-word-splitting",

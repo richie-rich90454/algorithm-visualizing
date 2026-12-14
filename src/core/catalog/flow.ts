@@ -1,7 +1,7 @@
 /**
  * catalog/flow.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 130 algorithms in the
+ * Metadata and code loaders for the 132 algorithms in the
  * flow category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -409,6 +409,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/flow/incremental-maxflow"),
     },
     {
+        id: "instant-runoff-voting",
+        name: "Instant-Runoff Voting",
+        category: "flow" as const,
+        complexity: { time: "O(rounds × ballots × candidates)", space: "O(candidates + ballots)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/flow/instant-runoff-voting"),
+    },
+    {
         id: "irving-stable-roommates",
         name: "Irving's Stable Roommates Algorithm",
         category: "flow" as const,
@@ -423,6 +431,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V^2 * E)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/flow/isap"),
+    },
+    {
+        id: "ishikawa-multilabel-cut",
+        name: "Ishikawa Multi-Label Cut",
+        category: "flow" as const,
+        complexity: { time: "O(max-flow)", space: "O(n·L + edges)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/flow/ishikawa-multilabel-cut"),
     },
     {
         id: "job-sequencing-deadlines-profits",

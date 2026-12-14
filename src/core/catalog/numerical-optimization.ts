@@ -1,7 +1,7 @@
 /**
  * catalog/numerical-optimization.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 201 algorithms in the
+ * Metadata and code loaders for the 202 algorithms in the
  * numerical-optimization category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -815,6 +815,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/numerical-optimization/heun-method"),
+    },
+    {
+        id: "homotopy-continuation",
+        name: "Homotopy Continuation (Polynomial Roots)",
+        category: "numerical-optimization" as const,
+        complexity: { time: "O(N·d·k)", space: "O(d)" },
+        visualType: "point" as const,
+        load: () => import("../algo/numerical-optimization/homotopy-continuation"),
     },
     {
         id: "hooke-jeeves",

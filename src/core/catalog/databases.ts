@@ -1,13 +1,21 @@
 /**
  * catalog/databases.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 14 algorithms in the
+ * Metadata and code loaders for the 15 algorithms in the
  * databases category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
 import type { CatalogEntry } from "./index";
 
 export const ENTRIES: CatalogEntry[] = [
+    {
+        id: "btree-bulk-loading",
+        name: "B+ Tree Bulk Loading",
+        category: "databases" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/databases/btree-bulk-loading"),
+    },
     {
         id: "cascades-optimizer",
         name: "Cascades Optimizer",

@@ -1,7 +1,7 @@
 /**
  * catalog/game.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 141 algorithms in the
+ * Metadata and code loaders for the 142 algorithms in the
  * game category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -759,6 +759,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(b^d)", space: "O(d)" },
         visualType: "tree" as const,
         load: () => import("../algo/game/paranoid-search"),
+    },
+    {
+        id: "peg-solitaire",
+        name: "Triangle Peg Solitaire",
+        category: "game" as const,
+        complexity: { time: "O(2^15 · moves)", space: "O(2^15)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/game/peg-solitaire"),
     },
     {
         id: "penneys-game",

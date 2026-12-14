@@ -1,7 +1,7 @@
 /**
  * catalog/shortest-path.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 131 algorithms in the
+ * Metadata and code loaders for the 132 algorithms in the
  * shortest-path category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -479,6 +479,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V × E)", space: "O(V)" },
         visualType: "graph" as const,
         load: () => import("../algo/path/karp-minimum-mean-cycle"),
+    },
+    {
+        id: "kinodynamic-rrt",
+        name: "Kinodynamic RRT",
+        category: "shortest-path" as const,
+        complexity: { time: "O(iterations² × controls)", space: "O(states)" },
+        visualType: "point" as const,
+        load: () => import("../algo/path/kinodynamic-rrt"),
     },
     {
         id: "lao-star",

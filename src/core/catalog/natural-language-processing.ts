@@ -1,7 +1,7 @@
 /**
  * catalog/natural-language-processing.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 13 algorithms in the
+ * Metadata and code loaders for the 14 algorithms in the
  * natural-language-processing category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -23,6 +23,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(R * n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/natural-language-processing/brill-tagger"),
+    },
+    {
+        id: "brown-clustering",
+        name: "Brown Clustering (Bigram MI)",
+        category: "natural-language-processing" as const,
+        complexity: { time: "O(V^2·N + V^3)", space: "O(V^2)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/natural-language-processing/brown-clustering"),
     },
     {
         id: "gale-church-sentence-alignment",

@@ -1,7 +1,7 @@
 /**
  * catalog/operating-systems.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 16 algorithms in the
+ * Metadata and code loaders for the 17 algorithms in the
  * operating-systems category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -95,6 +95,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1)", space: "O(2^l1 + 2^l2)" },
         visualType: "grid" as const,
         load: () => import("../algo/operating-systems/page-table-walk"),
+    },
+    {
+        id: "priority-ceiling-protocol",
+        name: "Priority Ceiling Protocol",
+        category: "operating-systems" as const,
+        complexity: { time: "O(T^2·O)", space: "O(T·O)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/operating-systems/priority-ceiling-protocol"),
     },
     {
         id: "signal-delivery",

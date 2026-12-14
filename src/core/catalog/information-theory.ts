@@ -1,7 +1,7 @@
 /**
  * catalog/information-theory.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 17 algorithms in the
+ * Metadata and code loaders for the 18 algorithms in the
  * information-theory category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -103,6 +103,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^2)", space: "O(n)" },
         visualType: "text" as const,
         load: () => import("../algo/information-theory/lempel-ziv-complexity"),
+    },
+    {
+        id: "markov-source-entropy-rate",
+        name: "Markov Source Entropy Rate",
+        category: "information-theory" as const,
+        complexity: { time: "O(I·k^2)", space: "O(k^2)" },
+        visualType: "array" as const,
+        load: () => import("../algo/information-theory/markov-source-entropy-rate"),
     },
     {
         id: "network-coding-multicast",

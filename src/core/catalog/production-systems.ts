@@ -1,7 +1,7 @@
 /**
  * catalog/production-systems.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 247 algorithms in the
+ * Metadata and code loaders for the 249 algorithms in the
  * production-systems category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1705,6 +1705,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/production-systems/tcp-congestion-control-reno"),
     },
     {
+        id: "tcp-cubic",
+        name: "TCP CUBIC Congestion Control",
+        category: "production-systems" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/production-systems/tcp-cubic"),
+    },
+    {
         id: "tcp-hybla",
         name: "TCP Hybla",
         category: "production-systems" as const,
@@ -1831,6 +1839,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(total bytes)", space: "O(total bytes)" },
         visualType: "grid" as const,
         load: () => import("../algo/production-systems/varint-encoding"),
+    },
+    {
+        id: "vectorized-execution",
+        name: "Vectorized Query Execution",
+        category: "production-systems" as const,
+        complexity: { time: "O(n)", space: "O(b + g)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/production-systems/vectorized-execution"),
     },
     {
         id: "vectorized-query-execution",

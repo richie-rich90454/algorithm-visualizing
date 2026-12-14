@@ -1,7 +1,7 @@
 /**
  * catalog/dynamic-programming.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 284 algorithms in the
+ * Metadata and code loaders for the 286 algorithms in the
  * dynamic-programming category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -857,6 +857,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/instruction-selection-tree-tiling"),
     },
     {
+        id: "integer-break-dp",
+        name: "Integer Break (Dynamic Programming)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n²)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/integer-break-dp"),
+    },
+    {
         id: "integer-partition-pentagonal",
         name: "Integer Partitions (Pentagonal Recurrence)",
         category: "dynamic-programming" as const,
@@ -1471,6 +1479,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^2)", space: "O(n^2)" },
         visualType: "array" as const,
         load: () => import("../algo/dp/number-of-ways-to-reorder-array-to-get-same-bst"),
+    },
+    {
+        id: "number-of-ways-to-stay-in-same-place",
+        name: "Ways to Stay in the Same Place (Dynamic Programming)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(steps × arrLen)", space: "O(steps × arrLen)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/number-of-ways-to-stay-in-same-place"),
     },
     {
         id: "nussinov-rna-folding",
