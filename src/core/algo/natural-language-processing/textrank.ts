@@ -260,7 +260,7 @@ const module: AlgorithmModule = {
         "tokenize and drop stopwords, keeping content words",
         "for each position i and each j up to i+W, add one to edge (word_i, word_j)",
         "initialize score[v] = 1/|V| for every vertex",
-        "repeat",
+        "repeat until the scores converge",
         "   for each v: new[v] = (1-d)/|V| + d * sum over neighbors u of w(u,v)/out(u) * score[u]",
         "   delta = max |new[v] - score[v]|; then score = new",
         "until delta < epsilon",
