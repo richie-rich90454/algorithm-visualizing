@@ -204,7 +204,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 step += 1;
                 continue;
             }
-            yield snapshot(`Keep ${v}=${color}.`, 4, { vertex: v, color }, [v]);
+            yield snapshot(`Keep vertex ${v} at color ${color}.`, 4, { vertex: v, color }, [v]);
             step += 1;
             if (yield* search(index + 1, Math.max(used, color + 1), budget)) {
                 return true;

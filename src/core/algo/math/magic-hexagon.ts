@@ -12,7 +12,7 @@
  *   Time:  exponential in the worst case, small with line bounds
  *   Space: O(1) beyond the 19-cell board
  */
-import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
+import type { AlgorithmModule, EntityState, MetaValue, VisualEntity, VisualFrame } from "@/types";
 
 interface HexCell {
     row: number;
@@ -94,7 +94,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let pruned = 0;
     let solved = false;
 
-    const frame = (line: number, description: string, meta: Record<string, number | string | boolean> = {}): VisualFrame => {
+    const frame = (line: number, description: string, meta: Record<string, MetaValue> = {}): VisualFrame => {
         const entities: VisualEntity[] = cells.map((cell, index) => ({
             id: `cell-${index}`,
             type: "cell" as const,

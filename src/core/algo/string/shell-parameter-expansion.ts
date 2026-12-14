@@ -10,13 +10,13 @@
  *   Time:  O(n * m) for a template of n characters and values of length m
  *   Space: O(n) for the output and the trace
  */
-import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
+import type { AlgorithmModule, EntityState, MetaValue, VisualEntity, VisualFrame } from "@/types";
 
 interface TraceEvent {
     line: number;
     cursor: number;
     description: string;
-    meta: Record<string, number | string | boolean>;
+    meta: Record<string, MetaValue>;
 }
 
 interface Expansion {
@@ -268,7 +268,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const chars = template.split("");
     let step = 0;
 
-    const frame = (line: number, description: string, cursor: number, meta: Record<string, number | string | boolean> = {}): VisualFrame => {
+    const frame = (line: number, description: string, cursor: number, meta: Record<string, MetaValue> = {}): VisualFrame => {
         const entities: VisualEntity[] = chars.map((ch, index) => ({
             id: `ch-${index}`,
             type: "character" as const,
