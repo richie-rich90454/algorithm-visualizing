@@ -159,11 +159,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 label: String(node.id),
                 value: Number(node.cost.toFixed(3)),
                 state:
-                    node.id === current
-                        ? "comparing"
-                        : pathIds.has(node.id)
-                          ? "path"
-                          : "visited",
+                    node.id === current ? "comparing" : pathIds.has(node.id) ? "path" : "visited",
                 x: node.x,
                 y: node.y,
                 width: 0,
@@ -221,10 +217,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const phi = 2 * Math.PI * random();
             const ex = a * r * Math.cos(phi);
             const ey = b * r * Math.sin(phi);
-            sampleX =
-                (start[0] + goal[0]) / 2 + ex * Math.cos(theta) - ey * Math.sin(theta);
-            sampleY =
-                (start[1] + goal[1]) / 2 + ex * Math.sin(theta) + ey * Math.cos(theta);
+            sampleX = (start[0] + goal[0]) / 2 + ex * Math.cos(theta) - ey * Math.sin(theta);
+            sampleY = (start[1] + goal[1]) / 2 + ex * Math.sin(theta) + ey * Math.cos(theta);
             sampleX = Math.max(0, Math.min(width, sampleX));
             sampleY = Math.max(0, Math.min(height, sampleY));
         }
@@ -295,7 +289,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (cost + toGoal < cBest - 1e-12) {
                 cBest = cost + toGoal;
                 goalNode = id;
-                yield snap(`Node ${id} reaches the goal; best cost improves to ${cBest.toFixed(2)}.`, 5, id);
+                yield snap(
+                    `Node ${id} reaches the goal; best cost improves to ${cBest.toFixed(2)}.`,
+                    5,
+                    id,
+                );
             }
         }
     }

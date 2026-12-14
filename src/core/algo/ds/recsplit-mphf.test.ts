@@ -54,7 +54,7 @@ describe("RecSplit MPHF", () => {
 
     it("replays the stored seeds to the reported assignment", () => {
         const last = drain().at(-1) as VisualFrame;
-        const nodes = last.meta.nodes as NodeRow[];
+        const nodes = last.meta.nodes as unknown as NodeRow[];
         const byId = new Map(nodes.map((node) => [node.id, node]));
         const assignment = last.meta.assignment as Record<string, number>;
         const bucketCount = Math.max(1, Math.ceil(input.keys.length / input.bucketSize));

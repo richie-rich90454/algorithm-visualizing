@@ -39,7 +39,7 @@
  *     to its weight in expectation over the random draws.
  */
 
-import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
+import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame, MetaValue } from "@/types";
 
 /** A weighted stream item. */
 interface WeightedItem {
@@ -148,7 +148,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: string,
         codeLineNumber: number,
         states: Map<number, EntityState> = new Map(),
-        extra: Record<string, number | string | boolean> = {},
+        extra: Record<string, MetaValue> = {},
     ): VisualFrame => {
         const entities: VisualEntity[] = heap.map((entry, index) => ({
             id: `heap-${index}`,

@@ -71,8 +71,10 @@ describe("Lazy Probabilistic Roadmap", () => {
                 const [ax, ay] = coord.get(a) as [number, number];
                 const [bx, by] = coord.get(b) as [number, number];
                 const w = Math.hypot(ax - bx, ay - by);
-                if ((dist[a] as number) + w < (dist[b] as number)) dist[b] = (dist[a] as number) + w;
-                if ((dist[b] as number) + w < (dist[a] as number)) dist[a] = (dist[b] as number) + w;
+                if ((dist[a] as number) + w < (dist[b] as number))
+                    dist[b] = (dist[a] as number) + w;
+                if ((dist[b] as number) + w < (dist[a] as number))
+                    dist[a] = (dist[b] as number) + w;
             }
         }
         expect(dist[1] as number).toBeCloseTo(cost, 3);

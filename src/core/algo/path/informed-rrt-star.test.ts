@@ -21,12 +21,7 @@ function hits(ax: number, ay: number, bx: number, by: number): boolean {
         const x = ax + (bx - ax) * t;
         const y = ay + (by - ay) * t;
         for (const [rx, ry, rw, rh] of INPUT.obstacles) {
-            if (
-                x > rx + 1e-9 &&
-                x < rx + rw - 1e-9 &&
-                y > ry + 1e-9 &&
-                y < ry + rh - 1e-9
-            ) {
+            if (x > rx + 1e-9 && x < rx + rw - 1e-9 && y > ry + 1e-9 && y < ry + rh - 1e-9) {
                 return true;
             }
         }
@@ -94,7 +89,9 @@ describe("Informed RRT*", () => {
             const b = path[i + 1] as number;
             const pa = position.get(a) as [number, number];
             const pb = position.get(b) as [number, number];
-            expect(edgeSet.has(`tree-${a}|tree-${b}`) || edgeSet.has(`tree-${b}|tree-${a}`)).toBe(true);
+            expect(edgeSet.has(`tree-${a}|tree-${b}`) || edgeSet.has(`tree-${b}|tree-${a}`)).toBe(
+                true,
+            );
             expect(hits(pa[0], pa[1], pb[0], pb[1])).toBe(false);
             length += Math.hypot(pa[0] - pb[0], pa[1] - pb[1]);
         }

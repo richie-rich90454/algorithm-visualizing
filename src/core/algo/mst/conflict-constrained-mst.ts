@@ -179,7 +179,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 bestWeight = weight;
                 bestEdges = [...chosen];
             }
-            yield snap(`Complete spanning tree of weight ${weight}; best is now ${bestWeight}.`, 5, chosen);
+            yield snap(
+                `Complete spanning tree of weight ${weight}; best is now ${bestWeight}.`,
+                5,
+                chosen,
+            );
             return;
         }
         if (pos >= order.length) return;

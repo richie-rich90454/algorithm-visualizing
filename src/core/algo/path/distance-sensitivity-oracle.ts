@@ -69,7 +69,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ? task.vertices.map(String)
             : [...DEFAULT_VERTICES];
     const edgeList = Array.isArray(task.edges) ? task.edges : DEFAULT_EDGES;
-    const source = task.source && vertices.includes(task.source) ? task.source : (vertices[0] as string);
+    const source =
+        task.source && vertices.includes(task.source) ? task.source : (vertices[0] as string);
     const target =
         task.target && vertices.includes(task.target) && task.target !== source
             ? task.target
@@ -96,7 +97,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const dijkstra = (
         skip: number,
-    ): { dist: Map<string, number>; prevEdge: Map<string, number>; prevNode: Map<string, string> } => {
+    ): {
+        dist: Map<string, number>;
+        prevEdge: Map<string, number>;
+        prevNode: Map<string, string>;
+    } => {
         const adj = adjacency(skip);
         const dist = new Map<string, number>(vertices.map((v) => [v, Infinity]));
         const prevEdge = new Map<string, number>();
@@ -219,7 +224,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             mostSensitive = e;
         }
         if (!onPath) {
-            yield snap(`Recorded ${recorded} for edge ${e}; largest increase so far ${maxIncrease}.`, 5, e, false);
+            yield snap(
+                `Recorded ${recorded} for edge ${e}; largest increase so far ${maxIncrease}.`,
+                5,
+                e,
+                false,
+            );
         }
     }
 
@@ -228,7 +238,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         6,
         mostSensitive,
         false,
-        { distances, mostSensitiveEdge: mostSensitive, maxIncrease: maxIncrease === Infinity ? -1 : maxIncrease },
+        {
+            distances,
+            mostSensitiveEdge: mostSensitive,
+            maxIncrease: maxIncrease === Infinity ? -1 : maxIncrease,
+        },
     );
 }
 

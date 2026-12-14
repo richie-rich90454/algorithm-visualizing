@@ -55,7 +55,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ExposureInput | null) ?? {};
     const rows = Math.max(2, Math.min(20, Math.floor(task.rows ?? DEFAULT_INPUT.rows)));
     const cols = Math.max(2, Math.min(20, Math.floor(task.cols ?? DEFAULT_INPUT.cols)));
-    const clampCell = (cell: [number, number] | undefined, fallback: [number, number]): [number, number] => {
+    const clampCell = (
+        cell: [number, number] | undefined,
+        fallback: [number, number],
+    ): [number, number] => {
         const r = Math.max(0, Math.min(rows - 1, Math.floor(cell?.[0] ?? fallback[0])));
         const c = Math.max(0, Math.min(cols - 1, Math.floor(cell?.[1] ?? fallback[1])));
         return [r, c];
@@ -96,7 +99,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     id: `cell-${r}-${c}`,
                     type: "cell",
                     label: String(intensity(r, c)),
-                    value: Number.isFinite(dist[id]) ? Number((dist[id] as number).toFixed(1)) : intensity(r, c),
+                    value: Number.isFinite(dist[id])
+                        ? Number((dist[id] as number).toFixed(1))
+                        : intensity(r, c),
                     state,
                     x: 0,
                     y: 0,
@@ -201,7 +206,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : "Done: the goal is unreachable.",
         5,
         -1,
-        { path: pathIds, cost: Number.isFinite(dist[target]) ? Number((dist[target] as number).toFixed(1)) : -1 },
+        {
+            path: pathIds,
+            cost: Number.isFinite(dist[target]) ? Number((dist[target] as number).toFixed(1)) : -1,
+        },
     );
 }
 

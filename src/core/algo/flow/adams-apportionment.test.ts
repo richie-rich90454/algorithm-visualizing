@@ -18,7 +18,8 @@ function divisorOracle(): number[][] {
     }
     const sorted = [...critical].sort((a, b) => a - b);
     const divisors: number[] = [(sorted[sorted.length - 1] ?? 1) + 1];
-    for (let i = 0; i + 1 < sorted.length; i += 1) divisors.push(((sorted[i] ?? 0) + (sorted[i + 1] ?? 0)) / 2);
+    for (let i = 0; i + 1 < sorted.length; i += 1)
+        divisors.push(((sorted[i] ?? 0) + (sorted[i + 1] ?? 0)) / 2);
     const seen = new Map<string, number[]>();
     for (const d of divisors) {
         const alloc = votes.map((vote) => (vote > 0 ? Math.ceil(vote / d - 1e-9) : 0));
@@ -39,7 +40,9 @@ describe("Adams Apportionment", () => {
         const candidates = divisorOracle();
         expect(candidates.length).toBeGreaterThan(0);
         expect((seats as number[]).reduce((a, b) => a + b, 0)).toBe(INPUT.seats);
-        expect(candidates.some((alloc) => JSON.stringify(alloc) === JSON.stringify(seats))).toBe(true);
+        expect(candidates.some((alloc) => JSON.stringify(alloc) === JSON.stringify(seats))).toBe(
+            true,
+        );
         expect(candidates.length).toBe(1);
     });
 

@@ -32,7 +32,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const requested = Math.floor(Number(task.seats ?? 8)) || 0;
     const totalSeats = Math.max(positive, Math.min(60, Math.max(0, requested)));
 
-    const won = votes.map((vote) => (vote > 0 ? 1 : 0));
+    const won: number[] = votes.map((vote) => (vote > 0 ? 1 : 0));
     const priority = (index: number): number =>
         (won[index] ?? 0) > 0 ? (votes[index] ?? 0) / (won[index] ?? 1) : 0;
     const priorities = (): number[] => parties.map((_, index) => priority(index));

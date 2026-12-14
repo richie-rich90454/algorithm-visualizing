@@ -30,7 +30,7 @@
  *   - Amplitudes shrink with fitness and spark counts grow with fitness.
  */
 
-import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
+import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame, MetaValue } from "@/types";
 
 const SIZE = 30;
 
@@ -85,7 +85,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const emit = (
         description: string,
         codeLineNumber: number,
-        extra: Record<string, number | string | boolean> = {},
+        extra: Record<string, MetaValue> = {},
     ): VisualFrame => {
         const states = new Map<number, EntityState>();
         for (const point of fireworks) {

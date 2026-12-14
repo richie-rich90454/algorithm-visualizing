@@ -202,7 +202,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         -1,
         bestTree,
         bestEdge,
-        { mstWeight: bestWeight === Infinity ? 0 : bestWeight - (edgeList[bestEdge]?.[2] ?? 0), candidate: bestWeight === Infinity ? 0 : bestWeight, spanning: bestEdge >= 0 },
+        {
+            mstWeight: bestWeight === Infinity ? 0 : bestWeight - (edgeList[bestEdge]?.[2] ?? 0),
+            candidate: bestWeight === Infinity ? 0 : bestWeight,
+            spanning: bestEdge >= 0,
+        },
     );
 }
 

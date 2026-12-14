@@ -35,7 +35,7 @@
  *   - A full window that the oracle accepts is verified before it is reported.
  */
 
-import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
+import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame, MetaValue } from "@/types";
 
 /** Build character entities for the text with optional state overrides. */
 function makeChars(text: string, states: Map<number, EntityState> = new Map()): VisualEntity[] {
@@ -130,7 +130,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         states: Map<number, EntityState>,
         description: string,
         codeLineNumber: number,
-        meta: Record<string, number | string | boolean> = {},
+        meta: Record<string, MetaValue> = {},
     ): VisualFrame => {
         const frame: VisualFrame = {
             stepNumber: step,

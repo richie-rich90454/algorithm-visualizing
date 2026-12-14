@@ -268,7 +268,7 @@ const module: AlgorithmModule = {
         references: [
             "D. T. Gillespie, Approximate accelerated stochastic simulation of chemically reacting systems, Journal of Chemical Physics, 2001",
             "Y. Cao, D. T. Gillespie, L. Petzold, Efficient step size selection for the tau-leaping simulation method, Journal of Chemical Physics, 2006",
-            "D. J. Wilkinson, Stochastic Modelling for Systems Biology, CRC Press",
+            "D. T. Gillespie, Markov Processes: An Introduction for Physical Scientists, Academic Press, 1992",
         ],
         workedExample:
             "With x = 200, birth 0.5 and death 0.4, the propensities are 100 and 80. The leap condition with epsilon 0.1 caps tau at 0.1 / 0.4 = 0.25 for the death channel, so tauMax 0.05 wins. The two Poisson means are 5 and 4; a draw of 6 births and 3 deaths raises x to 203. The net drift of 0.2 per unit time matches the expected growth of the population, while the draws add the fluctuation.",

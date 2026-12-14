@@ -34,7 +34,14 @@
  *   - The returned path is shortest among the edges that survived.
  */
 
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 
 type Rect = [number, number, number, number];
 
@@ -85,13 +92,7 @@ function segmentHitsRect(ax: number, ay: number, bx: number, by: number, rect: R
     return true;
 }
 
-function collides(
-    ax: number,
-    ay: number,
-    bx: number,
-    by: number,
-    obstacles: Rect[],
-): boolean {
+function collides(ax: number, ay: number, bx: number, by: number, obstacles: Rect[]): boolean {
     return obstacles.some((rect) => segmentHitsRect(ax, ay, bx, by, rect));
 }
 
@@ -224,7 +225,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 type: "node",
                 label: isStart ? "S" : isGoal ? "G" : "",
                 value: node.id,
-                state: isStart || isGoal ? "highlight" : pathSetNodes.has(node.id) ? "path" : "visited",
+                state:
+                    isStart || isGoal
+                        ? "highlight"
+                        : pathSetNodes.has(node.id)
+                          ? "path"
+                          : "visited",
                 x: node.x,
                 y: node.y,
                 width: 0,

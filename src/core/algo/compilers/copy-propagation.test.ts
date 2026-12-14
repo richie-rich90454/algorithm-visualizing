@@ -86,7 +86,7 @@ function environments(): Map<string, number>[] {
 }
 
 function rewrittenProgram(frames: VisualFrame[]): Stmt[] {
-    return (frames.at(-1)?.meta["rewritten"] as Stmt[]) ?? [];
+    return (frames.at(-1)?.meta["rewritten"] as unknown as Stmt[]) ?? [];
 }
 
 describe("Copy propagation", () => {

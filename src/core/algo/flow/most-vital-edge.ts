@@ -160,7 +160,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap(
             `Remove edge ${u} to ${v} (capacity ${w}); recompute the maximum flow.`,
             1,
-            { baseline, testedEdge: i, bestIndex, bestValue: bestValue === Infinity ? -1 : bestValue },
+            {
+                baseline,
+                testedEdge: i,
+                bestIndex,
+                bestValue: bestValue === Infinity ? -1 : bestValue,
+            },
             testing,
         );
         step += 1;
@@ -216,7 +221,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     void step;
 }
 
-type EntityStateMap = Record<number, "idle" | "active" | "comparing" | "visited" | "sorted" | "path">;
+type EntityStateMap = Record<
+    number,
+    "idle" | "active" | "comparing" | "visited" | "sorted" | "path"
+>;
 
 const module: AlgorithmModule = {
     education: {
