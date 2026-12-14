@@ -188,7 +188,7 @@ const module: AlgorithmModule = {
         ],
         references: [
             "ISO 2108: Information and documentation - International Standard Book Number (ISBN)",
-            "Verhoeff, Error Detecting Decimal Codes, Mathematical Centre Tracts 29 (1969)",
+            "Verhoeff, Error Detecting Decimal Codes, Mathematical center Tracts 29 (1969)",
         ],
         workedExample:
             "For ISBN-13 978-0-306-40615-7 the weighted sum is 9 + 21 + 8 + 0 + 3 + 0 + 6 + 12 + 0 + 18 + 1 + 15 + 7 = 100, which is divisible by 10. For ISBN-10 0-306-40615-2 the sum is 0 + 27 + 0 + 42 + 24 + 0 + 24 + 3 + 10 + 2 = 132, which is divisible by 11.",

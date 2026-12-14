@@ -8,7 +8,7 @@
  * values as inflation rates. White holes tend to send objects into the universe
  * with the lowest inflation, black holes pull objects in, and wormholes move
  * objects to arbitrary places. In code, a wormhole existence probability (WEP)
- * decides whether a coordinate moves at all, and a travelling distance rate
+ * decides whether a coordinate moves at all, and a traveling distance rate
  * (TDR) decides how far it jumps: half the time toward the best universe, half
  * the time toward a random one. Both rates grow with the iteration count.
  *
