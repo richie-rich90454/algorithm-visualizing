@@ -40,7 +40,7 @@ interface Attribute {
     encoding: "text" | "base64" | "url";
 }
 
-interface Record {
+interface LdifRecord {
     attributes: Attribute[];
 }
 
@@ -95,8 +95,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     let step = 0;
-    const records: Record[] = [];
-    let current: Record | null = null;
+    const records: LdifRecord[] = [];
+    let current: LdifRecord | null = null;
 
     const frame = (
         description: string,

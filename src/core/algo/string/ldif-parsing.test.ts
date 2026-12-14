@@ -60,7 +60,7 @@ function oracle(text: string): OracleAttribute[][] {
         const name = line.slice(0, colon);
         const rest = line.slice(colon + 1);
         if (rest.startsWith(":")) {
-            current.push({ name, value: Buffer.from(rest.slice(1).trim(), "base64").toString("utf8"), encoding: "base64" });
+            current.push({ name, value: new TextDecoder().decode(Uint8Array.from(atob(rest.slice(1).trim()), (char) => char.charCodeAt(0))), encoding: "base64" });
         } else if (rest.startsWith("<")) {
             current.push({ name, value: rest.slice(1).trim(), encoding: "url" });
         } else {
@@ -76,7 +76,7 @@ describe("LDIF Parsing", () => {
         const input = mod.defaultInput as { text: string };
         const frames = collect(input);
         checkShape(frames);
-        const records = frames[frames.length - 1]?.meta["records"] as Array<{
+        const records = frames[frames.length - 1]?.meta["records"] as unknown as Array<{
             attributes: OracleAttribute[];
         }>;
         expect(records.map((record) => record.attributes)).toEqual(oracle(input.text));
@@ -91,7 +91,7 @@ describe("LDIF Parsing", () => {
         ].join("\n");
         const frames = collect({ text });
         checkShape(frames);
-        const records = frames[frames.length - 1]?.meta["records"] as Array<{ attributes: OracleAttribute[] }>;
+        const records = frames[frames.length - 1]?.meta["records"] as unknown as Array<{ attributes: OracleAttribute[] }>;
         expect(records.map((record) => record.attributes)).toEqual(oracle(text));
         expect(records[0]?.attributes[1]?.encoding).toBe("url");
     });
