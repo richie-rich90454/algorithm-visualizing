@@ -31,7 +31,7 @@
  *   - Convergence is guaranteed when λ * maxRowSum(G) * maxRowSum(H) < 1.
  */
 
-import type { AlgorithmModule, EntityState, VisualFrame } from "@/types";
+import type { AlgorithmModule, EntityState, MetaValue, VisualFrame } from "@/types";
 import { makeGraphNodes } from "./graph-util";
 
 interface KernelInput {
@@ -131,7 +131,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const snap = (
         message: string,
         line: number,
-        extra: Record<string, number | string | boolean> = {},
+        extra: Record<string, MetaValue> = {},
     ): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((node) => ({ ...node })),
