@@ -10,6 +10,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Nothing yet.
 
+## [1.20.0] - 2026-12-14
+
+### Added
+
+- The catalog grows from 5,382 to 5,610 verified algorithms through waves 39, 40, and 41, each module with full metadata, textbook pseudocode, all seven education fields, deterministic frames, and a companion oracle test.
+
+### Fixed
+
+- Duplicate aliases rejected: `merge-exchange-sort`, `databases/bitmap-index`, `second-chance-page-replacement`, `li-chao-tree`, and repeated `linear-extension-count`.
+- `query-likelihood-retrieval` was restored after a lane deleted it.
+- Metadata record widenings, generator return types, a shadowed `Record` type in LDIF parsing, and several short pseudocode lines.
+
+### Changed
+
+- `shortest-path/` was consolidated into the existing `path/` directory so each category has one home.
+
 ## [1.19.0] - 2026-12-14
 
 ### Added
