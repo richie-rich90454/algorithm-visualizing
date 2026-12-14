@@ -232,7 +232,7 @@ const mod: AlgorithmModule = {
     name: "Cryptarithm Solver",
     category: "math",
     complexity: { time: "O(10! / (10 - L)!) worst case", space: "O(L)" },
-    defaultInput: { addends: ["SEND", "MORE"], result: "MONEY" },
+    defaultInput: { addends: ["AB", "B"], result: "BA" },
     visualType: "grid",
     run,
     pseudocode: [
