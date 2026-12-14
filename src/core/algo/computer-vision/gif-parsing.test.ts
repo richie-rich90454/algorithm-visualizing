@@ -102,7 +102,7 @@ describe("GIF Parsing", () => {
         expect(meta?.["width"]).toBe(expected.width);
         expect(meta?.["height"]).toBe(expected.height);
         expect(meta?.["gctSize"]).toBe(expected.gctSize);
-        const blocks = meta?.["blocks"] as OracleBlock[];
+        const blocks = meta?.["blocks"] as unknown as OracleBlock[];
         expect(blocks.map(({ kind, offset, length }) => ({ kind, offset, length }))).toEqual(expected.blocks);
     });
 
@@ -115,7 +115,7 @@ describe("GIF Parsing", () => {
         expect(meta?.["width"]).toBe(1);
         expect(meta?.["height"]).toBe(1);
         expect(meta?.["gctSize"]).toBe(2);
-        const blocks = meta?.["blocks"] as OracleBlock[];
+        const blocks = meta?.["blocks"] as unknown as OracleBlock[];
         expect(blocks.map(({ kind, offset, length }) => ({ kind, offset, length }))).toEqual(expected.blocks);
     });
 

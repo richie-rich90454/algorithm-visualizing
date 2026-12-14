@@ -218,7 +218,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
 
     let guard = 0;
-    for (;;) {
+    while (guard < 1000) {
         guard += 1;
         iteration += 1;
         let currentLength = tourLength(tour, distances);

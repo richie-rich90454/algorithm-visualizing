@@ -120,7 +120,7 @@ describe("OpenPGP Packet Parsing", () => {
         const input = mod.defaultInput as { bytes: number[] };
         const frames = collect(input);
         checkShape(frames, input.bytes.length);
-        const packets = frames[frames.length - 1]?.meta["packets"] as OraclePacket[];
+        const packets = frames[frames.length - 1]?.meta["packets"] as unknown as OraclePacket[];
         expect(packets.map(({ tag, offset, length }) => ({ tag, offset, length }))).toEqual(oracle(input.bytes));
     });
 
@@ -128,7 +128,7 @@ describe("OpenPGP Packet Parsing", () => {
         const bytes = [0xcb, 2, 1, 2, 0x8b, 7, 8, 9, 10];
         const frames = collect({ bytes });
         checkShape(frames, bytes.length);
-        const packets = frames[frames.length - 1]?.meta["packets"] as OraclePacket[];
+        const packets = frames[frames.length - 1]?.meta["packets"] as unknown as OraclePacket[];
         expect(packets.map(({ tag, offset, length }) => ({ tag, offset, length }))).toEqual(oracle(bytes));
         expect(packets[1]?.length).toBe(4);
     });
