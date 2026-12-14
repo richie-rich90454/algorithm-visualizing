@@ -77,7 +77,7 @@ function checkFrames(frames: VisualFrame[], p: number): void {
 
 describe("Knockoff Filter", () => {
     it("builds knockoffs with the exchangeable covariance", () => {
-        const frames = [...mod.run({ ...mod.defaultInput, n: 200 })];
+        const frames = [...mod.run({ ...(mod.defaultInput as Record<string, unknown>), n: 200 })];
         checkFrames(frames, 5);
         const scale = Number(frames.find((frame) => frame.codeLineNumber === 2)?.meta["s"]);
         const data = frames.find((frame) => frame.codeLineNumber === 3)?.meta;

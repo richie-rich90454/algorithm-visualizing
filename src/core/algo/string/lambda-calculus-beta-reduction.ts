@@ -235,7 +235,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeTermEntities(text, redex, final),
             edges: [],
-            description: final ? `Normal form: ${text}` : `${text}${redex ? ` – contract ${redex}` : ""}`,
+            description: final ? `Normal form: ${text}` : `Current term: ${text}${redex ? ` – contract ${redex}` : ""}`,
             codeLineNumber: line,
             layout: "text",
             meta: {

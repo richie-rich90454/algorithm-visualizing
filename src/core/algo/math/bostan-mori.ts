@@ -200,7 +200,7 @@ const module: AlgorithmModule = {
         "multiply T = Q * Q(-x)",
         "keep the even or odd coefficients of S according to the parity of n",
         "keep the even coefficients of T as the new Q",
-        "halve n",
+        "halve n and shift the index",
         "done: return P[0] / Q[0]",
     ],
     education: {

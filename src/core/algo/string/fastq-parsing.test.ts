@@ -76,7 +76,7 @@ describe("FASTQ Parsing", () => {
             checkFrames(frames, name === "default");
             const final = frames[frames.length - 1] as VisualFrame;
             const expected = oracle(text);
-            const actual = final.meta["records"] as Parsed[];
+            const actual = final.meta["records"] as unknown as Parsed[];
             expect(actual.length).toBe(expected.length);
             actual.forEach((record, index) => {
                 expect(record.header).toBe(expected[index]?.header);
@@ -92,7 +92,7 @@ describe("FASTQ Parsing", () => {
 
     it("rejects a record whose quality is too short", () => {
         const frames = [...mod.run({ text: ["@r", "ACGT", "+", "II"].join("\n") })];
-        const record = (frames[frames.length - 1] as VisualFrame).meta["records"] as Parsed[];
+        const record = (frames[frames.length - 1] as VisualFrame).meta["records"] as unknown as Parsed[];
         expect(record[0]?.valid).toBe(false);
     });
 
