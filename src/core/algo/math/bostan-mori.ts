@@ -64,7 +64,7 @@ function gcd(a: number, b: number): number {
 interface PolynomialRow {
     name: string;
     values: number[];
-    kept: number[];
+    kept: boolean[];
 }
 
 function cell(id: string, label: string, row: number, col: number, state: EntityState): VisualEntity {
