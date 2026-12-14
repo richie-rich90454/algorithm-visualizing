@@ -274,7 +274,7 @@ const module: AlgorithmModule = {
         references: [
             "S. Chiaverini, B. Siciliano, O. Egeland, Review of the damped least-squares inverse kinematics with experiments on an industrial robot manipulator, IEEE Transactions on Control Systems Technology 2 (1994)",
             "Y. Nakamura, Advanced Robotics: Redundancy and Optimization, Addison-Wesley",
-            "B. Siciliano et al., Robotics: Modelling, Planning and Control, Springer",
+            "B. Siciliano et al., Robotics: modeling, Planning and Control, Springer",
         ],
         workedExample:
             "With links 100 and 80, target (120, 60), and initial angles (90, -90) degrees, the arm starts at (80, 100), about 57 units from the target. The Jacobian at that pose is well conditioned, so a damped step of half the Gauss-Newton direction moves the end effector toward (120, 60). After a handful of iterations the error falls below the 0.5 tolerance, and the angles stay far from the singular fully stretched pose.",
