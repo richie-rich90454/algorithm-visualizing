@@ -75,7 +75,7 @@ describe("Cryptarithm Solver", () => {
     });
 
     it("solves SEND + MORE = MONEY", () => {
-        const final = frames().at(-1) as VisualFrame;
+        const final = frames({ addends: ["SEND", "MORE"], result: "MONEY" }).at(-1) as VisualFrame;
         expect(final.meta["solved"]).toBe(true);
         const assign = final.meta["solution"] as Record<string, number>;
         expect(9567 + 1085).toBe(10652);
