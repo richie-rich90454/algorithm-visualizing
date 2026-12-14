@@ -1,7 +1,7 @@
 /**
  * catalog/numerical-optimization.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 199 algorithms in the
+ * Metadata and code loaders for the 201 algorithms in the
  * numerical-optimization category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -87,6 +87,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/numerical-optimization/aitken-acceleration"),
+    },
+    {
+        id: "alternating-direction-implicit",
+        name: "Alternating Direction Implicit Method",
+        category: "numerical-optimization" as const,
+        complexity: { time: "O(iterations * n^2)", space: "O(n^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/numerical-optimization/alternating-direction-implicit"),
     },
     {
         id: "anderson-acceleration",
@@ -535,6 +543,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(m per cut)", space: "O(m)" },
         visualType: "point" as const,
         load: () => import("../algo/numerical-optimization/ellipsoid-method"),
+    },
+    {
+        id: "ensemble-kalman-filter",
+        name: "Ensemble Kalman Filter",
+        category: "numerical-optimization" as const,
+        complexity: { time: "O(N) per step", space: "O(N)" },
+        visualType: "array" as const,
+        load: () => import("../algo/numerical-optimization/ensemble-kalman-filter"),
     },
     {
         id: "evolution-strategies",

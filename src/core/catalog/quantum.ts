@@ -1,7 +1,7 @@
 /**
  * catalog/quantum.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 172 algorithms in the
+ * Metadata and code loaders for the 173 algorithms in the
  * quantum category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -695,6 +695,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(N^2) simulator / O(N^(1/3)) queries", space: "O(N^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/quantum/quantum-collision-finding"),
+    },
+    {
+        id: "quantum-comparator",
+        name: "Quantum Comparator",
+        category: "quantum" as const,
+        complexity: { time: "O(bits)", space: "O(bits)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/quantum/quantum-comparator"),
     },
     {
         id: "quantum-counting",

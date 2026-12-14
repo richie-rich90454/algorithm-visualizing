@@ -1,7 +1,7 @@
 /**
  * catalog/flow.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 128 algorithms in the
+ * Metadata and code loaders for the 130 algorithms in the
  * flow category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -377,6 +377,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/flow/hospital-residents-algorithm"),
     },
     {
+        id: "house-allocation-existing-tenants",
+        name: "House Allocation with Existing Tenants",
+        category: "flow" as const,
+        complexity: { time: "O(n·(n+m+P))", space: "O(n+m+P)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/flow/house-allocation-existing-tenants"),
+    },
+    {
         id: "hungarian",
         name: "Hungarian Algorithm",
         category: "flow" as const,
@@ -663,6 +671,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(|T|·V² + 2^|T|·|T|²)", space: "O(V + E + 2^|T|)" },
         visualType: "graph" as const,
         load: () => import("../algo/flow/minimum-t-join"),
+    },
+    {
+        id: "monroe-method",
+        name: "Monroe's Method",
+        category: "flow" as const,
+        complexity: { time: "O(C(m,k)·k·3^n)", space: "O(2^n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/flow/monroe-method"),
     },
     {
         id: "moore-hodgson-scheduling",

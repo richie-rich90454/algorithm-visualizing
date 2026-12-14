@@ -1,7 +1,7 @@
 /**
  * catalog/mst.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 92 algorithms in the
+ * Metadata and code loaders for the 94 algorithms in the
  * mst category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -55,6 +55,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(E·(V + E))", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/mst/bottleneck-arborescence"),
+    },
+    {
+        id: "branch-vertices-spanning-tree",
+        name: "Minimum Branch Vertices Spanning Tree",
+        category: "mst" as const,
+        complexity: { time: "O(C(E, V-1)·(V+E))", space: "O(V+E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/branch-vertices-spanning-tree"),
     },
     {
         id: "chazelle-mst",
@@ -135,6 +143,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V + E) per update", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/mst/dynamic-mst"),
+    },
+    {
+        id: "edge-ranking-spanning-tree",
+        name: "Minimum Edge Ranking Spanning Tree",
+        category: "mst" as const,
+        complexity: { time: "O(C(E, V-1)·V^2)", space: "O(V+E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/edge-ranking-spanning-tree"),
     },
     {
         id: "edmonds-arborescence",

@@ -1,7 +1,7 @@
 /**
  * catalog/cryptography-security.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 292 algorithms in the
+ * Metadata and code loaders for the 296 algorithms in the
  * cryptography-security category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -143,6 +143,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "text" as const,
         load: () => import("../algo/cryptography-security/atbash-cipher"),
+    },
+    {
+        id: "atomic-swap",
+        name: "Atomic Swap",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(k)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/cryptography-security/atomic-swap"),
     },
     {
         id: "attribute-based-encryption",
@@ -447,6 +455,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/cryptography-security/chaocipher"),
+    },
+    {
+        id: "chaum-ecash",
+        name: "Chaum's Electronic Cash",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(log d)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/cryptography-security/chaum-ecash"),
     },
     {
         id: "chaum-pedersen-proof-of-equality",
@@ -801,6 +817,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/cryptography-security/frost-signature"),
     },
     {
+        id: "fuzzy-extractor",
+        name: "Fuzzy Extractor",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/cryptography-security/fuzzy-extractor"),
+    },
+    {
         id: "gimli-permutation",
         name: "Gimli Permutation",
         category: "cryptography-security" as const,
@@ -895,6 +919,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(m)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/cryptography-security/hash-drbg"),
+    },
+    {
+        id: "hash-flooding-attack",
+        name: "Hash Flooding Attack",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(2^k * k)", space: "O(2^k)" },
+        visualType: "array" as const,
+        load: () => import("../algo/cryptography-security/hash-flooding-attack"),
     },
     {
         id: "hc-128-stream-cipher",

@@ -1,7 +1,7 @@
 /**
  * catalog/shortest-path.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 129 algorithms in the
+ * Metadata and code loaders for the 131 algorithms in the
  * shortest-path category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -303,6 +303,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V³)", space: "O(V²)" },
         visualType: "matrix" as const,
         load: () => import("../algo/path/floyd-warshall"),
+    },
+    {
+        id: "fmt-star",
+        name: "Fast Marching Tree (FMT*)",
+        category: "shortest-path" as const,
+        complexity: { time: "O(n^2)", space: "O(n^2)" },
+        visualType: "point" as const,
+        load: () => import("../algo/path/fmt-star"),
     },
     {
         id: "focal-search",
@@ -1007,6 +1015,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(E²)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/path/turn-cost-dijkstra"),
+    },
+    {
+        id: "voronoi-roadmap",
+        name: "Voronoi Roadmap",
+        category: "shortest-path" as const,
+        complexity: { time: "O(R·C + K log K)", space: "O(R·C)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/path/voronoi-roadmap"),
     },
     {
         id: "weighted-a-star",

@@ -1,7 +1,7 @@
 /**
  * catalog/searching.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 218 algorithms in the
+ * Metadata and code loaders for the 226 algorithms in the
  * searching category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -753,6 +753,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/htn-planning"),
     },
     {
+        id: "ic3-pdr",
+        name: "IC3 (PDR)",
+        category: "searching" as const,
+        complexity: { time: "exponential worst case", space: "O(k · |states|)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/search/ic3-pdr"),
+    },
+    {
         id: "ida-star-search",
         name: "IDA* Search",
         category: "searching" as const,
@@ -807,6 +815,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(states * 2^width)", space: "O(states * width)" },
         visualType: "array" as const,
         load: () => import("../algo/search/iterative-width"),
+    },
+    {
+        id: "itp-method",
+        name: "ITP Method",
+        category: "searching" as const,
+        complexity: { time: "O(iterations)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/itp-method"),
     },
     {
         id: "jump-search",
@@ -1065,6 +1081,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/nearly-sorted-array-search"),
     },
     {
+        id: "nelson-oppen",
+        name: "Nelson-Oppen Combination",
+        category: "searching" as const,
+        complexity: { time: "O(k·e·E)", space: "O(t + e)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/search/nelson-oppen"),
+    },
+    {
         id: "nextclosure",
         name: "NextClosure Concept Enumeration",
         category: "searching" as const,
@@ -1153,6 +1177,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/partial-order-planning"),
     },
     {
+        id: "partial-order-reduction",
+        name: "Partial Order Reduction",
+        category: "searching" as const,
+        complexity: { time: "O(|R|·|A|)", space: "O(|R|)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/search/partial-order-reduction"),
+    },
+    {
         id: "path-relinking",
         name: "Path Relinking",
         category: "searching" as const,
@@ -1231,6 +1263,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(trials·n·m)", space: "O(n + m)" },
         visualType: "grid" as const,
         load: () => import("../algo/search/ppsz-sat-search"),
+    },
+    {
+        id: "predicate-abstraction",
+        name: "Predicate Abstraction",
+        category: "searching" as const,
+        complexity: { time: "O(|S|·|T|·|P|)", space: "O(2^|P|)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/search/predicate-abstraction"),
     },
     {
         id: "proxmap-search",
@@ -1361,6 +1401,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/rtdp-search"),
     },
     {
+        id: "russian-doll-search",
+        name: "Russian Doll Search",
+        category: "searching" as const,
+        complexity: { time: "O(d^n) worst case", space: "O(n + d^n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/russian-doll-search"),
+    },
+    {
         id: "saddleback-search",
         name: "Saddleback Search",
         category: "searching" as const,
@@ -1375,6 +1423,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations · salps)", space: "O(salps)" },
         visualType: "array" as const,
         load: () => import("../algo/search/salp-swarm"),
+    },
+    {
+        id: "satplan",
+        name: "SATPlan",
+        category: "searching" as const,
+        complexity: { time: "exponential in the horizon", space: "O(h (facts + actions) + clauses)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/search/satplan"),
     },
     {
         id: "scatter-search",
@@ -1599,6 +1655,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations · |BDD|)", space: "O(|BDD|)" },
         visualType: "graph" as const,
         load: () => import("../algo/search/symbolic-bdd-search"),
+    },
+    {
+        id: "symmetry-breaking",
+        name: "Symmetry Breaking (Value Precedence)",
+        category: "searching" as const,
+        complexity: { time: "O(|V|! / k!)", space: "O(|V|)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/symmetry-breaking"),
     },
     {
         id: "teaching-learning-optimization",

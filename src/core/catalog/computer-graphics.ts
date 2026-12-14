@@ -1,7 +1,7 @@
 /**
  * catalog/computer-graphics.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 16 algorithms in the
+ * Metadata and code loaders for the 18 algorithms in the
  * computer-graphics category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -73,6 +73,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/computer-graphics/linear-blend-skinning"),
     },
     {
+        id: "metaballs",
+        name: "Metaballs",
+        category: "computer-graphics" as const,
+        complexity: { time: "O(W*H*B)", space: "O(W*H)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-graphics/metaballs"),
+    },
+    {
         id: "mipmap-generation",
         name: "Mipmap Generation",
         category: "computer-graphics" as const,
@@ -119,6 +127,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(O + W·H)", space: "O(W·H)" },
         visualType: "grid" as const,
         load: () => import("../algo/computer-graphics/shadow-mapping"),
+    },
+    {
+        id: "ssao",
+        name: "Screen-Space Ambient Occlusion",
+        category: "computer-graphics" as const,
+        complexity: { time: "O(W·H·S)", space: "O(W·H)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-graphics/ssao"),
     },
     {
         id: "whitted-ray-tracing",

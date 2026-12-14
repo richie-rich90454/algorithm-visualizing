@@ -1,7 +1,7 @@
 /**
  * catalog/information-theory.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 15 algorithms in the
+ * Metadata and code loaders for the 17 algorithms in the
  * information-theory category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -55,6 +55,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(d n)", space: "O(d)" },
         visualType: "grid" as const,
         load: () => import("../algo/information-theory/gilbert-varshamov-bound"),
+    },
+    {
+        id: "hadamard-code",
+        name: "Hadamard Code",
+        category: "information-theory" as const,
+        complexity: { time: "O(2^k*n)", space: "O(2^k+n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/information-theory/hadamard-code"),
     },
     {
         id: "index-coding",
@@ -111,6 +119,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(2^n m n)", space: "O(2^n)" },
         visualType: "grid" as const,
         load: () => import("../algo/information-theory/slepian-wolf-coding"),
+    },
+    {
+        id: "sphere-decoding",
+        name: "Sphere Decoding",
+        category: "information-theory" as const,
+        complexity: { time: "O(n³) QR + visited nodes", space: "O(n³ + n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/information-theory/sphere-decoding"),
     },
     {
         id: "turbo-code-decoding",

@@ -1,7 +1,7 @@
 /**
  * catalog/ml-ai.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 506 algorithms in the
+ * Metadata and code loaders for the 514 algorithms in the
  * ml-ai category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -394,6 +394,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(N)", space: "O(N)" },
         visualType: "grid" as const,
         load: () => import("../algo/ml-ai/c51"),
+    },
+    {
+        id: "canonical-polyadic-decomposition",
+        name: "Canonical Polyadic Decomposition (PARAFAC)",
+        category: "ml-ai" as const,
+        complexity: { time: "O(sweeps * R^2 * (I+J+K) + sweeps * I*J*K*R)", space: "O(I*J*K + R*(I+J+K))" },
+        visualType: "matrix" as const,
+        load: () => import("../algo/ml-ai/canonical-polyadic-decomposition"),
     },
     {
         id: "capsule-network",
@@ -2015,6 +2023,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/lottery-ticket-hypothesis"),
     },
     {
+        id: "lovasz-softmax-loss",
+        name: "Lovász-Softmax Loss",
+        category: "ml-ai" as const,
+        complexity: { time: "O(iterations * n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/lovasz-softmax-loss"),
+    },
+    {
         id: "lsh-attention",
         name: "LSH Attention",
         category: "ml-ai" as const,
@@ -2029,6 +2045,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/ml-ai/lstm"),
+    },
+    {
+        id: "maddpg",
+        name: "Multi-Agent DDPG",
+        category: "ml-ai" as const,
+        complexity: { time: "O(episodes * agents * features)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/maddpg"),
     },
     {
         id: "made",
@@ -2303,6 +2327,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/multiclass-perceptron"),
     },
     {
+        id: "multiple-kernel-learning",
+        name: "Multiple Kernel Learning",
+        category: "ml-ai" as const,
+        complexity: { time: "O(candidates * n^3)", space: "O(n^2)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/multiple-kernel-learning"),
+    },
+    {
         id: "muon-optimizer",
         name: "Muon Optimizer",
         category: "ml-ai" as const,
@@ -2341,6 +2373,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n * d + c * d)", space: "O(c * d)" },
         visualType: "point" as const,
         load: () => import("../algo/ml-ai/naive-bayes-classifier"),
+    },
+    {
+        id: "nalu",
+        name: "Neural Arithmetic Logic Unit",
+        category: "ml-ai" as const,
+        complexity: { time: "O(epochs * batch * parameters)", space: "O(parameters)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/nalu"),
     },
     {
         id: "natural-policy-gradient",
@@ -2653,6 +2693,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n * d)", space: "O(d)" },
         visualType: "array" as const,
         load: () => import("../algo/ml-ai/pix2pix"),
+    },
+    {
+        id: "pixelcnn",
+        name: "PixelCNN (Masked Autoregressive Convolution)",
+        category: "ml-ai" as const,
+        complexity: { time: "O(height * width * kernel^2)", space: "O(height * width + kernel^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ml-ai/pixelcnn"),
     },
     {
         id: "poincare-embedding",
@@ -3247,6 +3295,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/set-transformer"),
     },
     {
+        id: "sgld",
+        name: "Stochastic Gradient Langevin Dynamics",
+        category: "ml-ai" as const,
+        complexity: { time: "O(steps)", space: "O(steps)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/sgld"),
+    },
+    {
         id: "shampoo-optimizer",
         name: "Shampoo Optimizer",
         category: "ml-ai" as const,
@@ -3397,6 +3453,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations * actions)", space: "O(actions)" },
         visualType: "array" as const,
         load: () => import("../algo/ml-ai/soft-actor-critic"),
+    },
+    {
+        id: "soft-decision-tree",
+        name: "Soft Decision Tree",
+        category: "ml-ai" as const,
+        complexity: { time: "O(epochs * n * nodes * classes)", space: "O(nodes * (d + classes))" },
+        visualType: "tree" as const,
+        load: () => import("../algo/ml-ai/soft-decision-tree"),
     },
     {
         id: "soft-moe",

@@ -1,7 +1,7 @@
 /**
  * catalog/string.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 279 algorithms in the
+ * Metadata and code loaders for the 287 algorithms in the
  * string category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -617,6 +617,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/fasta-sequence-alignment"),
     },
     {
+        id: "fastq-parsing",
+        name: "FASTQ Parsing",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(r)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/fastq-parsing"),
+    },
+    {
         id: "fibonacci-coding",
         name: "Fibonacci Coding",
         category: "string" as const,
@@ -767,6 +775,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/string/hamming-distance"),
+    },
+    {
+        id: "hangul-jamo-composition",
+        name: "Hangul Jamo Composition",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/hangul-jamo-composition"),
     },
     {
         id: "hirschberg-alignment",
@@ -991,6 +1007,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(|G|·S²)", space: "O(S·|G|)" },
         visualType: "grid" as const,
         load: () => import("../algo/string/lalr-lookahead"),
+    },
+    {
+        id: "lambda-calculus-beta-reduction",
+        name: "Lambda Calculus (Beta Reduction)",
+        category: "string" as const,
+        complexity: { time: "O(steps·n²)", space: "O(steps·n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/lambda-calculus-beta-reduction"),
     },
     {
         id: "landau-vishkin-alignment",
@@ -1225,6 +1249,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/metaphone-phonetic-coding"),
     },
     {
+        id: "meteor-score",
+        name: "METEOR Score",
+        category: "string" as const,
+        complexity: { time: "O(|candidate| * |reference|)", space: "O(|reference|)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/meteor-score"),
+    },
+    {
         id: "midi-parsing",
         name: "MIDI File Parsing",
         category: "string" as const,
@@ -1351,6 +1383,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/string/newick-tree-parsing"),
+    },
+    {
+        id: "nfa-to-regex-state-elimination",
+        name: "NFA to Regex (State Elimination)",
+        category: "string" as const,
+        complexity: { time: "O(n^3)", space: "O(n^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/string/nfa-to-regex-state-elimination"),
     },
     {
         id: "non-trivial-period",
@@ -1623,6 +1663,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k)", space: "O(k)" },
         visualType: "text" as const,
         load: () => import("../algo/string/roman-numeral-conversion"),
+    },
+    {
+        id: "rpni-regular-inference",
+        name: "RPNI Regular Inference",
+        category: "string" as const,
+        complexity: { time: "O(n²·|Σ|·m)", space: "O(n + m)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/string/rpni-regular-inference"),
     },
     {
         id: "rsync-delta",
@@ -2025,6 +2073,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/unicode-bidi-algorithm"),
     },
     {
+        id: "unicode-case-folding",
+        name: "Unicode Case Folding",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/unicode-case-folding"),
+    },
+    {
         id: "unicode-collation",
         name: "Unicode Collation",
         category: "string" as const,
@@ -2175,6 +2231,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n·w)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/string/winnowing-fingerprint"),
+    },
+    {
+        id: "word-squares",
+        name: "Word Squares",
+        category: "string" as const,
+        complexity: { time: "O(W·L + search)", space: "O(W·L)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/word-squares"),
     },
     {
         id: "wu-manber-search",

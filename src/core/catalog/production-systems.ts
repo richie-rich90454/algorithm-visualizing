@@ -1,7 +1,7 @@
 /**
  * catalog/production-systems.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 243 algorithms in the
+ * Metadata and code loaders for the 247 algorithms in the
  * production-systems category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -167,6 +167,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n * window * matchLength)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/production-systems/brotli-compression"),
+    },
+    {
+        id: "buffer-pool-manager",
+        name: "Buffer Pool Manager",
+        category: "production-systems" as const,
+        complexity: { time: "O(frames) per eviction scan", space: "O(frames + pages)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/production-systems/buffer-pool-manager"),
     },
     {
         id: "bulkhead-isolation",
@@ -353,6 +361,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/production-systems/command-logging"),
     },
     {
+        id: "conflict-serializability",
+        name: "Conflict Serializability",
+        category: "production-systems" as const,
+        complexity: { time: "O(m^2 + n^2)", space: "O(m + n^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/production-systems/conflict-serializability"),
+    },
+    {
         id: "connection-pool",
         name: "Connection Pool",
         category: "production-systems" as const,
@@ -479,6 +495,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(total coordinates)", space: "O(batches)" },
         visualType: "grid" as const,
         load: () => import("../algo/production-systems/dp-sgd"),
+    },
+    {
+        id: "dremel-record-shredding",
+        name: "Dremel Record Shredding",
+        category: "production-systems" as const,
+        complexity: { time: "O(records * fields)", space: "O(values)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/production-systems/dremel-record-shredding"),
     },
     {
         id: "earliest-deadline-first",
@@ -1479,6 +1503,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(total + ranges)", space: "O(total)" },
         visualType: "array" as const,
         load: () => import("../algo/production-systems/selective-acknowledgment"),
+    },
+    {
+        id: "selective-repeat-arq",
+        name: "Selective Repeat ARQ",
+        category: "production-systems" as const,
+        complexity: { time: "O(total * rounds) with losses", space: "O(window)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/production-systems/selective-repeat-arq"),
     },
     {
         id: "selinger-join-ordering",

@@ -1,7 +1,7 @@
 /**
  * catalog/parallel-distributed.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 210 algorithms in the
+ * Metadata and code loaders for the 212 algorithms in the
  * parallel-distributed category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -937,6 +937,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/parallel-distributed/parallel-bfs"),
     },
     {
+        id: "parallel-dfs",
+        name: "Parallel Depth-First Search",
+        category: "parallel-distributed" as const,
+        complexity: { time: "O(V + E)", space: "O(V + E)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/parallel-distributed/parallel-dfs"),
+    },
+    {
         id: "parallel-list-ranking",
         name: "Parallel List Ranking",
         category: "parallel-distributed" as const,
@@ -1655,6 +1663,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log lanes)", space: "O(lanes)" },
         visualType: "array" as const,
         load: () => import("../algo/parallel-distributed/warp-shuffle-reduction"),
+    },
+    {
+        id: "wavefront-parallel-dp",
+        name: "Wavefront Parallel DP",
+        category: "parallel-distributed" as const,
+        complexity: { time: "O(m + n) parallel steps", space: "O(m * n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/parallel-distributed/wavefront-parallel-dp"),
     },
     {
         id: "work-stealing-scheduler",

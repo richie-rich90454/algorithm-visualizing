@@ -1,7 +1,7 @@
 /**
  * catalog/game.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 139 algorithms in the
+ * Metadata and code loaders for the 141 algorithms in the
  * game category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -249,6 +249,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/game/dawsons-kayles"),
     },
     {
+        id: "deegan-packel-index",
+        name: "Deegan-Packel Power Index",
+        category: "game" as const,
+        complexity: { time: "O(2^n * n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/game/deegan-packel-index"),
+    },
+    {
         id: "determinization-mcts",
         name: "Determinization Monte Carlo Tree Search",
         category: "game" as const,
@@ -399,6 +407,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^2)", space: "O(n^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/game/go-atari-capture"),
+    },
+    {
+        id: "go-territory-scoring",
+        name: "Go Territory Scoring",
+        category: "game" as const,
+        complexity: { time: "O(size^2)", space: "O(size^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/game/go-territory-scoring"),
     },
     {
         id: "gradient-ascent-with-averaging",

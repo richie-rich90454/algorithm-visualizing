@@ -1,7 +1,7 @@
 /**
  * catalog/computational-biology.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 15 algorithms in the
+ * Metadata and code loaders for the 17 algorithms in the
  * computational-biology category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -73,6 +73,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/computational-biology/lotka-volterra"),
     },
     {
+        id: "meme-motif-discovery",
+        name: "Motif Discovery (EM)",
+        category: "computational-biology" as const,
+        complexity: { time: "O(iterations · n · L · w)", space: "O(n · L + 4 · w)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computational-biology/meme-motif-discovery"),
+    },
+    {
         id: "michaelis-menten-kinetics",
         name: "Michaelis-Menten Kinetics",
         category: "computational-biology" as const,
@@ -95,6 +103,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(R²·L²) per round", space: "O(R·L)" },
         visualType: "graph" as const,
         load: () => import("../algo/computational-biology/overlap-layout-consensus"),
+    },
+    {
+        id: "quantile-normalization",
+        name: "Quantile Normalization",
+        category: "computational-biology" as const,
+        complexity: { time: "O(R*C log C)", space: "O(R*C)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computational-biology/quantile-normalization"),
     },
     {
         id: "restriction-site-mapping",

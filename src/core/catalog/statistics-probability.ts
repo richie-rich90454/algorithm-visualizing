@@ -1,7 +1,7 @@
 /**
  * catalog/statistics-probability.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 387 algorithms in the
+ * Metadata and code loaders for the 395 algorithms in the
  * statistics-probability category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -705,6 +705,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/cramer-von-mises-test"),
     },
     {
+        id: "credibility-theory",
+        name: "Buhlmann Credibility",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(total observations + groups)", space: "O(groups)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/credibility-theory"),
+    },
+    {
         id: "cronbach-alpha",
         name: "Cronbach's Alpha",
         category: "statistics-probability" as const,
@@ -863,6 +871,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(grid * iterations * n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/statistics-probability/empirical-likelihood"),
+    },
+    {
+        id: "empirical-mode-decomposition",
+        name: "Empirical Mode Decomposition",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(imfs * sifts * n^2)", space: "O(imfs * n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/empirical-mode-decomposition"),
     },
     {
         id: "energy-distance-two-sample",
@@ -1273,6 +1289,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/hawkes-process"),
     },
     {
+        id: "heckman-selection-model",
+        name: "Heckman Selection Model",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(iterations * n + n_selected^2)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/heckman-selection-model"),
+    },
+    {
         id: "hellinger-distance",
         name: "Hellinger Distance",
         category: "statistics-probability" as const,
@@ -1591,6 +1615,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k)", space: "O(k)" },
         visualType: "grid" as const,
         load: () => import("../algo/statistics-probability/kl-divergence"),
+    },
+    {
+        id: "knockoff-filter",
+        name: "Knockoff Filter",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n p^2 + p^3)", space: "O(n p)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/knockoff-filter"),
     },
     {
         id: "kolmogorov-smirnov-test",
@@ -2145,6 +2177,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/nested-sampling"),
     },
     {
+        id: "newey-west-hac",
+        name: "Newey-West HAC Standard Errors",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n L + p^3)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/newey-west-hac"),
+    },
+    {
         id: "noncentral-chi-square",
         name: "Noncentral Chi-Square Distribution",
         category: "statistics-probability" as const,
@@ -2417,6 +2457,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/propensity-score-matching"),
     },
     {
+        id: "pseudo-marginal-metropolis-hastings",
+        name: "Pseudo-Marginal Metropolis-Hastings",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(steps * particles * observations)", space: "O(steps)" },
+        visualType: "point" as const,
+        load: () => import("../algo/statistics-probability/pseudo-marginal-metropolis-hastings"),
+    },
+    {
         id: "quade-test",
         name: "Quade Test",
         category: "statistics-probability" as const,
@@ -2471,6 +2519,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "point" as const,
         load: () => import("../algo/statistics-probability/rao-spacing-test"),
+    },
+    {
+        id: "rasch-model",
+        name: "Rasch Item Response Model",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(sweeps * persons * items)", space: "O(persons * items + persons + items)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/statistics-probability/rasch-model"),
     },
     {
         id: "ratio-estimation",
@@ -2895,6 +2951,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations * n * m)", space: "O(n * m)" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/turnbull-estimator"),
+    },
+    {
+        id: "tweedie-distribution",
+        name: "Tweedie Distribution",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(grid * terms)", space: "O(grid)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/tweedie-distribution"),
     },
     {
         id: "two-envelope-paradox",

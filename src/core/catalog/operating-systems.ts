@@ -1,7 +1,7 @@
 /**
  * catalog/operating-systems.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 14 algorithms in the
+ * Metadata and code loaders for the 16 algorithms in the
  * operating-systems category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -65,6 +65,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/operating-systems/inode-allocation"),
     },
     {
+        id: "inverted-page-table",
+        name: "Inverted Page Table",
+        category: "operating-systems" as const,
+        complexity: { time: "O(1) expected", space: "O(F)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/operating-systems/inverted-page-table"),
+    },
+    {
         id: "memory-compaction",
         name: "Memory Compaction",
         category: "operating-systems" as const,
@@ -111,6 +119,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(R^2)", space: "O(R)" },
         visualType: "array" as const,
         load: () => import("../algo/operating-systems/sstf-disk-scheduling"),
+    },
+    {
+        id: "tlb-shootdown",
+        name: "TLB Shootdown",
+        category: "operating-systems" as const,
+        complexity: { time: "O(operations · (CPUs + TLB size))", space: "O(CPUs · TLB size + pages)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/operating-systems/tlb-shootdown"),
     },
     {
         id: "working-set-model",

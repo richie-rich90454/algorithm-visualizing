@@ -1,7 +1,7 @@
 /**
  * catalog/sorting.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 249 algorithms in the
+ * Metadata and code loaders for the 253 algorithms in the
  * sorting category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -577,6 +577,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/sort/grail-sort"),
     },
     {
+        id: "green-sorting-network",
+        name: "Green's 16-Input Sorting Network",
+        category: "sorting" as const,
+        complexity: { time: "O(n log² n) comparators", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/green-sorting-network"),
+    },
+    {
         id: "group-the-people-given-the-group-size",
         name: "Group the People Given the Group Size",
         category: "sorting" as const,
@@ -591,6 +599,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/sort/h-index"),
+    },
+    {
+        id: "han-sort",
+        name: "Han's Sort",
+        category: "sorting" as const,
+        complexity: { time: "O(n log log n) expected", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/han-sort"),
     },
     {
         id: "hanoi-sort",
@@ -1673,6 +1689,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/sort/spaghetti-sort"),
     },
     {
+        id: "splash-sort",
+        name: "Splash Sort",
+        category: "sorting" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/splash-sort"),
+    },
+    {
         id: "splay-sort",
         name: "Splay Sort",
         category: "sorting" as const,
@@ -1799,6 +1823,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n) expected", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/sort/thanos-sort"),
+    },
+    {
+        id: "thorup-sort",
+        name: "Thorup's Sort",
+        category: "sorting" as const,
+        complexity: { time: "O(n log log n) expected", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/thorup-sort"),
     },
     {
         id: "three-way-radix-quicksort",

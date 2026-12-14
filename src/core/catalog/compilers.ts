@@ -1,7 +1,7 @@
 /**
  * catalog/compilers.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 19 algorithms in the
+ * Metadata and code loaders for the 21 algorithms in the
  * compilers category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -55,6 +55,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V^2)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/compilers/graph-coloring-register-allocation"),
+    },
+    {
+        id: "if-conversion",
+        name: "If-Conversion (Predication)",
+        category: "compilers" as const,
+        complexity: { time: "O(|T| + |E| + |J|)", space: "O(|T| + |E| + |J|)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/compilers/if-conversion"),
     },
     {
         id: "linear-scan-register-allocation",
@@ -119,6 +127,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V + E + C²)", space: "O(V + C)" },
         visualType: "grid" as const,
         load: () => import("../algo/compilers/phi-elimination"),
+    },
+    {
+        id: "scalar-replacement-of-aggregates",
+        name: "Scalar Replacement of Aggregates",
+        category: "compilers" as const,
+        complexity: { time: "O(S*F)", space: "O(S+F)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/compilers/scalar-replacement-of-aggregates"),
     },
     {
         id: "sparse-conditional-constant-propagation",
