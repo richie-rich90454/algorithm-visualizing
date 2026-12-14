@@ -104,7 +104,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }));
         const edges: VisualEdge[] = allNodes()
             .filter((node) => node.parentId.length > 0)
-            .map((node) => ({
+            .map((node): VisualEdge => ({
                 id: `edge-${node.id}-${node.parentId}`,
                 sourceId: node.id,
                 targetId: node.parentId,
