@@ -1,7 +1,7 @@
 /**
  * catalog/quantum.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 174 algorithms in the
+ * Metadata and code loaders for the 175 algorithms in the
  * quantum category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -127,6 +127,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(C(n+m-1,n) * n * n!)", space: "O(C(n+m-1,n) * m)" },
         visualType: "grid" as const,
         load: () => import("../algo/quantum/boson-sampling"),
+    },
+    {
+        id: "bravyi-kitaev-transformation",
+        name: "Bravyi-Kitaev Transformation",
+        category: "quantum" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/quantum/bravyi-kitaev-transformation"),
     },
     {
         id: "bucket-brigade-qram",

@@ -1,7 +1,7 @@
 /**
  * catalog/dynamic-programming.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 286 algorithms in the
+ * Metadata and code loaders for the 298 algorithms in the
  * dynamic-programming category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -289,6 +289,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/capacitated-vehicle-routing-dp"),
     },
     {
+        id: "capacity-expansion-planning-dp",
+        name: "Capacity Expansion Planning",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(T * C * (C / block))", space: "O(T * C)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/capacity-expansion-planning-dp"),
+    },
+    {
         id: "catalan-dp-counting",
         name: "Catalan Numbers (DP)",
         category: "dynamic-programming" as const,
@@ -417,6 +425,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/count-distinct-palindromic-subsequences"),
     },
     {
+        id: "count-number-of-texts",
+        name: "Count Number of Texts",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/count-number-of-texts"),
+    },
+    {
         id: "count-paths-with-k-turns",
         name: "Count Paths with K Turns",
         category: "dynamic-programming" as const,
@@ -439,6 +455,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n · 2^n)", space: "O(2^n)" },
         visualType: "graph" as const,
         load: () => import("../algo/dp/count-topological-sorts"),
+    },
+    {
+        id: "count-vowels-permutation",
+        name: "Count Vowels Permutation",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/count-vowels-permutation"),
     },
     {
         id: "counting-dp",
@@ -535,6 +559,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(digits × states × 10)", space: "O(digits)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/digit-dp"),
+    },
+    {
+        id: "distinct-occurrences-subsequence",
+        name: "Distinct Occurrences as Subsequence",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(m*n)", space: "O(m*n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/distinct-occurrences-subsequence"),
     },
     {
         id: "distinct-subsequences-count",
@@ -871,6 +903,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n·√n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/integer-partition-pentagonal"),
+    },
+    {
+        id: "integer-replacement",
+        name: "Integer Replacement",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/integer-replacement"),
     },
     {
         id: "interleaving-string",
@@ -1473,12 +1513,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/nonogram-line-solver"),
     },
     {
+        id: "number-of-ways-to-build-rooms-in-ant-colony",
+        name: "Ways to Build Rooms in an Ant Colony",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/dp/number-of-ways-to-build-rooms-in-ant-colony"),
+    },
+    {
         id: "number-of-ways-to-reorder-array-to-get-same-bst",
         name: "Reorder Array to Get the Same BST",
         category: "dynamic-programming" as const,
         complexity: { time: "O(n^2)", space: "O(n^2)" },
         visualType: "array" as const,
         load: () => import("../algo/dp/number-of-ways-to-reorder-array-to-get-same-bst"),
+    },
+    {
+        id: "number-of-ways-to-separate-numbers",
+        name: "Ways to Separate Numbers",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n^3)", space: "O(n^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/number-of-ways-to-separate-numbers"),
     },
     {
         id: "number-of-ways-to-stay-in-same-place",
@@ -1729,12 +1785,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/probability-dp"),
     },
     {
+        id: "profile-hmm-alignment",
+        name: "Profile HMM Alignment",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(m * n)", space: "O(m * n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/profile-hmm-alignment"),
+    },
+    {
         id: "profile-plug-dp-broken-profile",
         name: "Broken Profile (Plug DP)",
         category: "dynamic-programming" as const,
         complexity: { time: "O(N·2^M·M)", space: "O(N·2^M)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/profile-plug-dp-broken-profile"),
+    },
+    {
+        id: "profitable-schemes",
+        name: "Profitable Schemes",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(crimes * n * minProfit)", space: "O(n * minProfit)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/profitable-schemes"),
     },
     {
         id: "project-crashing-series-parallel-dp",
@@ -1919,6 +1991,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n·m)", space: "O(n·m)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/shortest-common-supersequence"),
+    },
+    {
+        id: "shortest-uncommon-subsequence",
+        name: "Shortest Uncommon Subsequence",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n*m*(n+m))", space: "O(n*m)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/shortest-uncommon-subsequence"),
     },
     {
         id: "shut-the-box-dp",
@@ -2169,6 +2249,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/tree-dp-rerooting"),
     },
     {
+        id: "type-b-eulerian-numbers",
+        name: "Eulerian Numbers of Type B",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n^2)", space: "O(n^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/type-b-eulerian-numbers"),
+    },
+    {
         id: "ugly-numbers",
         name: "Ugly Numbers (Multi-Pointer Merge)",
         category: "dynamic-programming" as const,
@@ -2239,6 +2327,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^2)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/dp/wedderburn-etherington-numbers"),
+    },
+    {
+        id: "weighted-caching-dp",
+        name: "Weighted Offline Caching",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n * 2^p * k)", space: "O(n * 2^p)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/weighted-caching-dp"),
     },
     {
         id: "weighted-interval-scheduling",

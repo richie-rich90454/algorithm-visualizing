@@ -1,7 +1,7 @@
 /**
  * catalog/mst.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 95 algorithms in the
+ * Metadata and code loaders for the 97 algorithms in the
  * mst category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -175,6 +175,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "graph" as const,
         load: () => import("../algo/mst/euclidean-mst-delaunay"),
+    },
+    {
+        id: "filter-kruskal",
+        name: "Filter-Kruskal MST",
+        category: "mst" as const,
+        complexity: { time: "O(E log E) expected", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/filter-kruskal"),
     },
     {
         id: "fredman-tarjan-mst",
@@ -639,6 +647,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(E·V)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/mst/second-best-mst"),
+    },
+    {
+        id: "semi-streaming-mst",
+        name: "Semi-Streaming MST",
+        category: "mst" as const,
+        complexity: { time: "O(passes × E log k)", space: "O(V × k)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/semi-streaming-mst"),
     },
     {
         id: "single-linkage-clustering",

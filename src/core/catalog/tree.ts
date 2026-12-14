@@ -1,7 +1,7 @@
 /**
  * catalog/tree.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 178 algorithms in the
+ * Metadata and code loaders for the 180 algorithms in the
  * tree category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -465,6 +465,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/maximum-agreement-subtree"),
     },
     {
+        id: "maximum-common-subtree",
+        name: "Maximum Common Subtree",
+        category: "tree" as const,
+        complexity: { time: "O(n · m · 2^d · d)", space: "O(n · m)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/maximum-common-subtree"),
+    },
+    {
         id: "median-joining-network",
         name: "Median-Joining Network",
         category: "tree" as const,
@@ -903,6 +911,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V)", space: "O(V)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/tree-diameter"),
+    },
+    {
+        id: "tree-distance-k-packing",
+        name: "Tree Distance-k Packing",
+        category: "tree" as const,
+        complexity: { time: "O(n · k²)", space: "O(n · k)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/tree-distance-k-packing"),
     },
     {
         id: "tree-distance-k-pairs",

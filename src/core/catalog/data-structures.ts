@@ -1,7 +1,7 @@
 /**
  * catalog/data-structures.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 336 algorithms in the
+ * Metadata and code loaders for the 340 algorithms in the
  * data-structures category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -495,6 +495,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1) amortized", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/ds/catenable-deque"),
+    },
+    {
+        id: "cdq-divide-and-conquer",
+        name: "CDQ Divide and Conquer",
+        category: "data-structures" as const,
+        complexity: { time: "O(n log² n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/cdq-divide-and-conquer"),
     },
     {
         id: "chd-minimal-perfect-hashing",
@@ -1545,6 +1553,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/special/misra-gries-summary"),
     },
     {
+        id: "mo-with-updates",
+        name: "Mo's Algorithm with Updates",
+        category: "data-structures" as const,
+        complexity: { time: "O((n + q)·n^(2/3))", space: "O(n + q)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/mo-with-updates"),
+    },
+    {
         id: "monotonic-queue",
         name: "Monotonic Queue",
         category: "data-structures" as const,
@@ -1599,6 +1615,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1) amortized", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/ds/okasaki-real-time-queue"),
+    },
+    {
+        id: "operational-transformation",
+        name: "Operational Transformation",
+        category: "data-structures" as const,
+        complexity: { time: "O(o²)", space: "O(o + n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/operational-transformation"),
     },
     {
         id: "order-maintenance-list",
@@ -2071,6 +2095,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(values)", space: "O(values / per-word)" },
         visualType: "grid" as const,
         load: () => import("../algo/ds/simple8b"),
+    },
+    {
+        id: "simplex-tree",
+        name: "Simplex Tree",
+        category: "data-structures" as const,
+        complexity: { time: "O(2^d) per simplex", space: "O(simplices)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/ds/simplex-tree"),
     },
     {
         id: "singly-linked-list",

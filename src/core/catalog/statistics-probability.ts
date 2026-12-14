@@ -1,7 +1,7 @@
 /**
  * catalog/statistics-probability.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 399 algorithms in the
+ * Metadata and code loaders for the 408 algorithms in the
  * statistics-probability category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -353,6 +353,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/box-muller-transform"),
     },
     {
+        id: "boxs-m-test",
+        name: "Box's M Test",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(N p^2)", space: "O(N + k p^2)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/boxs-m-test"),
+    },
+    {
         id: "bradley-terry-model",
         name: "Bradley-Terry Model",
         category: "statistics-probability" as const,
@@ -407,6 +415,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n p q + p^3 + q^3)", space: "O(n (p + q) + p q)" },
         visualType: "matrix" as const,
         load: () => import("../algo/statistics-probability/canonical-correlation-analysis"),
+    },
+    {
+        id: "cauchy-combination-test",
+        name: "Cauchy Combination Test",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(m)", space: "O(m)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/cauchy-combination-test"),
     },
     {
         id: "cauchy-distribution",
@@ -495,6 +511,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^2)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/chinese-restaurant-process"),
+    },
+    {
+        id: "chow-test",
+        name: "Chow Test",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/statistics-probability/chow-test"),
     },
     {
         id: "circular-mean",
@@ -769,6 +793,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/dagum-distribution"),
     },
     {
+        id: "davies-bouldin-index",
+        name: "Davies-Bouldin Index",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n * k + k^2 * d)", space: "O(k^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/davies-bouldin-index"),
+    },
+    {
         id: "delta-method",
         name: "Delta Method",
         category: "statistics-probability" as const,
@@ -863,6 +895,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k)", space: "O(k)" },
         visualType: "grid" as const,
         load: () => import("../algo/statistics-probability/eggers-test"),
+    },
+    {
+        id: "ehrenfest-urn",
+        name: "Ehrenfest Urn",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(steps * N)", space: "O(N)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/ehrenfest-urn"),
     },
     {
         id: "elliptical-slice-sampling",
@@ -1545,6 +1585,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/jackknife-resampling"),
     },
     {
+        id: "jackson-network",
+        name: "Jackson Network",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(iterations * n^2)", space: "O(n^2)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/jackson-network"),
+    },
+    {
         id: "jarque-bera-test",
         name: "Jarque-Bera Test",
         category: "statistics-probability" as const,
@@ -1799,6 +1847,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k)", space: "O(k)" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/likelihood-ratio-test"),
+    },
+    {
+        id: "lilliefors-test",
+        name: "Lilliefors Test",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/lilliefors-test"),
     },
     {
         id: "lin-concordance-correlation",
@@ -2617,6 +2673,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/renyi-representation"),
     },
     {
+        id: "ripley-k-function",
+        name: "Ripley's K Function",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n^2 R)", space: "O(n^2)" },
+        visualType: "point" as const,
+        load: () => import("../algo/statistics-probability/ripley-k-function"),
+    },
+    {
         id: "runs-test",
         name: "Wald-Wolfowitz Runs Test",
         category: "statistics-probability" as const,
@@ -2871,6 +2935,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations * quadrature)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/statistics-probability/tetrachoric-correlation"),
+    },
+    {
+        id: "texas-sharpshooter-fallacy",
+        name: "Texas Sharpshooter Fallacy",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/texas-sharpshooter-fallacy"),
     },
     {
         id: "theil-index",

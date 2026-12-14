@@ -1,13 +1,21 @@
 /**
  * catalog/parallel-distributed.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 213 algorithms in the
+ * Metadata and code loaders for the 215 algorithms in the
  * parallel-distributed category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
 import type { CatalogEntry } from "./index";
 
 export const ENTRIES: CatalogEntry[] = [
+    {
+        id: "algorand-ba-star",
+        name: "Algorand BA* (Graded Agreement)",
+        category: "parallel-distributed" as const,
+        complexity: { time: "O(rounds * processes)", space: "O(rounds * processes)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/parallel-distributed/algorand-ba-star"),
+    },
     {
         id: "all-gather",
         name: "Recursive Doubling All-Gather",
@@ -631,6 +639,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(e^2)", space: "O(e^2)" },
         visualType: "graph" as const,
         load: () => import("../algo/parallel-distributed/hashgraph-consensus"),
+    },
+    {
+        id: "herlihy-universal-construction",
+        name: "Herlihy's Universal Construction",
+        category: "parallel-distributed" as const,
+        complexity: { time: "O(ops * processes)", space: "O(processes)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/parallel-distributed/herlihy-universal-construction"),
     },
     {
         id: "hinted-handoff",

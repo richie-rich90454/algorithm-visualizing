@@ -1,7 +1,7 @@
 /**
  * catalog/computational-biology.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 18 algorithms in the
+ * Metadata and code loaders for the 19 algorithms in the
  * computational-biology category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -47,6 +47,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/computational-biology/hardy-weinberg-equilibrium"),
+    },
+    {
+        id: "hodgkin-huxley",
+        name: "Hodgkin-Huxley Model",
+        category: "computational-biology" as const,
+        complexity: { time: "O(steps)", space: "O(steps)" },
+        visualType: "array" as const,
+        load: () => import("../algo/computational-biology/hodgkin-huxley"),
     },
     {
         id: "hp-lattice-protein-folding",

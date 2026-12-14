@@ -1,7 +1,7 @@
 /**
  * catalog/shortest-path.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 132 algorithms in the
+ * Metadata and code loaders for the 134 algorithms in the
  * shortest-path category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -79,6 +79,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(E log V)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/path/bidirectional-dijkstra"),
+    },
+    {
+        id: "bit-star",
+        name: "Batch Informed Trees (BIT*)",
+        category: "shortest-path" as const,
+        complexity: { time: "O(E log V)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/path/bit-star"),
     },
     {
         id: "conflict-based-search",
@@ -711,6 +719,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1/ε) pushes", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/path/personalized-pagerank-push"),
+    },
+    {
+        id: "pibt-mapf",
+        name: "PIBT Multi-Agent Path Finding",
+        category: "shortest-path" as const,
+        complexity: { time: "O(k) per step", space: "O(k + grid)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/path/pibt-mapf"),
     },
     {
         id: "plateau-branching",

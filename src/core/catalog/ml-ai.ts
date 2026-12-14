@@ -1,7 +1,7 @@
 /**
  * catalog/ml-ai.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 518 algorithms in the
+ * Metadata and code loaders for the 526 algorithms in the
  * ml-ai category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -666,6 +666,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(A * d)", space: "O(A * d)" },
         visualType: "array" as const,
         load: () => import("../algo/ml-ai/deep-q-network"),
+    },
+    {
+        id: "deep-sets",
+        name: "Deep Sets",
+        category: "ml-ai" as const,
+        complexity: { time: "O(n * d)", space: "O(n * d)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ml-ai/deep-sets"),
     },
     {
         id: "deeponet",
@@ -1727,6 +1735,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/k-svd-dictionary-learning"),
     },
     {
+        id: "k2-structure-learning",
+        name: "K2 Structure Learning",
+        category: "ml-ai" as const,
+        complexity: { time: "O(V^2 N r)", space: "O(N V + V^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/ml-ai/k2-structure-learning"),
+    },
+    {
         id: "kernel-herding",
         name: "Kernel Herding",
         category: "ml-ai" as const,
@@ -2479,6 +2495,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/neural-spline-flow"),
     },
     {
+        id: "neural-style-transfer",
+        name: "Neural Style Transfer",
+        category: "ml-ai" as const,
+        complexity: { time: "O(T P F^2 H W)", space: "O(F H W + F^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ml-ai/neural-style-transfer"),
+    },
+    {
         id: "neural-tangent-kernel",
         name: "Neural Tangent Kernel",
         category: "ml-ai" as const,
@@ -2735,6 +2759,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/poincare-embedding"),
     },
     {
+        id: "pointer-network",
+        name: "Pointer Network",
+        category: "ml-ai" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/pointer-network"),
+    },
+    {
         id: "pointnet",
         name: "PointNet",
         category: "ml-ai" as const,
@@ -2829,6 +2861,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations * d)", space: "O(d)" },
         visualType: "array" as const,
         load: () => import("../algo/ml-ai/projected-gradient-descent-adversarial"),
+    },
+    {
+        id: "projection-pursuit-regression",
+        name: "Projection Pursuit Regression",
+        category: "ml-ai" as const,
+        complexity: { time: "O(M A n)", space: "O(M + n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/projection-pursuit-regression"),
     },
     {
         id: "prompt-tuning",
@@ -2949,6 +2989,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(D)", space: "O(D)" },
         visualType: "array" as const,
         load: () => import("../algo/ml-ai/random-fourier-features"),
+    },
+    {
+        id: "random-network-distillation",
+        name: "Random Network Distillation",
+        category: "ml-ai" as const,
+        complexity: { time: "O(E n h d)", space: "O(h d + o h)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/random-network-distillation"),
     },
     {
         id: "random-projection",
@@ -3455,6 +3503,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/smoothquant"),
     },
     {
+        id: "smorms3",
+        name: "SMORMS3 Optimizer",
+        category: "ml-ai" as const,
+        complexity: { time: "O(iterations * d)", space: "O(d)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/smorms3"),
+    },
+    {
         id: "smote-oversampling",
         name: "SMOTE Oversampling",
         category: "ml-ai" as const,
@@ -3933,6 +3989,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k * d)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/ml-ai/triplet-loss"),
+    },
+    {
+        id: "trpo",
+        name: "Trust Region Policy Optimization",
+        category: "ml-ai" as const,
+        complexity: { time: "O(iterations * H * S * A^2)", space: "O(H * S * A)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/trpo"),
     },
     {
         id: "tsetlin-machine",

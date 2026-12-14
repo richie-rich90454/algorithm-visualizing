@@ -1,7 +1,7 @@
 /**
  * catalog/searching.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 229 algorithms in the
+ * Metadata and code loaders for the 239 algorithms in the
  * searching category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -169,6 +169,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/berry-ravindran-search"),
     },
     {
+        id: "big-bang-big-crunch",
+        name: "Big Bang-Big Crunch",
+        category: "searching" as const,
+        complexity: { time: "O(cycles × population)", space: "O(population)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/big-bang-big-crunch"),
+    },
+    {
         id: "binary-search-iterative",
         name: "Binary Search (Iterative)",
         category: "searching" as const,
@@ -215,6 +223,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n) teaching form", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/search/binary-search-with-lies"),
+    },
+    {
+        id: "biogeography-based-optimization",
+        name: "Biogeography-Based Optimization",
+        category: "searching" as const,
+        complexity: { time: "O(generations × population)", space: "O(population)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/biogeography-based-optimization"),
     },
     {
         id: "bitonic-array-search",
@@ -833,6 +849,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/itp-method"),
     },
     {
+        id: "jenkins-traub",
+        name: "Jenkins-Traub Root Finder",
+        category: "searching" as const,
+        complexity: { time: "O(iterations · n^2)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/search/jenkins-traub"),
+    },
+    {
         id: "jump-search",
         name: "Jump Search",
         category: "searching" as const,
@@ -1097,6 +1121,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/nearly-sorted-array-search"),
     },
     {
+        id: "negative-selection-algorithm",
+        name: "Negative Selection Algorithm",
+        category: "searching" as const,
+        complexity: { time: "O(attempts × self × L)", space: "O(self + detectors)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/search/negative-selection-algorithm"),
+    },
+    {
         id: "nelson-oppen",
         name: "Nelson-Oppen Combination",
         category: "searching" as const,
@@ -1167,6 +1199,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log n) per value", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/search/online-median"),
+    },
+    {
+        id: "or-opt-tsp",
+        name: "Or-opt TSP Local Search",
+        category: "searching" as const,
+        complexity: { time: "O(iterations * n^3)", space: "O(n^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/search/or-opt-tsp"),
     },
     {
         id: "pandora-box-search",
@@ -1273,6 +1313,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/pledge-maze-search"),
     },
     {
+        id: "positional-phrase-search",
+        name: "Positional Phrase Search",
+        category: "searching" as const,
+        complexity: { time: "O(T + Σ positions + matches·L)", space: "O(T)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/search/positional-phrase-search"),
+    },
+    {
         id: "ppsz-sat-search",
         name: "PPSZ SAT Search",
         category: "searching" as const,
@@ -1311,6 +1359,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1) average", space: "O(m)" },
         visualType: "grid" as const,
         load: () => import("../algo/search/quadratic-probing"),
+    },
+    {
+        id: "query-likelihood-retrieval",
+        name: "Query Likelihood Retrieval",
+        category: "searching" as const,
+        complexity: { time: "O(T + Q·D)", space: "O(T + D)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/search/query-likelihood-retrieval"),
     },
     {
         id: "quickselect",
@@ -1617,6 +1673,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/sticky-sampling"),
     },
     {
+        id: "streetlight-search",
+        name: "Streetlight Search",
+        category: "searching" as const,
+        complexity: { time: "O(k) lit prefix", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/streetlight-search"),
+    },
+    {
         id: "sublist-search",
         name: "Sublist Search",
         category: "searching" as const,
@@ -1639,6 +1703,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(t)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/search/successive-parabolic-interpolation"),
+    },
+    {
+        id: "successive-rejects",
+        name: "Successive Rejects",
+        category: "searching" as const,
+        complexity: { time: "O(K^2 + n)", space: "O(K)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/successive-rejects"),
     },
     {
         id: "superoptimizer",
@@ -1695,6 +1767,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log₃ n)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/search/ternary-search"),
+    },
+    {
+        id: "threshold-accepting",
+        name: "Threshold Accepting",
+        category: "searching" as const,
+        complexity: { time: "O(iterations)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/threshold-accepting"),
     },
     {
         id: "timetable-scheduling",

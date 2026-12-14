@@ -1,7 +1,7 @@
 /**
  * catalog/numerical-optimization.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 202 algorithms in the
+ * Metadata and code loaders for the 203 algorithms in the
  * numerical-optimization category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -183,6 +183,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(steps)", space: "O(steps)" },
         visualType: "array" as const,
         load: () => import("../algo/numerical-optimization/bdf-method"),
+    },
+    {
+        id: "benders-decomposition",
+        name: "Benders Decomposition",
+        category: "numerical-optimization" as const,
+        complexity: { time: "O(iterations * (grid + cuts))", space: "O(cuts)" },
+        visualType: "array" as const,
+        load: () => import("../algo/numerical-optimization/benders-decomposition"),
     },
     {
         id: "bfgs",

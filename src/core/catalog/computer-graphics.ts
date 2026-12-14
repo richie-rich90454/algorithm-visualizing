@@ -1,7 +1,7 @@
 /**
  * catalog/computer-graphics.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 19 algorithms in the
+ * Metadata and code loaders for the 25 algorithms in the
  * computer-graphics category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -15,6 +15,22 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(S)", space: "O(S)" },
         visualType: "grid" as const,
         load: () => import("../algo/computer-graphics/bilinear-texture-sampling"),
+    },
+    {
+        id: "chladni-figures",
+        name: "Chladni Figures",
+        category: "computer-graphics" as const,
+        complexity: { time: "O(modes * resolution^2)", space: "O(resolution^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-graphics/chladni-figures"),
+    },
+    {
+        id: "clifford-attractor",
+        name: "Clifford Strange Attractor",
+        category: "computer-graphics" as const,
+        complexity: { time: "O(iterations)", space: "O(iterations)" },
+        visualType: "point" as const,
+        load: () => import("../algo/computer-graphics/clifford-attractor"),
     },
     {
         id: "cook-torrance-brdf",
@@ -73,6 +89,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/computer-graphics/linear-blend-skinning"),
     },
     {
+        id: "magnetic-pendulum",
+        name: "Magnetic Pendulum Painting",
+        category: "computer-graphics" as const,
+        complexity: { time: "O(steps * magnets)", space: "O(trail)" },
+        visualType: "point" as const,
+        load: () => import("../algo/computer-graphics/magnetic-pendulum"),
+    },
+    {
         id: "metaballs",
         name: "Metaballs",
         category: "computer-graphics" as const,
@@ -113,6 +137,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/computer-graphics/phong-shading"),
     },
     {
+        id: "physarum-slime-mold",
+        name: "Physarum Transport Network",
+        category: "computer-graphics" as const,
+        complexity: { time: "O(steps * (agents + width * height))", space: "O(width * height + agents)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-graphics/physarum-slime-mold"),
+    },
+    {
         id: "porter-duff-compositing",
         name: "Porter-Duff Compositing",
         category: "computer-graphics" as const,
@@ -121,12 +153,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/computer-graphics/porter-duff-compositing"),
     },
     {
+        id: "radiosity",
+        name: "Progressive Radiosity",
+        category: "computer-graphics" as const,
+        complexity: { time: "O(P·N)", space: "O(N^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-graphics/radiosity"),
+    },
+    {
         id: "reinhard-tone-mapping",
         name: "Reinhard Tone Mapping",
         category: "computer-graphics" as const,
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/computer-graphics/reinhard-tone-mapping"),
+    },
+    {
+        id: "sdf-ray-marching",
+        name: "SDF Ray Marching",
+        category: "computer-graphics" as const,
+        complexity: { time: "O(steps)", space: "O(steps)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-graphics/sdf-ray-marching"),
     },
     {
         id: "shadow-mapping",

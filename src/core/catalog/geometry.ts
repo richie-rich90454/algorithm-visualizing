@@ -1,7 +1,7 @@
 /**
  * catalog/geometry.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 316 algorithms in the
+ * Metadata and code loaders for the 323 algorithms in the
  * geometry category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -569,6 +569,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/diamond-square-terrain"),
     },
     {
+        id: "differential-growth",
+        name: "Differential Growth",
+        category: "geometry" as const,
+        complexity: { time: "O(iterations * nodes²)", space: "O(nodes)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/differential-growth"),
+    },
+    {
         id: "diffusion-limited-aggregation",
         name: "Diffusion-Limited Aggregation",
         category: "geometry" as const,
@@ -1065,6 +1073,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/iterative-closest-point"),
     },
     {
+        id: "japanese-theorem-cyclic-polygon",
+        name: "Japanese Theorem for Cyclic Polygons",
+        category: "geometry" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/japanese-theorem-cyclic-polygon"),
+    },
+    {
         id: "jump-flood-algorithm",
         name: "Jump Flooding Algorithm",
         category: "geometry" as const,
@@ -1103,6 +1119,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/kabsch-alignment"),
+    },
+    {
+        id: "kaleidoscope",
+        name: "Kaleidoscope Symmetry",
+        category: "geometry" as const,
+        complexity: { time: "O(n * m)", space: "O(n * m)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/kaleidoscope"),
     },
     {
         id: "kd-tree-nearest-neighbor",
@@ -1297,6 +1321,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/lucas-kanade-optical-flow"),
     },
     {
+        id: "malfatti-circles",
+        name: "Malfatti Circles",
+        category: "geometry" as const,
+        complexity: { time: "O(iterations)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/malfatti-circles"),
+    },
+    {
         id: "mandelbrot-escape-time",
         name: "Mandelbrot Set (Escape Time)",
         category: "geometry" as const,
@@ -1399,6 +1431,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/melkman-convex-hull"),
+    },
+    {
+        id: "menger-sponge",
+        name: "Menger Sponge",
+        category: "geometry" as const,
+        complexity: { time: "O(20^n)", space: "O(20^n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/menger-sponge"),
     },
     {
         id: "mercator-projection",
@@ -1777,6 +1817,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/poisson-image-editing"),
     },
     {
+        id: "pole-polar-duality",
+        name: "Pole and Polar Duality",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/pole-polar-duality"),
+    },
+    {
         id: "polygon-area-shoelace",
         name: "Polygon Area (Shoelace)",
         category: "geometry" as const,
@@ -1879,6 +1927,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n) average", space: "O(n)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/quickhull"),
+    },
+    {
+        id: "radical-center",
+        name: "Radical Center of Three Circles",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/radical-center"),
     },
     {
         id: "radon-transform-reconstruction",

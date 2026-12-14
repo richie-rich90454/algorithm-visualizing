@@ -1,7 +1,7 @@
 /**
  * catalog/game.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 142 algorithms in the
+ * Metadata and code loaders for the 149 algorithms in the
  * game category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -39,6 +39,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(simulations * actions)", space: "O(actions)" },
         visualType: "tree" as const,
         load: () => import("../algo/game/alpha-zero-mcts"),
+    },
+    {
+        id: "amazons",
+        name: "Game of the Amazons (Territory Search)",
+        category: "game" as const,
+        complexity: { time: "O(candidates * cells)", space: "O(cells)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/game/amazons"),
     },
     {
         id: "angels-and-devils-game",
@@ -201,6 +209,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/game/connect-four"),
     },
     {
+        id: "coombs-method",
+        name: "Coombs' Method",
+        category: "game" as const,
+        complexity: { time: "O(rounds * voters * candidates)", space: "O(voters * candidates)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/game/coombs-method"),
+    },
+    {
         id: "copelands-method",
         name: "Copeland's Method",
         category: "game" as const,
@@ -239,6 +255,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k)", space: "O(k)" },
         visualType: "array" as const,
         load: () => import("../algo/game/cut-and-choose-cake-cutting"),
+    },
+    {
+        id: "cyclic-cellular-automaton",
+        name: "Cyclic Cellular Automaton",
+        category: "game" as const,
+        complexity: { time: "O(steps * rows * cols * neighbors)", space: "O(rows * cols)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/game/cyclic-cellular-automaton"),
     },
     {
         id: "dawsons-kayles",
@@ -313,6 +337,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/game/english-auction"),
     },
     {
+        id: "envy-cycle-elimination",
+        name: "Envy-Cycle Elimination",
+        category: "game" as const,
+        complexity: { time: "O(items * players^2 * items)", space: "O(players * items)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/game/envy-cycle-elimination"),
+    },
+    {
         id: "envy-free-cake-cutting",
         name: "Envy-Free Cake Cutting (Selfridge-Conway)",
         category: "game" as const,
@@ -383,6 +415,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(generations * rows * cols)", space: "O(rows * cols)" },
         visualType: "grid" as const,
         load: () => import("../algo/game/game-of-life"),
+    },
+    {
+        id: "generalized-second-price-auction",
+        name: "Generalized Second-Price Auction",
+        category: "game" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/game/generalized-second-price-auction"),
     },
     {
         id: "geography-game",
@@ -673,6 +713,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/game/myerson-optimal-auction"),
     },
     {
+        id: "nansons-method",
+        name: "Nanson's Method",
+        category: "game" as const,
+        complexity: { time: "O(rounds * voters * candidates)", space: "O(voters * candidates)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/game/nansons-method"),
+    },
+    {
         id: "nash-equilibrium-support-enumeration",
         name: "Nash Equilibrium by Support Enumeration",
         category: "game" as const,
@@ -807,6 +855,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(nodes)", space: "O(nodes)" },
         visualType: "tree" as const,
         load: () => import("../algo/game/proof-number-search"),
+    },
+    {
+        id: "proportional-approval-voting",
+        name: "Proportional Approval Voting",
+        category: "game" as const,
+        complexity: { time: "O(C(n, k) * voters * k)", space: "O(voters * candidates)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/game/proportional-approval-voting"),
     },
     {
         id: "quiescence-search",
