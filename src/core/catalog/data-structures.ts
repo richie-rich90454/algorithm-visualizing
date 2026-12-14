@@ -1,7 +1,7 @@
 /**
  * catalog/data-structures.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 340 algorithms in the
+ * Metadata and code loaders for the 345 algorithms in the
  * data-structures category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1649,6 +1649,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ds/orthogonal-list"),
     },
     {
+        id: "p-square-quantile",
+        name: "P² Quantile Estimator",
+        category: "data-structures" as const,
+        complexity: { time: "O(1) per observation", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/p-square-quantile"),
+    },
+    {
         id: "packed-memory-array",
         name: "Packed Memory Array",
         category: "data-structures" as const,
@@ -1953,6 +1961,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ds/rank-select-bitvector"),
     },
     {
+        id: "recsplit-mphf",
+        name: "RecSplit Minimal Perfect Hash",
+        category: "data-structures" as const,
+        complexity: { time: "O(log n) expected query", space: "O(n) bits" },
+        visualType: "tree" as const,
+        load: () => import("../algo/ds/recsplit-mphf"),
+    },
+    {
         id: "red-black-delete-fixup",
         name: "Red-Black Tree Delete Fixup",
         category: "data-structures" as const,
@@ -2087,6 +2103,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(2^n) per vtree node", space: "O(SDD size)" },
         visualType: "grid" as const,
         load: () => import("../algo/ds/sentential-decision-diagram"),
+    },
+    {
+        id: "setsketch",
+        name: "SetSketch",
+        category: "data-structures" as const,
+        complexity: { time: "O(1) per element", space: "O(m)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/setsketch"),
     },
     {
         id: "simple8b",
@@ -2569,6 +2593,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/special/vector-clock"),
     },
     {
+        id: "verkle-tree",
+        name: "Verkle Tree",
+        category: "data-structures" as const,
+        complexity: { time: "O(depth) proof", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/ds/verkle-tree"),
+    },
+    {
         id: "version-tree",
         name: "Version Tree (Persistent Map)",
         category: "data-structures" as const,
@@ -2639,6 +2671,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log n) ops", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/ds/weight-balanced-tree"),
+    },
+    {
+        id: "weighted-reservoir-sampling",
+        name: "Weighted Reservoir Sampling",
+        category: "data-structures" as const,
+        complexity: { time: "O(log k) per item", space: "O(k)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/weighted-reservoir-sampling"),
     },
     {
         id: "weighted-union-find",

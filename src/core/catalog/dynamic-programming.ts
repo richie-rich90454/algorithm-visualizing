@@ -1,7 +1,7 @@
 /**
  * catalog/dynamic-programming.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 298 algorithms in the
+ * Metadata and code loaders for the 303 algorithms in the
  * dynamic-programming category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1593,6 +1593,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/optimal-game-strategy-pick-ends"),
     },
     {
+        id: "optimal-leaf-ordering",
+        name: "Optimal Leaf Ordering",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n^4)", space: "O(n^3)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/optimal-leaf-ordering"),
+    },
+    {
         id: "optimal-lz77-parsing",
         name: "Optimal LZ77 Parsing",
         category: "dynamic-programming" as const,
@@ -1711,6 +1719,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n²·k)", space: "O(n·k)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/permutation-inversions-dp"),
+    },
+    {
+        id: "phylo-hmm",
+        name: "Phylo-HMM",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(T·S·N·K²)", space: "O(T·S + N·K)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/phylo-hmm"),
     },
     {
         id: "pictorial-structures-dp",
@@ -2065,6 +2081,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/soup-servings"),
     },
     {
+        id: "spliced-alignment",
+        name: "Spliced Alignment",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(m·g)", space: "O(m·g)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/spliced-alignment"),
+    },
+    {
         id: "sS-inventory-policy-dp",
         name: "Inventory Control with Fixed Order Cost (DP)",
         category: "dynamic-programming" as const,
@@ -2167,6 +2191,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n·T)", space: "O(n·T)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/subset-sum"),
+    },
+    {
+        id: "switching-kalman-filter",
+        name: "Switching Kalman Filter",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(T·K²·C)", space: "O(T·C)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/switching-kalman-filter"),
     },
     {
         id: "tallest-billboard",
@@ -2391,5 +2423,13 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(R·F^d·holds·outcomes)", space: "O(F^d)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/yahtzee-optimal-hold-dp"),
+    },
+    {
+        id: "zuker-rna-folding",
+        name: "Zuker RNA Folding",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n^4)", space: "O(n^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/zuker-rna-folding"),
     },
 ];

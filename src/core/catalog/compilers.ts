@@ -1,7 +1,7 @@
 /**
  * catalog/compilers.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 29 algorithms in the
+ * Metadata and code loaders for the 30 algorithms in the
  * compilers category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -23,6 +23,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(steps + program)", space: "O(cells + program)" },
         visualType: "grid" as const,
         load: () => import("../algo/compilers/brainfuck-interpreter"),
+    },
+    {
+        id: "copy-propagation",
+        name: "Copy Propagation",
+        category: "compilers" as const,
+        complexity: { time: "O(S*C)", space: "O(S+C)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/compilers/copy-propagation"),
     },
     {
         id: "dead-store-elimination",

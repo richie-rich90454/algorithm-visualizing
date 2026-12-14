@@ -1,7 +1,7 @@
 /**
  * catalog/robotics.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 21 algorithms in the
+ * Metadata and code loaders for the 22 algorithms in the
  * robotics category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -23,6 +23,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(steps)", space: "O(steps)" },
         visualType: "array" as const,
         load: () => import("../algo/robotics/capture-point-lipm"),
+    },
+    {
+        id: "computed-torque-control",
+        name: "Computed Torque Control",
+        category: "robotics" as const,
+        complexity: { time: "O(steps)", space: "O(steps)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/robotics/computed-torque-control"),
     },
     {
         id: "cyclic-coordinate-descent-ik",

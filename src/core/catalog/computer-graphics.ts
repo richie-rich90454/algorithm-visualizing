@@ -1,7 +1,7 @@
 /**
  * catalog/computer-graphics.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 25 algorithms in the
+ * Metadata and code loaders for the 26 algorithms in the
  * computer-graphics category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -135,6 +135,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(W·H)", space: "O(W·H)" },
         visualType: "grid" as const,
         load: () => import("../algo/computer-graphics/phong-shading"),
+    },
+    {
+        id: "photon-mapping",
+        name: "Photon Mapping (Forward Tracing)",
+        category: "computer-graphics" as const,
+        complexity: { time: "O(N + Q*N)", space: "O(N + B)" },
+        visualType: "array" as const,
+        load: () => import("../algo/computer-graphics/photon-mapping"),
     },
     {
         id: "physarum-slime-mold",

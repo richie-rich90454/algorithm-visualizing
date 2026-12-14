@@ -1,7 +1,7 @@
 /**
  * catalog/geometry.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 323 algorithms in the
+ * Metadata and code loaders for the 331 algorithms in the
  * geometry category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -849,6 +849,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/gjk-convex-polygon-distance"),
     },
     {
+        id: "gnomonic-projection",
+        name: "Gnomonic Projection",
+        category: "geometry" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/gnomonic-projection"),
+    },
+    {
         id: "gray-scott-reaction-diffusion",
         name: "Gray-Scott Reaction-Diffusion",
         category: "geometry" as const,
@@ -1081,6 +1089,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/japanese-theorem-cyclic-polygon"),
     },
     {
+        id: "johnson-circles",
+        name: "Johnson Circles Theorem",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/johnson-circles"),
+    },
+    {
         id: "jump-flood-algorithm",
         name: "Jump Flooding Algorithm",
         category: "geometry" as const,
@@ -1151,6 +1167,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log n) query", space: "O(n)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/kirkpatrick-point-location"),
+    },
+    {
+        id: "koch-snowflake",
+        name: "Koch Snowflake",
+        category: "geometry" as const,
+        complexity: { time: "O(4^n)", space: "O(4^n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/koch-snowflake"),
     },
     {
         id: "kriging-interpolation",
@@ -1929,6 +1953,22 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/quickhull"),
     },
     {
+        id: "r2-sequence",
+        name: "R2 Low-Discrepancy Sequence",
+        category: "geometry" as const,
+        complexity: { time: "O(1) per point", space: "O(1) per point" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/r2-sequence"),
+    },
+    {
+        id: "radial-distance-simplification",
+        name: "Radial Distance Simplification",
+        category: "geometry" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/radial-distance-simplification"),
+    },
+    {
         id: "radical-center",
         name: "Radical Center of Three Circles",
         category: "geometry" as const,
@@ -2031,6 +2071,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations * rows * cols * psfArea)", space: "O(rows * cols)" },
         visualType: "grid" as const,
         load: () => import("../algo/geo/richardson-lucy-deconvolution"),
+    },
+    {
+        id: "ritter-bounding-sphere",
+        name: "Ritter's Bounding Sphere",
+        category: "geometry" as const,
+        complexity: { time: "O(n)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/ritter-bounding-sphere"),
     },
     {
         id: "robust-orientation-predicate",
@@ -2377,6 +2425,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/trapezoidal-map-point-location"),
     },
     {
+        id: "triangle-excircles",
+        name: "Triangle Excircles",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/triangle-excircles"),
+    },
+    {
         id: "triangle-incenter",
         name: "Triangle Incenter and Inradius",
         category: "geometry" as const,
@@ -2479,6 +2535,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^2)", space: "O(n)" },
         visualType: "graph" as const,
         load: () => import("../algo/geo/visvalingam-whyatt-simplification"),
+    },
+    {
+        id: "viviani-theorem",
+        name: "Viviani's Theorem",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/viviani-theorem"),
     },
     {
         id: "void-and-cluster-dithering",

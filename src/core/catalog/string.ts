@@ -1,7 +1,7 @@
 /**
  * catalog/string.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 307 algorithms in the
+ * Metadata and code loaders for the 315 algorithms in the
  * string category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -697,6 +697,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/fm-index-search"),
     },
     {
+        id: "fnv-hash",
+        name: "FNV-1a Hash",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(1)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/fnv-hash"),
+    },
+    {
         id: "four-russians",
         name: "Four Russians LCS",
         category: "string" as const,
@@ -825,6 +833,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/hangul-jamo-composition"),
     },
     {
+        id: "hdb3-line-coding",
+        name: "HDB3 Line Coding",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/hdb3-line-coding"),
+    },
+    {
         id: "hirschberg-alignment",
         name: "Hirschberg",
         category: "string" as const,
@@ -913,6 +929,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/hyphenation-liang"),
     },
     {
+        id: "iban-validation",
+        name: "IBAN Validation",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(1)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/iban-validation"),
+    },
+    {
         id: "icalendar-parsing",
         name: "iCalendar Parsing",
         category: "string" as const,
@@ -951,6 +975,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(1)" },
         visualType: "text" as const,
         load: () => import("../algo/string/ipv6-address-parsing"),
+    },
+    {
+        id: "isbn-checksum",
+        name: "ISBN Check Digit",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(1)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/isbn-checksum"),
     },
     {
         id: "iso8601-date-parsing",
@@ -1199,6 +1231,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(1)" },
         visualType: "text" as const,
         load: () => import("../algo/string/luhn-checksum"),
+    },
+    {
+        id: "lyndon-array",
+        name: "Lyndon Array",
+        category: "string" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/lyndon-array"),
     },
     {
         id: "lz-end-parsing",
@@ -1599,6 +1639,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n·m)", space: "O(m)" },
         visualType: "grid" as const,
         load: () => import("../algo/string/pike-vm"),
+    },
+    {
+        id: "pinyin-tone-marks",
+        name: "Pinyin Tone Marks",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/pinyin-tone-marks"),
     },
     {
         id: "plist-parsing",
@@ -2289,6 +2337,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/utf16-encoding"),
     },
     {
+        id: "utf32-encoding",
+        name: "UTF-32 Encoding",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/utf32-encoding"),
+    },
+    {
         id: "utf7-encoding",
         name: "UTF-7 Encoding",
         category: "string" as const,
@@ -2463,5 +2519,13 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log m)", space: "O(n log m)" },
         visualType: "text" as const,
         load: () => import("../algo/string/zeta-coding"),
+    },
+    {
+        id: "zimin-word-generation",
+        name: "Zimin Word Generation",
+        category: "string" as const,
+        complexity: { time: "O(2^n)", space: "O(2^n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/zimin-word-generation"),
     },
 ];

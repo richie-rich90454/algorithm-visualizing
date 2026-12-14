@@ -1,7 +1,7 @@
 /**
  * catalog/computer-vision.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 19 algorithms in the
+ * Metadata and code loaders for the 20 algorithms in the
  * computer-vision category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -79,6 +79,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(W*H + cells*bins)", space: "O(cells*bins)" },
         visualType: "grid" as const,
         load: () => import("../algo/computer-vision/hog-descriptor"),
+    },
+    {
+        id: "hu-moment-invariants",
+        name: "Hu Moment Invariants",
+        category: "computer-vision" as const,
+        complexity: { time: "O(P)", space: "O(P)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-vision/hu-moment-invariants"),
     },
     {
         id: "integral-image",

@@ -1,7 +1,7 @@
 /**
  * catalog/math.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 388 algorithms in the
+ * Metadata and code loaders for the 396 algorithms in the
  * math category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -79,6 +79,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(t·m·n²)", space: "O(n²)" },
         visualType: "grid" as const,
         load: () => import("../algo/special/ant-colony-optimization"),
+    },
+    {
+        id: "apery-constant",
+        name: "Apéry's Constant",
+        category: "math" as const,
+        complexity: { time: "O(terms)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/apery-constant"),
     },
     {
         id: "apr-cl-primality-test",
@@ -663,6 +671,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(N^2)", space: "O(N)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/dirichlet-convolution"),
+    },
+    {
+        id: "dirichlet-hyperbola",
+        name: "Dirichlet Hyperbola Method",
+        category: "math" as const,
+        complexity: { time: "O(sqrt(n))", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/dirichlet-hyperbola"),
     },
     {
         id: "discrete-root",
@@ -1359,6 +1375,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(m*n*min(m,n))", space: "O(m*n)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/hermite-normal-form"),
+    },
+    {
+        id: "heronian-triangles",
+        name: "Heronian Triangles",
+        category: "math" as const,
+        complexity: { time: "O(limit^3)", space: "O(t)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/heronian-triangles"),
     },
     {
         id: "highly-composite-numbers",
@@ -2137,6 +2161,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/parking-functions"),
     },
     {
+        id: "partial-fraction-decomposition",
+        name: "Partial Fraction Decomposition",
+        category: "math" as const,
+        complexity: { time: "O(k^2)", space: "O(k)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/partial-fraction-decomposition"),
+    },
+    {
         id: "particle-swarm-optimization",
         name: "Particle Swarm Optimization",
         category: "math" as const,
@@ -2441,6 +2473,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/ramanujan-sums"),
     },
     {
+        id: "ramanujan-tau",
+        name: "Ramanujan Tau Function",
+        category: "math" as const,
+        complexity: { time: "O(n^2 log 24)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/ramanujan-tau"),
+    },
+    {
         id: "random-number-lcg",
         name: "Linear Congruential Generator",
         category: "math" as const,
@@ -2711,6 +2751,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(N) big-integer operations", space: "O(N)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/somos-4-sequence"),
+    },
+    {
+        id: "sophie-germain-primes",
+        name: "Sophie Germain Primes",
+        category: "math" as const,
+        complexity: { time: "O(limit log log limit)", space: "O(limit)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/sophie-germain-primes"),
     },
     {
         id: "split-radix-fft",
@@ -3073,6 +3121,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/wilson-theorem-prime-test"),
     },
     {
+        id: "wolstenholme-theorem",
+        name: "Wolstenholme's Theorem",
+        category: "math" as const,
+        complexity: { time: "O(p) BigInt operations per prime", space: "O(p) digits" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/wolstenholme-theorem"),
+    },
+    {
         id: "wynn-epsilon",
         name: "Wynn's Epsilon Algorithm",
         category: "math" as const,
@@ -3103,6 +3159,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log n)", space: "O(log n)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/zeckendorf-representation"),
+    },
+    {
+        id: "zeller-congruence",
+        name: "Zeller's Congruence",
+        category: "math" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/zeller-congruence"),
     },
     {
         id: "zumkeller-numbers",

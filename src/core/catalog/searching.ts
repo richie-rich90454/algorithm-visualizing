@@ -1,7 +1,7 @@
 /**
  * catalog/searching.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 239 algorithms in the
+ * Metadata and code loaders for the 247 algorithms in the
  * searching category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -55,6 +55,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V)", space: "O(V)" },
         visualType: "tree" as const,
         load: () => import("../algo/search/and-or-search"),
+    },
+    {
+        id: "ant-lion-optimizer",
+        name: "Ant Lion Optimizer",
+        category: "searching" as const,
+        complexity: { time: "O(t · ants · radius)", space: "O(ants + antlions)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/ant-lion-optimizer"),
     },
     {
         id: "ao-star",
@@ -119,6 +127,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(d^n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/search/backtracking-csp-search"),
+    },
+    {
+        id: "backward-oracle-matching",
+        name: "Backward Oracle Matching",
+        category: "searching" as const,
+        complexity: { time: "O(n·m) worst", space: "O(m·σ)" },
+        visualType: "text" as const,
+        load: () => import("../algo/search/backward-oracle-matching"),
     },
     {
         id: "bacterial-foraging",
@@ -239,6 +255,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log n)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/search/bitonic-array-search"),
+    },
+    {
+        id: "black-hole-algorithm",
+        name: "Black Hole Algorithm",
+        category: "searching" as const,
+        complexity: { time: "O(t · stars)", space: "O(stars)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/black-hole-algorithm"),
     },
     {
         id: "blast-seed-and-extend-search",
@@ -505,6 +529,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/dpll-t-smt-search"),
     },
     {
+        id: "dragonfly-algorithm",
+        name: "Dragonfly Algorithm",
+        category: "searching" as const,
+        complexity: { time: "O(t · NP²)", space: "O(NP)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/dragonfly-algorithm"),
+    },
+    {
         id: "dynamic-backtracking-search",
         name: "Dynamic Backtracking (CSP)",
         category: "searching" as const,
@@ -583,6 +615,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log n)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/search/fibonacci-search"),
+    },
+    {
+        id: "fireworks-algorithm",
+        name: "Fireworks Algorithm",
+        category: "searching" as const,
+        complexity: { time: "O(t · (F + S))", space: "O(F + S)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/fireworks-algorithm"),
     },
     {
         id: "first-missing-positive-search",
@@ -1057,6 +1097,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/megiddo-parametric-search"),
     },
     {
+        id: "memetic-algorithm",
+        name: "Memetic Algorithm",
+        category: "searching" as const,
+        complexity: { time: "O(g · NP · localSteps)", space: "O(NP)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/memetic-algorithm"),
+    },
+    {
         id: "meta-binary-search",
         name: "Meta Binary Search",
         category: "searching" as const,
@@ -1103,6 +1151,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(m) per query", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/search/move-to-front-search"),
+    },
+    {
+        id: "multi-verse-optimizer",
+        name: "Multi-Verse Optimizer",
+        category: "searching" as const,
+        complexity: { time: "O(t · n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/multi-verse-optimizer"),
     },
     {
         id: "multiplicative-weights-update",
@@ -1623,6 +1679,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(rows + cols)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/search/sorted-matrix-binary-search"),
+    },
+    {
+        id: "sparrow-search",
+        name: "Sparrow Search Algorithm",
+        category: "searching" as const,
+        complexity: { time: "O(t · NP log NP)", space: "O(NP)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/sparrow-search"),
     },
     {
         id: "sparse-sampling-search",

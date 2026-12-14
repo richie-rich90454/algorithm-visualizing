@@ -1,13 +1,21 @@
 /**
  * catalog/flow.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 138 algorithms in the
+ * Metadata and code loaders for the 140 algorithms in the
  * flow category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
 import type { CatalogEntry } from "./index";
 
 export const ENTRIES: CatalogEntry[] = [
+    {
+        id: "adams-apportionment",
+        name: "Adams Apportionment",
+        category: "flow" as const,
+        complexity: { time: "O(seats * parties)", space: "O(parties)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/flow/adams-apportionment"),
+    },
     {
         id: "adwords-allocation",
         name: "AdWords Allocation (MSVV)",
@@ -727,6 +735,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/flow/moore-hodgson-scheduling"),
+    },
+    {
+        id: "most-vital-edge",
+        name: "Most Vital Edge",
+        category: "flow" as const,
+        complexity: { time: "O(E * V * E^2)", space: "O(V^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/flow/most-vital-edge"),
     },
     {
         id: "mpm-algorithm",

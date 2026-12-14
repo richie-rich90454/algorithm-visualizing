@@ -1,7 +1,7 @@
 /**
  * catalog/computational-biology.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 19 algorithms in the
+ * Metadata and code loaders for the 20 algorithms in the
  * computational-biology category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -159,5 +159,13 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(A^2 · n)", space: "O(A)" },
         visualType: "grid" as const,
         load: () => import("../algo/computational-biology/shrake-rupley-sasa"),
+    },
+    {
+        id: "tau-leaping",
+        name: "Tau-Leaping",
+        category: "computational-biology" as const,
+        complexity: { time: "O(L*R)", space: "O(L)" },
+        visualType: "array" as const,
+        load: () => import("../algo/computational-biology/tau-leaping"),
     },
 ];

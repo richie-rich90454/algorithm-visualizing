@@ -1,7 +1,7 @@
 /**
  * catalog/statistics-probability.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 408 algorithms in the
+ * Metadata and code loaders for the 412 algorithms in the
  * statistics-probability category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -209,6 +209,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/benjamini-hochberg-fdr"),
     },
     {
+        id: "berksons-paradox",
+        name: "Berkson's Paradox",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/berksons-paradox"),
+    },
+    {
         id: "bernoulli-distribution",
         name: "Bernoulli Distribution",
         category: "statistics-probability" as const,
@@ -367,6 +375,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations * n^2)", space: "O(n^2)" },
         visualType: "graph" as const,
         load: () => import("../algo/statistics-probability/bradley-terry-model"),
+    },
+    {
+        id: "breusch-godfrey-test",
+        name: "Breusch-Godfrey Test",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n * p^2)", space: "O(n * p)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/breusch-godfrey-test"),
     },
     {
         id: "breusch-pagan-test",
@@ -783,6 +799,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/cusum"),
+    },
+    {
+        id: "dagostino-pearson-test",
+        name: "D'Agostino-Pearson Test",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/dagostino-pearson-test"),
     },
     {
         id: "dagum-distribution",
@@ -1383,6 +1407,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^2)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/hill-estimator"),
+    },
+    {
+        id: "hochberg-procedure",
+        name: "Hochberg Procedure",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(m log m)", space: "O(m)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/hochberg-procedure"),
     },
     {
         id: "hodges-lehmann-estimator",

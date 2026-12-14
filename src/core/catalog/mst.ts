@@ -1,7 +1,7 @@
 /**
  * catalog/mst.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 97 algorithms in the
+ * Metadata and code loaders for the 99 algorithms in the
  * mst category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -79,6 +79,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(E log log V)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/mst/cheriton-tarjan-mst"),
+    },
+    {
+        id: "conflict-constrained-mst",
+        name: "MST with Conflict Pairs",
+        category: "mst" as const,
+        complexity: { time: "O(2^E * E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/conflict-constrained-mst"),
     },
     {
         id: "constrained-mst",
@@ -503,6 +511,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V^3 + 2^|T| |T|^2)", space: "O(V^2 + 2^|T|)" },
         visualType: "graph" as const,
         load: () => import("../algo/mst/minimum-two-edge-connected-spanning-subgraph"),
+    },
+    {
+        id: "minimum-unicyclic-spanning-subgraph",
+        name: "Minimum Unicyclic Spanning Subgraph",
+        category: "mst" as const,
+        complexity: { time: "O(E^2 log E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/minimum-unicyclic-spanning-subgraph"),
     },
     {
         id: "minimum-variance-spanning-tree",

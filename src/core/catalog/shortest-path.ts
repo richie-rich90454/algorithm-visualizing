@@ -1,7 +1,7 @@
 /**
  * catalog/shortest-path.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 134 algorithms in the
+ * Metadata and code loaders for the 138 algorithms in the
  * shortest-path category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -257,6 +257,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/path/direction-optimizing-bfs"),
     },
     {
+        id: "distance-sensitivity-oracle",
+        name: "Distance Sensitivity Oracle",
+        category: "shortest-path" as const,
+        complexity: { time: "O(E * (V + E) log V)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/path/distance-sensitivity-oracle"),
+    },
+    {
         id: "dwa-star",
         name: "Dynamic Weighted A*",
         category: "shortest-path" as const,
@@ -449,6 +457,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/path/incremental-apsp"),
     },
     {
+        id: "informed-rrt-star",
+        name: "Informed RRT*",
+        category: "shortest-path" as const,
+        complexity: { time: "O(iterations * n)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/path/informed-rrt-star"),
+    },
+    {
         id: "johnson",
         name: "Johnson's Algorithm",
         category: "shortest-path" as const,
@@ -511,6 +527,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O((V + E) log V)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/path/latest-departure-path"),
+    },
+    {
+        id: "lazy-prm",
+        name: "Lazy Probabilistic Roadmap",
+        category: "shortest-path" as const,
+        complexity: { time: "O(rounds * (V^2 + E))", space: "O(V + E)" },
+        visualType: "point" as const,
+        load: () => import("../algo/path/lazy-prm"),
     },
     {
         id: "lazy-theta-star",
@@ -607,6 +631,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(deg(v)·(V + E) log V)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/path/minimum-cycle-through-vertex"),
+    },
+    {
+        id: "minimum-exposure-path",
+        name: "Minimum Exposure Path",
+        category: "shortest-path" as const,
+        complexity: { time: "O(R * C * log(R * C))", space: "O(R * C)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/path/minimum-exposure-path"),
     },
     {
         id: "minimum-link-path",

@@ -1,7 +1,7 @@
 /**
  * catalog/ml-ai.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 526 algorithms in the
+ * Metadata and code loaders for the 530 algorithms in the
  * ml-ai category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1178,6 +1178,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(L * n^2)", space: "O(L * n)" },
         visualType: "graph" as const,
         load: () => import("../algo/ml-ai/forward-propagation"),
+    },
+    {
+        id: "fourier-neural-operator",
+        name: "Fourier Neural Operator",
+        category: "ml-ai" as const,
+        complexity: { time: "O(n^2 + n * k)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/fourier-neural-operator"),
     },
     {
         id: "fp-growth",
@@ -2439,6 +2447,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/nearest-centroid-classifier"),
     },
     {
+        id: "neocognitron",
+        name: "Neocognitron",
+        category: "ml-ai" as const,
+        complexity: { time: "O(n^2 * k^2)", space: "O(n^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ml-ai/neocognitron"),
+    },
+    {
         id: "nerf",
         name: "NeRF Volume Rendering",
         category: "ml-ai" as const,
@@ -2973,6 +2989,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(A N)", space: "O(A N)" },
         visualType: "array" as const,
         load: () => import("../algo/ml-ai/rainbow-dqn"),
+    },
+    {
+        id: "randaugment",
+        name: "RandAugment",
+        category: "ml-ai" as const,
+        complexity: { time: "O(N * w * h)", space: "O(w * h)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ml-ai/randaugment"),
     },
     {
         id: "random-forest",
@@ -3901,6 +3925,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(steps * d^2)", space: "O(d)" },
         visualType: "array" as const,
         load: () => import("../algo/ml-ai/textual-inversion"),
+    },
+    {
+        id: "ties-merging",
+        name: "TIES Merging",
+        category: "ml-ai" as const,
+        complexity: { time: "O(T * m log m)", space: "O(T * m)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ml-ai/ties-merging"),
     },
     {
         id: "titans",
