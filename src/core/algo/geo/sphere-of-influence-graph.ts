@@ -79,7 +79,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: string,
         states: Map<number, EntityState> = new Map(),
         extraEdges: VisualEdge[] = [],
-        meta: Record<string, number | string | string[]> = {},
+        meta: Record<string, number | string | string[] | boolean> = {},
     ): VisualFrame => ({
         stepNumber: step++,
         entities: makeNodes(states),
