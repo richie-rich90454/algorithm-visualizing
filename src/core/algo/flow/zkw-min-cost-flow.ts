@@ -285,7 +285,7 @@ const module: AlgorithmModule = {
             "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, minimum-cost flow chapter",
         ],
         workedExample:
-            "On S-A (4, cost 1), S-B (2, cost 2), A-B (2, cost 1), A-T (2, cost 3), B-T (4, cost 1), the first SPFA phase labels T as cheaply reachable through B. The tight DAG carries several units in one pass, and later phases reroute flow through the A-B residual arc until no cheaper path remains. The final flow of 6 costs 12.",
+            "On S-A (4, cost 1), S-B (2, cost 2), A-B (2, cost 1), A-T (2, cost 3), B-T (4, cost 1), the first SPFA phase labels T as cheaply reachable through B. The tight DAG carries several units in one pass, and later phases reroute flow through the A-B residual arc until no cheaper path remains. The final flow of 6 costs 4·1 + 2·2 + 2·1 + 2·3 + 4·1 = 20.",
     },
     id: "zkw-min-cost-flow",
     name: "ZKW Min-Cost Flow",

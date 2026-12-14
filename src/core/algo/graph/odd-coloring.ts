@@ -41,10 +41,12 @@ const COLOR_STATES: EntityState[] = ["sorted", "visited", "comparing", "highligh
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { graph?: Record<string, string[]>; colors?: number } | null) ?? {};
     const adjacency: Record<string, string[]> = task.graph ?? {
-        A: ["B", "C", "D"],
-        B: ["A", "C"],
+        A: ["B", "C", "E", "F"],
+        B: ["A", "C", "F"],
         C: ["A", "B"],
-        D: ["A"],
+        D: ["E"],
+        E: ["A", "D"],
+        F: ["A", "B"],
     };
     const k = Math.max(1, Math.min(5, Math.floor(Number(task.colors ?? 3)) || 3));
 
@@ -195,10 +197,12 @@ const module: AlgorithmModule = {
     complexity: { time: "O(k^V * (V + E))", space: "O(V)" },
     defaultInput: {
         graph: {
-            A: ["B", "C", "D"],
-            B: ["A", "C"],
+            A: ["B", "C", "E", "F"],
+            B: ["A", "C", "F"],
             C: ["A", "B"],
-            D: ["A"],
+            D: ["E"],
+            E: ["A", "D"],
+            F: ["A", "B"],
         },
         colors: 3,
     },
@@ -238,7 +242,7 @@ const module: AlgorithmModule = {
             "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, backtracking",
         ],
         workedExample:
-            "On a triangle A-B-C with a pendant D attached to A and three colors, the search colors A=0 and B=1. C cannot take 0 or 1 (properness), so C=2. At that point every triangle vertex sees two distinct neighbor colors, an odd count for each. D then takes 1, and A sees colors 1, 2, and 1, whose counts include the odd singleton 2, so the coloring A=0, B=1, C=2, D=1 is accepted.",
+            "With the default six-vertex graph and three colors, the high-degree vertex A is colored first. Greedy choices deeper in the search eventually give a neighbor two same-colored neighbors, an even count, so that branch is pruned and the search undoes it. The first surviving assignment gives every vertex at least one color that appears an odd number of times nearby, and the displayed vertices keep those colors.",
     },
 };
 

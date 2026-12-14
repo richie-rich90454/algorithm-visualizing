@@ -81,7 +81,7 @@ function makeCells(display: number[], states: Map<number, EntityState> = new Map
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number } | null) ?? {};
-    const n0 = Number.isInteger(task.n) && (task.n ?? 0) > 0 ? (task.n as number) : 15;
+    const n0 = Number.isInteger(task.n) && (task.n ?? 0) > 0 ? Math.min(task.n as number, 400) : 15;
     const maxN = n0 + 1;
     const display: number[] = new Array<number>(maxN + 1).fill(-1);
     const memo = new Map<number, number>();

@@ -31,6 +31,13 @@ describe("Odd Coloring", () => {
         expect(frames.length).toBeLessThan(5000);
     });
 
+    it("references every pseudocode line at least once", () => {
+        const frames = collect(mod.defaultInput);
+        const used = new Set(frames.map((frame) => frame.codeLineNumber));
+        const lines = mod.pseudocode?.length ?? 0;
+        for (let line = 0; line < lines; line += 1) expect(used.has(line)).toBe(true);
+    });
+
     it("is deterministic for the same input", () => {
         expect(JSON.stringify(collect(mod.defaultInput))).toBe(JSON.stringify(collect(mod.defaultInput)));
     });

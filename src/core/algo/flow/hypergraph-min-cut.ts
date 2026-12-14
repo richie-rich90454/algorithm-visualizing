@@ -319,7 +319,7 @@ const module: AlgorithmModule = {
             "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, maximum flow",
         ],
         workedExample:
-            "With hyperedges {S,A} weight 3, {A,B} weight 1, {B,T} weight 2, {S,B} weight 5, {A,T} weight 4, the source side can be {S} and the sink side {A,B,T}: the split hyperedges are {S,A}, {S,B}, so the cut weighs 8. Putting A with S instead splits {A,B} and {A,T}, weighing 5. The minimum is 5, and the auxiliary maximum flow equals 5.",
+            "With hyperedges {S,A} weight 3, {A,B} weight 1, {B,T} weight 2, {S,B} weight 5, {A,T} weight 4, the partition {S,B} versus {A,T} splits {S,A}, {A,B}, and {B,T}, weighing 3 + 1 + 2 = 6. Keeping A with S instead splits {B,T} and {A,T}, also weighing 6. The minimum is 6, and the auxiliary maximum flow equals 6.",
     },
     id: "hypergraph-min-cut",
     name: "Hypergraph Minimum Cut",
