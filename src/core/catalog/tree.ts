@@ -1,7 +1,7 @@
 /**
  * catalog/tree.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 178 algorithms in the
+ * Metadata and code loaders for the 186 algorithms in the
  * tree category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -31,6 +31,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n³)", space: "O(n²)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/alphabetic-tree-optimal"),
+    },
+    {
+        id: "attribute-grammar-evaluation",
+        name: "Attribute Grammar Evaluation",
+        category: "tree" as const,
+        complexity: { time: "O(i + d)", space: "O(i + d)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/attribute-grammar-evaluation"),
     },
     {
         id: "behavior-tree",
@@ -153,6 +161,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/chow-liu-tree"),
     },
     {
+        id: "clock-tree-synthesis",
+        name: "Clock Tree Synthesis (Recursive Bisection)",
+        category: "tree" as const,
+        complexity: { time: "O(n log^2 n)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/clock-tree-synthesis"),
+    },
+    {
         id: "component-tree",
         name: "Component Tree (Max-Tree)",
         category: "tree" as const,
@@ -273,6 +289,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/fitch-parsimony"),
     },
     {
+        id: "galled-tree",
+        name: "Galled Tree Recognition",
+        category: "tree" as const,
+        complexity: { time: "O(n * h + r * h)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/galled-tree"),
+    },
+    {
         id: "garsia-wachs-algorithm",
         name: "Garsia-Wachs Algorithm",
         category: "tree" as const,
@@ -295,6 +319,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V)", space: "O(V)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/heavy-light-decomposition"),
+    },
+    {
+        id: "hedge-automaton",
+        name: "Hedge Automaton Membership",
+        category: "tree" as const,
+        complexity: { time: "O(n * c)", space: "O(n + q)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/hedge-automaton"),
     },
     {
         id: "hindley-milner-inference",
@@ -463,6 +495,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(|T1| |T2|)", space: "O(|T1| |T2|)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/maximum-agreement-subtree"),
+    },
+    {
+        id: "maximum-common-subtree",
+        name: "Maximum Common Subtree",
+        category: "tree" as const,
+        complexity: { time: "O(n · m · 2^d · d)", space: "O(n · m)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/maximum-common-subtree"),
     },
     {
         id: "median-joining-network",
@@ -673,6 +713,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/sankoff-parsimony"),
     },
     {
+        id: "scene-graph-traversal",
+        name: "Scene Graph Traversal (Frustum Culling)",
+        category: "tree" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/scene-graph-traversal"),
+    },
+    {
         id: "schieber-vishkin-lca",
         name: "Schieber-Vishkin LCA",
         category: "tree" as const,
@@ -767,6 +815,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V)", space: "O(V)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/tree-absolute-center"),
+    },
+    {
+        id: "tree-adjoining-grammar",
+        name: "Tree Adjoining Grammar (Adjoining)",
+        category: "tree" as const,
+        complexity: { time: "O(n + m)", space: "O(n + m)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/tree-adjoining-grammar"),
     },
     {
         id: "tree-anti-unification",
@@ -903,6 +959,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V)", space: "O(V)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/tree-diameter"),
+    },
+    {
+        id: "tree-distance-k-packing",
+        name: "Tree Distance-k Packing",
+        category: "tree" as const,
+        complexity: { time: "O(n · k²)", space: "O(n · k)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/tree-distance-k-packing"),
     },
     {
         id: "tree-distance-k-pairs",

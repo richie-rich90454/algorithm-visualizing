@@ -1,7 +1,7 @@
 /**
  * catalog/production-systems.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 249 algorithms in the
+ * Metadata and code loaders for the 256 algorithms in the
  * production-systems category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -167,6 +167,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n * window * matchLength)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/production-systems/brotli-compression"),
+    },
+    {
+        id: "bsdiff",
+        name: "bsdiff Binary Delta",
+        category: "production-systems" as const,
+        complexity: { time: "O(m log m + n log m · L)", space: "O(m + n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/production-systems/bsdiff"),
     },
     {
         id: "buffer-pool-manager",
@@ -1025,6 +1033,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/production-systems/leveled-compaction"),
     },
     {
+        id: "linearizability-checking",
+        name: "Linearizability Checking (Wing-Gong Search)",
+        category: "production-systems" as const,
+        complexity: { time: "O(n!) worst case", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/production-systems/linearizability-checking"),
+    },
+    {
         id: "lmax-disruptor",
         name: "LMAX Disruptor Ring Buffer",
         category: "production-systems" as const,
@@ -1135,6 +1151,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^2)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/production-systems/mq-deadline-io-scheduler"),
+    },
+    {
+        id: "mqtt-packet-parsing",
+        name: "MQTT Packet Parsing",
+        category: "production-systems" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/production-systems/mqtt-packet-parsing"),
     },
     {
         id: "mru-cache",
@@ -1401,6 +1425,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/production-systems/redis-active-expiration"),
     },
     {
+        id: "redis-resp-protocol",
+        name: "Redis RESP Protocol",
+        category: "production-systems" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/production-systems/redis-resp-protocol"),
+    },
+    {
         id: "redo-log",
         name: "Redo Log (Immediate Recovery)",
         category: "production-systems" as const,
@@ -1537,6 +1569,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/production-systems/serializable-snapshot-isolation"),
     },
     {
+        id: "session-guarantees",
+        name: "Session Guarantees (Client-Centric Consistency)",
+        category: "production-systems" as const,
+        complexity: { time: "O(ops * replicas)", space: "O(replicas)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/production-systems/session-guarantees"),
+    },
+    {
         id: "session-window",
         name: "Session Window (Sessionization)",
         category: "production-systems" as const,
@@ -1663,6 +1703,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(rounds * buckets + packets)", space: "O(flows + buckets)" },
         visualType: "array" as const,
         load: () => import("../algo/production-systems/stochastic-fair-queuing"),
+    },
+    {
+        id: "stream-vbyte",
+        name: "Stream VByte",
+        category: "production-systems" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/production-systems/stream-vbyte"),
     },
     {
         id: "stride-scheduling",
@@ -1951,6 +1999,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(d*w)", space: "O(w)" },
         visualType: "grid" as const,
         load: () => import("../algo/production-systems/xor-parity-raid"),
+    },
+    {
+        id: "yak-shaving",
+        name: "Yak Shaving",
+        category: "production-systems" as const,
+        complexity: { time: "O(V + E)", space: "O(V)" },
+        visualType: "array" as const,
+        load: () => import("../algo/production-systems/yak-shaving"),
     },
     {
         id: "yannakakis-join",

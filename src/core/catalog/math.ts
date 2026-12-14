@@ -1,7 +1,7 @@
 /**
  * catalog/math.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 380 algorithms in the
+ * Metadata and code loaders for the 396 algorithms in the
  * math category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -79,6 +79,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(t·m·n²)", space: "O(n²)" },
         visualType: "grid" as const,
         load: () => import("../algo/special/ant-colony-optimization"),
+    },
+    {
+        id: "apery-constant",
+        name: "Apéry's Constant",
+        category: "math" as const,
+        complexity: { time: "O(terms)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/apery-constant"),
     },
     {
         id: "apr-cl-primality-test",
@@ -665,6 +673,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/dirichlet-convolution"),
     },
     {
+        id: "dirichlet-hyperbola",
+        name: "Dirichlet Hyperbola Method",
+        category: "math" as const,
+        complexity: { time: "O(sqrt(n))", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/dirichlet-hyperbola"),
+    },
+    {
         id: "discrete-root",
         name: "Discrete Root",
         category: "math" as const,
@@ -921,6 +937,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/f5-groebner-basis"),
     },
     {
+        id: "faa-di-bruno",
+        name: "Faà di Bruno Formula",
+        category: "math" as const,
+        complexity: { time: "O(Bell(n))", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/faa-di-bruno"),
+    },
+    {
         id: "factorial-prime-exponent-legendre",
         name: "Factorial Prime Exponent",
         category: "math" as const,
@@ -1063,6 +1087,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k^2)", space: "O(k)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/garner-algorithm"),
+    },
+    {
+        id: "gauss-jacobi-quadrature",
+        name: "Gauss-Jacobi Quadrature",
+        category: "math" as const,
+        complexity: { time: "O(n^2)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/gauss-jacobi-quadrature"),
     },
     {
         id: "gauss-lattice-reduction",
@@ -1313,6 +1345,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/heap-permutation"),
     },
     {
+        id: "heat-equation-finite-difference",
+        name: "Heat Equation (Finite Difference)",
+        category: "math" as const,
+        complexity: { time: "O(steps * nx)", space: "O(nx)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/heat-equation-finite-difference"),
+    },
+    {
         id: "hellman-time-memory-tradeoff",
         name: "Hellman Time-Memory Tradeoff",
         category: "math" as const,
@@ -1337,12 +1377,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/hermite-normal-form"),
     },
     {
+        id: "heronian-triangles",
+        name: "Heronian Triangles",
+        category: "math" as const,
+        complexity: { time: "O(limit^3)", space: "O(t)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/heronian-triangles"),
+    },
+    {
         id: "highly-composite-numbers",
         name: "Highly Composite Numbers",
         category: "math" as const,
         complexity: { time: "O(N sqrt(N))", space: "O(k)" },
         visualType: "array" as const,
         load: () => import("../algo/math/highly-composite-numbers"),
+    },
+    {
+        id: "hilbert-transform",
+        name: "Hilbert Transform",
+        category: "math" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/hilbert-transform"),
     },
     {
         id: "hilberts-hotel",
@@ -1527,6 +1583,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/math/kolakoski-sequence"),
+    },
+    {
+        id: "kronecker-product",
+        name: "Kronecker Product",
+        category: "math" as const,
+        complexity: { time: "O(m n p q)", space: "O(m n p q)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/kronecker-product"),
     },
     {
         id: "kronecker-substitution",
@@ -2073,6 +2137,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/pade-approximant"),
     },
     {
+        id: "padovan-sequence",
+        name: "Padovan Sequence",
+        category: "math" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/padovan-sequence"),
+    },
+    {
         id: "paperfolding-sequence",
         name: "Paperfolding Sequence",
         category: "math" as const,
@@ -2087,6 +2159,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^n · n log n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/parking-functions"),
+    },
+    {
+        id: "partial-fraction-decomposition",
+        name: "Partial Fraction Decomposition",
+        category: "math" as const,
+        complexity: { time: "O(k^2)", space: "O(k)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/partial-fraction-decomposition"),
     },
     {
         id: "particle-swarm-optimization",
@@ -2175,6 +2255,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(sqrt(q)) per factor", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/pohlig-hellman-discrete-log"),
+    },
+    {
+        id: "poisson-kernel-dirichlet",
+        name: "Poisson Kernel (Dirichlet Problem)",
+        category: "math" as const,
+        complexity: { time: "O(M) per point", space: "O(M)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/poisson-kernel-dirichlet"),
     },
     {
         id: "pollard-kangaroo",
@@ -2383,6 +2471,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(Q^2)", space: "O(Q)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/ramanujan-sums"),
+    },
+    {
+        id: "ramanujan-tau",
+        name: "Ramanujan Tau Function",
+        category: "math" as const,
+        complexity: { time: "O(n^2 log 24)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/ramanujan-tau"),
     },
     {
         id: "random-number-lcg",
@@ -2657,6 +2753,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/somos-4-sequence"),
     },
     {
+        id: "sophie-germain-primes",
+        name: "Sophie Germain Primes",
+        category: "math" as const,
+        complexity: { time: "O(limit log log limit)", space: "O(limit)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/sophie-germain-primes"),
+    },
+    {
         id: "split-radix-fft",
         name: "Split-Radix FFT",
         category: "math" as const,
@@ -2735,6 +2839,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(9^E) worst case", space: "O(81)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/sudoku-solver"),
+    },
+    {
+        id: "sum-of-three-cubes",
+        name: "Sum of Three Cubes",
+        category: "math" as const,
+        complexity: { time: "O(limit²)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/sum-of-three-cubes"),
     },
     {
         id: "sum-of-two-squares",
@@ -3009,6 +3121,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/wilson-theorem-prime-test"),
     },
     {
+        id: "wolstenholme-theorem",
+        name: "Wolstenholme's Theorem",
+        category: "math" as const,
+        complexity: { time: "O(p) BigInt operations per prime", space: "O(p) digits" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/wolstenholme-theorem"),
+    },
+    {
         id: "wynn-epsilon",
         name: "Wynn's Epsilon Algorithm",
         category: "math" as const,
@@ -3039,6 +3159,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log n)", space: "O(log n)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/zeckendorf-representation"),
+    },
+    {
+        id: "zeller-congruence",
+        name: "Zeller's Congruence",
+        category: "math" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/zeller-congruence"),
     },
     {
         id: "zumkeller-numbers",

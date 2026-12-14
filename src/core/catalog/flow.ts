@@ -1,13 +1,21 @@
 /**
  * catalog/flow.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 132 algorithms in the
+ * Metadata and code loaders for the 140 algorithms in the
  * flow category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
 import type { CatalogEntry } from "./index";
 
 export const ENTRIES: CatalogEntry[] = [
+    {
+        id: "adams-apportionment",
+        name: "Adams Apportionment",
+        category: "flow" as const,
+        complexity: { time: "O(seats * parties)", space: "O(parties)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/flow/adams-apportionment"),
+    },
     {
         id: "adwords-allocation",
         name: "AdWords Allocation (MSVV)",
@@ -393,6 +401,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/flow/hungarian"),
     },
     {
+        id: "hypergraph-min-cut",
+        name: "Hypergraph Minimum Cut",
+        category: "flow" as const,
+        complexity: { time: "O(V²·E)", space: "O(V + H + Σ|e|)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/flow/hypergraph-min-cut"),
+    },
+    {
         id: "ibfs-max-flow",
         name: "Incremental BFS Max Flow",
         category: "flow" as const,
@@ -447,6 +463,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n + n α(D))", space: "O(n + D)" },
         visualType: "grid" as const,
         load: () => import("../algo/flow/job-sequencing-deadlines-profits"),
+    },
+    {
+        id: "job-shop-scheduling",
+        name: "Job Shop Scheduling",
+        category: "flow" as const,
+        complexity: { time: "O(n! / ∏ nᵢ!)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/flow/job-shop-scheduling"),
     },
     {
         id: "johnsons-rule-flow-shop",
@@ -641,6 +665,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/flow/mcnaughton-wrap-around"),
     },
     {
+        id: "method-of-equal-shares",
+        name: "Method of Equal Shares",
+        category: "flow" as const,
+        complexity: { time: "O(projects^2 * voters log voters)", space: "O(voters + projects)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/flow/method-of-equal-shares"),
+    },
+    {
         id: "micali-vazirani",
         name: "Micali-Vazirani Matching",
         category: "flow" as const,
@@ -703,6 +735,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/flow/moore-hodgson-scheduling"),
+    },
+    {
+        id: "most-vital-edge",
+        name: "Most Vital Edge",
+        category: "flow" as const,
+        complexity: { time: "O(E * V * E^2)", space: "O(V^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/flow/most-vital-edge"),
     },
     {
         id: "mpm-algorithm",
@@ -889,6 +929,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/flow/quadratic-assignment-exact"),
     },
     {
+        id: "quadratic-funding",
+        name: "Quadratic Funding",
+        category: "flow" as const,
+        complexity: { time: "O(c + p)", space: "O(p)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/flow/quadratic-funding"),
+    },
+    {
         id: "quadratic-voting",
         name: "Quadratic Voting",
         category: "flow" as const,
@@ -1057,11 +1105,27 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/flow/wardrop-traffic-equilibrium"),
     },
     {
+        id: "webster-apportionment",
+        name: "Webster Apportionment",
+        category: "flow" as const,
+        complexity: { time: "O(seats * parties)", space: "O(parties)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/flow/webster-apportionment"),
+    },
+    {
         id: "weighted-blossom-matching",
         name: "Weighted Blossom Matching",
         category: "flow" as const,
         complexity: { time: "O(V^3)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/flow/weighted-blossom-matching"),
+    },
+    {
+        id: "zkw-min-cost-flow",
+        name: "ZKW Min-Cost Flow",
+        category: "flow" as const,
+        complexity: { time: "O(phases · V · E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/flow/zkw-min-cost-flow"),
     },
 ];

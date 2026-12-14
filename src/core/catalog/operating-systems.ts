@@ -1,13 +1,21 @@
 /**
  * catalog/operating-systems.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 17 algorithms in the
+ * Metadata and code loaders for the 18 algorithms in the
  * operating-systems category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
 import type { CatalogEntry } from "./index";
 
 export const ENTRIES: CatalogEntry[] = [
+    {
+        id: "c-scan-disk-scheduling",
+        name: "C-SCAN Disk Scheduling",
+        category: "operating-systems" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/operating-systems/c-scan-disk-scheduling"),
+    },
     {
         id: "counting-semaphore",
         name: "Counting Semaphore",

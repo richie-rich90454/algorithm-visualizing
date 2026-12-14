@@ -1,7 +1,7 @@
 /**
  * catalog/natural-language-processing.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 14 algorithms in the
+ * Metadata and code loaders for the 15 algorithms in the
  * natural-language-processing category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -111,6 +111,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(S·k + S·V)", space: "O(S + V)" },
         visualType: "array" as const,
         load: () => import("../algo/natural-language-processing/text-tiling"),
+    },
+    {
+        id: "textrank",
+        name: "TextRank Keyword Extraction",
+        category: "natural-language-processing" as const,
+        complexity: { time: "O(I*E)", space: "O(V+E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/natural-language-processing/textrank"),
     },
     {
         id: "tf-idf-weighting",

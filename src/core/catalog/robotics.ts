@@ -1,7 +1,7 @@
 /**
  * catalog/robotics.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 19 algorithms in the
+ * Metadata and code loaders for the 22 algorithms in the
  * robotics category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -15,6 +15,22 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(W*H + F)", space: "O(W*H)" },
         visualType: "grid" as const,
         load: () => import("../algo/robotics/boustrophedon-coverage"),
+    },
+    {
+        id: "capture-point-lipm",
+        name: "Capture Point (LIPM)",
+        category: "robotics" as const,
+        complexity: { time: "O(steps)", space: "O(steps)" },
+        visualType: "array" as const,
+        load: () => import("../algo/robotics/capture-point-lipm"),
+    },
+    {
+        id: "computed-torque-control",
+        name: "Computed Torque Control",
+        category: "robotics" as const,
+        complexity: { time: "O(steps)", space: "O(steps)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/robotics/computed-torque-control"),
     },
     {
         id: "cyclic-coordinate-descent-ik",
@@ -31,6 +47,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations)", space: "O(iterations)" },
         visualType: "point" as const,
         load: () => import("../algo/robotics/damped-least-squares-ik"),
+    },
+    {
+        id: "impedance-control",
+        name: "Cartesian Impedance Control",
+        category: "robotics" as const,
+        complexity: { time: "O(steps)", space: "O(steps)" },
+        visualType: "array" as const,
+        load: () => import("../algo/robotics/impedance-control"),
     },
     {
         id: "iterative-lqr",

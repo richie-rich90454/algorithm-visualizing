@@ -1,7 +1,7 @@
 /**
  * catalog/data-structures.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 336 algorithms in the
+ * Metadata and code loaders for the 345 algorithms in the
  * data-structures category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -495,6 +495,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1) amortized", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/ds/catenable-deque"),
+    },
+    {
+        id: "cdq-divide-and-conquer",
+        name: "CDQ Divide and Conquer",
+        category: "data-structures" as const,
+        complexity: { time: "O(n log² n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/cdq-divide-and-conquer"),
     },
     {
         id: "chd-minimal-perfect-hashing",
@@ -1545,6 +1553,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/special/misra-gries-summary"),
     },
     {
+        id: "mo-with-updates",
+        name: "Mo's Algorithm with Updates",
+        category: "data-structures" as const,
+        complexity: { time: "O((n + q)·n^(2/3))", space: "O(n + q)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/mo-with-updates"),
+    },
+    {
         id: "monotonic-queue",
         name: "Monotonic Queue",
         category: "data-structures" as const,
@@ -1601,6 +1617,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ds/okasaki-real-time-queue"),
     },
     {
+        id: "operational-transformation",
+        name: "Operational Transformation",
+        category: "data-structures" as const,
+        complexity: { time: "O(o²)", space: "O(o + n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/operational-transformation"),
+    },
+    {
         id: "order-maintenance-list",
         name: "Order-Maintenance List",
         category: "data-structures" as const,
@@ -1623,6 +1647,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(nonzeros)", space: "O(nonzeros)" },
         visualType: "grid" as const,
         load: () => import("../algo/ds/orthogonal-list"),
+    },
+    {
+        id: "p-square-quantile",
+        name: "P² Quantile Estimator",
+        category: "data-structures" as const,
+        complexity: { time: "O(1) per observation", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/p-square-quantile"),
     },
     {
         id: "packed-memory-array",
@@ -1929,6 +1961,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ds/rank-select-bitvector"),
     },
     {
+        id: "recsplit-mphf",
+        name: "RecSplit Minimal Perfect Hash",
+        category: "data-structures" as const,
+        complexity: { time: "O(log n) expected query", space: "O(n) bits" },
+        visualType: "tree" as const,
+        load: () => import("../algo/ds/recsplit-mphf"),
+    },
+    {
         id: "red-black-delete-fixup",
         name: "Red-Black Tree Delete Fixup",
         category: "data-structures" as const,
@@ -2065,12 +2105,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ds/sentential-decision-diagram"),
     },
     {
+        id: "setsketch",
+        name: "SetSketch",
+        category: "data-structures" as const,
+        complexity: { time: "O(1) per element", space: "O(m)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/setsketch"),
+    },
+    {
         id: "simple8b",
         name: "SIMPLE8B Integer Packing",
         category: "data-structures" as const,
         complexity: { time: "O(values)", space: "O(values / per-word)" },
         visualType: "grid" as const,
         load: () => import("../algo/ds/simple8b"),
+    },
+    {
+        id: "simplex-tree",
+        name: "Simplex Tree",
+        category: "data-structures" as const,
+        complexity: { time: "O(2^d) per simplex", space: "O(simplices)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/ds/simplex-tree"),
     },
     {
         id: "singly-linked-list",
@@ -2537,6 +2593,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/special/vector-clock"),
     },
     {
+        id: "verkle-tree",
+        name: "Verkle Tree",
+        category: "data-structures" as const,
+        complexity: { time: "O(depth) proof", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/ds/verkle-tree"),
+    },
+    {
         id: "version-tree",
         name: "Version Tree (Persistent Map)",
         category: "data-structures" as const,
@@ -2607,6 +2671,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log n) ops", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/ds/weight-balanced-tree"),
+    },
+    {
+        id: "weighted-reservoir-sampling",
+        name: "Weighted Reservoir Sampling",
+        category: "data-structures" as const,
+        complexity: { time: "O(log k) per item", space: "O(k)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/weighted-reservoir-sampling"),
     },
     {
         id: "weighted-union-find",

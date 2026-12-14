@@ -1,7 +1,7 @@
 /**
  * catalog/cryptography-security.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 298 algorithms in the
+ * Metadata and code loaders for the 303 algorithms in the
  * cryptography-security category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1225,6 +1225,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/cryptography-security/mceliece-encryption"),
     },
     {
+        id: "md4-hash",
+        name: "MD4 Message Digest",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/cryptography-security/md4-hash"),
+    },
+    {
         id: "md5",
         name: "MD5 Hash",
         category: "cryptography-security" as const,
@@ -1455,6 +1463,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log exponent)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/cryptography-security/opaque-pake"),
+    },
+    {
+        id: "openpgp-packet-parsing",
+        name: "OpenPGP Packet Parsing",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/cryptography-security/openpgp-packet-parsing"),
     },
     {
         id: "order-preserving-encryption",
@@ -1745,6 +1761,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/cryptography-security/rsa-accumulator"),
     },
     {
+        id: "rsa-crt-fault-attack",
+        name: "RSA-CRT Fault Attack (Bellcore)",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(log d + log n)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/cryptography-security/rsa-crt-fault-attack"),
+    },
+    {
         id: "rsa-encryption-decryption",
         name: "RSA Encryption and Decryption (Toy)",
         category: "cryptography-security" as const,
@@ -1783,6 +1807,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log n)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/cryptography-security/rsa-signature-pkcs1-v1-5"),
+    },
+    {
+        id: "rubber-hose-cryptanalysis",
+        name: "Rubber-Hose Cryptanalysis",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(2^keyBits) brute force, O(r) coercion", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/cryptography-security/rubber-hose-cryptanalysis"),
     },
     {
         id: "running-key-cipher",
@@ -2039,6 +2071,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log p)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/cryptography-security/srp-protocol"),
+    },
+    {
+        id: "ssh-wire-protocol",
+        name: "SSH Binary Packet Framing",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/cryptography-security/ssh-wire-protocol"),
     },
     {
         id: "stark-proof",

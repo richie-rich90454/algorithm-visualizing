@@ -1,7 +1,7 @@
 /**
  * catalog/graph.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 382 algorithms in the
+ * Metadata and code loaders for the 404 algorithms in the
  * graph category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -249,6 +249,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/branch-and-bound-tsp"),
     },
     {
+        id: "branchwidth",
+        name: "Branchwidth",
+        category: "graph" as const,
+        complexity: { time: "O(3^m)", space: "O(2^m)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/branchwidth"),
+    },
+    {
         id: "bridges-online",
         name: "Online Bridge Finding",
         category: "graph" as const,
@@ -265,12 +273,36 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/bron-kerbosch-maximal-cliques"),
     },
     {
+        id: "bter-generator",
+        name: "BTER Graph Generator",
+        category: "graph" as const,
+        complexity: { time: "O(V + E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/bter-generator"),
+    },
+    {
+        id: "buchi-game",
+        name: "Büchi Game",
+        category: "graph" as const,
+        complexity: { time: "O(V · (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/buchi-game"),
+    },
+    {
         id: "burt-constraint",
         name: "Burt's Constraint",
         category: "graph" as const,
         complexity: { time: "O(V · Δ^2)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/burt-constraint"),
+    },
+    {
+        id: "butterfly-network-routing",
+        name: "Butterfly Network Routing",
+        category: "graph" as const,
+        complexity: { time: "O(n · 2^n)", space: "O(n · 2^n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/butterfly-network-routing"),
     },
     {
         id: "cactus-graph-recognition",
@@ -457,6 +489,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/clique-percolation-method"),
     },
     {
+        id: "clos-network-routing",
+        name: "Clos Network Routing",
+        category: "graph" as const,
+        complexity: { time: "O(n² · r²)", space: "O(n · r)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/clos-network-routing"),
+    },
+    {
         id: "closeness-centrality",
         name: "Closeness Centrality",
         category: "graph" as const,
@@ -625,6 +665,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/cover-time"),
     },
     {
+        id: "crown-decomposition",
+        name: "Crown Decomposition",
+        category: "graph" as const,
+        complexity: { time: "O(V^2 · E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/crown-decomposition"),
+    },
+    {
         id: "cuthill-mckee-ordering",
         name: "Cuthill–McKee Ordering",
         category: "graph" as const,
@@ -655,6 +703,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(|V| w l d + |V|^3)", space: "O(|V|^2)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/deepwalk"),
+    },
+    {
+        id: "defective-coloring",
+        name: "Defective Coloring",
+        category: "graph" as const,
+        complexity: { time: "O(V * E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/defective-coloring"),
     },
     {
         id: "degeneracy-ordering",
@@ -801,6 +857,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/dorogovtsev-mendes-model"),
     },
     {
+        id: "double-tree-tsp",
+        name: "Double-Tree TSP Approximation",
+        category: "graph" as const,
+        complexity: { time: "O(n^2)", space: "O(n^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/double-tree-tsp"),
+    },
+    {
         id: "drunkards-walk-pathfinding",
         name: "Drunkard's Walk Pathfinding",
         category: "graph" as const,
@@ -895,6 +959,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V * (V + E))", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/elimination-tree"),
+    },
+    {
+        id: "energy-game",
+        name: "Energy Game",
+        category: "graph" as const,
+        complexity: { time: "O(R · E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/energy-game"),
     },
     {
         id: "equitable-coloring",
@@ -1023,6 +1095,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(2^V V^2 + pivots (M + V)^2)", space: "O((M + V)^2)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/fractional-chromatic-number"),
+    },
+    {
+        id: "friendship-graph-recognition",
+        name: "Friendship Graph Recognition",
+        category: "graph" as const,
+        complexity: { time: "O(V² · Δ)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/friendship-graph-recognition"),
     },
     {
         id: "fruchterman-reingold-layout",
@@ -1441,6 +1521,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/hyperbolic-random-graph"),
     },
     {
+        id: "hypercube-routing",
+        name: "Hypercube Routing",
+        category: "graph" as const,
+        complexity: { time: "O(2^d)", space: "O(2^d)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/hypercube-routing"),
+    },
+    {
         id: "hypergraph-coloring",
         name: "Hypergraph Coloring",
         category: "graph" as const,
@@ -1471,6 +1559,22 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "exponential", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/incidence-coloring"),
+    },
+    {
+        id: "incremental-scc",
+        name: "Incremental Strongly Connected Components",
+        category: "graph" as const,
+        complexity: { time: "O(I · (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/incremental-scc"),
+    },
+    {
+        id: "incremental-topological-sort",
+        name: "Incremental Topological Sort",
+        category: "graph" as const,
+        complexity: { time: "O(K log K) per insertion", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/incremental-topological-sort"),
     },
     {
         id: "independent-cascade-model",
@@ -1729,6 +1833,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/lexicographic-bfs"),
     },
     {
+        id: "lexicographic-product-graph",
+        name: "Lexicographic Product of Graphs",
+        category: "graph" as const,
+        complexity: { time: "O((|V(G)| · |V(H)|)²)", space: "O(|V(G)| · |V(H)| + |E|)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/lexicographic-product-graph"),
+    },
+    {
         id: "lfr-benchmark",
         name: "LFR Benchmark",
         category: "graph" as const,
@@ -1951,6 +2063,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V^3)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/mcs-m-triangulation"),
+    },
+    {
+        id: "medial-graph",
+        name: "Medial Graph Construction",
+        category: "graph" as const,
+        complexity: { time: "O(V + E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/medial-graph"),
     },
     {
         id: "median-graph-recognition",
@@ -2185,6 +2305,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/nucleus-decomposition"),
     },
     {
+        id: "odd-coloring",
+        name: "Odd Coloring",
+        category: "graph" as const,
+        complexity: { time: "O(k^V * (V + E))", space: "O(V)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/odd-coloring"),
+    },
+    {
         id: "odd-cycle-transversal",
         name: "Odd Cycle Transversal",
         category: "graph" as const,
@@ -2207,6 +2335,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(E * n * (n + E) * transport)", space: "O(n^2)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/ollivier-ricci-curvature"),
+    },
+    {
+        id: "omega-network-routing",
+        name: "Omega Network Routing",
+        category: "graph" as const,
+        complexity: { time: "O(N · log N)", space: "O(N · log N)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/omega-network-routing"),
     },
     {
         id: "one-factorization",
@@ -2377,6 +2513,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/random-intersection-graph"),
     },
     {
+        id: "random-walk-kernel",
+        name: "Random Walk Graph Kernel",
+        category: "graph" as const,
+        complexity: { time: "O((V_A * V_B)^3)", space: "O((V_A * V_B)^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/random-walk-kernel"),
+    },
+    {
         id: "rank-width-exact",
         name: "Exact Rank-Width",
         category: "graph" as const,
@@ -2537,6 +2681,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/snake-in-the-box"),
     },
     {
+        id: "snowball-sampling",
+        name: "Snowball Sampling",
+        category: "graph" as const,
+        complexity: { time: "O(r * k * m log d)", space: "O(k * m * r)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/snowball-sampling"),
+    },
+    {
         id: "spectral-graph-partitioning",
         name: "Spectral Graph Partitioning (Fiedler Bisection)",
         category: "graph" as const,
@@ -2583,6 +2735,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "exponential", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/star-coloring"),
+    },
+    {
+        id: "star-graph-routing",
+        name: "Star Graph Routing",
+        category: "graph" as const,
+        complexity: { time: "O(n! · n)", space: "O(n!)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/star-graph-routing"),
     },
     {
         id: "stochastic-block-model",
@@ -2703,6 +2863,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(P * E)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/temporal-earliest-arrival"),
+    },
+    {
+        id: "three-opt-tsp",
+        name: "3-Opt TSP Local Search",
+        category: "graph" as const,
+        complexity: { time: "O(n^4) per pass", space: "O(n^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/three-opt-tsp"),
     },
     {
         id: "threshold-graph-recognition",
@@ -3015,6 +3183,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(2^n * n^2)", space: "O(n^2)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/weakly-chordal-recognition"),
+    },
+    {
+        id: "webgraph-compression",
+        name: "WebGraph Compression",
+        category: "graph" as const,
+        complexity: { time: "O(E * d)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/webgraph-compression"),
     },
     {
         id: "weisfeiler-leman-refinement",

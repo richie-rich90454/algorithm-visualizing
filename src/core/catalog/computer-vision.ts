@@ -1,7 +1,7 @@
 /**
  * catalog/computer-vision.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 16 algorithms in the
+ * Metadata and code loaders for the 20 algorithms in the
  * computer-vision category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -41,6 +41,22 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/computer-vision/fast-corner-detection"),
     },
     {
+        id: "gabor-filter",
+        name: "Gabor Filter Bank",
+        category: "computer-vision" as const,
+        complexity: { time: "O(O·W·H·K²)", space: "O(W·H)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-vision/gabor-filter"),
+    },
+    {
+        id: "gif-parsing",
+        name: "GIF Parsing",
+        category: "computer-vision" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/computer-vision/gif-parsing"),
+    },
+    {
         id: "guided-filter",
         name: "Guided Filter",
         category: "computer-vision" as const,
@@ -63,6 +79,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(W*H + cells*bins)", space: "O(cells*bins)" },
         visualType: "grid" as const,
         load: () => import("../algo/computer-vision/hog-descriptor"),
+    },
+    {
+        id: "hu-moment-invariants",
+        name: "Hu Moment Invariants",
+        category: "computer-vision" as const,
+        complexity: { time: "O(P)", space: "O(P)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-vision/hu-moment-invariants"),
     },
     {
         id: "integral-image",
@@ -127,6 +151,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(W·H·w²)", space: "O(W·H)" },
         visualType: "grid" as const,
         load: () => import("../algo/computer-vision/ssim"),
+    },
+    {
+        id: "structure-tensor",
+        name: "Structure Tensor",
+        category: "computer-vision" as const,
+        complexity: { time: "O(W*H*k^2)", space: "O(W*H)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-vision/structure-tensor"),
     },
     {
         id: "viola-jones-face-detection",

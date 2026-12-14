@@ -1,13 +1,21 @@
 /**
  * catalog/information-theory.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 18 algorithms in the
+ * Metadata and code loaders for the 23 algorithms in the
  * information-theory category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
 import type { CatalogEntry } from "./index";
 
 export const ENTRIES: CatalogEntry[] = [
+    {
+        id: "4b5b-line-coding",
+        name: "4B/5B Line Coding",
+        category: "information-theory" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/information-theory/4b5b-line-coding"),
+    },
     {
         id: "berlekamp-welch-decoding",
         name: "Berlekamp-Welch Decoding",
@@ -33,6 +41,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/information-theory/blahut-arimoto-channel-capacity"),
     },
     {
+        id: "delta-sigma-modulation",
+        name: "Delta-Sigma Modulation",
+        category: "information-theory" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/information-theory/delta-sigma-modulation"),
+    },
+    {
         id: "dpcm",
         name: "Differential Pulse Code Modulation",
         category: "information-theory" as const,
@@ -55,6 +71,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(d n)", space: "O(d)" },
         visualType: "grid" as const,
         load: () => import("../algo/information-theory/gilbert-varshamov-bound"),
+    },
+    {
+        id: "gzip-member-format",
+        name: "gzip Member Format",
+        category: "information-theory" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/information-theory/gzip-member-format"),
     },
     {
         id: "hadamard-code",
@@ -137,12 +161,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/information-theory/sphere-decoding"),
     },
     {
+        id: "trellis-coded-modulation",
+        name: "Trellis-Coded Modulation",
+        category: "information-theory" as const,
+        complexity: { time: "O(T*S)", space: "O(T*S)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/information-theory/trellis-coded-modulation"),
+    },
+    {
         id: "turbo-code-decoding",
         name: "Turbo Code Decoding",
         category: "information-theory" as const,
         complexity: { time: "O(I·K·S)", space: "O(K·S)" },
         visualType: "array" as const,
         load: () => import("../algo/information-theory/turbo-code-decoding"),
+    },
+    {
+        id: "varshamov-tenengolts-code",
+        name: "Varshamov-Tenengolts Code",
+        category: "information-theory" as const,
+        complexity: { time: "O(2^r·n) encode, O(n) decode", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/information-theory/varshamov-tenengolts-code"),
     },
     {
         id: "water-filling-power-allocation",

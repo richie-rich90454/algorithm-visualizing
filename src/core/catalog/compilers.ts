@@ -1,7 +1,7 @@
 /**
  * catalog/compilers.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 22 algorithms in the
+ * Metadata and code loaders for the 30 algorithms in the
  * compilers category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -25,6 +25,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/compilers/brainfuck-interpreter"),
     },
     {
+        id: "copy-propagation",
+        name: "Copy Propagation",
+        category: "compilers" as const,
+        complexity: { time: "O(S*C)", space: "O(S+C)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/compilers/copy-propagation"),
+    },
+    {
         id: "dead-store-elimination",
         name: "Dead Store Elimination",
         category: "compilers" as const,
@@ -39,6 +47,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V + E)", space: "O(V)" },
         visualType: "graph" as const,
         load: () => import("../algo/compilers/escape-analysis"),
+    },
+    {
+        id: "exception-unwinding",
+        name: "Exception Unwinding",
+        category: "compilers" as const,
+        complexity: { time: "O(frames * handlers)", space: "O(frames)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/compilers/exception-unwinding"),
     },
     {
         id: "global-value-numbering",
@@ -57,6 +73,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/compilers/graph-coloring-register-allocation"),
     },
     {
+        id: "hidden-class-transitions",
+        name: "Hidden Class Transitions",
+        category: "compilers" as const,
+        complexity: { time: "O(P)", space: "O(P)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/compilers/hidden-class-transitions"),
+    },
+    {
         id: "if-conversion",
         name: "If-Conversion (Predication)",
         category: "compilers" as const,
@@ -65,12 +89,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/compilers/if-conversion"),
     },
     {
+        id: "inline-caching",
+        name: "Inline Caching",
+        category: "compilers" as const,
+        complexity: { time: "O(calls)", space: "O(polyLimit)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/compilers/inline-caching"),
+    },
+    {
         id: "instruction-list-scheduling",
         name: "Instruction Scheduling (List Scheduling)",
         category: "compilers" as const,
         complexity: { time: "O(n^2 + E)", space: "O(n + E + n·makespan)" },
         visualType: "grid" as const,
         load: () => import("../algo/compilers/instruction-list-scheduling"),
+    },
+    {
+        id: "lambda-lifting",
+        name: "Lambda Lifting",
+        category: "compilers" as const,
+        complexity: { time: "O(E·V)", space: "O(F·V)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/compilers/lambda-lifting"),
     },
     {
         id: "linear-scan-register-allocation",
@@ -137,12 +177,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/compilers/phi-elimination"),
     },
     {
+        id: "register-coalescing",
+        name: "Register Coalescing",
+        category: "compilers" as const,
+        complexity: { time: "O(I*V)", space: "O(V^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/compilers/register-coalescing"),
+    },
+    {
         id: "scalar-replacement-of-aggregates",
         name: "Scalar Replacement of Aggregates",
         category: "compilers" as const,
         complexity: { time: "O(S*F)", space: "O(S+F)" },
         visualType: "grid" as const,
         load: () => import("../algo/compilers/scalar-replacement-of-aggregates"),
+    },
+    {
+        id: "secd-machine",
+        name: "SECD Machine",
+        category: "compilers" as const,
+        complexity: { time: "O(steps)", space: "O(steps)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/compilers/secd-machine"),
     },
     {
         id: "sparse-conditional-constant-propagation",
@@ -167,6 +223,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(c * alpha(n))", space: "O(v + h)" },
         visualType: "grid" as const,
         load: () => import("../algo/compilers/steensgaard-points-to"),
+    },
+    {
+        id: "superinstruction-fusion",
+        name: "Superinstruction Fusion",
+        category: "compilers" as const,
+        complexity: { time: "O(n * p)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/compilers/superinstruction-fusion"),
     },
     {
         id: "two-pass-assembler",

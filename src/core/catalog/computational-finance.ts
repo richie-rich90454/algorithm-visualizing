@@ -1,7 +1,7 @@
 /**
  * catalog/computational-finance.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 18 algorithms in the
+ * Metadata and code loaders for the 20 algorithms in the
  * computational-finance category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -15,6 +15,22 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(N)", space: "O(N)" },
         visualType: "array" as const,
         load: () => import("../algo/computational-finance/almgren-chriss-optimal-execution"),
+    },
+    {
+        id: "asian-option-pricing",
+        name: "Asian Option Pricing (Monte Carlo)",
+        category: "computational-finance" as const,
+        complexity: { time: "O(M*N)", space: "O(M)" },
+        visualType: "array" as const,
+        load: () => import("../algo/computational-finance/asian-option-pricing"),
+    },
+    {
+        id: "avellaneda-stoikov-market-making",
+        name: "Avellaneda-Stoikov Market Making",
+        category: "computational-finance" as const,
+        complexity: { time: "O(steps)", space: "O(steps)" },
+        visualType: "array" as const,
+        load: () => import("../algo/computational-finance/avellaneda-stoikov-market-making"),
     },
     {
         id: "black-litterman-model",
