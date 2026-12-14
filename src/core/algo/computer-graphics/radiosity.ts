@@ -217,7 +217,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the form factors F, emittance E, and reflectance rho",
         "initialize radiosity B <- E and unshot energy U <- E",
-        "repeat",
+        "repeat until the radiosity converges",
         "choose the patch i with the largest unshot energy",
         "delta <- U[i]; U[i] <- 0",
         "for every patch j",
