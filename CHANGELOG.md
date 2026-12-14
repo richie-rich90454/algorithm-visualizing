@@ -10,6 +10,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Nothing yet.
 
+## [1.19.0] - 2026-12-14
+
+### Added
+
+- The catalog grows from 5,327 to 5,382 verified algorithms through wave 38, each with full metadata, textbook pseudocode, all seven education fields, deterministic frames, and a companion oracle test.
+
+### Fixed
+
+- The frame harness found and I fixed sparse Efron-Stein group indices, non-finite Chou-Fasman bar heights, dangling B-tree edges, and a cryptarithm default that emitted 32,000 frames (now a small puzzle under 300).
+- Type errors in magic hexagon, shell parameter expansion, star coloring, and the B-tree edge mapper.
+
+### Changed
+
+- Duplicates rejected this round: `viterbi-algorithm-dp`, `count-square-submatrices-dp`, `belady-cache`, `potential-field-path-planning`, and earlier copies.
+
 ## [1.18.0] - 2026-12-14
 
 ### Added
