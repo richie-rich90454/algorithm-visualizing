@@ -1,13 +1,21 @@
 /**
  * catalog/computational-biology.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 17 algorithms in the
+ * Metadata and code loaders for the 18 algorithms in the
  * computational-biology category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
 import type { CatalogEntry } from "./index";
 
 export const ENTRIES: CatalogEntry[] = [
+    {
+        id: "chou-fasman",
+        name: "Chou-Fasman Secondary Structure",
+        category: "computational-biology" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/computational-biology/chou-fasman"),
+    },
     {
         id: "codon-usage-bias",
         name: "Codon Usage Bias (RSCU)",

@@ -1,7 +1,7 @@
 /**
  * catalog/data-structures.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 335 algorithms in the
+ * Metadata and code loaders for the 336 algorithms in the
  * data-structures category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1439,6 +1439,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log n) avg", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/ds/m-tree"),
+    },
+    {
+        id: "mark-compact-garbage-collection",
+        name: "Mark-Compact Collector",
+        category: "data-structures" as const,
+        complexity: { time: "O(H)", space: "O(H)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/mark-compact-garbage-collection"),
     },
     {
         id: "masstree",

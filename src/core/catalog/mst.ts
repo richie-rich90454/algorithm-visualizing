@@ -1,7 +1,7 @@
 /**
  * catalog/mst.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 94 algorithms in the
+ * Metadata and code loaders for the 95 algorithms in the
  * mst category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -407,6 +407,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(2^E * V^2)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/mst/minimum-interference-spanning-tree"),
+    },
+    {
+        id: "minimum-k-edge-connected-spanning-subgraph",
+        name: "k-Edge-Connected Spanning Subgraph",
+        category: "mst" as const,
+        complexity: { time: "O(k·V⁴) worst case", space: "O(V² + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/minimum-k-edge-connected-spanning-subgraph"),
     },
     {
         id: "minimum-labeling-spanning-tree",

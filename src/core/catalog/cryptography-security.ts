@@ -1,7 +1,7 @@
 /**
  * catalog/cryptography-security.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 296 algorithms in the
+ * Metadata and code loaders for the 298 algorithms in the
  * cryptography-security category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -2057,6 +2057,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/cryptography-security/straddling-checkerboard"),
     },
     {
+        id: "subliminal-channel",
+        name: "Subliminal Channel (Schnorr)",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(c + log q)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/cryptography-security/subliminal-channel"),
+    },
+    {
         id: "sum-check-protocol",
         name: "Sum-Check Protocol (Toy Field)",
         category: "cryptography-security" as const,
@@ -2127,6 +2135,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(256)", space: "O(256)" },
         visualType: "array" as const,
         load: () => import("../algo/cryptography-security/timing-attack"),
+    },
+    {
+        id: "tls-1-3-key-schedule",
+        name: "TLS 1.3 Key Schedule (Toy HKDF)",
+        category: "cryptography-security" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/cryptography-security/tls-1-3-key-schedule"),
     },
     {
         id: "trifid-cipher",

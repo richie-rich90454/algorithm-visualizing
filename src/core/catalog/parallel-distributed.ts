@@ -1,7 +1,7 @@
 /**
  * catalog/parallel-distributed.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 212 algorithms in the
+ * Metadata and code loaders for the 213 algorithms in the
  * parallel-distributed category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1487,6 +1487,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^2) messages", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/parallel-distributed/tendermint-consensus"),
+    },
+    {
+        id: "tensor-parallel-mlp",
+        name: "Tensor Parallel MLP",
+        category: "parallel-distributed" as const,
+        complexity: { time: "O(b·d·h + b·h·o)", space: "O(d·h + h·o) sharded" },
+        visualType: "grid" as const,
+        load: () => import("../algo/parallel-distributed/tensor-parallel-mlp"),
     },
     {
         id: "test-and-set",

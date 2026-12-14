@@ -1,7 +1,7 @@
 /**
  * catalog/graph.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 376 algorithms in the
+ * Metadata and code loaders for the 382 algorithms in the
  * graph category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -441,6 +441,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/clique-decomposition"),
     },
     {
+        id: "clique-graph",
+        name: "Clique Graph Iteration",
+        category: "graph" as const,
+        complexity: { time: "O(2^V · V^2) per iteration", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/clique-graph"),
+    },
+    {
         id: "clique-percolation-method",
         name: "Clique Percolation Method",
         category: "graph" as const,
@@ -735,6 +743,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V (V + E))", space: "O(V^2)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/distance-regular-graph"),
+    },
+    {
+        id: "distinguishing-coloring",
+        name: "Distinguishing Coloring",
+        category: "graph" as const,
+        complexity: { time: "O(k^V · V! · V)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/distinguishing-coloring"),
     },
     {
         id: "domatic-number",
@@ -1449,6 +1465,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/ihara-zeta-function"),
     },
     {
+        id: "incidence-coloring",
+        name: "Incidence Coloring",
+        category: "graph" as const,
+        complexity: { time: "exponential", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/incidence-coloring"),
+    },
+    {
         id: "independent-cascade-model",
         name: "Independent Cascade Model",
         category: "graph" as const,
@@ -1919,6 +1943,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V·E²)", space: "O(V²)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/maximum-weight-closure"),
+    },
+    {
+        id: "mcs-m-triangulation",
+        name: "MCS-M Minimal Triangulation",
+        category: "graph" as const,
+        complexity: { time: "O(V^3)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/mcs-m-triangulation"),
     },
     {
         id: "median-graph-recognition",
@@ -2521,6 +2553,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/sperner-lemma"),
     },
     {
+        id: "split-decomposition",
+        name: "Split Decomposition",
+        category: "graph" as const,
+        complexity: { time: "O(2^V · V^2)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/split-decomposition"),
+    },
+    {
         id: "split-graph-recognition",
         name: "Split Graph Recognition",
         category: "graph" as const,
@@ -2535,6 +2575,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V * (V + E))", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/st-numbering"),
+    },
+    {
+        id: "star-coloring",
+        name: "Star Coloring",
+        category: "graph" as const,
+        complexity: { time: "exponential", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/star-coloring"),
     },
     {
         id: "stochastic-block-model",

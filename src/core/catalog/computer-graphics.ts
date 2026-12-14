@@ -1,7 +1,7 @@
 /**
  * catalog/computer-graphics.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 18 algorithms in the
+ * Metadata and code loaders for the 19 algorithms in the
  * computer-graphics category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -87,6 +87,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(N)", space: "O(N)" },
         visualType: "tree" as const,
         load: () => import("../algo/computer-graphics/mipmap-generation"),
+    },
+    {
+        id: "oren-nayar",
+        name: "Oren-Nayar Rough Diffuse BRDF",
+        category: "computer-graphics" as const,
+        complexity: { time: "O(samples)", space: "O(samples)" },
+        visualType: "array" as const,
+        load: () => import("../algo/computer-graphics/oren-nayar"),
     },
     {
         id: "painters-algorithm",

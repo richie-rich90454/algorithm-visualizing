@@ -1,7 +1,7 @@
 /**
  * catalog/sorting.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 253 algorithms in the
+ * Metadata and code loaders for the 254 algorithms in the
  * sorting category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1703,6 +1703,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/sort/splay-sort"),
+    },
+    {
+        id: "splitsort",
+        name: "Splitsort",
+        category: "sorting" as const,
+        complexity: { time: "O(n log n), O(n) when nearly sorted", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/splitsort"),
     },
     {
         id: "spreadsort",

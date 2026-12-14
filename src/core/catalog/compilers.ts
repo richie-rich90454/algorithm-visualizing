@@ -1,7 +1,7 @@
 /**
  * catalog/compilers.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 21 algorithms in the
+ * Metadata and code loaders for the 22 algorithms in the
  * compilers category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -63,6 +63,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(|T| + |E| + |J|)", space: "O(|T| + |E| + |J|)" },
         visualType: "grid" as const,
         load: () => import("../algo/compilers/if-conversion"),
+    },
+    {
+        id: "instruction-list-scheduling",
+        name: "Instruction Scheduling (List Scheduling)",
+        category: "compilers" as const,
+        complexity: { time: "O(n^2 + E)", space: "O(n + E + n·makespan)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/compilers/instruction-list-scheduling"),
     },
     {
         id: "linear-scan-register-allocation",

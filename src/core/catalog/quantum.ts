@@ -1,7 +1,7 @@
 /**
  * catalog/quantum.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 173 algorithms in the
+ * Metadata and code loaders for the 174 algorithms in the
  * quantum category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -375,6 +375,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(samples)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/quantum/gaussian-boson-sampling"),
+    },
+    {
+        id: "ghz-game",
+        name: "GHZ Game",
+        category: "quantum" as const,
+        complexity: { time: "O(2^n) simulated", space: "O(2^n) simulated" },
+        visualType: "array" as const,
+        load: () => import("../algo/quantum/ghz-game"),
     },
     {
         id: "gibbs-state-preparation",

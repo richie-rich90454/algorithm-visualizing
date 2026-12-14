@@ -1,7 +1,7 @@
 /**
  * catalog/ml-ai.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 514 algorithms in the
+ * Metadata and code loaders for the 518 algorithms in the
  * ml-ai category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -964,6 +964,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/equilibrium-propagation"),
     },
     {
+        id: "error-correcting-output-codes",
+        name: "Error-Correcting Output Codes",
+        category: "ml-ai" as const,
+        complexity: { time: "O(L * k * d)", space: "O(k * L)" },
+        visualType: "matrix" as const,
+        load: () => import("../algo/ml-ai/error-correcting-output-codes"),
+    },
+    {
         id: "euler-ancestral-sampler",
         name: "Euler Ancestral Sampler",
         category: "ml-ai" as const,
@@ -1506,6 +1514,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(N^2) per step", space: "O(N^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/ml-ai/hippo-operator"),
+    },
+    {
+        id: "histogram-based-outlier-score",
+        name: "Histogram-Based Outlier Score",
+        category: "ml-ai" as const,
+        complexity: { time: "O(n * d)", space: "O(d * bins)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/histogram-based-outlier-score"),
     },
     {
         id: "hnsw",
@@ -2285,6 +2301,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n d^2 + d^3)", space: "O(n d + d^2)" },
         visualType: "array" as const,
         load: () => import("../algo/ml-ai/mpo"),
+    },
+    {
+        id: "mrmr-feature-selection",
+        name: "mRMR Feature Selection",
+        category: "ml-ai" as const,
+        complexity: { time: "O(k * d * n)", space: "O(d)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/mrmr-feature-selection"),
     },
     {
         id: "multi-head-self-attention",
@@ -3189,6 +3213,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(layers * n * window)", space: "O(layers * n)" },
         visualType: "array" as const,
         load: () => import("../algo/ml-ai/samba-model"),
+    },
+    {
+        id: "sammon-mapping",
+        name: "Sammon Mapping",
+        category: "ml-ai" as const,
+        complexity: { time: "O(iterations * n^2)", space: "O(n^2)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/sammon-mapping"),
     },
     {
         id: "sarsa",

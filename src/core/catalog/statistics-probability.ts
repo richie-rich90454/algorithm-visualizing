@@ -1,7 +1,7 @@
 /**
  * catalog/statistics-probability.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 395 algorithms in the
+ * Metadata and code loaders for the 399 algorithms in the
  * statistics-probability category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -95,6 +95,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n q)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/statistics-probability/arch-model"),
+    },
+    {
+        id: "arcsine-law",
+        name: "Arcsine Law",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n * 2^n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/arcsine-law"),
     },
     {
         id: "arima-model",
@@ -207,6 +215,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/bernoulli-distribution"),
+    },
+    {
+        id: "bernstein-inequality",
+        name: "Bernstein Inequality",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n * T)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/bernstein-inequality"),
     },
     {
         id: "bertrands-paradox",
@@ -831,6 +847,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^2)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/effective-sample-size"),
+    },
+    {
+        id: "efron-stein-inequality",
+        name: "Efron-Stein Inequality",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n * 2^n)", space: "O(2^n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/efron-stein-inequality"),
     },
     {
         id: "eggers-test",
@@ -2583,6 +2607,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/renyi-entropy"),
+    },
+    {
+        id: "renyi-representation",
+        name: "Renyi Representation",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/renyi-representation"),
     },
     {
         id: "runs-test",

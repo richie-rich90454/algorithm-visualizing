@@ -1,7 +1,7 @@
 /**
  * catalog/tree.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 176 algorithms in the
+ * Metadata and code loaders for the 178 algorithms in the
  * tree category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1137,6 +1137,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/tree-maximum-induced-matching"),
     },
     {
+        id: "tree-maximum-matching",
+        name: "Maximum Matching on a Tree",
+        category: "tree" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/tree-maximum-matching"),
+    },
+    {
         id: "tree-maximum-matching-dp",
         name: "Tree Maximum Matching DP",
         category: "tree" as const,
@@ -1263,6 +1271,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(C(n-1) * n)", space: "O(C(n-1) * n)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/tree-rotation-distance"),
+    },
+    {
+        id: "tree-serialization",
+        name: "Binary Tree Serialization",
+        category: "tree" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/tree-serialization"),
     },
     {
         id: "tree-serialize-deserialize",

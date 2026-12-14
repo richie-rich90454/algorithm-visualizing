@@ -1,7 +1,7 @@
 /**
  * catalog/math.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 376 algorithms in the
+ * Metadata and code loaders for the 380 algorithms in the
  * math category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -567,6 +567,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k·log max m)", space: "O(k)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/crt-generalized"),
+    },
+    {
+        id: "cryptarithm-solver",
+        name: "Cryptarithm Solver",
+        category: "math" as const,
+        complexity: { time: "O(10! / (10 - L)!) worst case", space: "O(L)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/cryptarithm-solver"),
     },
     {
         id: "cubic-reciprocity",
@@ -1721,6 +1729,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/machin-formula"),
     },
     {
+        id: "magic-hexagon",
+        name: "Magic Hexagon",
+        category: "math" as const,
+        complexity: { time: "exponential worst case, pruned in practice", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/magic-hexagon"),
+    },
+    {
         id: "magic-square-siamese",
         name: "Magic Square (Siamese Method)",
         category: "math" as const,
@@ -1863,6 +1879,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log m)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/modular-tetration-tower-euler"),
+    },
+    {
+        id: "mols-construction",
+        name: "Mutually Orthogonal Latin Squares",
+        category: "math" as const,
+        complexity: { time: "O(q^3)", space: "O(q^3)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/mols-construction"),
     },
     {
         id: "monte-carlo",
@@ -2239,6 +2263,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n*m)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/polynomial-long-division"),
+    },
+    {
+        id: "polyomino-enumeration",
+        name: "Polyomino Enumeration",
+        category: "math" as const,
+        complexity: { time: "O(sum over sizes of shapes * boundary)", space: "O(shapes of size n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/polyomino-enumeration"),
     },
     {
         id: "popcount-swar",
