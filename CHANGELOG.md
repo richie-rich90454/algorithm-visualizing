@@ -10,6 +10,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Nothing yet.
 
+## [1.18.0] - 2026-12-14
+
+### Added
+
+- The catalog grows from 5,221 to 5,327 verified algorithms through waves 36 and 37, each with full metadata, textbook pseudocode, all seven education fields, deterministic frames, and a companion oracle test.
+
+### Fixed
+
+- Group-equivariant CNN duplicated entity ids across channels; the cross-ratio points and Bostan-Mori row flags are typed correctly; the L-star learner narrows its nullable hypothesis.
+- A stale incremental build cache referenced deleted files.
+
+### Changed
+
+- Duplicates rejected this round: `qaoa-max-cut` and a fourth `linear-extension-count`.
+
 ## [1.17.0] - 2026-12-13
 
 ### Added
