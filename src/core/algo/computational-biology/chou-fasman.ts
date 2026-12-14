@@ -112,8 +112,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const frame = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
         const entities: VisualEntity[] = sequence.map((residue, index) => {
-            const known = Number.isFinite(h[index]);
-            const best = known ? Math.max(h[index] as number, e[index] as number, t[index] as number) : 0;
+            const best = [h[index], e[index], t[index]]
+                .filter((value): value is number => Number.isFinite(value))
+                .reduce((a, b) => Math.max(a, b), 0);
             let state: EntityState = "idle";
             if (index === current) state = "comparing";
             else if (structure[index]) state = "sorted";

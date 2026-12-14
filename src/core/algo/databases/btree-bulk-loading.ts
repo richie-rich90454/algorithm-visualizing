@@ -111,7 +111,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 label: "",
                 state: "idle",
                 directed: false,
-            }));
+            }))
+            // Only connect nodes that are drawn in this frame.
+            .filter((edge) => entities.some((entity) => entity.id === edge.targetId));
         return {
             stepNumber: step++,
             entities,

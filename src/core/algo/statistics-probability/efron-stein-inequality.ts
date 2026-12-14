@@ -103,7 +103,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const counts = new Array<number>(groupCount).fill(0);
         const groupOf = new Array<number>(total).fill(0);
         for (let assignment = 0; assignment < total; assignment += 1) {
-            const group = assignment & ~(1 << i);
+            const raw = assignment & ~(1 << i);
+            // Drop bit i so the group index is dense in 0..2^(n-1)-1;
+            // otherwise sparse writes leave holes in the arrays.
+            const group = (raw & ((1 << i) - 1)) | ((raw >> (i + 1)) << i);
             groupOf[assignment] = group;
             sums[group] = (sums[group] ?? 0) + (values[assignment] ?? 0);
             counts[group] = (counts[group] ?? 0) + 1;
