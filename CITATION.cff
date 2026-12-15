@@ -1,4 +1,4 @@
-cff-version: 1.2.0
+cff-version: 1.21.0
 message: "If you use Algorithm Visualization Engine in teaching, research, or writing, please cite it as below."
 title: "Algorithm Visualization Engine"
 abstract: "An interactive, offline-capable web application that visualizes 3000 algorithms across 20 computer science categories, one step at a time."
@@ -10,7 +10,7 @@ repository-code: "https://github.com/richie-rich90454/algorithm-visualizing"
 url: "https://richie-rich90454.github.io/algorithm-visualizing/"
 license: MIT
 version: 1.20.0
-date-released: "2026-12-14"
+date-released: "2026-12-15"
 keywords:
   - algorithms
   - algorithm visualization

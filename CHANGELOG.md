@@ -10,6 +10,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Nothing yet.
 
+## [1.21.0] - 2026-12-15
+
+### Added
+
+- The catalog doubles: from 5,159 to **6,004 verified algorithms**, 2x the original 3,000, across 30 categories. Every module has full metadata, textbook pseudocode, all seven education fields, deterministic frames, and a companion oracle test.
+
+### Fixed
+
+- At 6,000 modules the project type check exceeded Node's default heap; `scripts/type-check.mjs` runs vue-tsc with a configurable 6 GB heap.
+- A long tail of strict-mode issues surfaced by that wider limit: unknown default inputs read through their shapes, over-narrow casts, a `Buffer` dependency in a JWT test, a mistyped Chinese-numeral result, and a missing frame argument.
+
+### Changed
+
+- More aliases rejected: `bcjr-decoding`, `shannon-coding`, another Belady page-replacement copy, and repeated linear-extension counts.
+
 ## [1.20.0] - 2026-12-14
 
 ### Added
