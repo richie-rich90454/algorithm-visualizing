@@ -1,7 +1,7 @@
 /**
  * catalog/computational-finance.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 21 algorithms in the
+ * Metadata and code loaders for the 22 algorithms in the
  * computational-finance category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -167,6 +167,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/computational-finance/nelson-siegel-yield-curve"),
+    },
+    {
+        id: "sabr-volatility-model",
+        name: "SABR Implied Volatility",
+        category: "computational-finance" as const,
+        complexity: { time: "O(k)", space: "O(k)" },
+        visualType: "array" as const,
+        load: () => import("../algo/computational-finance/sabr-volatility-model"),
     },
     {
         id: "vasicek-short-rate",

@@ -36,12 +36,12 @@ export const CATEGORY_INDEX: CategoryShard[] = [
     },
     {
         id: "graph" as const,
-        count: 435,
+        count: 441,
         load: () => import("./graph"),
     },
     {
         id: "shortest-path" as const,
-        count: 140,
+        count: 141,
         load: () => import("./shortest-path"),
     },
     {
@@ -51,27 +51,27 @@ export const CATEGORY_INDEX: CategoryShard[] = [
     },
     {
         id: "flow" as const,
-        count: 144,
+        count: 145,
         load: () => import("./flow"),
     },
     {
         id: "tree" as const,
-        count: 197,
+        count: 199,
         load: () => import("./tree"),
     },
     {
         id: "string" as const,
-        count: 330,
+        count: 334,
         load: () => import("./string"),
     },
     {
         id: "math" as const,
-        count: 416,
+        count: 420,
         load: () => import("./math"),
     },
     {
         id: "dynamic-programming" as const,
-        count: 329,
+        count: 333,
         load: () => import("./dynamic-programming"),
     },
     {
@@ -81,7 +81,7 @@ export const CATEGORY_INDEX: CategoryShard[] = [
     },
     {
         id: "geometry" as const,
-        count: 351,
+        count: 355,
         load: () => import("./geometry"),
     },
     {
@@ -91,7 +91,7 @@ export const CATEGORY_INDEX: CategoryShard[] = [
     },
     {
         id: "ml-ai" as const,
-        count: 546,
+        count: 550,
         load: () => import("./ml-ai"),
     },
     {
@@ -116,7 +116,7 @@ export const CATEGORY_INDEX: CategoryShard[] = [
     },
     {
         id: "statistics-probability" as const,
-        count: 428,
+        count: 432,
         load: () => import("./statistics-probability"),
     },
     {
@@ -126,32 +126,32 @@ export const CATEGORY_INDEX: CategoryShard[] = [
     },
     {
         id: "compilers" as const,
-        count: 31,
+        count: 32,
         load: () => import("./compilers"),
     },
     {
         id: "computational-biology" as const,
-        count: 21,
+        count: 22,
         load: () => import("./computational-biology"),
     },
     {
         id: "computer-graphics" as const,
-        count: 27,
+        count: 28,
         load: () => import("./computer-graphics"),
     },
     {
         id: "information-theory" as const,
-        count: 24,
+        count: 25,
         load: () => import("./information-theory"),
     },
     {
         id: "operating-systems" as const,
-        count: 18,
+        count: 19,
         load: () => import("./operating-systems"),
     },
     {
         id: "databases" as const,
-        count: 16,
+        count: 17,
         load: () => import("./databases"),
     },
     {
@@ -161,12 +161,12 @@ export const CATEGORY_INDEX: CategoryShard[] = [
     },
     {
         id: "computational-finance" as const,
-        count: 21,
+        count: 22,
         load: () => import("./computational-finance"),
     },
     {
         id: "natural-language-processing" as const,
-        count: 15,
+        count: 16,
         load: () => import("./natural-language-processing"),
     },
     {

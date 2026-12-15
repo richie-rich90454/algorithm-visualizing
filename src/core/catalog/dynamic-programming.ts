@@ -1,7 +1,7 @@
 /**
  * catalog/dynamic-programming.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 329 algorithms in the
+ * Metadata and code loaders for the 333 algorithms in the
  * dynamic-programming category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -87,6 +87,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n²·2^n)", space: "O(2^n)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/assignment-bitmask-dp"),
+    },
+    {
+        id: "associated-stirling-numbers",
+        name: "Associated Stirling Numbers",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n^2)", space: "O(n^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/associated-stirling-numbers"),
     },
     {
         id: "average-reward-mdp",
@@ -641,12 +649,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/distinct-subsequences-count"),
     },
     {
+        id: "divide-and-conquer-dp-optimization",
+        name: "Divide and Conquer DP Optimization",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(K n log n)", space: "O(K n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/divide-and-conquer-dp-optimization"),
+    },
+    {
         id: "divide-conquer-dp",
         name: "Divide & Conquer DP",
         category: "dynamic-programming" as const,
         complexity: { time: "O(m·n log n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/divide-conquer-dp"),
+    },
+    {
+        id: "domb-numbers",
+        name: "Domb Numbers",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n^2)", space: "O(n^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/domb-numbers"),
     },
     {
         id: "dungeon-game",
@@ -823,6 +847,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(pegs * disks^2)", space: "O(pegs * disks)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/frame-stewart-tower-of-hanoi"),
+    },
+    {
+        id: "franel-numbers",
+        name: "Franel Numbers",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/franel-numbers"),
     },
     {
         id: "freedom-trail",

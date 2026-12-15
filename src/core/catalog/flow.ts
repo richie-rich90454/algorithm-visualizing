@@ -1,7 +1,7 @@
 /**
  * catalog/flow.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 144 algorithms in the
+ * Metadata and code loaders for the 145 algorithms in the
  * flow category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -311,6 +311,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(m^n) worst case", space: "O(n + m)" },
         visualType: "grid" as const,
         load: () => import("../algo/flow/generalized-assignment"),
+    },
+    {
+        id: "generalized-max-flow",
+        name: "Generalized Maximum Flow",
+        category: "flow" as const,
+        complexity: { time: "O(2^(P+E) · E³)", space: "O(P·E + E²)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/flow/generalized-max-flow"),
     },
     {
         id: "global-relabel-heuristic",

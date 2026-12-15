@@ -1,7 +1,7 @@
 /**
  * catalog/natural-language-processing.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 15 algorithms in the
+ * Metadata and code loaders for the 16 algorithms in the
  * natural-language-processing category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -95,6 +95,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n + k log k)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/natural-language-processing/rake-keyword-extraction"),
+    },
+    {
+        id: "rocchio-relevance-feedback",
+        name: "Rocchio Relevance Feedback",
+        category: "natural-language-processing" as const,
+        complexity: { time: "O(T + D * V)", space: "O(D * V)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/natural-language-processing/rocchio-relevance-feedback"),
     },
     {
         id: "rouge-n-summarization",

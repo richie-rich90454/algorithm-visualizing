@@ -1,7 +1,7 @@
 /**
  * catalog/graph.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 435 algorithms in the
+ * Metadata and code loaders for the 441 algorithms in the
  * graph category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -55,6 +55,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(τ) cover time", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/aldous-broder-spanning-tree"),
+    },
+    {
+        id: "antimagic-labeling",
+        name: "Antimagic Labeling",
+        category: "graph" as const,
+        complexity: { time: "O(m! (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/antimagic-labeling"),
     },
     {
         id: "apollonian-network",
@@ -239,6 +247,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V! * E * k^E)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/book-thickness"),
+    },
+    {
+        id: "boolean-network-attractors",
+        name: "Boolean Network Attractors",
+        category: "graph" as const,
+        complexity: { time: "O(2^n (n + I))", space: "O(2^n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/boolean-network-attractors"),
     },
     {
         id: "boolean-width-exact",
@@ -1415,6 +1431,22 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(rounds * (V + E))", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/graph-prisoners-dilemma"),
+    },
+    {
+        id: "graph-profile-exact",
+        name: "Graph Profile (Exact)",
+        category: "graph" as const,
+        complexity: { time: "O(V! (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/graph-profile-exact"),
+    },
+    {
+        id: "graph-rewriting-dpo",
+        name: "Graph Rewriting (Double Pushout)",
+        category: "graph" as const,
+        complexity: { time: "O(|V_L|! |V|^|V_L| + E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/graph-rewriting-dpo"),
     },
     {
         id: "graph-summarization-mdl",
@@ -2609,6 +2641,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/permutation-graph-recognition"),
     },
     {
+        id: "petri-net-reachability",
+        name: "Petri Net Reachability Graph",
+        category: "graph" as const,
+        complexity: { time: "O(R (P + T I))", space: "O(R (P + E))" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/petri-net-reachability"),
+    },
+    {
         id: "pivot-mds-layout",
         name: "Pivot MDS Layout",
         category: "graph" as const,
@@ -3135,6 +3175,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k^(V+E) * (V + E))", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/total-coloring"),
+    },
+    {
+        id: "total-domination-exact",
+        name: "Total Domination (Exact)",
+        category: "graph" as const,
+        complexity: { time: "O(2^V (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/total-domination-exact"),
     },
     {
         id: "toughness",

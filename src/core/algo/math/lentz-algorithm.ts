@@ -131,7 +131,7 @@ const module: AlgorithmModule = {
         "initialize f ← b0, C ← b0, D ← 0",
         "for j = 1, 2, … up to the iteration limit",
         "  D ← b[j] + a[j]·D; C ← b[j] + a[j]/C (guard zeros with a tiny value)",
-        "  D ← 1/D",
+        "  D ← 1 / D (tiny initial denominator)",
         "  delta ← C·D; f ← f·delta",
         "  stop when |delta − 1| < ε",
         "done: f is the value of the continued fraction",

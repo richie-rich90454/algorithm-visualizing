@@ -1,7 +1,7 @@
 /**
  * catalog/operating-systems.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 18 algorithms in the
+ * Metadata and code loaders for the 19 algorithms in the
  * operating-systems category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -63,6 +63,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k * s)", space: "O(s)" },
         visualType: "grid" as const,
         load: () => import("../algo/operating-systems/file-descriptor-table"),
+    },
+    {
+        id: "highest-response-ratio-next",
+        name: "Highest Response Ratio Next (HRRN)",
+        category: "operating-systems" as const,
+        complexity: { time: "O(n^2)", space: "O(n + H)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/operating-systems/highest-response-ratio-next"),
     },
     {
         id: "inode-allocation",

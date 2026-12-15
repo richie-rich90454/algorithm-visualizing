@@ -1,7 +1,7 @@
 /**
  * catalog/statistics-probability.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 428 algorithms in the
+ * Metadata and code loaders for the 432 algorithms in the
  * statistics-probability category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1127,6 +1127,22 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(N * k)", space: "O(N * k)" },
         visualType: "grid" as const,
         load: () => import("../algo/statistics-probability/fleiss-kappa"),
+    },
+    {
+        id: "fligner-killeen-test",
+        name: "Fligner-Killeen Test",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(N log N)", space: "O(N)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/fligner-killeen-test"),
+    },
+    {
+        id: "frank-copula",
+        name: "Frank Copula",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(m^2 + K)", space: "O(m^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/frank-copula"),
     },
     {
         id: "frechet-distribution",
@@ -2809,6 +2825,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/renyi-representation"),
     },
     {
+        id: "rician-distribution",
+        name: "Rician Distribution",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(m * (K + B))", space: "O(m)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/rician-distribution"),
+    },
+    {
         id: "ripley-k-function",
         name: "Ripley's K Function",
         category: "statistics-probability" as const,
@@ -3119,6 +3143,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(steps)", space: "O(steps)" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/thermodynamic-integration"),
+    },
+    {
+        id: "theta-method",
+        name: "Theta Method",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n * A * H)", space: "O(n + H)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/theta-method"),
     },
     {
         id: "thompson-sampling",

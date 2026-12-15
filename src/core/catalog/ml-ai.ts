@@ -1,7 +1,7 @@
 /**
  * catalog/ml-ai.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 546 algorithms in the
+ * Metadata and code loaders for the 550 algorithms in the
  * ml-ai category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -690,6 +690,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(length * hidden)", space: "O(hidden + horizon)" },
         visualType: "point" as const,
         load: () => import("../algo/ml-ai/deep-ar"),
+    },
+    {
+        id: "deep-equilibrium-model",
+        name: "Deep Equilibrium Model (DEQ)",
+        category: "ml-ai" as const,
+        complexity: { time: "O(k * d^2)", space: "O(k * d)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/deep-equilibrium-model"),
     },
     {
         id: "deep-q-network",
@@ -3343,6 +3351,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/rotate-embedding"),
     },
     {
+        id: "routing-transformer",
+        name: "Routing Transformer Attention",
+        category: "ml-ai" as const,
+        complexity: { time: "O(k n I + n^2)", space: "O(n^2)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/routing-transformer"),
+    },
+    {
         id: "rprop",
         name: "RProp Optimizer",
         category: "ml-ai" as const,
@@ -3405,6 +3421,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations * n^2)", space: "O(n^2)" },
         visualType: "point" as const,
         load: () => import("../algo/ml-ai/sammon-mapping"),
+    },
+    {
+        id: "sampled-softmax",
+        name: "Sampled Softmax",
+        category: "ml-ai" as const,
+        complexity: { time: "O(N + K)", space: "O(N + K)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ml-ai/sampled-softmax"),
     },
     {
         id: "sarsa",
@@ -4341,6 +4365,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(samples)", space: "O(samples)" },
         visualType: "array" as const,
         load: () => import("../algo/ml-ai/xavier-initialization"),
+    },
+    {
+        id: "xlnet",
+        name: "XLNet Permutation Language Modeling",
+        category: "ml-ai" as const,
+        complexity: { time: "O(T^2)", space: "O(T)" },
+        visualType: "text" as const,
+        load: () => import("../algo/ml-ai/xlnet"),
     },
     {
         id: "yarn-context-extension",

@@ -1,7 +1,7 @@
 /**
  * catalog/tree.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 197 algorithms in the
+ * Metadata and code loaders for the 199 algorithms in the
  * tree category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -81,6 +81,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/binary-lifting-max-edge-query"),
     },
     {
+        id: "binary-tree-diagonal-traversal",
+        name: "Binary Tree Diagonal Traversal",
+        category: "tree" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/binary-tree-diagonal-traversal"),
+    },
+    {
         id: "binary-tree-from-traversals",
         name: "Rebuild Tree from Traversals",
         category: "tree" as const,
@@ -111,6 +119,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/binary-tree-to-doubly-linked-list"),
+    },
+    {
+        id: "binary-tree-zigzag-traversal",
+        name: "Binary Tree Zigzag Traversal",
+        category: "tree" as const,
+        complexity: { time: "O(n)", space: "O(w)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/binary-tree-zigzag-traversal"),
     },
     {
         id: "binomial-tree-option-pricing",

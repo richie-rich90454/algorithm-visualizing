@@ -1,7 +1,7 @@
 /**
  * catalog/computer-graphics.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 27 algorithms in the
+ * Metadata and code loaders for the 28 algorithms in the
  * computer-graphics category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -39,6 +39,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(S)", space: "O(S)" },
         visualType: "array" as const,
         load: () => import("../algo/computer-graphics/cook-torrance-brdf"),
+    },
+    {
+        id: "depth-peeling",
+        name: "Depth Peeling",
+        category: "computer-graphics" as const,
+        complexity: { time: "O(P * F)", space: "O(F)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-graphics/depth-peeling"),
     },
     {
         id: "fxaa-antialiasing",

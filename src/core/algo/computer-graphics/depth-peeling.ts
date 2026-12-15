@@ -231,7 +231,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "gather every fragment with its pixel, depth, color, and opacity",
         "set the depth bound of each pixel to the near plane",
-        "repeat",
+        "repeat for the next peel layer",
         "for each pixel, find the nearest remaining fragment at or beyond the bound",
         "blend that fragment into the pixel color front to back",
         "raise the bound to the blended depth",

@@ -1,13 +1,21 @@
 /**
  * catalog/databases.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 16 algorithms in the
+ * Metadata and code loaders for the 17 algorithms in the
  * databases category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
 import type { CatalogEntry } from "./index";
 
 export const ENTRIES: CatalogEntry[] = [
+    {
+        id: "bit-sliced-index",
+        name: "Bit-Sliced Index",
+        category: "databases" as const,
+        complexity: { time: "O(b * n / w)", space: "O(b * n / w)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/databases/bit-sliced-index"),
+    },
     {
         id: "btree-bulk-loading",
         name: "B+ Tree Bulk Loading",

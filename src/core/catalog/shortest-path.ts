@@ -1,7 +1,7 @@
 /**
  * catalog/shortest-path.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 140 algorithms in the
+ * Metadata and code loaders for the 141 algorithms in the
  * shortest-path category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -255,6 +255,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V + E)", space: "O(V)" },
         visualType: "graph" as const,
         load: () => import("../algo/path/direction-optimizing-bfs"),
+    },
+    {
+        id: "distance-preserver",
+        name: "Distance Preserver",
+        category: "shortest-path" as const,
+        complexity: { time: "O(E · |T| · (V² + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/path/distance-preserver"),
     },
     {
         id: "distance-sensitivity-oracle",

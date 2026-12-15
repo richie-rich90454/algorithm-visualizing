@@ -1,7 +1,7 @@
 /**
  * catalog/geometry.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 351 algorithms in the
+ * Metadata and code loaders for the 355 algorithms in the
  * geometry category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -583,6 +583,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(p^2)", space: "O(p)" },
         visualType: "graph" as const,
         load: () => import("../algo/geo/de-boor-b-spline"),
+    },
+    {
+        id: "de-gua-theorem",
+        name: "de Gua's Theorem",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/de-gua-theorem"),
     },
     {
         id: "delaunay-edge-flip",
@@ -2145,6 +2153,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/ray-aabb-slab-intersection"),
     },
     {
+        id: "ray-cylinder-intersection",
+        name: "Ray-Cylinder Intersection",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/ray-cylinder-intersection"),
+    },
+    {
         id: "rectangle-intersection",
         name: "Rectangle Intersection",
         category: "geometry" as const,
@@ -2377,6 +2393,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/sobol-sequence"),
     },
     {
+        id: "solid-angle-triangle",
+        name: "Solid Angle of a Triangle",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/solid-angle-triangle"),
+    },
+    {
         id: "space-carving",
         name: "Space Carving (Visual Hull)",
         category: "geometry" as const,
@@ -2551,6 +2575,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1)", space: "O(1)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/swept-aabb-continuous-collision"),
+    },
+    {
+        id: "symmedian-point",
+        name: "Symmedian Point (Lemoine Point)",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/symmedian-point"),
     },
     {
         id: "thermal-erosion",

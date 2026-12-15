@@ -1,7 +1,7 @@
 /**
  * catalog/information-theory.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 24 algorithms in the
+ * Metadata and code loaders for the 25 algorithms in the
  * information-theory category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -63,6 +63,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/information-theory/dynamic-markov-coding"),
+    },
+    {
+        id: "gilbert-elliott-channel",
+        name: "Gilbert-Elliott Burst-Error Channel",
+        category: "information-theory" as const,
+        complexity: { time: "O(N)", space: "O(N)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/information-theory/gilbert-elliott-channel"),
     },
     {
         id: "gilbert-varshamov-bound",

@@ -1,7 +1,7 @@
 /**
  * catalog/string.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 330 algorithms in the
+ * Metadata and code loaders for the 334 algorithms in the
  * string category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -233,6 +233,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/bibtex-parser"),
     },
     {
+        id: "bijective-numeration",
+        name: "Bijective Numeration",
+        category: "string" as const,
+        complexity: { time: "O(log_k n)", space: "O(log_k n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/bijective-numeration"),
+    },
+    {
         id: "bit-parallel-lcs",
         name: "Bit-Parallel LCS",
         category: "string" as const,
@@ -343,6 +351,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n²)" },
         visualType: "grid" as const,
         load: () => import("../algo/string/burrows-wheeler-transform"),
+    },
+    {
+        id: "buzhash",
+        name: "Buzhash Rolling Hash",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(1)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/buzhash"),
     },
     {
         id: "byte-pair-encoding-tokenization",
@@ -943,6 +959,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(nm)", space: "O(min(n,m))" },
         visualType: "grid" as const,
         load: () => import("../algo/string/hirschberg-alignment"),
+    },
+    {
+        id: "histogram-diff",
+        name: "Histogram Diff",
+        category: "string" as const,
+        complexity: { time: "O(n * m * min(n, m))", space: "O(n + m)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/histogram-diff"),
     },
     {
         id: "hl7-parsing",
@@ -1711,6 +1735,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "text" as const,
         load: () => import("../algo/string/pcap-file-parsing"),
+    },
+    {
+        id: "pearson-hashing",
+        name: "Pearson Hashing",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(1)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/pearson-hashing"),
     },
     {
         id: "percent-encoding",

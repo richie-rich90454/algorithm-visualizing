@@ -1,7 +1,7 @@
 /**
  * catalog/math.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 416 algorithms in the
+ * Metadata and code loaders for the 420 algorithms in the
  * math category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1769,6 +1769,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/lentz-algorithm"),
     },
     {
+        id: "leyland-numbers",
+        name: "Leyland Numbers",
+        category: "math" as const,
+        complexity: { time: "O(P log P)", space: "O(P)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/leyland-numbers"),
+    },
+    {
         id: "linear-congruence-solver",
         name: "Linear Congruence Solver",
         category: "math" as const,
@@ -2337,6 +2345,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/perrin-sequence"),
     },
     {
+        id: "pierpont-primes",
+        name: "Pierpont Primes",
+        category: "math" as const,
+        complexity: { time: "O(U * V * sqrt(max n))", space: "O(U * V)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/pierpont-primes"),
+    },
+    {
         id: "pillai-arithmetical-function",
         name: "Pillai's Arithmetical Function",
         category: "math" as const,
@@ -2479,6 +2495,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/popcount-swar"),
+    },
+    {
+        id: "poulet-numbers",
+        name: "Poulet Numbers",
+        category: "math" as const,
+        complexity: { time: "O(L log L)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/poulet-numbers"),
     },
     {
         id: "powerful-numbers",
@@ -3287,6 +3311,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(p) BigInt operations per prime", space: "O(p) digits" },
         visualType: "array" as const,
         load: () => import("../algo/math/wolstenholme-theorem"),
+    },
+    {
+        id: "woodall-numbers",
+        name: "Woodall Numbers",
+        category: "math" as const,
+        complexity: { time: "O(k * sqrt(max W))", space: "O(k)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/woodall-numbers"),
     },
     {
         id: "wynn-epsilon",
