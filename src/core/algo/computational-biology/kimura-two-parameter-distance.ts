@@ -197,7 +197,7 @@ const module: AlgorithmModule = {
         "if 1 - 2p - q <= 0 or 1 - 2q <= 0 then the distance is saturated",
         "d <- -1/2 ln(1 - 2p - q) - 1/4 ln(1 - 2q)",
         "report d in substitutions per site",
-        "done",
+        "done: return the K2P distance",
     ],
     education: {
         intuition:
