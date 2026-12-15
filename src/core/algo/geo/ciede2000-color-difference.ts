@@ -369,9 +369,9 @@ const module: AlgorithmModule = {
             "Calibrating displays and camera color profiles",
         ],
         references: [
-            "Luo, M. R., Cui, G., and Rigg, B., 'The development of the CIE 2000 colour-difference formula: CIEDE2000', Color Research & Application 26(5), 2001",
+            "Luo, M. R., Cui, G., and Rigg, B., 'The development of the CIE 2000 color-difference formula: CIEDE2000', Color Research & Application 26(5), 2001",
             "Sharma, G., Wu, W., and Dalal, E. N., 'The CIEDE2000 color-difference formula: implementation notes, supplementary test data, and mathematical observations', Color Research & Application 30(1), 2005",
-            "CIE Technical Report 142-2001, Improvement to industrial colour-difference evaluation",
+            "CIE Technical Report 142-2001, Improvement to industrial color-difference evaluation",
         ],
         workedExample:
             "The pair Lab (50, 2.6772, -79.7751) and Lab (50, 0, -82.7485) is a standard test case. Both have L = 50, so dL' = 0. The chromas are about 79.82 and 82.75, and the hue difference is small, but the blue-region rotation term R_T is large enough to raise the result to dE00 = 2.0425, so the two colors look visibly different even though they share lightness.",
