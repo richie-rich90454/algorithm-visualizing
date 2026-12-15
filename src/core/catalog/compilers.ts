@@ -1,7 +1,7 @@
 /**
  * catalog/compilers.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 30 algorithms in the
+ * Metadata and code loaders for the 31 algorithms in the
  * compilers category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -119,6 +119,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n + n*k)", space: "O(n + k)" },
         visualType: "grid" as const,
         load: () => import("../algo/compilers/linear-scan-register-allocation"),
+    },
+    {
+        id: "live-variable-analysis",
+        name: "Live Variable Analysis",
+        category: "compilers" as const,
+        complexity: { time: "O(iterations · B · V)", space: "O(B · V)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/compilers/live-variable-analysis"),
     },
     {
         id: "loop-fusion",

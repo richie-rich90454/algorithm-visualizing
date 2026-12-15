@@ -1,7 +1,7 @@
 /**
  * catalog/databases.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 15 algorithms in the
+ * Metadata and code loaders for the 16 algorithms in the
  * databases category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -71,6 +71,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(|magic| * |edge| + |answer|)", space: "O(|magic| + |answer|)" },
         visualType: "grid" as const,
         load: () => import("../algo/databases/magic-sets"),
+    },
+    {
+        id: "morsel-driven-parallelism",
+        name: "Morsel-Driven Parallelism",
+        category: "databases" as const,
+        complexity: { time: "O(P · W + P · T)", space: "O(P + W + T · W)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/databases/morsel-driven-parallelism"),
     },
     {
         id: "multi-granularity-locking",

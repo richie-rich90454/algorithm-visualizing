@@ -1,7 +1,7 @@
 /**
  * catalog/computational-finance.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 20 algorithms in the
+ * Metadata and code loaders for the 21 algorithms in the
  * computational-finance category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -63,6 +63,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "point" as const,
         load: () => import("../algo/computational-finance/capm-security-market-line"),
+    },
+    {
+        id: "fama-french-three-factor",
+        name: "Fama-French Three-Factor Model",
+        category: "computational-finance" as const,
+        complexity: { time: "O(T · p^2 + p^3)", space: "O(T + p^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computational-finance/fama-french-three-factor"),
     },
     {
         id: "glosten-milgrom",

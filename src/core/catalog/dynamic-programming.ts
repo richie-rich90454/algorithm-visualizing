@@ -1,7 +1,7 @@
 /**
  * catalog/dynamic-programming.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 325 algorithms in the
+ * Metadata and code loaders for the 329 algorithms in the
  * dynamic-programming category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -183,6 +183,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/binary-strings-no-consecutive-ones"),
+    },
+    {
+        id: "binary-tree-cameras-dp",
+        name: "Binary Tree Cameras (Tree DP)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/dp/binary-tree-cameras-dp"),
     },
     {
         id: "binary-tree-maximum-path-sum",
@@ -583,6 +591,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/derangements-dp"),
+    },
+    {
+        id: "dice-roll-simulation-dp",
+        name: "Dice Roll Simulation (Run-Length DP)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n * 6 * maxRun * 6)", space: "O(6 * maxRun)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/dice-roll-simulation-dp"),
     },
     {
         id: "dice-throw-count-dp",
@@ -1105,6 +1121,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/knight-dialer"),
     },
     {
+        id: "knight-probability-chessboard",
+        name: "Knight Probability in Chessboard",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(k * n^2)", space: "O(n^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/knight-probability-chessboard"),
+    },
+    {
         id: "knuth-optimization",
         name: "Knuth's Optimization",
         category: "dynamic-programming" as const,
@@ -1215,6 +1239,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n²)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/longest-bitonic-subsequence"),
+    },
+    {
+        id: "longest-chunked-palindrome-dp",
+        name: "Longest Chunked Palindrome Decomposition",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n^3)", space: "O(n^2)" },
+        visualType: "text" as const,
+        load: () => import("../algo/dp/longest-chunked-palindrome-dp"),
     },
     {
         id: "longest-common-increasing-subsequence",

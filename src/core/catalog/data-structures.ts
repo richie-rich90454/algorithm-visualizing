@@ -1,7 +1,7 @@
 /**
  * catalog/data-structures.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 347 algorithms in the
+ * Metadata and code loaders for the 348 algorithms in the
  * data-structures category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -2415,6 +2415,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log k)", space: "O(k)" },
         visualType: "array" as const,
         load: () => import("../algo/ds/theta-sketch"),
+    },
+    {
+        id: "thin-heap",
+        name: "Thin Heap",
+        category: "data-structures" as const,
+        complexity: { time: "O(1) insert, O(log n) delete-min", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/ds/thin-heap"),
     },
     {
         id: "tiered-vector",

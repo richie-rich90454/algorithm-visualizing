@@ -1,7 +1,7 @@
 /**
  * catalog/computer-graphics.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 26 algorithms in the
+ * Metadata and code loaders for the 27 algorithms in the
  * computer-graphics category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -159,6 +159,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(O·P)", space: "O(P)" },
         visualType: "grid" as const,
         load: () => import("../algo/computer-graphics/porter-duff-compositing"),
+    },
+    {
+        id: "position-based-dynamics",
+        name: "Position-Based Dynamics",
+        category: "computer-graphics" as const,
+        complexity: { time: "O(steps · iterations · constraints)", space: "O(particles + constraints)" },
+        visualType: "point" as const,
+        load: () => import("../algo/computer-graphics/position-based-dynamics"),
     },
     {
         id: "radiosity",

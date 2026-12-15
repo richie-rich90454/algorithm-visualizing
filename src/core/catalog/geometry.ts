@@ -1,7 +1,7 @@
 /**
  * catalog/geometry.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 347 algorithms in the
+ * Metadata and code loaders for the 351 algorithms in the
  * geometry category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -239,6 +239,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^3)", space: "O(n)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/caratheodory-theorem"),
+    },
+    {
+        id: "carnot-theorem",
+        name: "Carnot's Theorem (Triangle)",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/carnot-theorem"),
     },
     {
         id: "catenary-curve",
@@ -1745,6 +1753,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/newton-fractal"),
     },
     {
+        id: "newton-gauss-line",
+        name: "Newton-Gauss Line",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/newton-gauss-line"),
+    },
+    {
         id: "nine-point-circle-euler-line",
         name: "Nine-Point Circle and Euler Line",
         category: "geometry" as const,
@@ -2041,6 +2057,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/power-diagram"),
     },
     {
+        id: "ptolemy-theorem",
+        name: "Ptolemy's Theorem",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/ptolemy-theorem"),
+    },
+    {
         id: "quadric-error-metrics",
         name: "Quadric Error Metrics Mesh Simplification",
         category: "geometry" as const,
@@ -2215,6 +2239,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(1)" },
         visualType: "graph" as const,
         load: () => import("../algo/geo/rotating-calipers"),
+    },
+    {
+        id: "routh-theorem",
+        name: "Routh's Theorem",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/routh-theorem"),
     },
     {
         id: "rrt-rapidly-exploring-random-tree",

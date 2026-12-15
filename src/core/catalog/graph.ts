@@ -1,7 +1,7 @@
 /**
  * catalog/graph.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 431 algorithms in the
+ * Metadata and code loaders for the 435 algorithms in the
  * graph category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -593,6 +593,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/collective-influence"),
     },
     {
+        id: "color-coding-k-path",
+        name: "Color Coding (k-Path)",
+        category: "graph" as const,
+        complexity: { time: "O(rounds * 2^k * (n + m))", space: "O(2^k * n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/color-coding-k-path"),
+    },
+    {
         id: "color-coding-simple-path",
         name: "Color-Coding Simple Path",
         category: "graph" as const,
@@ -655,6 +663,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(S^2)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/configuration-model"),
+    },
+    {
+        id: "conflict-free-coloring",
+        name: "Conflict-Free Coloring",
+        category: "graph" as const,
+        complexity: { time: "O(n! * n^2) worst case", space: "O(n) search space" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/conflict-free-coloring"),
     },
     {
         id: "connected-components-union-find",
@@ -1089,6 +1105,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/eternal-domination"),
     },
     {
+        id: "farthest-insertion-tsp",
+        name: "Farthest Insertion TSP",
+        category: "graph" as const,
+        complexity: { time: "O(n^3)", space: "O(n^2)" },
+        visualType: "point" as const,
+        load: () => import("../algo/graph/farthest-insertion-tsp"),
+    },
+    {
         id: "feedback-arc-set",
         name: "Feedback Arc Set (Cycle Removal)",
         category: "graph" as const,
@@ -1495,6 +1519,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(B_n · (V + E))", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/hadwiger-number"),
+    },
+    {
+        id: "hafnian-matching-count",
+        name: "Hafnian (Perfect Matching Count)",
+        category: "graph" as const,
+        complexity: { time: "O(n^2 * 2^n)", space: "O(2^n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/hafnian-matching-count"),
     },
     {
         id: "hajos-construction",

@@ -1,7 +1,7 @@
 /**
  * catalog/computational-biology.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 20 algorithms in the
+ * Metadata and code loaders for the 21 algorithms in the
  * computational-biology category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -111,6 +111,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "text" as const,
         load: () => import("../algo/computational-biology/nearest-neighbor-melting-temperature"),
+    },
+    {
+        id: "open-reading-frame-detection",
+        name: "Open Reading Frame Detection",
+        category: "computational-biology" as const,
+        complexity: { time: "O(n)", space: "O(n + o)" },
+        visualType: "text" as const,
+        load: () => import("../algo/computational-biology/open-reading-frame-detection"),
     },
     {
         id: "overlap-layout-consensus",

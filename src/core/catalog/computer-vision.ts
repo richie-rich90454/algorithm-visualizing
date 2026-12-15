@@ -1,7 +1,7 @@
 /**
  * catalog/computer-vision.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 20 algorithms in the
+ * Metadata and code loaders for the 21 algorithms in the
  * computer-vision category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -135,6 +135,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(W·H·k)", space: "O(W·H)" },
         visualType: "grid" as const,
         load: () => import("../algo/computer-vision/photometric-stereo"),
+    },
+    {
+        id: "sauvola-thresholding",
+        name: "Sauvola Adaptive Thresholding",
+        category: "computer-vision" as const,
+        complexity: { time: "O(W · H · w^2)", space: "O(W · H)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-vision/sauvola-thresholding"),
     },
     {
         id: "semi-global-matching",

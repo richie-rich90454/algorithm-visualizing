@@ -1,7 +1,7 @@
 /**
  * catalog/ml-ai.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 542 algorithms in the
+ * Metadata and code loaders for the 546 algorithms in the
  * ml-ai category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -732,6 +732,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/deepseek-sparse-attention"),
     },
     {
+        id: "dempster-shafer",
+        name: "Dempster-Shafer Evidence Combination",
+        category: "ml-ai" as const,
+        complexity: { time: "O(4^n)", space: "O(2^n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/dempster-shafer"),
+    },
+    {
         id: "denoising-diffusion-step",
         name: "Denoising Diffusion Step",
         category: "ml-ai" as const,
@@ -1260,6 +1268,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/ga-lore"),
     },
     {
+        id: "gail",
+        name: "Generative Adversarial Imitation Learning",
+        category: "ml-ai" as const,
+        complexity: { time: "O(S * A)", space: "O(S * A)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/gail"),
+    },
+    {
         id: "gated-delta-net",
         name: "Gated Delta Net",
         category: "ml-ai" as const,
@@ -1378,6 +1394,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(d^3)", space: "O(d^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/ml-ai/gptq-quantization"),
+    },
+    {
+        id: "grad-cam",
+        name: "Grad-CAM",
+        category: "ml-ai" as const,
+        complexity: { time: "O(channels * positions)", space: "O(channels * positions)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/grad-cam"),
     },
     {
         id: "gradient-boosting",
@@ -1682,6 +1706,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n*d*iterations*k)", space: "O(k*d)" },
         visualType: "grid" as const,
         load: () => import("../algo/ml-ai/independent-component-analysis"),
+    },
+    {
+        id: "influence-functions",
+        name: "Influence Functions",
+        category: "ml-ai" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/influence-functions"),
     },
     {
         id: "informer",

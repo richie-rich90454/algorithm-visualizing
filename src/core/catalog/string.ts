@@ -1,7 +1,7 @@
 /**
  * catalog/string.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 328 algorithms in the
+ * Metadata and code loaders for the 330 algorithms in the
  * string category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -233,6 +233,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/bibtex-parser"),
     },
     {
+        id: "bit-parallel-lcs",
+        name: "Bit-Parallel LCS",
+        category: "string" as const,
+        complexity: { time: "O(n · m / w)", space: "O(m / w)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/bit-parallel-lcs"),
+    },
+    {
         id: "bleu-score",
         name: "BLEU Score",
         category: "string" as const,
@@ -295,6 +303,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(r * n)", space: "O(r * n)" },
         visualType: "text" as const,
         load: () => import("../algo/string/brace-expansion"),
+    },
+    {
+        id: "bracelet-generation",
+        name: "Bracelet Generation",
+        category: "string" as const,
+        complexity: { time: "O(N · n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/bracelet-generation"),
     },
     {
         id: "braille-encoding",

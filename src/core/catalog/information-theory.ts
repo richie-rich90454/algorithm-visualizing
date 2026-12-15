@@ -1,7 +1,7 @@
 /**
  * catalog/information-theory.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 23 algorithms in the
+ * Metadata and code loaders for the 24 algorithms in the
  * information-theory category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -143,6 +143,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V + E)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/information-theory/network-coding-multicast"),
+    },
+    {
+        id: "plotkin-bound",
+        name: "Plotkin Bound",
+        category: "information-theory" as const,
+        complexity: { time: "O(M^2 · n)", space: "O(M · n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/information-theory/plotkin-bound"),
     },
     {
         id: "slepian-wolf-coding",

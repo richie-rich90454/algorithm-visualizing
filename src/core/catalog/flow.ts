@@ -1,7 +1,7 @@
 /**
  * catalog/flow.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 142 algorithms in the
+ * Metadata and code loaders for the 144 algorithms in the
  * flow category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -737,6 +737,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/flow/mkm-max-flow"),
     },
     {
+        id: "modi-transportation",
+        name: "MODI (u–v) Method",
+        category: "flow" as const,
+        complexity: { time: "O(m · n) per pivot", space: "O(m · n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/flow/modi-transportation"),
+    },
+    {
         id: "monroe-method",
         name: "Monroe's Method",
         category: "flow" as const,
@@ -1111,6 +1119,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V E^2)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/flow/vertex-split-disjoint-paths"),
+    },
+    {
+        id: "vogel-approximation",
+        name: "Vogel's Approximation Method",
+        category: "flow" as const,
+        complexity: { time: "O((m + n) · m · n)", space: "O(m · n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/flow/vogel-approximation"),
     },
     {
         id: "wardrop-traffic-equilibrium",

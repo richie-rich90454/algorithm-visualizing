@@ -1,7 +1,7 @@
 /**
  * catalog/tree.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 196 algorithms in the
+ * Metadata and code loaders for the 197 algorithms in the
  * tree category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -559,6 +559,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(T k^2 log k)", space: "O(k^2)" },
         visualType: "graph" as const,
         load: () => import("../algo/tree/median-joining-network"),
+    },
+    {
+        id: "mo-on-tree",
+        name: "Mo's Algorithm on Trees",
+        category: "tree" as const,
+        complexity: { time: "O((n + q) sqrt n)", space: "O(n + q)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/mo-on-tree"),
     },
     {
         id: "morris-preorder-traversal",
@@ -1394,9 +1402,9 @@ export const ENTRIES: CatalogEntry[] = [
     },
     {
         id: "tree-reconciliation",
-        name: "Tree Reconciliation",
+        name: "Tree Reconciliation (Duplication-Loss)",
         category: "tree" as const,
-        complexity: { time: "O(|G| * |S|^2)", space: "O(|G| * |S|)" },
+        complexity: { time: "O(g * h)", space: "O(g + h)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/tree-reconciliation"),
     },

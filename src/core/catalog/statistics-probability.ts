@@ -1,7 +1,7 @@
 /**
  * catalog/statistics-probability.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 424 algorithms in the
+ * Metadata and code loaders for the 428 algorithms in the
  * statistics-probability category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1145,6 +1145,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/friedman-test"),
     },
     {
+        id: "friendship-paradox",
+        name: "Friendship Paradox",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(V + E + S)", space: "O(V + E)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/friendship-paradox"),
+    },
+    {
         id: "galton-watson-process",
         name: "Galton-Watson Process",
         category: "statistics-probability" as const,
@@ -1945,6 +1953,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/lin-concordance-correlation"),
     },
     {
+        id: "littles-law",
+        name: "Little's Law",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/littles-law"),
+    },
+    {
         id: "ljung-box-test",
         name: "Ljung-Box Test",
         category: "statistics-probability" as const,
@@ -2375,6 +2391,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(points * terms * iterations)", space: "O(points)" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/noncentral-chi-square"),
+    },
+    {
+        id: "noncentral-f-distribution",
+        name: "Noncentral F Distribution",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(K * G)", space: "O(K + G)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/noncentral-f-distribution"),
     },
     {
         id: "noncentral-t",
@@ -2991,6 +3015,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations * n^2)", space: "O(n^2)" },
         visualType: "point" as const,
         load: () => import("../algo/statistics-probability/stein-variational-gradient-descent"),
+    },
+    {
+        id: "stl-decomposition",
+        name: "STL Decomposition",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(iterations * n * window)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/stl-decomposition"),
     },
     {
         id: "storey-q-value",

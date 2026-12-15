@@ -1,7 +1,7 @@
 /**
  * catalog/math.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 412 algorithms in the
+ * Metadata and code loaders for the 416 algorithms in the
  * math category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -937,6 +937,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/euler-totient"),
     },
     {
+        id: "euler-transform",
+        name: "Euler's Transform",
+        category: "math" as const,
+        complexity: { time: "O(n^2)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/euler-transform"),
+    },
+    {
         id: "even-perfect-numbers-euler",
         name: "Even Perfect Numbers",
         category: "math" as const,
@@ -1753,6 +1761,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/lenstra-elliptic-curve-factorization"),
     },
     {
+        id: "lentz-algorithm",
+        name: "Lentz's Algorithm",
+        category: "math" as const,
+        complexity: { time: "O(iterations)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/lentz-algorithm"),
+    },
+    {
         id: "linear-congruence-solver",
         name: "Linear Congruence Solver",
         category: "math" as const,
@@ -1871,6 +1887,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(t)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/math/machin-formula"),
+    },
+    {
+        id: "madhava-leibniz",
+        name: "Madhava–Leibniz Series",
+        category: "math" as const,
+        complexity: { time: "O(terms)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/madhava-leibniz"),
     },
     {
         id: "magic-hexagon",
@@ -3151,6 +3175,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(m * n)", space: "O(m + n)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/vedic-multiplication"),
+    },
+    {
+        id: "vieta-formulas",
+        name: "Vieta's Formulas",
+        category: "math" as const,
+        complexity: { time: "O(n^2)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/vieta-formulas"),
     },
     {
         id: "vincent-root-isolation",

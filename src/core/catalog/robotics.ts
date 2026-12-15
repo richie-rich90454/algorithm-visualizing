@@ -1,7 +1,7 @@
 /**
  * catalog/robotics.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 22 algorithms in the
+ * Metadata and code loaders for the 23 algorithms in the
  * robotics category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -151,6 +151,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(S(N + S))", space: "O(S + N)" },
         visualType: "point" as const,
         load: () => import("../algo/robotics/stanley-controller"),
+    },
+    {
+        id: "time-optimal-path-parameterization",
+        name: "Time-Optimal Path Parameterization",
+        category: "robotics" as const,
+        complexity: { time: "O(passes · n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/robotics/time-optimal-path-parameterization"),
     },
     {
         id: "trapezoidal-velocity-profile",
