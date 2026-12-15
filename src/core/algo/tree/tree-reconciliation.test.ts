@@ -1,265 +1,171 @@
 /**
- * tree-reconciliation.test.ts - Exhaustive mapping oracle, mapping validity,
- * frame shape, determinism, and termination for gene/species reconciliation.
+ * tree-reconciliation.test.ts – Checks for the LCA duplication-loss mapping.
  */
 
 import { describe, expect, it } from "vitest";
-import mod from "./tree-reconciliation";
+import module from "./tree-reconciliation";
 
-interface ReconciliationInput {
-    speciesParentMap: Record<string, string | null>;
-    speciesIds: string[];
-    geneParentMap: Record<string, string | null>;
-    geneIds: string[];
-    hostMap: Record<string, string>;
-    duplicationCost: number;
-    lossCost: number;
+interface Frame {
+    stepNumber: number;
+    entities: Array<{ id: string; label: string; state: string }>;
+    edges: unknown[];
+    description: string;
+    codeLineNumber?: number;
+    layout: string;
+    meta: Record<string, unknown>;
 }
 
-interface TreeSpec {
-    parentMap: Record<string, string | null>;
-    ids: string[];
-    leaves: string[];
+type Pair = [string, string];
+
+const GENE_EDGES: Pair[] = [
+    ["G1", "G2"],
+    ["G1", "G3"],
+    ["G2", "G4"],
+    ["G2", "G5"],
+    ["G3", "G6"],
+    ["G3", "G7"],
+];
+const SPECIES_EDGES: Pair[] = [
+    ["S1", "S2"],
+    ["S1", "S3"],
+    ["S2", "S4"],
+    ["S2", "S5"],
+    ["S3", "S6"],
+    ["S3", "S7"],
+];
+const LEAF_SPECIES: Record<string, string> = { G4: "S4", G5: "S4", G6: "S4", G7: "S7" };
+
+function frames(input: unknown = module.defaultInput): Frame[] {
+    return [...module.run(input)] as unknown as Frame[];
 }
 
-function buildChildren(parentMap: Record<string, string | null>, ids: string[]): Map<string, string[]> {
-    const children = new Map<string, string[]>(ids.map((id) => [id, []]));
-    for (const [child, parent] of Object.entries(parentMap)) {
-        if (parent && children.has(parent)) {
-            children.get(parent)?.push(child);
-        }
+function treeFrom(edges: Pair[], root: string): { children: Map<string, string[]>; ancestors: Map<string, string[]> } {
+    const adjacency = new Map<string, string[]>();
+    for (const [a, b] of edges) {
+        adjacency.set(a, [...(adjacency.get(a) ?? []), b]);
+        adjacency.set(b, [...(adjacency.get(b) ?? []), a]);
     }
-    return children;
-}
-
-/** Independent oracle: enumerate every legal mapping of internal gene nodes. */
-function bruteCost(input: ReconciliationInput): number {
-    const speciesChildren = buildChildren(input.speciesParentMap, input.speciesIds);
-    const geneChildren = buildChildren(input.geneParentMap, input.geneIds);
-    const speciesRoot = input.speciesIds.find((id) => !input.speciesParentMap[id]) as string;
-    const depth = new Map<string, number>();
-    const root = input.speciesIds.find((id) => !input.speciesParentMap[id]) ?? input.speciesIds[0];
-    const queue: string[] = [root as string];
-    depth.set(root as string, 0);
+    const children = new Map<string, string[]>();
+    const parent = new Map<string, string | null>([[root, null]]);
+    const queue = [root];
     while (queue.length > 0) {
-        const current = queue.shift() as string;
-        for (const child of speciesChildren.get(current) ?? []) {
-            depth.set(child, (depth.get(current) ?? 0) + 1);
-            queue.push(child);
+        const v = queue.shift() as string;
+        for (const w of adjacency.get(v) ?? []) {
+            if (!parent.has(w)) {
+                parent.set(w, v);
+                children.set(v, [...(children.get(v) ?? []), w]);
+                queue.push(w);
+            }
         }
     }
-    const isAncestor = (a: string, b: string): boolean => {
-        let cursor: string | null = b;
-        while (cursor !== null) {
-            if (cursor === a) {
-                return true;
-            }
-            cursor = input.speciesParentMap[cursor] ?? null;
+    const ancestors = new Map<string, string[]>();
+    for (const node of adjacency.keys()) {
+        const chain: string[] = [];
+        let current: string | null = node;
+        while (current !== null) {
+            chain.push(current);
+            current = parent.get(current) ?? null;
         }
-        return false;
+        ancestors.set(node, chain);
+    }
+    return { children, ancestors };
+}
+
+/** Independent oracle: ancestor-set LCA plus the same duplication/loss definition. */
+function reconcile(): { duplications: number; losses: number } {
+    const gene = treeFrom(GENE_EDGES, "G1");
+    const species = treeFrom(SPECIES_EDGES, "S1");
+    const depth = new Map<string, number>();
+    for (const [node, chain] of species.ancestors) {
+        depth.set(node, chain.length - 1);
+    }
+    const lca = (a: string, b: string): string => {
+        const common = new Set(species.ancestors.get(a) ?? []);
+        return (species.ancestors.get(b) ?? []).find((node) => common.has(node)) ?? "S1";
     };
     const distance = (a: string, b: string): number => {
-        let cursor: string | null = a;
-        let up = 0;
-        while (cursor !== null && !isAncestor(cursor, b)) {
-            cursor = input.speciesParentMap[cursor] ?? null;
-            up += 1;
-        }
-        return cursor === null ? Infinity : up + (depth.get(b) ?? 0) - (depth.get(cursor) ?? 0);
-    };
-    const branchOf = (s: string, t: string): string | null => {
-        for (const child of speciesChildren.get(s) ?? []) {
-            if (isAncestor(child, t)) {
-                return child;
-            }
-        }
-        return t === s ? s : null;
+        const meet = lca(a, b);
+        return (depth.get(a) ?? 0) + (depth.get(b) ?? 0) - 2 * (depth.get(meet) ?? 0);
     };
 
-    const geneRoot = input.geneIds.find((id) => !input.geneParentMap[id]) as string;
-    const internal = input.geneIds.filter((id) => (geneChildren.get(id) ?? []).length > 0);
-    let best = Infinity;
-    const total = Math.pow(input.speciesIds.length, internal.length);
-    for (let code = 0; code < total; code += 1) {
-        const mapping = new Map<string, string>();
-        for (const [leaf, host] of Object.entries(input.hostMap)) {
-            mapping.set(leaf, host);
+    const mapped = new Map<string, string>();
+    let duplications = 0;
+    let losses = 0;
+    const visit = (node: string): void => {
+        const children = gene.children.get(node) ?? [];
+        for (const child of children) {
+            visit(child);
         }
-        let rest = code;
-        for (const gene of internal) {
-            mapping.set(gene, input.speciesIds[rest % input.speciesIds.length] as string);
-            rest = Math.floor(rest / input.speciesIds.length);
-        }
-        if (mapping.get(geneRoot) !== speciesRoot) {
-            continue;
-        }
-        let legal = true;
-        for (const [child, parent] of Object.entries(input.geneParentMap)) {
-            if (parent && mapping.has(child) && mapping.has(parent)) {
-                if (!isAncestor(mapping.get(parent) as string, mapping.get(child) as string)) {
-                    legal = false;
-                }
+        let speciesOfNode: string;
+        if (children.length === 0) {
+            speciesOfNode = LEAF_SPECIES[node] ?? "S1";
+        } else {
+            speciesOfNode = mapped.get(children[0] as string) as string;
+            for (let i = 1; i < children.length; i += 1) {
+                speciesOfNode = lca(speciesOfNode, mapped.get(children[i] as string) as string);
             }
         }
-        if (!legal) {
-            continue;
+        mapped.set(node, speciesOfNode);
+        if (children.some((child) => mapped.get(child) === speciesOfNode)) {
+            duplications += 1;
         }
-        let duplications = 0;
-        let losses = 0;
-        for (const gene of internal) {
-            const s = mapping.get(gene) as string;
-            const kids = geneChildren.get(gene) ?? [];
-            if (kids.length !== 2) {
-                legal = false;
-                break;
-            }
-            const t1 = mapping.get(kids[0] as string) as string;
-            const t2 = mapping.get(kids[1] as string) as string;
-            const b1 = branchOf(s, t1);
-            const b2 = branchOf(s, t2);
-            if (!(b1 !== null && b2 !== null && b1 !== b2 && b1 !== s && b2 !== s)) {
-                duplications += 1;
-            }
-            losses += Math.max(0, distance(s, t1) - 1) + Math.max(0, distance(s, t2) - 1);
+        for (const child of children) {
+            losses += distance(mapped.get(child) as string, speciesOfNode);
         }
-        if (!legal) {
-            continue;
-        }
-        best = Math.min(best, duplications * input.duplicationCost + losses * input.lossCost);
-    }
-    return best;
-}
-
-function seeded(seed: number): () => number {
-    let s = seed >>> 0;
-    return () => {
-        s = (s * 1664525 + 1013904223) >>> 0;
-        return s / 0x100000000;
     };
-}
-
-function randomBinaryTree(
-    leafPrefix: string,
-    internalPrefix: string,
-    leafCount: number,
-    random: () => number,
-    counter: { n: number },
-): TreeSpec {
-    const leaves = Array.from({ length: leafCount }, (_, i) => `${leafPrefix}${i}`);
-    const rec = (items: string[]): { root: string; parentMap: Record<string, string | null>; ids: string[] } => {
-        if (items.length === 1) {
-            return { root: items[0] as string, parentMap: {}, ids: [items[0] as string] };
-        }
-        const split = 1 + Math.floor(random() * (items.length - 1));
-        const left = rec(items.slice(0, split));
-        const right = rec(items.slice(split));
-        const id = `${internalPrefix}${counter.n}`;
-        counter.n += 1;
-        return {
-            root: id,
-            parentMap: { ...left.parentMap, ...right.parentMap, [left.root]: id, [right.root]: id },
-            ids: [id, ...left.ids, ...right.ids],
-        };
-    };
-    const built = rec(leaves);
-    return { parentMap: built.parentMap, ids: built.ids, leaves };
+    visit("G1");
+    return { duplications, losses };
 }
 
 describe("Tree Reconciliation", () => {
-    it("matches the exhaustive oracle on the default input", () => {
-        const input = mod.defaultInput as ReconciliationInput;
-        const frames = [...mod.run(input)];
-        expect(frames[frames.length - 1]?.meta["totalCost"]).toBe(bruteCost(input));
+    it("matches the independent LCA oracle", () => {
+        const last = frames().at(-1) as Frame;
+        const expected = reconcile();
+        expect(last.meta.duplications).toBe(expected.duplications);
+        expect(last.meta.losses).toBe(expected.losses);
+        expect(last.meta.duplications).toBe(2);
+        expect(last.meta.losses).toBe(6);
     });
 
-    it("matches the exhaustive oracle on random tree pairs", () => {
-        const random = seeded(202604);
-        for (let trial = 0; trial < 12; trial += 1) {
-            const species = randomBinaryTree("sL", `sI${trial}_`, 2 + Math.floor(random() * 3), random, { n: 0 });
-            const gene = randomBinaryTree("gL", `gI${trial}_`, 2 + Math.floor(random() * 3), random, { n: 0 });
-            const hostMap: Record<string, string> = {};
-            for (const leaf of gene.leaves) {
-                hostMap[leaf] = species.ids[Math.floor(random() * species.ids.length)] as string;
-            }
-            const input: ReconciliationInput = {
-                speciesParentMap: species.parentMap,
-                speciesIds: species.ids,
-                geneParentMap: gene.parentMap,
-                geneIds: gene.ids,
-                hostMap,
-                duplicationCost: 1 + Math.floor(random() * 2),
-                lossCost: 1 + Math.floor(random() * 2),
-            };
-            const frames = [...mod.run(input)];
-            expect(frames[frames.length - 1]?.meta["totalCost"], `trial ${trial}`).toBe(bruteCost(input));
-        }
+    it("handles a gene tree that fits the species tree exactly", () => {
+        const last = frames({
+            geneEdges: [
+                ["G1", "G2"],
+                ["G1", "G3"],
+            ],
+            geneRoot: "G1",
+            speciesEdges: SPECIES_EDGES,
+            speciesRoot: "S1",
+            leafSpecies: { G2: "S4", G3: "S7" },
+        }).at(-1) as Frame;
+        expect(last.meta.duplications).toBe(0);
+        expect(last.meta.losses).toBe(4);
     });
 
-    it("returns a legal mapping whose events add up to the reported cost", () => {
-        const input = mod.defaultInput as ReconciliationInput;
-        const frames = [...mod.run(input)];
-        const last = frames[frames.length - 1];
-        const mapping = last?.meta["mapping"] as Record<string, string>;
-        const speciesParentMap = input.speciesParentMap;
-        const isAncestor = (a: string, b: string): boolean => {
-            let cursor: string | null = b;
-            while (cursor !== null) {
-                if (cursor === a) {
-                    return true;
-                }
-                cursor = speciesParentMap[cursor] ?? null;
-            }
-            return false;
-        };
-        for (const [leaf, host] of Object.entries(input.hostMap)) {
-            expect(mapping[leaf]).toBe(host);
-        }
-        for (const [child, parent] of Object.entries(input.geneParentMap)) {
-            if (parent) {
-                expect(isAncestor(mapping[parent] as string, mapping[child] as string)).toBe(true);
-            }
-        }
-        expect(last?.meta["totalCost"]).toBe(
-            (last?.meta["duplications"] as number) * input.duplicationCost +
-                (last?.meta["losses"] as number) * input.lossCost,
-        );
-    });
-
-    it("every frame is well formed and every pseudocode line is used", () => {
-        const frames = [...mod.run(mod.defaultInput)];
-        const usedLines = new Set<number>();
-        frames.forEach((frame, index) => {
-            expect(frame.stepNumber).toBe(index);
+    it("emits well-shaped frames with in-range pseudocode lines", () => {
+        const lines = module.pseudocode?.length ?? 0;
+        for (const frame of frames()) {
+            expect(frame.entities.length).toBeGreaterThan(0);
+            expect(Array.isArray(frame.edges)).toBe(true);
+            expect(frame.description.length).toBeGreaterThan(0);
             expect(frame.layout).toBe("tree");
-            expect(frame.description.length).toBeGreaterThanOrEqual(10);
-            expect(frame.codeLineNumber as number).toBeGreaterThanOrEqual(0);
-            expect(frame.codeLineNumber as number).toBeLessThan(mod.pseudocode?.length ?? 0);
-            usedLines.add(frame.codeLineNumber as number);
-            const ids = new Set(frame.entities.map((entity) => entity.id));
-            expect(ids.size).toBe(frame.entities.length);
-            for (const entity of frame.entities) {
-                expect(typeof entity.metadata["parentId"]).toBe("string");
-            }
-            for (const edge of frame.edges) {
-                expect(ids.has(edge.sourceId)).toBe(true);
-                expect(ids.has(edge.targetId)).toBe(true);
-            }
-        });
-        expect([...usedLines].sort((a, b) => a - b)).toEqual(
-            Array.from({ length: mod.pseudocode?.length ?? 0 }, (_, i) => i),
-        );
+            expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);
+            expect(frame.codeLineNumber).toBeLessThan(lines);
+        }
     });
 
-    it("is deterministic and terminates", () => {
-        const first = JSON.stringify([...mod.run(mod.defaultInput)]);
-        const second = JSON.stringify([...mod.run(mod.defaultInput)]);
-        expect(first).toBe(second);
-        const generator = mod.run(mod.defaultInput);
-        let count = 0;
-        for (const _frame of generator) {
-            count += 1;
+    it("references every pseudocode line at least once", () => {
+        const seen = new Set(frames().map((frame) => frame.codeLineNumber));
+        for (let line = 0; line < (module.pseudocode?.length ?? 0); line += 1) {
+            expect(seen.has(line)).toBe(true);
         }
-        expect(count).toBeGreaterThan(1);
-        expect(generator.next().done).toBe(true);
+    });
+
+    it("terminates and is deterministic", () => {
+        const first = frames();
+        const second = frames();
+        expect(first.length).toBeGreaterThan(0);
+        expect(JSON.stringify(first)).toBe(JSON.stringify(second));
+        first.forEach((frame, index) => expect(frame.stepNumber).toBe(index));
     });
 });

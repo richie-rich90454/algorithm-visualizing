@@ -1,7 +1,7 @@
 /**
  * catalog/shortest-path.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 138 algorithms in the
+ * Metadata and code loaders for the 141 algorithms in the
  * shortest-path category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -255,6 +255,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V + E)", space: "O(V)" },
         visualType: "graph" as const,
         load: () => import("../algo/path/direction-optimizing-bfs"),
+    },
+    {
+        id: "distance-preserver",
+        name: "Distance Preserver",
+        category: "shortest-path" as const,
+        complexity: { time: "O(E · |T| · (V² + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/path/distance-preserver"),
     },
     {
         id: "distance-sensitivity-oracle",
@@ -825,6 +833,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/path/quickest-path"),
     },
     {
+        id: "radius-stepping",
+        name: "Radius Stepping",
+        category: "shortest-path" as const,
+        complexity: { time: "O(E + V log V)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/path/radius-stepping"),
+    },
+    {
         id: "ramalingam-reps-incremental-sssp",
         name: "Ramalingam-Reps Incremental SSSP",
         category: "shortest-path" as const,
@@ -1095,6 +1111,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(E log V)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/path/widest-path-max-capacity"),
+    },
+    {
+        id: "yen-bellman-ford",
+        name: "Bellman-Ford with Yen's Improvement",
+        category: "shortest-path" as const,
+        complexity: { time: "O(V·E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/path/yen-bellman-ford"),
     },
     {
         id: "yen-k-shortest-paths",

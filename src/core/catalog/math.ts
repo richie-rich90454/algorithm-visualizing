@@ -1,13 +1,21 @@
 /**
  * catalog/math.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 396 algorithms in the
+ * Metadata and code loaders for the 432 algorithms in the
  * math category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
 import type { CatalogEntry } from "./index";
 
 export const ENTRIES: CatalogEntry[] = [
+    {
+        id: "achilles-numbers",
+        name: "Achilles Numbers",
+        category: "math" as const,
+        complexity: { time: "O(n sqrt n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/achilles-numbers"),
+    },
     {
         id: "ackermann-function",
         name: "Ackermann Function",
@@ -183,6 +191,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/barrett-reduction"),
+    },
+    {
+        id: "baum-sweet-sequence",
+        name: "Baum-Sweet Sequence",
+        category: "math" as const,
+        complexity: { time: "O(limit log limit)", space: "O(limit)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/baum-sweet-sequence"),
     },
     {
         id: "bbp-pi-hex-digits",
@@ -409,6 +425,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/cantor-zassenhaus"),
     },
     {
+        id: "cardano-cubic-formula",
+        name: "Cardano's Cubic Formula",
+        category: "math" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/cardano-cubic-formula"),
+    },
+    {
         id: "carmichael-function",
         name: "Carmichael Function",
         category: "math" as const,
@@ -585,6 +609,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/cryptarithm-solver"),
     },
     {
+        id: "cuban-primes",
+        name: "Cuban Primes",
+        category: "math" as const,
+        complexity: { time: "O(L log log L)", space: "O(L)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/cuban-primes"),
+    },
+    {
         id: "cubic-reciprocity",
         name: "Cubic Reciprocity (Eisenstein Integers)",
         category: "math" as const,
@@ -609,6 +641,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/cycle-decomposition"),
     },
     {
+        id: "cyclotomic-polynomial",
+        name: "Cyclotomic Polynomial",
+        category: "math" as const,
+        complexity: { time: "O(n^2)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/cyclotomic-polynomial"),
+    },
+    {
         id: "dedekind-sum",
         name: "Dedekind Sum",
         category: "math" as const,
@@ -623,6 +663,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(m n)", space: "O(m n)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/delannoy-numbers"),
+    },
+    {
+        id: "denesting-radicals",
+        name: "Denesting Radicals",
+        category: "math" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/denesting-radicals"),
     },
     {
         id: "descartes-rule-of-signs",
@@ -817,6 +865,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/elliptic-curve-point-multiplication"),
     },
     {
+        id: "emirp",
+        name: "Emirps",
+        category: "math" as const,
+        complexity: { time: "O(n log log n + π(n)√n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/emirp"),
+    },
+    {
         id: "engel-expansion",
         name: "Engel Expansion",
         category: "math" as const,
@@ -895,6 +951,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(√n)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/euler-totient"),
+    },
+    {
+        id: "euler-transform",
+        name: "Euler's Transform",
+        category: "math" as const,
+        complexity: { time: "O(n^2)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/euler-transform"),
     },
     {
         id: "even-perfect-numbers-euler",
@@ -1249,6 +1313,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/gosper-hack"),
     },
     {
+        id: "goulds-sequence",
+        name: "Gould's Sequence",
+        category: "math" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/goulds-sequence"),
+    },
+    {
         id: "gradient-descent-1d",
         name: "Gradient Descent (1-D)",
         category: "math" as const,
@@ -1417,6 +1489,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/special/hill-climbing"),
     },
     {
+        id: "hoax-numbers",
+        name: "Hoax Numbers",
+        category: "math" as const,
+        complexity: { time: "O(limit * sqrt(limit))", space: "O(limit)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/hoax-numbers"),
+    },
+    {
         id: "hofstadter-q",
         name: "Hofstadter Q Sequence",
         category: "math" as const,
@@ -1497,12 +1577,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/interpolation-neville"),
     },
     {
+        id: "inventory-sequence",
+        name: "Inventory Sequence",
+        category: "math" as const,
+        complexity: { time: "O(k)", space: "O(k)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/inventory-sequence"),
+    },
+    {
         id: "jacobi-symbol",
         name: "Jacobi Symbol",
         category: "math" as const,
         complexity: { time: "O(log a log n)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/jacobi-symbol"),
+    },
+    {
+        id: "jacobi-theta-function",
+        name: "Jacobi Theta Function",
+        category: "math" as const,
+        complexity: { time: "O(N)", space: "O(N)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/jacobi-theta-function"),
     },
     {
         id: "jordan-totient",
@@ -1569,6 +1665,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/kempner-function"),
     },
     {
+        id: "kharitonov-stability",
+        name: "Kharitonov Stability",
+        category: "math" as const,
+        complexity: { time: "O(degree^2)", space: "O(degree^2)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/kharitonov-stability"),
+    },
+    {
         id: "kitamasa-linear-recurrence",
         name: "Kitamasa Linear Recurrence",
         category: "math" as const,
@@ -1583,6 +1687,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/math/kolakoski-sequence"),
+    },
+    {
+        id: "kostka-numbers",
+        name: "Kostka Numbers",
+        category: "math" as const,
+        complexity: { time: "O(k * s^2)", space: "O(s)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/kostka-numbers"),
     },
     {
         id: "kronecker-product",
@@ -1681,6 +1793,22 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/lenstra-elliptic-curve-factorization"),
     },
     {
+        id: "lentz-algorithm",
+        name: "Lentz's Algorithm",
+        category: "math" as const,
+        complexity: { time: "O(iterations)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/lentz-algorithm"),
+    },
+    {
+        id: "leyland-numbers",
+        name: "Leyland Numbers",
+        category: "math" as const,
+        complexity: { time: "O(P log P)", space: "O(P)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/leyland-numbers"),
+    },
+    {
         id: "linear-congruence-solver",
         name: "Linear Congruence Solver",
         category: "math" as const,
@@ -1703,6 +1831,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/linear-sieve"),
+    },
+    {
+        id: "liouville-function",
+        name: "Liouville Function",
+        category: "math" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/liouville-function"),
     },
     {
         id: "lll-lattice-reduction",
@@ -1777,6 +1913,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/lucky-number-sieve"),
     },
     {
+        id: "lucy-hedgehog-prime-counting",
+        name: "Lucy_Hedgehog Prime Counting",
+        category: "math" as const,
+        complexity: { time: "O(n^(3/4))", space: "O(sqrt n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/lucy-hedgehog-prime-counting"),
+    },
+    {
         id: "lychrel-number",
         name: "Lychrel Number Process",
         category: "math" as const,
@@ -1791,6 +1935,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(t)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/math/machin-formula"),
+    },
+    {
+        id: "madhava-leibniz",
+        name: "Madhava–Leibniz Series",
+        category: "math" as const,
+        complexity: { time: "O(terms)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/madhava-leibniz"),
     },
     {
         id: "magic-hexagon",
@@ -1847,6 +1999,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations * n^3)", space: "O(n^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/matrix-square-root"),
+    },
+    {
+        id: "mayan-numerals",
+        name: "Mayan Numerals",
+        category: "math" as const,
+        complexity: { time: "O(digits)", space: "O(digits)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/mayan-numerals"),
     },
     {
         id: "menage-numbers",
@@ -1975,6 +2135,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log R)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/montgomery-reduction"),
+    },
+    {
+        id: "moser-de-bruijn-sequence",
+        name: "Moser-de Bruijn Sequence",
+        category: "math" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/moser-de-bruijn-sequence"),
     },
     {
         id: "motzkin-numbers",
@@ -2225,6 +2393,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/perrin-sequence"),
     },
     {
+        id: "pierpont-primes",
+        name: "Pierpont Primes",
+        category: "math" as const,
+        complexity: { time: "O(U * V * sqrt(max n))", space: "O(U * V)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/pierpont-primes"),
+    },
+    {
         id: "pillai-arithmetical-function",
         name: "Pillai's Arithmetical Function",
         category: "math" as const,
@@ -2369,6 +2545,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/popcount-swar"),
     },
     {
+        id: "poulet-numbers",
+        name: "Poulet Numbers",
+        category: "math" as const,
+        complexity: { time: "O(L log L)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/poulet-numbers"),
+    },
+    {
         id: "powerful-numbers",
         name: "Powerful Numbers",
         category: "math" as const,
@@ -2457,6 +2641,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/quadratic-sieve"),
     },
     {
+        id: "quater-imaginary-conversion",
+        name: "Quater-Imaginary Base Conversion",
+        category: "math" as const,
+        complexity: { time: "O(log n)", space: "O(log n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/quater-imaginary-conversion"),
+    },
+    {
         id: "raders-fft",
         name: "Rader's FFT (Prime Length)",
         category: "math" as const,
@@ -2489,12 +2681,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/random-number-lcg"),
     },
     {
+        id: "real-cepstrum",
+        name: "Real Cepstrum",
+        category: "math" as const,
+        complexity: { time: "O(n^2)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/real-cepstrum"),
+    },
+    {
         id: "recaman-sequence",
         name: "Recamán Sequence",
         category: "math" as const,
         complexity: { time: "O(N)", space: "O(N)" },
         visualType: "array" as const,
         load: () => import("../algo/math/recaman-sequence"),
+    },
+    {
+        id: "refactorable-numbers",
+        name: "Refactorable Numbers",
+        category: "math" as const,
+        complexity: { time: "O(n sqrt n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/refactorable-numbers"),
     },
     {
         id: "regula-falsi-illinois",
@@ -2737,6 +2945,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/smith-numbers"),
     },
     {
+        id: "solinas-reduction",
+        name: "Solinas Reduction",
+        category: "math" as const,
+        complexity: { time: "O(m)", space: "O(m)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/solinas-reduction"),
+    },
+    {
         id: "solovay-strassen-test",
         name: "Solovay-Strassen Test",
         category: "math" as const,
@@ -2761,6 +2977,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/sophie-germain-primes"),
     },
     {
+        id: "sphenic-numbers",
+        name: "Sphenic Numbers",
+        category: "math" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/sphenic-numbers"),
+    },
+    {
         id: "split-radix-fft",
         name: "Split-Radix FFT",
         category: "math" as const,
@@ -2777,6 +3001,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/squarefree-factorization"),
     },
     {
+        id: "squarefree-word",
+        name: "Squarefree Word",
+        category: "math" as const,
+        complexity: { time: "O(iterations * length^3)", space: "O(length)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/squarefree-word"),
+    },
+    {
         id: "stanley-sequence",
         name: "Stanley Sequence",
         category: "math" as const,
@@ -2791,6 +3023,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(v²)", space: "O(v²)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/steiner-triple-system"),
+    },
+    {
+        id: "steinhaus-johnson-trotter",
+        name: "Steinhaus-Johnson-Trotter",
+        category: "math" as const,
+        complexity: { time: "O(n * n!)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/steinhaus-johnson-trotter"),
     },
     {
         id: "stern-brocot-tree",
@@ -2969,6 +3209,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/trial-division-factorization"),
     },
     {
+        id: "tribonacci-numbers",
+        name: "Tribonacci Numbers",
+        category: "math" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/tribonacci-numbers"),
+    },
+    {
         id: "truncatable-primes",
         name: "Truncatable Primes",
         category: "math" as const,
@@ -3025,12 +3273,44 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/van-eck-sequence"),
     },
     {
+        id: "vedic-multiplication",
+        name: "Vedic Multiplication",
+        category: "math" as const,
+        complexity: { time: "O(m * n)", space: "O(m + n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/vedic-multiplication"),
+    },
+    {
+        id: "vieta-formulas",
+        name: "Vieta's Formulas",
+        category: "math" as const,
+        complexity: { time: "O(n^2)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/vieta-formulas"),
+    },
+    {
+        id: "viete-pi-formula",
+        name: "Viete's Formula for Pi",
+        category: "math" as const,
+        complexity: { time: "O(terms)", space: "O(terms)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/viete-pi-formula"),
+    },
+    {
         id: "vincent-root-isolation",
         name: "Vincent Root Isolation",
         category: "math" as const,
         complexity: { time: "O(depth * degree^2) per interval", space: "O(degree * intervals)" },
         visualType: "point" as const,
         load: () => import("../algo/math/vincent-root-isolation"),
+    },
+    {
+        id: "von-mangoldt-function",
+        name: "Von Mangoldt Function",
+        category: "math" as const,
+        complexity: { time: "O(N log N)", space: "O(N)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/von-mangoldt-function"),
     },
     {
         id: "wallace-tree-multiplication",
@@ -3127,6 +3407,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(p) BigInt operations per prime", space: "O(p) digits" },
         visualType: "array" as const,
         load: () => import("../algo/math/wolstenholme-theorem"),
+    },
+    {
+        id: "woodall-numbers",
+        name: "Woodall Numbers",
+        category: "math" as const,
+        complexity: { time: "O(k * sqrt(max W))", space: "O(k)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/woodall-numbers"),
     },
     {
         id: "wynn-epsilon",

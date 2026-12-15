@@ -2,7 +2,7 @@
     "name": "algorithm-visualizing",
     "version": "1.20.0",
     "private": true,
-    "description": "Interactive, offline-capable visualizer for 5610 algorithms across 30 computer science categories.",
+    "description": "Interactive, offline-capable visualizer for 6004 algorithms across 30 computer science categories.",
     "type": "module",
     "keywords": [
         "algorithms",
@@ -33,7 +33,7 @@
         "docs:dev": "bun scripts/generate-docs.ts && vitepress dev docs",
         "docs:build": "bun scripts/generate-docs.ts && node scripts/build-docs.mjs && node scripts/copy-docs.mjs",
         "build:all": "bun run build && bun run docs:build",
-        "type-check": "vue-tsc --build",
+        "type-check": "node scripts/type-check.mjs",
         "format": "oxfmt .",
         "format:check": "oxfmt --check .",
         "test": "vitest run",

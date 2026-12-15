@@ -1,7 +1,7 @@
 /**
  * catalog/quantum.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 175 algorithms in the
+ * Metadata and code loaders for the 178 algorithms in the
  * quantum category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -505,12 +505,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/quantum/iswap-gate"),
     },
     {
+        id: "iterative-phase-estimation",
+        name: "Iterative Phase Estimation",
+        category: "quantum" as const,
+        complexity: { time: "O(k) controlled evolutions", space: "O(1) qubits" },
+        visualType: "array" as const,
+        load: () => import("../algo/quantum/iterative-phase-estimation"),
+    },
+    {
         id: "jordan-wigner-transformation",
         name: "Jordan-Wigner Transformation",
         category: "quantum" as const,
         complexity: { time: "O(n^2)", space: "O(n)" },
         visualType: "text" as const,
         load: () => import("../algo/quantum/jordan-wigner-transformation"),
+    },
+    {
+        id: "landau-zener-transition",
+        name: "Landau-Zener Transition",
+        category: "quantum" as const,
+        complexity: { time: "O(steps)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/quantum/landau-zener-transition"),
     },
     {
         id: "lattice-surgery",
@@ -1215,6 +1231,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1) per syndrome", space: "O(2^7) state vector" },
         visualType: "array" as const,
         load: () => import("../algo/quantum/steane-code"),
+    },
+    {
+        id: "stinespring-dilation",
+        name: "Stinespring Dilation",
+        category: "quantum" as const,
+        complexity: { time: "O(d^4)", space: "O(d^2)" },
+        visualType: "array" as const,
+        load: () => import("../algo/quantum/stinespring-dilation"),
     },
     {
         id: "subset-sum-quantum",

@@ -1,7 +1,7 @@
 /**
  * catalog/production-systems.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 256 algorithms in the
+ * Metadata and code loaders for the 259 algorithms in the
  * production-systems category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -23,6 +23,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(ticks)", space: "O(ticks)" },
         visualType: "array" as const,
         load: () => import("../algo/production-systems/adaptive-load-shedding"),
+    },
+    {
+        id: "adaptive-query-execution",
+        name: "Adaptive Query Execution",
+        category: "production-systems" as const,
+        complexity: { time: "O(partitions)", space: "O(partitions)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/production-systems/adaptive-query-execution"),
     },
     {
         id: "adler-32-checksum",
@@ -721,6 +729,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/production-systems/futex"),
     },
     {
+        id: "fuzzy-checkpoint",
+        name: "Fuzzy Checkpoint",
+        category: "production-systems" as const,
+        complexity: { time: "O(d log d)", space: "O(d)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/production-systems/fuzzy-checkpoint"),
+    },
+    {
         id: "garbage-collection-copying",
         name: "Semi-Space Copying Garbage Collection",
         category: "production-systems" as const,
@@ -879,6 +895,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(k)" },
         visualType: "grid" as const,
         load: () => import("../algo/production-systems/idempotency-key"),
+    },
+    {
+        id: "incremental-view-maintenance",
+        name: "Incremental View Maintenance",
+        category: "production-systems" as const,
+        complexity: { time: "O(n) build, O(1) per delta", space: "O(groups)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/production-systems/incremental-view-maintenance"),
     },
     {
         id: "inverted-index",

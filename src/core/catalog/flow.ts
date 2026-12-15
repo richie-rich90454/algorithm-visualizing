@@ -1,7 +1,7 @@
 /**
  * catalog/flow.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 140 algorithms in the
+ * Metadata and code loaders for the 145 algorithms in the
  * flow category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -313,6 +313,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/flow/generalized-assignment"),
     },
     {
+        id: "generalized-max-flow",
+        name: "Generalized Maximum Flow",
+        category: "flow" as const,
+        complexity: { time: "O(2^(P+E) · E³)", space: "O(P·E + E²)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/flow/generalized-max-flow"),
+    },
+    {
         id: "global-relabel-heuristic",
         name: "Global Relabel Heuristic",
         category: "flow" as const,
@@ -399,6 +407,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n³)", space: "O(n²)" },
         visualType: "matrix" as const,
         load: () => import("../algo/flow/hungarian"),
+    },
+    {
+        id: "huntington-hill-apportionment",
+        name: "Huntington-Hill Apportionment",
+        category: "flow" as const,
+        complexity: { time: "O(seats · states)", space: "O(states)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/flow/huntington-hill-apportionment"),
     },
     {
         id: "hypergraph-min-cut",
@@ -719,6 +735,22 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(|T|·V² + 2^|T|·|T|²)", space: "O(V + E + 2^|T|)" },
         visualType: "graph" as const,
         load: () => import("../algo/flow/minimum-t-join"),
+    },
+    {
+        id: "mkm-max-flow",
+        name: "Malhotra-Kumar-Maheshwari Max Flow",
+        category: "flow" as const,
+        complexity: { time: "O(V²·E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/flow/mkm-max-flow"),
+    },
+    {
+        id: "modi-transportation",
+        name: "MODI (u–v) Method",
+        category: "flow" as const,
+        complexity: { time: "O(m · n) per pivot", space: "O(m · n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/flow/modi-transportation"),
     },
     {
         id: "monroe-method",
@@ -1095,6 +1127,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V E^2)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/flow/vertex-split-disjoint-paths"),
+    },
+    {
+        id: "vogel-approximation",
+        name: "Vogel's Approximation Method",
+        category: "flow" as const,
+        complexity: { time: "O((m + n) · m · n)", space: "O(m · n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/flow/vogel-approximation"),
     },
     {
         id: "wardrop-traffic-equilibrium",

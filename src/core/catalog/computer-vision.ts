@@ -1,7 +1,7 @@
 /**
  * catalog/computer-vision.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 20 algorithms in the
+ * Metadata and code loaders for the 23 algorithms in the
  * computer-vision category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -137,12 +137,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/computer-vision/photometric-stereo"),
     },
     {
+        id: "sauvola-thresholding",
+        name: "Sauvola Adaptive Thresholding",
+        category: "computer-vision" as const,
+        complexity: { time: "O(W · H · w^2)", space: "O(W · H)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-vision/sauvola-thresholding"),
+    },
+    {
         id: "semi-global-matching",
         name: "Semi-Global Matching",
         category: "computer-vision" as const,
         complexity: { time: "O(R·W·H·D)", space: "O(W·H·D)" },
         visualType: "grid" as const,
         load: () => import("../algo/computer-vision/semi-global-matching"),
+    },
+    {
+        id: "sobel-edge-detection",
+        name: "Sobel Edge Detection",
+        category: "computer-vision" as const,
+        complexity: { time: "O(W · H)", space: "O(W · H)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-vision/sobel-edge-detection"),
     },
     {
         id: "ssim",
@@ -159,6 +175,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(W*H*k^2)", space: "O(W*H)" },
         visualType: "grid" as const,
         load: () => import("../algo/computer-vision/structure-tensor"),
+    },
+    {
+        id: "tsdf-fusion",
+        name: "TSDF Fusion",
+        category: "computer-vision" as const,
+        complexity: { time: "O(F·V)", space: "O(V)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-vision/tsdf-fusion"),
     },
     {
         id: "viola-jones-face-detection",

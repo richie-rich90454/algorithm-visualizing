@@ -1,7 +1,7 @@
 /**
  * catalog/numerical-optimization.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 203 algorithms in the
+ * Metadata and code loaders for the 205 algorithms in the
  * numerical-optimization category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1017,6 +1017,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/numerical-optimization/levenberg-marquardt"),
     },
     {
+        id: "lobpcg",
+        name: "LOBPCG",
+        category: "numerical-optimization" as const,
+        complexity: { time: "O(iterations * n^2)", space: "O(n^2)" },
+        visualType: "array" as const,
+        load: () => import("../algo/numerical-optimization/lobpcg"),
+    },
+    {
         id: "lsqr",
         name: "LSQR Least Squares",
         category: "numerical-optimization" as const,
@@ -1567,6 +1575,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(m*n^2 + n^3)", space: "O(n^2)" },
         visualType: "array" as const,
         load: () => import("../algo/numerical-optimization/tikhonov-regularization"),
+    },
+    {
+        id: "total-least-squares",
+        name: "Total Least Squares",
+        category: "numerical-optimization" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/numerical-optimization/total-least-squares"),
     },
     {
         id: "trapezoidal-rule",

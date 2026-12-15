@@ -1,7 +1,7 @@
 /**
  * catalog/databases.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 15 algorithms in the
+ * Metadata and code loaders for the 20 algorithms in the
  * databases category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -9,12 +9,28 @@ import type { CatalogEntry } from "./index";
 
 export const ENTRIES: CatalogEntry[] = [
     {
+        id: "bit-sliced-index",
+        name: "Bit-Sliced Index",
+        category: "databases" as const,
+        complexity: { time: "O(b * n / w)", space: "O(b * n / w)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/databases/bit-sliced-index"),
+    },
+    {
         id: "btree-bulk-loading",
         name: "B+ Tree Bulk Loading",
         category: "databases" as const,
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/databases/btree-bulk-loading"),
+    },
+    {
+        id: "btree-latch-crabbing",
+        name: "B+ Tree Latch Crabbing",
+        category: "databases" as const,
+        complexity: { time: "O(h + k)", space: "O(h)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/databases/btree-latch-crabbing"),
     },
     {
         id: "cascades-optimizer",
@@ -73,12 +89,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/databases/magic-sets"),
     },
     {
+        id: "morsel-driven-parallelism",
+        name: "Morsel-Driven Parallelism",
+        category: "databases" as const,
+        complexity: { time: "O(P · W + P · T)", space: "O(P + W + T · W)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/databases/morsel-driven-parallelism"),
+    },
+    {
         id: "multi-granularity-locking",
         name: "Multi-Granularity Locking",
         category: "databases" as const,
         complexity: { time: "O(O·H·L)", space: "O(N + K + Q)" },
         visualType: "grid" as const,
         load: () => import("../algo/databases/multi-granularity-locking"),
+    },
+    {
+        id: "predicate-locking",
+        name: "Predicate Locking",
+        category: "databases" as const,
+        complexity: { time: "O((n+q) log n)", space: "O(n+q)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/databases/predicate-locking"),
     },
     {
         id: "slotted-page",
@@ -111,6 +143,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(S * m)", space: "O(m * L + S)" },
         visualType: "grid" as const,
         load: () => import("../algo/databases/threshold-algorithm"),
+    },
+    {
+        id: "why-provenance",
+        name: "Why-Provenance",
+        category: "databases" as const,
+        complexity: { time: "O(product of relation sizes)", space: "O(W · A)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/databases/why-provenance"),
     },
     {
         id: "window-function",

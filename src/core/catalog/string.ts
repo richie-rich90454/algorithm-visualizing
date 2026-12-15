@@ -1,7 +1,7 @@
 /**
  * catalog/string.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 315 algorithms in the
+ * Metadata and code loaders for the 355 algorithms in the
  * string category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -145,6 +145,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/base32-encoding"),
     },
     {
+        id: "base36-encoding",
+        name: "Base36 Encoding",
+        category: "string" as const,
+        complexity: { time: "O(log36 v)", space: "O(log36 v)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/base36-encoding"),
+    },
+    {
         id: "base45-encoding",
         name: "Base45 Encoding",
         category: "string" as const,
@@ -159,6 +167,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n²)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/string/base58-encoding"),
+    },
+    {
+        id: "base62-encoding",
+        name: "Base62 Encoding",
+        category: "string" as const,
+        complexity: { time: "O(n^2)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/base62-encoding"),
     },
     {
         id: "base64-encoding",
@@ -185,6 +201,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/baudot-code"),
     },
     {
+        id: "bbcode-parsing",
+        name: "BBCode Parsing",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/bbcode-parsing"),
+    },
+    {
         id: "bcp47-language-tag-parsing",
         name: "BCP 47 Language Tag Parsing",
         category: "string" as const,
@@ -207,6 +231,22 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "text" as const,
         load: () => import("../algo/string/bibtex-parser"),
+    },
+    {
+        id: "bijective-numeration",
+        name: "Bijective Numeration",
+        category: "string" as const,
+        complexity: { time: "O(log_k n)", space: "O(log_k n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/bijective-numeration"),
+    },
+    {
+        id: "bit-parallel-lcs",
+        name: "Bit-Parallel LCS",
+        category: "string" as const,
+        complexity: { time: "O(n · m / w)", space: "O(m / w)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/bit-parallel-lcs"),
     },
     {
         id: "bleu-score",
@@ -273,6 +313,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/brace-expansion"),
     },
     {
+        id: "bracelet-generation",
+        name: "Bracelet Generation",
+        category: "string" as const,
+        complexity: { time: "O(N · n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/bracelet-generation"),
+    },
+    {
         id: "braille-encoding",
         name: "Braille Encoding",
         category: "string" as const,
@@ -305,6 +353,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/burrows-wheeler-transform"),
     },
     {
+        id: "buzhash",
+        name: "Buzhash Rolling Hash",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(1)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/buzhash"),
+    },
+    {
         id: "byte-pair-encoding-tokenization",
         name: "BPE Tokenization",
         category: "string" as const,
@@ -329,6 +385,22 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/cartesian-tree-matching"),
     },
     {
+        id: "caverphone",
+        name: "Caverphone 2.0",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/caverphone"),
+    },
+    {
+        id: "cbor-decoding",
+        name: "CBOR Decoding",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(d)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/cbor-decoding"),
+    },
+    {
         id: "center-star-multiple-alignment",
         name: "Center-Star Multiple Alignment",
         category: "string" as const,
@@ -337,12 +409,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/center-star-multiple-alignment"),
     },
     {
+        id: "cesu8-encoding",
+        name: "CESU-8 Encoding",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/cesu8-encoding"),
+    },
+    {
         id: "checksum-fletcher",
         name: "Fletcher Checksum",
         category: "string" as const,
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/string/checksum-fletcher"),
+    },
+    {
+        id: "chinese-numeral-conversion",
+        name: "Chinese Numeral Conversion",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/chinese-numeral-conversion"),
     },
     {
         id: "chomsky-normal-form",
@@ -359,6 +447,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(p + q)", space: "O(p + q)" },
         visualType: "text" as const,
         load: () => import("../algo/string/christoffel-word-generation"),
+    },
+    {
+        id: "cigar-parsing",
+        name: "CIGAR String Parsing",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(operations)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/cigar-parsing"),
     },
     {
         id: "cobs-encoding",
@@ -431,6 +527,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(s)" },
         visualType: "text" as const,
         load: () => import("../algo/string/css-selector-parsing"),
+    },
+    {
+        id: "css-tokenizer",
+        name: "CSS Tokenizer",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/css-tokenizer"),
     },
     {
         id: "csv-rfc4180-parser",
@@ -561,6 +665,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/duval-lyndon"),
     },
     {
+        id: "ean-13-barcode",
+        name: "EAN-13 Barcode",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/ean-13-barcode"),
+    },
+    {
         id: "earley-parsing",
         name: "Earley Parsing",
         category: "string" as const,
@@ -575,6 +687,22 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(1)" },
         visualType: "text" as const,
         load: () => import("../algo/string/east-asian-width"),
+    },
+    {
+        id: "ebcdic-encoding",
+        name: "EBCDIC Encoding (CP037)",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(1)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/ebcdic-encoding"),
+    },
+    {
+        id: "editex",
+        name: "Editex",
+        category: "string" as const,
+        complexity: { time: "O(mn)", space: "O(mn)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/editex"),
     },
     {
         id: "eertree",
@@ -615,6 +743,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "text" as const,
         load: () => import("../algo/string/email-address-parsing"),
+    },
+    {
+        id: "english-words-to-number",
+        name: "English Words to Number",
+        category: "string" as const,
+        complexity: { time: "O(w)", space: "O(w)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/english-words-to-number"),
     },
     {
         id: "episode-matching",
@@ -679,6 +815,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(input length)", space: "O(states)" },
         visualType: "graph" as const,
         load: () => import("../algo/ds/finite-state-transducer"),
+    },
+    {
+        id: "flesch-kincaid-readability",
+        name: "Flesch-Kincaid Readability",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/flesch-kincaid-readability"),
     },
     {
         id: "fm-index-locate",
@@ -753,12 +897,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/generalized-suffix-tree"),
     },
     {
+        id: "gff-parsing",
+        name: "GFF3 Parsing",
+        category: "string" as const,
+        complexity: { time: "O(total characters)", space: "O(features)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/gff-parsing"),
+    },
+    {
         id: "gitignore-pattern-matching",
         name: ".gitignore Pattern Matching",
         category: "string" as const,
         complexity: { time: "O(paths * patterns * path length)", space: "O(paths * patterns)" },
         visualType: "grid" as const,
         load: () => import("../algo/string/gitignore-pattern-matching"),
+    },
+    {
+        id: "gll-parser",
+        name: "GLL Parser",
+        category: "string" as const,
+        complexity: { time: "O(n^3)", space: "O(n^2)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/gll-parser"),
     },
     {
         id: "glr-parsing",
@@ -833,6 +993,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/hangul-jamo-composition"),
     },
     {
+        id: "hcl-parsing",
+        name: "HCL Parsing",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/hcl-parsing"),
+    },
+    {
         id: "hdb3-line-coding",
         name: "HDB3 Line Coding",
         category: "string" as const,
@@ -841,12 +1009,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/hdb3-line-coding"),
     },
     {
+        id: "hexdump",
+        name: "Hex Dump",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/hexdump"),
+    },
+    {
         id: "hirschberg-alignment",
         name: "Hirschberg",
         category: "string" as const,
         complexity: { time: "O(nm)", space: "O(min(n,m))" },
         visualType: "grid" as const,
         load: () => import("../algo/string/hirschberg-alignment"),
+    },
+    {
+        id: "histogram-diff",
+        name: "Histogram Diff",
+        category: "string" as const,
+        complexity: { time: "O(n * m * min(n, m))", space: "O(n + m)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/histogram-diff"),
     },
     {
         id: "hl7-parsing",
@@ -1017,6 +1201,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/java-class-file-parsing"),
     },
     {
+        id: "java-properties-parsing",
+        name: "Java Properties Parsing",
+        category: "string" as const,
+        complexity: { time: "O(total characters)", space: "O(entries)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/java-properties-parsing"),
+    },
+    {
         id: "json-parser",
         name: "JSON Recursive Descent Parser",
         category: "string" as const,
@@ -1049,12 +1241,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/json-schema-validation"),
     },
     {
+        id: "json5-parser",
+        name: "JSON5 Parser",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/json5-parser"),
+    },
+    {
         id: "jsonpath-query",
         name: "JSONPath Query",
         category: "string" as const,
         complexity: { time: "O(segments * nodes)", space: "O(nodes)" },
         visualType: "text" as const,
         load: () => import("../algo/string/jsonpath-query"),
+    },
+    {
+        id: "jwt-decoding",
+        name: "JWT Decoding",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/jwt-decoding"),
     },
     {
         id: "kangaroo-approximate-matching",
@@ -1337,6 +1545,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/markov-algorithm-string-rewriting"),
     },
     {
+        id: "match-rating-approach",
+        name: "Match Rating Approach",
+        category: "string" as const,
+        complexity: { time: "O(n + m)", space: "O(n + m)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/match-rating-approach"),
+    },
+    {
         id: "maximum-matching-segmentation",
         name: "Maximum Matching Segmentation",
         category: "string" as const,
@@ -1383,6 +1599,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(e)" },
         visualType: "grid" as const,
         load: () => import("../algo/string/midi-parsing"),
+    },
+    {
+        id: "miller-line-coding",
+        name: "Miller Line Coding",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/miller-line-coding"),
     },
     {
         id: "mime-encoded-word-decoding",
@@ -1609,6 +1833,22 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/pcap-file-parsing"),
     },
     {
+        id: "pdb-parsing",
+        name: "PDB Parsing",
+        category: "string" as const,
+        complexity: { time: "O(lines)", space: "O(atoms)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/pdb-parsing"),
+    },
+    {
+        id: "pearson-hashing",
+        name: "Pearson Hashing",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(1)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/pearson-hashing"),
+    },
+    {
         id: "percent-encoding",
         name: "Percent-Encoding",
         category: "string" as const,
@@ -1625,12 +1865,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/pgn-parsing"),
     },
     {
+        id: "phylip-parsing",
+        name: "PHYLIP Parsing",
+        category: "string" as const,
+        complexity: { time: "O(total characters)", space: "O(taxa * sites)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/phylip-parsing"),
+    },
+    {
         id: "pig-latin-translation",
         name: "Pig Latin Translation",
         category: "string" as const,
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "text" as const,
         load: () => import("../algo/string/pig-latin-translation"),
+    },
+    {
+        id: "pigpen-cipher",
+        name: "Pigpen Cipher",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/pigpen-cipher"),
     },
     {
         id: "pike-vm",
@@ -1897,6 +2153,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/sentence-boundary-detection"),
     },
     {
+        id: "sentence-segmentation",
+        name: "Sentence Segmentation",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/sentence-segmentation"),
+    },
+    {
         id: "sequitur-grammar-inference",
         name: "Sequitur Grammar Inference",
         category: "string" as const,
@@ -2049,12 +2313,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/srt-subtitle-parsing"),
     },
     {
+        id: "stockholm-alignment-parsing",
+        name: "Stockholm Alignment Parsing",
+        category: "string" as const,
+        complexity: { time: "O(total characters)", space: "O(alignment)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/stockholm-alignment-parsing"),
+    },
+    {
         id: "string-attractor-greedy",
         name: "String Attractor (Greedy)",
         category: "string" as const,
         complexity: { time: "O(n^3)", space: "O(n^2)" },
         visualType: "text" as const,
         load: () => import("../algo/string/string-attractor-greedy"),
+    },
+    {
+        id: "string-b-tree",
+        name: "String B-tree",
+        category: "string" as const,
+        complexity: { time: "O(m log_B n + occ)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/string/string-b-tree"),
     },
     {
         id: "string-to-integer-atoi",
@@ -2185,6 +2465,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/tag-system"),
     },
     {
+        id: "tap-code",
+        name: "Tap Code",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/tap-code"),
+    },
+    {
         id: "text-justification",
         name: "Text Justification",
         category: "string" as const,
@@ -2223,6 +2511,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(d)" },
         visualType: "text" as const,
         load: () => import("../algo/string/toml-parser"),
+    },
+    {
+        id: "truncated-binary-coding",
+        name: "Truncated Binary Coding",
+        category: "string" as const,
+        complexity: { time: "O(1)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/truncated-binary-coding"),
     },
     {
         id: "tunstall-coding",
@@ -2377,12 +2673,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/vcard-parsing"),
     },
     {
+        id: "vcf-parsing",
+        name: "VCF Parsing",
+        category: "string" as const,
+        complexity: { time: "O(total characters)", space: "O(records)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/vcf-parsing"),
+    },
+    {
         id: "wadler-pretty-printer",
         name: "Wadler Pretty Printer",
         category: "string" as const,
         complexity: { time: "O(n · w)", space: "O(n)" },
         visualType: "text" as const,
         load: () => import("../algo/string/wadler-pretty-printer"),
+    },
+    {
+        id: "wavefront-alignment",
+        name: "Wavefront Alignment (WFA)",
+        category: "string" as const,
+        complexity: { time: "O(ns)", space: "O(s^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/wavefront-alignment"),
     },
     {
         id: "webassembly-module-parsing",
@@ -2511,6 +2823,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V·depth)", space: "O(V)" },
         visualType: "tree" as const,
         load: () => import("../algo/string/z-algorithm-on-tree"),
+    },
+    {
+        id: "z85-encoding",
+        name: "Z85 Encoding",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/z85-encoding"),
     },
     {
         id: "zeta-coding",

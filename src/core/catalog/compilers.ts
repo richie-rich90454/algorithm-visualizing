@@ -1,7 +1,7 @@
 /**
  * catalog/compilers.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 30 algorithms in the
+ * Metadata and code loaders for the 35 algorithms in the
  * compilers category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -17,12 +17,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/compilers/andersen-points-to"),
     },
     {
+        id: "available-expressions-analysis",
+        name: "Available Expressions Analysis",
+        category: "compilers" as const,
+        complexity: { time: "O(P·B·E)", space: "O(B·E)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/compilers/available-expressions-analysis"),
+    },
+    {
         id: "brainfuck-interpreter",
         name: "Brainfuck Interpreter",
         category: "compilers" as const,
         complexity: { time: "O(steps + program)", space: "O(cells + program)" },
         visualType: "grid" as const,
         load: () => import("../algo/compilers/brainfuck-interpreter"),
+    },
+    {
+        id: "closure-conversion",
+        name: "Closure Conversion",
+        category: "compilers" as const,
+        complexity: { time: "O(F · V + E)", space: "O(F · V)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/compilers/closure-conversion"),
     },
     {
         id: "copy-propagation",
@@ -39,6 +55,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(B*S*V)", space: "O(B*V)" },
         visualType: "grid" as const,
         load: () => import("../algo/compilers/dead-store-elimination"),
+    },
+    {
+        id: "defunctionalization",
+        name: "Defunctionalization",
+        category: "compilers" as const,
+        complexity: { time: "O(S * E)", space: "O(S * E)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/compilers/defunctionalization"),
     },
     {
         id: "escape-analysis",
@@ -119,6 +143,22 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n + n*k)", space: "O(n + k)" },
         visualType: "grid" as const,
         load: () => import("../algo/compilers/linear-scan-register-allocation"),
+    },
+    {
+        id: "live-variable-analysis",
+        name: "Live Variable Analysis",
+        category: "compilers" as const,
+        complexity: { time: "O(iterations · B · V)", space: "O(B · V)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/compilers/live-variable-analysis"),
+    },
+    {
+        id: "loop-fission",
+        name: "Loop Fission (Loop Distribution)",
+        category: "compilers" as const,
+        complexity: { time: "O(m^3)", space: "O(m^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/compilers/loop-fission"),
     },
     {
         id: "loop-fusion",

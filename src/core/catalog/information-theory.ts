@@ -1,7 +1,7 @@
 /**
  * catalog/information-theory.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 23 algorithms in the
+ * Metadata and code loaders for the 26 algorithms in the
  * information-theory category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -63,6 +63,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/information-theory/dynamic-markov-coding"),
+    },
+    {
+        id: "gilbert-elliott-channel",
+        name: "Gilbert-Elliott Burst-Error Channel",
+        category: "information-theory" as const,
+        complexity: { time: "O(N)", space: "O(N)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/information-theory/gilbert-elliott-channel"),
     },
     {
         id: "gilbert-varshamov-bound",
@@ -143,6 +151,22 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V + E)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/information-theory/network-coding-multicast"),
+    },
+    {
+        id: "plotkin-bound",
+        name: "Plotkin Bound",
+        category: "information-theory" as const,
+        complexity: { time: "O(M^2 · n)", space: "O(M · n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/information-theory/plotkin-bound"),
+    },
+    {
+        id: "rate-distortion-blahut",
+        name: "Rate-Distortion Function (Blahut)",
+        category: "information-theory" as const,
+        complexity: { time: "O(T·n·m)", space: "O(n·m)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/information-theory/rate-distortion-blahut"),
     },
     {
         id: "slepian-wolf-coding",

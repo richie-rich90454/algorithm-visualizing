@@ -1,7 +1,7 @@
 /**
  * catalog/natural-language-processing.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 15 algorithms in the
+ * Metadata and code loaders for the 19 algorithms in the
  * natural-language-processing category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -97,6 +97,22 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/natural-language-processing/rake-keyword-extraction"),
     },
     {
+        id: "resnik-semantic-similarity",
+        name: "Resnik Semantic Similarity",
+        category: "natural-language-processing" as const,
+        complexity: { time: "O(N + P · D)", space: "O(N · P)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/natural-language-processing/resnik-semantic-similarity"),
+    },
+    {
+        id: "rocchio-relevance-feedback",
+        name: "Rocchio Relevance Feedback",
+        category: "natural-language-processing" as const,
+        complexity: { time: "O(T + D * V)", space: "O(D * V)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/natural-language-processing/rocchio-relevance-feedback"),
+    },
+    {
         id: "rouge-n-summarization",
         name: "ROUGE-N Summarization Metric",
         category: "natural-language-processing" as const,
@@ -127,5 +143,21 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(T + D * V)", space: "O(D * V)" },
         visualType: "grid" as const,
         load: () => import("../algo/natural-language-processing/tf-idf-weighting"),
+    },
+    {
+        id: "witten-bell-smoothing",
+        name: "Witten-Bell Smoothing",
+        category: "natural-language-processing" as const,
+        complexity: { time: "O(T + S)", space: "O(V + S)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/natural-language-processing/witten-bell-smoothing"),
+    },
+    {
+        id: "wordnet-path-similarity",
+        name: "WordNet Path Similarity",
+        category: "natural-language-processing" as const,
+        complexity: { time: "O(n + q·h)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/natural-language-processing/wordnet-path-similarity"),
     },
 ];

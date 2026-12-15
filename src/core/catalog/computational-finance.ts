@@ -1,7 +1,7 @@
 /**
  * catalog/computational-finance.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 20 algorithms in the
+ * Metadata and code loaders for the 25 algorithms in the
  * computational-finance category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -65,6 +65,30 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/computational-finance/capm-security-market-line"),
     },
     {
+        id: "cox-ingersoll-ross-short-rate",
+        name: "Cox-Ingersoll-Ross Short Rate",
+        category: "computational-finance" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/computational-finance/cox-ingersoll-ross-short-rate"),
+    },
+    {
+        id: "expected-shortfall",
+        name: "Expected Shortfall (CVaR)",
+        category: "computational-finance" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/computational-finance/expected-shortfall"),
+    },
+    {
+        id: "fama-french-three-factor",
+        name: "Fama-French Three-Factor Model",
+        category: "computational-finance" as const,
+        complexity: { time: "O(T · p^2 + p^3)", space: "O(T + p^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computational-finance/fama-french-three-factor"),
+    },
+    {
         id: "glosten-milgrom",
         name: "Glosten-Milgrom Market Making",
         category: "computational-finance" as const,
@@ -113,6 +137,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/computational-finance/kelly-criterion"),
     },
     {
+        id: "kyle-lambda",
+        name: "Kyle's Lambda (Informed Trading)",
+        category: "computational-finance" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computational-finance/kyle-lambda"),
+    },
+    {
         id: "limit-order-book-matching",
         name: "Limit Order Book Matching",
         category: "computational-finance" as const,
@@ -159,6 +191,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/computational-finance/nelson-siegel-yield-curve"),
+    },
+    {
+        id: "sabr-volatility-model",
+        name: "SABR Implied Volatility",
+        category: "computational-finance" as const,
+        complexity: { time: "O(k)", space: "O(k)" },
+        visualType: "array" as const,
+        load: () => import("../algo/computational-finance/sabr-volatility-model"),
     },
     {
         id: "vasicek-short-rate",

@@ -1,13 +1,21 @@
 /**
  * catalog/tree.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 186 algorithms in the
+ * Metadata and code loaders for the 201 algorithms in the
  * tree category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
 import type { CatalogEntry } from "./index";
 
 export const ENTRIES: CatalogEntry[] = [
+    {
+        id: "abba-baba-test",
+        name: "ABBA-BABA Test",
+        category: "tree" as const,
+        complexity: { time: "O(m)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/tree/abba-baba-test"),
+    },
     {
         id: "adams-consensus-tree",
         name: "Adams Consensus Tree",
@@ -41,6 +49,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/attribute-grammar-evaluation"),
     },
     {
+        id: "balloon-tree-layout",
+        name: "Balloon Tree Layout",
+        category: "tree" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/tree/balloon-tree-layout"),
+    },
+    {
         id: "behavior-tree",
         name: "Behavior Tree Tick",
         category: "tree" as const,
@@ -63,6 +79,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O((n+q) log n)", space: "O(n log n)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/binary-lifting-max-edge-query"),
+    },
+    {
+        id: "binary-tree-diagonal-traversal",
+        name: "Binary Tree Diagonal Traversal",
+        category: "tree" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/binary-tree-diagonal-traversal"),
     },
     {
         id: "binary-tree-from-traversals",
@@ -97,6 +121,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/binary-tree-to-doubly-linked-list"),
     },
     {
+        id: "binary-tree-zigzag-traversal",
+        name: "Binary Tree Zigzag Traversal",
+        category: "tree" as const,
+        complexity: { time: "O(n)", space: "O(w)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/binary-tree-zigzag-traversal"),
+    },
+    {
         id: "binomial-tree-option-pricing",
         name: "Binomial Tree Option Pricing",
         category: "tree" as const,
@@ -121,6 +153,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/boundary-traversal"),
     },
     {
+        id: "bremer-support",
+        name: "Bremer Support",
+        category: "tree" as const,
+        complexity: { time: "O(T * n * k)", space: "O(n + k)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/bremer-support"),
+    },
+    {
         id: "bst-validation",
         name: "BST Validation (Bounds)",
         category: "tree" as const,
@@ -135,6 +175,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^3)", space: "O(n^2)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/buneman-tree-reconstruction"),
+    },
+    {
+        id: "camin-sokal-parsimony",
+        name: "Camin-Sokal Parsimony",
+        category: "tree" as const,
+        complexity: { time: "O(n * k)", space: "O(n * k)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/camin-sokal-parsimony"),
     },
     {
         id: "centroid-decomposition",
@@ -175,6 +223,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/component-tree"),
+    },
+    {
+        id: "cone-tree-layout",
+        name: "Cone Tree Layout",
+        category: "tree" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/tree/cone-tree-layout"),
     },
     {
         id: "decision-tree-cost-complexity-pruning",
@@ -311,6 +367,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(2^depth)", space: "O(2^depth)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/ggm-tree"),
+    },
+    {
+        id: "greedy-consensus-tree",
+        name: "Greedy Consensus Tree",
+        category: "tree" as const,
+        complexity: { time: "O(c^2 * n)", space: "O(c * n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/greedy-consensus-tree"),
     },
     {
         id: "heavy-light-decomposition",
@@ -513,6 +577,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/median-joining-network"),
     },
     {
+        id: "mo-on-tree",
+        name: "Mo's Algorithm on Trees",
+        category: "tree" as const,
+        complexity: { time: "O((n + q) sqrt n)", space: "O(n + q)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/mo-on-tree"),
+    },
+    {
         id: "morris-preorder-traversal",
         name: "Morris Preorder Traversal",
         category: "tree" as const,
@@ -633,6 +705,22 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/pybus-harvey-gamma"),
     },
     {
+        id: "quartet-puzzling",
+        name: "Quartet Puzzling",
+        category: "tree" as const,
+        complexity: { time: "O(n^4 + n^5)", space: "O(n^2 + n^4)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/quartet-puzzling"),
+    },
+    {
+        id: "r-tree-spatial-index",
+        name: "R-Tree Spatial Index",
+        category: "tree" as const,
+        complexity: { time: "O(log n) insert, O(√n + k) query", space: "O(n / M)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/r-tree-spatial-index"),
+    },
+    {
         id: "radial-tree-layout",
         name: "Radial Tree Layout",
         category: "tree" as const,
@@ -695,6 +783,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/robinson-foulds-distance"),
+    },
+    {
+        id: "rooted-triples-consensus",
+        name: "Rooted Triples Consensus (BUILD)",
+        category: "tree" as const,
+        complexity: { time: "O(n * (n + t))", space: "O(n + t)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/rooted-triples-consensus"),
     },
     {
         id: "sackin-index",
@@ -761,6 +857,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/strahler-number"),
     },
     {
+        id: "strict-consensus-tree",
+        name: "Strict Consensus Tree",
+        category: "tree" as const,
+        complexity: { time: "O(t * c * n)", space: "O(c * n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/strict-consensus-tree"),
+    },
+    {
         id: "subset-tree-kernel",
         name: "Subset Tree Kernel",
         category: "tree" as const,
@@ -785,12 +889,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/tree/suffix-link-tree"),
     },
     {
+        id: "sunburst-tree-layout",
+        name: "Sunburst Tree Layout",
+        category: "tree" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/tree/sunburst-tree-layout"),
+    },
+    {
         id: "symbolic-differentiation",
         name: "Symbolic Differentiation",
         category: "tree" as const,
         complexity: { time: "O(n^2)", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/symbolic-differentiation"),
+    },
+    {
+        id: "tanglegram-layout",
+        name: "Tanglegram Layout",
+        category: "tree" as const,
+        complexity: { time: "O(n^2)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/tree/tanglegram-layout"),
     },
     {
         id: "threaded-binary-tree",
@@ -1314,9 +1434,9 @@ export const ENTRIES: CatalogEntry[] = [
     },
     {
         id: "tree-reconciliation",
-        name: "Tree Reconciliation",
+        name: "Tree Reconciliation (Duplication-Loss)",
         category: "tree" as const,
-        complexity: { time: "O(|G| * |S|^2)", space: "O(|G| * |S|)" },
+        complexity: { time: "O(g * h)", space: "O(g + h)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/tree-reconciliation"),
     },

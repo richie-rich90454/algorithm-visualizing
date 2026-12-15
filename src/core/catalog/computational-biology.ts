@@ -1,7 +1,7 @@
 /**
  * catalog/computational-biology.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 20 algorithms in the
+ * Metadata and code loaders for the 25 algorithms in the
  * computational-biology category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -73,12 +73,44 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/computational-biology/isoelectric-point"),
     },
     {
+        id: "jukes-cantor-distance",
+        name: "Jukes-Cantor Distance",
+        category: "computational-biology" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/computational-biology/jukes-cantor-distance"),
+    },
+    {
         id: "k-mer-spectrum",
         name: "k-mer Spectrum",
         category: "computational-biology" as const,
         complexity: { time: "O(n * k)", space: "O(d)" },
         visualType: "array" as const,
         load: () => import("../algo/computational-biology/k-mer-spectrum"),
+    },
+    {
+        id: "ka-ks-ratio",
+        name: "Ka/Ks Ratio (Nei-Gojobori)",
+        category: "computational-biology" as const,
+        complexity: { time: "O(L)", space: "O(L)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computational-biology/ka-ks-ratio"),
+    },
+    {
+        id: "kimura-two-parameter-distance",
+        name: "Kimura 2-Parameter Distance",
+        category: "computational-biology" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computational-biology/kimura-two-parameter-distance"),
+    },
+    {
+        id: "kyte-doolittle-hydropathy",
+        name: "Kyte-Doolittle Hydropathy Plot",
+        category: "computational-biology" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/computational-biology/kyte-doolittle-hydropathy"),
     },
     {
         id: "lotka-volterra",
@@ -111,6 +143,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "text" as const,
         load: () => import("../algo/computational-biology/nearest-neighbor-melting-temperature"),
+    },
+    {
+        id: "open-reading-frame-detection",
+        name: "Open Reading Frame Detection",
+        category: "computational-biology" as const,
+        complexity: { time: "O(n)", space: "O(n + o)" },
+        visualType: "text" as const,
+        load: () => import("../algo/computational-biology/open-reading-frame-detection"),
     },
     {
         id: "overlap-layout-consensus",

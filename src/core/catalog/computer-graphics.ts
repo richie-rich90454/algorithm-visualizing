@@ -1,7 +1,7 @@
 /**
  * catalog/computer-graphics.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 26 algorithms in the
+ * Metadata and code loaders for the 31 algorithms in the
  * computer-graphics category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -39,6 +39,22 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(S)", space: "O(S)" },
         visualType: "array" as const,
         load: () => import("../algo/computer-graphics/cook-torrance-brdf"),
+    },
+    {
+        id: "depth-peeling",
+        name: "Depth Peeling",
+        category: "computer-graphics" as const,
+        complexity: { time: "O(P * F)", space: "O(F)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-graphics/depth-peeling"),
+    },
+    {
+        id: "frustum-culling",
+        name: "View Frustum Culling",
+        category: "computer-graphics" as const,
+        complexity: { time: "O(B · P)", space: "O(B · P)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-graphics/frustum-culling"),
     },
     {
         id: "fxaa-antialiasing",
@@ -113,6 +129,22 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/computer-graphics/mipmap-generation"),
     },
     {
+        id: "motion-blur",
+        name: "Motion Blur (Shutter Accumulation)",
+        category: "computer-graphics" as const,
+        complexity: { time: "O(S·W)", space: "O(W)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-graphics/motion-blur"),
+    },
+    {
+        id: "normal-mapping",
+        name: "Tangent-Space Normal Mapping",
+        category: "computer-graphics" as const,
+        complexity: { time: "O(W·H)", space: "O(W·H)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-graphics/normal-mapping"),
+    },
+    {
         id: "oren-nayar",
         name: "Oren-Nayar Rough Diffuse BRDF",
         category: "computer-graphics" as const,
@@ -159,6 +191,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(O·P)", space: "O(P)" },
         visualType: "grid" as const,
         load: () => import("../algo/computer-graphics/porter-duff-compositing"),
+    },
+    {
+        id: "position-based-dynamics",
+        name: "Position-Based Dynamics",
+        category: "computer-graphics" as const,
+        complexity: { time: "O(steps · iterations · constraints)", space: "O(particles + constraints)" },
+        visualType: "point" as const,
+        load: () => import("../algo/computer-graphics/position-based-dynamics"),
     },
     {
         id: "radiosity",

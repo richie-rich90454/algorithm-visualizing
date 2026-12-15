@@ -1,7 +1,7 @@
 /**
  * catalog/geometry.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 331 algorithms in the
+ * Metadata and code loaders for the 359 algorithms in the
  * geometry category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -31,6 +31,22 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(t * n^2)", space: "O(n^2)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/affinity-propagation-clustering"),
+    },
+    {
+        id: "akima-spline",
+        name: "Akima Spline",
+        category: "geometry" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/geo/akima-spline"),
+    },
+    {
+        id: "akl-toussaint-convex-hull",
+        name: "Akl-Toussaint Convex Hull",
+        category: "geometry" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/akl-toussaint-convex-hull"),
     },
     {
         id: "alpha-shapes",
@@ -129,6 +145,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/best-candidate-sampling"),
     },
     {
+        id: "beta-skeleton",
+        name: "Beta Skeleton",
+        category: "geometry" as const,
+        complexity: { time: "O(n^3)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/beta-skeleton"),
+    },
+    {
         id: "bezier-curve-intersection",
         name: "Bézier Curve Intersection",
         category: "geometry" as const,
@@ -159,6 +183,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n * m)", space: "O(n + m)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/birch-clustering"),
+    },
+    {
+        id: "bottleneck-distance-persistence",
+        name: "Bottleneck Distance",
+        category: "geometry" as const,
+        complexity: { time: "O(n^3 log n)", space: "O(n^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/geo/bottleneck-distance-persistence"),
     },
     {
         id: "bounding-volume-hierarchy",
@@ -201,6 +233,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/bug-algorithm-navigation"),
     },
     {
+        id: "butterfly-subdivision",
+        name: "Butterfly Subdivision",
+        category: "geometry" as const,
+        complexity: { time: "O(E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/geo/butterfly-subdivision"),
+    },
+    {
         id: "butterfly-theorem-circle",
         name: "Butterfly Theorem",
         category: "geometry" as const,
@@ -215,6 +255,22 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(rows · cols)", space: "O(rows · cols)" },
         visualType: "grid" as const,
         load: () => import("../algo/geo/canny-edge-detection"),
+    },
+    {
+        id: "caratheodory-theorem",
+        name: "Caratheodory Theorem",
+        category: "geometry" as const,
+        complexity: { time: "O(n^3)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/caratheodory-theorem"),
+    },
+    {
+        id: "carnot-theorem",
+        name: "Carnot's Theorem (Triangle)",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/carnot-theorem"),
     },
     {
         id: "catenary-curve",
@@ -249,12 +305,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/cdt-constrained-delaunay"),
     },
     {
+        id: "cech-complex",
+        name: "Cech Complex",
+        category: "geometry" as const,
+        complexity: { time: "O(n^3)", space: "O(n^2)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/cech-complex"),
+    },
+    {
         id: "centerpoint",
         name: "Centerpoint (Maximum Halfspace Depth)",
         category: "geometry" as const,
         complexity: { time: "O(n⁶)", space: "O(n²)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/centerpoint"),
+    },
+    {
+        id: "ceva-theorem",
+        name: "Ceva Theorem",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/ceva-theorem"),
     },
     {
         id: "chaikin-subdivision",
@@ -303,6 +375,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n³)", space: "O(n²)" },
         visualType: "graph" as const,
         load: () => import("../algo/geo/christofides-euclidean-tsp"),
+    },
+    {
+        id: "ciede2000-color-difference",
+        name: "CIEDE2000 Color Difference",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/geo/ciede2000-color-difference"),
     },
     {
         id: "circle-circle-intersection-points",
@@ -537,6 +617,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/de-boor-b-spline"),
     },
     {
+        id: "de-gua-theorem",
+        name: "de Gua's Theorem",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/de-gua-theorem"),
+    },
+    {
         id: "delaunay-edge-flip",
         name: "Delaunay Edge Flip",
         category: "geometry" as const,
@@ -551,6 +639,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n²) avg, O(n⁴) brute force", space: "O(n)" },
         visualType: "graph" as const,
         load: () => import("../algo/geo/delaunay-triangulation-incremental"),
+    },
+    {
+        id: "desargues-theorem",
+        name: "Desargues Theorem",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/desargues-theorem"),
     },
     {
         id: "dewall-delaunay",
@@ -727,6 +823,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(rc)", space: "O(rc)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/felzenszwalb-huttenlocher-edt"),
+    },
+    {
+        id: "feuerbach-theorem",
+        name: "Feuerbach Theorem",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/feuerbach-theorem"),
     },
     {
         id: "fibonacci-lattice-sampling",
@@ -1041,6 +1145,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/hyperbolic-tiling-poincare"),
     },
     {
+        id: "hyperbolic-triangle-area",
+        name: "Hyperbolic Triangle Area",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/hyperbolic-triangle-area"),
+    },
+    {
         id: "icosphere-subdivision",
         name: "Icosphere Subdivision",
         category: "geometry" as const,
@@ -1207,6 +1319,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n · generations)", space: "O(n)" },
         visualType: "graph" as const,
         load: () => import("../algo/geo/l-system-turtle"),
+    },
+    {
+        id: "lambert-azimuthal-equal-area-projection",
+        name: "Lambert Azimuthal Equal-Area Projection",
+        category: "geometry" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/lambert-azimuthal-equal-area-projection"),
     },
     {
         id: "laplacian-mesh-smoothing",
@@ -1457,6 +1577,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/melkman-convex-hull"),
     },
     {
+        id: "menelaus-theorem",
+        name: "Menelaus's Theorem",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/menelaus-theorem"),
+    },
+    {
         id: "menger-sponge",
         name: "Menger Sponge",
         category: "geometry" as const,
@@ -1657,6 +1785,22 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/natural-neighbor-interpolation-sibson"),
     },
     {
+        id: "newton-fractal",
+        name: "Newton Fractal",
+        category: "geometry" as const,
+        complexity: { time: "O(rows·cols·iterations)", space: "O(rows·cols)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/geo/newton-fractal"),
+    },
+    {
+        id: "newton-gauss-line",
+        name: "Newton-Gauss Line",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/newton-gauss-line"),
+    },
+    {
         id: "nine-point-circle-euler-line",
         name: "Nine-Point Circle and Euler Line",
         category: "geometry" as const,
@@ -1713,12 +1857,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/p3p-pose-estimation"),
     },
     {
+        id: "pappus-hexagon-theorem",
+        name: "Pappus's Hexagon Theorem",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/pappus-hexagon-theorem"),
+    },
+    {
         id: "parallel-transport-frame",
         name: "Parallel Transport Frame",
         category: "geometry" as const,
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "graph" as const,
         load: () => import("../algo/geo/parallel-transport-frame"),
+    },
+    {
+        id: "pascal-theorem",
+        name: "Pascal Theorem",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/pascal-theorem"),
     },
     {
         id: "patchmatch-nearest-neighbor-field",
@@ -1783,6 +1943,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(1)" },
         visualType: "graph" as const,
         load: () => import("../algo/geo/pick-theorem-lattice-points"),
+    },
+    {
+        id: "pinwheel-tiling",
+        name: "Pinwheel Tiling",
+        category: "geometry" as const,
+        complexity: { time: "O(5^d)", space: "O(5^d)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/geo/pinwheel-tiling"),
     },
     {
         id: "point-in-convex-polygon-binary",
@@ -1929,6 +2097,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/power-diagram"),
     },
     {
+        id: "ptolemy-theorem",
+        name: "Ptolemy's Theorem",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/ptolemy-theorem"),
+    },
+    {
         id: "quadric-error-metrics",
         name: "Quadric Error Metrics Mesh Simplification",
         category: "geometry" as const,
@@ -2007,6 +2183,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1)", space: "O(1)" },
         visualType: "graph" as const,
         load: () => import("../algo/geo/ray-aabb-slab-intersection"),
+    },
+    {
+        id: "ray-cylinder-intersection",
+        name: "Ray-Cylinder Intersection",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/ray-cylinder-intersection"),
     },
     {
         id: "rectangle-intersection",
@@ -2103,6 +2287,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(1)" },
         visualType: "graph" as const,
         load: () => import("../algo/geo/rotating-calipers"),
+    },
+    {
+        id: "routh-theorem",
+        name: "Routh's Theorem",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/routh-theorem"),
     },
     {
         id: "rrt-rapidly-exploring-random-tree",
@@ -2233,6 +2425,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/sobol-sequence"),
     },
     {
+        id: "solid-angle-triangle",
+        name: "Solid Angle of a Triangle",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/solid-angle-triangle"),
+    },
+    {
         id: "space-carving",
         name: "Space Carving (Visual Hull)",
         category: "geometry" as const,
@@ -2255,6 +2455,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(steps·n²)", space: "O(n)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/sph-fluid-simulation"),
+    },
+    {
+        id: "sphere-of-influence-graph",
+        name: "Sphere of Influence Graph",
+        category: "geometry" as const,
+        complexity: { time: "O(n²)", space: "O(n + e)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/sphere-of-influence-graph"),
     },
     {
         id: "sphere-tracing-sdf",
@@ -2337,6 +2545,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/stereographic-projection"),
     },
     {
+        id: "stewart-theorem",
+        name: "Stewart Theorem",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/stewart-theorem"),
+    },
+    {
         id: "straight-skeleton",
         name: "Straight Skeleton",
         category: "geometry" as const,
@@ -2391,6 +2607,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1)", space: "O(1)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/swept-aabb-continuous-collision"),
+    },
+    {
+        id: "symmedian-point",
+        name: "Symmedian Point (Lemoine Point)",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/geo/symmedian-point"),
     },
     {
         id: "thermal-erosion",

@@ -1,7 +1,7 @@
 /**
  * catalog/operating-systems.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 18 algorithms in the
+ * Metadata and code loaders for the 21 algorithms in the
  * operating-systems category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -23,6 +23,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k)", space: "O(b)" },
         visualType: "grid" as const,
         load: () => import("../algo/operating-systems/counting-semaphore"),
+    },
+    {
+        id: "demand-paging",
+        name: "Demand Paging",
+        category: "operating-systems" as const,
+        complexity: { time: "O(R · F)", space: "O(F + P)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/operating-systems/demand-paging"),
     },
     {
         id: "elevator-look-disk-scheduling",
@@ -63,6 +71,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k * s)", space: "O(s)" },
         visualType: "grid" as const,
         load: () => import("../algo/operating-systems/file-descriptor-table"),
+    },
+    {
+        id: "highest-response-ratio-next",
+        name: "Highest Response Ratio Next (HRRN)",
+        category: "operating-systems" as const,
+        complexity: { time: "O(n^2)", space: "O(n + H)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/operating-systems/highest-response-ratio-next"),
     },
     {
         id: "inode-allocation",
@@ -143,6 +159,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(operations · (CPUs + TLB size))", space: "O(CPUs · TLB size + pages)" },
         visualType: "grid" as const,
         load: () => import("../algo/operating-systems/tlb-shootdown"),
+    },
+    {
+        id: "vfs-path-resolution",
+        name: "VFS Path Resolution",
+        category: "operating-systems" as const,
+        complexity: { time: "O(k)", space: "O(k)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/operating-systems/vfs-path-resolution"),
     },
     {
         id: "working-set-model",

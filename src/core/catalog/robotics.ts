@@ -1,7 +1,7 @@
 /**
  * catalog/robotics.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 22 algorithms in the
+ * Metadata and code loaders for the 26 algorithms in the
  * robotics category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -9,12 +9,28 @@ import type { CatalogEntry } from "./index";
 
 export const ENTRIES: CatalogEntry[] = [
     {
+        id: "ackermann-steering",
+        name: "Ackermann Steering Kinematics",
+        category: "robotics" as const,
+        complexity: { time: "O(steps)", space: "O(steps)" },
+        visualType: "point" as const,
+        load: () => import("../algo/robotics/ackermann-steering"),
+    },
+    {
         id: "boustrophedon-coverage",
         name: "Boustrophedon Coverage",
         category: "robotics" as const,
         complexity: { time: "O(W*H + F)", space: "O(W*H)" },
         visualType: "grid" as const,
         load: () => import("../algo/robotics/boustrophedon-coverage"),
+    },
+    {
+        id: "bundle-adjustment",
+        name: "Bundle Adjustment",
+        category: "robotics" as const,
+        complexity: { time: "O(I · M · K^2)", space: "O(M · K)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/robotics/bundle-adjustment"),
     },
     {
         id: "capture-point-lipm",
@@ -63,6 +79,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(I L T)", space: "O(T)" },
         visualType: "grid" as const,
         load: () => import("../algo/robotics/iterative-lqr"),
+    },
+    {
+        id: "madgwick-attitude-filter",
+        name: "Madgwick Attitude Filter",
+        category: "robotics" as const,
+        complexity: { time: "O(T)", space: "O(T)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/robotics/madgwick-attitude-filter"),
     },
     {
         id: "markov-localization",
@@ -151,6 +175,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(S(N + S))", space: "O(S + N)" },
         visualType: "point" as const,
         load: () => import("../algo/robotics/stanley-controller"),
+    },
+    {
+        id: "time-optimal-path-parameterization",
+        name: "Time-Optimal Path Parameterization",
+        category: "robotics" as const,
+        complexity: { time: "O(passes · n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/robotics/time-optimal-path-parameterization"),
     },
     {
         id: "trapezoidal-velocity-profile",
