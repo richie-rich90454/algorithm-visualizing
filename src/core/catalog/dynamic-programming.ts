@@ -1,7 +1,7 @@
 /**
  * catalog/dynamic-programming.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 303 algorithms in the
+ * Metadata and code loaders for the 325 algorithms in the
  * dynamic-programming category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -23,6 +23,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/activity-selection-greedy"),
+    },
+    {
+        id: "aggregate-production-planning-dp",
+        name: "Aggregate Production Planning DP",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(T·I·W·P)", space: "O(T·I·W)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/aggregate-production-planning-dp"),
     },
     {
         id: "aho-corasick-automaton-dp",
@@ -87,6 +95,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k·S²·A)", space: "O(S)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/average-reward-mdp"),
+    },
+    {
+        id: "aztec-diamond-domino-tiling",
+        name: "Aztec Diamond Domino Tilings",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(2^(2n) n^2)", space: "O(2^(2n))" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/aztec-diamond-domino-tiling"),
     },
     {
         id: "backgammon-bearoff-dp",
@@ -273,6 +289,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/cactus-maximum-independent-set-dp"),
     },
     {
+        id: "cancer-screening-dp",
+        name: "Cancer Screening MDP",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(T·S²)", space: "O(T·S)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/cancer-screening-dp"),
+    },
+    {
         id: "candy-dp",
         name: "Candy Distribution (DP)",
         category: "dynamic-programming" as const,
@@ -329,6 +353,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/cherry-pickup-dp"),
     },
     {
+        id: "chinese-rings-puzzle",
+        name: "Chinese Rings (Baguenaudier)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(2^n)", space: "O(2^n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/dp/chinese-rings-puzzle"),
+    },
+    {
         id: "chromatic-number-subset-dp",
         name: "Chromatic Number (Subset DP)",
         category: "dynamic-programming" as const,
@@ -375,6 +407,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n·amount)", space: "O(amount)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/coin-change-min-coins"),
+    },
+    {
+        id: "combinatorial-auction-winner-determination",
+        name: "Combinatorial Auction Winner Determination",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(2^n m)", space: "O(2^n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/combinatorial-auction-winner-determination"),
     },
     {
         id: "combinatorial-game-canonical-form",
@@ -463,6 +503,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/count-vowels-permutation"),
+    },
+    {
+        id: "counterpoint-species-dp",
+        name: "Species Counterpoint (DP)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n·P²)", space: "O(n·P)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/counterpoint-species-dp"),
     },
     {
         id: "counting-dp",
@@ -689,12 +737,36 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/fast-subset-convolution"),
     },
     {
+        id: "fishburn-numbers",
+        name: "Fishburn Numbers",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n^3)", space: "O(n^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/fishburn-numbers"),
+    },
+    {
+        id: "fishery-harvesting-dp",
+        name: "Fishery Harvesting (Bioeconomic DP)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(T·K²)", space: "O(T·K)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/fishery-harvesting-dp"),
+    },
+    {
         id: "flow-shop-pareto-dp",
         name: "Flow-Shop Scheduling (Pareto DP)",
         category: "dynamic-programming" as const,
         complexity: { time: "O(2^n * n * F * m)", space: "O(2^n * F * m)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/flow-shop-pareto-dp"),
+    },
+    {
+        id: "footstep-planning-dp",
+        name: "Footstep Planning DP",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(L·J·reach)", space: "O(L·J)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/footstep-planning-dp"),
     },
     {
         id: "forward-backward-algorithm",
@@ -783,6 +855,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(A * S^2 * B * K)", space: "O(A * S^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/gittins-index"),
+    },
+    {
+        id: "gold-mine",
+        name: "Gold Mine",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(rows * cols)", space: "O(rows * cols)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/gold-mine"),
     },
     {
         id: "grid-paths-count-with-obstacles",
@@ -1273,6 +1353,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/maximum-dot-product-subsequence"),
     },
     {
+        id: "maximum-length-palindromic-chain",
+        name: "Maximum Length Palindromic Chain",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n^2 * L)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/dp/maximum-length-palindromic-chain"),
+    },
+    {
         id: "maximum-points-with-cost",
         name: "Maximum Points with Cost",
         category: "dynamic-programming" as const,
@@ -1449,6 +1537,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/monotonic-queue-dp"),
     },
     {
+        id: "multiple-choice-knapsack-dp",
+        name: "Multiple-Choice Knapsack (DP)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(G·C·K)", space: "O(G·C)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/multiple-choice-knapsack-dp"),
+    },
+    {
         id: "multiprocessor-scheduling-dp",
         name: "Multiprocessor Scheduling (DP)",
         category: "dynamic-programming" as const,
@@ -1561,6 +1657,22 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/odd-even-jump-dp"),
     },
     {
+        id: "ones-and-zeroes",
+        name: "Ones and Zeroes",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(items * m * n)", space: "O(m * n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/ones-and-zeroes"),
+    },
+    {
+        id: "optimal-1d-kmeans-dp",
+        name: "Optimal 1D K-Means (DP)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(k * n^2)", space: "O(k * n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/optimal-1d-kmeans-dp"),
+    },
+    {
         id: "optimal-account-balancing",
         name: "Optimal Account Balancing",
         category: "dynamic-programming" as const,
@@ -1585,6 +1697,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/optimal-decision-tree-dp"),
     },
     {
+        id: "optimal-division",
+        name: "Optimal Division",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n^3)", space: "O(n^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/optimal-division"),
+    },
+    {
         id: "optimal-game-strategy-pick-ends",
         name: "Optimal Game Strategy (Pick Ends)",
         category: "dynamic-programming" as const,
@@ -1607,6 +1727,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n³)", space: "O(n²)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/optimal-lz77-parsing"),
+    },
+    {
+        id: "optimal-page-breaking-dp",
+        name: "Optimal Page Breaking (DP)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n²)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/dp/optimal-page-breaking-dp"),
     },
     {
         id: "optimal-stopping-threshold-dp",
@@ -1785,6 +1913,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/post-office-dp"),
     },
     {
+        id: "precedence-scheduling-subset-dp",
+        name: "Precedence Scheduling (Subset DP)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(2^n·n)", space: "O(2^n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/precedence-scheduling-subset-dp"),
+    },
+    {
         id: "predict-the-winner-dp",
         name: "Predict the Winner (Interval DP)",
         category: "dynamic-programming" as const,
@@ -1913,6 +2049,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/retiming-optimal-clock-period"),
     },
     {
+        id: "revenue-management-bid-price-dp",
+        name: "Revenue Management Bid Price DP",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(T·C)", space: "O(T·C)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/revenue-management-bid-price-dp"),
+    },
+    {
         id: "rnn-transducer-loss",
         name: "RNN Transducer Loss",
         category: "dynamic-programming" as const,
@@ -1991,6 +2135,22 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iters · S² · A)", space: "O(S)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/semi-markov-decision-process"),
+    },
+    {
+        id: "semi-standard-young-tableaux-dp",
+        name: "Semistandard Young Tableaux (DP)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(m·S²)", space: "O(S)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/semi-standard-young-tableaux-dp"),
+    },
+    {
+        id: "sensor-placement-dp",
+        name: "Sensor Placement DP",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(k·n²)", space: "O(k·n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/sensor-placement-dp"),
     },
     {
         id: "sethi-ullman-register-numbering",
@@ -2153,6 +2313,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/stock-with-transaction-fee"),
     },
     {
+        id: "stone-game-iii",
+        name: "Stone Game III",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/stone-game-iii"),
+    },
+    {
         id: "strange-printer",
         name: "Strange Printer",
         category: "dynamic-programming" as const,
@@ -2199,6 +2367,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(T·K²·C)", space: "O(T·C)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/switching-kalman-filter"),
+    },
+    {
+        id: "table-column-width-dp",
+        name: "Table Column Width DP",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(k·H·W)", space: "O(k·H)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/table-column-width-dp"),
     },
     {
         id: "tallest-billboard",

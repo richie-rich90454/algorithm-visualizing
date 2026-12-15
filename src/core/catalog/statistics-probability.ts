@@ -1,7 +1,7 @@
 /**
  * catalog/statistics-probability.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 412 algorithms in the
+ * Metadata and code loaders for the 424 algorithms in the
  * statistics-probability category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -15,6 +15,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^2) with a scan per event time", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/statistics-probability/aalen-johansen"),
+    },
+    {
+        id: "adaptive-metropolis",
+        name: "Adaptive Metropolis",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(S * d^2)", space: "O(S * d)" },
+        visualType: "point" as const,
+        load: () => import("../algo/statistics-probability/adaptive-metropolis"),
     },
     {
         id: "adaptive-rejection-metropolis",
@@ -263,6 +271,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(m * K)", space: "O(m)" },
         visualType: "grid" as const,
         load: () => import("../algo/statistics-probability/beta-prime-distribution"),
+    },
+    {
+        id: "beta-regression",
+        name: "Beta Regression",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(I * n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/beta-regression"),
     },
     {
         id: "binomial-distribution-pmf",
@@ -801,6 +817,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/cusum"),
     },
     {
+        id: "cuzick-trend-test",
+        name: "Cuzick Trend Test",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/cuzick-trend-test"),
+    },
+    {
         id: "dagostino-pearson-test",
         name: "D'Agostino-Pearson Test",
         category: "statistics-probability" as const,
@@ -1337,6 +1361,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/grubbs-test"),
     },
     {
+        id: "gumbel-copula",
+        name: "Gumbel Copula",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(grid^2)", space: "O(grid^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/gumbel-copula"),
+    },
+    {
         id: "gumbel-distribution",
         name: "Gumbel Distribution",
         category: "statistics-probability" as const,
@@ -1641,6 +1673,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/jensen-shannon-divergence"),
     },
     {
+        id: "johnk-algorithm",
+        name: "Johnk's Beta Generator",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(samples / acceptance)", space: "O(samples)" },
+        visualType: "point" as const,
+        load: () => import("../algo/statistics-probability/johnk-algorithm"),
+    },
+    {
         id: "johnson-su-distribution",
         name: "Johnson SU Distribution",
         category: "statistics-probability" as const,
@@ -1735,6 +1775,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/statistics-probability/kolmogorov-smirnov-test"),
+    },
+    {
+        id: "kozachenko-leonenko-entropy",
+        name: "Kozachenko-Leonenko Entropy Estimator",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(N^2 log N)", space: "O(N)" },
+        visualType: "point" as const,
+        load: () => import("../algo/statistics-probability/kozachenko-leonenko-entropy"),
     },
     {
         id: "kpss-test",
@@ -1969,6 +2017,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/mahalanobis-distance"),
     },
     {
+        id: "mala",
+        name: "Metropolis-Adjusted Langevin Algorithm",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(iterations)", space: "O(iterations)" },
+        visualType: "point" as const,
+        load: () => import("../algo/statistics-probability/mala"),
+    },
+    {
         id: "mann-whitney-u-test",
         name: "Mann-Whitney U Test",
         category: "statistics-probability" as const,
@@ -2065,6 +2121,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/maximum-likelihood-estimation"),
     },
     {
+        id: "maxwell-boltzmann-distribution",
+        name: "Maxwell-Boltzmann Distribution",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(bins)", space: "O(bins)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/maxwell-boltzmann-distribution"),
+    },
+    {
         id: "mcnemar-test",
         name: "McNemar Test",
         category: "statistics-probability" as const,
@@ -2127,6 +2191,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(steps)", space: "O(steps)" },
         visualType: "point" as const,
         load: () => import("../algo/statistics-probability/metropolis-hastings"),
+    },
+    {
+        id: "mg1-queue",
+        name: "M/G/1 Queue (Pollaczek-Khinchine)",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(customers)", space: "O(customers)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/mg1-queue"),
     },
     {
         id: "minimum-covariance-determinant",
@@ -2399,6 +2471,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(steps)", space: "O(steps)" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/pareto-distribution"),
+    },
+    {
+        id: "parrondos-paradox",
+        name: "Parrondo's Paradox",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(rounds)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/parrondos-paradox"),
     },
     {
         id: "partial-autocorrelation",
@@ -2881,6 +2961,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/spearman-rank-correlation"),
     },
     {
+        id: "splitting-method",
+        name: "Splitting Method (Subset Simulation)",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(stages * particles * sweeps * dimensions)", space: "O(particles * dimensions)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/splitting-method"),
+    },
+    {
         id: "st-petersburg-paradox",
         name: "St. Petersburg Paradox",
         category: "statistics-probability" as const,
@@ -3263,6 +3351,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^2)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/youden-j-statistic"),
+    },
+    {
+        id: "yule-simon-distribution",
+        name: "Yule-Simon Distribution",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(K + S * K)", space: "O(K)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/yule-simon-distribution"),
     },
     {
         id: "z-test",

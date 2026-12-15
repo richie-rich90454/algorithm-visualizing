@@ -123,7 +123,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: string,
         states: Map<number, EntityState> = new Map(),
         edges: VisualEdge[] = [],
-        meta: Record<string, number | string | string[]> = {},
+        meta: Record<string, number | string | string[] | number[]> = {},
     ): VisualFrame => ({
         stepNumber: step++,
         entities: points.map((_, index) => {

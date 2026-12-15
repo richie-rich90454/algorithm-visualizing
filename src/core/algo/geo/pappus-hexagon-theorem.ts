@@ -87,12 +87,12 @@ function makeEdges(items: Array<[string, string, EntityState]>): VisualEdge[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { first?: Pt[]; second?: Pt[] } | null) ?? {};
-    const first = task.first && task.first.length === 3 ? task.first : [
+    const first: Pt[] = task.first && task.first.length === 3 ? task.first : [
         [0, 0],
         [4, 0],
         [9, 0],
     ];
-    const second = task.second && task.second.length === 3 ? task.second : [
+    const second: Pt[] = task.second && task.second.length === 3 ? task.second : [
         [1, 5],
         [5, 5],
         [8, 5],

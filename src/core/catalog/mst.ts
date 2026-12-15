@@ -1,7 +1,7 @@
 /**
  * catalog/mst.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 99 algorithms in the
+ * Metadata and code loaders for the 101 algorithms in the
  * mst category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -183,6 +183,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "graph" as const,
         load: () => import("../algo/mst/euclidean-mst-delaunay"),
+    },
+    {
+        id: "external-memory-mst",
+        name: "External-Memory MST (Kruskal)",
+        category: "mst" as const,
+        complexity: { time: "O(E log E)", space: "O(V + M)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/external-memory-mst"),
     },
     {
         id: "filter-kruskal",
@@ -551,6 +559,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(E alpha(V))", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/mst/mst-verification-tarjan"),
+    },
+    {
+        id: "mst-with-predictions",
+        name: "MST with Predictions",
+        category: "mst" as const,
+        complexity: { time: "O((E + swaps)·V)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/mst/mst-with-predictions"),
     },
     {
         id: "multiobjective-spanning-tree",

@@ -1,7 +1,7 @@
 /**
  * catalog/searching.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 247 algorithms in the
+ * Metadata and code loaders for the 255 algorithms in the
  * searching category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -193,6 +193,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/big-bang-big-crunch"),
     },
     {
+        id: "binary-fuse-filter",
+        name: "Binary Fuse Filter",
+        category: "searching" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/binary-fuse-filter"),
+    },
+    {
         id: "binary-search-iterative",
         name: "Binary Search (Iterative)",
         category: "searching" as const,
@@ -367,6 +375,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(generations · (population + clones))", space: "O(population + clones)" },
         visualType: "array" as const,
         load: () => import("../algo/search/clonal-selection"),
+    },
+    {
+        id: "compact-genetic-algorithm",
+        name: "Compact Genetic Algorithm",
+        category: "searching" as const,
+        complexity: { time: "O(generations · L)", space: "O(L)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/compact-genetic-algorithm"),
     },
     {
         id: "concolic-testing",
@@ -585,6 +601,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/estimation-of-distribution-search"),
     },
     {
+        id: "exp4",
+        name: "EXP4",
+        category: "searching" as const,
+        complexity: { time: "O(T·E·K)", space: "O(E + K)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/exp4"),
+    },
+    {
         id: "exponential-search",
         name: "Exponential Search",
         category: "searching" as const,
@@ -727,6 +751,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(restarts × (n log n + local search))", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/search/grasp"),
+    },
+    {
+        id: "grasshopper-optimization",
+        name: "Grasshopper Optimization Algorithm",
+        category: "searching" as const,
+        complexity: { time: "O(iterations · n²)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/grasshopper-optimization"),
     },
     {
         id: "gravitational-search",
@@ -1137,6 +1169,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/search/mo-algorithm"),
     },
     {
+        id: "moea-d",
+        name: "MOEA/D",
+        category: "searching" as const,
+        complexity: { time: "O(G·N·T)", space: "O(N)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/moea-d"),
+    },
+    {
         id: "moth-flame-optimization",
         name: "Moth-Flame Optimization",
         category: "searching" as const,
@@ -1247,6 +1287,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(g · p · a log a)", space: "O(g · p)" },
         visualType: "array" as const,
         load: () => import("../algo/search/novelty-search"),
+    },
+    {
+        id: "nsga-ii",
+        name: "NSGA-II",
+        category: "searching" as const,
+        complexity: { time: "O(N²)", space: "O(N)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/nsga-ii"),
     },
     {
         id: "online-median",
@@ -1367,6 +1415,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(cells)", space: "O(cells)" },
         visualType: "grid" as const,
         load: () => import("../algo/search/pledge-maze-search"),
+    },
+    {
+        id: "population-annealing",
+        name: "Population Annealing",
+        category: "searching" as const,
+        complexity: { time: "O(steps · replicas)", space: "O(replicas)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/population-annealing"),
     },
     {
         id: "positional-phrase-search",
@@ -1847,6 +1903,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations · n · H · p)", space: "O(n·H)" },
         visualType: "grid" as const,
         load: () => import("../algo/search/timetable-scheduling"),
+    },
+    {
+        id: "toms748",
+        name: "TOMS Algorithm 748 Root Finder",
+        category: "searching" as const,
+        complexity: { time: "O(iterations)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/search/toms748"),
     },
     {
         id: "tortoise-and-hare-cycle-detection",

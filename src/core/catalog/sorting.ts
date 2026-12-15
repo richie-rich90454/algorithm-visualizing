@@ -1,7 +1,7 @@
 /**
  * catalog/sorting.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 254 algorithms in the
+ * Metadata and code loaders for the 255 algorithms in the
  * sorting category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1207,6 +1207,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/sort/peek-sort"),
+    },
+    {
+        id: "penny-sort",
+        name: "Penny Sort",
+        category: "sorting" as const,
+        complexity: { time: "O(n log n)", space: "O(b)" },
+        visualType: "array" as const,
+        load: () => import("../algo/sort/penny-sort"),
     },
     {
         id: "permutation-enumeration-sort",

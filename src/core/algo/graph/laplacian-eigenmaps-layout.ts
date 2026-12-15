@@ -115,7 +115,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const n = labels.length;
 
     const degree = labels.map((label) => new Set(adjacency[label] ?? []).size);
-    const matrix = Array.from({ length: n }, (_, i) =>
+    const matrix: number[][] = Array.from({ length: n }, (_, i) =>
         Array.from({ length: n }, (_, j) => {
             if (i !== j) return 0;
             return degree[i] === 0 ? 0 : 1;

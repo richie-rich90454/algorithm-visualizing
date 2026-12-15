@@ -1,7 +1,7 @@
 /**
  * catalog/string.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 315 algorithms in the
+ * Metadata and code loaders for the 328 algorithms in the
  * string category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -145,6 +145,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/base32-encoding"),
     },
     {
+        id: "base36-encoding",
+        name: "Base36 Encoding",
+        category: "string" as const,
+        complexity: { time: "O(log36 v)", space: "O(log36 v)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/base36-encoding"),
+    },
+    {
         id: "base45-encoding",
         name: "Base45 Encoding",
         category: "string" as const,
@@ -159,6 +167,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n²)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/string/base58-encoding"),
+    },
+    {
+        id: "base62-encoding",
+        name: "Base62 Encoding",
+        category: "string" as const,
+        complexity: { time: "O(n^2)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/base62-encoding"),
     },
     {
         id: "base64-encoding",
@@ -183,6 +199,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "text" as const,
         load: () => import("../algo/string/baudot-code"),
+    },
+    {
+        id: "bbcode-parsing",
+        name: "BBCode Parsing",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/bbcode-parsing"),
     },
     {
         id: "bcp47-language-tag-parsing",
@@ -329,12 +353,36 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/cartesian-tree-matching"),
     },
     {
+        id: "caverphone",
+        name: "Caverphone 2.0",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/caverphone"),
+    },
+    {
+        id: "cbor-decoding",
+        name: "CBOR Decoding",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(d)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/cbor-decoding"),
+    },
+    {
         id: "center-star-multiple-alignment",
         name: "Center-Star Multiple Alignment",
         category: "string" as const,
         complexity: { time: "O(k² · L²)", space: "O(k · L)" },
         visualType: "grid" as const,
         load: () => import("../algo/string/center-star-multiple-alignment"),
+    },
+    {
+        id: "cesu8-encoding",
+        name: "CESU-8 Encoding",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/cesu8-encoding"),
     },
     {
         id: "checksum-fletcher",
@@ -577,6 +625,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/east-asian-width"),
     },
     {
+        id: "editex",
+        name: "Editex",
+        category: "string" as const,
+        complexity: { time: "O(mn)", space: "O(mn)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/editex"),
+    },
+    {
         id: "eertree",
         name: "Eertree (Palindromic Tree)",
         category: "string" as const,
@@ -679,6 +735,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(input length)", space: "O(states)" },
         visualType: "graph" as const,
         load: () => import("../algo/ds/finite-state-transducer"),
+    },
+    {
+        id: "flesch-kincaid-readability",
+        name: "Flesch-Kincaid Readability",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/flesch-kincaid-readability"),
     },
     {
         id: "fm-index-locate",
@@ -833,12 +897,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/hangul-jamo-composition"),
     },
     {
+        id: "hcl-parsing",
+        name: "HCL Parsing",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/hcl-parsing"),
+    },
+    {
         id: "hdb3-line-coding",
         name: "HDB3 Line Coding",
         category: "string" as const,
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "text" as const,
         load: () => import("../algo/string/hdb3-line-coding"),
+    },
+    {
+        id: "hexdump",
+        name: "Hex Dump",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/hexdump"),
     },
     {
         id: "hirschberg-alignment",
@@ -1335,6 +1415,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(r · n) per rewrite", space: "O(n)" },
         visualType: "text" as const,
         load: () => import("../algo/string/markov-algorithm-string-rewriting"),
+    },
+    {
+        id: "match-rating-approach",
+        name: "Match Rating Approach",
+        category: "string" as const,
+        complexity: { time: "O(n + m)", space: "O(n + m)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/match-rating-approach"),
     },
     {
         id: "maximum-matching-segmentation",
@@ -2185,6 +2273,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/tag-system"),
     },
     {
+        id: "tap-code",
+        name: "Tap Code",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/tap-code"),
+    },
+    {
         id: "text-justification",
         name: "Text Justification",
         category: "string" as const,
@@ -2511,6 +2607,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V·depth)", space: "O(V)" },
         visualType: "tree" as const,
         load: () => import("../algo/string/z-algorithm-on-tree"),
+    },
+    {
+        id: "z85-encoding",
+        name: "Z85 Encoding",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/z85-encoding"),
     },
     {
         id: "zeta-coding",

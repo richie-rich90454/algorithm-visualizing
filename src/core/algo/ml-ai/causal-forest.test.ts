@@ -39,7 +39,7 @@ describe("Causal Forest", () => {
         const frames = [...mod.run(mod.defaultInput)];
         checkFrames(frames);
         const final = frames[frames.length - 1]!.meta;
-        const points = final["points"] as CausalPoint[];
+        const points = final["points"] as unknown as CausalPoint[];
         const structure = final["structureIndices"] as number[];
         const threshold = Number(final["threshold"]);
         const pooled = effect(points, structure);
@@ -63,7 +63,7 @@ describe("Causal Forest", () => {
     it("estimates leaf effects and the ATE on the untouched sample", () => {
         const frames = [...mod.run(mod.defaultInput)];
         const final = frames[frames.length - 1]!.meta;
-        const points = final["points"] as CausalPoint[];
+        const points = final["points"] as unknown as CausalPoint[];
         const estimation = final["estimationIndices"] as number[];
         const threshold = Number(final["threshold"]);
         const left = estimation.filter((i) => points[i]!.x <= threshold);

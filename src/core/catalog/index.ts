@@ -26,52 +26,52 @@ export interface CategoryShard {
 export const CATEGORY_INDEX: CategoryShard[] = [
     {
         id: "sorting" as const,
-        count: 254,
+        count: 255,
         load: () => import("./sorting"),
     },
     {
         id: "searching" as const,
-        count: 247,
+        count: 255,
         load: () => import("./searching"),
     },
     {
         id: "graph" as const,
-        count: 404,
+        count: 431,
         load: () => import("./graph"),
     },
     {
         id: "shortest-path" as const,
-        count: 138,
+        count: 140,
         load: () => import("./shortest-path"),
     },
     {
         id: "mst" as const,
-        count: 99,
+        count: 101,
         load: () => import("./mst"),
     },
     {
         id: "flow" as const,
-        count: 140,
+        count: 142,
         load: () => import("./flow"),
     },
     {
         id: "tree" as const,
-        count: 186,
+        count: 196,
         load: () => import("./tree"),
     },
     {
         id: "string" as const,
-        count: 315,
+        count: 328,
         load: () => import("./string"),
     },
     {
         id: "math" as const,
-        count: 396,
+        count: 412,
         load: () => import("./math"),
     },
     {
         id: "dynamic-programming" as const,
-        count: 303,
+        count: 325,
         load: () => import("./dynamic-programming"),
     },
     {
@@ -81,17 +81,17 @@ export const CATEGORY_INDEX: CategoryShard[] = [
     },
     {
         id: "geometry" as const,
-        count: 331,
+        count: 347,
         load: () => import("./geometry"),
     },
     {
         id: "data-structures" as const,
-        count: 345,
+        count: 347,
         load: () => import("./data-structures"),
     },
     {
         id: "ml-ai" as const,
-        count: 530,
+        count: 542,
         load: () => import("./ml-ai"),
     },
     {
@@ -116,7 +116,7 @@ export const CATEGORY_INDEX: CategoryShard[] = [
     },
     {
         id: "statistics-probability" as const,
-        count: 412,
+        count: 424,
         load: () => import("./statistics-probability"),
     },
     {

@@ -1,7 +1,7 @@
 /**
  * catalog/graph.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 404 algorithms in the
+ * Metadata and code loaders for the 431 algorithms in the
  * graph category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -23,6 +23,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(Bell(V) · (V + E))", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/achromatic-number"),
+    },
+    {
+        id: "acyclic-orientation",
+        name: "Acyclic Orientation",
+        category: "graph" as const,
+        complexity: { time: "O(V^2 + E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/acyclic-orientation"),
     },
     {
         id: "acyclic-vertex-coloring",
@@ -111,6 +119,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(steps * (V + E))", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/bak-sneppen-model"),
+    },
+    {
+        id: "balaban-j-index",
+        name: "Balaban J Index",
+        category: "graph" as const,
+        complexity: { time: "O(V (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/balaban-j-index"),
     },
     {
         id: "balanced-tree-embedding",
@@ -225,6 +241,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/book-thickness"),
     },
     {
+        id: "boolean-width-exact",
+        name: "Boolean-Width (Exact)",
+        category: "graph" as const,
+        complexity: { time: "O(V! V (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/boolean-width-exact"),
+    },
+    {
         id: "bootstrap-percolation",
         name: "Bootstrap Percolation",
         category: "graph" as const,
@@ -271,6 +295,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(3^(V/3))", space: "O(V²)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/bron-kerbosch-maximal-cliques"),
+    },
+    {
+        id: "brooks-theorem-coloring",
+        name: "Brooks' Theorem Coloring",
+        category: "graph" as const,
+        complexity: { time: "O(V + E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/brooks-theorem-coloring"),
     },
     {
         id: "bter-generator",
@@ -513,12 +545,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/cluster-editing-exact"),
     },
     {
+        id: "cluster-vertex-deletion",
+        name: "Cluster Vertex Deletion",
+        category: "graph" as const,
+        complexity: { time: "O(3^k (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/cluster-vertex-deletion"),
+    },
+    {
         id: "cnm-community-detection",
         name: "CNM Community Detection",
         category: "graph" as const,
         complexity: { time: "O(V^2)", space: "O(V^2)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/cnm-community-detection"),
+    },
+    {
+        id: "cochromatic-number",
+        name: "Cochromatic Number",
+        category: "graph" as const,
+        complexity: { time: "O(2^V poly(V))", space: "O(V)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/cochromatic-number"),
     },
     {
         id: "coffman-graham-scheduling",
@@ -617,6 +665,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/connected-components-union-find"),
     },
     {
+        id: "connected-domination-exact",
+        name: "Connected Domination (Exact)",
+        category: "graph" as const,
+        complexity: { time: "O(2^V (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/connected-domination-exact"),
+    },
+    {
         id: "convex-crossing-number-exact",
         name: "Convex Crossing Number",
         category: "graph" as const,
@@ -665,12 +721,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/cover-time"),
     },
     {
+        id: "cpdag-essential-graph",
+        name: "CPDAG (Essential Graph)",
+        category: "graph" as const,
+        complexity: { time: "O(V^4) per pass", space: "O(V^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/cpdag-essential-graph"),
+    },
+    {
         id: "crown-decomposition",
         name: "Crown Decomposition",
         category: "graph" as const,
         complexity: { time: "O(V^2 · E)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/crown-decomposition"),
+    },
+    {
+        id: "current-flow-betweenness",
+        name: "Current-Flow Betweenness",
+        category: "graph" as const,
+        complexity: { time: "O(V^4)", space: "O(V^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/current-flow-betweenness"),
     },
     {
         id: "cuthill-mckee-ordering",
@@ -1001,6 +1073,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/ergm-mcmc"),
     },
     {
+        id: "estrada-index",
+        name: "Estrada Index",
+        category: "graph" as const,
+        complexity: { time: "O(n^4)", space: "O(n^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/estrada-index"),
+    },
+    {
         id: "eternal-domination",
         name: "Eternal Domination",
         category: "graph" as const,
@@ -1071,6 +1151,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(rows × cols)", space: "O(rows × cols)" },
         visualType: "grid" as const,
         load: () => import("../algo/graph/flood-fill-dfs"),
+    },
+    {
+        id: "fm3-multilevel-layout",
+        name: "FM3 Multilevel Layout",
+        category: "graph" as const,
+        complexity: { time: "O(iterations · V^2)", space: "O(V + E)" },
+        visualType: "point" as const,
+        load: () => import("../algo/graph/fm3-multilevel-layout"),
     },
     {
         id: "forest-fire-model",
@@ -1151,6 +1239,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k^V · V²)", space: "O(k^V · V)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/game-chromatic-number"),
+    },
+    {
+        id: "gem-force-layout",
+        name: "GEM Force-Directed Layout",
+        category: "graph" as const,
+        complexity: { time: "O(iterations · V^2)", space: "O(V + E)" },
+        visualType: "point" as const,
+        load: () => import("../algo/graph/gem-force-layout"),
     },
     {
         id: "girvan-newman-edge-betweenness",
@@ -1441,6 +1537,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/havel-hakimi"),
     },
     {
+        id: "heft-dag-scheduling",
+        name: "HEFT List Scheduling",
+        category: "graph" as const,
+        complexity: { time: "O(P V + E)", space: "O(V + E + P)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/heft-dag-scheduling"),
+    },
+    {
         id: "hegselmann-krause-consensus",
         name: "Hegselmann-Krause Consensus",
         category: "graph" as const,
@@ -1511,6 +1615,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(2^V * V^2)", space: "O(2^V)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/hunter-rabbit-game"),
+    },
+    {
+        id: "hyper-wiener-index",
+        name: "Hyper-Wiener Index",
+        category: "graph" as const,
+        complexity: { time: "O(V (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/hyper-wiener-index"),
     },
     {
         id: "hyperbolic-random-graph",
@@ -1745,6 +1857,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/kneser-graph"),
     },
     {
+        id: "koebe-circle-packing",
+        name: "Koebe Circle Packing",
+        category: "graph" as const,
+        complexity: { time: "O(sweeps · V^2 + iterations · E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/koebe-circle-packing"),
+    },
+    {
         id: "kosaraju-scc",
         name: "Kosaraju SCC",
         category: "graph" as const,
@@ -1807,6 +1927,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(nm)", space: "O(n + m)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/laman-graph-pebble-game"),
+    },
+    {
+        id: "laplacian-eigenmaps-layout",
+        name: "Laplacian Eigenmaps Layout",
+        category: "graph" as const,
+        complexity: { time: "O(V^3)", space: "O(V^2)" },
+        visualType: "point" as const,
+        load: () => import("../algo/graph/laplacian-eigenmaps-layout"),
     },
     {
         id: "leiden-community",
@@ -1943,6 +2071,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(3^E * E)", space: "O(3^E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/maker-breaker-game"),
+    },
+    {
+        id: "markov-absorption-probability",
+        name: "Absorption Probabilities (Markov Chain)",
+        category: "graph" as const,
+        complexity: { time: "O(T^3 A)", space: "O(T^2 + T A)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/markov-absorption-probability"),
     },
     {
         id: "markov-chain-tree-theorem",
@@ -2161,6 +2297,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/minimum-maximal-matching"),
     },
     {
+        id: "minimum-sum-cut",
+        name: "Minimum Sum Cut",
+        category: "graph" as const,
+        complexity: { time: "O(2^n · (n + E))", space: "O(2^n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/minimum-sum-cut"),
+    },
+    {
         id: "minimum-vertex-cover-approx",
         name: "Minimum Vertex Cover Approximation",
         category: "graph" as const,
@@ -2377,6 +2521,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/pagerank-power-iteration"),
     },
     {
+        id: "paired-domination-exact",
+        name: "Paired Domination (Exact)",
+        category: "graph" as const,
+        complexity: { time: "O(2^V (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/paired-domination-exact"),
+    },
+    {
         id: "paley-graph",
         name: "Paley Graph",
         category: "graph" as const,
@@ -2489,6 +2641,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/ramsey-r33"),
     },
     {
+        id: "randic-index",
+        name: "Randic Connectivity Index",
+        category: "graph" as const,
+        complexity: { time: "O(V + E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/randic-index"),
+    },
+    {
         id: "random-dot-product-graph",
         name: "Random Dot Product Graph",
         category: "graph" as const,
@@ -2575,6 +2735,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V^3 + 2^T * T^2)", space: "O(V^2 + 2^T)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/rural-postman-problem"),
+    },
+    {
+        id: "salsa-link-analysis",
+        name: "SALSA Link Analysis",
+        category: "graph" as const,
+        complexity: { time: "O(iterations * E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/salsa-link-analysis"),
     },
     {
         id: "sandpile-group-invariants",
@@ -2809,12 +2977,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/subgraph-centrality"),
     },
     {
+        id: "swendsen-wang-cluster",
+        name: "Swendsen-Wang Cluster Update",
+        category: "graph" as const,
+        complexity: { time: "O(V + E) per sweep", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/swendsen-wang-cluster"),
+    },
+    {
         id: "synchronizing-automaton-word",
         name: "Synchronizing Automaton Word",
         category: "graph" as const,
         complexity: { time: "O(2^n · |Σ| · n)", space: "O(2^n)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/synchronizing-automaton-word"),
+    },
+    {
+        id: "szeged-index",
+        name: "Szeged Index",
+        category: "graph" as const,
+        complexity: { time: "O(V (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/szeged-index"),
     },
     {
         id: "szemeredi-regularity-partition",
@@ -2985,6 +3169,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/treewidth-exact"),
     },
     {
+        id: "tremaux-traversal",
+        name: "Tremaux Maze Traversal",
+        category: "graph" as const,
+        complexity: { time: "O(V + E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/tremaux-traversal"),
+    },
+    {
         id: "triangle-counting",
         name: "Triangle Counting",
         category: "graph" as const,
@@ -3105,6 +3297,22 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/vertex-arboricity"),
     },
     {
+        id: "vertex-expansion-exact",
+        name: "Vertex Expansion (Exact)",
+        category: "graph" as const,
+        complexity: { time: "O(2^V (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/vertex-expansion-exact"),
+    },
+    {
+        id: "vertex-integrity-exact",
+        name: "Vertex Integrity (Exact)",
+        category: "graph" as const,
+        complexity: { time: "O(2^V (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/vertex-integrity-exact"),
+    },
+    {
         id: "vf2-isomorphism",
         name: "Graph Isomorphism (VF2)",
         category: "graph" as const,
@@ -3223,6 +3431,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(moves (V + E)) expected", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/wolff-cluster-algorithm"),
+    },
+    {
+        id: "zagreb-index",
+        name: "Zagreb Indices",
+        category: "graph" as const,
+        complexity: { time: "O(V + E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/zagreb-index"),
     },
     {
         id: "zero-forcing-number",

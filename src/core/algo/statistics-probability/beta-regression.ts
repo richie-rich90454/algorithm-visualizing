@@ -266,7 +266,7 @@ const module: AlgorithmModule = {
             "Any response with heteroscedasticity that vanishes at the boundaries",
         ],
         references: [
-            "Ferrari and Cribari-Neto, Beta Regression for Modelling Rates and Proportions, 2004",
+            "Ferrari and Cribari-Neto, Beta Regression for modeling Rates and Proportions, 2004",
             "Abramowitz and Stegun, Handbook of Mathematical Functions, Chapter 6",
         ],
         workedExample:

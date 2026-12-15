@@ -129,7 +129,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return cells;
     };
 
-    const frame = (line: number, description: string, activeIteration: number, meta: Record<string, number> = {}): VisualFrame => ({
+    const frame = (line: number, description: string, activeIteration: number, meta: Record<string, number | string> = {}): VisualFrame => ({
         stepNumber: step++,
         entities: makeCells(activeIteration),
         edges: [],

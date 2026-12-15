@@ -61,13 +61,16 @@ function normalize(input: unknown): Record<string, string[]> {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const adjacency = normalize(input);
     const labels = Object.keys(adjacency).slice(0, 10);
+    const keep = new Set(labels);
+    const restricted: Record<string, string[]> = {};
+    for (const label of labels) restricted[label] = (adjacency[label] ?? []).filter((v) => keep.has(v));
     const n = labels.length;
     const index = new Map(labels.map((label, i) => [label, i]));
     const nodes = makeGraphNodes(labels.length > 0 ? labels : ["A"]);
-    const edges = makeGraphEdges(adjacency);
+    const edges = makeGraphEdges(restricted);
 
     const pairs: Array<[number, number]> = [];
-    for (const [u, neighbors] of Object.entries(adjacency)) {
+    for (const [u, neighbors] of Object.entries(restricted)) {
         for (const v of neighbors) {
             const i = index.get(u);
             const j = index.get(v);

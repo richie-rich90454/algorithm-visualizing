@@ -30,7 +30,7 @@ function oracle(): number {
         }
         return out;
     };
-    let power = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)));
+    let power: number[][] = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)));
     let factorial = 1;
     let total = 0;
     for (let k = 0; k <= 80; k += 1) {

@@ -145,7 +145,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(limit, found, checked, new Map([[value, "comparing"]])),
             edges: [],
-            description: `${value} = ${shown}.`,
+            description: `${value} = ${shown} (prime factorization).`,
             codeLineNumber: 1,
             layout: "grid",
             meta: { count: found.size, value, factors: shown },

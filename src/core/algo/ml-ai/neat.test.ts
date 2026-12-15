@@ -90,7 +90,7 @@ describe("NEAT", () => {
         const champion: Export = {
             nodes: final["championNodes"] as number[],
             kinds: final["championKinds"] as string[],
-            conns: final["championConns"] as Conn[],
+            conns: final["championConns"] as unknown as Conn[],
         };
         const outputs = evaluateExport(champion, XOR);
         const reported = final["xorOutputs"] as number[];
@@ -103,7 +103,7 @@ describe("NEAT", () => {
         const frames = [...mod.run(mod.defaultInput)];
         const final = frames[frames.length - 1]!.meta;
         const nodes = final["championNodes"] as number[];
-        const conns = final["championConns"] as Conn[];
+        const conns = final["championConns"] as unknown as Conn[];
         for (const c of conns) {
             expect(nodes).toContain(c.from);
             expect(nodes).toContain(c.to);

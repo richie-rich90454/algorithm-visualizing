@@ -1,7 +1,7 @@
 /**
  * catalog/data-structures.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 345 algorithms in the
+ * Metadata and code loaders for the 347 algorithms in the
  * data-structures category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -287,6 +287,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(log n) ops", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/ds/binomial-heap"),
+    },
+    {
+        id: "bip-buffer",
+        name: "Bip Buffer",
+        category: "data-structures" as const,
+        complexity: { time: "O(1) per operation", space: "O(capacity)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/bip-buffer"),
     },
     {
         id: "bit-slice-tree",
@@ -1007,6 +1015,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1) worst static", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/ds/fks-perfect-hashing"),
+    },
+    {
+        id: "flajolet-martin",
+        name: "Flajolet-Martin Sketch",
+        category: "data-structures" as const,
+        complexity: { time: "O(items) hashing", space: "O(buckets)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ds/flajolet-martin"),
     },
     {
         id: "fractal-tree",
