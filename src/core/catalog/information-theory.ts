@@ -1,7 +1,7 @@
 /**
  * catalog/information-theory.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 25 algorithms in the
+ * Metadata and code loaders for the 26 algorithms in the
  * information-theory category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -159,6 +159,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(M^2 · n)", space: "O(M · n)" },
         visualType: "grid" as const,
         load: () => import("../algo/information-theory/plotkin-bound"),
+    },
+    {
+        id: "rate-distortion-blahut",
+        name: "Rate-Distortion Function (Blahut)",
+        category: "information-theory" as const,
+        complexity: { time: "O(T·n·m)", space: "O(n·m)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/information-theory/rate-distortion-blahut"),
     },
     {
         id: "slepian-wolf-coding",

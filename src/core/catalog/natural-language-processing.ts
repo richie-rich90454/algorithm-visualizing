@@ -1,7 +1,7 @@
 /**
  * catalog/natural-language-processing.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 17 algorithms in the
+ * Metadata and code loaders for the 18 algorithms in the
  * natural-language-processing category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -143,5 +143,13 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(T + S)", space: "O(V + S)" },
         visualType: "grid" as const,
         load: () => import("../algo/natural-language-processing/witten-bell-smoothing"),
+    },
+    {
+        id: "wordnet-path-similarity",
+        name: "WordNet Path Similarity",
+        category: "natural-language-processing" as const,
+        complexity: { time: "O(n + q·h)", space: "O(n)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/natural-language-processing/wordnet-path-similarity"),
     },
 ];

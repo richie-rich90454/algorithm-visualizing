@@ -1,7 +1,7 @@
 /**
  * catalog/graph.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 447 algorithms in the
+ * Metadata and code loaders for the 457 algorithms in the
  * graph category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1593,6 +1593,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/hamiltonian-cycle-backtracking"),
     },
     {
+        id: "harary-index",
+        name: "Harary Index",
+        category: "graph" as const,
+        complexity: { time: "O(V * (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/harary-index"),
+    },
+    {
         id: "harmonic-centrality",
         name: "Harmonic Centrality",
         category: "graph" as const,
@@ -1775,6 +1783,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(E)", space: "O(V)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/independent-cascade-model"),
+    },
+    {
+        id: "independent-domination",
+        name: "Independent Domination Number",
+        category: "graph" as const,
+        complexity: { time: "O(2^V * (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/independent-domination"),
     },
     {
         id: "independent-set-count",
@@ -2017,6 +2033,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/laplacian-eigenmaps-layout"),
     },
     {
+        id: "laplacian-energy",
+        name: "Laplacian Energy",
+        category: "graph" as const,
+        complexity: { time: "O(n^3 * sweeps)", space: "O(n^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/laplacian-energy"),
+    },
+    {
         id: "leiden-community",
         name: "Leiden Community Detection",
         category: "graph" as const,
@@ -2087,6 +2111,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(m * k^m) worst case", space: "O(k * n)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/linear-arboricity"),
+    },
+    {
+        id: "linear-rank-width-exact",
+        name: "Linear Rank-Width (Exact)",
+        category: "graph" as const,
+        complexity: { time: "O(2^V * V^2)", space: "O(2^V)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/linear-rank-width-exact"),
     },
     {
         id: "linear-threshold-model",
@@ -2585,6 +2617,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/one-factorization"),
     },
     {
+        id: "oriented-coloring",
+        name: "Oriented Coloring",
+        category: "graph" as const,
+        complexity: { time: "O(k^V * (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/oriented-coloring"),
+    },
+    {
         id: "outerplanar-recognition",
         name: "Outerplanar Recognition",
         category: "graph" as const,
@@ -2881,6 +2921,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/seidel-switching"),
     },
     {
+        id: "self-complementary-graph-recognition",
+        name: "Self-Complementary Graph Recognition",
+        category: "graph" as const,
+        complexity: { time: "O(n! * n^2)", space: "O(n^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/self-complementary-graph-recognition"),
+    },
+    {
         id: "series-parallel-recognition",
         name: "Series-Parallel Recognition",
         category: "graph" as const,
@@ -2905,6 +2953,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/sigma-coloring"),
     },
     {
+        id: "signed-domination",
+        name: "Signed Domination Number",
+        category: "graph" as const,
+        complexity: { time: "O(2^V * (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/signed-domination"),
+    },
+    {
         id: "signed-graph-balancing",
         name: "Signed Graph Balancing",
         category: "graph" as const,
@@ -2927,6 +2983,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O((V + E) * T)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/sir-epidemic"),
+    },
+    {
+        id: "slash-burn-decomposition",
+        name: "SlashBurn Decomposition",
+        category: "graph" as const,
+        complexity: { time: "O(rounds * (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/slash-burn-decomposition"),
     },
     {
         id: "sloan-ordering",
@@ -3081,6 +3145,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/subgraph-centrality"),
     },
     {
+        id: "sum-coloring",
+        name: "Sum Coloring (Chromatic Sum)",
+        category: "graph" as const,
+        complexity: { time: "O(k^V * (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/sum-coloring"),
+    },
+    {
         id: "swendsen-wang-cluster",
         name: "Swendsen-Wang Cluster Update",
         category: "graph" as const,
@@ -3207,6 +3279,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V + E)", space: "O(V)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/topological-sort-kahn"),
+    },
+    {
+        id: "torus-network-routing",
+        name: "Torus Network Routing (XY)",
+        category: "graph" as const,
+        complexity: { time: "O(w + h)", space: "O(w * h)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/torus-network-routing"),
     },
     {
         id: "total-coloring",

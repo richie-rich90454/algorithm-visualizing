@@ -1,7 +1,7 @@
 /**
  * catalog/statistics-probability.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 436 algorithms in the
+ * Metadata and code loaders for the 446 algorithms in the
  * statistics-probability category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -777,6 +777,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/cramer-von-mises-test"),
     },
     {
+        id: "cramers-v",
+        name: "Cramer's V",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(r * c)", space: "O(r * c)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/cramers-v"),
+    },
+    {
         id: "credibility-theory",
         name: "Buhlmann Credibility",
         category: "statistics-probability" as const,
@@ -865,6 +873,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/deming-regression"),
     },
     {
+        id: "deviance-information-criterion",
+        name: "Deviance Information Criterion",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(S * n)", space: "O(S + n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/deviance-information-criterion"),
+    },
+    {
         id: "diebold-mariano-test",
         name: "Diebold-Mariano Forecast Test",
         category: "statistics-probability" as const,
@@ -911,6 +927,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V * (E + P * L))", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/statistics-probability/do-calculus"),
+    },
+    {
+        id: "dunn-test",
+        name: "Dunn's Test",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n log n + k^2)", space: "O(n + k^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/dunn-test"),
     },
     {
         id: "durbin-watson-test",
@@ -2025,6 +2049,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/logistic-distribution"),
     },
     {
+        id: "logit-normal-distribution",
+        name: "Logit-Normal Distribution",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(m)", space: "O(m)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/logit-normal-distribution"),
+    },
+    {
         id: "lognormal-distribution",
         name: "Lognormal Distribution",
         category: "statistics-probability" as const,
@@ -2319,6 +2351,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(C(N,n) * C(n,h) * h)", space: "O(N)" },
         visualType: "grid" as const,
         load: () => import("../algo/statistics-probability/moses-test"),
+    },
+    {
+        id: "moyal-distribution",
+        name: "Moyal Distribution",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(m)", space: "O(m)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/moyal-distribution"),
     },
     {
         id: "multilevel-monte-carlo",
@@ -2857,6 +2897,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/rician-distribution"),
     },
     {
+        id: "ridit-analysis",
+        name: "Ridit Analysis",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(C + G * C)", space: "O(C + G)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/ridit-analysis"),
+    },
+    {
         id: "ripley-k-function",
         name: "Ripley's K Function",
         category: "statistics-probability" as const,
@@ -3193,6 +3241,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/tobit-model"),
     },
     {
+        id: "topp-leone-distribution",
+        name: "Topp-Leone Distribution",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(m)", space: "O(m)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/topp-leone-distribution"),
+    },
+    {
         id: "total-variation-distance",
         name: "Total Variation Distance",
         category: "statistics-probability" as const,
@@ -3289,6 +3345,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/uniform-distribution"),
     },
     {
+        id: "van-der-waerden-test",
+        name: "Van der Waerden Test",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n log n + n * I)", space: "O(n + k)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/van-der-waerden-test"),
+    },
+    {
         id: "variance-inflation-factor",
         name: "Variance Inflation Factor",
         category: "statistics-probability" as const,
@@ -3353,6 +3417,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/wasserstein-distance"),
     },
     {
+        id: "watson-u-squared-test",
+        name: "Watson's U-Squared Test",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/watson-u-squared-test"),
+    },
+    {
         id: "weibull-distribution",
         name: "Weibull Distribution",
         category: "statistics-probability" as const,
@@ -3415,6 +3487,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(d^3)", space: "O(d^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/statistics-probability/wishart-distribution"),
+    },
+    {
+        id: "wrapped-normal-distribution",
+        name: "Wrapped Normal Distribution",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(m * K)", space: "O(m)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/wrapped-normal-distribution"),
     },
     {
         id: "wright-fisher-drift",

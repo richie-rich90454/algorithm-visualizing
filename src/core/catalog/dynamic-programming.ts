@@ -1,7 +1,7 @@
 /**
  * catalog/dynamic-programming.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 337 algorithms in the
+ * Metadata and code loaders for the 343 algorithms in the
  * dynamic-programming category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -263,6 +263,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n²)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/box-stacking"),
+    },
+    {
+        id: "brackets-sequence-interval-dp",
+        name: "Brackets Sequence (Interval DP)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n^3)", space: "O(n^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/brackets-sequence-interval-dp"),
     },
     {
         id: "bridge-single-suit-dp",
@@ -681,6 +689,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/domb-numbers"),
     },
     {
+        id: "dpccp-join-enumeration",
+        name: "DPccp Join Enumeration",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(3^n)", space: "O(2^n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/dp/dpccp-join-enumeration"),
+    },
+    {
         id: "dungeon-game",
         name: "Dungeon Game",
         category: "dynamic-programming" as const,
@@ -1087,6 +1103,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(1)" },
         visualType: "array" as const,
         load: () => import("../algo/dp/jump-game-min-jumps"),
+    },
+    {
+        id: "k-best-viterbi",
+        name: "K-Best Viterbi",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(T * S^2 * K log K)", space: "O(T * S * K)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/k-best-viterbi"),
     },
     {
         id: "k-server-work-function",
@@ -1993,6 +2017,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/policy-iteration"),
     },
     {
+        id: "polygon-game-interval-dp",
+        name: "Polygon Game (Interval DP)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n^3)", space: "O(n^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/polygon-game-interval-dp"),
+    },
+    {
         id: "pomdp-value-iteration",
         name: "POMDP Value Iteration (Tiger)",
         category: "dynamic-programming" as const,
@@ -2169,6 +2201,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/rod-cutting"),
     },
     {
+        id: "rollout-algorithm",
+        name: "Rollout Algorithm",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(sweeps * S^2 + S^2 * A)", space: "O(S * A)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/rollout-algorithm"),
+    },
+    {
         id: "rst-discourse-parsing-dp",
         name: "RST Discourse Parsing (Span DP)",
         category: "dynamic-programming" as const,
@@ -2319,6 +2359,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n·m)", space: "O(n·m)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/soft-dynamic-time-warping"),
+    },
+    {
+        id: "soft-output-viterbi",
+        name: "Soft-Output Viterbi (SOVA)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(T * S^2)", space: "O(T * S)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/soft-output-viterbi"),
     },
     {
         id: "sos-dp-sum-over-subsets",

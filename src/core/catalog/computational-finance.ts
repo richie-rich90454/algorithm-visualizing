@@ -1,7 +1,7 @@
 /**
  * catalog/computational-finance.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 23 algorithms in the
+ * Metadata and code loaders for the 24 algorithms in the
  * computational-finance category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -127,6 +127,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k)", space: "O(k)" },
         visualType: "array" as const,
         load: () => import("../algo/computational-finance/kelly-criterion"),
+    },
+    {
+        id: "kyle-lambda",
+        name: "Kyle's Lambda (Informed Trading)",
+        category: "computational-finance" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computational-finance/kyle-lambda"),
     },
     {
         id: "limit-order-book-matching",

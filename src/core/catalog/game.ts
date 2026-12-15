@@ -1,7 +1,7 @@
 /**
  * catalog/game.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 149 algorithms in the
+ * Metadata and code loaders for the 151 algorithms in the
  * game category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -79,6 +79,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(b^(d/2)) per pass", space: "O(d)" },
         visualType: "tree" as const,
         load: () => import("../algo/game/aspiration-windows"),
+    },
+    {
+        id: "baldwin-method",
+        name: "Baldwin's Method",
+        category: "game" as const,
+        complexity: { time: "O(voters * candidates^2)", space: "O(candidates)" },
+        visualType: "array" as const,
+        load: () => import("../algo/game/baldwin-method"),
     },
     {
         id: "banzhaf-power-index",
@@ -719,6 +727,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(rounds * voters * candidates)", space: "O(voters * candidates)" },
         visualType: "grid" as const,
         load: () => import("../algo/game/nansons-method"),
+    },
+    {
+        id: "nash-bargaining-solution",
+        name: "Nash Bargaining Solution",
+        category: "game" as const,
+        complexity: { time: "O(feasible pairs)", space: "O(feasible pairs)" },
+        visualType: "point" as const,
+        load: () => import("../algo/game/nash-bargaining-solution"),
     },
     {
         id: "nash-equilibrium-support-enumeration",

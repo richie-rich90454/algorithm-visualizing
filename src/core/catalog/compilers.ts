@@ -1,7 +1,7 @@
 /**
  * catalog/compilers.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 33 algorithms in the
+ * Metadata and code loaders for the 34 algorithms in the
  * compilers category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -15,6 +15,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^3)", space: "O(n^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/compilers/andersen-points-to"),
+    },
+    {
+        id: "available-expressions-analysis",
+        name: "Available Expressions Analysis",
+        category: "compilers" as const,
+        complexity: { time: "O(P·B·E)", space: "O(B·E)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/compilers/available-expressions-analysis"),
     },
     {
         id: "brainfuck-interpreter",

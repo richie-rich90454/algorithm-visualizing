@@ -1,7 +1,7 @@
 /**
  * catalog/computer-vision.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 21 algorithms in the
+ * Metadata and code loaders for the 22 algorithms in the
  * computer-vision category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -167,6 +167,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(W*H*k^2)", space: "O(W*H)" },
         visualType: "grid" as const,
         load: () => import("../algo/computer-vision/structure-tensor"),
+    },
+    {
+        id: "tsdf-fusion",
+        name: "TSDF Fusion",
+        category: "computer-vision" as const,
+        complexity: { time: "O(F·V)", space: "O(V)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-vision/tsdf-fusion"),
     },
     {
         id: "viola-jones-face-detection",

@@ -1,7 +1,7 @@
 /**
  * catalog/robotics.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 24 algorithms in the
+ * Metadata and code loaders for the 25 algorithms in the
  * robotics category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -71,6 +71,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(I L T)", space: "O(T)" },
         visualType: "grid" as const,
         load: () => import("../algo/robotics/iterative-lqr"),
+    },
+    {
+        id: "madgwick-attitude-filter",
+        name: "Madgwick Attitude Filter",
+        category: "robotics" as const,
+        complexity: { time: "O(T)", space: "O(T)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/robotics/madgwick-attitude-filter"),
     },
     {
         id: "markov-localization",

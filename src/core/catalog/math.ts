@@ -1,7 +1,7 @@
 /**
  * catalog/math.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 424 algorithms in the
+ * Metadata and code loaders for the 432 algorithms in the
  * math category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -191,6 +191,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(1)", space: "O(1)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/barrett-reduction"),
+    },
+    {
+        id: "baum-sweet-sequence",
+        name: "Baum-Sweet Sequence",
+        category: "math" as const,
+        complexity: { time: "O(limit log limit)", space: "O(limit)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/baum-sweet-sequence"),
     },
     {
         id: "bbp-pi-hex-digits",
@@ -1481,6 +1489,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/special/hill-climbing"),
     },
     {
+        id: "hoax-numbers",
+        name: "Hoax Numbers",
+        category: "math" as const,
+        complexity: { time: "O(limit * sqrt(limit))", space: "O(limit)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/hoax-numbers"),
+    },
+    {
         id: "hofstadter-q",
         name: "Hofstadter Q Sequence",
         category: "math" as const,
@@ -1647,6 +1663,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(sqrt(n) + K(n) log K(n))", space: "O(log n)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/kempner-function"),
+    },
+    {
+        id: "kharitonov-stability",
+        name: "Kharitonov Stability",
+        category: "math" as const,
+        complexity: { time: "O(degree^2)", space: "O(degree^2)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/kharitonov-stability"),
     },
     {
         id: "kitamasa-linear-recurrence",
@@ -1975,6 +1999,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations * n^3)", space: "O(n^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/matrix-square-root"),
+    },
+    {
+        id: "mayan-numerals",
+        name: "Mayan Numerals",
+        category: "math" as const,
+        complexity: { time: "O(digits)", space: "O(digits)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/mayan-numerals"),
     },
     {
         id: "menage-numbers",
@@ -2649,6 +2681,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/random-number-lcg"),
     },
     {
+        id: "real-cepstrum",
+        name: "Real Cepstrum",
+        category: "math" as const,
+        complexity: { time: "O(n^2)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/real-cepstrum"),
+    },
+    {
         id: "recaman-sequence",
         name: "Recamán Sequence",
         category: "math" as const,
@@ -2961,6 +3001,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/squarefree-factorization"),
     },
     {
+        id: "squarefree-word",
+        name: "Squarefree Word",
+        category: "math" as const,
+        complexity: { time: "O(iterations * length^3)", space: "O(length)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/squarefree-word"),
+    },
+    {
         id: "stanley-sequence",
         name: "Stanley Sequence",
         category: "math" as const,
@@ -3241,12 +3289,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/vieta-formulas"),
     },
     {
+        id: "viete-pi-formula",
+        name: "Viete's Formula for Pi",
+        category: "math" as const,
+        complexity: { time: "O(terms)", space: "O(terms)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/viete-pi-formula"),
+    },
+    {
         id: "vincent-root-isolation",
         name: "Vincent Root Isolation",
         category: "math" as const,
         complexity: { time: "O(depth * degree^2) per interval", space: "O(degree * intervals)" },
         visualType: "point" as const,
         load: () => import("../algo/math/vincent-root-isolation"),
+    },
+    {
+        id: "von-mangoldt-function",
+        name: "Von Mangoldt Function",
+        category: "math" as const,
+        complexity: { time: "O(N log N)", space: "O(N)" },
+        visualType: "array" as const,
+        load: () => import("../algo/math/von-mangoldt-function"),
     },
     {
         id: "wallace-tree-multiplication",

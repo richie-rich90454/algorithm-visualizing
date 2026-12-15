@@ -1,7 +1,7 @@
 /**
  * catalog/ml-ai.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 554 algorithms in the
+ * Metadata and code loaders for the 564 algorithms in the
  * ml-ai category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -178,6 +178,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(steps * d)", space: "O(d)" },
         visualType: "array" as const,
         load: () => import("../algo/ml-ai/amsgrad"),
+    },
+    {
+        id: "anchor-words",
+        name: "Anchor Words Topic Model",
+        category: "ml-ai" as const,
+        complexity: { time: "O(corpus * window + k * vocab^2 + k^3)", space: "O(vocab^2)" },
+        visualType: "matrix" as const,
+        load: () => import("../algo/ml-ai/anchor-words"),
     },
     {
         id: "apriori-association-rules",
@@ -476,6 +484,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/chebnet"),
     },
     {
+        id: "citation-knn-multiple-instance",
+        name: "Citation-kNN (Multiple-Instance Learning)",
+        category: "ml-ai" as const,
+        complexity: { time: "O(bags^2 * instances^2)", space: "O(bags^2)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/citation-knn-multiple-instance"),
+    },
+    {
         id: "classifier-free-guidance",
         name: "Classifier-Free Guidance",
         category: "ml-ai" as const,
@@ -506,6 +522,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(rounds * n)", space: "O(n)" },
         visualType: "point" as const,
         load: () => import("../algo/ml-ai/co-training"),
+    },
+    {
+        id: "cobweb",
+        name: "COBWEB Conceptual Clustering",
+        category: "ml-ai" as const,
+        complexity: { time: "O(instances * depth * children^2 * values)", space: "O(nodes)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/ml-ai/cobweb"),
     },
     {
         id: "colbert",
@@ -602,6 +626,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(T * L)", space: "O(L)" },
         visualType: "grid" as const,
         load: () => import("../algo/ml-ai/ctc-loss"),
+    },
+    {
+        id: "cure-clustering",
+        name: "CURE Clustering",
+        category: "ml-ai" as const,
+        complexity: { time: "O(n^2 log n)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/cure-clustering"),
     },
     {
         id: "cutmix",
@@ -810,6 +842,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(layers * (n^2 k + n k^2))", space: "O(n^2 + n k)" },
         visualType: "graph" as const,
         load: () => import("../algo/ml-ai/diffpool-graph-pooling"),
+    },
+    {
+        id: "diffusion-map",
+        name: "Diffusion Map",
+        category: "ml-ai" as const,
+        complexity: { time: "O(iterations * n^2)", space: "O(n^2)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/diffusion-map"),
     },
     {
         id: "diffusion-policy",
@@ -1652,6 +1692,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/hqq-quantization"),
     },
     {
+        id: "hsic",
+        name: "HSIC (Kernel Independence Test)",
+        category: "ml-ai" as const,
+        complexity: { time: "O(permutations * n^2)", space: "O(n^2)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/hsic"),
+    },
+    {
         id: "huber-loss",
         name: "Huber Loss",
         category: "ml-ai" as const,
@@ -2231,6 +2279,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/margin-ranking-loss"),
     },
     {
+        id: "markov-logic-network",
+        name: "Markov Logic Network (MAP)",
+        category: "ml-ai" as const,
+        complexity: { time: "O(2^atoms * groundFormulas)", space: "O(groundFormulas + atoms)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ml-ai/markov-logic-network"),
+    },
+    {
         id: "mars-regression",
         name: "MARS Regression",
         category: "ml-ai" as const,
@@ -2575,6 +2631,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/neat"),
     },
     {
+        id: "neighborhood-components-analysis",
+        name: "Neighborhood Components Analysis",
+        category: "ml-ai" as const,
+        complexity: { time: "O(iterations * n^2 * d)", space: "O(n^2)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/neighborhood-components-analysis"),
+    },
+    {
         id: "neocognitron",
         name: "Neocognitron",
         category: "ml-ai" as const,
@@ -2717,6 +2781,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/ml-ai/nucleus-sampling"),
+    },
+    {
+        id: "nystrom-approximation",
+        name: "Nystrom Kernel Approximation",
+        category: "ml-ai" as const,
+        complexity: { time: "O(n^2 + n*m^2 + m^3)", space: "O(n^2)" },
+        visualType: "matrix" as const,
+        load: () => import("../algo/ml-ai/nystrom-approximation"),
     },
     {
         id: "nystromformer",
@@ -3549,6 +3621,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n * v * L)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/ml-ai/sentencepiece-unigram"),
+    },
+    {
+        id: "sequential-minimal-optimization",
+        name: "Sequential Minimal Optimization",
+        category: "ml-ai" as const,
+        complexity: { time: "O(iterations * n^2)", space: "O(n^2)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/sequential-minimal-optimization"),
     },
     {
         id: "set-transformer",
