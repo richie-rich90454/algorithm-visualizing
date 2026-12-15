@@ -1,7 +1,7 @@
 /**
  * catalog/dynamic-programming.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 343 algorithms in the
+ * Metadata and code loaders for the 353 algorithms in the
  * dynamic-programming category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -313,6 +313,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/cactus-maximum-independent-set-dp"),
     },
     {
+        id: "can-i-win",
+        name: "Can I Win",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(2^M * M)", space: "O(2^M)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/can-i-win"),
+    },
+    {
         id: "cancer-screening-dp",
         name: "Cancer Screening MDP",
         category: "dynamic-programming" as const,
@@ -481,6 +489,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/count-all-possible-routes"),
     },
     {
+        id: "count-all-valid-pickup-delivery-options",
+        name: "Count All Valid Pickup and Delivery Options",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/count-all-valid-pickup-delivery-options"),
+    },
+    {
         id: "count-distinct-palindromic-subsequences",
         name: "Count Distinct Palindromic Subsequences",
         category: "dynamic-programming" as const,
@@ -527,6 +543,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/count-vowels-permutation"),
+    },
+    {
+        id: "count-ways-to-make-array-with-product",
+        name: "Count Ways to Make Array With Product",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(sqrt(k) + n * log k)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/count-ways-to-make-array-with-product"),
     },
     {
         id: "counterpoint-species-dp",
@@ -631,6 +655,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(F·r0·r1)", space: "O(r0·r1)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/diet-problem-dp"),
+    },
+    {
+        id: "different-ways-to-add-parentheses",
+        name: "Different Ways to Add Parentheses",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n^3 * R^2)", space: "O(n^2 * R)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/different-ways-to-add-parentheses"),
     },
     {
         id: "differential-dynamic-programming",
@@ -1225,6 +1257,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/knuth-yao-ddg"),
     },
     {
+        id: "kth-smallest-instructions",
+        name: "Kth Smallest Instructions",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(row * col + row + col)", space: "O(row * col)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/kth-smallest-instructions"),
+    },
+    {
         id: "lah-numbers",
         name: "Lah Numbers",
         category: "dynamic-programming" as const,
@@ -1465,12 +1505,28 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/maximum-length-palindromic-chain"),
     },
     {
+        id: "maximum-number-of-groups-fresh-donuts",
+        name: "Maximum Number of Groups Getting Fresh Donuts",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(batchSize * S)", space: "O(S)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/maximum-number-of-groups-fresh-donuts"),
+    },
+    {
         id: "maximum-points-with-cost",
         name: "Maximum Points with Cost",
         category: "dynamic-programming" as const,
         complexity: { time: "O(R·C²)", space: "O(R·C)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/maximum-points-with-cost"),
+    },
+    {
+        id: "maximum-score-words-formed-by-letters",
+        name: "Maximum Score Words Formed by Letters",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(2^n * (n + L))", space: "O(2^n * L)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/maximum-score-words-formed-by-letters"),
     },
     {
         id: "maximum-students-taking-exam",
@@ -1591,6 +1647,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^3 * K)", space: "O(n^2)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/minimum-cost-merge-stones"),
+    },
+    {
+        id: "minimum-days-to-eat-n-oranges",
+        name: "Minimum Number of Days to Eat N Oranges",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/minimum-days-to-eat-n-oranges"),
     },
     {
         id: "minimum-height-tree-dp",
@@ -1727,6 +1791,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/dp/number-of-ways-to-build-rooms-in-ant-colony"),
+    },
+    {
+        id: "number-of-ways-to-paint-n-3-grid",
+        name: "Painting a Grid With Three Different Colors",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n * P^2)", space: "O(n * P)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/number-of-ways-to-paint-n-3-grid"),
     },
     {
         id: "number-of-ways-to-reorder-array-to-get-same-bst",
@@ -2583,6 +2655,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/dp/tiling-dp-domino-tromino"),
+    },
+    {
+        id: "tiling-rectangle-fewest-squares",
+        name: "Tiling a Rectangle with the Fewest Squares",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(h * w * min(h, w))", space: "O(h * w)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/tiling-rectangle-fewest-squares"),
     },
     {
         id: "tree-dp-independent-set",

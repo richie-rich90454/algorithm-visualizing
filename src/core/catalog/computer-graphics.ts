@@ -1,7 +1,7 @@
 /**
  * catalog/computer-graphics.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 30 algorithms in the
+ * Metadata and code loaders for the 31 algorithms in the
  * computer-graphics category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -47,6 +47,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(P * F)", space: "O(F)" },
         visualType: "grid" as const,
         load: () => import("../algo/computer-graphics/depth-peeling"),
+    },
+    {
+        id: "frustum-culling",
+        name: "View Frustum Culling",
+        category: "computer-graphics" as const,
+        complexity: { time: "O(B · P)", space: "O(B · P)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-graphics/frustum-culling"),
     },
     {
         id: "fxaa-antialiasing",

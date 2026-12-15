@@ -1,7 +1,7 @@
 /**
  * catalog/graph.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 457 algorithms in the
+ * Metadata and code loaders for the 467 algorithms in the
  * graph category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -745,6 +745,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/cop-win-dismantling"),
     },
     {
+        id: "cordial-labeling",
+        name: "Cordial Labeling",
+        category: "graph" as const,
+        complexity: { time: "O(2^n · (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/cordial-labeling"),
+    },
+    {
         id: "core-periphery-structure",
         name: "Core-Periphery Structure",
         category: "graph" as const,
@@ -1049,6 +1057,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/edge-clique-cover"),
     },
     {
+        id: "edge-magic-labeling",
+        name: "Edge-Magic Labeling",
+        category: "graph" as const,
+        complexity: { time: "O((V + E)! · E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/edge-magic-labeling"),
+    },
+    {
         id: "edge-vertex-connectivity",
         name: "Edge and Vertex Connectivity",
         category: "graph" as const,
@@ -1135,6 +1151,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(C(V+k-1,k) * Delta^k * V)", space: "O(C(V+k-1,k) * Delta^k)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/eternal-domination"),
+    },
+    {
+        id: "fall-coloring",
+        name: "Fall Coloring",
+        category: "graph" as const,
+        complexity: { time: "O(k^n · (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/fall-coloring"),
     },
     {
         id: "farthest-insertion-tsp",
@@ -1745,6 +1769,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/hypergraph-transversal"),
     },
     {
+        id: "hypohamiltonian",
+        name: "Hypohamiltonian Graph Test",
+        category: "graph" as const,
+        complexity: { time: "O((V + 1) · V!)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/hypohamiltonian"),
+    },
+    {
         id: "ihara-zeta-function",
         name: "Ihara Zeta Function",
         category: "graph" as const,
@@ -2225,6 +2257,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/maslov-sneppen-rewiring"),
     },
     {
+        id: "matching-covered",
+        name: "Matching-Covered Test",
+        category: "graph" as const,
+        complexity: { time: "O(2^n · E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/matching-covered"),
+    },
+    {
         id: "matching-polynomial",
         name: "Matching Polynomial",
         category: "graph" as const,
@@ -2513,6 +2553,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/naming-game"),
     },
     {
+        id: "neighbor-locating-coloring",
+        name: "Neighbor-Locating Coloring",
+        category: "graph" as const,
+        complexity: { time: "O(k^n · (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/neighbor-locating-coloring"),
+    },
+    {
         id: "neighborhood-diversity",
         name: "Neighborhood Diversity",
         category: "graph" as const,
@@ -2665,6 +2713,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/paley-graph"),
     },
     {
+        id: "pancyclic",
+        name: "Pancyclicity Check",
+        category: "graph" as const,
+        complexity: { time: "O(n · 2^n · (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/pancyclic"),
+    },
+    {
         id: "partial-cube-recognition",
         name: "Partial Cube Recognition",
         category: "graph" as const,
@@ -2753,6 +2809,22 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/preflow-push-graph-matching"),
     },
     {
+        id: "prime-labeling",
+        name: "Prime Labeling",
+        category: "graph" as const,
+        complexity: { time: "O(n! · E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/prime-labeling"),
+    },
+    {
+        id: "pseudoachromatic-number",
+        name: "Pseudoachromatic Number",
+        category: "graph" as const,
+        complexity: { time: "O(B_n · (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/pseudoachromatic-number"),
+    },
+    {
         id: "ptolemaic-recognition",
         name: "Ptolemaic Graph Recognition",
         category: "graph" as const,
@@ -2775,6 +2847,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(L^V · V^2)", space: "O(V^2)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/radio-labeling"),
+    },
+    {
+        id: "rainbow-connection-number",
+        name: "Rainbow Connection Number",
+        category: "graph" as const,
+        complexity: { time: "O(m · k^m · V · 2^k)", space: "O(V + E + V · 2^k)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/rainbow-connection-number"),
     },
     {
         id: "ramsey-r33",

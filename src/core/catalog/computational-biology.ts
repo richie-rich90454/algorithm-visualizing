@@ -1,7 +1,7 @@
 /**
  * catalog/computational-biology.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 24 algorithms in the
+ * Metadata and code loaders for the 25 algorithms in the
  * computational-biology category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -87,6 +87,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n * k)", space: "O(d)" },
         visualType: "array" as const,
         load: () => import("../algo/computational-biology/k-mer-spectrum"),
+    },
+    {
+        id: "ka-ks-ratio",
+        name: "Ka/Ks Ratio (Nei-Gojobori)",
+        category: "computational-biology" as const,
+        complexity: { time: "O(L)", space: "O(L)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computational-biology/ka-ks-ratio"),
     },
     {
         id: "kimura-two-parameter-distance",

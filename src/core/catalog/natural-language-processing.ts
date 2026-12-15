@@ -1,7 +1,7 @@
 /**
  * catalog/natural-language-processing.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 18 algorithms in the
+ * Metadata and code loaders for the 19 algorithms in the
  * natural-language-processing category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -95,6 +95,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n + k log k)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/natural-language-processing/rake-keyword-extraction"),
+    },
+    {
+        id: "resnik-semantic-similarity",
+        name: "Resnik Semantic Similarity",
+        category: "natural-language-processing" as const,
+        complexity: { time: "O(N + P · D)", space: "O(N · P)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/natural-language-processing/resnik-semantic-similarity"),
     },
     {
         id: "rocchio-relevance-feedback",

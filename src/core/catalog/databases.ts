@@ -1,7 +1,7 @@
 /**
  * catalog/databases.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 19 algorithms in the
+ * Metadata and code loaders for the 20 algorithms in the
  * databases category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -143,6 +143,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(S * m)", space: "O(m * L + S)" },
         visualType: "grid" as const,
         load: () => import("../algo/databases/threshold-algorithm"),
+    },
+    {
+        id: "why-provenance",
+        name: "Why-Provenance",
+        category: "databases" as const,
+        complexity: { time: "O(product of relation sizes)", space: "O(W · A)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/databases/why-provenance"),
     },
     {
         id: "window-function",

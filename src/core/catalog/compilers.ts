@@ -1,7 +1,7 @@
 /**
  * catalog/compilers.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 34 algorithms in the
+ * Metadata and code loaders for the 35 algorithms in the
  * compilers category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -31,6 +31,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(steps + program)", space: "O(cells + program)" },
         visualType: "grid" as const,
         load: () => import("../algo/compilers/brainfuck-interpreter"),
+    },
+    {
+        id: "closure-conversion",
+        name: "Closure Conversion",
+        category: "compilers" as const,
+        complexity: { time: "O(F · V + E)", space: "O(F · V)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/compilers/closure-conversion"),
     },
     {
         id: "copy-propagation",

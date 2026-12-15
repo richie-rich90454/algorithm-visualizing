@@ -1,7 +1,7 @@
 /**
  * catalog/ml-ai.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 564 algorithms in the
+ * Metadata and code loaders for the 574 algorithms in the
  * ml-ai category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -364,6 +364,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/binaryconnect"),
     },
     {
+        id: "bisecting-k-means",
+        name: "Bisecting k-Means",
+        category: "ml-ai" as const,
+        complexity: { time: "O(k * n * iterations)", space: "O(n + k)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/bisecting-k-means"),
+    },
+    {
         id: "bitfit",
         name: "BitFit Bias-Only Tuning",
         category: "ml-ai" as const,
@@ -426,6 +434,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(sweeps * R^2 * (I+J+K) + sweeps * I*J*K*R)", space: "O(I*J*K + R*(I+J+K))" },
         visualType: "matrix" as const,
         load: () => import("../algo/ml-ai/canonical-polyadic-decomposition"),
+    },
+    {
+        id: "canopy-clustering",
+        name: "Canopy Clustering",
+        category: "ml-ai" as const,
+        complexity: { time: "O(n^2)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/canopy-clustering"),
     },
     {
         id: "capsule-network",
@@ -540,6 +556,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/colbert"),
     },
     {
+        id: "complex-embedding",
+        name: "ComplEx Knowledge Graph Embedding",
+        category: "ml-ai" as const,
+        complexity: { time: "O(epochs * triples * d)", space: "O((n + m) * d)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/complex-embedding"),
+    },
+    {
         id: "conditional-random-field",
         name: "Linear-Chain CRF (Forward-Backward)",
         category: "ml-ai" as const,
@@ -594,6 +618,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(T * k * d)", space: "O(T * d)" },
         visualType: "array" as const,
         load: () => import("../algo/ml-ai/controlnet"),
+    },
+    {
+        id: "copod-outlier-detection",
+        name: "COPOD Outlier Detection",
+        category: "ml-ai" as const,
+        complexity: { time: "O(n^2 * d)", space: "O(n * d)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ml-ai/copod-outlier-detection"),
     },
     {
         id: "cosface",
@@ -778,6 +810,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(4^n)", space: "O(2^n)" },
         visualType: "array" as const,
         load: () => import("../algo/ml-ai/dempster-shafer"),
+    },
+    {
+        id: "denclue-clustering",
+        name: "DENCLUE Clustering",
+        category: "ml-ai" as const,
+        complexity: { time: "O(iterations * n^2 * d)", space: "O(n * d)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/denclue-clustering"),
     },
     {
         id: "denoising-diffusion-step",
@@ -2031,6 +2071,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/learning-vector-quantization"),
     },
     {
+        id: "learning-without-forgetting",
+        name: "Learning without Forgetting",
+        category: "ml-ai" as const,
+        complexity: { time: "O(steps * examples * classes^2)", space: "O(classes * features)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/learning-without-forgetting"),
+    },
+    {
         id: "least-squares-gan",
         name: "Least-Squares GAN",
         category: "ml-ai" as const,
@@ -2117,6 +2165,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(steps * n^2)", space: "O(steps * n)" },
         visualType: "point" as const,
         load: () => import("../algo/ml-ai/liquid-time-constant-network"),
+    },
+    {
+        id: "listnet",
+        name: "ListNet",
+        category: "ml-ai" as const,
+        complexity: { time: "O(steps * documents * features)", space: "O(documents * features)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/listnet"),
     },
     {
         id: "llm-int8",
@@ -2333,6 +2389,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations * (sweeps + horizon) * S * A)", space: "O(S * A)" },
         visualType: "grid" as const,
         load: () => import("../algo/ml-ai/max-entropy-inverse-reinforcement-learning"),
+    },
+    {
+        id: "maximal-marginal-relevance",
+        name: "Maximal Marginal Relevance",
+        category: "ml-ai" as const,
+        complexity: { time: "O(k * n * d)", space: "O(n * d)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/maximal-marginal-relevance"),
     },
     {
         id: "maxout-network",
@@ -4039,6 +4103,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/support-vector-machine-smooth"),
     },
     {
+        id: "svd-plus-plus",
+        name: "SVD++ Recommender",
+        category: "ml-ai" as const,
+        complexity: { time: "O(epochs * ratings * (d + |N(u)|))", space: "O((users + items) * d)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ml-ai/svd-plus-plus"),
+    },
+    {
         id: "swav",
         name: "Swapped Assignment Clustering",
         category: "ml-ai" as const,
@@ -4261,6 +4333,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(rounds * candidates * observations)", space: "O(observations + candidates)" },
         visualType: "array" as const,
         load: () => import("../algo/ml-ai/tree-structured-parzen-estimator"),
+    },
+    {
+        id: "tri-training",
+        name: "Tri-Training",
+        category: "ml-ai" as const,
+        complexity: { time: "O(rounds * unlabeled * models * trainingSetSize)", space: "O(labeled + unlabeled)" },
+        visualType: "point" as const,
+        load: () => import("../algo/ml-ai/tri-training"),
     },
     {
         id: "triplet-loss",

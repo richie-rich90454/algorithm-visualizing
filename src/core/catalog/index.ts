@@ -36,7 +36,7 @@ export const CATEGORY_INDEX: CategoryShard[] = [
     },
     {
         id: "graph" as const,
-        count: 457,
+        count: 467,
         load: () => import("./graph"),
     },
     {
@@ -61,7 +61,7 @@ export const CATEGORY_INDEX: CategoryShard[] = [
     },
     {
         id: "string" as const,
-        count: 345,
+        count: 355,
         load: () => import("./string"),
     },
     {
@@ -71,7 +71,7 @@ export const CATEGORY_INDEX: CategoryShard[] = [
     },
     {
         id: "dynamic-programming" as const,
-        count: 343,
+        count: 353,
         load: () => import("./dynamic-programming"),
     },
     {
@@ -91,7 +91,7 @@ export const CATEGORY_INDEX: CategoryShard[] = [
     },
     {
         id: "ml-ai" as const,
-        count: 564,
+        count: 574,
         load: () => import("./ml-ai"),
     },
     {
@@ -116,7 +116,7 @@ export const CATEGORY_INDEX: CategoryShard[] = [
     },
     {
         id: "statistics-probability" as const,
-        count: 446,
+        count: 456,
         load: () => import("./statistics-probability"),
     },
     {
@@ -126,17 +126,17 @@ export const CATEGORY_INDEX: CategoryShard[] = [
     },
     {
         id: "compilers" as const,
-        count: 34,
+        count: 35,
         load: () => import("./compilers"),
     },
     {
         id: "computational-biology" as const,
-        count: 24,
+        count: 25,
         load: () => import("./computational-biology"),
     },
     {
         id: "computer-graphics" as const,
-        count: 30,
+        count: 31,
         load: () => import("./computer-graphics"),
     },
     {
@@ -146,32 +146,32 @@ export const CATEGORY_INDEX: CategoryShard[] = [
     },
     {
         id: "operating-systems" as const,
-        count: 20,
+        count: 21,
         load: () => import("./operating-systems"),
     },
     {
         id: "databases" as const,
-        count: 19,
+        count: 20,
         load: () => import("./databases"),
     },
     {
         id: "robotics" as const,
-        count: 25,
+        count: 26,
         load: () => import("./robotics"),
     },
     {
         id: "computational-finance" as const,
-        count: 24,
+        count: 25,
         load: () => import("./computational-finance"),
     },
     {
         id: "natural-language-processing" as const,
-        count: 18,
+        count: 19,
         load: () => import("./natural-language-processing"),
     },
     {
         id: "computer-vision" as const,
-        count: 22,
+        count: 23,
         load: () => import("./computer-vision"),
     },
 ];

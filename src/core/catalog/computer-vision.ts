@@ -1,7 +1,7 @@
 /**
  * catalog/computer-vision.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 22 algorithms in the
+ * Metadata and code loaders for the 23 algorithms in the
  * computer-vision category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -151,6 +151,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(R·W·H·D)", space: "O(W·H·D)" },
         visualType: "grid" as const,
         load: () => import("../algo/computer-vision/semi-global-matching"),
+    },
+    {
+        id: "sobel-edge-detection",
+        name: "Sobel Edge Detection",
+        category: "computer-vision" as const,
+        complexity: { time: "O(W · H)", space: "O(W · H)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-vision/sobel-edge-detection"),
     },
     {
         id: "ssim",

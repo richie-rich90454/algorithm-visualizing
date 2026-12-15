@@ -1,7 +1,7 @@
 /**
  * catalog/string.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 345 algorithms in the
+ * Metadata and code loaders for the 355 algorithms in the
  * string category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -425,6 +425,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/checksum-fletcher"),
     },
     {
+        id: "chinese-numeral-conversion",
+        name: "Chinese Numeral Conversion",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/chinese-numeral-conversion"),
+    },
+    {
         id: "chomsky-normal-form",
         name: "Chomsky Normal Form",
         category: "string" as const,
@@ -439,6 +447,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(p + q)", space: "O(p + q)" },
         visualType: "text" as const,
         load: () => import("../algo/string/christoffel-word-generation"),
+    },
+    {
+        id: "cigar-parsing",
+        name: "CIGAR String Parsing",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(operations)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/cigar-parsing"),
     },
     {
         id: "cobs-encoding",
@@ -881,6 +897,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/generalized-suffix-tree"),
     },
     {
+        id: "gff-parsing",
+        name: "GFF3 Parsing",
+        category: "string" as const,
+        complexity: { time: "O(total characters)", space: "O(features)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/gff-parsing"),
+    },
+    {
         id: "gitignore-pattern-matching",
         name: ".gitignore Pattern Matching",
         category: "string" as const,
@@ -1177,6 +1201,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/java-class-file-parsing"),
     },
     {
+        id: "java-properties-parsing",
+        name: "Java Properties Parsing",
+        category: "string" as const,
+        complexity: { time: "O(total characters)", space: "O(entries)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/java-properties-parsing"),
+    },
+    {
         id: "json-parser",
         name: "JSON Recursive Descent Parser",
         category: "string" as const,
@@ -1223,6 +1255,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(segments * nodes)", space: "O(nodes)" },
         visualType: "text" as const,
         load: () => import("../algo/string/jsonpath-query"),
+    },
+    {
+        id: "jwt-decoding",
+        name: "JWT Decoding",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/jwt-decoding"),
     },
     {
         id: "kangaroo-approximate-matching",
@@ -1793,6 +1833,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/pcap-file-parsing"),
     },
     {
+        id: "pdb-parsing",
+        name: "PDB Parsing",
+        category: "string" as const,
+        complexity: { time: "O(lines)", space: "O(atoms)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/pdb-parsing"),
+    },
+    {
         id: "pearson-hashing",
         name: "Pearson Hashing",
         category: "string" as const,
@@ -1815,6 +1863,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(t)" },
         visualType: "grid" as const,
         load: () => import("../algo/string/pgn-parsing"),
+    },
+    {
+        id: "phylip-parsing",
+        name: "PHYLIP Parsing",
+        category: "string" as const,
+        complexity: { time: "O(total characters)", space: "O(taxa * sites)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/phylip-parsing"),
     },
     {
         id: "pig-latin-translation",
@@ -2257,6 +2313,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/srt-subtitle-parsing"),
     },
     {
+        id: "stockholm-alignment-parsing",
+        name: "Stockholm Alignment Parsing",
+        category: "string" as const,
+        complexity: { time: "O(total characters)", space: "O(alignment)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/stockholm-alignment-parsing"),
+    },
+    {
         id: "string-attractor-greedy",
         name: "String Attractor (Greedy)",
         category: "string" as const,
@@ -2449,6 +2513,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/toml-parser"),
     },
     {
+        id: "truncated-binary-coding",
+        name: "Truncated Binary Coding",
+        category: "string" as const,
+        complexity: { time: "O(1)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/truncated-binary-coding"),
+    },
+    {
         id: "tunstall-coding",
         name: "Tunstall Coding",
         category: "string" as const,
@@ -2599,6 +2671,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "text" as const,
         load: () => import("../algo/string/vcard-parsing"),
+    },
+    {
+        id: "vcf-parsing",
+        name: "VCF Parsing",
+        category: "string" as const,
+        complexity: { time: "O(total characters)", space: "O(records)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/vcf-parsing"),
     },
     {
         id: "wadler-pretty-printer",

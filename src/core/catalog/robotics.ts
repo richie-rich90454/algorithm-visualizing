@@ -1,7 +1,7 @@
 /**
  * catalog/robotics.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 25 algorithms in the
+ * Metadata and code loaders for the 26 algorithms in the
  * robotics category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -23,6 +23,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(W*H + F)", space: "O(W*H)" },
         visualType: "grid" as const,
         load: () => import("../algo/robotics/boustrophedon-coverage"),
+    },
+    {
+        id: "bundle-adjustment",
+        name: "Bundle Adjustment",
+        category: "robotics" as const,
+        complexity: { time: "O(I · M · K^2)", space: "O(M · K)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/robotics/bundle-adjustment"),
     },
     {
         id: "capture-point-lipm",

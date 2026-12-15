@@ -1,7 +1,7 @@
 /**
  * catalog/statistics-probability.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 446 algorithms in the
+ * Metadata and code loaders for the 456 algorithms in the
  * statistics-probability category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -15,6 +15,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^2) with a scan per event time", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/statistics-probability/aalen-johansen"),
+    },
+    {
+        id: "accelerated-failure-time",
+        name: "Accelerated Failure Time",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n)", space: "O(1)" },
+        visualType: "point" as const,
+        load: () => import("../algo/statistics-probability/accelerated-failure-time"),
     },
     {
         id: "adaptive-metropolis",
@@ -921,6 +929,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/distance-correlation"),
     },
     {
+        id: "dkw-inequality",
+        name: "DKW Confidence Band",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(R n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/dkw-inequality"),
+    },
+    {
         id: "do-calculus",
         name: "Do-Calculus (Back-Door Identification)",
         category: "statistics-probability" as const,
@@ -1383,6 +1399,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n + V)", space: "O(V)" },
         visualType: "grid" as const,
         load: () => import("../algo/statistics-probability/good-turing-estimation"),
+    },
+    {
+        id: "gram-charlier-expansion",
+        name: "Gram-Charlier Expansion",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(m)", space: "O(m)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/gram-charlier-expansion"),
     },
     {
         id: "granger-causality",
@@ -2097,6 +2121,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/mala"),
     },
     {
+        id: "mann-kendall-trend-test",
+        name: "Mann-Kendall Trend Test",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n^2)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/mann-kendall-trend-test"),
+    },
+    {
         id: "mann-whitney-u-test",
         name: "Mann-Whitney U Test",
         category: "statistics-probability" as const,
@@ -2215,6 +2247,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k)", space: "O(k)" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/mean-field-approximation"),
+    },
+    {
+        id: "mean-residual-life",
+        name: "Mean Residual Life",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(g k)", space: "O(g)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/mean-residual-life"),
     },
     {
         id: "median-absolute-deviation",
@@ -2433,6 +2473,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/nelson-aalen-estimator"),
     },
     {
+        id: "nemenyi-test",
+        name: "Nemenyi Test",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(N k log k + k^2)", space: "O(N k)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/nemenyi-test"),
+    },
+    {
         id: "nested-sampling",
         name: "Nested Sampling",
         category: "statistics-probability" as const,
@@ -2447,6 +2495,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n L + p^3)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/newey-west-hac"),
+    },
+    {
+        id: "neyman-smooth-test",
+        name: "Neyman Smooth Test",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n k)", space: "O(n + k)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/neyman-smooth-test"),
     },
     {
         id: "noncentral-chi-square",
@@ -2889,6 +2945,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/renyi-representation"),
     },
     {
+        id: "reversible-jump-mcmc",
+        name: "Reversible-Jump MCMC",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(t)", space: "O(1)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/reversible-jump-mcmc"),
+    },
+    {
         id: "rician-distribution",
         name: "Rician Distribution",
         category: "statistics-probability" as const,
@@ -3143,6 +3207,22 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(strata)", space: "O(strata)" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/stratified-sampling"),
+    },
+    {
+        id: "stuart-maxwell-test",
+        name: "Stuart-Maxwell Test",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(r^3)", space: "O(r^2)" },
+        visualType: "matrix" as const,
+        load: () => import("../algo/statistics-probability/stuart-maxwell-test"),
+    },
+    {
+        id: "student-t-copula",
+        name: "Student-t Copula",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n nu)", space: "O(n)" },
+        visualType: "point" as const,
+        load: () => import("../algo/statistics-probability/student-t-copula"),
     },
     {
         id: "students-t-test",

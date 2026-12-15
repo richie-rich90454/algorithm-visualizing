@@ -1,7 +1,7 @@
 /**
  * catalog/operating-systems.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 20 algorithms in the
+ * Metadata and code loaders for the 21 algorithms in the
  * operating-systems category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -23,6 +23,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(k)", space: "O(b)" },
         visualType: "grid" as const,
         load: () => import("../algo/operating-systems/counting-semaphore"),
+    },
+    {
+        id: "demand-paging",
+        name: "Demand Paging",
+        category: "operating-systems" as const,
+        complexity: { time: "O(R · F)", space: "O(F + P)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/operating-systems/demand-paging"),
     },
     {
         id: "elevator-look-disk-scheduling",
