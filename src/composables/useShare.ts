@@ -147,7 +147,7 @@ export function applyShareMetadata(meta: AlgorithmMeta | null): void {
         const description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
         if (description) {
             description.content =
-                "Explore 5835 interactive algorithms across 30 categories with step-by-step visualization. A free, offline-capable resource for computer science education.";
+                "Explore 5873 interactive algorithms across 30 categories with step-by-step visualization. A free, offline-capable resource for computer science education.";
         }
         return;
     }

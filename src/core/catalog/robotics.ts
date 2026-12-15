@@ -1,13 +1,21 @@
 /**
  * catalog/robotics.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 23 algorithms in the
+ * Metadata and code loaders for the 24 algorithms in the
  * robotics category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
 import type { CatalogEntry } from "./index";
 
 export const ENTRIES: CatalogEntry[] = [
+    {
+        id: "ackermann-steering",
+        name: "Ackermann Steering Kinematics",
+        category: "robotics" as const,
+        complexity: { time: "O(steps)", space: "O(steps)" },
+        visualType: "point" as const,
+        load: () => import("../algo/robotics/ackermann-steering"),
+    },
     {
         id: "boustrophedon-coverage",
         name: "Boustrophedon Coverage",

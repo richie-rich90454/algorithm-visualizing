@@ -1,7 +1,7 @@
 /**
  * catalog/operating-systems.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 19 algorithms in the
+ * Metadata and code loaders for the 20 algorithms in the
  * operating-systems category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -151,6 +151,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(operations · (CPUs + TLB size))", space: "O(CPUs · TLB size + pages)" },
         visualType: "grid" as const,
         load: () => import("../algo/operating-systems/tlb-shootdown"),
+    },
+    {
+        id: "vfs-path-resolution",
+        name: "VFS Path Resolution",
+        category: "operating-systems" as const,
+        complexity: { time: "O(k)", space: "O(k)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/operating-systems/vfs-path-resolution"),
     },
     {
         id: "working-set-model",

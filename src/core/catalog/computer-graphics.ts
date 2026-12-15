@@ -1,7 +1,7 @@
 /**
  * catalog/computer-graphics.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 28 algorithms in the
+ * Metadata and code loaders for the 29 algorithms in the
  * computer-graphics category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -119,6 +119,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(N)", space: "O(N)" },
         visualType: "tree" as const,
         load: () => import("../algo/computer-graphics/mipmap-generation"),
+    },
+    {
+        id: "normal-mapping",
+        name: "Tangent-Space Normal Mapping",
+        category: "computer-graphics" as const,
+        complexity: { time: "O(W·H)", space: "O(W·H)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/computer-graphics/normal-mapping"),
     },
     {
         id: "oren-nayar",

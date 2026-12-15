@@ -1,7 +1,7 @@
 /**
  * catalog/graph.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 441 algorithms in the
+ * Metadata and code loaders for the 447 algorithms in the
  * graph category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -23,6 +23,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(Bell(V) · (V + E))", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/achromatic-number"),
+    },
+    {
+        id: "acyclic-edge-coloring",
+        name: "Acyclic Edge Coloring",
+        category: "graph" as const,
+        complexity: { time: "O(2^E · (V + E))", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/acyclic-edge-coloring"),
     },
     {
         id: "acyclic-orientation",
@@ -183,6 +191,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V + E)", space: "O(V)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/bfs"),
+    },
+    {
+        id: "biclique-cover",
+        name: "Biclique Cover",
+        category: "graph" as const,
+        complexity: { time: "O(3^V + 2^E · B)", space: "O(2^E + B)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/biclique-cover"),
     },
     {
         id: "biconnected-components-hopcroft-tarjan",
@@ -2025,6 +2041,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/lexicographic-bfs"),
     },
     {
+        id: "lexicographic-dfs",
+        name: "Lexicographic DFS",
+        category: "graph" as const,
+        complexity: { time: "O(V^2 + E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/lexicographic-dfs"),
+    },
+    {
         id: "lexicographic-product-graph",
         name: "Lexicographic Product of Graphs",
         category: "graph" as const,
@@ -2705,6 +2729,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/queue-number-bfs"),
     },
     {
+        id: "radio-labeling",
+        name: "Radio Labeling",
+        category: "graph" as const,
+        complexity: { time: "O(L^V · V^2)", space: "O(V^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/radio-labeling"),
+    },
+    {
         id: "ramsey-r33",
         name: "Ramsey Number R(3,3)",
         category: "graph" as const,
@@ -3089,6 +3121,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/graph/sznajd-opinion-dynamics"),
     },
     {
+        id: "t-coloring",
+        name: "T-Coloring",
+        category: "graph" as const,
+        complexity: { time: "O(S^V · V^2)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/t-coloring"),
+    },
+    {
         id: "tarjan-articulation-points",
         name: "Tarjan Articulation Points",
         category: "graph" as const,
@@ -3263,6 +3303,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(m·√m)", space: "O(V + E)" },
         visualType: "graph" as const,
         load: () => import("../algo/graph/triangle-counting"),
+    },
+    {
+        id: "triangle-packing",
+        name: "Triangle Packing",
+        category: "graph" as const,
+        complexity: { time: "O(2^T · (T + E))", space: "O(T + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/graph/triangle-packing"),
     },
     {
         id: "trivially-perfect-recognition",

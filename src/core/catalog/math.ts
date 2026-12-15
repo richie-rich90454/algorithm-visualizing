@@ -1,7 +1,7 @@
 /**
  * catalog/math.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 420 algorithms in the
+ * Metadata and code loaders for the 424 algorithms in the
  * math category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -415,6 +415,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^3) expected", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/cantor-zassenhaus"),
+    },
+    {
+        id: "cardano-cubic-formula",
+        name: "Cardano's Cubic Formula",
+        category: "math" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/cardano-cubic-formula"),
     },
     {
         id: "carmichael-function",
@@ -1881,6 +1889,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/lucky-number-sieve"),
     },
     {
+        id: "lucy-hedgehog-prime-counting",
+        name: "Lucy_Hedgehog Prime Counting",
+        category: "math" as const,
+        complexity: { time: "O(n^(3/4))", space: "O(sqrt n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/lucy-hedgehog-prime-counting"),
+    },
+    {
         id: "lychrel-number",
         name: "Lychrel Number Process",
         category: "math" as const,
@@ -2593,6 +2609,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/math/quadratic-sieve"),
     },
     {
+        id: "quater-imaginary-conversion",
+        name: "Quater-Imaginary Base Conversion",
+        category: "math" as const,
+        complexity: { time: "O(log n)", space: "O(log n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/quater-imaginary-conversion"),
+    },
+    {
         id: "raders-fft",
         name: "Rader's FFT (Prime Length)",
         category: "math" as const,
@@ -2879,6 +2903,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n sqrt(n))", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/smith-numbers"),
+    },
+    {
+        id: "solinas-reduction",
+        name: "Solinas Reduction",
+        category: "math" as const,
+        complexity: { time: "O(m)", space: "O(m)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/math/solinas-reduction"),
     },
     {
         id: "solovay-strassen-test",

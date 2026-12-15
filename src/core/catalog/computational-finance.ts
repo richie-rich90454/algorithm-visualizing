@@ -1,7 +1,7 @@
 /**
  * catalog/computational-finance.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 22 algorithms in the
+ * Metadata and code loaders for the 23 algorithms in the
  * computational-finance category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -63,6 +63,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "point" as const,
         load: () => import("../algo/computational-finance/capm-security-market-line"),
+    },
+    {
+        id: "expected-shortfall",
+        name: "Expected Shortfall (CVaR)",
+        category: "computational-finance" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/computational-finance/expected-shortfall"),
     },
     {
         id: "fama-french-three-factor",

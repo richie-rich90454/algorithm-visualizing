@@ -1,7 +1,7 @@
 /**
  * catalog/natural-language-processing.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 16 algorithms in the
+ * Metadata and code loaders for the 17 algorithms in the
  * natural-language-processing category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -135,5 +135,13 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(T + D * V)", space: "O(D * V)" },
         visualType: "grid" as const,
         load: () => import("../algo/natural-language-processing/tf-idf-weighting"),
+    },
+    {
+        id: "witten-bell-smoothing",
+        name: "Witten-Bell Smoothing",
+        category: "natural-language-processing" as const,
+        complexity: { time: "O(T + S)", space: "O(V + S)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/natural-language-processing/witten-bell-smoothing"),
     },
 ];

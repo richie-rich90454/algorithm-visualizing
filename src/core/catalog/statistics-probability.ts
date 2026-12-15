@@ -1,7 +1,7 @@
 /**
  * catalog/statistics-probability.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 432 algorithms in the
+ * Metadata and code loaders for the 436 algorithms in the
  * statistics-probability category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1521,6 +1521,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/holt-winters"),
     },
     {
+        id: "hommel-procedure",
+        name: "Hommel Procedure",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(m^2)", space: "O(m)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/hommel-procedure"),
+    },
+    {
         id: "horvitz-thompson-estimator",
         name: "Horvitz-Thompson Estimator",
         category: "statistics-probability" as const,
@@ -2481,6 +2489,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/statistics-probability/ordinary-least-squares"),
     },
     {
+        id: "ornstein-uhlenbeck-process",
+        name: "Ornstein-Uhlenbeck Process",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(T)", space: "O(T)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/statistics-probability/ornstein-uhlenbeck-process"),
+    },
+    {
         id: "p-hacking",
         name: "P-Hacking",
         category: "statistics-probability" as const,
@@ -2543,6 +2559,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(steps * particles)", space: "O(particles)" },
         visualType: "point" as const,
         load: () => import("../algo/statistics-probability/particle-filter"),
+    },
+    {
+        id: "passing-bablok-regression",
+        name: "Passing-Bablok Regression",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n^2 log n)", space: "O(n^2)" },
+        visualType: "point" as const,
+        load: () => import("../algo/statistics-probability/passing-bablok-regression"),
     },
     {
         id: "peaks-over-threshold",
@@ -3415,6 +3439,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n^2)", space: "O(n)" },
         visualType: "array" as const,
         load: () => import("../algo/statistics-probability/youden-j-statistic"),
+    },
+    {
+        id: "yuen-test",
+        name: "Yuen's Test",
+        category: "statistics-probability" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/statistics-probability/yuen-test"),
     },
     {
         id: "yule-simon-distribution",

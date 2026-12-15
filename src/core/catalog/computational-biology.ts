@@ -1,7 +1,7 @@
 /**
  * catalog/computational-biology.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 22 algorithms in the
+ * Metadata and code loaders for the 23 algorithms in the
  * computational-biology category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -71,6 +71,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(L + I·G)", space: "O(G)" },
         visualType: "array" as const,
         load: () => import("../algo/computational-biology/isoelectric-point"),
+    },
+    {
+        id: "jukes-cantor-distance",
+        name: "Jukes-Cantor Distance",
+        category: "computational-biology" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/computational-biology/jukes-cantor-distance"),
     },
     {
         id: "k-mer-spectrum",

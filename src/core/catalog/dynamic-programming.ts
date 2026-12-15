@@ -1,7 +1,7 @@
 /**
  * catalog/dynamic-programming.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 333 algorithms in the
+ * Metadata and code loaders for the 337 algorithms in the
  * dynamic-programming category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -625,6 +625,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/diet-problem-dp"),
     },
     {
+        id: "differential-dynamic-programming",
+        name: "Differential Dynamic Programming",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(iterations * horizon)", space: "O(horizon)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/dp/differential-dynamic-programming"),
+    },
+    {
         id: "digit-dp",
         name: "Digit DP",
         category: "dynamic-programming" as const,
@@ -943,6 +951,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n·F²)", space: "O(n·F)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/guitar-fingering-dp"),
+    },
+    {
+        id: "hamiltonian-cycle-inclusion-exclusion",
+        name: "Hamiltonian Cycles (Inclusion-Exclusion)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(2^n n (n + E))", space: "O(n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/dp/hamiltonian-cycle-inclusion-exclusion"),
     },
     {
         id: "hidden-semi-markov-forward",
@@ -1593,6 +1609,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/minimum-total-distance-robots-factories"),
     },
     {
+        id: "modified-policy-iteration",
+        name: "Modified Policy Iteration",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(iterations * k * S * A)", space: "O(S)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/modified-policy-iteration"),
+    },
+    {
         id: "monotonic-queue-dp",
         name: "Monotonic Queue DP",
         category: "dynamic-programming" as const,
@@ -1903,6 +1927,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(T·q·S)", space: "O(T·S)" },
         visualType: "array" as const,
         load: () => import("../algo/dp/perishable-inventory-dp"),
+    },
+    {
+        id: "permanent-glynn-formula",
+        name: "Permanent (Glynn)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(n^2 2^n)", space: "O(n)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/permanent-glynn-formula"),
     },
     {
         id: "permutation-inversions-dp",

@@ -1,7 +1,7 @@
 /**
  * catalog/tree.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 199 algorithms in the
+ * Metadata and code loaders for the 201 algorithms in the
  * tree category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -703,6 +703,22 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/tree/pybus-harvey-gamma"),
+    },
+    {
+        id: "quartet-puzzling",
+        name: "Quartet Puzzling",
+        category: "tree" as const,
+        complexity: { time: "O(n^4 + n^5)", space: "O(n^2 + n^4)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/quartet-puzzling"),
+    },
+    {
+        id: "r-tree-spatial-index",
+        name: "R-Tree Spatial Index",
+        category: "tree" as const,
+        complexity: { time: "O(log n) insert, O(√n + k) query", space: "O(n / M)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/tree/r-tree-spatial-index"),
     },
     {
         id: "radial-tree-layout",

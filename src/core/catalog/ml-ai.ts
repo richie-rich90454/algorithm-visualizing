@@ -1,7 +1,7 @@
 /**
  * catalog/ml-ai.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 550 algorithms in the
+ * Metadata and code loaders for the 554 algorithms in the
  * ml-ai category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -1484,6 +1484,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/ml-ai/group-equivariant-cnn"),
     },
     {
+        id: "group-lasso",
+        name: "Group Lasso",
+        category: "ml-ai" as const,
+        complexity: { time: "O(T * m * p)", space: "O(m + p)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/group-lasso"),
+    },
+    {
         id: "group-normalization",
         name: "Group Normalization",
         category: "ml-ai" as const,
@@ -1570,6 +1578,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(V log V + depth * d)", space: "O(V)" },
         visualType: "tree" as const,
         load: () => import("../algo/ml-ai/hierarchical-softmax"),
+    },
+    {
+        id: "highway-network",
+        name: "Highway Network",
+        category: "ml-ai" as const,
+        complexity: { time: "O(L * u^2)", space: "O(u)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/ml-ai/highway-network"),
     },
     {
         id: "hindsight-experience-replay",
@@ -2261,6 +2277,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations * (sweeps + horizon) * S * A)", space: "O(S * A)" },
         visualType: "grid" as const,
         load: () => import("../algo/ml-ai/max-entropy-inverse-reinforcement-learning"),
+    },
+    {
+        id: "maxout-network",
+        name: "Maxout Network",
+        category: "ml-ai" as const,
+        complexity: { time: "O(L * k * n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/maxout-network"),
     },
     {
         id: "mc-dropout",
@@ -4189,6 +4213,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "grid" as const,
         load: () => import("../algo/ml-ai/tukey-loss"),
+    },
+    {
+        id: "typical-sampling",
+        name: "Typical Sampling",
+        category: "ml-ai" as const,
+        complexity: { time: "O(n log n)", space: "O(n)" },
+        visualType: "array" as const,
+        load: () => import("../algo/ml-ai/typical-sampling"),
     },
     {
         id: "u-net",

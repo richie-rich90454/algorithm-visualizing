@@ -1,7 +1,7 @@
 /**
  * catalog/string.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 334 algorithms in the
+ * Metadata and code loaders for the 336 algorithms in the
  * string category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -2033,6 +2033,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/string/sentence-boundary-detection"),
     },
     {
+        id: "sentence-segmentation",
+        name: "Sentence Segmentation",
+        category: "string" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "text" as const,
+        load: () => import("../algo/string/sentence-segmentation"),
+    },
+    {
         id: "sequitur-grammar-inference",
         name: "Sequitur Grammar Inference",
         category: "string" as const,
@@ -2527,6 +2535,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n · w)", space: "O(n)" },
         visualType: "text" as const,
         load: () => import("../algo/string/wadler-pretty-printer"),
+    },
+    {
+        id: "wavefront-alignment",
+        name: "Wavefront Alignment (WFA)",
+        category: "string" as const,
+        complexity: { time: "O(ns)", space: "O(s^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/string/wavefront-alignment"),
     },
     {
         id: "webassembly-module-parsing",

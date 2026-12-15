@@ -1,7 +1,7 @@
 /**
  * catalog/geometry.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 355 algorithms in the
+ * Metadata and code loaders for the 359 algorithms in the
  * geometry category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -31,6 +31,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(t * n^2)", space: "O(n^2)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/affinity-propagation-clustering"),
+    },
+    {
+        id: "akima-spline",
+        name: "Akima Spline",
+        category: "geometry" as const,
+        complexity: { time: "O(n)", space: "O(n)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/geo/akima-spline"),
     },
     {
         id: "akl-toussaint-convex-hull",
@@ -177,6 +185,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/geo/birch-clustering"),
     },
     {
+        id: "bottleneck-distance-persistence",
+        name: "Bottleneck Distance",
+        category: "geometry" as const,
+        complexity: { time: "O(n^3 log n)", space: "O(n^2)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/geo/bottleneck-distance-persistence"),
+    },
+    {
         id: "bounding-volume-hierarchy",
         name: "Bounding Volume Hierarchy",
         category: "geometry" as const,
@@ -215,6 +231,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(s * o)", space: "O(p)" },
         visualType: "point" as const,
         load: () => import("../algo/geo/bug-algorithm-navigation"),
+    },
+    {
+        id: "butterfly-subdivision",
+        name: "Butterfly Subdivision",
+        category: "geometry" as const,
+        complexity: { time: "O(E)", space: "O(V + E)" },
+        visualType: "graph" as const,
+        load: () => import("../algo/geo/butterfly-subdivision"),
     },
     {
         id: "butterfly-theorem-circle",
@@ -351,6 +375,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n³)", space: "O(n²)" },
         visualType: "graph" as const,
         load: () => import("../algo/geo/christofides-euclidean-tsp"),
+    },
+    {
+        id: "ciede2000-color-difference",
+        name: "CIEDE2000 Color Difference",
+        category: "geometry" as const,
+        complexity: { time: "O(1)", space: "O(1)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/geo/ciede2000-color-difference"),
     },
     {
         id: "circle-circle-intersection-points",

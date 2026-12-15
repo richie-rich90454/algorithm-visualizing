@@ -1,7 +1,7 @@
 /**
  * catalog/compilers.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 32 algorithms in the
+ * Metadata and code loaders for the 33 algorithms in the
  * compilers category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -135,6 +135,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(iterations · B · V)", space: "O(B · V)" },
         visualType: "grid" as const,
         load: () => import("../algo/compilers/live-variable-analysis"),
+    },
+    {
+        id: "loop-fission",
+        name: "Loop Fission (Loop Distribution)",
+        category: "compilers" as const,
+        complexity: { time: "O(m^3)", space: "O(m^2)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/compilers/loop-fission"),
     },
     {
         id: "loop-fusion",

@@ -1,7 +1,7 @@
 /**
  * catalog/databases.ts - GENERATED. Do not edit by hand.
  *
- * Metadata and code loaders for the 17 algorithms in the
+ * Metadata and code loaders for the 18 algorithms in the
  * databases category. Regenerate with: bun scripts/gen-manifest.ts
  */
 
@@ -23,6 +23,14 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(n log n)", space: "O(n)" },
         visualType: "tree" as const,
         load: () => import("../algo/databases/btree-bulk-loading"),
+    },
+    {
+        id: "btree-latch-crabbing",
+        name: "B+ Tree Latch Crabbing",
+        category: "databases" as const,
+        complexity: { time: "O(h + k)", space: "O(h)" },
+        visualType: "tree" as const,
+        load: () => import("../algo/databases/btree-latch-crabbing"),
     },
     {
         id: "cascades-optimizer",
