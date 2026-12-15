@@ -77,7 +77,7 @@ function last(frames: VisualFrame[]): VisualFrame {
 
 describe("Java Properties Parsing", () => {
     it("agrees with an independent parser on the default file", () => {
-        const expected = reference(String(mod.defaultInput.properties));
+        const expected = reference(String((mod.defaultInput as Record<string, unknown>).properties));
         const frames = [...mod.run(mod.defaultInput)];
         checkFrames(frames);
         expect(JSON.parse(String(last(frames).meta["serialized"]))).toEqual(expected);

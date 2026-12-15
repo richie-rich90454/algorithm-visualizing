@@ -101,16 +101,16 @@ describe("Bundle Adjustment", () => {
 
     it("matches an independent cost recomputed from the reported estimates", () => {
         const last = collect().at(-1)!;
-        const cameras = last.meta["cameras"] as Camera[];
-        const points = last.meta["points"] as Point[];
+        const cameras = last.meta["cameras"] as unknown as Camera[];
+        const points = last.meta["points"] as unknown as Point[];
         const recomputed = costFrom(cameras, points, input.observations);
         expect(Math.abs(recomputed - Number(last.meta["finalCost"]))).toBeLessThan(1e-2);
     });
 
     it("recovers the configuration that generated the observations", () => {
         const last = collect().at(-1)!;
-        const cameras = last.meta["cameras"] as Camera[];
-        const points = last.meta["points"] as Point[];
+        const cameras = last.meta["cameras"] as unknown as Camera[];
+        const points = last.meta["points"] as unknown as Point[];
         expect(Math.abs(cameras[1]!.theta - TRUE_CAMERAS[1]!.theta)).toBeLessThan(0.05);
         expect(near(cameras[1]!, TRUE_CAMERAS[1]!, 0.05)).toBe(true);
         points.forEach((point, index) => expect(near(point, TRUE_POINTS[index]!, 0.05)).toBe(true));
@@ -118,7 +118,7 @@ describe("Bundle Adjustment", () => {
 
     it("keeps the first camera fixed to remove the gauge freedom", () => {
         const last = collect().at(-1)!;
-        const cameras = last.meta["cameras"] as Camera[];
+        const cameras = last.meta["cameras"] as unknown as Camera[];
         expect(cameras[0]).toEqual(input.cameras[0]);
     });
 

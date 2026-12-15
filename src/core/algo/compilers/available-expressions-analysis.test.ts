@@ -105,7 +105,12 @@ function mop(blocks: string[][], edges: [number, number][]): { ins: string[][]; 
         for (const path of paths) {
             let current = new Set<string>();
             for (const block of path.slice(0, -1)) current = transfer(blocks[block]!, current, universe);
-            meet = meet === null ? current : new Set([...meet].filter((expression) => current.has(expression)));
+            if (meet === null) {
+                meet = current;
+            } else {
+                const previous: Set<string> = meet;
+                meet = new Set([...previous].filter((expression) => current.has(expression)));
+            }
         }
         return [...(meet ?? new Set())].sort();
     });

@@ -65,7 +65,7 @@ function last(frames: VisualFrame[]): VisualFrame {
 
 describe("PHYLIP Parsing", () => {
     it("agrees with the independent parser on the default file", () => {
-        const expected = reference(String(mod.defaultInput.phylip));
+        const expected = reference(String((mod.defaultInput as Record<string, unknown>).phylip));
         const frames = [...mod.run(mod.defaultInput)];
         checkFrames(frames);
         expect(last(frames).meta["taxa"]).toBe(expected.taxa);

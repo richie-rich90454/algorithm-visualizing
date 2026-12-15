@@ -46,7 +46,7 @@ function last(frames: VisualFrame[]): VisualFrame {
 
 describe("Stockholm Alignment Parsing", () => {
     it("counts rows and length like the independent oracle", () => {
-        const text = String(mod.defaultInput.stockholm);
+        const text = String((mod.defaultInput as Record<string, unknown>).stockholm);
         const expected = reference(text);
         const frames = [...mod.run(mod.defaultInput)];
         checkFrames(frames);

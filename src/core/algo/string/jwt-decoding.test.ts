@@ -3,6 +3,17 @@ import { describe, expect, it } from "vitest";
 import type { VisualFrame } from "@/types";
 import mod from "./jwt-decoding";
 
+const toBase64Url = (text: string): string =>
+    btoa(String.fromCharCode(...new TextEncoder().encode(text)))
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_")
+        .replace(/=+$/, "");
+const fromBase64Url = (text: string): string =>
+    new TextDecoder().decode(
+        Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/")), (char) => char.charCodeAt(0)),
+    );
+
+
 function checkFrames(frames: VisualFrame[], coverage = false): void {
     expect(frames.length).toBeGreaterThan(0);
     const lines = new Set<number>();
@@ -24,8 +35,8 @@ function checkFrames(frames: VisualFrame[], coverage = false): void {
 function reference(token: string): { header: Record<string, unknown>; payload: Record<string, unknown> } {
     const [h = "", p = ""] = token.split(".");
     return {
-        header: JSON.parse(Buffer.from(h, "base64url").toString("utf8")) as Record<string, unknown>,
-        payload: JSON.parse(Buffer.from(p, "base64url").toString("utf8")) as Record<string, unknown>,
+        header: JSON.parse(fromBase64Url(h)) as Record<string, unknown>,
+        payload: JSON.parse(fromBase64Url(p)) as Record<string, unknown>,
     };
 }
 
@@ -33,7 +44,7 @@ describe("JWT Decoding", () => {
     it("reads the header and registered claims", () => {
         const frames = [...mod.run(mod.defaultInput)];
         const last = frames[frames.length - 1]!;
-        const expected = reference(String(mod.defaultInput.token));
+        const expected = reference(String((mod.defaultInput as Record<string, unknown>).token));
         expect(last.meta["headerValid"]).toBe(true);
         expect(last.meta["claims"]).toBe("sub,iat");
         const headerFrame = frames.find((f) => f.meta["headerValid"] === true)!;
@@ -45,8 +56,8 @@ describe("JWT Decoding", () => {
     });
 
     it("handles a payload with every registered claim", () => {
-        const header = Buffer.from(JSON.stringify({ alg: "none", typ: "JWT" })).toString("base64url");
-        const payload = Buffer.from(JSON.stringify({ iss: "a", sub: "b", aud: "c", exp: 1, nbf: 2, iat: 3 })).toString("base64url");
+        const header = toBase64Url(JSON.stringify({ alg: "none", typ: "JWT" }));
+        const payload = toBase64Url(JSON.stringify({ iss: "a", sub: "b", aud: "c", exp: 1, nbf: 2, iat: 3 }));
         const frames = [...mod.run({ token: `${header}.${payload}.` })];
         expect(frames[frames.length - 1]?.meta["claims"]).toBe("iss,sub,aud,exp,nbf,iat");
     });

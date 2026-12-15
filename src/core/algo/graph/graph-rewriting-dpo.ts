@@ -282,7 +282,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snapshot(
             `Keep the interface K: ${[...keepVertices].map((vertex) => candidate.get(vertex)).join(", ")}.`,
             4,
-            { interfaceVertices: [...keepVertices], kept: [...keepVertices].map((vertex) => candidate.get(vertex)) },
+            { interfaceVertices: [...keepVertices], kept: [...keepVertices].map((vertex) => candidate.get(vertex) ?? "") },
         );
 
         const fresh = new Map<string, string>();

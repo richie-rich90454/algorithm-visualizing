@@ -47,7 +47,7 @@ function last(frames: VisualFrame[]): VisualFrame {
 
 describe("PDB Parsing", () => {
     it("agrees with independent column slicing", () => {
-        const expected = reference(String(mod.defaultInput.pdb));
+        const expected = reference(String((mod.defaultInput as Record<string, unknown>).pdb));
         const frames = [...mod.run(mod.defaultInput)];
         checkFrames(frames);
         expect(last(frames).meta["atoms"]).toBe(expected.atoms);

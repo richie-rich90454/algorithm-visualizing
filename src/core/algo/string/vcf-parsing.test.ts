@@ -39,7 +39,7 @@ function last(frames: VisualFrame[]): VisualFrame {
 
 describe("VCF Parsing", () => {
     it("counts records and alleles like the independent oracle", () => {
-        const text = String(mod.defaultInput.vcf);
+        const text = String((mod.defaultInput as Record<string, unknown>).vcf);
         const expected = reference(text);
         const frames = [...mod.run(mod.defaultInput)];
         checkFrames(frames);

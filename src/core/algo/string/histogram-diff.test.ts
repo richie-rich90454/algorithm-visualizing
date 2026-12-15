@@ -70,7 +70,7 @@ describe("Histogram Diff", () => {
             const frames = [...mod.run({ a, b })];
             checkFrames(frames, a === "the cat sat" && b === "the dog sat");
             const final = frames[frames.length - 1]?.meta;
-            const script = final?.["script"] as ScriptOp[];
+            const script = final?.["script"] as unknown as ScriptOp[];
             verifyScript(a, b, script);
             const matched = script.filter((op) => op.kind === "match").reduce((sum, op) => sum + op.length, 0);
             expect(final?.["matches"]).toBe(matched);
@@ -80,7 +80,7 @@ describe("Histogram Diff", () => {
     it("matches every common character when the texts are identical", () => {
         const text = "repeat me repeat me";
         const frames = [...mod.run({ a: text, b: text })];
-        const script = frames[frames.length - 1]?.meta["script"] as ScriptOp[];
+        const script = frames[frames.length - 1]?.meta["script"] as unknown as ScriptOp[];
         expect(script.every((op) => op.kind === "match")).toBe(true);
         expect(script.reduce((sum, op) => sum + op.length, 0)).toBe(text.length);
     });

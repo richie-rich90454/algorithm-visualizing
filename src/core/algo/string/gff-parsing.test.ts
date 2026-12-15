@@ -48,7 +48,7 @@ function last(frames: VisualFrame[]): VisualFrame {
 
 describe("GFF3 Parsing", () => {
     it("agrees with the independent column oracle", () => {
-        const text = String(mod.defaultInput.gff);
+        const text = String((mod.defaultInput as Record<string, unknown>).gff);
         const expected = reference(text);
         const frames = [...mod.run(mod.defaultInput)];
         checkFrames(frames);

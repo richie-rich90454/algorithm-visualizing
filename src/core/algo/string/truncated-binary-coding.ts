@@ -69,7 +69,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { n, k, u, ...meta },
     });
 
-    yield frame("", `Alphabet size ${n}: k = ${k} and u = ${(1 << (k + 1)) - n}, so ${u} symbols use ${k} bits.`, 0);
+    yield frame("", `Alphabet size ${n}: k = ${k} and u = ${(1 << (k + 1)) - n}, so ${u} symbols use ${k} bits.`, 0, {});
     step += 1;
 
     for (const entry of entries) {

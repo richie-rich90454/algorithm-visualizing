@@ -52,7 +52,7 @@ interface Step {
 interface Parsed {
     value: number;
     steps: Step[];
-    ignored: string;
+    ignored: string[];
 }
 
 function parse(text: string): Parsed {
