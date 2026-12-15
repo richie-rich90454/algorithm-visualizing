@@ -99,11 +99,14 @@ function makeEdges(items: Array<[string, string, string, EntityState]>): VisualE
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { triangle?: Pt[]; t?: number; s?: number } | null) ?? {};
-    const triangle = task.triangle && task.triangle.length === 3 ? task.triangle : [
-        [0, 0],
-        [8, 0],
-        [2, 6],
-    ];
+    const triangle: Pt[] =
+        task.triangle && task.triangle.length === 3
+            ? task.triangle
+            : [
+                  [0, 0],
+                  [8, 0],
+                  [2, 6],
+              ];
     const [a = [0, 0], b = [8, 0], c = [2, 6]] = triangle;
     const clamp = (value: number | undefined, fallback: number): number =>
         typeof value === "number" && value > 0.02 && value < 0.98 ? value : fallback;
