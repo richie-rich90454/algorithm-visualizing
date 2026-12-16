@@ -31,23 +31,35 @@ type ExportSource = Pick<
  * value is already JSON, so JSON.stringify is a safe starting point.
  */
 function literal(value: unknown, language: ExportLanguage): string {
-    const json = JSON.stringify(value) ?? "null";
-    if (language === "python") {
-        return json
-            .replace(/\btrue\b/g, "True")
-            .replace(/\bfalse\b/g, "False")
-            .replace(/\bnull\b/g, "None");
+    if (value === null || value === undefined) {
+        return language === "cpp" ? "nullptr" : language === "python" ? "None" : "null";
     }
-    // JSON booleans are valid JavaScript; C++ accepts true/false and nullptr.
-    if (language === "cpp") {
-        return json.replace(/\bnull\b/g, "nullptr");
+    if (typeof value === "boolean") {
+        if (language === "python") return value ? "True" : "False";
+        return String(value);
     }
-    return json;
+    if (typeof value === "number") {
+        return String(value);
+    }
+    if (typeof value === "string") {
+        return JSON.stringify(value);
+    }
+    // Walk containers instead of regex-replacing the JSON text, so string
+    // contents like "null" or "true" are never rewritten.
+    if (Array.isArray(value)) {
+        return `[${value.map((item) => literal(item, language)).join(", ")}]`;
+    }
+    const entries = Object.entries(value as Record<string, unknown>);
+    return `{${entries.map(([key, item]) => `${JSON.stringify(key)}: ${literal(item, language)}`).join(", ")}}`;
 }
 
 /** @returns A snake_case identifier for Python and C++. */
 function snake(id: string): string {
-    return id.replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_+|_+$/g, "").toLowerCase() || "algorithm";
+    const name = id
+        .replace(/[^a-zA-Z0-9]+/g, "_")
+        .replace(/^_+|_+$/g, "")
+        .toLowerCase();
+    return /^[a-z_]/.test(name) ? name : `algorithm_${name}`;
 }
 
 /** @returns A camelCase identifier for JavaScript. */
@@ -70,7 +82,9 @@ function className(id: string): string {
 /** Prefix each pseudocode line with a language comment marker. */
 function commentLines(lines: string[], marker: string, indent: string): string[] {
     const source = lines.length > 0 ? lines : ["Apply the algorithm to the input."];
-    return source.map((line, index) => `${indent}${marker} ${index + 1}. ${line.replace(/\s+/g, " ").trim()}`);
+    return source.map(
+        (line, index) => `${indent}${marker} ${index + 1}. ${line.replace(/\s+/g, " ").trim()}`,
+    );
 }
 
 /** @returns The shared header that marks the output as an educational sketch. */
