@@ -23,6 +23,22 @@ const baseId = useId();
 
 /** Ordered text and term segments for the current string. */
 const segments = computed(() => annotateGlossary(props.text));
+
+/**
+ * Flip the definition below the term when it sits near the top of the
+ * scrolling info column, where it would otherwise be clipped.
+ */
+function placeDefinition(event: Event): void {
+    const term = event.currentTarget as HTMLElement;
+    const scroller = term.closest(".info-area");
+    const limit = scroller?.getBoundingClientRect().top ?? 0;
+    term.classList.toggle("flip", term.getBoundingClientRect().top - limit < 160);
+}
+
+/** Escape dismisses the definition by dropping focus from the term. */
+function dismissDefinition(event: KeyboardEvent): void {
+    (event.currentTarget as HTMLElement).blur();
+}
 </script>
 
 <template>
@@ -34,13 +50,14 @@ const segments = computed(() => annotateGlossary(props.text));
                 class="glossary-term"
                 tabindex="0"
                 :aria-describedby="`${baseId}-${index}`"
+                @mouseenter="placeDefinition"
+                @focusin="placeDefinition"
+                @keydown.escape="dismissDefinition"
             >
-                {{ segment.text }}<span
-                    class="glossary-definition"
-                    role="tooltip"
-                    :id="`${baseId}-${index}`"
-                    >{{ segment.definition }}</span
-                >
+                {{ segment.text }}
+                <span class="glossary-definition" role="tooltip" :id="`${baseId}-${index}`">
+                    {{ segment.definition }}
+                </span>
             </dfn>
         </template>
     </p>
@@ -87,6 +104,11 @@ const segments = computed(() => annotateGlossary(props.text));
     visibility: hidden;
     pointer-events: none;
     transition: opacity 120ms ease;
+}
+
+.glossary-term.flip .glossary-definition {
+    top: calc(100% + var(--spacing-1));
+    bottom: auto;
 }
 
 .glossary-term:hover .glossary-definition,

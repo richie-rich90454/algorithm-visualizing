@@ -11,13 +11,18 @@ test("keeps hovered entity metadata within the canvas at its edges", async ({ pa
     await expect(tooltip.locator("dt")).toHaveText(["value", "state", "index"]);
     await expect(tooltip.locator("dd").last()).toHaveText("5");
 
-    await expect.poll(async () => {
-        const card = await tooltip.boundingBox();
-        return card !== null &&
-            card.x >= bounds.x && card.y >= bounds.y &&
-            card.x + card.width <= bounds.x + bounds.width &&
-            card.y + card.height <= bounds.y + bounds.height;
-    }).toBe(true);
+    await expect
+        .poll(async () => {
+            const card = await tooltip.boundingBox();
+            return (
+                card !== null &&
+                card.x >= bounds.x &&
+                card.y >= bounds.y &&
+                card.x + card.width <= bounds.x + bounds.width &&
+                card.y + card.height <= bounds.y + bounds.height
+            );
+        })
+        .toBe(true);
 });
 
 test("shows the keyboard shortcuts and restores focus when dismissed", async ({ page }) => {
@@ -52,7 +57,8 @@ test("returns to system colors and respects an explicit theme", async ({ page })
     await page.goto("/");
     const html = page.locator("html");
     const color = page.locator('meta[name="theme-color"]');
-    const choose = (name: string) => page.getByRole("button", { name: `Switch to ${name} theme` }).click();
+    const choose = (name: string) =>
+        page.getByRole("button", { name: `Switch to ${name} theme` }).click();
 
     await expect(html).toHaveAttribute("data-theme", "light");
     await expect(color).toHaveAttribute("content", "#ffffff");
@@ -100,7 +106,14 @@ test("shows the five latest algorithms and loads them from the sidebar", async (
     const history = page.getByRole("region", { name: "Recently viewed" });
     await expect(history).toBeHidden();
 
-    const names = ["Bubble Sort", "Insertion Sort", "Selection Sort", "Merge Sort (Top-Down)", "Heap Sort", "Quick Sort (Hoare)"];
+    const names = [
+        "Bubble Sort",
+        "Insertion Sort",
+        "Selection Sort",
+        "Merge Sort (Top-Down)",
+        "Heap Sort",
+        "Quick Sort (Hoare)",
+    ];
     const items = history.getByRole("button");
     for (const name of names) {
         await page.locator(".category-list").getByRole("button", { name, exact: true }).click();
@@ -121,7 +134,7 @@ test("shows the five latest algorithms and loads them from the sidebar", async (
 
 test("restores the sidebar search and keeps it while stepping an algorithm", async ({ page }) => {
     await page.goto("./?q=bubble&view=demo#catalog");
-    const search = page.getByRole("textbox", { name: "Search algorithms…" });
+    const search = page.getByRole("textbox", { name: "Search algorithms" });
     await expect(search).toHaveValue("bubble");
     await expect(page.getByRole("button", { name: "Insertion Sort", exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: "Bubble Sort", exact: true }).click();
@@ -143,7 +156,9 @@ test("restores the sidebar search and keeps it while stepping an algorithm", asy
     await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBeNull();
 });
 
-test("category icons fit in the 280-pixel sidebar and leave category names accessible", async ({ page }) => {
+test("category icons fit in the 280-pixel sidebar and leave category names accessible", async ({
+    page,
+}) => {
     await page.goto("./");
     const sidebar = page.locator(".sidebar");
     await expect(sidebar.locator(".category-header").first()).toBeVisible();
@@ -263,7 +278,9 @@ test("the mobile drawer opens, selects, and closes", async ({ page }) => {
     await expect(page.locator(".sidebar-wrap")).not.toHaveClass(/open/);
 });
 
-test("moves through the command palette in ten-result jumps and keeps the active row visible", async ({ page }) => {
+test("moves through the command palette in ten-result jumps and keeps the active row visible", async ({
+    page,
+}) => {
     await page.goto("/");
     await page.keyboard.press("Control+k");
     const input = page.locator(".palette-input");
@@ -301,7 +318,10 @@ test("embed mode drops the app chrome", async ({ page }) => {
 
 test("opens the palette in an input without triggering playback", async ({ page }) => {
     await page.goto("/?algo=bubble-sort");
-    await page.locator(".header-actions").getByRole("button", { name: "Input", exact: true }).click();
+    await page
+        .locator(".header-actions")
+        .getByRole("button", { name: "Input", exact: true })
+        .click();
     const textarea = page.locator(".input-form textarea").first();
     if (await textarea.count()) {
         await textarea.focus();

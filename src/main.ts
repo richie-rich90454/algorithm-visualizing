@@ -33,7 +33,7 @@ app.mount("#app");
  * optional: if the asset is unavailable, the app still runs online and every
  * feature except offline reuse degrades gracefully.
  */
-if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+if (import.meta.env.PROD && typeof navigator !== "undefined" && "serviceWorker" in navigator) {
     const base = new URL(import.meta.env.BASE_URL || "/", window.location.origin);
     const script = new URL("sw.js", base).href;
     navigator.serviceWorker.register(script, { scope: base.href }).catch(() => {

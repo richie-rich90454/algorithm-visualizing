@@ -12,7 +12,7 @@
  * frame has a shareable link, and progress is recorded as the learner steps.
  */
 
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { storeToRefs } from "pinia";
 import { useVisualizerStore } from "@/stores/visualizer";
 import { applyShareMetadata, readDeepLink, syncUrl } from "@/composables/useShare";
@@ -40,13 +40,7 @@ import CommandPalette from "./CommandPalette.vue";
 
 const store = useVisualizerStore();
 const { algorithms, ensureAll } = useCatalog();
-const {
-    algorithm,
-    algorithmId,
-    stepIndex,
-    isCompareMode,
-    compareAlgorithm,
-} = storeToRefs(store);
+const { algorithm, algorithmId, stepIndex, isCompareMode, compareAlgorithm } = storeToRefs(store);
 
 /** Whether the sidebar drawer is open on small screens. */
 const drawerOpen = ref(false);
@@ -55,11 +49,20 @@ const drawerOpen = ref(false);
 const paletteOpen = ref(false);
 const shortcutsDialog = ref<HTMLDialogElement | null>(null);
 
+/** The mobile drawer and the button that toggles it, for focus management. */
+const drawerEl = ref<HTMLElement | null>(null);
+const drawerToggle = ref<HTMLButtonElement | null>(null);
+
+/** Transient message shown when a shared link points at a missing algorithm. */
+const deepLinkNotice = ref("");
+let deepLinkTimer: ReturnType<typeof setTimeout> | null = null;
+
 const shortcuts = [
     { key: "Space", action: "Toggle play/pause" },
     { key: "←", action: "Step backward" },
     { key: "→", action: "Step forward" },
     { key: "R", action: "Reset to the first step" },
+    { key: "N", action: "Load a random algorithm" },
     { key: "Ctrl/Cmd+K", action: "Open the command palette" },
     { key: "?", action: "Show keyboard shortcuts" },
 ];
@@ -92,6 +95,14 @@ const showShare = ref(false);
 const showExport = ref(false);
 const showLearning = ref(false);
 
+/** Toggle the compare panel; closing it also leaves compare mode. */
+function toggleComparePanel(): void {
+    showCompare.value = !showCompare.value;
+    if (!showCompare.value) {
+        void store.setCompareAlgorithm(null);
+    }
+}
+
 /** Caption shown under the canvas, including both runs in compare mode. */
 const description = computed(() => {
     if (store.isLoading) {
@@ -110,6 +121,23 @@ watch(algorithmId, (id) => {
     drawerOpen.value = false;
     if (id) {
         recordVisit(id);
+    }
+    // If the compare run becomes the primary algorithm, the select would show
+    // "Off" while comparison still runs; drop it.
+    if (id && store.compareId === id) {
+        void store.setCompareAlgorithm(null);
+    }
+});
+
+// Move focus into the drawer when it opens and back to the toggle on close.
+watch(drawerOpen, async (open) => {
+    await nextTick();
+    if (open) {
+        drawerEl.value
+            ?.querySelector<HTMLElement>("button, a[href], input, select, textarea")
+            ?.focus();
+    } else {
+        drawerToggle.value?.focus();
     }
 });
 
@@ -150,6 +178,10 @@ function onKeydown(event: KeyboardEvent): void {
         paletteOpen.value = false;
         return;
     }
+    if (event.key === "Escape" && drawerOpen.value) {
+        drawerOpen.value = false;
+        return;
+    }
     if (event.ctrlKey || event.metaKey || event.altKey) {
         return;
     }
@@ -161,6 +193,12 @@ function onKeydown(event: KeyboardEvent): void {
             target.tagName === "SELECT" ||
             target.isContentEditable)
     ) {
+        return;
+    }
+
+    // Leave scrolling and focus inside the info column and the open drawer to
+    // the browser; global playback shortcuts would fight them.
+    if (drawerOpen.value || target?.closest(".info-area")) {
         return;
     }
 
@@ -211,13 +249,24 @@ onMounted(async () => {
 
     // Warm the catalog once the first paint is done, so search, bookmarks, and
     // the random picker are ready without blocking startup.
-    const idle = window.requestIdleCallback ?? ((callback: () => void) => setTimeout(callback, 200));
+    const idle =
+        window.requestIdleCallback ?? ((callback: () => void) => setTimeout(callback, 200));
     idle(() => void ensureAll());
 
     // Restore a shared link: load the algorithm first, then jump to its step.
     const link = readDeepLink();
     if (link.id) {
         await store.loadAlgorithm(link.id);
+        // An unknown id is reverted silently by the store; say so and drop the
+        // stale parameter instead of leaving a link that does nothing.
+        if (store.algorithmId !== link.id) {
+            deepLinkNotice.value = `Algorithm "${link.id}" was not found.`;
+            deepLinkTimer = setTimeout(() => {
+                deepLinkNotice.value = "";
+            }, 5000);
+            syncUrl(null, 0);
+            return;
+        }
         if (link.step > 0) {
             store.goToStep(link.step);
         }
@@ -226,6 +275,9 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
     window.removeEventListener("keydown", onKeydown);
+    if (deepLinkTimer) {
+        clearTimeout(deepLinkTimer);
+    }
 });
 </script>
 
@@ -238,13 +290,20 @@ onBeforeUnmount(() => {
 
         <header v-if="!isEmbed" class="app-header">
             <button
+                ref="drawerToggle"
                 type="button"
                 class="drawer-toggle"
                 aria-label="Open algorithm list"
                 :aria-expanded="drawerOpen"
                 @click="drawerOpen = !drawerOpen"
             >
-                <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
+                <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 18 18"
+                    fill="currentColor"
+                    aria-hidden="true"
+                >
                     <rect x="2" y="3" width="14" height="2" />
                     <rect x="2" y="8" width="14" height="2" />
                     <rect x="2" y="13" width="14" height="2" />
@@ -257,7 +316,7 @@ onBeforeUnmount(() => {
                 <button type="button" :aria-pressed="showInput" @click="showInput = !showInput">
                     Input
                 </button>
-                <button type="button" :aria-pressed="showCompare" @click="showCompare = !showCompare">
+                <button type="button" :aria-pressed="showCompare" @click="toggleComparePanel">
                     Compare
                 </button>
                 <button type="button" :aria-pressed="showShare" @click="showShare = !showShare">
@@ -266,7 +325,11 @@ onBeforeUnmount(() => {
                 <button type="button" :aria-pressed="showExport" @click="showExport = !showExport">
                     Export
                 </button>
-                <button type="button" :aria-pressed="showLearning" @click="showLearning = !showLearning">
+                <button
+                    type="button"
+                    :aria-pressed="showLearning"
+                    @click="showLearning = !showLearning"
+                >
                     Learn
                 </button>
                 <ThemeToggle />
@@ -274,9 +337,13 @@ onBeforeUnmount(() => {
         </header>
 
         <div class="app-body">
-            <div v-if="drawerOpen && !isEmbed" class="drawer-backdrop" @click="drawerOpen = false"></div>
+            <div
+                v-if="drawerOpen && !isEmbed"
+                class="drawer-backdrop"
+                @click="drawerOpen = false"
+            ></div>
 
-            <div v-if="!isEmbed" class="sidebar-wrap" :class="{ open: drawerOpen }">
+            <div v-if="!isEmbed" ref="drawerEl" class="sidebar-wrap" :class="{ open: drawerOpen }">
                 <button type="button" class="drawer-close" @click="drawerOpen = false">
                     Close list
                 </button>
@@ -288,7 +355,9 @@ onBeforeUnmount(() => {
 
                 <div class="canvas-row" :class="{ 'is-compare': isCompareMode }">
                     <div class="canvas-slot">
-                        <span v-if="isCompareMode" class="canvas-label">A: {{ algorithm?.name }}</span>
+                        <span v-if="isCompareMode" class="canvas-label">
+                            A: {{ algorithm?.name }}
+                        </span>
                         <VisualContainer :busy="store.isLoading" />
                     </div>
                     <div v-if="isCompareMode" class="canvas-slot">
@@ -302,7 +371,7 @@ onBeforeUnmount(() => {
                 </div>
 
                 <div class="description-bar">
-                    {{ description }}
+                    {{ deepLinkNotice || description }}
                 </div>
                 <div class="loading-status" role="status" aria-live="polite">
                     {{ store.isLoading ? "Loading algorithm…" : "" }}
@@ -312,12 +381,7 @@ onBeforeUnmount(() => {
                 <ControlsBar />
             </main>
 
-            <aside
-                v-if="!isEmbed"
-                class="info-area"
-                tabindex="0"
-                aria-label="Algorithm details"
-            >
+            <aside v-if="!isEmbed" class="info-area" tabindex="0" aria-label="Algorithm details">
                 <ComparePanel v-if="showCompare" />
                 <SharePanel v-if="showShare" />
                 <CodeExport v-if="showExport" />
@@ -574,10 +638,12 @@ onBeforeUnmount(() => {
         background: var(--color-bg-sidebar);
         border-right: var(--border-width) solid var(--color-border-panel);
         transform: translateX(-100%);
+        visibility: hidden;
     }
 
     .sidebar-wrap.open {
         transform: translateX(0);
+        visibility: visible;
     }
 
     .drawer-close {

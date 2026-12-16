@@ -30,6 +30,9 @@ const openCategories = ref<Set<AlgorithmCategory>>(new Set<AlgorithmCategory>(["
 /** Categories whose shard is being fetched right now. */
 const loading = ref<Set<AlgorithmCategory>>(new Set<AlgorithmCategory>());
 
+/** Categories whose shard failed to load; cleared on retry. */
+const failed = ref<Set<AlgorithmCategory>>(new Set<AlgorithmCategory>());
+
 /** True while a search query is narrowing the tree. */
 const isSearching = computed(() => props.query.trim().length > 0);
 
@@ -42,9 +45,7 @@ const matches = computed(() => groupMatchingAlgorithms(algorithms.value, props.q
  * `openCategories` state is restored when the search clears.
  */
 const visibleCategories = computed<Set<AlgorithmCategory>>(() =>
-    isSearching.value
-        ? new Set(matches.value.keys())
-        : openCategories.value,
+    isSearching.value ? new Set(matches.value.keys()) : openCategories.value,
 );
 
 /** @returns The rows to render for a category (empty until its shard lands). */
@@ -71,11 +72,29 @@ async function ensureCategory(category: AlgorithmCategory): Promise<void> {
     loading.value = next;
     try {
         await openCategory(category);
+        if (failed.value.has(category)) {
+            const cleared = new Set(failed.value);
+            cleared.delete(category);
+            failed.value = cleared;
+        }
+    } catch {
+        // Keep the failure visible instead of rendering it as an empty category.
+        const errors = new Set(failed.value);
+        errors.add(category);
+        failed.value = errors;
     } finally {
         const done = new Set(loading.value);
         done.delete(category);
         loading.value = done;
     }
+}
+
+/** Clear a failed shard and try loading it again. */
+function retryCategory(category: AlgorithmCategory): void {
+    const errors = new Set(failed.value);
+    errors.delete(category);
+    failed.value = errors;
+    void ensureCategory(category);
 }
 
 /** Toggle whether a category section is expanded, loading it on demand. */
@@ -143,7 +162,9 @@ onBeforeUnmount(cancelPrefetch);
                 :aria-busy="loading.has(shard.id)"
                 @click="toggleCategory(shard.id)"
             >
-                <span class="chevron" aria-hidden="true">{{ visibleCategories.has(shard.id) ? "▾" : "▸" }}</span>
+                <span class="chevron" aria-hidden="true">
+                    {{ visibleCategories.has(shard.id) ? "▾" : "▸" }}
+                </span>
                 <svg
                     class="category-icon"
                     width="16"
@@ -165,7 +186,21 @@ onBeforeUnmount(cancelPrefetch);
 
             <ul v-if="visibleCategories.has(shard.id)" class="leaf-list">
                 <li v-if="rows(shard.id).length === 0" class="leaf-status">
-                    {{ loading.has(shard.id) ? "Loading…" : isSearching ? "No matches" : "No algorithms" }}
+                    <template v-if="failed.has(shard.id)">
+                        Could not load algorithms.
+                        <button type="button" class="leaf-retry" @click="retryCategory(shard.id)">
+                            Retry
+                        </button>
+                    </template>
+                    <template v-else>
+                        {{
+                            loading.has(shard.id)
+                                ? "Loading…"
+                                : isSearching
+                                  ? "No matches"
+                                  : "No algorithms"
+                        }}
+                    </template>
                 </li>
                 <li v-for="module in rows(shard.id)" :key="module.id">
                     <button
@@ -252,6 +287,16 @@ onBeforeUnmount(cancelPrefetch);
     padding: var(--spacing-1) var(--spacing-2);
     color: var(--color-text-secondary);
     font-size: 12px;
+}
+
+.leaf-retry {
+    padding: 0;
+    background: none;
+    border: none;
+    color: var(--state-active-border);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
 }
 
 .leaf {

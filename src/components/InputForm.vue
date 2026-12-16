@@ -101,7 +101,10 @@ function run(): void {
         try {
             parsed = { ok: true as const, value: JSON.parse(jsonText.value) as unknown };
         } catch {
-            parsed = { ok: false as const, error: "Enter valid JSON, using double quotes around names." };
+            parsed = {
+                ok: false as const,
+                error: "Enter valid JSON, using double quotes around names.",
+            };
         }
     } else {
         parsed = buildInput(fields.value, edits.value, shape.value);
@@ -112,8 +115,13 @@ function run(): void {
         return;
     }
 
-    store.runWithInput(parsed.value);
-    notice.value = "Input applied. The algorithm restarted from the first step.";
+    try {
+        store.runWithInput(parsed.value);
+        notice.value = "Input applied. The algorithm restarted from the first step.";
+    } catch (err) {
+        error.value =
+            err instanceof Error ? err.message : "The algorithm could not run with this input.";
+    }
 }
 </script>
 
@@ -127,11 +135,7 @@ function run(): void {
             <div class="input-toolbar">
                 <button type="button" @click="useDefault">Default</button>
                 <button type="button" @click="useRandom">Random</button>
-                <button
-                    type="button"
-                    :aria-pressed="jsonMode"
-                    @click="toggleJson"
-                >
+                <button type="button" :aria-pressed="jsonMode" @click="toggleJson">
                     {{ jsonMode ? "Friendly form" : "Advanced JSON" }}
                 </button>
             </div>
@@ -170,7 +174,11 @@ function run(): void {
                         :id="`input-${field.key}`"
                         type="checkbox"
                         :checked="edits[field.key] === 'true'"
-                        @change="edits[field.key] = ($event.target as HTMLInputElement).checked ? 'true' : 'false'"
+                        @change="
+                            edits[field.key] = ($event.target as HTMLInputElement).checked
+                                ? 'true'
+                                : 'false'
+                        "
                     />
                     <textarea
                         v-else-if="field.kind === 'numberMatrix' || field.kind === 'stringMatrix'"
