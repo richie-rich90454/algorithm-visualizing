@@ -36,11 +36,21 @@ jobs:
             - name: Install dependencies
               run: bun install --frozen-lockfile
 
-            - name: Type check
-              run: bun run type-check
-
-            - name: Unit tests with coverage
-              run: bun run test:coverage
+            - name: Type check and unit tests with coverage
+              # The type check and the test suite are independent; running the
+              # type check in the background overlaps its ~2 minutes with the
+              # much longer test run instead of adding to it.
+              run: |
+                  set +e
+                  bun run type-check &
+                  typecheck=$!
+                  bun run test:coverage
+                  tests=$?
+                  wait "$typecheck"
+                  types=$?
+                  if [ "$tests" -ne 0 ] || [ "$types" -ne 0 ]; then
+                      exit 1
+                  fi
 
             - name: Upload coverage
               uses: actions/upload-artifact@v4
@@ -57,9 +67,11 @@ jobs:
               run: bun run check:bundle
 
             - name: Manifest is up to date
+              # git status (not just git diff) also catches a newly written
+              # shard that was never tracked.
               run: |
                   bun scripts/gen-manifest.ts
-                  git diff --exit-code -- src/core/manifest.ts src/core/catalog
+                  test -z "$(git status --porcelain -- src/core/manifest.ts src/core/catalog)"
 
             - name: Quality gate
               run: bun scripts/quality-gate.ts
@@ -86,6 +98,13 @@ jobs:
 
             - name: Install dependencies
               run: bun install --frozen-lockfile
+
+            - name: Cache Playwright browsers
+              uses: actions/cache@v4
+              with:
+                  path: ~/.cache/ms-playwright
+                  key: ${{ runner.os }}-playwright-${{ hashFiles('bun.lock') }}
+                  restore-keys: ${{ runner.os }}-playwright-
 
             - name: Install Chromium
               run: bunx playwright install --with-deps chromium

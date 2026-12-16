@@ -1,9 +1,12 @@
 name: Deploy to GitHub Pages
 
 on:
-    push:
-        branches:
-            - main
+    # Deploy only after CI succeeds on main, so a push that fails a gate can
+    # never reach production. Manual dispatch still deploys directly.
+    workflow_run:
+        workflows: ["CI"]
+        types: [completed]
+        branches: [main]
     workflow_dispatch:
 
 permissions:
@@ -17,13 +20,25 @@ concurrency:
 
 jobs:
     build:
+        if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
         runs-on: ubuntu-latest
         steps:
             - name: Checkout
               uses: actions/checkout@v4
+              with:
+                  # A workflow_run deployment must build the commit CI validated,
+                  # not whatever main points at by the time the deploy starts.
+                  ref: ${{ github.event.workflow_run.head_sha || github.ref }}
 
             - name: Set up Bun
               uses: oven-sh/setup-bun@v2
+
+            - name: Cache Bun packages
+              uses: actions/cache@v4
+              with:
+                  path: ~/.bun/install/cache
+                  key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+                  restore-keys: ${{ runner.os }}-bun-
 
             - name: Install dependencies
               run: bun install --frozen-lockfile
