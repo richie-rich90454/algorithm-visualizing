@@ -18,4 +18,10 @@ describe("Bipartite Check (Two-Coloring)", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("reports a disconnected odd cycle as not bipartite", () => {
+        const graph = { A: ["B"], B: ["A"], C: ["D", "E"], D: ["C", "E"], E: ["D", "C"] };
+        const frames = [...mod.run({ graph })];
+        expect(frames[frames.length - 1]!.meta["bipartite"]).toBe(false);
+    });
 });

@@ -41,4 +41,9 @@ describe("Bead Sort", () => {
             expect(finalValues(input)).toEqual(expected);
         }
     });
+
+    it("sorts non-permutation inputs with duplicates and large values", () => {
+        expect(finalValues([2, 2, 1, 4, 1])).toEqual([1, 1, 2, 2, 4]);
+        expect(finalValues([7])).toEqual([7]);
+    });
 });

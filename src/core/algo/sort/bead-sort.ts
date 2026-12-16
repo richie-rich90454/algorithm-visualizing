@@ -119,9 +119,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
-    levels.sort((x, y) => x - y);
+    // Row r (1-based, bottom-up) holds c_r = count of values >= r beads. A value
+    // equal to r occurs exactly c_r - c_{r+1} times, so rebuild the multiset
+    // from the differences instead of assuming the input is a permutation.
+    const sorted: number[] = [];
+    for (let level = 1; level <= levels.length; level += 1) {
+        const count = levels[level - 1] ?? 0;
+        const above = levels[level] ?? 0;
+        for (let i = 0; i < count - above; i += 1) sorted.push(level);
+    }
     for (let i = 0; i < arr.length; i += 1) {
-        arr[i] = levels[i] ?? 0;
+        arr[i] = sorted[i] ?? 0;
         swaps += 1;
     }
     while (step < 4) {
@@ -152,25 +160,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 }
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Bead sort models each positive integer as a stack of beads hanging on vertical poles. Gravity lets the beads slide down so each row is packed, and reading the number of beads in each row from bottom to top gives the sorted values. It uses no comparisons at all.",
-        "invariants": [
+        intuition:
+            "Bead sort models each positive integer as a stack of beads hanging on vertical poles. Gravity lets the beads slide down so each row is packed, and reading the number of beads in each row from bottom to top gives the sorted values. It uses no comparisons at all.",
+        invariants: [
             "Beads in a column never pass one another; the count of beads per pole is unchanged.",
-            "Each horizontal level holds at least as many beads as the level above it."
+            "Each horizontal level holds at least as many beads as the level above it.",
         ],
-        "correctness": "A value v contributes a bead to each of its v lowest rows. After gravity acts, row r contains exactly the count of input values at least r, which is nonincreasing as r rises; counting those rows bottom to top reads the values in sorted order.",
-        "complexityRationale": "The diagram has n poles and max rows, so filling and reading it costs O(n * max), where max is the largest value. The same number of bead cells is stored, giving O(n * max) space.",
-        "uses": [
+        correctness:
+            "A value v contributes a bead to each of its v lowest rows. After gravity acts, row r contains exactly the count of input values at least r, which is nonincreasing as r rises; counting those rows bottom to top reads the values in sorted order.",
+        complexityRationale:
+            "The diagram has n poles and max rows, so filling and reading it costs O(n * max), where max is the largest value. The same number of bead cells is stored, giving O(n * max) space.",
+        uses: [
             "Teaching non-comparison sorting physically",
             "Explaining the pigeonhole principle with an abacus analogy",
-            "Illustrating gravity-style parallel computation"
+            "Illustrating gravity-style parallel computation",
         ],
-        "references": [
+        references: [
             "O'Connor and Dvorak, Bead Sort, Australian Journal of Information Technology, 2003",
-            "Knuth, The Art of Computer Programming, Vol. 3, Section 5.2"
+            "Knuth, The Art of Computer Programming, Vol. 3, Section 5.2",
         ],
-        "workedExample": "Values [4, 1, 3, 2] become bead stacks on four poles. After gravity, the bottom row holds 4 beads, the next holds 3, then 2, then 1; counting row by row from the top produces [1, 2, 3, 4]."
+        workedExample:
+            "Values [4, 1, 3, 2] become bead stacks on four poles. After gravity, the bottom row holds 4 beads, the next holds 3, then 2, then 1; counting row by row from the top produces [1, 2, 3, 4].",
     },
     id: "bead-sort",
     name: "Bead Sort",
@@ -180,7 +191,6 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-
         "start with beads threaded as rows on poles",
 
         "drop one bead per unit of value down each pole",

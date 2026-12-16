@@ -92,15 +92,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { n },
     };
     step += 1;
-    let lastFinish = -1;
+    // A sentinel below every real start time. Starting at -1 silently rejected
+    // the first activity whenever its start was less than -1.
+    let lastFinish = Number.NEGATIVE_INFINITY;
+    const finishLabel = (value: number): string =>
+        Number.isFinite(value) ? String(value) : "none";
     let count = 0;
     for (let i = 0; i < n; i += 1) {
         const [s, e] = intervals[i] as [number, number];
         yield {
             stepNumber: step,
-            entities: makeCells([[...picked]], new Map<string, EntityState>([["0," + i, "comparing"]])),
+            entities: makeCells(
+                [[...picked]],
+                new Map<string, EntityState>([["0," + i, "comparing"]]),
+            ),
             edges: [],
-            description: `[${s},${e}]: compare start ${s} with last finish ${lastFinish}.`,
+            description: `[${s},${e}]: compare start ${s} with last finish ${finishLabel(lastFinish)}.`,
             codeLineNumber: 1,
             layout: "grid",
             meta: { n },
@@ -119,7 +126,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells([[...picked]], states),
             edges: [],
-            description: compatible ? `take [${s},${e}] (count ${count}).` : `skip [${s},${e}] (overlaps, last finish ${lastFinish}).`,
+            description: compatible
+                ? `take [${s},${e}] (count ${count}).`
+                : `skip [${s},${e}] (overlaps, last finish ${finishLabel(lastFinish)}).`,
             codeLineNumber: compatible ? 2 : 3,
             layout: "grid",
             meta: { n },
@@ -138,26 +147,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Activity selection chooses the largest set of non-overlapping activities from a list of start and finish times. Sorting by finish time and always taking the next activity that starts after the last chosen one finishes yields an optimal set. The earliest-finishing choice leaves the most room for everything that follows.",
-        "invariants": [
+        intuition:
+            "Activity selection chooses the largest set of non-overlapping activities from a list of start and finish times. Sorting by finish time and always taking the next activity that starts after the last chosen one finishes yields an optimal set. The earliest-finishing choice leaves the most room for everything that follows.",
+        invariants: [
             "The last chosen finish time never decreases.",
             "Every selected activity starts at or after that finish time, so no two selected activities overlap.",
-            "After processing a prefix, no feasible solution uses fewer activities than the greedy count for that prefix."
+            "After processing a prefix, no feasible solution uses fewer activities than the greedy count for that prefix.",
         ],
-        "correctness": "Consider the activity with the earliest finish time; any optimal solution can be modified to include it by swapping in that activity without reducing the count. Once it is chosen, the problem reduces to activities starting after its finish time, and the same argument applies recursively. Therefore the greedy sequence is optimal by induction.",
-        "complexityRationale": "Sorting the activities by finish time costs O(n log n), and the single compatibility scan is O(n), so time is O(n log n). Storing the sorted list and the selected set uses O(n) space.",
-        "uses": [
+        correctness:
+            "Consider the activity with the earliest finish time; any optimal solution can be modified to include it by swapping in that activity without reducing the count. Once it is chosen, the problem reduces to activities starting after its finish time, and the same argument applies recursively. Therefore the greedy sequence is optimal by induction.",
+        complexityRationale:
+            "Sorting the activities by finish time costs O(n log n), and the single compatibility scan is O(n), so time is O(n log n). Storing the sorted list and the selected set uses O(n) space.",
+        uses: [
             "Scheduling talks or meetings in one room",
             "Selecting non-overlapping tasks on a single machine",
-            "A canonical example of greedy exchange arguments"
+            "A canonical example of greedy exchange arguments",
         ],
-        "references": [
+        references: [
             "Cormen et al., Introduction to Algorithms, Section 16.1",
-            "Kleinberg and Tardos, Algorithm Design, Chapter 4"
+            "Kleinberg and Tardos, Algorithm Design, Chapter 4",
         ],
-        "workedExample": "For intervals [1,3], [2,4], [3,5] sorted by finish time, take [1,3] first. [2,4] overlaps, so skip it; [3,5] starts at 3 and is taken. The optimal set has two activities."
+        workedExample:
+            "For intervals [1,3], [2,4], [3,5] sorted by finish time, take [1,3] first. [2,4] overlaps, so skip it; [3,5] starts at 3 and is taken. The optimal set has two activities.",
     },
     id: "activity-selection-greedy",
     name: "Activity Selection (Greedy)",
@@ -173,7 +185,7 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "sort activities by finish time, set lastFinish <- -1",
+        "sort activities by finish time, set lastFinish <- -infinity",
         "selected <- empty set, count <- 0; for each activity i in finish order: check start[i] >= lastFinish",
         "if compatible: take it, lastFinish <- finish[i], count += 1",
         "else skip it as overlapping the last selected activity",
