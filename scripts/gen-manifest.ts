@@ -1,4 +1,5 @@
 import { Glob } from "bun";
+import { rm } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -43,12 +44,16 @@ async function mapLimit<T, R>(
     return results;
 }
 
-const entries: Array<{ meta: Meta; specifier: string }> = await mapLimit(files, 64, async (file) => {
-    const meta = (await import(pathToFileURL(file).href)).default as Meta;
-    const relative = path.relative(coreDir, file).split(path.sep).join("/");
-    return { meta, specifier: `./${relative.slice(0, -3)}` };
-});
-entries.sort((a, b) => a.meta.id.localeCompare(b.meta.id));
+const entries: Array<{ meta: Meta; specifier: string }> = await mapLimit(
+    files,
+    64,
+    async (file) => {
+        const meta = (await import(pathToFileURL(file).href)).default as Meta;
+        const relative = path.relative(coreDir, file).split(path.sep).join("/");
+        return { meta, specifier: `./${relative.slice(0, -3)}` };
+    },
+);
+entries.sort((a, b) => (a.meta.id < b.meta.id ? -1 : a.meta.id > b.meta.id ? 1 : 0));
 
 // Ids are the registry key and the deep-link handle, so a collision would
 // silently drop one algorithm. Fail the generation instead.
@@ -79,7 +84,9 @@ function serialize(value: unknown, indentation: number): string {
     }
 
     const entries = Object.entries(value as Record<string, unknown>);
-    const parts = entries.map(([name, item]) => `${key(name)}: ${serialize(item, indentation + 4)}`);
+    const parts = entries.map(
+        ([name, item]) => `${key(name)}: ${serialize(item, indentation + 4)}`,
+    );
     const inline = `{ ${parts.join(", ")} }`;
     if (inline.length + indentation <= 110) return inline;
     return `{\n${parts.map((part) => innerPad + part).join(",\n")},\n${pad}}`;
@@ -156,6 +163,13 @@ for (const entry of entries) {
     list.push(entry);
     byCategory.set(entry.meta.category, list);
 }
+for (const category of byCategory.keys()) {
+    if (!categoryOrder.includes(category)) {
+        throw new Error(
+            `Unknown category "${category}" - add it to CATEGORY_LABELS in src/composables/categories.ts`,
+        );
+    }
+}
 const categories = [...byCategory.keys()].sort(
     (a, b) => categoryOrder.indexOf(a) - categoryOrder.indexOf(b),
 );
@@ -188,6 +202,14 @@ for (const category of categories) {
     }
     shard.push("];", "");
     await Bun.write(path.join(catalogDir, `${category}.ts`), shard.join("\n"));
+}
+
+// Shards for removed categories would linger and keep being importable.
+for (const file of new Glob("*.ts").scanSync({ cwd: catalogDir })) {
+    const category = file.slice(0, -3);
+    if (category !== "index" && !categories.includes(category)) {
+        await rm(path.join(catalogDir, file), { force: true });
+    }
 }
 
 const index: string[] = [

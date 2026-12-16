@@ -18,4 +18,8 @@ const result = spawnSync(
     { stdio: "inherit" },
 );
 
+if (result.error) {
+    console.error(result.error.message);
+    process.exit(1);
+}
 process.exit(result.status ?? 1);

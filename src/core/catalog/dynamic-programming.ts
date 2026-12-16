@@ -2297,6 +2297,14 @@ export const ENTRIES: CatalogEntry[] = [
         load: () => import("../algo/dp/rts-smoother"),
     },
     {
+        id: "sS-inventory-policy-dp",
+        name: "Inventory Control with Fixed Order Cost (DP)",
+        category: "dynamic-programming" as const,
+        complexity: { time: "O(periods * levels * capacity)", space: "O(periods * levels)" },
+        visualType: "grid" as const,
+        load: () => import("../algo/dp/sS-inventory-policy-dp"),
+    },
+    {
         id: "schroder-numbers",
         name: "Schroder Numbers",
         category: "dynamic-programming" as const,
@@ -2463,14 +2471,6 @@ export const ENTRIES: CatalogEntry[] = [
         complexity: { time: "O(m·g)", space: "O(m·g)" },
         visualType: "grid" as const,
         load: () => import("../algo/dp/spliced-alignment"),
-    },
-    {
-        id: "sS-inventory-policy-dp",
-        name: "Inventory Control with Fixed Order Cost (DP)",
-        category: "dynamic-programming" as const,
-        complexity: { time: "O(periods * levels * capacity)", space: "O(periods * levels)" },
-        visualType: "grid" as const,
-        load: () => import("../algo/dp/sS-inventory-policy-dp"),
     },
     {
         id: "standard-young-tableaux-dp",

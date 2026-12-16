@@ -32527,6 +32527,13 @@ export const MANIFEST: AlgorithmMeta[] = [
         visualType: "grid" as LayoutType,
     },
     {
+        id: "sS-inventory-policy-dp",
+        name: "Inventory Control with Fixed Order Cost (DP)",
+        category: "dynamic-programming" as AlgorithmCategory,
+        complexity: { time: "O(periods * levels * capacity)", space: "O(periods * levels)" },
+        visualType: "grid" as LayoutType,
+    },
+    {
         id: "sa-is-suffix-array",
         name: "SA-IS Suffix Array",
         category: "string" as AlgorithmCategory,
@@ -35528,13 +35535,6 @@ export const MANIFEST: AlgorithmMeta[] = [
         category: "string" as AlgorithmCategory,
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "text" as LayoutType,
-    },
-    {
-        id: "sS-inventory-policy-dp",
-        name: "Inventory Control with Fixed Order Cost (DP)",
-        category: "dynamic-programming" as AlgorithmCategory,
-        complexity: { time: "O(periods * levels * capacity)", space: "O(periods * levels)" },
-        visualType: "grid" as LayoutType,
     },
     {
         id: "ssa-construction",
@@ -46700,6 +46700,7 @@ export const LOADERS: Record<string, () => Promise<{ default: AlgorithmModule }>
     "s3-fifo-cache": () => import("./algo/production-systems/s3-fifo-cache"),
     "s4-structured-state-space": () => import("./algo/ml-ai/s4-structured-state-space"),
     "s5-model": () => import("./algo/ml-ai/s5-model"),
+    "sS-inventory-policy-dp": () => import("./algo/dp/sS-inventory-policy-dp"),
     "sa-is-suffix-array": () => import("./algo/string/sa-is-suffix-array"),
     "saber-kem": () => import("./algo/cryptography-security/saber-kem"),
     "sabr-volatility-model": () => import("./algo/computational-finance/sabr-volatility-model"),
@@ -47129,7 +47130,6 @@ export const LOADERS: Record<string, () => Promise<{ default: AlgorithmModule }>
     sr1: () => import("./algo/numerical-optimization/sr1"),
     "srp-protocol": () => import("./algo/cryptography-security/srp-protocol"),
     "srt-subtitle-parsing": () => import("./algo/string/srt-subtitle-parsing"),
-    "sS-inventory-policy-dp": () => import("./algo/dp/sS-inventory-policy-dp"),
     "ssa-construction": () => import("./algo/compilers/ssa-construction"),
     ssao: () => import("./algo/computer-graphics/ssao"),
     "ssh-wire-protocol": () => import("./algo/cryptography-security/ssh-wire-protocol"),

@@ -12,10 +12,12 @@ import path from "node:path";
 const bin = path.join(process.cwd(), "node_modules", "vue-tsc", "bin", "vue-tsc.js");
 const heapMb = process.env.TYPE_CHECK_HEAP_MB ?? "6144";
 
-const result = spawnSync(
-    process.execPath,
-    [`--max-old-space-size=${heapMb}`, bin, "--build"],
-    { stdio: "inherit" },
-);
+const result = spawnSync(process.execPath, [`--max-old-space-size=${heapMb}`, bin, "--build"], {
+    stdio: "inherit",
+});
 
+if (result.error) {
+    console.error(result.error.message);
+    process.exit(1);
+}
 process.exit(result.status ?? 1);
