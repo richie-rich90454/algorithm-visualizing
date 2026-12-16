@@ -60,7 +60,8 @@ function register(entries: CatalogEntry[]): void {
         bucket.push(entry);
         byCategory.set(entry.category, bucket);
     }
-    sortedEntries = [...registry.values()].sort((a, b) => a.id.localeCompare(b.id));
+    // Code-unit order keeps the registry deterministic across locales.
+    sortedEntries = [...registry.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     for (const listener of listeners) {
         listener();
     }
@@ -102,9 +103,13 @@ export function loadCategory(id: string): Promise<void> {
  * to resolve an id without knowing its category.
  */
 export function ensureCatalog(): Promise<void> {
-    catalogPromise ??= Promise.all(CATEGORY_INDEX.map((category) => loadCategory(category.id))).then(
-        () => undefined,
-    );
+    catalogPromise ??= Promise.all(CATEGORY_INDEX.map((category) => loadCategory(category.id)))
+        .then(() => undefined)
+        .catch((error: unknown) => {
+            // Do not cache a rejection: the next call retries the failed shards.
+            catalogPromise = null;
+            throw error;
+        });
     return catalogPromise;
 }
 
@@ -140,7 +145,8 @@ export function getCategoryAlgorithms(category: string): AlgorithmMeta[] {
  * @returns Metadata for every loaded algorithm, in alphabetical id order.
  */
 export function getAllAlgorithms(): AlgorithmMeta[] {
-    return sortedEntries;
+    // A copy: callers sort and filter this list, and must not mutate the registry.
+    return [...sortedEntries];
 }
 
 /**

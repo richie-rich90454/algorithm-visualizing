@@ -7,12 +7,12 @@
  * component reads and writes the visualizer through this store and nowhere
  * else, which keeps the data flow one-way and easy to reason about.
  *
- * Playback is implemented with a plain `setInterval` whose delay is re-read
- * from `speed` on every tick, and the interval is torn down / rebuilt whenever
- * the speed changes so the new delay takes effect immediately.
+ * Playback is implemented with a plain `setInterval`. The interval delay is
+ * fixed when playback starts, so the speed watcher below tears the interval
+ * down and rebuilds it whenever the slider moves.
  */
 
-import { computed, reactive, ref, watch } from "vue";
+import { computed, onScopeDispose, reactive, ref, watch } from "vue";
 import { defineStore } from "pinia";
 import { getAlgorithm, isCatalogLoaded, loadAlgorithmModule } from "@/core";
 import { StepEngine } from "@/core/engine";
@@ -156,22 +156,26 @@ export const useVisualizerStore = defineStore("visualizer", () => {
             return;
         }
         if (!module) {
-            // A failed chunk must not leave the new id paired with the old
-            // algorithm's frames. Revert to the previous selection and clear
-            // the buffers so the canvas never shows mismatched content.
+            // The chunk failed: revert the id. The previous module and its
+            // frames are untouched, so the canvas keeps showing a coherent run.
             algorithmId.value = previousId;
-            loadedModule.value = null;
-            engine.clear();
+            isLoading.value = false;
+            return;
+        }
+        // Run before committing: StepEngine.load only swaps its buffer after
+        // the generator finishes, so a throwing module leaves the old run intact.
+        try {
+            engine.load(module, module.defaultInput);
+            if (compareModule.value) {
+                compareEngine.load(compareModule.value, module.defaultInput);
+            }
+        } catch {
+            algorithmId.value = previousId;
             isLoading.value = false;
             return;
         }
         loadedModule.value = module;
         currentInput.value = module.defaultInput;
-        engine.load(module, module.defaultInput);
-        // The second run always sees the same input as the first.
-        if (compareModule.value) {
-            compareEngine.load(compareModule.value, module.defaultInput);
-        }
         isLoading.value = false;
     }
 
@@ -182,31 +186,22 @@ export const useVisualizerStore = defineStore("visualizer", () => {
     function runWithInput(input: unknown): void {
         stopPlayback();
         selectedEntity.value = null;
-        currentInput.value = input;
+        // Load first: a throwing module leaves both engines and the committed
+        // input unchanged, and the error propagates to the caller's form.
         if (loadedModule.value) {
             engine.load(loadedModule.value, input);
         }
         if (compareModule.value) {
             compareEngine.load(compareModule.value, input);
         }
+        currentInput.value = input;
     }
 
     /** Jump to a specific zero-based frame, used when restoring a deep link. */
     function goToStep(index: number): void {
-        engine.reset();
-        const target = Math.max(0, Math.floor(index));
-        for (let i = 0; i < target; i += 1) {
-            if (!engine.next()) {
-                break;
-            }
-        }
+        const target = engine.seek(index);
         if (compareModule.value) {
-            compareEngine.reset();
-            for (let i = 0; i < target; i += 1) {
-                if (!compareEngine.next()) {
-                    break;
-                }
-            }
+            compareEngine.seek(target);
         }
     }
 
@@ -240,6 +235,13 @@ export const useVisualizerStore = defineStore("visualizer", () => {
         if (module) {
             const input = currentInput.value ?? module.defaultInput;
             compareEngine.load(module, input);
+            // The compare canvas mirrors the primary step pointer.
+            compareEngine.reset();
+            for (let i = 0; i < engine.step; i += 1) {
+                if (!compareEngine.next()) {
+                    break;
+                }
+            }
         }
     }
 
@@ -283,8 +285,8 @@ export const useVisualizerStore = defineStore("visualizer", () => {
     /**
      * Begin advancing frames on an interval.
      *
-     * Each tick reads the *current* speed value, so changing the slider while
-     * playing re-tunes the delay without restarting the interval.
+     * The delay is fixed when the interval is created; the speed watcher
+     * rebuilds it when the slider moves so a new delay applies immediately.
      */
     function startPlayback(): void {
         if (interval !== null) {
@@ -321,6 +323,7 @@ export const useVisualizerStore = defineStore("visualizer", () => {
 
     // A clean teardown so a page navigation can never leak a running timer.
     watch(algorithmId, () => stopPlayback());
+    onScopeDispose(() => stopPlayback());
 
     // ------------------------------------------------------------------
     // Public surface

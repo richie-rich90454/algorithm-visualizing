@@ -12,7 +12,15 @@
  * frames, which makes debugging and classroom replay reliable.
  */
 
+import { markRaw } from "vue";
 import type { AlgorithmModule, VisualFrame } from "@/types";
+
+/**
+ * Upper bound on buffered frames. The whole run is held in memory, so a
+ * runaway generator (or a huge user input) would otherwise freeze or
+ * exhaust the tab; failing with a clear message is the honest option.
+ */
+export const MAX_BUFFERED_FRAMES = 100_000;
 
 /**
  * A deterministic, synchronous frame player.
@@ -43,10 +51,30 @@ export class StepEngine {
         const frames: VisualFrame[] = [];
         for (const frame of module.run(input ?? module.defaultInput)) {
             frames.push(frame);
+            if (frames.length > MAX_BUFFERED_FRAMES) {
+                throw new Error(
+                    `This run exceeded ${MAX_BUFFERED_FRAMES} frames. Use a smaller input.`,
+                );
+            }
         }
-        this.frames = frames;
+        // markRaw keeps the store's reactive() wrapper from deep-proxying every
+        // frame and entity: those are read-only after the run, and the proxy
+        // traps were paid on every property access in the render path.
+        this.frames = markRaw(frames);
         this.currentIndex = 0;
         return frames.length;
+    }
+
+    /**
+     * Jump to a frame index, clamped to the buffered range.
+     *
+     * @param index A zero-based frame index.
+     * @returns The index actually reached.
+     */
+    seek(index: number): number {
+        const last = Math.max(0, this.frames.length - 1);
+        this.currentIndex = Math.min(Math.max(0, Math.floor(index)), last);
+        return this.currentIndex;
     }
 
     /**
