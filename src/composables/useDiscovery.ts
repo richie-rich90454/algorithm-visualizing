@@ -10,7 +10,7 @@
  */
 
 import { computed, ref, watch } from "vue";
-import { getAllAlgorithms, getAlgorithm } from "@/core";
+import { ensureCatalog, getAllAlgorithms, getAlgorithm } from "@/core";
 import type { AlgorithmMeta } from "@/core/manifest";
 import type { AlgorithmCategory } from "@/types";
 
@@ -213,9 +213,20 @@ export function computeAchievements(input: AchievementInput): Achievement[] {
 export function recordVisit(id: string, date: Date = new Date()): void {
     recentIds.value = [id, ...recentIds.value.filter((item) => item !== id)].slice(0, RECENT_LIMIT);
 
+    const markCategory = (meta: AlgorithmMeta | null): void => {
+        if (meta && !exploredCategories.value.includes(meta.category)) {
+            exploredCategories.value = [...exploredCategories.value, meta.category];
+        }
+    };
     const meta = getAlgorithm(id);
-    if (meta && !exploredCategories.value.includes(meta.category)) {
-        exploredCategories.value = [...exploredCategories.value, meta.category];
+    if (meta) {
+        markCategory(meta);
+    } else {
+        // A deep link can open before its catalog shard has landed; count the
+        // category once the catalog resolves instead of dropping the visit.
+        void ensureCatalog()
+            .then(() => markCategory(getAlgorithm(id)))
+            .catch(() => {});
     }
 
     const key = toDateKey(date);

@@ -35,7 +35,7 @@ const JUMP_THRESHOLD = 3;
 const JUMP_TOLERANCE = 5;
 
 /** Findings printed before the output is truncated. */
-const PRINT_LIMIT = 50;
+const PRINT_LIMIT = Number(process.env.PRINT_LIMIT ?? 50);
 
 const PLACEHOLDER = /\b(?:TODO|TBD|XXX|lorem)\b/i;
 const MOJIBAKE = /\uFFFD|\u00EF\u00BF\u00BD|\u00E2\u20AC[\u0080-\u009F\u2018-\u201D\u2026\u2122]/;

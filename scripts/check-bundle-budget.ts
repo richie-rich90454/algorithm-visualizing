@@ -16,6 +16,10 @@ import { gzipSync } from "node:zlib";
 const BUDGET_RAW = 950_000;
 const BUDGET_GZIP = 240_000;
 
+/** Separate ceiling for the render-blocking stylesheet. */
+const BUDGET_CSS_RAW = 60_000;
+const BUDGET_CSS_GZIP = 10_000;
+
 const root = path.resolve(import.meta.dir, "..");
 const distDir = path.join(root, "dist");
 
@@ -45,7 +49,9 @@ for (const asset of [...assets].sort()) {
     const gzip = gzipSync(bytes).length;
     totalRaw += bytes.length;
     totalGzip += gzip;
-    rows.push(`  ${asset.padEnd(42)} ${(bytes.length / 1024).toFixed(1).padStart(8)} KB  ${(gzip / 1024).toFixed(1).padStart(7)} KB gz`);
+    rows.push(
+        `  ${asset.padEnd(42)} ${(bytes.length / 1024).toFixed(1).padStart(8)} KB  ${(gzip / 1024).toFixed(1).padStart(7)} KB gz`,
+    );
 }
 
 console.log("Initial payload (entry + preloaded chunks):");
@@ -60,6 +66,32 @@ if (totalRaw > BUDGET_RAW) {
 }
 if (totalGzip > BUDGET_GZIP) {
     problems.push(`gzipped payload ${totalGzip} B exceeds ${BUDGET_GZIP} B`);
+}
+
+// The stylesheet is render-blocking too, so it gets its own budget rather
+// than silently escaping the initial-download guard above.
+const cssAssets = new Set<string>();
+for (const match of html.matchAll(/href="([^"]+\.css)"/g)) {
+    const index = match[1]!.indexOf("assets/");
+    if (index !== -1) {
+        cssAssets.add(match[1]!.slice(index));
+    }
+}
+let cssRaw = 0;
+let cssGzip = 0;
+for (const asset of [...cssAssets].sort()) {
+    const bytes = await readFile(path.join(distDir, asset));
+    cssRaw += bytes.length;
+    cssGzip += gzipSync(bytes).length;
+}
+console.log(
+    `  ${"Stylesheet".padEnd(42)} ${(cssRaw / 1024).toFixed(1).padStart(8)} KB  ${(cssGzip / 1024).toFixed(1).padStart(7)} KB gz`,
+);
+if (cssRaw > BUDGET_CSS_RAW) {
+    problems.push(`raw stylesheet ${cssRaw} B exceeds ${BUDGET_CSS_RAW} B`);
+}
+if (cssGzip > BUDGET_CSS_GZIP) {
+    problems.push(`gzipped stylesheet ${cssGzip} B exceeds ${BUDGET_CSS_GZIP} B`);
 }
 
 if (problems.length > 0) {
