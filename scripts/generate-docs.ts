@@ -79,7 +79,7 @@ const FONTS_CSS = `@font-face {
     font-style: normal;
     font-weight: 500;
     font-display: swap;
-    src: url("/fonts/notosans-500.woff2") format("woff2");
+    src: url("/fonts/notosans-regular.woff2") format("woff2");
 }
 
 @font-face {
@@ -87,7 +87,7 @@ const FONTS_CSS = `@font-face {
     font-style: normal;
     font-weight: 600;
     font-display: swap;
-    src: url("/fonts/notosans-600.woff2") format("woff2");
+    src: url("/fonts/notosans-regular.woff2") format("woff2");
 }
 `;
 
@@ -1358,7 +1358,7 @@ async function main(): Promise<void> {
 
     const fontDir = path.join(DOCS_DIR, "public/fonts");
     await mkdir(fontDir, { recursive: true });
-    for (const font of ["notosans-regular.woff2", "notosans-500.woff2", "notosans-600.woff2"]) {
+    for (const font of ["notosans-regular.woff2"]) {
         await copyFile(path.join(ROOT, "public/fonts", font), path.join(fontDir, font));
     }
     try {

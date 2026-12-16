@@ -25,14 +25,14 @@
     font-family: "Noto Sans";
     font-style: normal;
     font-weight: 500;
-    src: url("/fonts/notosans-500.woff2") format("woff2");
+    src: url("/fonts/notosans-regular.woff2") format("woff2");
 }
 
 @font-face {
     font-family: "Noto Sans";
     font-style: normal;
     font-weight: 600;
-    src: url("/fonts/notosans-600.woff2") format("woff2");
+    src: url("/fonts/notosans-regular.woff2") format("woff2");
 }
 
 /* ------------------------------------------------------------------ */
@@ -256,9 +256,9 @@
     .controls-bar,
     .share-panel,
     .compare-panel,
-    .input-form,
+    .input-panel,
     .learning-panel,
-    .code-export {
+    .export-panel {
         display: none !important;
     }
 
