@@ -117,16 +117,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
         if (value < target) {
-            const d = fibM - fibM1;
             fibM = fibM1;
             fibM1 = fibM2;
-            fibM2 = d;
+            fibM2 = fibM - fibM1;
             offset = i;
         } else if (value > target) {
-            const d = fibM1 - fibM2;
             fibM = fibM2;
             fibM1 = fibM1 - fibM2;
-            fibM2 = d;
+            fibM2 = fibM - fibM1;
         } else {
             matched = i;
             break;

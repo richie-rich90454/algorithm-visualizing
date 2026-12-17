@@ -213,6 +213,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(states, `Terminal ${text} has outputs [${outputs.join(", ")}].`, 1, {
             size: 1,
         });
+        if (outputs.every((value, index) => value === examples[index]?.y)) {
+            solution = text;
+            const solved = new Map<string, EntityState>();
+            examples.forEach((_example, row) => solved.set(`${row}-2`, "sorted"));
+            yield frame(solved, `${text} matches every example; returning it.`, 4, { size: 1 });
+            break;
+        }
+    }
+
+    if (solution !== null) {
+        yield frame(new Map(), `Done: found ${solution} after testing ${tested} candidates.`, 7, {
+            size: 0,
+        });
+        return;
     }
 
     outer: for (let size = 3; size <= maxSize; size += 2) {

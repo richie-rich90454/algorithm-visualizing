@@ -13,6 +13,20 @@ describe("ExponentialSearch", () => {
         expect(Array.isArray(first.value?.entities)).toBe(true);
     });
 
+    it("agrees with a linear-scan oracle on present and absent targets", () => {
+        const array = [2, 4, 6, 8, 10, 12, 14, 16];
+        for (const target of [...array, 0, 7, 100]) {
+            const frames = [...exponentialSearch.run({ array, target })];
+            const last = frames[frames.length - 1]!;
+            const expected = array.indexOf(target);
+            if (expected >= 0) {
+                expect(last.meta["foundIndex"]).toBe(expected);
+            } else {
+                expect(last.meta["foundIndex"]).toBeUndefined();
+            }
+        }
+    });
+
     it("finishes and the generator terminates cleanly", () => {
         const generator = exponentialSearch.run(exponentialSearch.defaultInput);
         let frames = 0;
