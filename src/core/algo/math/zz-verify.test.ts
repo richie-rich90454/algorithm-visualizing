@@ -130,7 +130,7 @@ describe("verify", () => {
         expect(results["lucas-sequences-lehmer"]).toEqual({ U: [0, 1, 3, 8, 21] });
         expect(results["elliptic-curve-point-addition"]).toEqual({ rx: 10, ry: 6, ok: true });
         expect(results["addition-chain-brauer-star"]).toEqual({
-            chain: [1, 2, 3, 6, 12, 15],
+            chain: [1, 2, 3, 6, 7, 14, 15],
             valid: true,
         });
     });

@@ -22,4 +22,20 @@ describe("BabyStepGiantStep", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("recovers an exponent that actually satisfies a^x = b (mod p)", () => {
+        for (const [a, b, p] of [
+            [2, 5, 29],
+            [3, 7, 31],
+            [2, 1, 17],
+            [5, 4, 23],
+        ] as Array<[number, number, number]>) {
+            const frames = [...babyStepGiantStep.run({ a, b, p })];
+            const x = frames[frames.length - 1]?.meta["solution"] as number;
+            expect(x).toBeGreaterThanOrEqual(0);
+            let residue = 1;
+            for (let i = 0; i < x; i += 1) residue = (residue * a) % p;
+            expect(residue).toBe(((b % p) + p) % p);
+        }
+    });
 });
