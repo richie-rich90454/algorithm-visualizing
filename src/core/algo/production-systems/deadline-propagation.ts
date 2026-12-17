@@ -143,7 +143,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             timeout: hop.timeout,
             now,
             remaining,
-            localDeadline: Math.min(deadline, now + hop.timeout),
+            localDeadline: Math.min(now + remaining, now + hop.timeout),
         };
 
         yield {
@@ -156,13 +156,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta,
         };
 
-        const localDeadline = Math.min(deadline, now + hop.timeout);
+        const localDeadline = Math.min(now + remaining, now + hop.timeout);
         table[index]![1] = localDeadline.toFixed(1);
         yield {
             stepNumber: step++,
             entities: makeCells(table, index),
             edges: [],
-            description: `Clamp the local deadline to min(${deadline}, ${now.toFixed(1)} + ${hop.timeout}) = ${localDeadline.toFixed(1)}.`,
+            description: `Clamp the local deadline to min(${now.toFixed(1)} + ${arrival.toFixed(1)}, ${now.toFixed(1)} + ${hop.timeout}) = ${localDeadline.toFixed(1)}.`,
             codeLineNumber: 2,
             layout: "grid",
             meta: { ...meta, localDeadline },

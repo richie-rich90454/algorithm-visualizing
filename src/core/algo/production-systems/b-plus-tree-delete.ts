@@ -226,11 +226,6 @@ function deleteKey(
             : child.children.length < minChildren;
         if (underflow) repair(parent, index, order, stats);
     }
-    // A root with a single child collapses into that child.
-    let current: BNode = root;
-    while (!current.leaf && current.children.length === 1) {
-        current = current.children[0]!;
-    }
     return true;
 }
 
@@ -314,12 +309,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     const remaining = sorted.slice();
     let walk = 0;
+    let removed = 0;
     for (const key of deletes) {
         const found = deleteKey(root, key, order, stats);
         if (found) {
+            removed += 1;
             const at = remaining.indexOf(key);
             if (at >= 0) remaining.splice(at, 1);
         }
+        while (!root.leaf && root.children.length === 1) root = root.children[0]!;
         yield snapshot(
             "n",
             found
@@ -327,7 +325,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 : `Key ${key} was not present, so the tree is unchanged.`,
             found ? (walk < 6 ? [1, 2, 3, 4, 5, 7][walk]! : 6) : 2,
             {
-                removed: deletes.filter((k, i) => i <= deletes.indexOf(key)).length,
+                removed,
                 found: found ? 1 : 0,
             },
         );
@@ -343,7 +341,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ? `Verified: ${finalKeys.length} key(s) remain in sorted leaf order after ${stats.rotations} borrow(s) and ${stats.merges} merge(s).`
             : "Verification failed: leaf keys do not match the expected remaining set.",
         8,
-        { removed: deletes.length, found: 0, valid: valid ? 1 : 0, expected: remaining },
+        { removed, found: 0, valid: valid ? 1 : 0, expected: remaining },
     );
 }
 

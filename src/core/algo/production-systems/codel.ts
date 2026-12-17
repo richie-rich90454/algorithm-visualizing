@@ -54,6 +54,7 @@ export function codelSteps(
             }
         } else {
             dropping = false;
+            dropCount = 0;
         }
         return { time: packet.time, sojourn: packet.sojourn, minSojourn, dropping, drop };
     });
