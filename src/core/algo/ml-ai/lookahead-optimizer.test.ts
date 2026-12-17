@@ -8,13 +8,7 @@ import type { VisualFrame } from "@/types";
 
 type Point = [number, number];
 
-function reference(
-    points: Point[],
-    innerRate: number,
-    alpha: number,
-    k: number,
-    epochs: number,
-) {
+function reference(points: Point[], innerRate: number, alpha: number, k: number, epochs: number) {
     let slowW = 0;
     let slowB = 0;
     let fastW = slowW;
@@ -97,10 +91,11 @@ describe("Lookahead Optimizer", () => {
             epochs: number;
         };
         const frames = [...mod.run({ ...input, alpha: 0.5, epochs: 6 })];
-        for (let i = 2; i < frames.length - 1; i += 1) {
-            const prevSlow = Number(frames[i - 1]?.meta["slowW"]);
-            const curSlow = Number(frames[i]?.meta["slowW"]);
-            const curFast = Number(frames[i]?.meta["fastW"]);
+        const updateFrames = frames.filter((frame) => frame.codeLineNumber === 4);
+        for (let i = 1; i < updateFrames.length; i += 1) {
+            const prevSlow = Number(updateFrames[i - 1]?.meta["slowW"]);
+            const curSlow = Number(updateFrames[i]?.meta["slowW"]);
+            const curFast = Number(updateFrames[i]?.meta["fastW"]);
             const expected = prevSlow + 0.5 * (curFast - prevSlow);
             expect(curSlow).toBeCloseTo(expected, 10);
         }

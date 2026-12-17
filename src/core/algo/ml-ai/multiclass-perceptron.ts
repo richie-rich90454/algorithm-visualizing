@@ -71,11 +71,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const epochs = typeof task.epochs === "number" ? Math.max(1, task.epochs) : 15;
     const dim = points[0]?.length ?? 2;
 
-    const weights: number[][] = Array.from({ length: classes }, () => new Array<number>(dim).fill(0));
+    const weights: number[][] = Array.from({ length: classes }, () =>
+        new Array<number>(dim).fill(0),
+    );
     const biases = new Array<number>(classes).fill(0);
     const predictions = new Array<number>(points.length).fill(0);
     let mistakes = 0;
     let converged = false;
+    let sawMistake = false;
     let step = 0;
 
     yield {
@@ -91,11 +94,50 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let epoch = 0; epoch < epochs && !converged; epoch += 1) {
         converged = true;
+        if (epoch === 0) {
+            yield {
+                stepNumber: step,
+                entities: makePoints(points, labels, predictions, new Map()),
+                edges: [],
+                description: `Epoch ${epoch + 1}: one pass over all training points, updating on mistakes.`,
+                codeLineNumber: 1,
+                layout: "point",
+                meta: {
+                    epoch: epoch + 1,
+                    mistakes,
+                    converged,
+                    classes,
+                    weights: weights.flat(),
+                    biases,
+                },
+            };
+            step += 1;
+        }
         for (let i = 0; i < points.length; i += 1) {
             const point = points[i];
             const trueLabel = labels[i];
             if (!point || trueLabel === undefined || trueLabel < 0 || trueLabel >= classes) {
                 continue;
+            }
+            if (epoch === 0 && i === 0) {
+                const pointStates = new Map<number, EntityState>([[i, "comparing"]]);
+                yield {
+                    stepNumber: step,
+                    entities: makePoints(points, labels, predictions, pointStates),
+                    edges: [],
+                    description: `Visit point ${i} at (${point[0]}, ${point[1]}) with true label ${trueLabel}.`,
+                    codeLineNumber: 2,
+                    layout: "point",
+                    meta: {
+                        epoch: epoch + 1,
+                        mistakes,
+                        converged,
+                        classes,
+                        weights: weights.flat(),
+                        biases,
+                    },
+                };
+                step += 1;
             }
             let best = 0;
             let bestScore = -Infinity;
@@ -110,19 +152,65 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             }
             predictions[i] = best;
+            if (epoch === 0 && i === 0) {
+                const pointStates = new Map<number, EntityState>([[i, "pivot"]]);
+                yield {
+                    stepNumber: step,
+                    entities: makePoints(points, labels, predictions, pointStates),
+                    edges: [],
+                    description: `Class scores computed; the largest is class ${best} with score ${bestScore.toFixed(3)}.`,
+                    codeLineNumber: 3,
+                    layout: "point",
+                    meta: {
+                        epoch: epoch + 1,
+                        mistakes,
+                        converged,
+                        classes,
+                        weights: weights.flat(),
+                        biases,
+                        bestScore,
+                    },
+                };
+                step += 1;
+            }
             const correct = best === trueLabel;
             if (!correct) {
                 converged = false;
                 mistakes += 1;
                 const trueW = weights[trueLabel];
                 const bestW = weights[best];
-                if (trueW && bestW) {
+                if (trueW) {
                     for (let d = 0; d < dim; d += 1) {
                         trueW[d] = (trueW[d] ?? 0) + (point[d] ?? 0);
-                        bestW[d] = (bestW[d] ?? 0) - (point[d] ?? 0);
                     }
                 }
                 biases[trueLabel] = (biases[trueLabel] ?? 0) + 1;
+                if (!sawMistake) {
+                    sawMistake = true;
+                    const pointStates = new Map<number, EntityState>([[i, "swapped"]]);
+                    yield {
+                        stepNumber: step,
+                        entities: makePoints(points, labels, predictions, pointStates),
+                        edges: [],
+                        description: `Mistake: add the point to class ${trueLabel}'s weight vector and raise its bias by one.`,
+                        codeLineNumber: 5,
+                        layout: "point",
+                        meta: {
+                            epoch: epoch + 1,
+                            mistakes,
+                            converged,
+                            classes,
+                            weights: weights.flat(),
+                            biases,
+                        },
+                    };
+                    step += 1;
+                }
+                if (bestW) {
+                    for (let d = 0; d < dim; d += 1) {
+                        bestW[d] = (bestW[d] ?? 0) - (point[d] ?? 0);
+                    }
+                }
                 biases[best] = (biases[best] ?? 0) - 1;
             }
             const states = new Map<number, EntityState>([[i, correct ? "sorted" : "swapped"]]);
@@ -145,12 +233,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             };
             step += 1;
         }
+        if (converged) {
+            yield {
+                stepNumber: step,
+                entities: makePoints(points, labels, predictions, new Map()),
+                edges: [],
+                description: `Epoch ${epoch + 1} made no mistakes, so training stops early.`,
+                codeLineNumber: 7,
+                layout: "point",
+                meta: {
+                    epoch: epoch + 1,
+                    mistakes,
+                    converged,
+                    classes,
+                    weights: weights.flat(),
+                    biases,
+                },
+            };
+            step += 1;
+        }
     }
 
     const finalStates = new Map<number, EntityState>();
     for (let i = 0; i < points.length; i += 1) {
         finalStates.set(i, converged ? "sorted" : "unvisited");
     }
+    yield {
+        stepNumber: step,
+        entities: makePoints(points, labels, predictions, finalStates),
+        edges: [],
+        description: `Mark correctly classified points and finalize the ${classes} class weight vectors.`,
+        codeLineNumber: 8,
+        layout: "point",
+        meta: { mistakes, converged, classes, weights: weights.flat(), biases },
+    };
+    step += 1;
     yield {
         stepNumber: step,
         entities: makePoints(points, labels, predictions, finalStates),

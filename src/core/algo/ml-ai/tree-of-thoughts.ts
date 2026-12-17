@@ -109,8 +109,12 @@ const DEFAULT_NODES: Thought[] = [
 /** Beam-search a thought tree for a goal thought. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as TotInput | null) ?? {};
-    const nodes: Thought[] = Array.isArray(task.nodes) && task.nodes.length > 0 ? task.nodes : DEFAULT_NODES;
-    const beamWidth = Math.max(1, typeof task.beamWidth === "number" ? Math.trunc(task.beamWidth) : 2);
+    const nodes: Thought[] =
+        Array.isArray(task.nodes) && task.nodes.length > 0 ? task.nodes : DEFAULT_NODES;
+    const beamWidth = Math.max(
+        1,
+        typeof task.beamWidth === "number" ? Math.trunc(task.beamWidth) : 2,
+    );
 
     const byId = new Map<string, Thought>();
     for (const node of nodes) {
@@ -145,6 +149,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { beamWidth, depth: 0, frontier: [], solution: "", found: false },
     };
     let step = 1;
+    yield {
+        stepNumber: step,
+        entities: makeEntities(nodes, frontierSet, candidates, visited, path),
+        edges: makeEdges(nodes),
+        description: `Place root ${root.id} in the initial beam at depth zero.`,
+        codeLineNumber: 1,
+        layout: "tree",
+        meta: { beamWidth, depth, frontier: [], solution: "", found: false },
+    };
+    step += 1;
 
     while (frontier.length > 0) {
         frontierSet.clear();
@@ -156,7 +170,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(nodes, frontierSet, candidates, visited, path),
             edges: makeEdges(nodes),
             description: `Depth ${depth}: the beam holds ${frontier.join(", ")} with scores ${frontier.map((id) => byId.get(id)?.score ?? 0).join(", ")}.`,
-            codeLineNumber: 2,
+            codeLineNumber: depth === 0 ? 2 : 6,
             layout: "tree",
             meta: { beamWidth, depth, frontier: frontier.slice(), solution: "", found: false },
         };
@@ -170,6 +184,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 path.add(cursor);
                 cursor = byId.get(cursor)?.parent;
             }
+            yield {
+                stepNumber: step,
+                entities: makeEntities(nodes, new Set(), candidates, visited, path),
+                edges: makeEdges(nodes),
+                description: `Goal thought ${goal} found in the beam; trace its parent chain to the root.`,
+                codeLineNumber: 3,
+                layout: "tree",
+                meta: { beamWidth, depth, frontier: [], solution: goal, found: true },
+            };
+            step += 1;
             break;
         }
 
@@ -182,11 +206,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 next.push(child);
             }
         }
+        if (next.length > 0) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(nodes, frontierSet, candidates, visited, path),
+                edges: makeEdges(nodes),
+                description: `Expanded the beam; ${next.length} scored child thought(s) collected.`,
+                codeLineNumber: 4,
+                layout: "tree",
+                meta: { beamWidth, depth, frontier: [], candidates: [...candidates], found: false },
+            };
+            step += 1;
+        }
         if (next.length === 0) {
             break;
         }
         next.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
         frontier = next.slice(0, beamWidth).map((node) => node.id);
+        yield {
+            stepNumber: step,
+            entities: makeEntities(nodes, new Set(frontier), candidates, visited, path),
+            edges: makeEdges(nodes),
+            description: `Sorted children by score and kept the top ${beamWidth}: ${frontier.join(", ")}.`,
+            codeLineNumber: 5,
+            layout: "tree",
+            meta: { beamWidth, depth, frontier: [], found: false },
+        };
+        step += 1;
         depth += 1;
     }
 

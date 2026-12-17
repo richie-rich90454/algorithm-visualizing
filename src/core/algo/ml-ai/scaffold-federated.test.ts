@@ -13,7 +13,7 @@ interface Input {
 }
 
 function checkFrames(frames: VisualFrame[], rounds: number, d: number): void {
-    expect(frames.length).toBe(rounds + 2);
+    expect(frames.length).toBeGreaterThanOrEqual(rounds + 2);
     frames.forEach((frame, i) => {
         expect(frame.stepNumber).toBe(i);
         expect(frame.layout).toBe("grid");

@@ -114,13 +114,14 @@ describe("RProp", () => {
             epochs: number;
         };
         const frames = [...mod.run({ ...input, epochs: 4 })];
-        const first = frames[1];
-        const second = frames[2];
+        const epochFrames = frames.filter((frame) => frame.codeLineNumber === 5);
+        const first = epochFrames[0];
+        const second = epochFrames[1];
         expect(first).toBeDefined();
         expect(second).toBeDefined();
         expect(Number(second?.meta["stepW"])).toBeCloseTo(input.initialStep * input.increase, 12);
         expect(Number(second?.meta["stepB"])).toBeCloseTo(input.initialStep * input.increase, 12);
-        const third = frames[3];
+        const third = epochFrames[2];
         expect(third).toBeDefined();
         expect(Number(third?.meta["stepW"])).toBeCloseTo(
             input.initialStep * input.increase * input.increase,

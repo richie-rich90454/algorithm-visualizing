@@ -103,15 +103,14 @@ const fitEdge: VisualEdge = {
 
 /** The Yogi generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             points?: Point[];
             learningRate?: number;
             beta1?: number;
             beta2?: number;
             epochs?: number;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const points: Point[] = task.points ?? [
         [0, 1],
         [1, 3],
@@ -122,7 +121,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const learningRate =
         typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.02;
     const beta1 = typeof task.beta1 === "number" ? Math.min(0.9999, Math.max(0, task.beta1)) : 0.9;
-    const beta2 = typeof task.beta2 === "number" ? Math.min(0.9999, Math.max(0, task.beta2)) : 0.999;
+    const beta2 =
+        typeof task.beta2 === "number" ? Math.min(0.9999, Math.max(0, task.beta2)) : 0.999;
     const epochs = typeof task.epochs === "number" ? Math.max(1, Math.floor(task.epochs)) : 60;
     const epsilon = 1e-3;
 
@@ -148,17 +148,90 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let epoch = 1; epoch <= epochs; epoch += 1) {
+        const first = epoch === 1;
+        const frameMeta = (extra: Record<string, number> = {}) => ({
+            epoch,
+            w,
+            b,
+            loss,
+            mW,
+            mB,
+            vW,
+            vB,
+            initialLoss,
+            ...extra,
+        });
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, w, b),
+                edges: [fitEdge],
+                description: `Epoch ${epoch}: one Yogi update of the fitted line.`,
+                codeLineNumber: 1,
+                layout: "point",
+                meta: frameMeta(),
+            };
+            step += 1;
+        }
         const grad = gradient(points, w, b);
         const g2W = grad.dw * grad.dw;
         const g2B = grad.db * grad.db;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, w, b),
+                edges: [fitEdge],
+                description: `Mean gradient over ${points.length} points: dw = ${grad.dw.toFixed(4)}, db = ${grad.db.toFixed(4)}.`,
+                codeLineNumber: 2,
+                layout: "point",
+                meta: frameMeta({ dw: grad.dw, db: grad.db }),
+            };
+            step += 1;
+        }
         mW = beta1 * mW + (1 - beta1) * grad.dw;
         mB = beta1 * mB + (1 - beta1) * grad.db;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, w, b),
+                edges: [fitEdge],
+                description: `First moment updated: m = (${mW.toFixed(4)}, ${mB.toFixed(4)}).`,
+                codeLineNumber: 3,
+                layout: "point",
+                meta: frameMeta(),
+            };
+            step += 1;
+        }
         vW = vW - (1 - beta2) * g2W * sign(vW - g2W);
         vB = vB - (1 - beta2) * g2B * sign(vB - g2B);
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, w, b),
+                edges: [fitEdge],
+                description: `Additive second moment: v = (${vW.toFixed(4)}, ${vB.toFixed(4)}).`,
+                codeLineNumber: 4,
+                layout: "point",
+                meta: frameMeta(),
+            };
+            step += 1;
+        }
         const mHatW = mW / (1 - Math.pow(beta1, epoch));
         const mHatB = mB / (1 - Math.pow(beta1, epoch));
         const vHatW = vW / (1 - Math.pow(beta2, epoch));
         const vHatB = vB / (1 - Math.pow(beta2, epoch));
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, w, b),
+                edges: [fitEdge],
+                description: `Bias-corrected moments: mHat = (${mHatW.toFixed(4)}, ${mHatB.toFixed(4)}), vHat = (${vHatW.toFixed(4)}, ${vHatB.toFixed(4)}).`,
+                codeLineNumber: 5,
+                layout: "point",
+                meta: frameMeta(),
+            };
+            step += 1;
+        }
         w -= (learningRate * mHatW) / (Math.sqrt(Math.abs(vHatW)) + epsilon);
         b -= (learningRate * mHatB) / (Math.sqrt(Math.abs(vHatB)) + epsilon);
         loss = gradient(points, w, b).loss;
@@ -167,7 +240,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(points, w, b),
             edges: [fitEdge],
             description: `Epoch ${epoch}: additive second moment for w is ${vW.toFixed(3)}, line y = ${w.toFixed(3)}x + ${b.toFixed(3)}, loss ${loss.toFixed(4)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 6,
             layout: "point",
             meta: { epoch, w, b, loss, mW, mB, vW, vB, initialLoss },
         };

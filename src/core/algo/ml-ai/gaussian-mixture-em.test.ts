@@ -16,7 +16,7 @@ interface Input {
 
 function density(x: number, mean: number, variance: number): number {
     const v = Math.max(1e-9, variance);
-    return Math.exp(-0.5 * ((x - mean) * (x - mean)) / v) / Math.sqrt(2 * Math.PI * v);
+    return Math.exp((-0.5 * ((x - mean) * (x - mean))) / v) / Math.sqrt(2 * Math.PI * v);
 }
 
 /** Independent EM replay returning the log-likelihood after every iteration. */
@@ -96,9 +96,10 @@ describe("Gaussian Mixture EM", () => {
         const frames = [...mod.run(input)];
         checkFrames(frames, input.data.length);
         const expected = reference(input);
-        expect(frames.length).toBe(expected.length + 1);
-        for (let i = 0; i < expected.length; i += 1) {
-            expect(Number(frames[i]?.meta["logLikelihood"])).toBeCloseTo(expected[i] ?? 0, 8);
+        const records = frames.filter((frame) => frame.codeLineNumber === 6);
+        expect(records.length).toBe(input.iterations);
+        for (let i = 0; i < records.length; i += 1) {
+            expect(Number(records[i]?.meta["logLikelihood"])).toBeCloseTo(expected[i + 1] ?? 0, 8);
         }
     });
 

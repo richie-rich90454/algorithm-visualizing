@@ -48,8 +48,8 @@ function lossAt(w: number, target: number): number {
 
 /** The NovoGrad generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             target?: number;
             start?: number;
             iterations?: number;
@@ -57,8 +57,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             beta1?: number;
             beta2?: number;
             epsilon?: number;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const target = typeof task.target === "number" ? task.target : 3;
     const start = typeof task.start === "number" ? task.start : 0;
     const iterations = typeof task.iterations === "number" ? Math.max(1, task.iterations) : 30;
@@ -85,9 +84,66 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let iteration = 1; iteration <= iterations; iteration += 1) {
+        const first = iteration === 1;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(history, history.length - 1),
+                edges: [],
+                description: `Iteration ${iteration}: compute the gradient, normalize it, and take a momentum step.`,
+                codeLineNumber: 1,
+                layout: "point",
+                meta: { iteration, weight: w, loss: history[history.length - 1], m, v },
+            };
+            step += 1;
+        }
         const gradient = 2 * (w - target);
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(history, history.length - 1),
+                edges: [],
+                description: `Exact gradient of (w - ${target})^2 at w = ${w.toFixed(3)} is ${gradient.toFixed(3)}.`,
+                codeLineNumber: 2,
+                layout: "point",
+                meta: { iteration, weight: w, loss: history[history.length - 1], gradient, m, v },
+            };
+            step += 1;
+        }
         v = beta2 * v + (1 - beta2) * gradient * gradient;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(history, history.length - 1),
+                edges: [],
+                description: `Second moment v = ${v.toFixed(6)} is the running average of squared gradients.`,
+                codeLineNumber: 3,
+                layout: "point",
+                meta: { iteration, weight: w, loss: history[history.length - 1], gradient, m, v },
+            };
+            step += 1;
+        }
         const normalized = gradient / (Math.sqrt(v) + epsilon);
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(history, history.length - 1),
+                edges: [],
+                description: `Normalized gradient ${normalized.toFixed(3)} = g / (sqrt(v) + eps).`,
+                codeLineNumber: 4,
+                layout: "point",
+                meta: {
+                    iteration,
+                    weight: w,
+                    loss: history[history.length - 1],
+                    gradient,
+                    normalized,
+                    m,
+                    v,
+                },
+            };
+            step += 1;
+        }
         m = beta1 * m + (1 - beta1) * normalized;
         w -= rate * m;
         const loss = lossAt(w, target);
@@ -98,11 +154,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(history, history.length - 1),
             edges: [],
             description: `Iteration ${iteration}: gradient ${gradient.toFixed(3)} normalized to ${normalized.toFixed(3)}, loss ${loss.toFixed(4)}.`,
-            codeLineNumber: iteration < iterations ? 5 : 7,
+            codeLineNumber: 5,
             layout: "point",
             meta: { iteration, weight: w, loss, gradient, normalized, m, v },
         };
         step += 1;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(history, history.length - 1),
+                edges: [],
+                description: `Recorded loss ${loss.toFixed(4)} on the curve.`,
+                codeLineNumber: 6,
+                layout: "point",
+                meta: { iteration, weight: w, loss, gradient, normalized, m, v },
+            };
+            step += 1;
+        }
     }
 
     yield {
@@ -112,7 +180,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Finished after ${iterations} iteration(s); weight ${w.toFixed(4)}, loss ${lossAt(w, target).toFixed(6)}.`,
         codeLineNumber: 7,
         layout: "point",
-        meta: { iteration: iterations, weight: w, loss: lossAt(w, target), converged: lossAt(w, target) < 0.01, v },
+        meta: {
+            iteration: iterations,
+            weight: w,
+            loss: lossAt(w, target),
+            converged: lossAt(w, target) < 0.01,
+            v,
+        },
     };
 }
 

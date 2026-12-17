@@ -102,8 +102,8 @@ const fitEdge: VisualEdge = {
 
 /** The FTRL-Proximal generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             points?: Point[];
             learningRate?: number;
             alpha?: number;
@@ -111,8 +111,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             lambda1?: number;
             lambda2?: number;
             epochs?: number;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const points: Point[] = task.points ?? [
         [0, 1],
         [1, 3],
@@ -151,7 +150,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let epoch = 1; epoch <= epochs; epoch += 1) {
+        const first = epoch === 1;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, w, b),
+                edges: [fitEdge],
+                description: `Epoch ${epoch}: one proximal update of the fitted line.`,
+                codeLineNumber: 1,
+                layout: "point",
+                meta: { epoch, w, b, loss, nW, nB, zW, zB, initialLoss },
+            };
+            step += 1;
+        }
         const grad = gradient(points, w, b);
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, w, b),
+                edges: [fitEdge],
+                description: `Mean gradient over ${points.length} points: dw = ${grad.dw.toFixed(4)}, db = ${grad.db.toFixed(4)}.`,
+                codeLineNumber: 2,
+                layout: "point",
+                meta: { epoch, w, b, loss, nW, nB, zW, zB, initialLoss, dw: grad.dw, db: grad.db },
+            };
+            step += 1;
+        }
         const prevNW = nW;
         const prevNB = nB;
         nW += grad.dw * grad.dw;
@@ -160,10 +184,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const sigmaB = (Math.pow(nB, alpha) - Math.pow(prevNB, alpha)) / learningRate;
         zW += grad.dw - sigmaW * w;
         zB += grad.db - sigmaB * b;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, w, b),
+                edges: [fitEdge],
+                description: `Accumulators: n = (${nW.toFixed(4)}, ${nB.toFixed(4)}), z = (${zW.toFixed(4)}, ${zB.toFixed(4)}).`,
+                codeLineNumber: 4,
+                layout: "point",
+                meta: { epoch, w, b, loss, nW, nB, zW, zB, initialLoss },
+            };
+            step += 1;
+        }
         const denomW = (beta + Math.sqrt(nW) + epsilon) / learningRate + lambda2;
         const denomB = (beta + Math.sqrt(nB) + epsilon) / learningRate + lambda2;
         w = Math.abs(zW) > lambda1 ? -(zW - sign(zW) * lambda1) / denomW : 0;
         b = Math.abs(zB) > lambda1 ? -(zB - sign(zB) * lambda1) / denomB : 0;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, w, b),
+                edges: [fitEdge],
+                description: `Closed-form weights from the soft threshold of z and the adaptive denominator: w = ${w.toFixed(4)}, b = ${b.toFixed(4)}.`,
+                codeLineNumber: 5,
+                layout: "point",
+                meta: { epoch, w, b, loss, nW, nB, zW, zB, initialLoss },
+            };
+            step += 1;
+        }
         loss = gradient(points, w, b).loss;
         yield {
             stepNumber: step,

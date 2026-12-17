@@ -14,7 +14,14 @@
  * Space: O(n * M) edges across all layers
  */
 
-import type { AlgorithmModule, EntityState, MetaValue, VisualEntity, VisualEdge, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEntity,
+    VisualEdge,
+    VisualFrame,
+} from "@/types";
 
 interface HnswInput {
     points?: number[][];
@@ -63,7 +70,10 @@ function searchLayer(
 ): { nearest: number[]; visited: number[] } {
     const visited = new Set<number>(entries);
     const visitedOrder: number[] = entries.slice();
-    const candidates: Candidate[] = entries.map((node) => ({ node, dist: distance(query, points[node] ?? []) }));
+    const candidates: Candidate[] = entries.map((node) => ({
+        node,
+        dist: distance(query, points[node] ?? []),
+    }));
     const results: Candidate[] = candidates.map((candidate) => ({ ...candidate }));
     candidates.sort((a, b) => a.dist - b.dist);
     results.sort((a, b) => a.dist - b.dist);
@@ -90,7 +100,13 @@ function searchLayer(
     return { nearest: results.map((entry) => entry.node), visited: visitedOrder };
 }
 
-function greedyNearest(query: number[], entry: number, layer: number, adjacency: number[][][], points: number[][]): number {
+function greedyNearest(
+    query: number[],
+    entry: number,
+    layer: number,
+    adjacency: number[][][],
+    points: number[][],
+): number {
     let current = entry;
     let best = distance(query, points[current] ?? []);
     let improved = true;
@@ -151,7 +167,9 @@ function makeFrame(
         sourceId: `point-${a}`,
         targetId: `point-${b}`,
         label: "",
-        state: (states[a] === "visited" && states[b] === "visited" ? "path" : "idle") as EntityState,
+        state: (states[a] === "visited" && states[b] === "visited"
+            ? "path"
+            : "idle") as EntityState,
         directed: false,
     }));
     return {
@@ -168,10 +186,27 @@ function makeFrame(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as HnswInput | null) ?? {};
     const rawPoints = Array.isArray(task.points) ? task.points : [];
-    const points = rawPoints.length >= 3
-        ? rawPoints.map((point) => (Array.isArray(point) ? point.map(Number) : [Number(point), 0]))
-        : [[0, 0], [0.3, 0.1], [-0.2, 0.2], [0.1, -0.2], [3, 3], [3.2, 3.1], [2.8, 2.9], [3.1, 2.8], [-3, 2], [-3.2, 2.1], [-2.8, 1.9], [-3.1, 2.2]];
-    const query = Array.isArray(task.query) && task.query.length > 0 ? task.query.map(Number) : [0.2, 0.1];
+    const points =
+        rawPoints.length >= 3
+            ? rawPoints.map((point) =>
+                  Array.isArray(point) ? point.map(Number) : [Number(point), 0],
+              )
+            : [
+                  [0, 0],
+                  [0.3, 0.1],
+                  [-0.2, 0.2],
+                  [0.1, -0.2],
+                  [3, 3],
+                  [3.2, 3.1],
+                  [2.8, 2.9],
+                  [3.1, 2.8],
+                  [-3, 2],
+                  [-3.2, 2.1],
+                  [-2.8, 1.9],
+                  [-3.1, 2.2],
+              ];
+    const query =
+        Array.isArray(task.query) && task.query.length > 0 ? task.query.map(Number) : [0.2, 0.1];
     const m = Math.min(16, Math.max(2, Math.floor(Number(task.m ?? 4)) || 4));
     const ef = Math.min(64, Math.max(m, Math.floor(Number(task.ef ?? 6)) || 6));
     const seed = Math.floor(Number(task.seed ?? 42)) || 42;
@@ -185,26 +220,47 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         levels.push(Math.min(MAX_LEVEL, Math.floor(-Math.log(u) * levelMultiplier)));
     }
     const maxLevel = Math.max(...levels);
-    const adjacency: number[][][] = Array.from({ length: maxLevel + 1 }, () => Array.from({ length: n }, () => [] as number[]));
+    const adjacency: number[][][] = Array.from({ length: maxLevel + 1 }, () =>
+        Array.from({ length: n }, () => [] as number[]),
+    );
 
     const insertionSnapshots: Array<{ step: number; edges: Array<[number, number]> }> = [];
     let entry = 0;
     let currentMax = levels[0] ?? 0;
+    let firstDescent: { entry: number; layer: number } | undefined;
+    let firstNearest: { layer: number; nearest: number[] } | undefined;
     for (let i = 1; i < n; i += 1) {
         const level = levels[i] ?? 0;
         let ep = entry;
-        for (let lc = currentMax; lc > level; lc -= 1) ep = greedyNearest(points[i] ?? [], ep, lc, adjacency, points);
+        for (let lc = currentMax; lc > level; lc -= 1)
+            ep = greedyNearest(points[i] ?? [], ep, lc, adjacency, points);
+        if (i === 1) firstDescent = { entry: ep, layer: Math.min(level, currentMax) };
         for (let lc = Math.min(level, currentMax); lc >= 0; lc -= 1) {
-            const { nearest } = searchLayer(points[i] ?? [], [ep], Math.max(m, 10), lc, adjacency, points);
+            const { nearest } = searchLayer(
+                points[i] ?? [],
+                [ep],
+                Math.max(m, 10),
+                lc,
+                adjacency,
+                points,
+            );
+            if (i === 1 && firstNearest === undefined)
+                firstNearest = { layer: lc, nearest: nearest.slice() };
             const selected = nearest.slice(0, m);
             adjacency[lc]![i] = Array.from(new Set(selected));
             for (const neighbor of selected) adjacency[lc]![neighbor]!.push(i);
             for (const neighbor of selected) {
                 const sorted = Array.from(new Set(adjacency[lc]![neighbor]!));
-                sorted.sort((a, b) => distance(points[neighbor] ?? [], points[a] ?? []) - distance(points[neighbor] ?? [], points[b] ?? []));
+                sorted.sort(
+                    (a, b) =>
+                        distance(points[neighbor] ?? [], points[a] ?? []) -
+                        distance(points[neighbor] ?? [], points[b] ?? []),
+                );
                 adjacency[lc]![neighbor] = sorted.slice(0, m);
             }
-            adjacency[lc]![i] = Array.from(new Set(adjacency[lc]![i]!)).filter((neighbor) => adjacency[lc]![neighbor]?.includes(i));
+            adjacency[lc]![i] = Array.from(new Set(adjacency[lc]![i]!)).filter((neighbor) =>
+                adjacency[lc]![neighbor]?.includes(i),
+            );
             if (adjacency[lc]![i]!.length === 0 && selected.length > 0) {
                 const closest = selected[0]!;
                 adjacency[lc]![i] = [closest];
@@ -252,20 +308,124 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const idle: EntityState[] = Array.from({ length: n }, () => "idle");
-    yield makeFrame(0, points, [], idle, `Build HNSW over ${n} points with M = ${m} and ef = ${ef}; levels ${levels.join(", ")}.`, 0, base);
+    yield makeFrame(
+        0,
+        points,
+        [],
+        idle,
+        `Build HNSW over ${n} points with M = ${m} and ef = ${ef}; levels ${levels.join(", ")}.`,
+        0,
+        base,
+    );
 
     let step = 1;
+    yield makeFrame(
+        step,
+        points,
+        [],
+        points.map((_p, i) => ((levels[i] ?? 0) > 0 ? "visited" : "idle")),
+        `Assigned random levels: ${levels.join(", ")}; maximum level ${maxLevel}.`,
+        1,
+        { ...base, levels: levels.slice() },
+    );
+    step += 1;
+    yield makeFrame(
+        step,
+        points,
+        [],
+        points.map((_p, i) => (i === entry ? "pivot" : "idle")),
+        `The first point p${entry} becomes the entry point.`,
+        2,
+        { ...base, entry },
+    );
+    step += 1;
     for (const snapshot of insertionSnapshots) {
-        const states: EntityState[] = Array.from({ length: n }, (_unused, index) => (index === snapshot.step ? "pivot" : index < snapshot.step ? "visited" : "idle"));
-        yield makeFrame(step, points, snapshot.edges, states, `Insert p${snapshot.step} (level ${levels[snapshot.step] ?? 0}); layer-0 graph now has ${snapshot.edges.length} edges.`, 5, { ...base, inserted: snapshot.step });
+        const states: EntityState[] = Array.from({ length: n }, (_unused, index) =>
+            index === snapshot.step ? "pivot" : index < snapshot.step ? "visited" : "idle",
+        );
+        if (snapshot.step === 1 && firstDescent) {
+            yield makeFrame(
+                step,
+                points,
+                [],
+                states,
+                `For each remaining point p${snapshot.step}: descend from the entry point through the sparse upper layers.`,
+                3,
+                { ...base, inserted: snapshot.step },
+            );
+            step += 1;
+            const descentStates: EntityState[] = Array.from({ length: n }, (_unused, index) =>
+                index === snapshot.step
+                    ? "pivot"
+                    : index === firstDescent?.entry
+                      ? "comparing"
+                      : "idle",
+            );
+            yield makeFrame(
+                step,
+                points,
+                layerEdges(adjacency, firstDescent.layer),
+                descentStates,
+                `Greedy descent reached p${firstDescent.entry}, a close entry on layer ${firstDescent.layer}.`,
+                4,
+                { ...base, inserted: snapshot.step, entryFor: firstDescent.entry },
+            );
+            step += 1;
+        }
+        if (snapshot.step === 1 && firstNearest) {
+            const nearestStates: EntityState[] = Array.from({ length: n }, (_unused, index) =>
+                index === snapshot.step
+                    ? "pivot"
+                    : firstNearest?.nearest.includes(index)
+                      ? "visited"
+                      : "idle",
+            );
+            yield makeFrame(
+                step,
+                points,
+                layerEdges(adjacency, firstNearest.layer),
+                nearestStates,
+                `Layer ${firstNearest.layer}: the ef search collected ${firstNearest.nearest.length} candidate neighbor(s) for p${snapshot.step}.`,
+                5,
+                { ...base, inserted: snapshot.step, nearest: firstNearest.nearest },
+            );
+            step += 1;
+        }
+        yield makeFrame(
+            step,
+            points,
+            snapshot.edges,
+            states,
+            `Insert p${snapshot.step} (level ${levels[snapshot.step] ?? 0}); connect to the nearest neighbors and prune every list to M. Layer-0 graph now has ${snapshot.edges.length} edges.`,
+            6,
+            { ...base, inserted: snapshot.step },
+        );
         step += 1;
     }
 
-    const visitedStates: EntityState[] = Array.from({ length: n }, (_unused, index) => (index === found ? "sorted" : visited.includes(index) ? "visited" : "idle"));
-    yield makeFrame(step, points, finalEdges, visitedStates, `Descend from p${entry} through ${descentPath.length} level(s), then expand ef = ${ef} candidates on layer 0.`, 7, { ...base, phase: "search" });
+    const visitedStates: EntityState[] = Array.from({ length: n }, (_unused, index) =>
+        index === found ? "sorted" : visited.includes(index) ? "visited" : "idle",
+    );
+    yield makeFrame(
+        step,
+        points,
+        finalEdges,
+        visitedStates,
+        `Descend from p${entry} through ${descentPath.length} level(s), then expand ef = ${ef} candidates on layer 0.`,
+        7,
+        { ...base, phase: "search" },
+    );
     step += 1;
 
-    yield makeFrame(step, points, finalEdges, visitedStates, `Nearest found p${found} at distance ${(distances[found] ?? 0).toFixed(4)} (exact p${exactNode} at ${exact.toFixed(4)}); ${visited.length} nodes visited.`, 8, { ...base, phase: "done", done: true });
+    yield makeFrame(
+        step,
+        points,
+        finalEdges,
+        visitedStates,
+        `Nearest found p${found} at distance ${(distances[found] ?? 0).toFixed(4)} (exact p${exactNode} at ${exact.toFixed(4)}); ${visited.length} nodes visited.`,
+        8,
+        { ...base, phase: "done", done: true },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -300,7 +460,20 @@ const module: AlgorithmModule = {
     category: "ml-ai",
     complexity: { time: "O(n log n * M) build, O(log n + ef) query", space: "O(n * M)" },
     defaultInput: {
-        points: [[0, 0], [0.3, 0.1], [-0.2, 0.2], [0.1, -0.2], [3, 3], [3.2, 3.1], [2.8, 2.9], [3.1, 2.8], [-3, 2], [-3.2, 2.1], [-2.8, 1.9], [-3.1, 2.2]],
+        points: [
+            [0, 0],
+            [0.3, 0.1],
+            [-0.2, 0.2],
+            [0.1, -0.2],
+            [3, 3],
+            [3.2, 3.1],
+            [2.8, 2.9],
+            [3.1, 2.8],
+            [-3, 2],
+            [-3.2, 2.1],
+            [-2.8, 1.9],
+            [-3.1, 2.2],
+        ],
         query: [0.2, 0.1],
         m: 4,
         ef: 6,

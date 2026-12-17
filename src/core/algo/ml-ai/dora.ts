@@ -65,21 +65,23 @@ function matrixCells(matrix: number[][]): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as DoraInput | null) ?? {};
-    const rows = Array.isArray(task.weight) && task.weight.length > 0
-        ? task.weight.map((row) => [...row])
-        : [
-              [3, 0, 1],
-              [0, 4, 2],
-              [1, 2, 5],
-          ];
+    const rows =
+        Array.isArray(task.weight) && task.weight.length > 0
+            ? task.weight.map((row) => [...row])
+            : [
+                  [3, 0, 1],
+                  [0, 4, 2],
+                  [1, 2, 5],
+              ];
     const dOut = rows.length;
     const dIn = rows[0]?.length ?? 3;
     const rank = Math.max(1, typeof task.rank === "number" ? Math.trunc(task.rank) : 1);
     const seed = typeof task.seed === "number" ? Math.trunc(task.seed) : 5;
     const next = weightStream(seed);
 
-    const magnitude = Array.from({ length: dIn }, (_unused, col) =>
-        Math.sqrt(rows.reduce((s, row) => s + (row[col] ?? 0) ** 2, 0)) || 1,
+    const magnitude = Array.from(
+        { length: dIn },
+        (_unused, col) => Math.sqrt(rows.reduce((s, row) => s + (row[col] ?? 0) ** 2, 0)) || 1,
     );
     const direction = rows.map((row) => row.map((value, col) => value / (magnitude[col] ?? 1)));
     const A = Array.from({ length: rank }, () => Array.from({ length: dIn }, next));
@@ -90,11 +92,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             (B[r] ?? []).reduce((s, b, k) => s + b * (A[k]?.[c] ?? 0), 0),
         ),
     );
-    const updatedDirection = direction.map((row, r) => row.map((value, c) => value + (deltaV[r]?.[c] ?? 0)));
+    const updatedDirection = direction.map((row, r) =>
+        row.map((value, c) => value + (deltaV[r]?.[c] ?? 0)),
+    );
     const newMagnitude = magnitude.map((m, c) => m + (deltaM[c] ?? 0));
     const finalWeight = updatedDirection.map((row) =>
         row.map((value, c) => {
-            const norm = Math.sqrt(updatedDirection.reduce((s, rr) => s + (rr[c] ?? 0) ** 2, 0)) || 1;
+            const norm =
+                Math.sqrt(updatedDirection.reduce((s, rr) => s + (rr[c] ?? 0) ** 2, 0)) || 1;
             return (newMagnitude[c] ?? 0) * (value / norm);
         }),
     );
@@ -112,32 +117,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         deltaV: deltaV.flat(),
         newMagnitude,
     };
-    const frames: Array<{ matrix: number[][]; phase: string; description: string; line: number }> = [
-        {
-            matrix: rows,
-            phase: "weight",
-            description: `Original weight matrix is ${dOut} by ${dIn}.`,
-            line: 0,
-        },
-        {
-            matrix: direction,
-            phase: "decompose",
-            description: `Split into magnitude (${magnitude.map((m) => m.toFixed(3)).join(", ")}) and unit columns.`,
-            line: 1,
-        },
-        {
-            matrix: deltaV,
-            phase: "update",
-            description: `Low-rank update B times A of rank ${rank} changes the direction; a separate vector changes the magnitude.`,
-            line: 3,
-        },
-        {
-            matrix: finalWeight,
-            phase: "recompose",
-            description: `Recomposed weight has column norms ${columnNorms.map((n) => n.toFixed(3)).join(", ")}.`,
-            line: 5,
-        },
-    ];
+    const frames: Array<{ matrix: number[][]; phase: string; description: string; line: number }> =
+        [
+            {
+                matrix: rows,
+                phase: "weight",
+                description: `Original weight matrix is ${dOut} by ${dIn}.`,
+                line: 0,
+            },
+            {
+                matrix: direction,
+                phase: "decompose",
+                description: `Split into magnitude (${magnitude.map((m) => m.toFixed(3)).join(", ")}) and unit columns.`,
+                line: 1,
+            },
+            {
+                matrix: deltaV,
+                phase: "update",
+                description: `Low-rank update B times A of rank ${rank} changes the direction; a separate vector changes the magnitude.`,
+                line: 3,
+            },
+            {
+                matrix: finalWeight,
+                phase: "recompose",
+                description: `Recomposed weight has column norms ${columnNorms.map((n) => n.toFixed(3)).join(", ")}.`,
+                line: 5,
+            },
+        ];
     yield {
         stepNumber: 0,
         entities: matrixCells(rows),
@@ -161,18 +167,53 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: matrixCells(deltaV),
         edges: [],
         description: frames[2]?.description ?? "",
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { ...meta, phase: "update", deltaM, finalWeight: [], columnNorms: [] },
     };
     yield {
         stepNumber: 3,
+        entities: matrixCells(updatedDirection),
+        edges: [],
+        description: `Add the updates: V prime and magnitude m prime = (${newMagnitude.map((m) => m.toFixed(3)).join(", ")}).`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            ...meta,
+            phase: "add-updates",
+            updatedDirection: updatedDirection.flat(),
+            finalWeight: [],
+            columnNorms: [],
+        },
+    };
+    yield {
+        stepNumber: 4,
         entities: matrixCells(finalWeight),
         edges: [],
         description: frames[3]?.description ?? "",
         codeLineNumber: 5,
         layout: "grid",
         meta: { ...meta, phase: "recompose", finalWeight: finalWeight.flat(), columnNorms },
+    };
+    yield {
+        stepNumber: 5,
+        entities: matrixCells(
+            finalWeight.map((row, r) => row.map((value, c) => value / (newMagnitude[c] || 1))),
+        ),
+        edges: [],
+        description: `Normalized each column of V prime to unit length before rescaling.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { ...meta, phase: "normalize", finalWeight: finalWeight.flat(), columnNorms },
+    };
+    yield {
+        stepNumber: 6,
+        entities: matrixCells(finalWeight),
+        edges: [],
+        description: `Done: recomposed weight with column norms ${columnNorms.map((n) => n.toFixed(3)).join(", ")}.`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: { ...meta, phase: "done", finalWeight: finalWeight.flat(), columnNorms },
     };
 }
 
@@ -219,8 +260,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start from a pretrained weight matrix W",
         "compute each column magnitude m and unit direction V",
-        "form the low-rank direction update B times A",
-        "form the separate magnitude update delta m",
+        "form the low-rank direction update B times A and the separate magnitude update delta m",
         "add the updates to get V prime and m prime",
         "normalize each column of V prime to unit length",
         "scale each column by its new magnitude to rebuild W prime",

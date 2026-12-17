@@ -78,14 +78,62 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Fitting ${n} points with mini-batches of size ${batchSize} (learning rate ${learningRate}).`,
         codeLineNumber: 0,
         layout: "point",
-        meta: { epoch: 0, batch: 0, w: 0, b: 0, loss: fullLoss(xs.slice(0, n), ys.slice(0, n), 0, 0) },
+        meta: {
+            epoch: 0,
+            batch: 0,
+            w: 0,
+            b: 0,
+            loss: fullLoss(xs.slice(0, n), ys.slice(0, n), 0, 0),
+        },
     };
     step += 1;
 
     let batchCounter = 0;
     for (let epoch = 1; epoch <= epochs; epoch += 1) {
+        if (epoch === 1) {
+            yield {
+                stepNumber: step,
+                entities: makePoints(xs.slice(0, n), ys.slice(0, n), new Set(), false),
+                edges: [],
+                description: `Epoch 1 of ${epochs}: pass over the data one batch at a time.`,
+                codeLineNumber: 1,
+                layout: "point",
+                meta: {
+                    epoch,
+                    batch: 0,
+                    w,
+                    b,
+                    loss: fullLoss(xs.slice(0, n), ys.slice(0, n), w, b),
+                },
+            };
+            step += 1;
+        }
         for (let start = 0; start < n; start += batchSize) {
             const end = Math.min(n, start + batchSize);
+            const firstBatch = epoch === 1 && start === 0;
+            if (firstBatch) {
+                yield {
+                    stepNumber: step,
+                    entities: makePoints(
+                        xs.slice(0, n),
+                        ys.slice(0, n),
+                        new Set(Array.from({ length: end - start }, (_u, k) => start + k)),
+                        false,
+                    ),
+                    edges: [],
+                    description: `Split the ${n} examples into consecutive batches of ${batchSize}; first batch is [${start}, ${end}).`,
+                    codeLineNumber: 2,
+                    layout: "point",
+                    meta: {
+                        epoch,
+                        batch: batchCounter,
+                        w,
+                        b,
+                        loss: fullLoss(xs.slice(0, n), ys.slice(0, n), w, b),
+                    },
+                };
+                step += 1;
+            }
             let gradW = 0;
             let gradB = 0;
             const active = new Set<number>();
@@ -95,9 +143,47 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 gradW += (2 * residual * (xs[i] ?? 0)) / (end - start);
                 gradB += (2 * residual) / (end - start);
             }
+            if (firstBatch) {
+                yield {
+                    stepNumber: step,
+                    entities: makePoints(xs.slice(0, n), ys.slice(0, n), active, false),
+                    edges: [],
+                    description: `Batch gradient summed and averaged by ${end - start} example(s): (${gradW.toFixed(3)}, ${gradB.toFixed(3)}).`,
+                    codeLineNumber: 4,
+                    layout: "point",
+                    meta: {
+                        epoch,
+                        batch: batchCounter,
+                        w,
+                        b,
+                        gradW,
+                        gradB,
+                        loss: fullLoss(xs.slice(0, n), ys.slice(0, n), w, b),
+                    },
+                };
+                step += 1;
+            }
             w -= learningRate * gradW;
             b -= learningRate * gradB;
             batchCounter += 1;
+            if (firstBatch) {
+                yield {
+                    stepNumber: step,
+                    entities: makePoints(xs.slice(0, n), ys.slice(0, n), active, false),
+                    edges: [],
+                    description: `Moved opposite the gradient times ${learningRate}: w = ${w.toFixed(4)}, b = ${b.toFixed(4)}.`,
+                    codeLineNumber: 5,
+                    layout: "point",
+                    meta: {
+                        epoch,
+                        batch: batchCounter,
+                        w,
+                        b,
+                        loss: fullLoss(xs.slice(0, n), ys.slice(0, n), w, b),
+                    },
+                };
+                step += 1;
+            }
             yield {
                 stepNumber: step,
                 entities: makePoints(xs.slice(0, n), ys.slice(0, n), active, false),

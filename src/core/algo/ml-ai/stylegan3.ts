@@ -39,6 +39,9 @@ interface UpsampleResult {
     mask: boolean[][];
     output: number[][];
     kept: number;
+    spectrum: Complex[][];
+    outputSpectrum: Complex[][];
+    amplitudeScale: number;
 }
 
 /** Frequency index i of an even length-n DFT, in [-n/2, n/2). */
@@ -145,7 +148,16 @@ function upsample(signal: number[][], cutoff: number): UpsampleResult {
             };
         }
     }
-    return { n, m, mask, output: idft2(outputSpectrum, m), kept };
+    return {
+        n,
+        m,
+        mask,
+        output: idft2(outputSpectrum, m),
+        kept,
+        spectrum,
+        outputSpectrum,
+        amplitudeScale,
+    };
 }
 
 /** Circularly shift each row of a signal left by one column. */
@@ -209,21 +221,20 @@ function gridCells(
     for (let row = 0; row < values.length; row += 1) {
         for (let col = 0; col < (values[row]?.length ?? 0); col += 1) {
             const value = values[row]?.[col] ?? 0;
-            cells.push(
-                cell(`${prefix}-${row}-${col}`, labeler(value), row, col, state, { value }),
-            );
+            cells.push(cell(`${prefix}-${row}-${col}`, labeler(value), row, col, state, { value }));
         }
     }
     return cells;
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        signal?: number[][];
-        size?: number;
-        cutoff?: number;
-        mode?: "cosine" | "impulse";
-    } | null) ?? {};
+    const task =
+        (input as {
+            signal?: number[][];
+            size?: number;
+            cutoff?: number;
+            mode?: "cosine" | "impulse";
+        } | null) ?? {};
     const n = Math.max(2, Math.min(16, Math.floor(task.size ?? 8)));
     const provided = Array.isArray(task.signal) && task.signal.length > 0 ? task.signal : null;
     const signal = provided ?? makeSignal(n, task.mode === "impulse" ? "impulse" : "cosine");
@@ -241,14 +252,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { rows: size, cols: size, phase: "input", size },
     };
 
+    const maskGrid = result.mask.map((row) => row.map((kept) => (kept ? 1 : 0)));
     yield {
         stepNumber: 1,
-        entities: gridCells(
-            "mask",
-            result.mask.map((row) => row.map((kept) => (kept ? 1 : 0))),
-            "sorted",
-            (value) => (value === 1 ? "keep" : "zero"),
+        entities: gridCells("mask-radius", maskGrid, "comparing", (value) =>
+            value === 1 ? "in" : "out",
         ),
+        edges: [],
+        description: `Build the radial low-pass mask: a frequency is inside when its distance from the origin is at most ${(cutoff * (size / 2)).toFixed(2)}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: size, cols: size, phase: "mask-build", cutoff, radius: cutoff * (size / 2) },
+    };
+    yield {
+        stepNumber: 2,
+        entities: gridCells("mask", maskGrid, "sorted", (value) => (value === 1 ? "keep" : "zero")),
         edges: [],
         description: `Radial low-pass mask keeps ${result.kept} frequencies inside the cutoff radius.`,
         codeLineNumber: 2,
@@ -264,6 +282,59 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     };
 
+    const spectrumMagnitude = (spectrum: Complex[][]): number[][] =>
+        spectrum.map((row) => row.map((c) => Math.hypot(c.re, c.im)));
+    yield {
+        stepNumber: 3,
+        entities: gridCells(
+            "embed",
+            spectrumMagnitude(result.outputSpectrum),
+            "comparing",
+            (value) => value.toFixed(2),
+        ),
+        edges: [],
+        description: `Embed the ${result.kept} surviving bins in the ${result.m} by ${result.m} zero-padded spectrum.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            rows: result.m,
+            cols: result.m,
+            phase: "embed",
+            kept: result.kept,
+            inputSpectrum: spectrumMagnitude(result.spectrum).flat(),
+        },
+    };
+    yield {
+        stepNumber: 4,
+        entities: gridCells(
+            "scale",
+            spectrumMagnitude(result.outputSpectrum).map((row) =>
+                row.map((value) => value * result.amplitudeScale),
+            ),
+            "comparing",
+            (value) => value.toFixed(2),
+        ),
+        edges: [],
+        description: `Scale the spectrum by the output-to-input area ratio ${result.amplitudeScale.toFixed(4)} so the signal does not fade.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            rows: result.m,
+            cols: result.m,
+            phase: "scale",
+            amplitudeScale: result.amplitudeScale,
+        },
+    };
+    yield {
+        stepNumber: 5,
+        entities: gridCells("inverse", result.output, "active", (value) => value.toFixed(2)),
+        edges: [],
+        description: `Apply the inverse transform to obtain the ${result.m} by ${result.m} upsampled map.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { rows: result.m, cols: result.m, phase: "inverse", outputSize: result.m },
+    };
+
     const shifted = shiftRows(signal, size);
     const shiftedResult = upsample(shifted, cutoff);
     let residual = 0;
@@ -276,7 +347,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield {
-        stepNumber: 2,
+        stepNumber: 6,
         entities: gridCells("out", result.output, "active", (value) => value.toFixed(2)),
         edges: [],
         description: `Upsampled to ${result.m} by ${result.m}; shift equivariance residual is ${residual.toExponential(2)}.`,

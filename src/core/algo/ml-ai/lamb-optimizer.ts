@@ -99,6 +99,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             continue;
         }
         const timeStep = t + 1;
+        if (t === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, "comparing"),
+                edges: [],
+                description: `Step ${timeStep}: take gradient g and update the two moments.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: { step: timeStep, loss: lossAt(theta), learningRate: lr },
+            };
+            step += 1;
+        }
         const ratio: number[] = [];
         for (let i = 0; i < theta.length; i += 1) {
             const g = gradient[i] ?? 0;
@@ -108,9 +120,55 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const vHat = (v[i] ?? 0) / (1 - Math.pow(beta2, timeStep));
             ratio.push(mHat / (Math.sqrt(vHat) + epsilon));
         }
+        if (t === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, "comparing"),
+                edges: [],
+                description: `Moments updated: m = [${m.map((x) => x.toFixed(3)).join(", ")}], v = [${v.map((x) => x.toFixed(3)).join(", ")}].`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { step: timeStep, loss: lossAt(theta), m: m.slice(), v: v.slice() },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, "comparing"),
+                edges: [],
+                description: `Adam ratio = mHat / (sqrt(vHat) + eps) = [${ratio.map((r) => r.toFixed(4)).join(", ")}].`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: { step: timeStep, loss: lossAt(theta), ratio: ratio.slice() },
+            };
+            step += 1;
+        }
         const trust = Math.min(trustClip, norm(theta) / (norm(ratio) + epsilon));
+        if (t === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, "comparing"),
+                edges: [],
+                description: `Trust ratio min(${trustClip}, ||theta|| / ||ratio||) = ${trust.toFixed(4)}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: { step: timeStep, loss: lossAt(theta), trust, ratio: ratio.slice() },
+            };
+            step += 1;
+        }
         for (let i = 0; i < theta.length; i += 1) {
             theta[i] = (theta[i] ?? 0) - lr * trust * (ratio[i] ?? 0);
+        }
+        if (t === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, "active"),
+                edges: [],
+                description: `Applied theta = theta - lr * trust * ratio.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: { step: timeStep, loss: lossAt(theta), trust },
+            };
+            step += 1;
         }
         yield {
             stepNumber: step,

@@ -72,8 +72,10 @@ describe("Direct Preference Optimization", () => {
         const frames = [...mod.run(input)];
         checkFrames(frames);
         const expected = reference(input);
+        const records = frames.filter((frame) => frame.codeLineNumber === 6);
+        expect(records.length).toBe(input.iterations);
         for (let t = 1; t <= input.iterations; t += 1) {
-            const frame = frames[t]?.meta;
+            const frame = records[t - 1]?.meta;
             expect(Number(frame?.["z"])).toBeCloseTo(expected[t - 1]?.z ?? 0, 10);
             expect(Number(frame?.["loss"])).toBeCloseTo(expected[t - 1]?.loss ?? 0, 10);
         }

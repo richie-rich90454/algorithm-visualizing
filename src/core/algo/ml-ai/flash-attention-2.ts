@@ -50,14 +50,33 @@ function dot(a: Vec, b: Vec): number {
 /** Deterministic fallback Q, K, V when the caller supplies none. */
 function fallback(): { Q: number[][]; K: number[][]; V: number[][] } {
     return {
-        Q: [[1, 0], [0, 1], [1, 1], [1, -1]],
-        K: [[1, 0.5], [0.5, 1], [1, 1], [-0.5, 1]],
-        V: [[1, 0], [0, 1], [1, 1], [0.5, -0.5]],
+        Q: [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+            [1, -1],
+        ],
+        K: [
+            [1, 0.5],
+            [0.5, 1],
+            [1, 1],
+            [-0.5, 1],
+        ],
+        V: [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+            [0.5, -0.5],
+        ],
     };
 }
 
 /** One cell per score entry; a cell is shown only once its tile has arrived. */
-function makeCells(scores: number[][], revealedColumns: number, activeColumns: Set<number>): VisualEntity[] {
+function makeCells(
+    scores: number[][],
+    revealedColumns: number,
+    activeColumns: Set<number>,
+): VisualEntity[] {
     const n = scores.length;
     const entities: VisualEntity[] = [];
     for (let i = 0; i < n; i += 1) {
@@ -86,10 +105,16 @@ function makeCells(scores: number[][], revealedColumns: number, activeColumns: S
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as AttentionInput | null) ?? {};
     const base = fallback();
-    const Q: number[][] = Array.isArray(task.Q) && task.Q.length > 0 ? task.Q.map((r) => [...r]) : base.Q;
-    const K: number[][] = Array.isArray(task.K) && task.K.length > 0 ? task.K.map((r) => [...r]) : base.K;
-    const V: number[][] = Array.isArray(task.V) && task.V.length > 0 ? task.V.map((r) => [...r]) : base.V;
-    const block = Math.max(1, Math.min(typeof task.block === "number" ? Math.trunc(task.block) : 2, K.length));
+    const Q: number[][] =
+        Array.isArray(task.Q) && task.Q.length > 0 ? task.Q.map((r) => [...r]) : base.Q;
+    const K: number[][] =
+        Array.isArray(task.K) && task.K.length > 0 ? task.K.map((r) => [...r]) : base.K;
+    const V: number[][] =
+        Array.isArray(task.V) && task.V.length > 0 ? task.V.map((r) => [...r]) : base.V;
+    const block = Math.max(
+        1,
+        Math.min(typeof task.block === "number" ? Math.trunc(task.block) : 2, K.length),
+    );
     const n = Q.length;
     const d = K[0]?.length ?? 1;
     const dv = V[0]?.length ?? 1;
@@ -97,7 +122,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const scores: number[][] = [];
     for (let i = 0; i < n; i += 1) {
-        scores.push(Array.from({ length: K.length }, (_v, j) => dot(Q[i] ?? [], K[j] ?? []) / scale));
+        scores.push(
+            Array.from({ length: K.length }, (_v, j) => dot(Q[i] ?? [], K[j] ?? []) / scale),
+        );
     }
 
     const m = new Array<number>(n).fill(-Infinity);
@@ -109,15 +136,62 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(scores, 0, new Set()),
         edges: [],
-        description: `Streaming ${K.length} keys in tiles of ${block} with an online softmax; no full attention matrix is stored.`,
+        description: `Scaled query-key scores computed for ${n} queries and ${K.length} keys.`,
         codeLineNumber: 0,
         layout: "matrix",
-        meta: { rows: n, cols: K.length, block, tile: 0, m: m.map(() => 0), l: l.slice(), output: [] },
+        meta: {
+            rows: n,
+            cols: K.length,
+            block,
+            tile: 0,
+            m: m.map(() => 0),
+            l: l.slice(),
+            output: [],
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(scores, 0, new Set()),
+        edges: [],
+        description: `Initialize row maximum m = -inf, row sum l = 0, and output accumulator o = 0; stream ${K.length} keys in tiles of ${block}.`,
+        codeLineNumber: 1,
+        layout: "matrix",
+        meta: {
+            rows: n,
+            cols: K.length,
+            block,
+            tile: 0,
+            m: m.map(() => 0),
+            l: l.slice(),
+            output: [],
+        },
     };
     step += 1;
 
     for (let j0 = 0; j0 < K.length; j0 += block) {
         const j1 = Math.min(j0 + block, K.length);
+        const firstTile = j0 === 0;
+        if (firstTile) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(scores, j0, new Set()),
+                edges: [],
+                description: `Key/value tile [${j0}, ${j1}): process it without storing the full attention matrix.`,
+                codeLineNumber: 2,
+                layout: "matrix",
+                meta: {
+                    rows: n,
+                    cols: K.length,
+                    block,
+                    tile: j1,
+                    m: m.map(() => 0),
+                    l: l.slice(),
+                    output: [],
+                },
+            };
+            step += 1;
+        }
         for (let i = 0; i < n; i += 1) {
             let tileMax = -Infinity;
             for (let j = j0; j < j1; j += 1) {
@@ -141,6 +215,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 o[i]![k] = alpha * (o[i]?.[k] ?? 0) + (nextO[k] ?? 0);
             }
         }
+        if (firstTile) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(scores, j0, new Set()),
+                edges: [],
+                description: `Tile scores reduced to the new row maximum m_new = ${m.map((x) => x.toFixed(3)).join(", ")}.`,
+                codeLineNumber: 3,
+                layout: "matrix",
+                meta: {
+                    rows: n,
+                    cols: K.length,
+                    block,
+                    tile: j1,
+                    m: m.map((v) => (Number.isFinite(v) ? Number(v.toFixed(6)) : 0)),
+                    l: l.slice(),
+                    output: [],
+                },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeCells(scores, j0, new Set()),
+                edges: [],
+                description: `Rescale the running sum and accumulator by exp(m_old - m_new) before adding the tile.`,
+                codeLineNumber: 4,
+                layout: "matrix",
+                meta: {
+                    rows: n,
+                    cols: K.length,
+                    block,
+                    tile: j1,
+                    m: m.map((v) => Number(v.toFixed(6))),
+                    l: l.map((v) => Number(v.toFixed(6))),
+                    output: [],
+                },
+            };
+            step += 1;
+        }
         const active = new Set<number>();
         for (let j = j0; j < j1; j += 1) {
             active.add(j);
@@ -149,8 +261,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(scores, j1, active),
             edges: [],
-            description: `Tile columns ${j0}-${j1 - 1}: rescale the accumulator by exp(m_old - m_new), then add this tile's weighted values.`,
-            codeLineNumber: j1 >= K.length ? 7 : 5,
+            description: `Tile columns ${j0}-${j1 - 1}: add exp(score - m_new) times each value to o and to l.`,
+            codeLineNumber: 5,
             layout: "matrix",
             meta: {
                 rows: n,
@@ -170,7 +282,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(scores, K.length, new Set()),
         edges: [],
-        description: `Done: divide each accumulator by its row sum to recover the exact softmax attention output.`,
+        description: `All tiles seen: divide each accumulator by its row sum to get the attention output.`,
+        codeLineNumber: 6,
+        layout: "matrix",
+        meta: {
+            rows: n,
+            cols: K.length,
+            block,
+            tile: K.length,
+            m: m.map((v) => Number(v.toFixed(6))),
+            l: l.map((v) => Number(v.toFixed(6))),
+            output: output.flat(),
+            outputWidth: dv,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(scores, K.length, new Set()),
+        edges: [],
+        description: `Done: the tiled online softmax reproduces the exact softmax attention output.`,
         codeLineNumber: 7,
         layout: "matrix",
         meta: {
@@ -217,9 +348,24 @@ const module: AlgorithmModule = {
     category: "ml-ai",
     complexity: { time: "O(n^2 * d)", space: "O(n * d)" },
     defaultInput: {
-        Q: [[1, 0], [0, 1], [1, 1], [1, -1]],
-        K: [[1, 0.5], [0.5, 1], [1, 1], [-0.5, 1]],
-        V: [[1, 0], [0, 1], [1, 1], [0.5, -0.5]],
+        Q: [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+            [1, -1],
+        ],
+        K: [
+            [1, 0.5],
+            [0.5, 1],
+            [1, 1],
+            [-0.5, 1],
+        ],
+        V: [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+            [0.5, -0.5],
+        ],
         block: 2,
     },
     visualType: "matrix",

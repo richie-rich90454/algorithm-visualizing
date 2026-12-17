@@ -33,7 +33,9 @@ export interface ScaffoldRound {
 }
 
 function grad(client: Client, w: number[]): number[] {
-    return client.H.map((row, i) => row.reduce((acc, v, j) => acc + v * (w[j] ?? 0), 0) - (client.b[i] ?? 0));
+    return client.H.map(
+        (row, i) => row.reduce((acc, v, j) => acc + v * (w[j] ?? 0), 0) - (client.b[i] ?? 0),
+    );
 }
 
 function average(vecs: number[][]): number[] {
@@ -65,7 +67,9 @@ export function scaffoldRun(input: ScaffoldInput): ScaffoldRound[] {
                 y = y.map((v, i) => v - lr * ((g[i] ?? 0) - (ck[i] ?? 0) + (c[i] ?? 0)));
             }
             const scale = 1 / (lr * localSteps);
-            newControls.push(ck.map((v, i) => v - (c[i] ?? 0) + scale * ((x[i] ?? 0) - (y[i] ?? 0))));
+            newControls.push(
+                ck.map((v, i) => v - (c[i] ?? 0) + scale * ((x[i] ?? 0) - (y[i] ?? 0))),
+            );
             newYs.push(y);
         }
         const nextX = average(newYs);
@@ -73,10 +77,11 @@ export function scaffoldRun(input: ScaffoldInput): ScaffoldRound[] {
         c = c.map((v, i) => v + average(deltas)[i]!);
         controls = newControls;
         x = nextX;
-        const objective = clients.reduce((acc, client) => {
-            const g = grad(client, x);
-            return acc + g.reduce((s, v, i) => s + v * (x[i] ?? 0), 0) / 2;
-        }, 0) / clients.length;
+        const objective =
+            clients.reduce((acc, client) => {
+                const g = grad(client, x);
+                return acc + g.reduce((s, v, i) => s + v * (x[i] ?? 0), 0) / 2;
+            }, 0) / clients.length;
         log.push({ round: round + 1, x: [...x], c: [...c], objective });
     }
     return log;
@@ -127,15 +132,85 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { rows: log.length, cols: d, x: log[log.length - 1]?.x ?? x0 },
     };
     step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(log, -1, d),
+        edges: [],
+        description: `Give every client a zero control variate; the server control also starts at zero.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: log.length, cols: d, x: x0 },
+    };
+    step += 1;
     for (let i = 0; i < log.length; i += 1) {
+        if (i === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(log, i, d),
+                edges: [],
+                description: `Round 1: for each communication round, clients take local steps.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: { rows: log.length, cols: d, current: i, x: log[i]?.x ?? x0 },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeCells(log, i, d),
+                edges: [],
+                description: `Each client runs ${localSteps} local step(s) on gradient minus its control plus the server control.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: {
+                    rows: log.length,
+                    cols: d,
+                    current: i,
+                    x: log[i]?.x ?? x0,
+                    objective: log[i]?.objective ?? 0,
+                },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeCells(log, i, d),
+                edges: [],
+                description: `Each client updates its control from the local displacement; server control is [${(log[i]?.c ?? []).map((v) => v.toFixed(3)).join(", ")}].`,
+                codeLineNumber: 4,
+                layout: "grid",
+                meta: {
+                    rows: log.length,
+                    cols: d,
+                    current: i,
+                    c: log[i]?.c ?? [],
+                    objective: log[i]?.objective ?? 0,
+                },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeCells(log, i, d),
+                edges: [],
+                description: `The server averages the client models to x = [${(log[i]?.x ?? []).map((v) => v.toFixed(3)).join(", ")}].`,
+                codeLineNumber: 5,
+                layout: "grid",
+                meta: { rows: log.length, cols: d, current: i, x: log[i]?.x ?? x0 },
+            };
+            step += 1;
+        }
         yield {
             stepNumber: step,
             entities: makeCells(log, i, d),
             edges: [],
             description: `Round ${log[i]?.round}: x = [${(log[i]?.x ?? []).map((v) => v.toFixed(3)).join(", ")}], objective ${(log[i]?.objective ?? 0).toFixed(4)}.`,
-            codeLineNumber: i === 0 ? 2 : 6,
+            codeLineNumber: 6,
             layout: "grid",
-            meta: { rows: log.length, cols: d, current: i, x: log[i]?.x ?? x0, objective: log[i]?.objective ?? 0 },
+            meta: {
+                rows: log.length,
+                cols: d,
+                current: i,
+                x: log[i]?.x ?? x0,
+                objective: log[i]?.objective ?? 0,
+            },
         };
         step += 1;
     }

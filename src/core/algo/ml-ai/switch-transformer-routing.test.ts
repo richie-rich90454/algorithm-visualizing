@@ -20,7 +20,9 @@ function reference(tokens: number[][], E: number, capacityFactor: number, seed: 
     const n = tokens.length;
     const next = weightStream(seed);
     const W = Array.from({ length: d }, () => Array.from({ length: E }, next));
-    const logits = tokens.map((row) => Array.from({ length: E }, (_u, e) => row.reduce((s, x, k) => s + x * (W[k]?.[e] ?? 0), 0)));
+    const logits = tokens.map((row) =>
+        Array.from({ length: E }, (_u, e) => row.reduce((s, x, k) => s + x * (W[k]?.[e] ?? 0), 0)),
+    );
     const probs = logits.map((row) => {
         const max = Math.max(...row);
         const exp = row.map((v) => Math.exp(v - max));
@@ -43,13 +45,26 @@ function reference(tokens: number[][], E: number, capacityFactor: number, seed: 
         }
     }
     const tokenFraction = counts.map((c) => c / n);
-    const probFraction = Array.from({ length: E }, (_u, e) => probs.reduce((s, row) => s + (row[e] ?? 0), 0) / n);
+    const probFraction = Array.from(
+        { length: E },
+        (_u, e) => probs.reduce((s, row) => s + (row[e] ?? 0), 0) / n,
+    );
     const auxLoss = E * tokenFraction.reduce((s, f, e) => s + f * (probFraction[e] ?? 0), 0);
-    return { logits, probs, capacity, counts, chosen, dropped, tokenFraction, probFraction, auxLoss };
+    return {
+        logits,
+        probs,
+        capacity,
+        counts,
+        chosen,
+        dropped,
+        tokenFraction,
+        probFraction,
+        auxLoss,
+    };
 }
 
 function checkFrames(frames: VisualFrame[], n: number, E: number): void {
-    expect(frames.length).toBe(3);
+    expect(frames.length).toBe(9);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -80,13 +95,23 @@ describe("SwitchTransformerRouting", () => {
         checkFrames(frames, 6, 3);
         const expected = reference(tokens, 3, 1, 13);
         const final = frames[frames.length - 1];
-        (frames[0]?.meta["logits"] as number[]).forEach((v, i) => expect(v).toBeCloseTo(expected.logits.flat()[i] ?? 0, 9));
-        (frames[1]?.meta["probs"] as number[]).forEach((v, i) => expect(v).toBeCloseTo(expected.probs.flat()[i] ?? 0, 9));
+        const logitsFrame = frames.find((frame) => frame.meta["phase"] === "logits");
+        const probsFrame = frames.find((frame) => frame.meta["phase"] === "probabilities");
+        (logitsFrame?.meta["logits"] as number[]).forEach((v, i) =>
+            expect(v).toBeCloseTo(expected.logits.flat()[i] ?? 0, 9),
+        );
+        (probsFrame?.meta["probs"] as number[]).forEach((v, i) =>
+            expect(v).toBeCloseTo(expected.probs.flat()[i] ?? 0, 9),
+        );
         expect(final?.meta["chosen"]).toEqual(expected.chosen);
         expect(final?.meta["dropped"]).toEqual(expected.dropped.map((d) => (d ? 1 : 0)));
         expect(final?.meta["counts"]).toEqual(expected.counts);
-        (final?.meta["tokenFraction"] as number[]).forEach((v, i) => expect(v).toBeCloseTo(expected.tokenFraction[i] ?? 0, 9));
-        (final?.meta["probFraction"] as number[]).forEach((v, i) => expect(v).toBeCloseTo(expected.probFraction[i] ?? 0, 9));
+        (final?.meta["tokenFraction"] as number[]).forEach((v, i) =>
+            expect(v).toBeCloseTo(expected.tokenFraction[i] ?? 0, 9),
+        );
+        (final?.meta["probFraction"] as number[]).forEach((v, i) =>
+            expect(v).toBeCloseTo(expected.probFraction[i] ?? 0, 9),
+        );
         expect(Number(final?.meta["auxLoss"])).toBeCloseTo(expected.auxLoss, 9);
     });
 
@@ -106,7 +131,9 @@ describe("SwitchTransformerRouting", () => {
                 });
                 const probs = final?.meta["probs"] as number[];
                 for (let i = 0; i < 6; i += 1) {
-                    const sum = probs.slice(i * experts, (i + 1) * experts).reduce((a, b) => a + b, 0);
+                    const sum = probs
+                        .slice(i * experts, (i + 1) * experts)
+                        .reduce((a, b) => a + b, 0);
                     expect(sum).toBeCloseTo(1, 9);
                 }
                 const probFraction = final?.meta["probFraction"] as number[];
@@ -119,9 +146,11 @@ describe("SwitchTransformerRouting", () => {
 
     it("reports drops only when capacity is binding", () => {
         const generous = [...mod.run({ tokens, experts: 3, capacityFactor: 3, seed: 13 })];
-        expect((generous[2]?.meta["dropped"] as number[]).some((v) => v === 1)).toBe(false);
+        const generousDispatch = generous.find((frame) => frame.meta["phase"] === "dispatch");
+        expect((generousDispatch?.meta["dropped"] as number[]).some((v) => v === 1)).toBe(false);
         const tight = [...mod.run({ tokens, experts: 3, capacityFactor: 0.34, seed: 13 })];
-        expect((tight[2]?.meta["dropped"] as number[]).some((v) => v === 1)).toBe(true);
+        const tightDispatch = tight.find((frame) => frame.meta["phase"] === "dispatch");
+        expect((tightDispatch?.meta["dropped"] as number[]).some((v) => v === 1)).toBe(true);
     });
 
     it("terminates cleanly", () => {

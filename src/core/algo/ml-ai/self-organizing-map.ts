@@ -37,7 +37,8 @@ function makeRng(seed: number): () => number {
 
 function squaredDistance(a: number[], b: number[]): number {
     let sum = 0;
-    for (let i = 0; i < Math.min(a.length, b.length); i += 1) sum += ((a[i] ?? 0) - (b[i] ?? 0)) ** 2;
+    for (let i = 0; i < Math.min(a.length, b.length); i += 1)
+        sum += ((a[i] ?? 0) - (b[i] ?? 0)) ** 2;
     return sum;
 }
 
@@ -63,9 +64,25 @@ function makeCells(weights: number[][], gridWidth: number, lastBmu: number): Vis
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SomInput | null) ?? {};
     const rawData = Array.isArray(task.data) ? task.data : [];
-    const data = rawData.length >= 2
-        ? rawData.map((point) => (Array.isArray(point) ? point.map(Number) : [Number(point), 0]))
-        : [[0, 0], [0.2, 0.1], [-0.1, 0.2], [0.1, -0.1], [-0.2, -0.1], [0.05, 0.15], [3, 3], [3.2, 3.1], [2.8, 2.9], [3.1, 2.8], [2.9, 3.2], [3.05, 2.95]];
+    const data =
+        rawData.length >= 2
+            ? rawData.map((point) =>
+                  Array.isArray(point) ? point.map(Number) : [Number(point), 0],
+              )
+            : [
+                  [0, 0],
+                  [0.2, 0.1],
+                  [-0.1, 0.2],
+                  [0.1, -0.1],
+                  [-0.2, -0.1],
+                  [0.05, 0.15],
+                  [3, 3],
+                  [3.2, 3.1],
+                  [2.8, 2.9],
+                  [3.1, 2.8],
+                  [2.9, 3.2],
+                  [3.05, 2.95],
+              ];
     const gridWidth = Math.min(8, Math.max(2, Math.floor(Number(task.gridWidth ?? 4)) || 4));
     const gridHeight = Math.min(8, Math.max(2, Math.floor(Number(task.gridHeight ?? 4)) || 4));
     const epochs = Math.min(60, Math.max(1, Math.floor(Number(task.epochs ?? 20)) || 20));
@@ -74,11 +91,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const rng = makeRng(seed);
     const units = gridWidth * gridHeight;
     const dims = data[0]?.length ?? 2;
-    const minima = Array.from({ length: dims }, (_unused, d) => Math.min(...data.map((point) => point[d] ?? 0)));
-    const maxima = Array.from({ length: dims }, (_unused, d) => Math.max(...data.map((point) => point[d] ?? 0)));
+    const minima = Array.from({ length: dims }, (_unused, d) =>
+        Math.min(...data.map((point) => point[d] ?? 0)),
+    );
+    const maxima = Array.from({ length: dims }, (_unused, d) =>
+        Math.max(...data.map((point) => point[d] ?? 0)),
+    );
 
     const weights: number[][] = Array.from({ length: units }, () =>
-        Array.from({ length: dims }, (_unused, d) => (minima[d] ?? 0) + rng() * ((maxima[d] ?? 0) - (minima[d] ?? 0))),
+        Array.from(
+            { length: dims },
+            (_unused, d) => (minima[d] ?? 0) + rng() * ((maxima[d] ?? 0) - (minima[d] ?? 0)),
+        ),
     );
 
     const quantize = (): { error: number; bmu: number[] } => {
@@ -121,14 +145,76 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Initialize ${units} prototypes on a ${gridWidth} by ${gridHeight} grid; quantization error ${initial.error.toFixed(4)}.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { ...base, epoch: 0, quantizationError: initial.error, errors: errors.slice(), bmu: initial.bmu.slice(), radius: Math.max(gridWidth, gridHeight) / 2 },
+        meta: {
+            ...base,
+            epoch: 0,
+            quantizationError: initial.error,
+            errors: errors.slice(),
+            bmu: initial.bmu.slice(),
+            radius: Math.max(gridWidth, gridHeight) / 2,
+        },
     };
 
     let step = 1;
     const radius0 = Math.max(gridWidth, gridHeight) / 2;
+    yield {
+        stepNumber: step,
+        entities: makeCells(weights, gridWidth, lastBmu),
+        edges: [],
+        description: `Randomly initialize ${units} prototypes inside the data range.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            ...base,
+            epoch: 0,
+            quantizationError: initial.error,
+            errors: errors.slice(),
+            bmu: initial.bmu.slice(),
+            radius: radius0,
+        },
+    };
+    step += 1;
+    let firstSample = true;
     for (let epoch = 0; epoch < epochs; epoch += 1) {
         const rate = learningRate * Math.exp(-epoch / epochs);
         const radius = Math.max(0.5, radius0 * Math.exp(-epoch / epochs));
+        if (epoch === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(weights, gridWidth, lastBmu),
+                edges: [],
+                description: `Epoch ${epoch + 1}: repeat the competitive update for ${epochs} epochs.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: {
+                    ...base,
+                    epoch: epoch + 1,
+                    quantizationError: initial.error,
+                    errors: errors.slice(),
+                    bmu: initial.bmu.slice(),
+                    radius,
+                },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeCells(weights, gridWidth, lastBmu),
+                edges: [],
+                description: `Learning rate decays to ${rate.toFixed(3)} and neighborhood radius to ${radius.toFixed(2)} this epoch.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: {
+                    ...base,
+                    epoch: epoch + 1,
+                    quantizationError: initial.error,
+                    errors: errors.slice(),
+                    bmu: initial.bmu.slice(),
+                    radius,
+                    learningRateNow: rate,
+                },
+            };
+            step += 1;
+        }
         const order = data.map((_unused, index) => index);
         for (let i = order.length - 1; i > 0; i -= 1) {
             const j = Math.floor(rng() * (i + 1));
@@ -138,6 +224,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         for (const sampleIndex of order) {
             const sample = data[sampleIndex] ?? [];
+            if (firstSample) {
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(weights, gridWidth, lastBmu),
+                    edges: [],
+                    description: `Visit sample ${sampleIndex} in the shuffled order.`,
+                    codeLineNumber: 4,
+                    layout: "grid",
+                    meta: {
+                        ...base,
+                        epoch: epoch + 1,
+                        quantizationError: initial.error,
+                        errors: errors.slice(),
+                        bmu: initial.bmu.slice(),
+                        radius,
+                        learningRateNow: rate,
+                    },
+                };
+                step += 1;
+            }
             let best = 0;
             let bestDist = Infinity;
             for (let u = 0; u < units; u += 1) {
@@ -148,6 +254,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             }
             lastBmu = best;
+            if (firstSample) {
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(weights, gridWidth, lastBmu),
+                    edges: [],
+                    description: `Best matching unit is ${best} at squared distance ${bestDist.toFixed(4)}.`,
+                    codeLineNumber: 5,
+                    layout: "grid",
+                    meta: {
+                        ...base,
+                        epoch: epoch + 1,
+                        quantizationError: initial.error,
+                        errors: errors.slice(),
+                        bmu: initial.bmu.slice(),
+                        radius,
+                        best,
+                        bestDist,
+                    },
+                };
+                step += 1;
+            }
             const bmuRow = Math.floor(best / gridWidth);
             const bmuCol = best % gridWidth;
             for (let u = 0; u < units; u += 1) {
@@ -155,8 +282,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const dc = (u % gridWidth) - bmuCol;
                 const influence = Math.exp(-(dr * dr + dc * dc) / (2 * radius * radius));
                 for (let d = 0; d < dims; d += 1) {
-                    weights[u]![d] = (weights[u]![d] ?? 0) + rate * influence * ((sample[d] ?? 0) - (weights[u]![d] ?? 0));
+                    weights[u]![d] =
+                        (weights[u]![d] ?? 0) +
+                        rate * influence * ((sample[d] ?? 0) - (weights[u]![d] ?? 0));
                 }
+            }
+            if (firstSample) {
+                firstSample = false;
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(weights, gridWidth, lastBmu),
+                    edges: [],
+                    description: `Moved unit ${best} and its neighbors toward the sample by rate times neighborhood influence.`,
+                    codeLineNumber: 6,
+                    layout: "grid",
+                    meta: {
+                        ...base,
+                        epoch: epoch + 1,
+                        quantizationError: initial.error,
+                        errors: errors.slice(),
+                        bmu: initial.bmu.slice(),
+                        radius,
+                        learningRateNow: rate,
+                    },
+                };
+                step += 1;
             }
         }
         const { error, bmu } = quantize();
@@ -168,7 +318,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Epoch ${epoch + 1}/${epochs}: rate ${rate.toFixed(3)}, radius ${radius.toFixed(2)}, quantization error ${error.toFixed(4)}.`,
             codeLineNumber: 4,
             layout: "grid",
-            meta: { ...base, epoch: epoch + 1, quantizationError: error, errors: errors.slice(), bmu: bmu.slice(), radius, learningRateNow: rate },
+            meta: {
+                ...base,
+                epoch: epoch + 1,
+                quantizationError: error,
+                errors: errors.slice(),
+                bmu: bmu.slice(),
+                radius,
+                learningRateNow: rate,
+            },
         };
         step += 1;
     }
@@ -179,9 +337,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(weights, gridWidth, lastBmu),
         edges: [],
         description: `Map trained: quantization error fell from ${errors[0]?.toFixed(4)} to ${(errors[errors.length - 1] ?? 0).toFixed(4)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 7,
         layout: "grid",
-        meta: { ...base, epoch: epochs, quantizationError: errors[errors.length - 1] ?? 0, errors: errors.slice(), bmu: finalCheck.bmu.slice(), weights: weights.map((row) => row.slice()), done: true },
+        meta: {
+            ...base,
+            epoch: epochs,
+            quantizationError: errors[errors.length - 1] ?? 0,
+            errors: errors.slice(),
+            bmu: finalCheck.bmu.slice(),
+            weights: weights.map((row) => row.slice()),
+            done: true,
+        },
     };
 }
 
@@ -217,7 +383,20 @@ const module: AlgorithmModule = {
     category: "ml-ai",
     complexity: { time: "O(epochs * n * units * d)", space: "O(units * d)" },
     defaultInput: {
-        data: [[0, 0], [0.2, 0.1], [-0.1, 0.2], [0.1, -0.1], [-0.2, -0.1], [0.05, 0.15], [3, 3], [3.2, 3.1], [2.8, 2.9], [3.1, 2.8], [2.9, 3.2], [3.05, 2.95]],
+        data: [
+            [0, 0],
+            [0.2, 0.1],
+            [-0.1, 0.2],
+            [0.1, -0.1],
+            [-0.2, -0.1],
+            [0.05, 0.15],
+            [3, 3],
+            [3.2, 3.1],
+            [2.8, 2.9],
+            [3.1, 2.8],
+            [2.9, 3.2],
+            [3.05, 2.95],
+        ],
         gridWidth: 4,
         gridHeight: 4,
         epochs: 20,

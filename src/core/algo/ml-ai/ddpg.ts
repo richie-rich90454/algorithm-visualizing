@@ -67,12 +67,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const nextState = typeof task.nextState === "number" ? task.nextState : 0.8;
     const reward = typeof task.reward === "number" ? task.reward : 1;
     const gamma = typeof task.gamma === "number" ? Math.min(1, Math.max(0, task.gamma)) : 0.9;
-    const criticRate = typeof task.criticRate === "number" && task.criticRate > 0 ? task.criticRate : 0.1;
-    const actorRate = typeof task.actorRate === "number" && task.actorRate > 0 ? task.actorRate : 0.1;
+    const criticRate =
+        typeof task.criticRate === "number" && task.criticRate > 0 ? task.criticRate : 0.1;
+    const actorRate =
+        typeof task.actorRate === "number" && task.actorRate > 0 ? task.actorRate : 0.1;
     const tau = typeof task.tau === "number" ? Math.min(1, Math.max(0, task.tau)) : 0.05;
     const steps = typeof task.steps === "number" ? Math.max(0, Math.floor(task.steps)) : 8;
 
-    const w = Array.isArray(task.w) && task.w.length >= 2 ? [task.w[0] ?? 0, task.w[1] ?? 0] : [0.5, 0.2];
+    const w =
+        Array.isArray(task.w) && task.w.length >= 2 ? [task.w[0] ?? 0, task.w[1] ?? 0] : [0.5, 0.2];
     const wTarget = [...w];
     let theta = typeof task.theta === "number" ? task.theta : 0.3;
     let thetaTarget = theta;
@@ -89,19 +92,115 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `DDPG linear-critic setup with ${steps} update(s), gamma ${gamma}, and target rate ${tau}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { step: 0, w: [...w], wTarget: [...wTarget], theta, thetaTarget, q: 0, y: 0, action: 0 },
+        meta: {
+            step: 0,
+            w: [...w],
+            wTarget: [...wTarget],
+            theta,
+            thetaTarget,
+            q: 0,
+            y: 0,
+            action: 0,
+        },
     };
     step += 1;
 
     for (let iteration = 1; iteration <= steps; iteration += 1) {
+        const first = iteration === 1;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: snapshot(0, 0, 0),
+                edges: [],
+                description: `Update ${iteration}: replay one transition through the actor and critic.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: {
+                    step: iteration,
+                    w: [...w],
+                    wTarget: [...wTarget],
+                    theta,
+                    thetaTarget,
+                    q: 0,
+                    y: 0,
+                    action: 0,
+                },
+            };
+            step += 1;
+        }
         const action = theta * state;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: snapshot(1, 0, 0),
+                edges: [],
+                description: `Actor proposes action mu(s) = theta * s = ${action.toFixed(3)}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    step: iteration,
+                    w: [...w],
+                    wTarget: [...wTarget],
+                    theta,
+                    thetaTarget,
+                    q: 0,
+                    y: 0,
+                    action,
+                },
+            };
+            step += 1;
+        }
         const q = qValue(w, action, state);
         const targetAction = thetaTarget * nextState;
         const y = reward + gamma * qValue(wTarget, targetAction, nextState);
         const error = y - q;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: snapshot(4, q, y),
+                edges: [],
+                description: `Critic target y = r + gamma * Q_target(s', mu_target(s')) = ${y.toFixed(4)} against Q = ${q.toFixed(4)}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    step: iteration,
+                    w: [...w],
+                    wTarget: [...wTarget],
+                    theta,
+                    thetaTarget,
+                    q,
+                    y,
+                    action,
+                    error,
+                },
+            };
+            step += 1;
+        }
 
         w[0] = (w[0] ?? 0) + criticRate * error * action;
         w[1] = (w[1] ?? 0) + criticRate * error * state;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: snapshot(3, q, y),
+                edges: [],
+                description: `Critic stepped by critic rate times TD error times features; w = (${(w[0] ?? 0).toFixed(3)}, ${(w[1] ?? 0).toFixed(3)}).`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: {
+                    step: iteration,
+                    w: [...w],
+                    wTarget: [...wTarget],
+                    theta,
+                    thetaTarget,
+                    q,
+                    y,
+                    action,
+                    error,
+                },
+            };
+            step += 1;
+        }
         theta += actorRate * (w[0] ?? 0) * state;
 
         wTarget[0] = tau * (w[0] ?? 0) + (1 - tau) * (wTarget[0] ?? 0);
@@ -115,9 +214,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Step ${iteration}: action ${action.toFixed(3)}, Q ${q.toFixed(4)}, target ${y.toFixed(4)}, TD error ${error.toFixed(4)}; critic, actor, and targets updated.`,
             codeLineNumber: 5,
             layout: "array",
-            meta: { step: iteration, w: [...w], wTarget: [...wTarget], theta, thetaTarget, q, y, action, error },
+            meta: {
+                step: iteration,
+                w: [...w],
+                wTarget: [...wTarget],
+                theta,
+                thetaTarget,
+                q,
+                y,
+                action,
+                error,
+            },
         };
         step += 1;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: snapshot(2, q, y),
+                edges: [],
+                description: `Soft target update by tau = ${tau}: wTarget = (${wTarget.map((value) => value.toFixed(3)).join(", ")}), thetaTarget = ${thetaTarget.toFixed(3)}.`,
+                codeLineNumber: 6,
+                layout: "array",
+                meta: {
+                    step: iteration,
+                    w: [...w],
+                    wTarget: [...wTarget],
+                    theta,
+                    thetaTarget,
+                    q,
+                    y,
+                    action,
+                    error,
+                },
+            };
+            step += 1;
+        }
     }
 
     yield {
@@ -127,7 +258,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Final policy action ${(theta * state).toFixed(4)} with critic weights (${(w[0] ?? 0).toFixed(3)}, ${(w[1] ?? 0).toFixed(3)}).`,
         codeLineNumber: 7,
         layout: "array",
-        meta: { step: steps, w: [...w], wTarget: [...wTarget], theta, thetaTarget, q: qValue(w, theta * state, state), y: 0, action: theta * state },
+        meta: {
+            step: steps,
+            w: [...w],
+            wTarget: [...wTarget],
+            theta,
+            thetaTarget,
+            q: qValue(w, theta * state, state),
+            y: 0,
+            action: theta * state,
+        },
     };
 }
 
@@ -161,7 +301,18 @@ const module: AlgorithmModule = {
     name: "Deep Deterministic Policy Gradient",
     category: "ml-ai",
     complexity: { time: "O(steps * features)", space: "O(features)" },
-    defaultInput: { state: 1, nextState: 0.8, reward: 1, gamma: 0.9, criticRate: 0.1, actorRate: 0.1, tau: 0.05, steps: 8, w: [0.5, 0.2], theta: 0.3 },
+    defaultInput: {
+        state: 1,
+        nextState: 0.8,
+        reward: 1,
+        gamma: 0.9,
+        criticRate: 0.1,
+        actorRate: 0.1,
+        tau: 0.05,
+        steps: 8,
+        w: [0.5, 0.2],
+        theta: 0.3,
+    },
     visualType: "array",
     run,
     pseudocode: [

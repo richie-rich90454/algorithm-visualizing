@@ -97,16 +97,15 @@ const fitEdge: VisualEdge = {
 
 /** The NadamW generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             points?: Point[];
             learningRate?: number;
             beta1?: number;
             beta2?: number;
             weightDecay?: number;
             epochs?: number;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const points: Point[] = task.points ?? [
         [0, 1],
         [1, 3],
@@ -117,7 +116,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const learningRate =
         typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.05;
     const beta1 = typeof task.beta1 === "number" ? Math.min(0.9999, Math.max(0, task.beta1)) : 0.9;
-    const beta2 = typeof task.beta2 === "number" ? Math.min(0.9999, Math.max(0, task.beta2)) : 0.999;
+    const beta2 =
+        typeof task.beta2 === "number" ? Math.min(0.9999, Math.max(0, task.beta2)) : 0.999;
     const weightDecay =
         typeof task.weightDecay === "number" && task.weightDecay >= 0 ? task.weightDecay : 0.01;
     const epochs = typeof task.epochs === "number" ? Math.max(1, Math.floor(task.epochs)) : 40;
@@ -145,18 +145,105 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let epoch = 1; epoch <= epochs; epoch += 1) {
+        const first = epoch === 1;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, w, b),
+                edges: [fitEdge],
+                description: `Epoch ${epoch}: one NadamW update of the fitted line.`,
+                codeLineNumber: 1,
+                layout: "point",
+                meta: { epoch, w, b, loss, mW, mB, vW, vB, decayFactor: 1, initialLoss },
+            };
+            step += 1;
+        }
         const grad = gradient(points, w, b);
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, w, b),
+                edges: [fitEdge],
+                description: `Mean gradient over ${points.length} points: dw = ${grad.dw.toFixed(4)}, db = ${grad.db.toFixed(4)}.`,
+                codeLineNumber: 3,
+                layout: "point",
+                meta: {
+                    epoch,
+                    w,
+                    b,
+                    loss,
+                    mW,
+                    mB,
+                    vW,
+                    vB,
+                    decayFactor: 1,
+                    initialLoss,
+                    dw: grad.dw,
+                    db: grad.db,
+                },
+            };
+            step += 1;
+        }
         const decayFactor = 1 - learningRate * weightDecay;
         w *= decayFactor;
         b *= decayFactor;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, w, b),
+                edges: [fitEdge],
+                description: `Decoupled decay shrinks the parameters by ${decayFactor.toFixed(5)}: w = ${w.toFixed(4)}, b = ${b.toFixed(4)}.`,
+                codeLineNumber: 2,
+                layout: "point",
+                meta: { epoch, w, b, loss, mW, mB, vW, vB, decayFactor, initialLoss },
+            };
+            step += 1;
+        }
         mW = beta1 * mW + (1 - beta1) * grad.dw;
         mB = beta1 * mB + (1 - beta1) * grad.db;
         vW = beta2 * vW + (1 - beta2) * grad.dw * grad.dw;
         vB = beta2 * vB + (1 - beta2) * grad.db * grad.db;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, w, b),
+                edges: [fitEdge],
+                description: `Moments updated: m = (${mW.toFixed(4)}, ${mB.toFixed(4)}), v = (${vW.toFixed(4)}, ${vB.toFixed(4)}).`,
+                codeLineNumber: 4,
+                layout: "point",
+                meta: { epoch, w, b, loss, mW, mB, vW, vB, decayFactor, initialLoss },
+            };
+            step += 1;
+        }
         const bc1 = 1 - Math.pow(beta1, epoch);
         const bc2 = 1 - Math.pow(beta2, epoch);
         const nesterovW = (beta1 * mW + (1 - beta1) * grad.dw) / bc1;
         const nesterovB = (beta1 * mB + (1 - beta1) * grad.db) / bc1;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, w, b),
+                edges: [fitEdge],
+                description: `Bias-corrected Nesterov term: (${nesterovW.toFixed(4)}, ${nesterovB.toFixed(4)}).`,
+                codeLineNumber: 5,
+                layout: "point",
+                meta: {
+                    epoch,
+                    w,
+                    b,
+                    loss,
+                    mW,
+                    mB,
+                    vW,
+                    vB,
+                    decayFactor,
+                    initialLoss,
+                    nesterovW,
+                    nesterovB,
+                },
+            };
+            step += 1;
+        }
         const denomW = Math.sqrt(vW / bc2) + epsilon;
         const denomB = Math.sqrt(vB / bc2) + epsilon;
         const stepSize = learningRate / bc1;
@@ -168,7 +255,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(points, w, b),
             edges: [fitEdge],
             description: `Epoch ${epoch}: Nesterov step for w is ${(stepSize * (nesterovW / denomW)).toFixed(4)}, line y = ${w.toFixed(3)}x + ${b.toFixed(3)}, loss ${loss.toFixed(4)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 6,
             layout: "point",
             meta: { epoch, w, b, loss, mW, mB, vW, vB, decayFactor, initialLoss },
         };

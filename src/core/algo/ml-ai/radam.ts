@@ -87,15 +87,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    let sawRectified = false;
     for (let t = 0; t < gradients.length; t += 1) {
         const gradient = gradients[t];
         if (!gradient) {
             continue;
         }
         const timeStep = t + 1;
+        if (t === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, "comparing"),
+                edges: [],
+                description: `Step ${timeStep}: read gradient g and start updating the moments and variance estimate.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: { step: timeStep, loss: lossAt(theta), learningRate: lr },
+            };
+            step += 1;
+        }
         const beta2Pow = Math.pow(beta2, timeStep);
         const rho = rhoInf - (2 * timeStep * beta2Pow) / (1 - beta2Pow);
         const rectified = rho > 4;
+        if (t === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, "comparing"),
+                edges: [],
+                description: `Variance estimate rho = ${rho.toFixed(3)} against rhoInf = ${rhoInf.toFixed(1)}; rectification needs rho > 4.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: { step: timeStep, loss: lossAt(theta), rho, rectified },
+            };
+            step += 1;
+        }
         let coefficient = 0;
         if (rectified) {
             coefficient = Math.sqrt(
@@ -109,17 +134,55 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const mHat = (m[i] ?? 0) / (1 - Math.pow(beta1, timeStep));
             if (rectified) {
                 const vHat = (v[i] ?? 0) / (1 - beta2Pow);
-                theta[i] = (theta[i] ?? 0) - (lr * coefficient * mHat) / (Math.sqrt(vHat) + epsilon);
+                theta[i] =
+                    (theta[i] ?? 0) - (lr * coefficient * mHat) / (Math.sqrt(vHat) + epsilon);
             } else {
                 theta[i] = (theta[i] ?? 0) - lr * mHat;
             }
+        }
+        if (t === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, "comparing"),
+                edges: [],
+                description: `First and second moments updated from g; m = [${m.map((x) => x.toFixed(3)).join(", ")}].`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { step: timeStep, loss: lossAt(theta), m: m.slice(), v: v.slice() },
+            };
+            step += 1;
+        }
+        if (rectified && !sawRectified) {
+            sawRectified = true;
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, "pivot"),
+                edges: [],
+                description: `rho > 4, so rectification coefficient = ${coefficient.toFixed(4)} scales the adaptive step.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: { step: timeStep, loss: lossAt(theta), rho, rectified, coefficient },
+            };
+            step += 1;
         }
         yield {
             stepNumber: step,
             entities: makeBars(theta, "active"),
             edges: [],
-            description: `Step ${timeStep}: rho = ${rho.toFixed(3)}, ${rectified ? `rectified by ${coefficient.toFixed(4)}` : "using plain momentum (rho <= 4)"}.`,
-            codeLineNumber: 5,
+            description: rectified
+                ? `Step ${timeStep}: theta updated with the rectified adaptive step (rho = ${rho.toFixed(3)}).`
+                : `Step ${timeStep}: rho = ${rho.toFixed(3)} <= 4, theta updated with the plain momentum step.`,
+            codeLineNumber: rectified ? 6 : 4,
+            layout: "array",
+            meta: { step: timeStep, loss: lossAt(theta), rho, rectified, coefficient },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(theta, "active"),
+            edges: [],
+            description: `Record step ${timeStep}: rho = ${rho.toFixed(3)}, ${rectified ? `rectified by ${coefficient.toFixed(4)}` : "plain momentum"}, loss ${lossAt(theta).toFixed(6)}.`,
+            codeLineNumber: 7,
             layout: "array",
             meta: { step: timeStep, loss: lossAt(theta), rho, rectified, coefficient },
         };

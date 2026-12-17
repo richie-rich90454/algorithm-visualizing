@@ -35,7 +35,7 @@ interface Params {
 /** Normal density with a variance floor to keep the E-step finite. */
 function normalDensity(x: number, mean: number, variance: number): number {
     const v = Math.max(1e-9, variance);
-    return Math.exp(-0.5 * ((x - mean) * (x - mean)) / v) / Math.sqrt(2 * Math.PI * v);
+    return Math.exp((-0.5 * ((x - mean) * (x - mean))) / v) / Math.sqrt(2 * Math.PI * v);
 }
 
 /** E-step: soft responsibilities for component 1 and the total log-likelihood. */
@@ -43,8 +43,12 @@ function eStep(data: number[], params: Params) {
     const responsibilities: number[] = [];
     let logLikelihood = 0;
     for (const x of data) {
-        const d0 = (params.weights[0] ?? 0) * normalDensity(x, params.means[0] ?? 0, params.variances[0] ?? 1);
-        const d1 = (params.weights[1] ?? 0) * normalDensity(x, params.means[1] ?? 0, params.variances[1] ?? 1);
+        const d0 =
+            (params.weights[0] ?? 0) *
+            normalDensity(x, params.means[0] ?? 0, params.variances[0] ?? 1);
+        const d1 =
+            (params.weights[1] ?? 0) *
+            normalDensity(x, params.means[1] ?? 0, params.variances[1] ?? 1);
         const total = d0 + d1 || 1e-300;
         responsibilities.push(d1 / total);
         logLikelihood += Math.log(total);
@@ -73,21 +77,24 @@ function makeEntities(data: number[], responsibilities: number[]): VisualEntity[
 
 /** The EM generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             data?: number[];
             iterations?: number;
             initMeans?: [number, number];
             initVariances?: [number, number];
             initWeights?: [number, number];
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const data: number[] = task.data ?? [0, 0.2, 0.5, 1, 9.5, 10, 10.2, 10.5];
     const iterations = typeof task.iterations === "number" ? Math.max(1, task.iterations) : 12;
     const params: Params = {
         means: task.initMeans ? [task.initMeans[0] ?? 0, task.initMeans[1] ?? 1] : [1, 9],
-        variances: task.initVariances ? [task.initVariances[0] ?? 1, task.initVariances[1] ?? 1] : [2, 2],
-        weights: task.initWeights ? [task.initWeights[0] ?? 0.5, task.initWeights[1] ?? 0.5] : [0.5, 0.5],
+        variances: task.initVariances
+            ? [task.initVariances[0] ?? 1, task.initVariances[1] ?? 1]
+            : [2, 2],
+        weights: task.initWeights
+            ? [task.initWeights[0] ?? 0.5, task.initWeights[1] ?? 0.5]
+            : [0.5, 0.5],
     };
     const n = Math.max(1, data.length);
 
@@ -110,8 +117,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     };
     step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeEntities(data, responsibilities),
+        edges: [],
+        description: `E-step: each point's responsibility for component 1 given means ${params.means.map((v) => v.toFixed(2)).join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: {
+            iteration: 0,
+            means: params.means,
+            variances: params.variances,
+            weights: params.weights,
+            logLikelihood,
+            responsibilities,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeEntities(data, responsibilities),
+        edges: [],
+        description: `Responsibilities normalized: each point's two values sum to one (component-1 share shown).`,
+        codeLineNumber: 2,
+        layout: "point",
+        meta: {
+            iteration: 0,
+            means: params.means,
+            variances: params.variances,
+            weights: params.weights,
+            logLikelihood,
+            responsibilities,
+        },
+    };
+    step += 1;
 
     for (let iteration = 1; iteration <= iterations; iteration += 1) {
+        const first = iteration === 1;
         let n0 = 0;
         let n1 = 0;
         let sum0 = 0;
@@ -125,8 +167,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             sum0 += r0 * x;
             sum1 += r1 * x;
         }
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(data, responsibilities),
+                edges: [],
+                description: `M-step: total responsibility is ${n0.toFixed(3)} for component 0 and ${n1.toFixed(3)} for component 1, so the weights are ${(n0 / n).toFixed(3)} and ${(n1 / n).toFixed(3)}.`,
+                codeLineNumber: 3,
+                layout: "point",
+                meta: {
+                    iteration,
+                    means: params.means,
+                    variances: params.variances,
+                    weights: [n0 / n, n1 / n],
+                    logLikelihood,
+                    responsibilities,
+                },
+            };
+            step += 1;
+        }
         const mean0 = n0 > 1e-12 ? sum0 / n0 : (params.means[0] ?? 0);
         const mean1 = n1 > 1e-12 ? sum1 / n1 : (params.means[1] ?? 0);
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(data, responsibilities),
+                edges: [],
+                description: `Weighted means: component 0 at ${mean0.toFixed(3)}, component 1 at ${mean1.toFixed(3)}.`,
+                codeLineNumber: 4,
+                layout: "point",
+                meta: {
+                    iteration,
+                    means: [mean0, mean1],
+                    variances: params.variances,
+                    weights: params.weights,
+                    logLikelihood,
+                    responsibilities,
+                },
+            };
+            step += 1;
+        }
         let var0 = 0;
         let var1 = 0;
         for (let i = 0; i < data.length; i += 1) {
@@ -135,6 +215,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const x = data[i] ?? 0;
             var0 += r0 * (x - mean0) * (x - mean0);
             var1 += r1 * (x - mean1) * (x - mean1);
+        }
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(data, responsibilities),
+                edges: [],
+                description: `Weighted squared deviations: component 0 variance ${(var0 / Math.max(n0, 1e-12)).toFixed(3)}, component 1 variance ${(var1 / Math.max(n1, 1e-12)).toFixed(3)}.`,
+                codeLineNumber: 5,
+                layout: "point",
+                meta: {
+                    iteration,
+                    means: [mean0, mean1],
+                    variances: [var0 / Math.max(n0, 1e-12), var1 / Math.max(n1, 1e-12)],
+                    weights: params.weights,
+                    logLikelihood,
+                    responsibilities,
+                },
+            };
+            step += 1;
         }
         params.means = [mean0, mean1];
         params.variances = [var0 / Math.max(n0, 1e-12), var1 / Math.max(n1, 1e-12)];

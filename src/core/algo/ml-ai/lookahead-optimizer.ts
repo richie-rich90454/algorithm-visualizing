@@ -97,15 +97,14 @@ const fitEdge: VisualEdge = {
 
 /** The Lookahead generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             points?: Point[];
             innerRate?: number;
             alpha?: number;
             k?: number;
             epochs?: number;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const points: Point[] = task.points ?? [
         [0, 1],
         [1, 3],
@@ -139,12 +138,49 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let epoch = 1; epoch <= epochs; epoch += 1) {
+        const first = epoch === 1;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, slowW, slowB),
+                edges: [fitEdge],
+                description: `Outer epoch ${epoch}: run ${k} inner steps then interpolate.`,
+                codeLineNumber: 1,
+                layout: "point",
+                meta: { epoch, w: slowW, b: slowB, slowW, slowB, fastW, fastB, initialLoss },
+            };
+            step += 1;
+        }
         fastW = slowW;
         fastB = slowB;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, slowW, slowB),
+                edges: [fitEdge],
+                description: `Copied slow weights into the fast weights.`,
+                codeLineNumber: 2,
+                layout: "point",
+                meta: { epoch, w: slowW, b: slowB, slowW, slowB, fastW, fastB, initialLoss },
+            };
+            step += 1;
+        }
         for (let inner = 0; inner < k; inner += 1) {
             const grad = gradient(points, fastW, fastB);
             fastW -= innerRate * grad.dw;
             fastB -= innerRate * grad.db;
+        }
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, fastW, fastB),
+                edges: [fitEdge],
+                description: `After ${k} inner steps the fast weights are w = ${fastW.toFixed(4)}, b = ${fastB.toFixed(4)}.`,
+                codeLineNumber: 3,
+                layout: "point",
+                meta: { epoch, w: slowW, b: slowB, slowW, slowB, fastW, fastB, initialLoss },
+            };
+            step += 1;
         }
         slowW += alpha * (fastW - slowW);
         slowB += alpha * (fastB - slowB);
@@ -154,11 +190,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(points, slowW, slowB),
             edges: [fitEdge],
             description: `Epoch ${epoch}: slow weights move a fraction ${alpha} toward the inner result, line y = ${slowW.toFixed(3)}x + ${slowB.toFixed(3)}, loss ${loss.toFixed(4)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 4,
             layout: "point",
             meta: { epoch, w: slowW, b: slowB, slowW, slowB, fastW, fastB, initialLoss },
         };
         step += 1;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, slowW, slowB),
+                edges: [fitEdge],
+                description: `Reported the slow weights as the current model.`,
+                codeLineNumber: 5,
+                layout: "point",
+                meta: { epoch, w: slowW, b: slowB, slowW, slowB, fastW, fastB, initialLoss },
+            };
+            step += 1;
+        }
     }
 
     yield {
@@ -168,7 +216,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `After ${epochs} Lookahead epochs the line is y = ${slowW.toFixed(3)}x + ${slowB.toFixed(3)} with loss ${loss.toFixed(4)}.`,
         codeLineNumber: 6,
         layout: "point",
-        meta: { converged: loss < initialLoss, w: slowW, b: slowB, loss, slowW, slowB, fastW, fastB, initialLoss },
+        meta: {
+            converged: loss < initialLoss,
+            w: slowW,
+            b: slowB,
+            loss,
+            slowW,
+            slowB,
+            fastW,
+            fastB,
+            initialLoss,
+        },
     };
 }
 

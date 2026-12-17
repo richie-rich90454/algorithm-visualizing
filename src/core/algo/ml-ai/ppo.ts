@@ -76,8 +76,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const advantages = new Array<number>(t).fill(0);
     for (let i = t - 1; i >= 0; i -= 1) {
         const nextAdv = i + 1 < t ? (advantages[i + 1] ?? 0) : 0;
-        advantages[i] =
-            (deltas[i] ?? 0) + gamma * lam * (dones[i] ? 0 : 1) * nextAdv;
+        advantages[i] = (deltas[i] ?? 0) + gamma * lam * (dones[i] ? 0 : 1) * nextAdv;
     }
     const ratios: number[] = [];
     const surrogates: number[] = [];
@@ -105,6 +104,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { step: 0, gamma, lam, clipEps, policyLoss: 0, valueLoss: 0, totalLoss: 0 },
     };
     step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(rewards.slice(0, t), "comparing", "reward"),
+        edges: [],
+        description: `Compute the GAE temporal-difference delta for each of the ${t} steps: r + gamma * V(s') - V(s).`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { step, gamma, lam, clipEps, policyLoss: 0, valueLoss: 0, totalLoss: 0 },
+    };
+    step += 1;
 
     for (let i = t - 1; i >= 0; i -= 1) {
         yield {
@@ -118,6 +127,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
+    yield {
+        stepNumber: step,
+        entities: makeBars(advantages, "active", "adv"),
+        edges: [],
+        description: `Walked backward accumulating advantages with gamma = ${gamma} and lambda = ${lam}: ${advantages.map((a) => a.toFixed(3)).join(", ")}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { step, advantages: advantages.slice(), deltas: deltas.slice() },
+    };
+    step += 1;
 
     for (let i = 0; i < t; i += 1) {
         const ratio = ratios[i] ?? 0;
@@ -130,10 +149,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Step ${i}: ratio ${ratio.toFixed(4)} clipped to ${clipped.toFixed(4)} with advantage ${adv.toFixed(4)} gives surrogate ${(surrogates[i] ?? 0).toFixed(4)}.`,
             codeLineNumber: 4,
             layout: "array",
-            meta: { step, index: i, ratio, clippedRatio: clipped, advantage: adv, surrogate: surrogates[i] ?? 0 },
+            meta: {
+                step,
+                index: i,
+                ratio,
+                clippedRatio: clipped,
+                advantage: adv,
+                surrogate: surrogates[i] ?? 0,
+            },
         };
         step += 1;
     }
+    yield {
+        stepNumber: step,
+        entities: makeBars(surrogates, "active", "surrogate"),
+        edges: [],
+        description: `Averaged the surrogate objectives into the policy loss ${policyLoss.toFixed(6)}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { step, surrogates: surrogates.slice(), ratios: ratios.slice(), policyLoss },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(returns, "active", "return"),
+        edges: [],
+        description: `Added the squared value error scaled by ${valueCoef}: value loss ${valueLoss.toFixed(6)}.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: { step, returns: returns.slice(), valueLoss },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

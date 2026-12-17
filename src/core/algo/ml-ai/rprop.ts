@@ -101,15 +101,14 @@ const fitEdge: VisualEdge = {
 
 /** The RProp generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             points?: Point[];
             initialStep?: number;
             increase?: number;
             decrease?: number;
             epochs?: number;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const points: Point[] = task.points ?? [
         [0, 1],
         [1, 3],
@@ -132,6 +131,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let stepB = initialStep;
     let prevSignW = 0;
     let prevSignB = 0;
+    let sawGrow = false;
+    let sawDecrease = false;
     const initialLoss = gradient(points, w, b).loss;
     let loss = initialLoss;
     let step = 0;
@@ -148,18 +149,79 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let epoch = 1; epoch <= epochs; epoch += 1) {
+        const first = epoch === 1;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, w, b),
+                edges: [fitEdge],
+                description: `Epoch ${epoch}: one resilient-backpropagation update of the fitted line.`,
+                codeLineNumber: 1,
+                layout: "point",
+                meta: { epoch, w, b, loss, stepW, stepB, prevSignW, prevSignB, initialLoss },
+            };
+            step += 1;
+        }
         const grad = gradient(points, w, b);
         const sW = sign(grad.dw);
         const sB = sign(grad.db);
-        if (sW * prevSignW > 0) {
-            stepW *= increase;
-        } else if (sW * prevSignW < 0) {
-            stepW *= decrease;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, w, b),
+                edges: [fitEdge],
+                description: `Mean gradient over ${points.length} points: dw = ${grad.dw.toFixed(4)}, db = ${grad.db.toFixed(4)}; signs ${sW}/${sB}.`,
+                codeLineNumber: 2,
+                layout: "point",
+                meta: {
+                    epoch,
+                    w,
+                    b,
+                    loss,
+                    stepW,
+                    stepB,
+                    prevSignW,
+                    prevSignB,
+                    initialLoss,
+                    dw: grad.dw,
+                    db: grad.db,
+                },
+            };
+            step += 1;
         }
-        if (sB * prevSignB > 0) {
-            stepB *= increase;
-        } else if (sB * prevSignB < 0) {
-            stepB *= decrease;
+        const grewW = sW * prevSignW > 0;
+        const grewB = sB * prevSignB > 0;
+        const shrankW = sW * prevSignW < 0;
+        const shrankB = sB * prevSignB < 0;
+        if (grewW) stepW *= increase;
+        else if (shrankW) stepW *= decrease;
+        if (grewB) stepB *= increase;
+        else if (shrankB) stepB *= decrease;
+        if ((grewW || grewB) && !sawGrow) {
+            sawGrow = true;
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, w, b),
+                edges: [fitEdge],
+                description: `Gradient sign unchanged, so the step grows by ${increase}: ${stepW.toFixed(4)}/${stepB.toFixed(4)}.`,
+                codeLineNumber: 3,
+                layout: "point",
+                meta: { epoch, w, b, loss, stepW, stepB, prevSignW, prevSignB, initialLoss },
+            };
+            step += 1;
+        }
+        if ((shrankW || shrankB) && !sawDecrease) {
+            sawDecrease = true;
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, w, b),
+                edges: [fitEdge],
+                description: `Gradient sign flipped, so the step shrinks by ${decrease}: ${stepW.toFixed(4)}/${stepB.toFixed(4)}.`,
+                codeLineNumber: 4,
+                layout: "point",
+                meta: { epoch, w, b, loss, stepW, stepB, prevSignW, prevSignB, initialLoss },
+            };
+            step += 1;
         }
         w -= sW * stepW;
         b -= sB * stepB;
@@ -170,12 +232,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeEntities(points, w, b),
             edges: [fitEdge],
-            description: `Epoch ${epoch}: resilient steps ${stepW.toFixed(4)}/${stepB.toFixed(4)}, line y = ${w.toFixed(3)}x + ${b.toFixed(3)}, loss ${loss.toFixed(4)}.`,
-            codeLineNumber: 3,
+            description: `Epoch ${epoch}: moved by sign times step, line y = ${w.toFixed(3)}x + ${b.toFixed(3)}, loss ${loss.toFixed(4)}.`,
+            codeLineNumber: 5,
             layout: "point",
             meta: { epoch, w, b, loss, stepW, stepB, prevSignW, prevSignB, initialLoss },
         };
         step += 1;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, w, b),
+                edges: [fitEdge],
+                description: `Stored the current signs (${prevSignW}/${prevSignB}) as the previous signs.`,
+                codeLineNumber: 6,
+                layout: "point",
+                meta: { epoch, w, b, loss, stepW, stepB, prevSignW, prevSignB, initialLoss },
+            };
+            step += 1;
+        }
     }
 
     yield {
@@ -185,7 +259,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `After ${epochs} RProp updates the line is y = ${w.toFixed(3)}x + ${b.toFixed(3)} with loss ${loss.toFixed(4)}.`,
         codeLineNumber: 7,
         layout: "point",
-        meta: { converged: loss < initialLoss, w, b, loss, stepW, stepB, prevSignW, prevSignB, initialLoss },
+        meta: {
+            converged: loss < initialLoss,
+            w,
+            b,
+            loss,
+            stepW,
+            stepB,
+            prevSignW,
+            prevSignB,
+            initialLoss,
+        },
     };
 }
 

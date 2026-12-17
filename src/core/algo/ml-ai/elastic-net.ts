@@ -44,7 +44,13 @@ function softThreshold(value: number, lambda: number): number {
     return 0;
 }
 
-function objective(X: number[][], y: number[], w: number[], lambda1: number, lambda2: number): number {
+function objective(
+    X: number[][],
+    y: number[],
+    w: number[],
+    lambda1: number,
+    lambda2: number,
+): number {
     let total = 0;
     for (let i = 0; i < y.length; i += 1) {
         let prediction = 0;
@@ -78,11 +84,22 @@ function bars(w: number[], current: number): VisualEntity[] {
 /** Fit elastic net coefficients with cyclic coordinate descent. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ElasticNetInput | null) ?? {};
-    const X: number[][] = Array.isArray(task.X) && task.X.length > 0 ? task.X.map((row) => (Array.isArray(row) ? row.slice() : [])) : [[1, 0], [0, 1], [1, 1], [2, 1]];
+    const X: number[][] =
+        Array.isArray(task.X) && task.X.length > 0
+            ? task.X.map((row) => (Array.isArray(row) ? row.slice() : []))
+            : [
+                  [1, 0],
+                  [0, 1],
+                  [1, 1],
+                  [2, 1],
+              ];
     const y: number[] = Array.isArray(task.y) && task.y.length > 0 ? task.y.slice() : [1, 2, 3, 5];
     const lambda1 = typeof task.lambda1 === "number" && task.lambda1 >= 0 ? task.lambda1 : 0.3;
     const lambda2 = typeof task.lambda2 === "number" && task.lambda2 >= 0 ? task.lambda2 : 0.5;
-    const sweeps = Math.max(1, Math.min(typeof task.sweeps === "number" ? Math.trunc(task.sweeps) : 6, 50));
+    const sweeps = Math.max(
+        1,
+        Math.min(typeof task.sweeps === "number" ? Math.trunc(task.sweeps) : 6, 50),
+    );
     const d = X[0]?.length ?? 0;
     const w = new Array<number>(d).fill(0);
     let step = 0;
@@ -94,12 +111,58 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Fitting elastic net on ${y.length} samples with ${d} features, lambda1 ${lambda1}, lambda2 ${lambda2}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { w: w.slice(), lambda1, lambda2, sweep: 0, feature: -1, objective: Number(objective(X, y, w, lambda1, lambda2).toFixed(6)) },
+        meta: {
+            w: w.slice(),
+            lambda1,
+            lambda2,
+            sweep: 0,
+            feature: -1,
+            objective: Number(objective(X, y, w, lambda1, lambda2).toFixed(6)),
+        },
     };
     step += 1;
 
     for (let sweep = 0; sweep < sweeps; sweep += 1) {
+        const firstSweep = sweep === 0;
+        if (firstSweep) {
+            yield {
+                stepNumber: step,
+                entities: bars(w, -1),
+                edges: [],
+                description: `Sweep 1: one pass over all ${d} coefficients by coordinate descent.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: {
+                    w: w.slice(),
+                    lambda1,
+                    lambda2,
+                    sweep: 1,
+                    feature: -1,
+                    objective: Number(objective(X, y, w, lambda1, lambda2).toFixed(6)),
+                },
+            };
+            step += 1;
+        }
         for (let j = 0; j < d; j += 1) {
+            if (firstSweep && j === 0) {
+                yield {
+                    stepNumber: step,
+                    entities: bars(w, j),
+                    edges: [],
+                    description: `Feature 0: form the residual with this coefficient removed.`,
+                    codeLineNumber: 2,
+                    layout: "array",
+                    meta: {
+                        w: w.slice(),
+                        lambda1,
+                        lambda2,
+                        sweep: 1,
+                        feature: j,
+                        objective: Number(objective(X, y, w, lambda1, lambda2).toFixed(6)),
+                    },
+                };
+                step += 1;
+            }
             let rho = 0;
             let z = 0;
             for (let i = 0; i < y.length; i += 1) {
@@ -113,8 +176,49 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 rho += xij * ((y[i] ?? 0) - partial);
                 z += xij * xij;
             }
+            if (firstSweep && j === 0) {
+                yield {
+                    stepNumber: step,
+                    entities: bars(w, j),
+                    edges: [],
+                    description: `Correlation with the residual rho = ${rho.toFixed(3)} and feature energy z = ${z.toFixed(3)}.`,
+                    codeLineNumber: 3,
+                    layout: "array",
+                    meta: {
+                        w: w.slice(),
+                        lambda1,
+                        lambda2,
+                        sweep: 1,
+                        feature: j,
+                        rho: Number(rho.toFixed(6)),
+                        z: Number(z.toFixed(6)),
+                        objective: Number(objective(X, y, w, lambda1, lambda2).toFixed(6)),
+                    },
+                };
+                step += 1;
+            }
             const denominator = z + lambda2;
             w[j] = denominator > 0 ? softThreshold(rho, lambda1) / denominator : 0;
+            if (firstSweep && j === 0) {
+                yield {
+                    stepNumber: step,
+                    entities: bars(w, j),
+                    edges: [],
+                    description: `Soft threshold rho by lambda1 and divide by ${denominator.toFixed(3)}: coefficient becomes ${(w[j] ?? 0).toFixed(3)}.`,
+                    codeLineNumber: 4,
+                    layout: "array",
+                    meta: {
+                        w: w.map((v) => Number(v.toFixed(6))),
+                        lambda1,
+                        lambda2,
+                        sweep: 1,
+                        feature: j,
+                        denominator: Number(denominator.toFixed(6)),
+                        objective: Number(objective(X, y, w, lambda1, lambda2).toFixed(6)),
+                    },
+                };
+                step += 1;
+            }
             const last = sweep === sweeps - 1 && j === d - 1;
             yield {
                 stepNumber: step,
@@ -169,7 +273,18 @@ const module: AlgorithmModule = {
     name: "Elastic Net Regression",
     category: "ml-ai",
     complexity: { time: "O(sweeps * d^2 * n)", space: "O(d)" },
-    defaultInput: { X: [[1, 0], [0, 1], [1, 1], [2, 1]], y: [1, 2, 3, 5], lambda1: 0.3, lambda2: 0.5, sweeps: 6 },
+    defaultInput: {
+        X: [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+            [2, 1],
+        ],
+        y: [1, 2, 3, 5],
+        lambda1: 0.3,
+        lambda2: 0.5,
+        sweeps: 6,
+    },
     visualType: "array",
     run,
     pseudocode: [

@@ -72,16 +72,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const transitions: Array<[number, number, number, number]> = Array.isArray(task.transitions)
         ? task.transitions
         : [
-              [0, 1, 0, 1], [1, 1, 0, 2], [2, 1, 0, 3], [3, 1, 0, 4], [4, 1, 1, 6],
-              [0, 1, 0, 1], [1, 1, 0, 2], [2, 1, 0, 3], [3, 1, 1, 6],
-              [0, 0, 0, 0], [1, 1, 1, 6],
+              [0, 1, 0, 1],
+              [1, 1, 0, 2],
+              [2, 1, 0, 3],
+              [3, 1, 0, 4],
+              [4, 1, 1, 6],
+              [0, 1, 0, 1],
+              [1, 1, 0, 2],
+              [2, 1, 0, 3],
+              [3, 1, 1, 6],
+              [0, 0, 0, 0],
+              [1, 1, 1, 6],
           ];
     const numStates = typeof task.numStates === "number" ? task.numStates : 6;
     const numActions = typeof task.numActions === "number" ? task.numActions : 2;
     const alpha = typeof task.alpha === "number" ? task.alpha : 0.5;
     const gamma = typeof task.gamma === "number" ? task.gamma : 0.9;
 
-    const q: number[][] = Array.from({ length: numStates }, () => new Array<number>(numActions).fill(0));
+    const q: number[][] = Array.from({ length: numStates }, () =>
+        new Array<number>(numActions).fill(0),
+    );
     const updated = new Set<string>();
     let step = 0;
 
@@ -109,13 +119,89 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             continue;
         }
         const [state, action, reward, nextState] = transition;
+        const first = index === 0;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(q, updated, null, numStates, numActions),
+                edges: [],
+                description: `Transition 1: observe state ${state}, action ${action}, reward ${reward}, next state ${nextState}.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: {
+                    rows: numStates,
+                    cols: numActions,
+                    q: q.flat().map((v) => Number(v.toFixed(6))),
+                    transition: 1,
+                    reward,
+                    target: 0,
+                },
+            };
+            step += 1;
+        }
         const future =
-            nextState >= 0 && nextState < numStates
-                ? Math.max(...(q[nextState] ?? [0]))
-                : 0;
+            nextState >= 0 && nextState < numStates ? Math.max(...(q[nextState] ?? [0])) : 0;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(q, updated, `${nextState}-0`, numStates, numActions),
+                edges: [],
+                description: `Best value in the next state ${nextState} is ${future.toFixed(3)}.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: {
+                    rows: numStates,
+                    cols: numActions,
+                    q: q.flat().map((v) => Number(v.toFixed(6))),
+                    transition: 1,
+                    reward,
+                    future,
+                },
+            };
+            step += 1;
+        }
         const target = reward + gamma * future;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(q, updated, `${state}-${action}`, numStates, numActions),
+                edges: [],
+                description: `Bellman target = ${reward} + ${gamma} * ${future.toFixed(3)} = ${target.toFixed(3)}.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: {
+                    rows: numStates,
+                    cols: numActions,
+                    q: q.flat().map((v) => Number(v.toFixed(6))),
+                    transition: 1,
+                    reward,
+                    target: Number(target.toFixed(6)),
+                },
+            };
+            step += 1;
+        }
         const oldValue = q[state]?.[action] ?? 0;
         const newValue = oldValue + alpha * (target - oldValue);
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(q, updated, `${state}-${action}`, numStates, numActions),
+                edges: [],
+                description: `Q(${state}, ${action}) moves from ${oldValue.toFixed(3)} toward the target: ${newValue.toFixed(3)}.`,
+                codeLineNumber: 4,
+                layout: "grid",
+                meta: {
+                    rows: numStates,
+                    cols: numActions,
+                    q: q.flat().map((v) => Number(v.toFixed(6))),
+                    transition: 1,
+                    reward,
+                    target: Number(target.toFixed(6)),
+                    newValue,
+                },
+            };
+            step += 1;
+        }
         if (q[state] && action >= 0 && action < numActions) {
             q[state][action] = newValue;
         }
@@ -127,7 +213,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(q, updated, key, numStates, numActions),
             edges: [],
             description: `Transition ${index + 1}: state ${state}, action ${action}, reward ${reward}, target ${target.toFixed(3)}, Q becomes ${newValue.toFixed(3)}.`,
-            codeLineNumber: last ? 6 : 4,
+            codeLineNumber: last ? 6 : 5,
             layout: "grid",
             meta: {
                 rows: numStates,
@@ -178,9 +264,17 @@ const module: AlgorithmModule = {
         alpha: 0.5,
         gamma: 0.9,
         transitions: [
-            [0, 1, 0, 1], [1, 1, 0, 2], [2, 1, 0, 3], [3, 1, 0, 4], [4, 1, 1, 6],
-            [0, 1, 0, 1], [1, 1, 0, 2], [2, 1, 0, 3], [3, 1, 1, 6],
-            [0, 0, 0, 0], [1, 1, 1, 6],
+            [0, 1, 0, 1],
+            [1, 1, 0, 2],
+            [2, 1, 0, 3],
+            [3, 1, 0, 4],
+            [4, 1, 1, 6],
+            [0, 1, 0, 1],
+            [1, 1, 0, 2],
+            [2, 1, 0, 3],
+            [3, 1, 1, 6],
+            [0, 0, 0, 0],
+            [1, 1, 1, 6],
         ],
     },
     visualType: "grid",

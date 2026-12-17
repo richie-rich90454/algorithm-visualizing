@@ -70,12 +70,17 @@ function makeBars(q: number[], greedy: number): VisualEntity[] {
 /** The soft actor-critic generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SacInput | null) ?? {};
-    const rewards = Array.isArray(task.rewards) && task.rewards.length > 0 ? [...task.rewards] : [1, 0, -1, 0.5];
-    const temperature = typeof task.temperature === "number" && task.temperature > 0 ? task.temperature : 1;
+    const rewards =
+        Array.isArray(task.rewards) && task.rewards.length > 0
+            ? [...task.rewards]
+            : [1, 0, -1, 0.5];
+    const temperature =
+        typeof task.temperature === "number" && task.temperature > 0 ? task.temperature : 1;
     const gamma = typeof task.gamma === "number" ? Math.min(1, Math.max(0, task.gamma)) : 0.9;
     const learningRate =
         typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.2;
-    const iterations = typeof task.iterations === "number" ? Math.max(0, Math.floor(task.iterations)) : 12;
+    const iterations =
+        typeof task.iterations === "number" ? Math.max(0, Math.floor(task.iterations)) : 12;
 
     const q = rewards.map(() => 0);
     let step = 0;
@@ -88,25 +93,134 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Soft actor-critic on ${rewards.length} actions for ${iterations} iteration(s) with temperature ${temperature}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { iteration: 0, rewards: [...rewards], q: [...q], policy: policy(q, temperature), softValue: softValue(q, temperature), temperature },
+        meta: {
+            iteration: 0,
+            rewards: [...rewards],
+            q: [...q],
+            policy: policy(q, temperature),
+            softValue: softValue(q, temperature),
+            temperature,
+        },
     };
     step += 1;
 
     for (let iteration = 1; iteration <= iterations; iteration += 1) {
+        const first = iteration === 1;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(q, greedyOf(q)),
+                edges: [],
+                description: `Iteration ${iteration}: improve the critic and refresh the Boltzmann policy.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: {
+                    iteration,
+                    q: [...q],
+                    policy: policy(q, temperature),
+                    softValue: softValue(q, temperature),
+                    temperature,
+                },
+            };
+            step += 1;
+        }
         const value = softValue(q, temperature);
-        const next = q.map((current, index) => current + learningRate * ((rewards[index] ?? 0) + gamma * value - current));
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(q, greedyOf(q)),
+                edges: [],
+                description: `Soft value V = t * log sum exp(Q / t) = ${value.toFixed(4)}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    iteration,
+                    q: [...q],
+                    policy: policy(q, temperature),
+                    softValue: value,
+                    temperature,
+                },
+            };
+            step += 1;
+        }
+        const next = q.map(
+            (current, index) =>
+                current + learningRate * ((rewards[index] ?? 0) + gamma * value - current),
+        );
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(q, greedyOf(q)),
+                edges: [],
+                description: `Targets: reward plus gamma times soft value = ${next.map((v) => v.toFixed(3)).join(", ")}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: {
+                    iteration,
+                    q: [...q],
+                    next: [...next],
+                    policy: policy(q, temperature),
+                    softValue: value,
+                    temperature,
+                },
+            };
+            step += 1;
+        }
         for (let index = 0; index < q.length; index += 1) {
             q[index] = next[index] ?? 0;
         }
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(q, greedyOf(q)),
+                edges: [],
+                description: `Moved each Q toward its target by the critic learning rate ${learningRate}.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: {
+                    iteration,
+                    q: [...q],
+                    policy: policy(q, temperature),
+                    softValue: softValue(q, temperature),
+                    temperature,
+                },
+            };
+            step += 1;
+        }
         const pi = policy(q, temperature);
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(q, greedyOf(q)),
+                edges: [],
+                description: `Boltzmann policy from the new Q: ${pi.map((p) => p.toFixed(3)).join(", ")}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    iteration,
+                    q: [...q],
+                    policy: pi,
+                    softValue: softValue(q, temperature),
+                    temperature,
+                },
+            };
+            step += 1;
+        }
         yield {
             stepNumber: step,
             entities: makeBars(q, greedyOf(q)),
             edges: [],
             description: `Iteration ${iteration}: soft value ${value.toFixed(4)}, updated every Q toward reward plus gamma times soft value.`,
-            codeLineNumber: 4,
+            codeLineNumber: 6,
             layout: "array",
-            meta: { iteration, q: [...q], policy: pi, softValue: softValue(q, temperature), temperature, greedy: greedyOf(q) },
+            meta: {
+                iteration,
+                q: [...q],
+                policy: pi,
+                softValue: softValue(q, temperature),
+                temperature,
+                greedy: greedyOf(q),
+            },
         };
         step += 1;
     }
@@ -115,10 +229,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(q, greedyOf(q)),
         edges: [],
-        description: `Final Boltzmann policy: ${policy(q, temperature).map((p) => p.toFixed(3)).join(", ")}; soft value ${softValue(q, temperature).toFixed(4)}.`,
+        description: `Final Boltzmann policy: ${policy(q, temperature)
+            .map((p) => p.toFixed(3))
+            .join(", ")}; soft value ${softValue(q, temperature).toFixed(4)}.`,
         codeLineNumber: 7,
         layout: "array",
-        meta: { iteration: iterations, q: [...q], policy: policy(q, temperature), softValue: softValue(q, temperature), temperature, greedy: greedyOf(q) },
+        meta: {
+            iteration: iterations,
+            q: [...q],
+            policy: policy(q, temperature),
+            softValue: softValue(q, temperature),
+            temperature,
+            greedy: greedyOf(q),
+        },
     };
 }
 
@@ -152,7 +275,13 @@ const module: AlgorithmModule = {
     name: "Soft Actor-Critic",
     category: "ml-ai",
     complexity: { time: "O(iterations * actions)", space: "O(actions)" },
-    defaultInput: { rewards: [1, 0, -1, 0.5], temperature: 1, gamma: 0.9, learningRate: 0.2, iterations: 12 },
+    defaultInput: {
+        rewards: [1, 0, -1, 0.5],
+        temperature: 1,
+        gamma: 0.9,
+        learningRate: 0.2,
+        iterations: 12,
+    },
     visualType: "array",
     run,
     pseudocode: [

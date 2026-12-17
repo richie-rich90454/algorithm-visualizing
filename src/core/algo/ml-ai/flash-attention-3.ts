@@ -44,7 +44,7 @@ function makeCells(attn: number[][], revealed: number): VisualEntity[] {
     for (let i = 0; i < n; i += 1) {
         for (let j = 0; j < n; j += 1) {
             const shown = j < revealed;
-            const value = shown ? attn[i]?.[j] ?? 0 : -1;
+            const value = shown ? (attn[i]?.[j] ?? 0) : -1;
             entities.push({
                 id: `cell-${i}-${j}`,
                 type: "cell",
@@ -88,15 +88,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const V: number[][] = [];
     for (let i = 0; i < n; i += 1) {
         const row = tokens[i] ?? Array(d).fill(0);
-        Q.push(Array.from({ length: dk }, (_v, k) => row.reduce((s, x, p) => s + x * (Wq[p]?.[k] ?? 0), 0)));
-        K.push(Array.from({ length: dk }, (_v, k) => row.reduce((s, x, p) => s + x * (Wk[p]?.[k] ?? 0), 0)));
-        V.push(Array.from({ length: dk }, (_v, k) => row.reduce((s, x, p) => s + x * (Wv[p]?.[k] ?? 0), 0)));
+        Q.push(
+            Array.from({ length: dk }, (_v, k) =>
+                row.reduce((s, x, p) => s + x * (Wq[p]?.[k] ?? 0), 0),
+            ),
+        );
+        K.push(
+            Array.from({ length: dk }, (_v, k) =>
+                row.reduce((s, x, p) => s + x * (Wk[p]?.[k] ?? 0), 0),
+            ),
+        );
+        V.push(
+            Array.from({ length: dk }, (_v, k) =>
+                row.reduce((s, x, p) => s + x * (Wv[p]?.[k] ?? 0), 0),
+            ),
+        );
     }
 
     const scale = 1 / Math.sqrt(dk);
     const score: number[][] = Array.from({ length: n }, (_v, i) =>
-        Array.from({ length: n }, (_x, j) =>
-            (Q[i] ?? []).reduce((s, q, k) => s + q * (K[j]?.[k] ?? 0), 0) * scale,
+        Array.from(
+            { length: n },
+            (_x, j) => (Q[i] ?? []).reduce((s, q, k) => s + q * (K[j]?.[k] ?? 0), 0) * scale,
         ),
     );
     const refAttn = score.map(softmaxRow);
@@ -114,16 +127,72 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Computing attention for ${n} tokens in key tiles of ${tileK} using an online softmax.`,
         codeLineNumber: 0,
         layout: "matrix",
-        meta: { rows: n, cols: n, n, dk, tileK, q: Q.flat(), k: K.flat(), v: V.flat(), out: [], revealed: 0 },
+        meta: {
+            rows: n,
+            cols: n,
+            n,
+            dk,
+            tileK,
+            q: Q.flat(),
+            k: K.flat(),
+            v: V.flat(),
+            out: [],
+            revealed: 0,
+        },
     };
     step += 1;
 
     const m = Array(n).fill(-Infinity);
     const l = Array(n).fill(0);
     const acc = Array.from({ length: n }, () => Array(dk).fill(0));
+    yield {
+        stepNumber: step,
+        entities: makeCells(refAttn, 0),
+        edges: [],
+        description: `Initialize running max m = -inf, normalizer l = 0, and accumulator o = 0 for each of ${n} queries.`,
+        codeLineNumber: 1,
+        layout: "matrix",
+        meta: {
+            rows: n,
+            cols: n,
+            n,
+            dk,
+            tileK,
+            q: Q.flat(),
+            k: K.flat(),
+            v: V.flat(),
+            out: [],
+            revealed: 0,
+        },
+    };
+    step += 1;
 
     for (let ks = 0; ks < n; ks += tileK) {
         const ke = Math.min(n, ks + tileK);
+        const firstTile = ks === 0;
+        if (firstTile) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(refAttn, ks),
+                edges: [],
+                description: `Key tile [${ks}, ${ke}): stream the next ${ke - ks} key(s) without materializing the full score matrix.`,
+                codeLineNumber: 2,
+                layout: "matrix",
+                meta: {
+                    rows: n,
+                    cols: n,
+                    n,
+                    dk,
+                    tileK,
+                    q: Q.flat(),
+                    k: K.flat(),
+                    v: V.flat(),
+                    out: [],
+                    revealed: ks,
+                },
+            };
+            step += 1;
+        }
         for (let i = 0; i < n; i += 1) {
             const tileScores: number[] = [];
             for (let j = ks; j < ke; j += 1) {
@@ -145,13 +214,62 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             l[i] = (l[i] ?? 0) * alpha + sumP;
             m[i] = mNew;
         }
+        if (firstTile) {
+            const tileScores = score.map((row) => row.slice(ks, ke));
+            yield {
+                stepNumber: step,
+                entities: makeCells(refAttn, ks),
+                edges: [],
+                description: `Scaled query-key scores inside tile [${ks}, ${ke}) computed for every query.`,
+                codeLineNumber: 3,
+                layout: "matrix",
+                meta: {
+                    rows: n,
+                    cols: n,
+                    n,
+                    dk,
+                    tileK,
+                    tileScores: tileScores.flat(),
+                    revealed: ks,
+                },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeCells(refAttn, ks),
+                edges: [],
+                description: `Raise the running max to m_new = ${m.map((x) => x.toFixed(3)).join(", ")} and rescale prior sums by exp(m_old - m_new).`,
+                codeLineNumber: 4,
+                layout: "matrix",
+                meta: {
+                    rows: n,
+                    cols: n,
+                    n,
+                    dk,
+                    tileK,
+                    rowMax: m.map((x) => (Number.isFinite(x) ? x : 0)),
+                    revealed: ks,
+                },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeCells(refAttn, ks),
+                edges: [],
+                description: `Add this tile's exponentials to the normalizer l = ${l.map((x) => x.toFixed(3)).join(", ")} and the weighted values to the accumulator.`,
+                codeLineNumber: 5,
+                layout: "matrix",
+                meta: { rows: n, cols: n, n, dk, tileK, rowSum: l, revealed: ks },
+            };
+            step += 1;
+        }
 
         yield {
             stepNumber: step,
             entities: makeCells(refAttn, ke),
             edges: [],
-            description: `Key tile [${ks}, ${ke}): running max ${(m[0] ?? 0).toFixed(3)}, normalizer ${(l[0] ?? 0).toFixed(3)}; prior tiles rescaled by exp(m_old - m_new).`,
-            codeLineNumber: ks + tileK >= n ? 7 : 5,
+            description: `Key tile [${ks}, ${ke}): running max ${(m[0] ?? 0).toFixed(3)}, normalizer ${(l[0] ?? 0).toFixed(3)}; advance to the next tile.`,
+            codeLineNumber: 6,
             layout: "matrix",
             meta: {
                 rows: n,
@@ -178,6 +296,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(refAttn, n),
         edges: [],
+        description: `Divide each accumulator row by its normalizer to get the exact attention output.`,
+        codeLineNumber: 7,
+        layout: "matrix",
+        meta: {
+            rows: n,
+            cols: n,
+            n,
+            dk,
+            tileK,
+            q: Q.flat(),
+            k: K.flat(),
+            v: V.flat(),
+            out: out.flat(),
+            referenceOut: refOut.flat(),
+            revealed: n,
+            rowSum: l,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(refAttn, n),
+        edges: [],
         description: `Done: tiled outputs match full softmax attention (first output ${(out[0] ?? []).map((x) => x.toFixed(3)).join(", ")}).`,
         codeLineNumber: 8,
         layout: "matrix",
@@ -194,6 +335,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             referenceOut: refOut.flat(),
             revealed: n,
             rowSum: l,
+            done: true,
         },
     };
 }
