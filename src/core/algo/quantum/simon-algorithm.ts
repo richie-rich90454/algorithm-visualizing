@@ -88,10 +88,21 @@ function marginalX(amp: number[][]): number[] {
     return amp.map((row) => row.reduce((total, value) => total + value * value, 0));
 }
 
-function makeBars(probabilities: number[], active: number, solved: boolean): VisualEntity[] {
+function makeBars(
+    probabilities: number[],
+    active: number,
+    solved: boolean,
+    secret: number = SECRET,
+): VisualEntity[] {
     return probabilities.map((probability, index) => {
         const state: EntityState =
-            index === active ? "active" : solved && index === SECRET ? "sorted" : probability > 1e-9 ? "visited" : "idle";
+            index === active
+                ? "active"
+                : solved && index === secret
+                  ? "sorted"
+                  : probability > 1e-9
+                    ? "visited"
+                    : "idle";
         return {
             id: `basis-${index}`,
             type: "bar" as const,
@@ -109,7 +120,7 @@ function makeBars(probabilities: number[], active: number, solved: boolean): Vis
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { secret?: number } | null) ?? {};
-    const secret = ((task.secret ?? SECRET) & (SIZE - 1)) || SECRET;
+    const secret = (task.secret ?? SECRET) & (SIZE - 1) || SECRET;
     const f = buildFunction(secret);
 
     let amp: number[][] = Array.from({ length: SIZE }, (_, x) =>
@@ -121,7 +132,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeBars(marginalX(amp), -1, false),
+        entities: makeBars(marginalX(amp), -1, false, secret),
         edges: [],
         description: `Start in |0>|0>; the hidden period is a ${N}-bit string.`,
         codeLineNumber: 0,
@@ -139,7 +150,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (round > 1) {
             yield {
                 stepNumber: step,
-                entities: makeBars(marginalX(amp), -1, false),
+                entities: makeBars(marginalX(amp), -1, false, secret),
                 edges: [],
                 description: `Collected ${equations.length} equation(s); run the circuit again for another z.`,
                 codeLineNumber: 4,
@@ -152,7 +163,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         amp = hadamard(amp);
         yield {
             stepNumber: step,
-            entities: makeBars(marginalX(amp), -1, false),
+            entities: makeBars(marginalX(amp), -1, false, secret),
             edges: [],
             description: "Hadamard gates put the input register into a uniform superposition.",
             codeLineNumber: 0,
@@ -164,7 +175,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         amp = queryOracle(amp, f);
         yield {
             stepNumber: step,
-            entities: makeBars(marginalX(amp), -1, false),
+            entities: makeBars(marginalX(amp), -1, false, secret),
             edges: [],
             description: "The oracle entangles each x with f(x) in the second register.",
             codeLineNumber: 1,
@@ -177,9 +188,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const probabilities = marginalX(amp);
         yield {
             stepNumber: step,
-            entities: makeBars(probabilities, -1, false),
+            entities: makeBars(probabilities, -1, false, secret),
             edges: [],
-            description: "A second Hadamard layer leaves only strings z orthogonal to the hidden period.",
+            description:
+                "A second Hadamard layer leaves only strings z orthogonal to the hidden period.",
             codeLineNumber: 2,
             layout: "array",
             meta: { round, equations: [...equations], probabilities },
@@ -199,7 +211,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         equations.push(measured);
         yield {
             stepNumber: step,
-            entities: makeBars(probabilities, measured, false),
+            entities: makeBars(probabilities, measured, false, secret),
             edges: [],
             description: `Measure z=${measured.toString(2).padStart(N, "0")}, which satisfies z dot s = 0.`,
             codeLineNumber: 3,
@@ -218,7 +230,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const finalSecret = solved >= 0 ? solved : 0;
     yield {
         stepNumber: step,
-        entities: makeBars(marginalX(amp), -1, false),
+        entities: makeBars(marginalX(amp), -1, false, secret),
         edges: [],
         description: `Solving the bit equations leaves the nonzero secret s=${finalSecret.toString(2).padStart(N, "0")}.`,
         codeLineNumber: 5,
@@ -229,7 +241,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeBars(marginalX(amp), -1, true),
+        entities: makeBars(marginalX(amp), -1, true, secret),
         edges: [],
         description: `Done: f(x) equals f(x xor ${finalSecret.toString(2).padStart(N, "0")}) for every x.`,
         codeLineNumber: 6,
