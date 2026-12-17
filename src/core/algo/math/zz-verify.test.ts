@@ -91,7 +91,7 @@ describe("verify", () => {
         expect(results["ncr-precompute-factorials"]).toEqual({ ans: 10 });
         expect(results["karatsuba-multiplication"]).toEqual({ out: 408 });
         expect(results["polynomial-long-division"]).toEqual({ quot: [1, 1, 2], rem: 2 });
-        expect(results["continued-fractions-convergents"]).toEqual({ p: 7, q: 5 });
+        expect(results["continued-fractions-convergents"]).toEqual({ cf: [1, 2, 2], p: 7, q: 5 });
         expect(results["binary-gcd-stein"]).toEqual({ gcd: 12 });
         expect(results["prime-counting-meissel-lehmer"]).toEqual({ pi: 10 });
         expect(results["segmented-sieve"]).toEqual({ count: 10 });
@@ -103,7 +103,7 @@ describe("verify", () => {
         expect(results["gray-code-generation"]).toEqual({ codes: [0, 1, 3, 2, 6, 7, 5, 4] });
         expect(results["josephus-problem"]).toEqual({ survivor: 4 });
         expect(results["divisor-sieve-sigma"]).toEqual({ sigma: 28 });
-        expect(results["hensel-lifting-root"]).toEqual({ r: 10, ok: true });
+        expect(results["hensel-lifting-root"]).toEqual({ r: 10, mod: 49, ok: true });
         expect(results["pollard-p-minus-1"]).toEqual({ factors: [7, 13] });
         expect(results["legendre-symbol-euler-criterion"]).toEqual({ legendre: 1, wit: 4 });
         expect(results["jacobi-symbol"]).toEqual({ jacobi: -1 });

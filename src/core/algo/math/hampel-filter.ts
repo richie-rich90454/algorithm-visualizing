@@ -132,7 +132,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             i,
             { lo, hi },
             `MAD is ${format(mad)}, so the outlier threshold is ${format(threshold)}.`,
-            3,
+            2,
             {
                 median: m,
                 mad,
@@ -152,7 +152,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             replaced
                 ? `Sample ${i} deviates by ${format(deviation)} > ${format(threshold)}: replace it with ${format(m)}.`
                 : `Sample ${i} deviates by ${format(deviation)} <= ${format(threshold)}: keep it.`,
-            4,
+            3,
             { median: m, mad, threshold, deviation, replaced },
         );
 
@@ -160,7 +160,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             i,
             null,
             `Record filtered value ${format(filtered[i])} and advance to sample ${i + 1}.`,
-            5,
+            4,
             {
                 median: m,
                 threshold,
@@ -174,7 +174,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(filtered, -1, new Set(outliers), null),
         edges: [],
         description: `Done: ${outliers.length} outlier${outliers.length === 1 ? "" : "s"} replaced${outliers.length ? ` at indices ${outliers.join(", ")}` : ""}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: { window, sigma, filtered, outliers, medians, thresholds },
     };
@@ -194,10 +194,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read values, window radius h, and threshold multiplier sigma",
-        "for each index i: window <- values[max(0,i-h) .. min(n-1,i+h)]",
-        "m <- median(window)",
-        "mad <- median(|v - m| for v in window); threshold <- sigma * 1.4826 * mad",
-        "if |values[i] - m| > threshold: replace values[i] by m",
+        "for each index i, take the window values[max(0,i-h) .. min(n-1,i+h)]",
+        "compute m = median(window) and mad = median(|v - m|), then threshold = sigma * 1.4826 * mad",
+        "if |values[i] - m| > threshold, replace values[i] by m",
         "record the filtered value and move to the next index",
         "return the filtered series and the outlier indices",
     ],

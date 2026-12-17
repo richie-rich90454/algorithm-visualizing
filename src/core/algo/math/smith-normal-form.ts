@@ -114,7 +114,13 @@ function makeEntities(rows: DeltaRow[], done: boolean, shown: number): VisualEnt
                 type: "cell" as const,
                 label: `${name}=${value}`,
                 value,
-                state: (done ? "sorted" : row.delta === 0n ? "error" : i === shown - 1 ? "highlight" : "idle") as EntityState,
+                state: (done
+                    ? "sorted"
+                    : row.delta === 0n
+                      ? "error"
+                      : i === shown - 1
+                        ? "highlight"
+                        : "idle") as EntityState,
                 x: 0,
                 y: 0,
                 width: 0,
@@ -129,9 +135,15 @@ function makeEntities(rows: DeltaRow[], done: boolean, shown: number): VisualEnt
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SmithInput | null) ?? {};
     const raw = Array.isArray(task.matrix) ? task.matrix : null;
-    const matrix = raw && raw.length > 0 && raw.every((row) => Array.isArray(row) && row.length === raw[0]!.length)
-        ? raw.map((row) => row.slice())
-        : [[2, 4], [4, 8]];
+    const matrix =
+        raw &&
+        raw.length > 0 &&
+        raw.every((row) => Array.isArray(row) && row.length === raw[0]!.length)
+            ? raw.map((row) => row.slice())
+            : [
+                  [2, 4],
+                  [4, 8],
+              ];
     const m = matrix.length;
     const n = matrix[0]!.length;
     const big = matrix.map((row) => row.map((value) => BigInt(Math.trunc(value))));
@@ -149,6 +161,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { rows: maxK, cols: 3, m, n, shown: 0 },
     };
 
+    let frameStep = 1;
     for (let k = 1; k <= maxK; k += 1) {
         const rowSets = combinations(m, k);
         const colSets = combinations(n, k);
@@ -165,7 +178,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (delta === 0n) {
             rows.push({ k, delta, factor: 0n });
             yield {
-                stepNumber: rows.length,
+                stepNumber: frameStep++,
                 entities: makeEntities(rows, false, rows.length),
                 edges: [],
                 description: `No nonzero ${k}-by-${k} minor exists, so the rank is ${k - 1}.`,
@@ -179,23 +192,50 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         previousDelta = delta;
         rows.push({ k, delta, factor });
         yield {
-            stepNumber: rows.length,
+            stepNumber: frameStep++,
             entities: makeEntities(rows, false, rows.length),
             edges: [],
             description: `For k=${k} the gcd of minors is ${delta}, giving invariant factor ${factor}.`,
-            codeLineNumber: 2,
+            codeLineNumber: k === 1 ? 1 : 2,
             layout: "grid",
-            meta: { rows: maxK, cols: 3, m, n, shown: rows.length, delta: delta.toString(), factor: factor.toString() },
+            meta: {
+                rows: maxK,
+                cols: 3,
+                m,
+                n,
+                shown: rows.length,
+                delta: delta.toString(),
+                factor: factor.toString(),
+            },
         };
+        if (k === 1) {
+            yield {
+                stepNumber: frameStep++,
+                entities: makeEntities(rows, false, rows.length),
+                edges: [],
+                description: `Invariant factor d_1 = delta_1 / delta_0 = ${factor}.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: {
+                    rows: maxK,
+                    cols: 3,
+                    m,
+                    n,
+                    shown: rows.length,
+                    delta: delta.toString(),
+                    factor: factor.toString(),
+                },
+            };
+        }
     }
 
     const diagonal = rows.filter((r) => r.factor !== 0n).map((r) => r.factor.toString());
     yield {
-        stepNumber: rows.length + 1,
+        stepNumber: frameStep,
         entities: makeEntities(rows, true, rows.length),
         edges: [],
         description: `Done: the Smith normal form diagonal is [${diagonal.join(", ")}].`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: maxK,
@@ -214,16 +254,21 @@ const module: AlgorithmModule = {
     name: "Smith Normal Form",
     category: "math",
     complexity: { time: "O(C(m,k)C(n,k) k^3)", space: "O(C(m,k)C(n,k))" },
-    defaultInput: { matrix: [[2, 4], [4, 8]] },
+    defaultInput: {
+        matrix: [
+            [2, 4],
+            [4, 8],
+        ],
+    },
     visualType: "grid",
     run,
     pseudocode: [
-        "let the previous determinantal divisor delta_0 be one",
-        "for each minor size k up to min(m,n)",
-        "compute delta_k as the gcd of all k-by-k minors; if delta_k is zero the rank is k-1, so stop",
+        "let the previous determinantal divisor delta_0 be one and loop k up to min(m,n)",
+        "compute delta_k as the gcd of all k-by-k minors",
+        "if delta_k is zero the rank is k-1, so stop",
         "set invariant factor d_k to delta_k divided by delta_(k-1)",
         "done: report the diagonal d_1 through d_r",
-        ],
+    ],
     education: {
         intuition:
             "The Smith normal form distills an integer matrix down to a diagonal of invariant factors that capture its structural essence. Rather than tracking the unimodular row and column operations, the determinantal-divisor method reads the answer off the gcds of all minors of each size: the product of the first k invariant factors is exactly the gcd of the k-by-k minors.",

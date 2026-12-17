@@ -52,12 +52,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const denIn = typeof task.denominator === "number" ? Math.trunc(task.denominator) : 13;
     let step = 0;
 
-    if (!Number.isFinite(numIn) || !Number.isFinite(denIn) || denIn <= 0 || numIn < 0 || numIn >= denIn) {
+    if (
+        !Number.isFinite(numIn) ||
+        !Number.isFinite(denIn) ||
+        denIn <= 0 ||
+        numIn < 0 ||
+        numIn >= denIn
+    ) {
         yield {
             stepNumber: 0,
             entities: [cell(0, "bad?", "highlight")],
             edges: [],
-            description: "Degenerate input: need a proper fraction with 0 <= numerator < denominator.",
+            description:
+                "Degenerate input: need a proper fraction with 0 <= numerator < denominator.",
             codeLineNumber: 0,
             layout: "grid",
             meta: { terms: [], exact: false },
@@ -96,16 +103,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const exact = sumN / gs === originalN && sumD / gs === originalD;
     const terms = history.map((h) => h.term.toString());
 
-    const frame = (description: string, codeLineNumber: number, shown: number, hot: number): VisualFrame => ({
+    const frame = (
+        description: string,
+        codeLineNumber: number,
+        shown: number,
+        hot: number,
+    ): VisualFrame => ({
         stepNumber: step,
-        entities: history.slice(0, shown).map((h, i) => cell(i, `1/${h.term}`, i === hot ? "comparing" : "sorted")),
+        entities: history
+            .slice(0, shown)
+            .map((h, i) => cell(i, `1/${h.term}`, i === hot ? "comparing" : "sorted")),
         edges: [],
         description,
         codeLineNumber,
         layout: "grid",
         meta: {
             terms: terms.slice(0, shown),
-            remainder: shown > 0 ? `${history[shown - 1]!.p}/${history[shown - 1]!.q}` : `${originalN}/${originalD}`,
+            remainder:
+                shown > 0
+                    ? `${history[shown - 1]!.p}/${history[shown - 1]!.q}`
+                    : `${originalN}/${originalD}`,
             exact,
         },
     });
@@ -124,11 +141,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < history.length; i += 1) {
         const h = history[i]!;
         yield frame(
-            `Largest unit fraction that fits is 1/${h.term}; the remainder is now ${h.p}/${h.q}.`,
-            2,
+            `Largest unit fraction that fits is 1/${h.term} with d = ceil(q/p).`,
+            1,
             i + 1,
             i,
         );
+        step += 1;
+        yield frame(`Append 1/${h.term} and subtract: p = p*d - q over q*d.`, 2, i + 1, i);
+        step += 1;
+        yield frame(`Reduce the remainder by its gcd, giving ${h.p}/${h.q}.`, 3, i + 1, i);
         step += 1;
     }
 
@@ -178,11 +199,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read a proper fraction p over q and reduce it",
-        "while p is positive: let d be the ceiling of q over p",
+        "let d be the ceiling of q over p",
         "append 1/d and subtract it from p over q",
         "reduce the remainder by the greatest common divisor",
         "repeat until the remainder is zero or a term limit is hit; done: the unit fractions sum back to the original",
-        ],
+    ],
 };
 
 export default module;

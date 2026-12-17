@@ -135,7 +135,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeDigits(digitsN),
         edges: [],
         description: `${n} in base ${P} = ${digitsN.join("")}; ${k} in base ${P} = ${digitsK.join("")}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { step },
     };
@@ -148,6 +148,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < digitsN.length; i += 1) {
         const ni = digitsN[i] ?? 0;
         const ki = digitsK[i] ?? 0;
+        yield {
+            stepNumber: step,
+            entities: makeDigits([ni, ki]),
+            edges: [],
+            description: `Digit pair (n${i}, k${i}) = (${ni}, ${ki}).`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { ni, ki },
+        };
+        step += 1;
         const factor = smallBinom(ni, ki);
         factors.push(factor);
         result = (result * factor) % P;

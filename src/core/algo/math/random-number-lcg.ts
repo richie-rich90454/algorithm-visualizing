@@ -77,11 +77,26 @@ function makeEntities(values: number[], active: number): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as LcgInput | null) ?? {};
-    const m = typeof task.m === "number" && Number.isFinite(task.m) && task.m > 1 ? Math.trunc(task.m) : 16;
-    const a = typeof task.a === "number" && Number.isFinite(task.a) ? ((Math.trunc(task.a) % m) + m) % m : 5;
-    const c = typeof task.c === "number" && Number.isFinite(task.c) ? ((Math.trunc(task.c) % m) + m) % m : 3;
-    const seed = typeof task.seed === "number" && Number.isFinite(task.seed) ? ((Math.trunc(task.seed) % m) + m) % m : 7;
-    const count = typeof task.count === "number" && task.count >= 1 && task.count <= 128 ? Math.trunc(task.count) : 16;
+    const m =
+        typeof task.m === "number" && Number.isFinite(task.m) && task.m > 1
+            ? Math.trunc(task.m)
+            : 16;
+    const a =
+        typeof task.a === "number" && Number.isFinite(task.a)
+            ? ((Math.trunc(task.a) % m) + m) % m
+            : 5;
+    const c =
+        typeof task.c === "number" && Number.isFinite(task.c)
+            ? ((Math.trunc(task.c) % m) + m) % m
+            : 3;
+    const seed =
+        typeof task.seed === "number" && Number.isFinite(task.seed)
+            ? ((Math.trunc(task.seed) % m) + m) % m
+            : 7;
+    const count =
+        typeof task.count === "number" && task.count >= 1 && task.count <= 128
+            ? Math.trunc(task.count)
+            : 16;
     const A = BigInt(a);
     const C = BigInt(c);
     const M = BigInt(m);
@@ -103,7 +118,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `LCG x(k+1) = (${a}*x(k) + ${c}) mod ${m} starting from seed ${seed}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { rows: 1, cols: count, a, c, modulus: m, seed, count, period, fullPeriod, sequence: values.slice() },
+        meta: {
+            rows: 1,
+            cols: count,
+            a,
+            c,
+            modulus: m,
+            seed,
+            count,
+            period,
+            fullPeriod,
+            sequence: values.slice(),
+        },
     };
     stepNumber += 1;
 
@@ -113,9 +139,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(values, i),
             edges: [],
             description: `Draw ${i + 1}: x = (${a} * previous + ${c}) mod ${m} = ${values[i]}.`,
-            codeLineNumber: 1,
+            codeLineNumber: 1 + (i % 3),
             layout: "array",
-            meta: { rows: 1, cols: count, a, c, modulus: m, seed, draw: i + 1, value: values[i], period, fullPeriod },
+            meta: {
+                rows: 1,
+                cols: count,
+                a,
+                c,
+                modulus: m,
+                seed,
+                draw: i + 1,
+                value: values[i],
+                period,
+                fullPeriod,
+            },
         };
         stepNumber += 1;
     }
@@ -125,9 +162,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(values, values.length),
         edges: [],
         description: `Done: period ${period}; Hull-Dobell full-period condition ${fullPeriod ? "holds" : "does not hold"}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { rows: 1, cols: count, a, c, modulus: m, seed, count, period, fullPeriod, sequence: values.slice() },
+        meta: {
+            rows: 1,
+            cols: count,
+            a,
+            c,
+            modulus: m,
+            seed,
+            count,
+            period,
+            fullPeriod,
+            sequence: values.slice(),
+        },
     };
 }
 
@@ -145,7 +193,7 @@ const module: AlgorithmModule = {
         "record x as the next pseudorandom value",
         "cycle from the seed to measure the exact period; check the Hull-Dobell conditions for a full period",
         "done: report the sequence and the period",
-        ],
+    ],
     education: {
         intuition:
             "A linear congruential generator keeps one integer state and advances it by multiply, add, and reduce modulo a fixed number. Each state maps deterministically to the next, so the sequence eventually repeats; choosing the constants well makes that cycle as long as the modulus.",

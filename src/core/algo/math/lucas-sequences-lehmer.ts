@@ -82,10 +82,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield {
         stepNumber: step,
+        entities: (U as number[]).map((v, i) => C(0, i, `U${i}=${v}`, v, "sorted")),
+        edges: [],
+        description: `Collected ${U.length} term(s) up to n = ${n}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { U: U.slice() },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
         entities: (U as number[]).map((v, i) => C(0, i, `${v}`, v, "sorted")),
         edges: [],
         description: `U(${P},${Q}) to ${n}: [${U}].`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { U },
     };

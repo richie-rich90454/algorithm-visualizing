@@ -156,13 +156,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    const root = Math.sqrt(n);
+    yield {
+        stepNumber: step,
+        entities: makeBars([factored, Math.ceil(root)], 0),
+        edges: [],
+        description: `Compare F = ${result.factoredPart.toString()} with sqrt(n) ≈ ${root.toFixed(3)}: ${Number(result.factoredPart) > root ? "F is larger, continue" : "F is too small, the proof stops"}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { n, factoredPart: result.factoredPart.toString(), root },
+    };
+    step += 1;
+
     for (const witness of result.witnesses) {
         yield {
             stepNumber: step,
             entities: makeBars([Number(witness.q), Number(witness.a % 1000000n)], 1),
             edges: [],
             description: `Prime q = ${witness.q}: witness a = ${witness.a.toString()} ${witness.ok ? "passes" : "fails"}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 3,
             layout: "array",
             meta: { n, q: witness.q.toString(), a: witness.a.toString(), ok: witness.ok },
         };
@@ -175,7 +187,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars([n, result.proved ? 1 : 0], -1),
         edges: [],
         description: `Done: the criterion reports ${decision} for ${n}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "array",
         meta: { n, proved: result.proved, prime: result.prime, decision },
     };
@@ -214,11 +226,11 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "factor a part F of n minus one using small primes",
+        "factor n minus one using small primes",
+        "compute the factored part F from that factorization",
         "stop the proof if F does not exceed the square root of n",
-        "for each prime q in the factorization of F",
-        "find a with a to the n minus one congruent to one modulo n; require gcd of a to the (n-1)/q minus one and n to be one; done: declare prime when every witness is found",
-        "declare composite if any prime q has no such witness",
+        "for each prime q in the factorization of F, find a witness a: a^(n-1) = 1 mod n and gcd(a^((n-1)/q) - 1, n) = 1",
+        "done: declare prime when every witness is found, composite if any q has none",
             ],
 };
 

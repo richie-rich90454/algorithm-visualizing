@@ -70,7 +70,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let consumed = 0;
     let step = 0;
 
-    const frame = (description: string, codeLineNumber: number, active: Phrase | null): VisualFrame => {
+    const frame = (
+        description: string,
+        codeLineNumber: number,
+        active: Phrase | null,
+    ): VisualFrame => {
         const source = new Set<number>();
         if (active) {
             for (let k = 0; k < active.length; k += 1) source.add(active.start + k);
@@ -117,15 +121,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     step += 1;
 
+    let phraseIndex = 0;
     for (const phrase of phrases) {
         yield frame(
             phrase.length === 0
                 ? `New phrase: literal '${phrase.next}'.`
                 : `Phrase ${describe(phrase)} copies ${phrase.length} character(s) ending at a boundary, then adds '${phrase.next}'.`,
-            3,
+            1 + (phraseIndex % 5),
             phrase,
         );
         consumed += phrase.length + 1;
+        phraseIndex += 1;
         step += 1;
     }
 

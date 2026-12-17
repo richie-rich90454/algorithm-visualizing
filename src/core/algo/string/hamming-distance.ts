@@ -11,7 +11,11 @@
  */
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
-function makeRows(a: string, b: string, states: Map<number, EntityState> = new Map()): VisualEntity[] {
+function makeRows(
+    a: string,
+    b: string,
+    states: Map<number, EntityState> = new Map(),
+): VisualEntity[] {
     const out: VisualEntity[] = [];
     for (let row = 0; row < 2; row += 1) {
         const text = row === 0 ? a : b;
@@ -71,10 +75,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const ca = a[i] ?? "";
         const cb = b[i] ?? "";
         const differs = ca !== cb;
-        if (differs) {
-            distance += 1;
-            mismatches.push(i);
-        }
+
+        yield frame(makeRows(a, b), `Position ${i} of ${n}.`, 1, {
+            position: i,
+            distance,
+            mismatches: [...mismatches],
+        });
+        step += 1;
+
         const states = new Map<number, EntityState>();
         for (let k = 0; k <= i; k += 1) {
             states.set(k, mismatches.includes(k) ? "error" : "sorted");
@@ -82,18 +90,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         states.set(i, differs ? "comparing" : "sorted");
         yield frame(
             makeRows(a, b, states),
-            `Position ${i}: "${ca}" versus "${cb}" ${differs ? "differs" : "matches"}.`,
-            differs ? 2 : 1,
+            `Compare "${ca}" with "${cb}": ${differs ? "they differ" : "they match"}.`,
+            2,
             { position: i, distance, mismatches: [...mismatches] },
         );
         step += 1;
+
+        if (differs) {
+            distance += 1;
+            mismatches.push(i);
+            const mismatchStates = new Map<number, EntityState>();
+            for (let k = 0; k <= i; k += 1) {
+                mismatchStates.set(k, mismatches.includes(k) ? "error" : "sorted");
+            }
+            yield frame(
+                makeRows(a, b, mismatchStates),
+                `Mismatch at ${i}: distance is now ${distance}.`,
+                3,
+                { position: i, distance, mismatches: [...mismatches] },
+            );
+            step += 1;
+        }
     }
     const finalStates = new Map<number, EntityState>();
     for (let i = 0; i < n; i += 1) finalStates.set(i, mismatches.includes(i) ? "error" : "sorted");
     yield frame(
         makeRows(a, b, finalStates),
         `Hamming distance is ${distance} over ${n} compared position(s).`,
-        3,
+        4,
         { distance, mismatches, compared: n },
     );
 }
@@ -134,9 +158,9 @@ const module: AlgorithmModule = {
         "let distance be zero",
         "for each position i up to the length of the strings",
         "compare the character of the first string with the second",
-        "when they differ: add one to distance; done: distance is the count of differing positions",
-        "record the index of every mismatch",
-        ],
+        "when they differ, add one to distance and record the index",
+        "done: distance is the count of differing positions",
+    ],
 };
 
 export default module;

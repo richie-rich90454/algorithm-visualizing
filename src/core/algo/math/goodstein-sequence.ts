@@ -96,23 +96,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(`Start the Goodstein sequence at ${term} with base 2.`, 0);
 
     while (term > 0 && steps < maxSteps) {
-        yield frame(`Term ${term} is positive and ${steps} < ${maxSteps}: continue.`, 6);
+        yield frame(`Term ${term} is positive and ${steps} < ${maxSteps}: continue.`, 1);
         const expansion = formatHereditary(term, base);
-        yield frame(`Write ${term} in hereditary base ${base}: ${expansion}.`, 1, { expansion });
+        yield frame(`Write ${term} in hereditary base ${base}: ${expansion}.`, 2, { expansion });
 
         const bumped = bump(term, base);
-        yield frame(`Replace ${base} by ${base + 1} and evaluate: ${bumped}.`, 2, { bumped });
+        yield frame(`Replace ${base} by ${base + 1} and evaluate: ${bumped}.`, 3, { bumped });
 
         const next = bumped - 1;
-        yield frame(`Subtract one: ${next}.`, 3, { next });
+        yield frame(`Subtract one: ${next}.`, 4, { next });
 
         base += 1;
-        yield frame(`Increment the base to ${base}.`, 4);
-
         term = next;
         sequence.push(term);
         steps += 1;
-        yield frame(`Record term ${term} after ${steps} step(s).`, 5);
+        yield frame(`Increment the base to ${base} and record term ${term} after ${steps} step(s).`, 4);
 
         if (!Number.isSafeInteger(term) || term > MAX_TERM) {
             stoppedEarly = true;
@@ -126,7 +124,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : stoppedEarly
               ? `Stopped at ${term}: the term exceeded the safe display limit.`
               : `Stopped after the ${maxSteps}-step budget at ${term}.`,
-        7,
+        4,
         { reachedZero: term === 0, stoppedEarly },
     );
 }
@@ -141,13 +139,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with n and base 2",
-        "write n in hereditary base notation",
+        "while the term is positive and the budget allows, write it in hereditary base notation",
         "replace every base by base + 1",
         "subtract one to get the next term",
-        "increment the base",
-        "record the new term",
-        "repeat while the term is positive and the budget allows",
-        "done: report the sequence and whether it reached zero",
+        "increment the base and record the new term; done: report the sequence and whether it reached zero",
     ],
     education: {
         intuition:

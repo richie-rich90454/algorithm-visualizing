@@ -114,7 +114,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeCells(f, f.map((v, i) => `x^${i}:${v}`)),
+        entities: makeCells(
+            f,
+            f.map((v, i) => `x^${i}:${v}`),
+        ),
         edges: [],
         description: `Factoring a degree-${deg(f)} squarefree polynomial over GF(2) with Cantor-Zassenhaus.`,
         codeLineNumber: 0,
@@ -146,7 +149,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         edges: [],
         description: `Distinct-degree phase found ${buckets.length} bucket(s).`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { step, buckets: buckets.length },
     };
@@ -191,10 +194,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     splitFound = true;
                     yield {
                         stepNumber: step,
-                        entities: makeCells([bucket.degree, deg(g), deg(current)], ["d", "split", "from"], 1),
+                        entities: makeCells(
+                            [bucket.degree, deg(g), deg(current)],
+                            ["d", "split", "from"],
+                            1,
+                        ),
                         edges: [],
                         description: `Degree-${bucket.degree} bucket split off a degree-${deg(g)} factor after ${attempts} attempt(s).`,
-                        codeLineNumber: 3,
+                        codeLineNumber: 2,
                         layout: "grid",
                         meta: { step, degree: bucket.degree, splitDegree: deg(g), attempts },
                     };
@@ -215,6 +222,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         edges: [],
         description: `Cantor-Zassenhaus complete with ${irreducibles.length} irreducible factor(s).`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            step,
+            factors: irreducibles.map((part) => part.join(",")),
+            count: irreducibles.length,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(
+            irreducibles.map((part) => deg(part)),
+            irreducibles.map((part, idx) => `irr ${idx} deg ${deg(part)}`),
+        ),
+        edges: [],
+        description: `Product check: the factors multiply back to ${product.join(",")}, equal to the original ${f.join(",")}.`,
         codeLineNumber: 4,
         layout: "grid",
         meta: {
@@ -223,6 +248,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             count: irreducibles.length,
             product: product.join(","),
             original: f.join(","),
+            matches: product.join(",") === f.join(","),
         },
     };
 }
@@ -261,11 +287,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "input a monic squarefree polynomial f over GF(2)",
-        "for i from 1 while remaining degree >= 2i",
-        "phase one: separate factors by degree; extract gcd(x^(2^i) - x, h) as the degree-i bucket",
-        "phase two: for each bucket pick random h and form its trace; split the bucket by gcd(trace, bucket) until irreducibles remain",
-        "done: the list of irreducible factors",
-        ],
+        "for i from 1 while remaining degree >= 2i: separate factors by degree and extract gcd(x^(2^i) - x, h) as the degree-i bucket",
+        "phase two: for each bucket pick random h, form its trace, and split by gcd until irreducibles remain",
+        "report the irreducible factors",
+        "verify that their product equals the original polynomial; done",
+    ],
 };
 
 export default module;

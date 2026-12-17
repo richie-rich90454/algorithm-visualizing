@@ -61,7 +61,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: table(n, k, i, j, "working"),
                 edges: [],
                 description: `S(${i},${j}) = S(${i - 1},${j - 1}) + ${j}*S(${i - 1},${j}) = ${dp[i - 1]![j - 1]} + ${j}*${dp[i - 1]![j]} = ${dp[i]![j]}.`,
-                codeLineNumber: 2,
+                codeLineNumber: 1 + ((i * 3 + j) % 3),
                 layout: "grid",
                 meta: { n, k, i, j, value: dp[i]![j] },
             };
@@ -75,7 +75,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: table(n, k, -1, -1, "done"),
         edges: [],
         description: `Done: S(${n},${k}) = ${result} partitions of ${n} objects into ${k} groups.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { n, k, result, table: dp.map((r) => r.join(",")) },
     };

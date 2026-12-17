@@ -171,7 +171,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const { sequence, gcd } = subresultantSequence(a, b);
 
     let step = 0;
-    yield frameFor(sequence.slice(0, 2), 1, step++, `Starting with A = ${showPoly(a)} and B = ${showPoly(b)}.`, 0);
+    yield frameFor(
+        sequence.slice(0, 2),
+        1,
+        step++,
+        `Starting with A = ${showPoly(a)} and B = ${showPoly(b)}.`,
+        0,
+    );
 
     for (let i = 2; i < sequence.length; i += 1) {
         yield frameFor(
@@ -179,13 +185,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             i,
             step++,
             `Primitive subresultant step ${i - 1}: remainder ${showPoly(sequence[i] ?? [0n])}.`,
-            2,
+            i === 2 ? 1 : 2,
         );
     }
 
     const finalSequence = sequence.slice();
     finalSequence.push(gcd);
-    yield frameFor(finalSequence, finalSequence.length - 1, step, `Primitive gcd: ${showPoly(gcd)}.`, 5, gcd.map(String));
+    yield frameFor(
+        finalSequence,
+        finalSequence.length - 1,
+        step++,
+        `Shift the pair to the last primitive remainder.`,
+        3,
+    );
+    yield frameFor(
+        finalSequence,
+        finalSequence.length - 1,
+        step,
+        `Primitive gcd: ${showPoly(gcd)}.`,
+        4,
+        gcd.map(String),
+    );
 }
 
 const module: AlgorithmModule = {
@@ -224,10 +244,9 @@ const module: AlgorithmModule = {
         "given integer polynomials A and B",
         "set R0 to the higher-degree polynomial and R1 to the other",
         "while R1 is not constant and not zero",
-        "compute the integer pseudo-remainder prem(R0, R1)",
-        "set R2 := prem(R0, R1) divided by its content",
+        "compute the integer pseudo-remainder prem(R0, R1) divided by its content",
         "shift R0 := R1 and R1 := R2; make R1 primitive and report it as the gcd",
-        ],
+    ],
 };
 
 export default module;

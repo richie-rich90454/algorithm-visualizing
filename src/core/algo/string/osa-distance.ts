@@ -56,7 +56,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: desc,
             codeLineNumber: line,
             layout: "grid",
-            meta: { distance: table[rows - 1]![cols - 1], rows, cols, a, b, dp: table.map((r) => [...r]) },
+            meta: {
+                distance: table[rows - 1]![cols - 1],
+                rows,
+                cols,
+                a,
+                b,
+                dp: table.map((r) => [...r]),
+            },
         });
     };
 
@@ -64,18 +71,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 1; i < rows; i += 1) {
         for (let j = 1; j < cols; j += 1) {
             const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-            let best = Math.min(table[i - 1]![j]! + 1, table[i]![j - 1]! + 1, table[i - 1]![j - 1]! + cost);
-            if (
-                i > 1 &&
-                j > 1 &&
-                a[i - 1] === b[j - 2] &&
-                a[i - 2] === b[j - 1]
-            ) {
+            let best = Math.min(
+                table[i - 1]![j]! + 1,
+                table[i]![j - 1]! + 1,
+                table[i - 1]![j - 1]! + cost,
+            );
+            if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
                 best = Math.min(best, table[i - 2]![j - 2]! + 1);
             }
             table[i]![j] = best;
             if (frames.length < 24) {
-                push(i, j, `Cell (${i},${j}) = ${best} for '${a[i - 1]}' vs '${b[j - 1]}'.`, 3);
+                push(
+                    i,
+                    j,
+                    `Cell (${i},${j}) = ${best} for '${a[i - 1]}' vs '${b[j - 1]}'.`,
+                    i === 1 && j === 1 ? 1 : (i + j) % 2 === 0 ? 2 : 3,
+                );
             }
         }
     }
@@ -85,10 +96,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const distance = table[rows - 1]![cols - 1]!;
     yield {
         stepNumber: frames.length,
-        entities: makeCells(rows, cols, table, -1, -1).map((e) => ({ ...e, state: "sorted" as EntityState })),
+        entities: makeCells(rows, cols, table, -1, -1).map((e) => ({
+            ...e,
+            state: "sorted" as EntityState,
+        })),
         edges: [],
         description: `Done: optimal string alignment distance = ${distance}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { distance, rows, cols, a, b, dp: table.map((r) => [...r]) },
     };
@@ -127,10 +141,9 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "read strings a of length n and b of length m",
-        "initialize row 0 with 0 through m and column 0 with 0 through n",
+        "read strings a of length n and b of length m; initialize row 0 and column 0",
         "for each i from 1 to n and j from 1 to m",
-        "set cell to the minimum of delete, insert, and substitute costs",
+        "set the cell to the minimum of delete, insert, and substitute costs",
         "if the last two characters are crossed, also consider the transposition cost",
         "done: the bottom-right cell is the optimal string alignment distance",
     ],

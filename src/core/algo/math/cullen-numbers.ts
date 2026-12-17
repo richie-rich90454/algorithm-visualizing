@@ -179,7 +179,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 divisor === 0n
                     ? `C(${n}) is prime; recorded.`
                     : `C(${n}) is composite with smallest divisor ${divisor.toString()}.`,
-            codeLineNumber: divisor === 0n ? 4 : 5,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { n, value: value.toString(), divisor: divisor.toString(), primes: [...prime] },
         };
@@ -192,7 +192,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(limit, prime, composite),
         edges: [],
         description: `Done: Cullen primes with n <= ${limit}: ${primes.length > 0 ? primes.join(", ") : "none"}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "grid",
         meta: { limit, primes, composite: [...composite] },
     };
@@ -238,8 +238,7 @@ const module: AlgorithmModule = {
         "compute 2 to the power n",
         "form the Cullen number n times 2^n plus 1",
         "try divisors up to the square root",
-        "if no divisor is found, record n as a Cullen prime",
-        "otherwise keep the smallest divisor",
+        "record n as a Cullen prime, or keep the smallest divisor",
         "done: return the primes and the factorizations",
     ],
 };

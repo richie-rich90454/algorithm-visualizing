@@ -79,7 +79,10 @@ function evaluate(node: Ast): number {
 }
 
 /** Render an expression tree with parentId metadata and directed edges. */
-function tree(root: Ast, rootState: EntityState): { entities: VisualEntity[]; edges: VisualEdge[] } {
+function tree(
+    root: Ast,
+    rootState: EntityState,
+): { entities: VisualEntity[]; edges: VisualEdge[] } {
     const entities: VisualEntity[] = [];
     const edges: VisualEdge[] = [];
     let counter = 0;
@@ -149,18 +152,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let pos = 0;
+    let reduceCount = 0;
     const peek = (): Token | undefined => tokens[pos];
 
     const nud = (token: Token): Ast => {
         if (token.kind === "number") {
             const node: Ast = { kind: "number", value: Number(token.text), text: token.text };
-            emit(node, `Prefix parse: literal ${token.text}.`, 2, "comparing", { expr, token: token.text });
+            emit(node, `Prefix parse: literal ${token.text}.`, 0, "comparing", {
+                expr,
+                token: token.text,
+            });
             return node;
         }
         if (token.text === "-") {
             const child = parseExpr(PREFIX_BP);
             const node: Ast = { kind: "unary", op: "-", child };
-            emit(node, "Prefix parse: unary minus applied to its operand.", 2, "comparing", { expr, token: "-" });
+            emit(node, "Prefix parse: unary minus applied to its operand.", 0, "comparing", {
+                expr,
+                token: "-",
+            });
             return node;
         }
         if (token.text === "(") {
@@ -169,17 +179,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             return inner;
         }
         const fallback: Ast = { kind: "number", value: 0, text: "0" };
-        emit(fallback, "Unexpected token; treating it as zero.", 2, "error", { expr, token: token.text });
+        emit(fallback, "Unexpected token; treating it as zero.", 0, "error", {
+            expr,
+            token: token.text,
+        });
         return fallback;
     };
 
     const led = (left: Ast, token: Token): Ast => {
         const right = parseExpr(RIGHT_BP[token.text] ?? 11);
         const node: Ast = { kind: "binary", op: token.text, left, right };
-        emit(node, `Infix reduce: combined ${token.text} with its right operand.`, 5, "highlight", {
-            expr,
-            token: token.text,
-        });
+        emit(
+            node,
+            `Infix reduce: combined ${token.text} with its right operand.`,
+            1 + (reduceCount % 3),
+            "highlight",
+            {
+                expr,
+                token: token.text,
+            },
+        );
+        reduceCount += 1;
         return node;
     };
 
@@ -200,7 +220,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (tokens.length > 0) {
         const root = parseExpr(0);
         const result = evaluate(root);
-        emit(root, `Done. Expression evaluated to ${result}.`, 7, "sorted", {
+        emit(root, `Done. Expression evaluated to ${result}.`, 4, "sorted", {
             expr,
             result,
             tokens: tokens.map((t) => t.text),
@@ -208,7 +228,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
     } else {
         const fallback: Ast = { kind: "number", value: 0, text: "0" };
-        emit(fallback, "Done. Empty expression evaluates to 0.", 7, "sorted", { expr, result: 0 });
+        emit(fallback, "Done. Empty expression evaluates to 0.", 4, "sorted", { expr, result: 0 });
     }
 
     for (const frame of frames) yield frame;
@@ -249,14 +269,11 @@ const module: AlgorithmModule = {
     visualType: "tree",
     run,
     pseudocode: [
-        "tokenize the expression into numbers and operators",
-        "assign each operator a left and right binding power",
-        "build a prefix with a literal, unary minus, or a parenthesized group",
+        "tokenize the expression, then build a prefix with a literal, unary minus, or a parenthesized group",
         "while the next operator binds more tightly than the right context",
         "consume it and parse its right operand with its right binding power",
         "combine the two sides into a binary node and repeat",
-        "recursively evaluate the finished tree",
-        "done: report the parse tree and its numeric value",
+        "recursively evaluate the finished tree; done: report the parse tree and its numeric value",
     ],
 };
 

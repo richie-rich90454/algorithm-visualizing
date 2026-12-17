@@ -26,7 +26,12 @@
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
 function egcd(a: bigint, b: bigint): { g: bigint; x: bigint; y: bigint } {
-    let oldR = a; let r = b; let oldS = 1n; let s = 0n; let oldT = 0n; let t = 1n;
+    let oldR = a;
+    let r = b;
+    let oldS = 1n;
+    let s = 0n;
+    let oldT = 0n;
+    let t = 1n;
     while (r !== 0n) {
         const q = oldR / r;
         [oldR, r] = [r, oldR - q * r];
@@ -56,10 +61,14 @@ function modPow(base: bigint, exponent: bigint, modulus: bigint): bigint {
 }
 
 function power(base: bigint, exponent: bigint, modulus: bigint): bigint {
-    return exponent < 0n ? modPow(modInverse(base, modulus), -exponent, modulus) : modPow(base, exponent, modulus);
+    return exponent < 0n
+        ? modPow(modInverse(base, modulus), -exponent, modulus)
+        : modPow(base, exponent, modulus);
 }
 
-function bars(labels: Array<{ id: string; label: string; value: number; state: EntityState }>): VisualEntity[] {
+function bars(
+    labels: Array<{ id: string; label: string; value: number; state: EntityState }>,
+): VisualEntity[] {
     return labels.map((entry) => ({
         id: entry.id,
         type: "bar" as const,
@@ -97,7 +106,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Two ciphertexts share modulus ${n.toString()} under coprime exponents ${e1} and ${e2}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { n: n.toString(), e1: e1.toString(), e2: e2.toString(), c1: c1.toString(), c2: c2.toString() },
+        meta: {
+            n: n.toString(),
+            e1: e1.toString(),
+            e2: e2.toString(),
+            c1: c1.toString(),
+            c2: c2.toString(),
+        },
     };
 
     if (g !== 1n) {
@@ -126,17 +141,56 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { a: a.toString(), b: b.toString() },
     };
 
-    const recovered = (power(c1, a, n) * power(c2, b, n)) % n;
+    const p1 = power(c1, a, n);
+    const p2 = power(c2, b, n);
     yield {
         stepNumber: step,
         entities: bars([
-            { id: "bar0", label: `c1^(${a})`, value: Number(power(c1, a, n) % 100000n), state: "visited" },
-            { id: "bar1", label: `c2^(${b})`, value: Number(power(c2, b, n) % 100000n), state: "visited" },
-            { id: "bar2", label: `m=${recovered}`, value: Number(recovered % 100000n), state: "sorted" },
+            { id: "bar0", label: `c1^(${a})`, value: Number(p1 % 100000n), state: "visited" },
+            { id: "bar1", label: `c2^(${b})`, value: Number(p2 % 100000n), state: "visited" },
         ]),
         edges: [],
-        description: `Combining the ciphertexts recovers m = ${recovered.toString()}.`,
+        description: `Raise each ciphertext to its Bezout coefficient${a < 0n || b < 0n ? ", using modular inverses for the negative ones" : ""}: c1^${a} and c2^${b}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { a: a.toString(), b: b.toString(), c1Pow: p1.toString(), c2Pow: p2.toString() },
+    };
+    step += 1;
+
+    const recovered = (p1 * p2) % n;
+    yield {
+        stepNumber: step,
+        entities: bars([
+            { id: "bar0", label: `c1^(${a})`, value: Number(p1 % 100000n), state: "visited" },
+            { id: "bar1", label: `c2^(${b})`, value: Number(p2 % 100000n), state: "visited" },
+            {
+                id: "bar2",
+                label: `m=${recovered}`,
+                value: Number(recovered % 100000n),
+                state: "sorted",
+            },
+        ]),
+        edges: [],
+        description: `Multiply the two powers modulo ${n.toString()} to get m = ${recovered.toString()}.`,
         codeLineNumber: 3,
+        layout: "array",
+        meta: { n: n.toString(), recovered: recovered.toString(), matches: recovered === message },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars([
+            {
+                id: "bar0",
+                label: `m=${recovered}`,
+                value: Number(recovered % 100000n),
+                state: "sorted",
+            },
+        ]),
+        edges: [],
+        description: `Done: recovered m = ${recovered.toString()}${recovered === message ? ", matching the original message" : ""}.`,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             n: n.toString(),
@@ -183,10 +237,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "given n, coprime e1 and e2, and two ciphertexts; compute c1 := m^e1 mod n and c2 := m^e2 mod n",
         "use extended Euclid to find a, b with a*e1 + b*e2 = 1",
-        "for a negative exponent take the modular inverse",
-        "if the gcd is not 1, report that recovery fails; compute m := c1^a times c2^b modulo n",
+        "for a negative exponent take the modular inverse of that ciphertext",
+        "compute m := c1^a times c2^b modulo n",
         "report the recovered message",
-        ],
+    ],
 };
 
 export default module;

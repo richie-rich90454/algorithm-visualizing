@@ -104,6 +104,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let iteration = 0; iteration < 10000 && k !== 1; iteration += 1) {
         const modulus = Math.abs(k);
 
+        yield {
+            stepNumber: step,
+            entities: makeBars(a, b, k),
+            edges: [],
+            description: `Repeat while k is not 1: current triple (${a}, ${b}, ${k}).`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { D, x: a, y: b, k, iteration: iteration + 1 },
+        };
+        step += 1;
+
         // Find the residue r with a + b*r congruent to 0 modulo k.
         let residue = -1;
         for (let m = 0; m < modulus; m += 1) {
@@ -143,7 +154,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description:
                 `Composition ${iteration + 1}: choose m=${bestM} so a + b*m is divisible by ${k}; ` +
                 `invariant a squared minus ${D} b squared = ${k}.`,
-            codeLineNumber: 1,
+            codeLineNumber: 2,
             layout: "array",
             meta: { D, x: a, y: b, k, m: bestM, iteration: iteration + 1 },
         };
@@ -158,7 +169,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(a, b, k),
             edges: [],
             description: `New triple (${a}, ${b}, ${k}) still satisfies a squared minus ${D} b squared = ${k}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 3,
             layout: "array",
             meta: { D, x: a, y: b, k, iteration: iteration + 1 },
         };
@@ -213,12 +224,12 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "set a = ceil(sqrt(D)), b = 1, k = a squared minus D; while k is not 1",
+        "set a = ceil(sqrt(D)), b = 1, k = a squared minus D (if k is zero, x = a and y = 0 solve it)",
+        "while k is not 1",
         "choose m with a + b*m divisible by k, minimizing |m squared minus D|",
-        "set a = (a*m + D*b)/|k| and b = (a + b*m)/|k|; set k = (m squared minus D)/k",
-        "repeat until k = 1",
+        "set a = (a*m + D*b)/|k|, b = (a + b*m)/|k|, and k = (m squared minus D)/k",
         "done: x = a and y = b solve the Pell equation",
-        ],
+    ],
 };
 
 export default module;

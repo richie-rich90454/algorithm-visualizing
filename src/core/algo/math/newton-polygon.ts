@@ -111,6 +111,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { prime: p, points, hull: [], slopes: [] },
     };
 
+    yield {
+        stepNumber: step++,
+        entities: initial.entities,
+        edges: [],
+        description: `Valuations computed: ${points.map((point) => `(${point[0]}, ${point[1]})`).join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { prime: p, points, hull: [], slopes: [] },
+    };
+
+    const sorted = points.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    yield {
+        stepNumber: step++,
+        entities: build(sorted, hull, "points", -1).entities,
+        edges: [],
+        description: `Points sorted by index: ${sorted.map((point) => `(${point[0]}, ${point[1]})`).join(", ")}.`,
+        codeLineNumber: 2,
+        layout: "point",
+        meta: { prime: p, points: sorted, hull: [], slopes: [] },
+    };
+
     for (let i = 0; i < points.length; i += 1) {
         const scan = build(points, hull, "scan", i);
         yield {
@@ -118,7 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: scan.entities,
             edges: [],
             description: `Scanning point (${points[i]?.[0]}, ${points[i]?.[1]}); discard it when it bends above the lower chain.`,
-            codeLineNumber: 1,
+            codeLineNumber: 3,
             layout: "point",
             meta: { prime: p, points, hull: [], active: points[i] },
         };
@@ -134,7 +155,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: done.entities,
         edges: done.edges,
         description: `Newton polygon has ${hull.length} vertex/vertices with slopes ${slopes.join(", ") || "none"}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "point",
         meta: { prime: p, points, hull, slopes },
     };

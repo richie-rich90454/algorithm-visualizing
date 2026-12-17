@@ -149,10 +149,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield {
         stepNumber: step,
+        entities: [C(0, 0, `ord=${ord}`, ord, "highlight")],
+        edges: [],
+        description: `After shrinking, ord = ${ord}.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { ord },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: [C(0, 0, `${a}^${ord}=${modPow(a, ord, n)}`, modPow(a, ord, n), "comparing")],
+        edges: [],
+        description: `Check: ${a}^${ord} mod ${n} = ${modPow(a, ord, n)}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { ord },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
         entities: [C(0, 0, `ord=${ord}`, ord, "sorted")],
         edges: [],
-        description: `ord_${n}(${a}) = ${ord}.`,
-        codeLineNumber: 2,
+        description: `Done: ord_${n}(${a}) = ${ord} is minimal and divides ${phi}.`,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ord },
     };

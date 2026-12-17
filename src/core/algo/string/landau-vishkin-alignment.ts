@@ -23,7 +23,11 @@ function makeRows(a: string, b: string, active: number[] = []): VisualEntity[] {
                 type: "cell" as const,
                 label: char,
                 value: char,
-                state: (active.includes(col) ? "comparing" : row === 0 ? "idle" : "unvisited") as EntityState,
+                state: (active.includes(col)
+                    ? "comparing"
+                    : row === 0
+                      ? "idle"
+                      : "unvisited") as EntityState,
                 x: 0,
                 y: 0,
                 width: 0,
@@ -36,7 +40,10 @@ function makeRows(a: string, b: string, active: number[] = []): VisualEntity[] {
 }
 
 /** Furthest-reaching diagonal computation of unit-cost edit distance. */
-function landauVishkin(a: string, b: string): { distance: number; rounds: Array<{ k: number; reach: Array<[number, number]> }> } {
+function landauVishkin(
+    a: string,
+    b: string,
+): { distance: number; rounds: Array<{ k: number; reach: Array<[number, number]> }> } {
     const n = a.length;
     const m = b.length;
     const rounds: Array<{ k: number; reach: Array<[number, number]> }> = [];
@@ -92,17 +99,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     const { distance, rounds } = landauVishkin(a, b);
-    yield frame(makeRows(a, b), `Finding the edit distance between "${a}" and "${b}" by diagonals.`, 0);
+    yield frame(
+        makeRows(a, b),
+        `Finding the edit distance between "${a}" and "${b}" by diagonals.`,
+        0,
+    );
     step += 1;
     const shown = rounds.slice(0, 6);
     for (const round of shown) {
-        const active = round.reach.length > 0
-            ? [Math.min(a.length - 1, Math.max(0, round.reach[round.reach.length - 1]![0] + round.reach.length))]
-            : [];
+        const active =
+            round.reach.length > 0
+                ? [
+                      Math.min(
+                          a.length - 1,
+                          Math.max(0, round.reach[round.reach.length - 1]![0] + round.reach.length),
+                      ),
+                  ]
+                : [];
         yield frame(
             makeRows(a, b, active),
             `Edit count k=${round.k}: furthest reaches on ${round.reach.length} diagonal(s).`,
-            round.k === 0 ? 1 : 2,
+            round.k === 0 ? 1 : round.k % 2 === 1 ? 2 : 3,
             {
                 k: round.k,
                 reach: round.reach.map(([d, x]) => `${d}:${x}`),
@@ -120,12 +137,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         step += 1;
     }
-    yield frame(
-        makeRows(a, b),
-        `Edit distance is ${distance}.`,
-        4,
-        { distance, rounds: rounds.length },
-    );
+    yield frame(makeRows(a, b), `Edit distance is ${distance}.`, 4, {
+        distance,
+        rounds: rounds.length,
+    });
 }
 
 const module: AlgorithmModule = {
@@ -163,10 +178,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "store a furthest reach of minus one on every diagonal",
         "for each edit count k from zero upward",
-        "visit diagonals from minus k to k in steps of two",
-        "take the best prior reach from a neighboring diagonal or a skip",
-        "extend forward while the two characters match; stop when a reach covers the end of both strings; report k as the edit distance",
-        ],
+        "visit diagonals from minus k to k, taking the best prior reach from a neighbor or a skip",
+        "extend forward while the two characters match",
+        "stop when a reach covers the end of both strings; report k as the edit distance",
+    ],
 };
 
 export default module;

@@ -22,7 +22,9 @@ interface ColumnCheck {
 }
 
 function normalizeWord(value: unknown): string {
-    return String(value ?? "").toUpperCase().replace(/[^A-Z]/g, "");
+    return String(value ?? "")
+        .toUpperCase()
+        .replace(/[^A-Z]/g, "");
 }
 
 function lettersOf(addends: string[], result: string): string[] {
@@ -52,7 +54,8 @@ function searchOrder(addends: string[], result: string): string[] {
     for (const word of words) {
         [...word].forEach((ch, index) => {
             const column = word.length - 1 - index;
-            if (!rightmost.has(ch) || column < (rightmost.get(ch) as number)) rightmost.set(ch, column);
+            if (!rightmost.has(ch) || column < (rightmost.get(ch) as number))
+                rightmost.set(ch, column);
         });
     }
     for (const word of words) {
@@ -61,9 +64,11 @@ function searchOrder(addends: string[], result: string): string[] {
             sequence += 1;
         }
     }
-    return [...rightmost.keys()].sort((a, b) =>
-        (rightmost.get(a) as number) - (rightmost.get(b) as number)
-        || (firstSeen.get(a) as number) - (firstSeen.get(b) as number));
+    return [...rightmost.keys()].sort(
+        (a, b) =>
+            (rightmost.get(a) as number) - (rightmost.get(b) as number) ||
+            (firstSeen.get(a) as number) - (firstSeen.get(b) as number),
+    );
 }
 
 function checkColumns(
@@ -101,7 +106,10 @@ function checkColumns(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const cfg = (input as { addends?: string[]; result?: string } | null) ?? {};
     const rawAddends = Array.isArray(cfg.addends) ? cfg.addends : ["SEND", "MORE"];
-    const addends = rawAddends.map(normalizeWord).filter((word) => word.length > 0).slice(0, 3);
+    const addends = rawAddends
+        .map(normalizeWord)
+        .filter((word) => word.length > 0)
+        .slice(0, 3);
     const result = normalizeWord(cfg.result ?? "MONEY");
     const safeAddends = addends.length > 0 ? addends : ["SEND", "MORE"];
     const safeResult = result.length > 0 ? result : "MONEY";
@@ -117,7 +125,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let backtracks = 0;
     let step = 0;
 
-    const frame = (line: number, description: string, meta: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        line: number,
+        description: string,
+        meta: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = [];
         const pushWord = (word: string, row: number, kind: string): void => {
             [...word].forEach((ch, col) => {
@@ -127,7 +139,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     type: "character" as const,
                     label: digit === undefined ? ch : `${ch}${digit}`,
                     value: ch,
-                    state: (ch === currentLetter ? "active" : digit === undefined ? "idle" : "sorted") as EntityState,
+                    state: (ch === currentLetter
+                        ? "active"
+                        : digit === undefined
+                          ? "idle"
+                          : "sorted") as EntityState,
                     x: 0,
                     y: 0,
                     width: 0,
@@ -155,11 +171,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(0, `Solve ${safeAddends.join(" + ")} = ${safeResult} with ${letters.length} letters.`, { phase: "setup" });
+    yield frame(
+        0,
+        `Solve ${safeAddends.join(" + ")} = ${safeResult} with ${letters.length} letters.`,
+        { phase: "setup" },
+    );
     step += 1;
 
     if (letters.length > 10) {
-        yield frame(7, "More than ten distinct letters, so no digit assignment exists.", { solved: false });
+        yield frame(6, "More than ten distinct letters, so no digit assignment exists.", {
+            solved: false,
+        });
         return;
     }
 
@@ -168,7 +190,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const finalCheck = checkColumns(assign, safeAddends, safeResult);
             if (finalCheck.ok) {
                 solution = Object.fromEntries(assign);
-                yield frame(6, `Every column matches and the final carry is zero: ${JSON.stringify(solution)}.`, { solved: true });
+                yield frame(
+                    5,
+                    `Every column matches and the final carry is zero: ${JSON.stringify(solution)}.`,
+                    { solved: true },
+                );
                 step += 1;
                 return true;
             }
@@ -189,15 +215,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             const check = checkColumns(assign, safeAddends, safeResult);
             for (const column of check.checks) {
-                yield frame(2, `Column ${column.column}: ${column.sum} with carry in ${column.carryIn}.`, { column: column.column });
+                yield frame(
+                    2,
+                    `Column ${column.column}: ${column.sum} with carry in ${column.carryIn}.`,
+                    { column: column.column },
+                );
                 step += 1;
-                yield frame(3, column.ok
-                    ? `Sum ${column.sum} ends in ${column.sum % 10}, matching result digit ${column.resultDigit}.`
-                    : `Sum ${column.sum} ends in ${column.sum % 10}, but the result digit is ${column.resultDigit}.`, { column: column.column });
+                yield frame(
+                    3,
+                    column.ok
+                        ? `Sum ${column.sum} ends in ${column.sum % 10}, matching result digit ${column.resultDigit}.`
+                        : `Sum ${column.sum} ends in ${column.sum % 10}, but the result digit is ${column.resultDigit}.`,
+                    { column: column.column },
+                );
                 step += 1;
                 if (!column.ok) break;
                 if (column.carryOut > 0) {
-                    yield frame(4, `Carry ${column.carryOut} into column ${column.column + 1}.`, { carry: column.carryOut });
+                    yield frame(4, `Carry ${column.carryOut} into column ${column.column + 1}.`, {
+                        carry: column.carryOut,
+                    });
                     step += 1;
                 }
             }
@@ -207,7 +243,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             assign.delete(letter);
             used[digit] = false;
             backtracks += 1;
-            yield frame(5, `Undo ${letter} = ${digit} and try another digit.`, { letter, digit });
+            yield frame(1, `Undo ${letter} = ${digit} and try another digit.`, { letter, digit });
             step += 1;
         }
         currentLetter = null;
@@ -217,14 +253,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield* search(0);
 
     currentLetter = null;
-    yield frame(7, solution
-        ? `Done: ${JSON.stringify(solution)} satisfies ${safeAddends.join(" + ")} = ${safeResult}.`
-        : `Done: no assignment of digits satisfies ${safeAddends.join(" + ")} = ${safeResult}.`, {
-        solved: solution !== null,
-        solution: solution ?? {},
-        totalAssignments: assignments,
-        totalBacktracks: backtracks,
-    });
+    yield frame(
+        6,
+        solution
+            ? `Done: ${JSON.stringify(solution)} satisfies ${safeAddends.join(" + ")} = ${safeResult}.`
+            : `Done: no assignment of digits satisfies ${safeAddends.join(" + ")} = ${safeResult}.`,
+        {
+            solved: solution !== null,
+            solution: solution ?? {},
+            totalAssignments: assignments,
+            totalBacktracks: backtracks,
+        },
+    );
 }
 
 const mod: AlgorithmModule = {
@@ -237,11 +277,10 @@ const mod: AlgorithmModule = {
     run,
     pseudocode: [
         "collect the letters; a leading letter cannot be zero",
-        "assign the next unused digit to the next letter",
+        "assign the next unused digit to the next letter, undoing it if a column fails",
         "for each fully assigned column, add its digits and the carry",
         "require the result letter to equal that sum modulo ten",
         "carry the quotient into the next column",
-        "if a column fails, undo the digit and try another",
         "when all letters are assigned and the carry is zero, record the solution",
         "done: report the solution or that none exists",
     ],

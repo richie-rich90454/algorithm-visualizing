@@ -188,13 +188,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const digit = mod(n * inv, prime);
         matrix[3]![i] = digit;
         digits.push(digit);
-        yield frame(columnStates(i, "comparing"), `Digit a_${i} = ${n} * ${inv} mod ${prime} = ${digit}.`, 3, {
+        yield frame(columnStates(i, "comparing"), `Digit a_${i} = ${n} * ${inv} mod ${prime} = ${digit}.`, 2, {
             index: i,
             digit,
         });
 
         n = (n - digit * d) / prime;
-        yield frame(columnStates(i, "comparing"), `Update n = (${matrix[1]![i]} - ${digit} * ${d}) / ${prime} = ${n}.`, 4, {
+        yield frame(columnStates(i, "comparing"), `Update n = (${matrix[1]![i]} - ${digit} * ${d}) / ${prime} = ${n}.`, 3, {
             index: i,
             remainderNumerator: n,
         });
@@ -204,7 +204,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         d /= g;
         matrix[1]![i] = n;
         matrix[2]![i] = d;
-        yield frame(columnStates(i, "comparing"), `Reduce ${n}/${d} by the gcd ${g}.`, 5, {
+        yield frame(columnStates(i, "comparing"), `Reduce ${n}/${d} by the gcd ${g}.`, 3, {
             index: i,
             gcd: g,
             numerator: n,
@@ -216,7 +216,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             repeat >= 0
                 ? `The remainder ${n}/${d} lies in the cycle that started at position ${repeat}: the digits repeat.`
                 : `Record digit ${digit}; the remainder is now ${n}/${d}.`,
-            7,
+            4,
             { index: i, digit, repeatedAt: repeat },
         );
 
@@ -230,14 +230,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         reachedExact
             ? "Stop: the remainder is 0, so the expansion terminates."
             : `Stop: the digit limit ${limit} was reached.`,
-        6,
+        5,
         { partial, stopped: reachedExact ? "exact" : "limit" },
     );
 
     yield frame(
         new Map(),
         `Done: the first ${digits.length} digit(s) in base ${prime} are [${digits.join(", ")}]; the partial sum ${partial} agrees with ${numerator}/${denominator} modulo ${prime ** digits.length}.`,
-        8,
+        6,
         { partial, modulus: prime ** digits.length, stopped: reachedExact ? "exact" : "limit" },
     );
 }
@@ -253,13 +253,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "reduce the fraction n/d and choose the prime p",
-        "for each digit position i from 0",
-        "find the inverse of d modulo p",
-        "set digit a_i = n * inverse modulo p",
-        "update n = (n - a_i * d) / p",
-        "reduce the new fraction by the greatest common divisor",
-        "stop when n = 0 or the digit limit is reached",
+        "for each digit position i from 0: the remainder is n/d",
+        "find the inverse of d modulo p and set digit a_i = n * inverse modulo p",
+        "update n = (n - a_i * d) / p and reduce the new fraction by the gcd",
         "record the digit and note a repeated remainder",
+        "stop when n = 0 or the digit limit is reached",
         "done: report the digits and the p-adic partial sum",
     ],
     education: {

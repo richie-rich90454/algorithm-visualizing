@@ -124,6 +124,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 // Equal: continue comparing with the shifted k.
                 k += 1;
                 j += 1;
+                yield {
+                    stepNumber: step,
+                    entities: makeText(text, states),
+                    edges: [],
+                    description: `Equal characters extend the run to offset ${k}.`,
+                    codeLineNumber: 2,
+                    layout: "text",
+                    meta: {
+                        comparisons,
+                        shifts: 0,
+                        factors: factors.length,
+                        matches: factors.map(([s, e]) => `${s}-${e}`),
+                    },
+                };
+                step += 1;
             }
         }
 
@@ -150,7 +165,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeText(text, doneStates),
             edges: [],
             description: `Emitted factor ${factors.length}: "${text.slice(factors[factors.length - 1]?.[0], (factors[factors.length - 1]?.[1] ?? 0) + 1)}".`,
-            codeLineNumber: 2,
+            codeLineNumber: 3,
             layout: "text",
             meta: {
                 comparisons,
@@ -169,7 +184,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeText(text),
         edges: [],
         description: `Lyndon factorization: "${factorStrings.join(" | ")}".`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "text",
         meta: {
             comparisons,
@@ -182,25 +197,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Duval Lyndon module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A Lyndon word is strictly smaller than all of its rotations. Duval's algorithm computes the unique non-increasing factorization of a string into Lyndon words using three pointers i, j, and k that compare characters and emit a factor whenever the order breaks.",
-        "invariants": [
+        intuition:
+            "A Lyndon word is strictly smaller than all of its rotations. Duval's algorithm computes the unique non-increasing factorization of a string into Lyndon words using three pointers i, j, and k that compare characters and emit a factor whenever the order breaks.",
+        invariants: [
             "The candidate starting at i has been compared up to j with offset k, and while text[k] equals text[j] the candidate repeats a Lyndon prefix.",
-            "When text[k] is less than text[j] the candidate is still Lyndon; when greater, the factor boundary is found."
+            "When text[k] is less than text[j] the candidate is still Lyndon; when greater, the factor boundary is found.",
         ],
-        "correctness": "The Chen-Fox-Lyndon theorem guarantees a unique non-increasing factorization. Duval's comparisons detect exactly when the candidate stops being Lyndon and emit the maximal repeated Lyndon prefix; the three pointers only move forward, so every emitted block is a Lyndon word and their concatenation is the input.",
-        "complexityRationale": "Each character is compared a constant number of times because i, j, and k never decrease, giving O(n) time. Only a few integer pointers are stored, so auxiliary space is O(1).",
-        "uses": [
+        correctness:
+            "The Chen-Fox-Lyndon theorem guarantees a unique non-increasing factorization. Duval's comparisons detect exactly when the candidate stops being Lyndon and emit the maximal repeated Lyndon prefix; the three pointers only move forward, so every emitted block is a Lyndon word and their concatenation is the input.",
+        complexityRationale:
+            "Each character is compared a constant number of times because i, j, and k never decrease, giving O(n) time. Only a few integer pointers are stored, so auxiliary space is O(1).",
+        uses: [
             "Computing minimal rotations and canonical forms",
             "String periodicity and run detection",
-            "The first stage of the runs algorithm"
+            "The first stage of the runs algorithm",
         ],
-        "references": [
+        references: [
             "Duval, Factorizing Words over an Ordered Alphabet, 1983",
-            "Crochemore et al., Algorithms on Strings"
+            "Crochemore et al., Algorithms on Strings",
         ],
-        "workedExample": "For \"banana\", Duval emits \"b\", then \"an\", \"an\", and \"a\": four Lyndon factors in non-increasing order that concatenate back to \"banana\"."
+        workedExample:
+            'For "banana", Duval emits "b", then "an", "an", and "a": four Lyndon factors in non-increasing order that concatenate back to "banana".',
     },
     id: "duval-lyndon",
     name: "Duval Lyndon Factorization",
@@ -211,12 +229,12 @@ const module: AlgorithmModule = {
     visualType: "text",
     run,
     pseudocode: [
-        "initialize factor start i at beginning of text; set pointers j and k for Lyndon comparison",
-        "compare characters while maintaining order",
-        "advance on equal characters extending run",
-        "emit factor when smaller character breaks order; reset pointers past emitted factor boundary",
-        "report list of Lyndon factors",
-        ],
+        "initialize factor start i at the beginning; set pointers j and k",
+        "compare text[k] with text[j]",
+        "advance on equal characters, extending the run",
+        "on a smaller character restart k; on a larger one emit the factor and reset past it",
+        "done: report the list of Lyndon factors",
+    ],
 };
 
 export default module;

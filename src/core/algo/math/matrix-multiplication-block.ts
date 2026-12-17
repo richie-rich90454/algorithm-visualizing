@@ -73,7 +73,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let blockIndex = 0;
     for (let ib = 0; ib < n; ib += block) {
         for (let jb = 0; jb < n; jb += block) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(c, blockIndex, block, block),
+                edges: [],
+                description: `Output block (${Math.floor(ib / block)}, ${Math.floor(jb / block)}).`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: { rows: n, cols: n, n, block, product: c.flat(), blockIndex, ib, jb },
+            };
+            step += 1;
             for (let kb = 0; kb < n; kb += block) {
+                yield {
+                    stepNumber: step,
+                    entities: makeEntities(c, blockIndex, block, block),
+                    edges: [],
+                    description: `Accumulate using k-block ${Math.floor(kb / block)}.`,
+                    codeLineNumber: 2,
+                    layout: "grid",
+                    meta: { rows: n, cols: n, n, block, product: c.flat(), blockIndex, ib, jb, kb },
+                };
+                step += 1;
                 for (let i = ib; i < Math.min(ib + block, n); i += 1) {
                     for (let j = jb; j < Math.min(jb + block, n); j += 1) {
                         let sum = c[i]![j]!;
@@ -87,8 +107,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     stepNumber: step,
                     entities: makeEntities(c, blockIndex, block, block),
                     edges: [],
-                    description: `Accumulate output block (${Math.floor(ib / block)}, ${Math.floor(jb / block)}) using k-block ${Math.floor(kb / block)}.`,
-                    codeLineNumber: 1,
+                    description: `Finished k-block ${Math.floor(kb / block)} for output block (${Math.floor(ib / block)}, ${Math.floor(jb / block)}).`,
+                    codeLineNumber: 3,
                     layout: "grid",
                     meta: { rows: n, cols: n, n, block, product: c.flat(), blockIndex, ib, jb, kb },
                 };
@@ -103,7 +123,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(c, -1, block, block),
         edges: [],
         description: `Done: the blocked product of the two ${n} by ${n} matrices is complete.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { rows: n, cols: n, n, block, product: c.flat(), blocks: blockIndex },
     };
@@ -133,9 +153,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "zero the output matrix C",
-        "for each output block row and column; for each k block accumulate the product of the A and B blocks",
+        "for each output block row and column",
+        "for each k block, accumulate the A and B block product",
         "within a block use the ordinary triple loop",
-        "advance to the next output block",
         "done: report the completed product matrix C",
         ],
     education: {

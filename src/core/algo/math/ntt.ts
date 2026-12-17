@@ -118,6 +118,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return result;
     };
     const bits = Math.round(Math.log2(n));
+    yield {
+        stepNumber: step,
+        entities: makeBars(a),
+        edges: [],
+        description: `Plan ${bits} butterfly stage(s) over ${n} coefficients.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { n, stages: bits },
+    };
+    step += 1;
     for (let i = 0; i < n; i += 1) {
         const j = reverseBits(i, bits);
         if (j > i) {

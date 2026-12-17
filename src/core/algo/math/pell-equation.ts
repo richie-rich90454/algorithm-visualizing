@@ -124,7 +124,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(0, `Solve x^2 - ${D} y^2 = 1 with a0 = floor(sqrt(${D})) = ${a0}.`, -1);
 
     if (a0 * a0 === D) {
-        yield frame(7, `${D} is a perfect square, so no nontrivial solution exists.`, -1);
+        yield frame(5, `${D} is a perfect square, so no nontrivial solution exists.`, -1);
         return;
     }
 
@@ -159,11 +159,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(3, `Residue is ${residue}, not 1; keep expanding.`, convergents.length - 1);
 
         m = d * a - m;
-        yield frame(4, `Update m = d a - m = ${m}.`, convergents.length - 1);
         d = (D - m * m) / d;
-        yield frame(5, `Update d = (D - m^2) / d = ${d}.`, convergents.length - 1);
         a = Math.floor((a0 + m) / d);
-        yield frame(6, `Next partial quotient a = floor((a0 + m) / d) = ${a}.`, convergents.length - 1);
+        yield frame(4, `Update m = ${m}, d = ${d}, next partial quotient a = ${a}.`, convergents.length - 1);
 
         pPrev2 = pPrev1;
         pPrev1 = p;
@@ -172,9 +170,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     if (!meta.solved) {
-        yield frame(7, `No solution within ${cap} convergents for D = ${D}.`, -1);
+        yield frame(5, `No solution within ${cap} convergents for D = ${D}.`, -1);
     } else {
-        yield frame(7, `Done: ${meta.p}^2 - ${D} * ${meta.q}^2 = 1.`, convergents.length - 1);
+        yield frame(5, `Done: ${meta.p}^2 - ${D} * ${meta.q}^2 = 1.`, convergents.length - 1);
     }
 }
 
@@ -188,12 +186,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read D and set a0 = floor(sqrt(D))",
-        "start m = 0, d = 1, a = a0 and the previous convergents",
+        "continued fraction step with partial quotient a",
         "compute the next convergent p = a p[-1] + p[-2], q = a q[-1] + q[-2]",
-        "if p^2 - D q^2 = 1, stop with the fundamental solution",
-        "update m = d a - m",
-        "update d = (D - m^2) / d",
-        "update a = floor((a0 + m) / d)",
+        "if p^2 - D q^2 = 1, stop with the fundamental solution; otherwise keep expanding",
+        "update m = d a - m, d = (D - m^2) / d, a = floor((a0 + m) / d)",
         "done: report the fundamental solution",
     ],
     education: {

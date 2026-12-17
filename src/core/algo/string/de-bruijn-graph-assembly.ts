@@ -176,6 +176,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const startMer = merLabels[start] ?? "";
 
+    const startGraph = makeGraph(merLabels, edges, -1, false);
+    yield {
+        stepNumber: step,
+        entities: startGraph.entities,
+        edges: startGraph.edges,
+        description: `Start the walk at mer "${startMer}", whose out-degree exceeds its in-degree.`,
+        codeLineNumber: 2,
+        layout: "graph",
+        meta: {
+            reads: reads.length,
+            nodes: merLabels.length,
+            k,
+            assembled: "",
+            edgesUsed: 0,
+            startMer,
+        },
+    };
+    step += 1;
+
     interface StackFrame {
         node: number;
         via: string | null;
@@ -192,7 +211,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             edgesUsed += 1;
             stack.push({ node: edge.to, via: edge.id });
             const pathLabels = stack
-                .map((frame) => (frame.via === null ? null : edgeById.get(frame.via)?.label ?? ""))
+                .map((frame) =>
+                    frame.via === null ? null : (edgeById.get(frame.via)?.label ?? ""),
+                )
                 .filter((label) => label !== "")
                 .join("");
             const graph = makeGraph(merLabels, edges, edges.indexOf(edge), false);
@@ -231,11 +252,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: graphFinal.entities,
         edges: graphFinal.edges,
+        description: `Spliced side paths into the circuit; appending each read's final symbol gives "${assembled}".`,
+        codeLineNumber: 3,
+        layout: "graph",
+        meta: { reads: reads.length, nodes: merLabels.length, k, assembled, edgesUsed, startMer },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: graphFinal.entities,
+        edges: graphFinal.edges,
         description:
             edgesUsed === reads.length
-                ? `Assembly complete using all ${reads.length} reads: "${assembled}".`
-                : `Assembly used ${edgesUsed} of ${reads.length} reads: "${assembled}".`,
-        codeLineNumber: 3,
+                ? `Done: assembly complete using all ${reads.length} reads: "${assembled}".`
+                : `Done: assembly used ${edgesUsed} of ${reads.length} reads: "${assembled}".`,
+        codeLineNumber: 4,
         layout: "graph",
         meta: {
             reads: reads.length,
@@ -284,11 +316,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "build a node for each distinct read prefix and suffix; add one directed edge per read from prefix to suffix",
-        "choose the start node whose out-degree exceeds its in-degree",
         "walk unused edges with a Hierholzer stack",
+        "choose the start node whose out-degree exceeds its in-degree",
         "append the final symbol of each traversed read; splice side paths into the circuit when stuck",
         "done: report the assembled string and reads used",
-        ],
+    ],
 };
 
 export default module;

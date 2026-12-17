@@ -75,7 +75,11 @@ function makeEntities(matrix: number[][], rows: number, cols: number): VisualEnt
                 type: "cell" as const,
                 label: String(value),
                 value,
-                state: (c === r && value !== 0 ? "active" : value === 0 ? "idle" : "comparing") as EntityState,
+                state: (c === r && value !== 0
+                    ? "active"
+                    : value === 0
+                      ? "idle"
+                      : "comparing") as EntityState,
                 x: 0,
                 y: 0,
                 width: 0,
@@ -90,13 +94,16 @@ function makeEntities(matrix: number[][], rows: number, cols: number): VisualEnt
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as HermiteInput | null) ?? {};
     const raw = Array.isArray(task.matrix) ? task.matrix : null;
-    const matrix = raw && raw.length > 0 && raw.every((row) => Array.isArray(row) && row.length === (raw[0]?.length ?? 0))
-        ? raw.map((row) => row.slice())
-        : [
-              [2, 1, 1],
-              [1, 2, 1],
-              [1, 1, 2],
-          ];
+    const matrix =
+        raw &&
+        raw.length > 0 &&
+        raw.every((row) => Array.isArray(row) && row.length === (raw[0]?.length ?? 0))
+            ? raw.map((row) => row.slice())
+            : [
+                  [2, 1, 1],
+                  [1, 2, 1],
+                  [1, 1, 2],
+              ];
     const m = matrix.length;
     const n = matrix[0]?.length ?? 0;
     const H = matrix.map((row) => row.slice());
@@ -135,6 +142,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         if (found === -1) continue;
         if (found !== pivotRow) swapRows(found, pivotRow);
+        yield {
+            stepNumber: step,
+            entities: makeEntities(H, m, n),
+            edges: [],
+            description: `Column ${col}: pivot row ${pivotRow} selected (found at ${found}).`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { rows: m, cols: n, m, n, phase: "pivot", pivotRow, column: col, rank: pivotRow },
+        };
+        step += 1;
 
         for (let k = pivotRow + 1; k < m; k += 1) {
             const a = H[pivotRow]![col]!;
@@ -154,6 +171,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 U[k]![j] = uk;
             }
         }
+
+        yield {
+            stepNumber: step,
+            entities: makeEntities(H, m, n),
+            edges: [],
+            description: `Column ${col}: zeroed below the pivot with extended-gcd row combinations.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                rows: m,
+                cols: n,
+                m,
+                n,
+                phase: "eliminate",
+                pivotRow,
+                column: col,
+                rank: pivotRow,
+            },
+        };
+        step += 1;
 
         if (H[pivotRow]![col]! < 0) {
             for (let j = col; j < n; j += 1) H[pivotRow]![j] = -H[pivotRow]![j]!;
@@ -176,10 +213,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeEntities(H, m, n),
             edges: [],
-            description: `Column ${col}: pivot ${H[pivotRow]![col]}, unimodular determinant ${determinant(U)}.`,
-            codeLineNumber: 1,
+            description: `Column ${col}: pivot ${H[pivotRow]![col]} made positive and entries above reduced; unimodular determinant ${determinant(U)}.`,
+            codeLineNumber: 3,
             layout: "grid",
-            meta: { rows: m, cols: n, m, n, phase: "pivot", pivotRow, column: col, rank: pivotRow + 1 },
+            meta: {
+                rows: m,
+                cols: n,
+                m,
+                n,
+                phase: "pivot",
+                pivotRow,
+                column: col,
+                rank: pivotRow + 1,
+            },
         };
         step += 1;
         pivotRow += 1;
@@ -190,9 +236,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(H, m, n),
         edges: [],
         description: `Done: H has rank ${pivotRow} and det(U) = ${determinant(U)} with H = U*A.`,
-        codeLineNumber: 2,
+        codeLineNumber: 4,
         layout: "grid",
-        meta: { rows: m, cols: n, m, n, phase: "done", rank: pivotRow, Hflat: H.flat().map((v) => (v === 0 ? 0 : v)), Uflat: U.flat().map((v) => (v === 0 ? 0 : v)), detU: determinant(U) },
+        meta: {
+            rows: m,
+            cols: n,
+            m,
+            n,
+            phase: "done",
+            rank: pivotRow,
+            Hflat: H.flat().map((v) => (v === 0 ? 0 : v)),
+            Uflat: U.flat().map((v) => (v === 0 ? 0 : v)),
+            detU: determinant(U),
+        },
     };
 }
 
@@ -212,11 +268,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "copy A into H and set U to the identity matrix",
-        "for each column find a nonzero pivot row at or below the current row; swap that row into place, recording the swap in U",
-        "use extended gcd on two rows to zero the pivot column below the pivot; reduce entries above the pivot modulo the pivot value",
-        "negate the pivot row if its pivot is negative",
+        "for each column, find a nonzero pivot row and swap it into place, recording the swap in U",
+        "use extended gcd on two rows to zero the pivot column below the pivot",
+        "negate the pivot row if negative and reduce entries above the pivot modulo it",
         "done: report H and the unimodular matrix U with H = U*A",
-        ],
+    ],
     education: {
         intuition:
             "The Hermite normal form is a canonical triangular version of an integer matrix obtained by reversible integer row operations. Think of it as Gaussian elimination restricted to integer steps: instead of dividing by arbitrary numbers, extended gcd combines two rows to create a gcd pivot and a zero, which keeps every entry integral.",

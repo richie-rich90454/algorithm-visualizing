@@ -43,8 +43,14 @@ function makeEntities(low: number, high: number, mid: number, degree: number): V
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as NthRootInput | null) ?? {};
-    const x = typeof task.x === "number" && Number.isFinite(task.x) && task.x >= 0 ? Math.floor(task.x) : 1024;
-    const n = typeof task.n === "number" && Number.isFinite(task.n) && task.n >= 2 ? Math.trunc(task.n) : 3;
+    const x =
+        typeof task.x === "number" && Number.isFinite(task.x) && task.x >= 0
+            ? Math.floor(task.x)
+            : 1024;
+    const n =
+        typeof task.n === "number" && Number.isFinite(task.n) && task.n >= 2
+            ? Math.trunc(task.n)
+            : 3;
     const limit = BigInt(x);
     let low = 0;
     let high = 1;
@@ -68,6 +74,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let iterations = 0;
     while (low + 1 < high) {
         const mid = Math.floor((low + high) / 2);
+        yield {
+            stepNumber: step,
+            entities: makeEntities(low, high, mid, n),
+            edges: [],
+            description: `Bracket [${low}, ${high}] still has width ${high - low} > 1, so keep halving.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { rows: 1, cols: 3, x, n, low, high, mid, iterations },
+        };
+        step += 1;
         const fits = powLeq(BigInt(mid), n, limit);
         iterations += 1;
         yield {
@@ -95,7 +111,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: the integer ${n}th root of ${x} is ${result}.`,
         codeLineNumber: 4,
         layout: "array",
-        meta: { rows: 1, cols: 3, x, n, root: result, iterations, check: powLeq(BigInt(result), n, limit) },
+        meta: {
+            rows: 1,
+            cols: 3,
+            x,
+            n,
+            root: result,
+            iterations,
+            check: powLeq(BigInt(result), n, limit),
+        },
     };
 }
 

@@ -37,7 +37,11 @@ function bestSplit(items: Item[]): number {
 
 /** Build a prefix code for the given symbol-frequency pairs. */
 function buildCodes(symbols: string[], frequencies: number[]): Map<string, string> {
-    const items: Item[] = symbols.map((symbol, order) => ({ symbol, frequency: frequencies[order] ?? 0, order }));
+    const items: Item[] = symbols.map((symbol, order) => ({
+        symbol,
+        frequency: frequencies[order] ?? 0,
+        order,
+    }));
     const codes = new Map<string, string>();
     const recurse = (group: Item[], prefix: string): void => {
         if (group.length === 0) {
@@ -95,13 +99,21 @@ function decodeStream(bits: string, codes: Map<string, string>): string[] {
     return out;
 }
 
-function symbolEntities(symbols: string[], codes: Map<string, string>, current: number): VisualEntity[] {
+function symbolEntities(
+    symbols: string[],
+    codes: Map<string, string>,
+    current: number,
+): VisualEntity[] {
     return symbols.map((symbol, index) => ({
         id: `sym-${index}`,
         type: "character" as const,
         label: `${symbol}:${codes.get(symbol) ?? ""}`,
         value: symbol,
-        state: (index === current ? "comparing" : codes.has(symbol) ? "sorted" : "idle") as EntityState,
+        state: (index === current
+            ? "comparing"
+            : codes.has(symbol)
+              ? "sorted"
+              : "idle") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -112,15 +124,19 @@ function symbolEntities(symbols: string[], codes: Map<string, string>, current: 
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const cfg = (input as { symbols?: string[]; frequencies?: number[] } | null) ?? {};
-    const symbols = Array.isArray(cfg.symbols) && cfg.symbols.length > 0
-        ? cfg.symbols.map((s) => String(s)).slice(0, 12)
-        : ["a", "b", "c", "d"];
-    const frequencies = Array.isArray(cfg.frequencies) && cfg.frequencies.length === symbols.length
-        ? cfg.frequencies.map((f) => Math.max(1, Number(f) || 1))
-        : [45, 25, 20, 10];
+    const symbols =
+        Array.isArray(cfg.symbols) && cfg.symbols.length > 0
+            ? cfg.symbols.map((s) => String(s)).slice(0, 12)
+            : ["a", "b", "c", "d"];
+    const frequencies =
+        Array.isArray(cfg.frequencies) && cfg.frequencies.length === symbols.length
+            ? cfg.frequencies.map((f) => Math.max(1, Number(f) || 1))
+            : [45, 25, 20, 10];
     const codes = buildCodes(symbols, frequencies);
     const prefixFree = isPrefixFree(codes);
-    const message = symbols.flatMap((symbol) => Array(Math.max(1, Math.round(frequencies[symbols.indexOf(symbol)] ?? 1))).fill(symbol));
+    const message = symbols.flatMap((symbol) =>
+        Array(Math.max(1, Math.round(frequencies[symbols.indexOf(symbol)] ?? 1))).fill(symbol),
+    );
     const bits = message.map((symbol) => codes.get(symbol) ?? "").join("");
     const decoded = decodeStream(bits, codes);
     const roundTrip = decoded.join("") === message.join("");
@@ -137,31 +153,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { bits, prefixFree, roundTrip, kraft, codeCount: codes.size },
     });
 
-    yield F(symbolEntities(symbols, codes, -1), `Shannon-Fano coding for ${symbols.length} symbols by descending frequency.`, 0);
+    yield F(
+        symbolEntities(symbols, codes, -1),
+        `Shannon-Fano coding for ${symbols.length} symbols by descending frequency.`,
+        0,
+    );
     step += 1;
     for (let i = 0; i < symbols.length; i += 1) {
         yield F(
             symbolEntities(symbols, codes, i),
             `Symbol "${symbols[i]}" receives code "${codes.get(symbols[i] as string) ?? ""}".`,
-            1,
+            i % 2 === 0 ? 1 : 2,
         );
         step += 1;
     }
-    yield F(symbolEntities(symbols, codes, -1), `Code is prefix-free: ${prefixFree}; Kraft sum ${kraft.toFixed(3)} must be at most one.`, 3);
+    yield F(
+        symbolEntities(symbols, codes, -1),
+        `Code is prefix-free: ${prefixFree}; Kraft sum ${kraft.toFixed(3)} must be at most one.`,
+        3,
+    );
     step += 1;
-    yield F(symbolEntities(symbols, codes, -1), `Encoded ${message.length} symbols into ${bits.length} bits and decoded back (match: ${roundTrip}).`, 4);
+    yield F(
+        symbolEntities(symbols, codes, -1),
+        `Encoded ${message.length} symbols into ${bits.length} bits and decoded back (match: ${roundTrip}).`,
+        4,
+    );
 }
 
 const module: AlgorithmModule = {
     education: {
-        intuition: "Frequent symbols should get short codes. Shannon-Fano sorts symbols by frequency and keeps splitting the list into two halves with nearly equal total frequency, writing a zero for one half and a one for the other. Recursing until every half is a single symbol produces a prefix tree where common symbols sit near the root and rare symbols sit deeper.",
+        intuition:
+            "Frequent symbols should get short codes. Shannon-Fano sorts symbols by frequency and keeps splitting the list into two halves with nearly equal total frequency, writing a zero for one half and a one for the other. Recursing until every half is a single symbol produces a prefix tree where common symbols sit near the root and rare symbols sit deeper.",
         invariants: [
             "At every split the two groups are contiguous in the frequency-sorted order.",
             "Each symbol receives exactly one binary string.",
             "The resulting code is prefix-free, so its Kraft sum is at most one.",
         ],
-        correctness: "Because a zero or one bit is prepended only when descending into one side of a split, the code of a symbol is the sequence of side choices along its path in a binary tree whose leaves are the individual symbols. A tree assigns each leaf a unique root-to-leaf path, and no path is a prefix of another, so the code is prefix-free and uniquely decodable. The greedy near-equal split tends to give shorter paths to higher-frequency symbols.",
-        complexityRationale: "At each recursive level the remaining symbols are sorted and scanned once; with n symbols and up to n levels this is O(n^2 log n) in the straightforward implementation. The codebook holds one string per symbol, using O(n) space apart from the emitted stream.",
+        correctness:
+            "Because a zero or one bit is prepended only when descending into one side of a split, the code of a symbol is the sequence of side choices along its path in a binary tree whose leaves are the individual symbols. A tree assigns each leaf a unique root-to-leaf path, and no path is a prefix of another, so the code is prefix-free and uniquely decodable. The greedy near-equal split tends to give shorter paths to higher-frequency symbols.",
+        complexityRationale:
+            "At each recursive level the remaining symbols are sorted and scanned once; with n symbols and up to n levels this is O(n^2 log n) in the straightforward implementation. The codebook holds one string per symbol, using O(n) space apart from the emitted stream.",
         uses: [
             "An early method for text and fax compression",
             "Constructing frequency-based prefix codes as a teaching precursor to Huffman coding",
@@ -171,7 +202,8 @@ const module: AlgorithmModule = {
             "Shannon, A Mathematical Theory of Communication, 1948",
             "Fano, Transmission of Information, 1961",
         ],
-        workedExample: "With symbols a,b,c,d and frequencies 45,25,20,10, the first split is a against b,c,d since their sums 45 and 55 are closest. The right group splits into b against c,d, and c,d split last. Codes might be a=0, b=10, c=110, d=111: common a gets one bit while rare d gets three.",
+        workedExample:
+            "With symbols a,b,c,d and frequencies 45,25,20,10, the first split is a against b,c,d since their sums 45 and 55 are closest. The right group splits into b against c,d, and c,d split last. Codes might be a=0, b=10, c=110, d=111: common a gets one bit while rare d gets three.",
     },
     id: "shannon-fano-coding",
     name: "Shannon-Fano Coding",
@@ -186,7 +218,7 @@ const module: AlgorithmModule = {
         "prepend zero to the codes of the left group and one to the right group",
         "recurse on each group until one symbol remains",
         "verify the code is prefix-free and the Kraft sum is at most one; encode a message and decode it with a prefix-code trie",
-        ],
+    ],
 };
 
 export default module;

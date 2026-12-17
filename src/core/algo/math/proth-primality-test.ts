@@ -92,10 +92,17 @@ function makeBars(residues: number[], highlight: number): VisualEntity[] {
 /** The Proth primality generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ProthInput | null) ?? {};
-    const explicit = typeof task.k === "number" && typeof task.m === "number"
-        ? { k: Math.floor(task.k), m: Math.floor(task.m) }
-        : null;
-    const n = Math.max(3, Math.min(2_000_000_000, Math.floor(Number(task.n) || (explicit ? explicit.k * 2 ** explicit.m + 1 : 13))));
+    const explicit =
+        typeof task.k === "number" && typeof task.m === "number"
+            ? { k: Math.floor(task.k), m: Math.floor(task.m) }
+            : null;
+    const n = Math.max(
+        3,
+        Math.min(
+            2_000_000_000,
+            Math.floor(Number(task.n) || (explicit ? explicit.k * 2 ** explicit.m + 1 : 13)),
+        ),
+    );
     const { k, m } = explicit ?? decompose(n);
     const computedN = explicit ? k * 2 ** m + 1 : n;
     const value = BigInt(computedN);
@@ -130,6 +137,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars([Number(exponent)], -1),
+        edges: [],
+        description: `Exponent is (n-1)/2 = ${exponent}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { ...metaBase },
+    };
+    step += 1;
+
     if (!applicable) {
         yield {
             stepNumber: step,
@@ -146,9 +164,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let a = 2; a <= maxBases + 1; a += 1) {
         const base = BigInt(a);
         if (gcd(base, value) !== 1n) continue;
+        yield {
+            stepNumber: step,
+            entities: makeBars(residues, -1),
+            edges: [],
+            description: `Base ${a}: check whether a^exponent is minus one.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { ...metaBase, residues: [...residues] },
+        };
+        step += 1;
         const residue = modpow(base, exponent, value);
         const asNumber = Number(residue);
         residues.push(asNumber);
+        yield {
+            stepNumber: step,
+            entities: makeBars(residues, -1),
+            edges: [],
+            description: `Base ${a} gives residue ${asNumber} mod ${computedN}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { ...metaBase, residues: [...residues] },
+        };
+        step += 1;
         if (residue === value - 1n) {
             witness = a;
             verdict = "prime";
@@ -178,7 +216,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             verdict === "prime"
                 ? `Base ${witness} is a minus-one witness: n = ${computedN} is prime.`
                 : `No minus-one witness found in ${residues.length} base(s): verdict ${verdict}.`,
-        codeLineNumber: verdict === "prime" ? 3 : 4,
+        codeLineNumber: 4,
         layout: "array",
         meta: { ...metaBase, witness, verdict, residues: [...residues] },
     };
@@ -218,12 +256,12 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "write n minus one as k times two to the m with k odd",
-        "verify k is odd and less than two to the m",
-        "set the exponent to n minus one over two",
-        "for each small base a coprime to n; if r equals n minus one, report prime; after all bases, report composite or inconclusive",
-        "compute r equals a^exponent mod n",
-        ],
+        "write n minus one as k times two to the m with k odd, and verify k is less than two to the m",
+        "set the exponent to (n minus one) over two",
+        "for each small base a coprime to n",
+        "compute r = a^exponent mod n",
+        "if r equals n minus one report prime; after all bases report composite or inconclusive",
+    ],
 };
 
 export default module;

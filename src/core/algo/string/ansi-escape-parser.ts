@@ -37,7 +37,13 @@ interface Event {
     description: string;
 }
 
-const DEFAULT_STYLE: Style = { fg: "default", bg: "default", bold: false, italic: false, underline: false };
+const DEFAULT_STYLE: Style = {
+    fg: "default",
+    bg: "default",
+    bold: false,
+    italic: false,
+    underline: false,
+};
 
 const FOREGROUND = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"];
 const BACKGROUND = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"];
@@ -115,17 +121,17 @@ function parse(text: string): { events: Event[]; segments: Segment[]; plain: str
                 applySgr(params, style);
                 record(4, `Apply SGR ${params || "0"}: ${describeStyle(style)}.`);
             } else {
-                record(5, `Command "${final || "none"}" is not a style change, so keep the style.`);
+                record(4, `Command "${final || "none"}" is not a style change, so keep the style.`);
             }
             pos = final === "" ? j : j + 1;
             continue;
         }
         buffer += ch;
-        record(6, `Append ${JSON.stringify(ch)} to the current segment.`);
+        record(1, `Append ${JSON.stringify(ch)} to the current segment.`);
         pos += 1;
     }
     flush();
-    record(7, `Done: ${segments.length} styled segment(s).`);
+    record(5, `Done: ${segments.length} styled segment(s).`);
     return { events, segments, plain: segments.map((segment) => segment.text).join("") };
 }
 
@@ -160,7 +166,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description,
         codeLineNumber,
         layout: "text",
-        meta: { segments: outcome.segments as unknown as MetaValue[], plain: outcome.plain, ...meta },
+        meta: {
+            segments: outcome.segments as unknown as MetaValue[],
+            plain: outcome.plain,
+            ...meta,
+        },
     });
 
     yield frame(new Map(), `Parse a terminal stream of length ${text.length}.`, 0);
@@ -176,7 +186,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const done = new Map<number, EntityState>();
     for (let i = 0; i < text.length; i += 1) done.set(i, "sorted");
-    yield frame(done, `Decoded ${outcome.segments.length} segment(s): ${JSON.stringify(outcome.plain)}.`, 7);
+    yield frame(
+        done,
+        `Decoded ${outcome.segments.length} segment(s): ${JSON.stringify(outcome.plain)}.`,
+        5,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -189,12 +203,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with the default style and an empty segment buffer",
-        "scan the text one character at a time",
+        "scan one character; append ordinary characters to the current segment",
         "on ESC followed by [, begin a control sequence",
         "read parameter digits and semicolons until the final byte",
-        "if the final byte is m, apply the SGR parameters to the style",
-        "otherwise treat it as a cursor or erase command and keep the style",
-        "append ordinary characters to the current segment",
+        "if the final byte is m apply the SGR parameters, otherwise keep the style",
         "done: return the styled segments and the plain text",
     ],
     education: {

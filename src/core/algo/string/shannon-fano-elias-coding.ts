@@ -41,7 +41,9 @@ function fractionBits(x: number, length: number): string {
 /** Build Shannon-Fano-Elias codes for the given symbols and weights. */
 function buildCodes(symbols: string[], weights: number[]): SymbolProb[] {
     const total = weights.reduce((sum, w) => sum + Math.max(0, Number(w) || 0), 0);
-    const probs = weights.map((w) => (total > 0 ? Math.max(0, Number(w) || 0) / total : 1 / symbols.length));
+    const probs = weights.map((w) =>
+        total > 0 ? Math.max(0, Number(w) || 0) / total : 1 / symbols.length,
+    );
     let cumulative = 0;
     return symbols.map((symbol, index) => {
         const p = probs[index] ?? 0;
@@ -102,21 +104,31 @@ function symbolEntities(table: SymbolProb[], current: number): VisualEntity[] {
         y: 0,
         width: 0,
         height: 0,
-        metadata: { index, symbol: entry.symbol, code: entry.code, probability: entry.probability, midpoint: entry.midpoint },
+        metadata: {
+            index,
+            symbol: entry.symbol,
+            code: entry.code,
+            probability: entry.probability,
+            midpoint: entry.midpoint,
+        },
     }));
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const cfg = (input as { symbols?: string[]; weights?: number[] } | null) ?? {};
-    const symbols = Array.isArray(cfg.symbols) && cfg.symbols.length > 0
-        ? cfg.symbols.map((s) => String(s)).slice(0, 12)
-        : ["a", "b", "c", "d"];
-    const weights = Array.isArray(cfg.weights) && cfg.weights.length === symbols.length
-        ? cfg.weights.map((w) => Math.max(0, Number(w) || 0))
-        : [0.5, 0.25, 0.15, 0.1];
+    const symbols =
+        Array.isArray(cfg.symbols) && cfg.symbols.length > 0
+            ? cfg.symbols.map((s) => String(s)).slice(0, 12)
+            : ["a", "b", "c", "d"];
+    const weights =
+        Array.isArray(cfg.weights) && cfg.weights.length === symbols.length
+            ? cfg.weights.map((w) => Math.max(0, Number(w) || 0))
+            : [0.5, 0.25, 0.15, 0.1];
     const table = buildCodes(symbols, weights);
     const prefixFree = isPrefixFree(table.map((entry) => entry.code));
-    const message = symbols.flatMap((symbol, index) => Array(Math.max(1, Math.round((weights[index] ?? 0) * 20))).fill(symbol));
+    const message = symbols.flatMap((symbol, index) =>
+        Array(Math.max(1, Math.round((weights[index] ?? 0) * 20))).fill(symbol),
+    );
     const codesBySymbol = new Map(table.map((entry) => [entry.symbol, entry.code]));
     const bits = message.map((symbol) => codesBySymbol.get(symbol) ?? "").join("");
     const decoded = decodeStream(bits, table);
@@ -134,32 +146,47 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { bits, prefixFree, roundTrip, kraft, codeCount: table.length },
     });
 
-    yield F(symbolEntities(table, -1), `Shannon-Fano-Elias coding for ${symbols.length} symbols by cumulative probability.`, 0);
+    yield F(
+        symbolEntities(table, -1),
+        `Shannon-Fano-Elias coding for ${symbols.length} symbols by cumulative probability.`,
+        0,
+    );
     step += 1;
     for (let i = 0; i < table.length; i += 1) {
         const entry = table[i] as SymbolProb;
         yield F(
             symbolEntities(table, i),
             `${entry.symbol}: F = ${entry.cumulative.toFixed(3)}, midpoint = ${entry.midpoint.toFixed(3)}, ${entry.length} bits "${entry.code}".`,
-            1,
+            i % 2 === 0 ? 1 : 2,
         );
         step += 1;
     }
-    yield F(symbolEntities(table, -1), `Code is prefix-free: ${prefixFree}; Kraft sum ${kraft.toFixed(3)} must be at most one.`, 3);
+    yield F(
+        symbolEntities(table, -1),
+        `Code is prefix-free: ${prefixFree}; Kraft sum ${kraft.toFixed(3)} must be at most one.`,
+        3,
+    );
     step += 1;
-    yield F(symbolEntities(table, -1), `Encoded ${message.length} symbols into ${bits.length} bits and decoded back (match: ${roundTrip}).`, 4);
+    yield F(
+        symbolEntities(table, -1),
+        `Encoded ${message.length} symbols into ${bits.length} bits and decoded back (match: ${roundTrip}).`,
+        4,
+    );
 }
 
 const module: AlgorithmModule = {
     education: {
-        intuition: "Place the symbols end to end on the number line as intervals whose widths are their probabilities. Each symbol is represented by the midpoint of its interval. Writing the first few binary digits of that midpoint names a point inside the interval, and because intervals do not overlap and the midpoint is not on a boundary, that short binary fraction uniquely identifies the symbol. More probable symbols have wider intervals and therefore need fewer digits.",
+        intuition:
+            "Place the symbols end to end on the number line as intervals whose widths are their probabilities. Each symbol is represented by the midpoint of its interval. Writing the first few binary digits of that midpoint names a point inside the interval, and because intervals do not overlap and the midpoint is not on a boundary, that short binary fraction uniquely identifies the symbol. More probable symbols have wider intervals and therefore need fewer digits.",
         invariants: [
             "Cumulative probabilities increase and the last one reaches one.",
             "Each midpoint lies strictly inside its own interval.",
             "The code length is floor(log2(1/p)) + 1, so the Kraft sum is at most one.",
         ],
-        correctness: "The code is the leading bits of a binary fraction for the midpoint F_i + p_i/2. Any infinite binary expansion of a number inside symbol i's interval begins with the digits of that midpoint truncated to length floor(log2(1/p_i)) + 1, because the interval width p_i exceeds 2 to the power of minus that length. Since these truncation prefixes for disjoint intervals cannot be nested, no codeword is a prefix of another. A decoder reading a generated stream therefore recovers exactly the original symbols.",
-        complexityRationale: "Computing cumulatives and midpoints is linear in the number of symbols, and emitting each code takes a number of steps equal to its bit length. Total time and space are linear in the number of emitted bits plus the symbol count.",
+        correctness:
+            "The code is the leading bits of a binary fraction for the midpoint F_i + p_i/2. Any infinite binary expansion of a number inside symbol i's interval begins with the digits of that midpoint truncated to length floor(log2(1/p_i)) + 1, because the interval width p_i exceeds 2 to the power of minus that length. Since these truncation prefixes for disjoint intervals cannot be nested, no codeword is a prefix of another. A decoder reading a generated stream therefore recovers exactly the original symbols.",
+        complexityRationale:
+            "Computing cumulatives and midpoints is linear in the number of symbols, and emitting each code takes a number of steps equal to its bit length. Total time and space are linear in the number of emitted bits plus the symbol count.",
         uses: [
             "A theoretical bridge between probability intervals and practical arithmetic coding",
             "Constructing prefix codes from known symbol probabilities",
@@ -169,7 +196,8 @@ const module: AlgorithmModule = {
             "Cover and Thomas, Elements of Information Theory, Chapter 5 (Shannon-Fano-Elias codes)",
             "Elias, Universal Codeword Sets and Representations of the Integers, 1975",
         ],
-        workedExample: "For probabilities 0.5, 0.25, 0.25, the cumulatives are 0, 0.5, 0.75 and the midpoints 0.25, 0.625, 0.875. With lengths 2, 3, 3, the binary fractions give codes 01, 101, 111. These are prefix-free and their Kraft sum is 1/4 + 1/8 + 1/8 = 1/2.",
+        workedExample:
+            "For probabilities 0.5, 0.25, 0.25, the cumulatives are 0, 0.5, 0.75 and the midpoints 0.25, 0.625, 0.875. With lengths 2, 3, 3, the binary fractions give codes 01, 101, 111. These are prefix-free and their Kraft sum is 1/4 + 1/8 + 1/8 = 1/2.",
     },
     id: "shannon-fano-elias-coding",
     name: "Shannon-Fano-Elias Coding",
@@ -184,7 +212,7 @@ const module: AlgorithmModule = {
         "set the midpoint to the cumulative plus half the probability",
         "set the length to floor(log2(1/p)) + 1 and take that many binary fraction bits",
         "verify the code is prefix-free and the Kraft sum is at most one; encode a message and decode it with a prefix-code trie",
-        ],
+    ],
 };
 
 export default module;

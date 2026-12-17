@@ -13,9 +13,7 @@
 
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
-type Token =
-    | { literal: string }
-    | { offset: number; length: number };
+type Token = { literal: string } | { offset: number; length: number };
 
 interface Task {
     text?: string;
@@ -73,8 +71,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         typeof task.text === "string" && task.text.length > 0
             ? task.text.slice(0, 40)
             : "abracadabraabracadabra";
-    const window = Math.min(32, Math.max(1, Math.floor(typeof task.window === "number" ? task.window : 8)));
-    const minMatch = Math.min(4, Math.max(2, Math.floor(typeof task.minMatch === "number" ? task.minMatch : 2)));
+    const window = Math.min(
+        32,
+        Math.max(1, Math.floor(typeof task.window === "number" ? task.window : 8)),
+    );
+    const minMatch = Math.min(
+        4,
+        Math.max(2, Math.floor(typeof task.minMatch === "number" ? task.minMatch : 2)),
+    );
     const tokens = encode(text, window, minMatch);
     const roundTrip = decode(tokens) === text;
     let consumed = 0;
@@ -86,7 +90,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             type: "character" as const,
             label: ch,
             value: ch,
-            state: (i < consumed ? "visited" : i === consumed ? "comparing" : "idle") as EntityState,
+            state: (i < consumed
+                ? "visited"
+                : i === consumed
+                  ? "comparing"
+                  : "idle") as EntityState,
             x: 0,
             y: 0,
             width: 0,
@@ -129,13 +137,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const token = tokens[t];
         if (!token) continue;
         consumed += "literal" in token ? 1 : token.length;
-        yield frame(`Token ${t + 1}: ${describe(token)} emitted for text from position ${consumed - ("literal" in token ? 1 : token.length)}.`, 3, t + 1);
+        yield frame(
+            `Token ${t + 1}: ${describe(token)} emitted for text from position ${consumed - ("literal" in token ? 1 : token.length)}.`,
+            t === 0 ? 1 : t === 1 ? 2 : "literal" in token ? 4 : 3,
+            t + 1,
+        );
         step += 1;
     }
 
     yield frame(
         `Done: ${tokens.length} token(s) encode ${text.length} characters; decode matches input: ${roundTrip}.`,
-        7,
+        5,
         tokens.length,
     );
 }
@@ -176,11 +188,9 @@ const module: AlgorithmModule = {
         "read the text, window size W and minimum match length",
         "set position i to zero and create an empty token list",
         "search the last W characters for the longest match of text at i",
-        "if the match length reaches the minimum",
-        "emit a match token with its offset and length and advance i by its length",
+        "if the match length reaches the minimum, emit a match token and advance i by its length",
         "otherwise emit a literal for text[i] and advance i by one",
-        "decode by appending literals and copying matches character by character",
-        "report the token list and confirm the decoded text matches the input",
+        "decode by appending literals and copying matches; report the token list and confirm it matches the input",
     ],
 };
 

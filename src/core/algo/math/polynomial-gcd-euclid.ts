@@ -121,7 +121,13 @@ function show(poly: number[]): string {
     return terms.join(" + ") || "0";
 }
 
-function table(a: number[], b: number[], r: number[], iteration: number, done: boolean): VisualEntity[] {
+function table(
+    a: number[],
+    b: number[],
+    r: number[],
+    iteration: number,
+    done: boolean,
+): VisualEntity[] {
     const rows: Array<{ field: string; value: string }> = [
         { field: "iteration", value: String(iteration) },
         { field: "dividend", value: show(a) },
@@ -170,10 +176,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: table(a, b, r, iteration, false),
             edges: [],
-            description: `Iteration ${iteration}: (${show(a)}) mod (${show(b)}) = (${show(r)}).`,
-            codeLineNumber: degree(r) >= 0 ? 2 : 3,
+            description: `Iteration ${iteration}: divisor (${show(b)}) is nonzero, so divide (${show(a)}) by it.`,
+            codeLineNumber: 1,
             layout: "grid",
-            meta: { rows: 4, cols: 1, a: show(a), b: show(b), r: show(r), remainderDegree: degree(r), iteration },
+            meta: {
+                rows: 4,
+                cols: 1,
+                a: show(a),
+                b: show(b),
+                r: show(r),
+                remainderDegree: degree(r),
+                iteration,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: table(a, b, r, iteration, false),
+            edges: [],
+            description: `Remainder (${show(r)}); replace the pair by the divisor and this remainder.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                rows: 4,
+                cols: 1,
+                a: show(a),
+                b: show(b),
+                r: show(r),
+                remainderDegree: degree(r),
+                iteration,
+            },
         };
         step += 1;
         a = b;
@@ -190,10 +222,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: table(a, b, result, iteration, true),
         edges: [],
+        description: `The remainder is zero, so the last divisor is the gcd (${show(a)}).`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            rows: 4,
+            cols: 1,
+            result: show(result),
+            resultDegree: degree(result),
+            dividesP,
+            dividesQ,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: table(a, b, result, iteration, true),
+        edges: [],
         description: `Done: monic gcd = (${show(result)}); it divides both input polynomials.`,
         codeLineNumber: 4,
         layout: "grid",
-        meta: { rows: 4, cols: 1, result: show(result), resultDegree: degree(result), dividesP, dividesQ },
+        meta: {
+            rows: 4,
+            cols: 1,
+            result: show(result),
+            resultDegree: degree(result),
+            dividesP,
+            dividesQ,
+        },
     };
 }
 
@@ -210,8 +266,8 @@ const module: AlgorithmModule = {
         "while the divisor is not the zero polynomial",
         "compute the remainder of the dividend divided by the divisor",
         "replace the pair by the divisor and that remainder",
-        "when the remainder is zero the last divisor is the gcd; scale it to be monic and return it",
-        ],
+        "when the remainder is zero, scale the last divisor to be monic and return it as the gcd",
+    ],
     education: {
         intuition:
             "The Euclidean algorithm works for polynomials just as it does for integers. Dividing one polynomial by another leaves a remainder of smaller degree; repeatedly swapping divisor and remainder shrinks the degree until it cannot shrink further, and that last divisor is the greatest common divisor.",

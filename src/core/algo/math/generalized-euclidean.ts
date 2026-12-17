@@ -65,13 +65,57 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Compute the gcd and Bezout coefficients of ${values.length} integers.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { rows: 1, cols: values.length, values: values.slice(), gcd, coefficients: coefficients.slice(), steps: 0 },
+        meta: {
+            rows: 1,
+            cols: values.length,
+            values: values.slice(),
+            gcd,
+            coefficients: coefficients.slice(),
+            steps: 0,
+        },
     };
     step += 1;
 
     for (let i = 1; i < values.length; i += 1) {
         const next = Math.abs(values[i] ?? 0);
+        yield {
+            stepNumber: step,
+            entities: makeEntities(values, i, false),
+            edges: [],
+            description: `Fold in ${values[i]} against the running gcd ${gcd}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: {
+                rows: 1,
+                cols: values.length,
+                values: values.slice(),
+                gcd,
+                coefficients: coefficients.slice(),
+                steps: i,
+            },
+        };
+        step += 1;
+
         const [s, t, combined] = egcd(gcd, next);
+        yield {
+            stepNumber: step,
+            entities: makeEntities(values, i, false),
+            edges: [],
+            description: `Extended gcd of ${gcd} and ${next} gives s=${s}, t=${t}, new gcd ${combined}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                rows: 1,
+                cols: values.length,
+                values: values.slice(),
+                gcd: combined,
+                s,
+                t,
+                steps: i,
+            },
+        };
+        step += 1;
+
         coefficients = coefficients.map((coef) => coef * s);
         coefficients.push((values[i] ?? 0) < 0 ? -t : t);
         gcd = combined;
@@ -79,10 +123,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeEntities(values, i, false),
             edges: [],
-            description: `Fold in ${values[i]}: gcd of the first ${i + 1} values is ${gcd}.`,
-            codeLineNumber: 1,
+            description: `Multiply every coefficient by ${s} and append ${(values[i] ?? 0) < 0 ? -t : t}; the combination still equals ${gcd}.`,
+            codeLineNumber: 3,
             layout: "array",
-            meta: { rows: 1, cols: values.length, values: values.slice(), gcd, coefficients: coefficients.slice(), steps: i },
+            meta: {
+                rows: 1,
+                cols: values.length,
+                values: values.slice(),
+                gcd,
+                coefficients: coefficients.slice(),
+                steps: i,
+            },
         };
         step += 1;
     }
@@ -95,7 +146,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: gcd = ${gcd}, and the Bezout combination evaluates to ${check}.`,
         codeLineNumber: 4,
         layout: "array",
-        meta: { rows: 1, cols: values.length, values: values.slice(), gcd, coefficients: coefficients.slice(), check, steps: values.length - 1 },
+        meta: {
+            rows: 1,
+            cols: values.length,
+            values: values.slice(),
+            gcd,
+            coefficients: coefficients.slice(),
+            check,
+            steps: values.length - 1,
+        },
     };
 }
 
@@ -113,7 +172,7 @@ const module: AlgorithmModule = {
         "run extended gcd on g and a to get s, t, and new g",
         "multiply every existing coefficient by s",
         "append t as the coefficient of a; done: report g and the coefficients with sum of coefficient times input equal to g",
-        ],
+    ],
     education: {
         intuition:
             "The Euclidean algorithm finds the gcd of two numbers, but a list of numbers has a gcd too. Compute it incrementally: keep the gcd of everything seen so far, then combine it with the next number using the extended Euclidean algorithm. The Bezout coefficients are updated at the same time so the gcd stays expressible as a combination of all inputs.",

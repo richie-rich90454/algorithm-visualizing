@@ -114,7 +114,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeText(text, states),
             edges: [],
             description: `Position ${i}: suffix "${text.slice(i)}" matches ${value} leading character(s) of "${pattern}".`,
-            codeLineNumber: 3,
+            codeLineNumber: i === 0 ? 2 : 3,
             layout: "text",
             meta: { position: i, rlcp: value, rlcpSoFar: [...rlcp] },
         };
@@ -177,7 +177,7 @@ const module: AlgorithmModule = {
         "for each text start position from 0 to n minus one",
         "read the Z value at the position after pattern and separator; cap that value at the pattern length and store it",
         "done: report the full relative LCP array",
-        ],
+    ],
 };
 
 export default module;

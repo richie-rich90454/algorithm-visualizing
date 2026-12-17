@@ -19,7 +19,13 @@ interface GedcomNode {
     children: GedcomNode[];
 }
 
-function cell(row: number, col: number, label: string, value: string, state: EntityState = "idle"): VisualEntity {
+function cell(
+    row: number,
+    col: number,
+    label: string,
+    value: string,
+    state: EntityState = "idle",
+): VisualEntity {
     return {
         id: `cell-${row}-${col}`,
         type: "cell" as const,
@@ -67,7 +73,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let effective = 0;
     let isContinuation = false;
 
-    const frame = (description: string, codeLineNumber: number, meta: VisualFrame["meta"] = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        codeLineNumber: number,
+        meta: VisualFrame["meta"] = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = [];
         const tokens: Array<[string, string]> = [
             ["level", `${level}`],
@@ -125,15 +135,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         value = (match?.[4] ?? "").trim();
         isContinuation = tag === "CONT" || tag === "CONC";
 
-        yield frame(`Line ${index + 1}: the level is ${level}.`, 1);
+        yield frame(`Line ${index + 1}: the level is ${level}.`, 3);
         step += 1;
 
         if (xref) {
-            yield frame(`The line defines the cross-reference @${xref}@.`, 2);
+            yield frame(`The line defines the cross-reference @${xref}@.`, 1);
             step += 1;
         }
 
-        yield frame(`Tag ${tag || "?"} with value "${value}".`, 3);
+        yield frame(`Tag ${tag || "?"} with value "${value}".`, 2);
         step += 1;
 
         effective = level === 0 ? 0 : Math.min(level, stack.length);
@@ -151,7 +161,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const parent = effective > 0 ? stack[effective - 1] : undefined;
             if (parent) {
                 parent.value += (tag === "CONT" ? "\n" : "") + value;
-                yield frame(`Merge into ${parent.tag}: "${parent.value.replace(/\n/g, "\\n").slice(0, 24)}".`, 6);
+                yield frame(
+                    `Merge into ${parent.tag}: "${parent.value.replace(/\n/g, "\\n").slice(0, 24)}".`,
+                    6,
+                );
             } else {
                 yield frame("A continuation without a parent line is ignored.", 6);
             }
@@ -181,7 +194,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     roots.forEach((node) => walk(node, 0));
 
     const entities: VisualEntity[] = flat.map(([depth, node], row) =>
-        cell(row, 0, `${"  ".repeat(depth)}${node.tag}${node.xref ? ` @${node.xref}@` : ""}`, node.value, depth === 0 ? "highlight" : "sorted"),
+        cell(
+            row,
+            0,
+            `${"  ".repeat(depth)}${node.tag}${node.xref ? ` @${node.xref}@` : ""}`,
+            node.value,
+            depth === 0 ? "highlight" : "sorted",
+        ),
     );
 
     yield {
@@ -191,7 +210,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: ${roots.length} level-0 record(s) and ${flat.length} node(s) in the forest.`,
         codeLineNumber: 7,
         layout: "grid",
-        meta: { recordCount: roots.length, nodeCount: flat.length, forest: roots as unknown as VisualFrame["meta"][string] },
+        meta: {
+            recordCount: roots.length,
+            nodeCount: flat.length,
+            forest: roots as unknown as VisualFrame["meta"][string],
+        },
     };
 }
 
@@ -220,9 +243,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "split the document into lines and keep a stack of open nodes",
-        "read the level number at the front of the line",
         "read an optional @cross-reference@ identifier",
         "read the tag and the rest of the line as its value",
+        "read the level number at the front of the line",
         "pop the stack until it holds a node one level above",
         "attach the new node under the top of the stack",
         "if the tag is CONT or CONC, append the value to the previous node instead",

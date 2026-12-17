@@ -51,7 +51,11 @@ function nodeEntities(automaton: Automaton, active: Set<number>): VisualEntity[]
         type: "node" as const,
         label: s.id === automaton.start ? "start" : s.final ? `q${s.id}*` : `q${s.id}`,
         value: s.id,
-        state: active.has(s.id) ? ("active" as EntityState) : (s.final ? "sorted" as EntityState : "idle" as EntityState),
+        state: active.has(s.id)
+            ? ("active" as EntityState)
+            : s.final
+              ? ("sorted" as EntityState)
+              : ("idle" as EntityState),
         x: 0,
         y: 0,
         width: 0,
@@ -85,7 +89,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         : ["cat", "car", "dog", "do"];
     const lines = 8;
     let step = 0;
-    const F = (automaton: Automaton, description: string, line: number, active: Set<number>, highlighted: Set<string>, groups: number): VisualFrame => ({
+    const F = (
+        automaton: Automaton,
+        description: string,
+        line: number,
+        active: Set<number>,
+        highlighted: Set<string>,
+        groups: number,
+    ): VisualFrame => ({
         stepNumber: step,
         entities: nodeEntities(automaton, active),
         edges: edgeEntities(automaton, highlighted),
@@ -96,13 +107,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     if (words.length === 0) {
-        const empty: Automaton = { states: [{ id: 0, children: new Map(), final: false }], start: 0 };
-        yield F(empty, "No words given - the trie has only a start state.", 7, new Set(), new Set(), 0);
+        const empty: Automaton = {
+            states: [{ id: 0, children: new Map(), final: false }],
+            start: 0,
+        };
+        yield F(
+            empty,
+            "No words given - the trie has only a start state.",
+            4,
+            new Set(),
+            new Set(),
+            0,
+        );
         return;
     }
 
     const trie = buildTrie(words);
-    yield F(trie, `Built a trie of ${trie.states.length} states for ${words.length} word(s).`, 0, new Set(), new Set(), 0);
+    yield F(
+        trie,
+        `Built a trie of ${trie.states.length} states for ${words.length} word(s).`,
+        0,
+        new Set(),
+        new Set(),
+        0,
+    );
     step += 1;
 
     // Compute depths by breadth-first traversal.
@@ -120,10 +148,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
+    yield F(
+        trie,
+        `Depths computed by breadth-first traversal from the start state.`,
+        1,
+        new Set(),
+        new Set(),
+        0,
+    );
+    step += 1;
+
     // Bottom-up merging: a state's signature is its final flag plus the
     // representatives of its labeled successors.
     const rep = new Array<number>(trie.states.length).fill(-1);
-    const order = trie.states.map((s) => s.id).sort((a, b) => (depth[b] as number) - (depth[a] as number));
+    const order = trie.states
+        .map((s) => s.id)
+        .sort((a, b) => (depth[b] as number) - (depth[a] as number));
     const byDepth = new Map<number, number[]>();
     for (const id of order) {
         const d = depth[id] as number;
@@ -154,7 +194,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             rep[id] = r;
             processed += 1;
         }
-        yield F(trie, `Depth ${d}: ${processed} of ${trie.states.length} states processed into ${sigToRep.size} equivalent class(es).`, 4, active, new Set(), sigToRep.size);
+        yield F(
+            trie,
+            `Depth ${d}: process ${group.length} state(s), ${processed} of ${trie.states.length} so far.`,
+            2,
+            active,
+            new Set(),
+            sigToRep.size,
+        );
+        step += 1;
+        yield F(
+            trie,
+            `Signature pass at depth ${d}: ${sigToRep.size} equivalent class(es) so far.`,
+            3,
+            active,
+            new Set(),
+            sigToRep.size,
+        );
         step += 1;
     }
     const totalGroups = sigToRep.size;
@@ -173,33 +229,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (!target.children.has(ch)) target.children.set(ch, rep[child] as number);
         }
     }
-    const ordered = [...repStates.values()].sort((a, b) => (a.id - b.id));
+    const ordered = [...repStates.values()].sort((a, b) => a.id - b.id);
     const minimal: Automaton = { states: ordered, start: rep[trie.start] as number };
 
-    yield F(minimal, `Minimal DAWG has ${minimal.states.length} state(s), down from ${trie.states.length}; it accepts exactly the ${words.length} words.`, 7, new Set(), new Set(), totalGroups);
+    yield F(
+        minimal,
+        `Minimal DAWG has ${minimal.states.length} state(s), down from ${trie.states.length}; it accepts exactly the ${words.length} words.`,
+        4,
+        new Set(),
+        new Set(),
+        totalGroups,
+    );
 }
 
 const module: AlgorithmModule = {
     education: {
-        intuition: "A DAWG is the smallest automaton that accepts a given finite dictionary. Building it starts with a trie, where shared prefixes already save space. Then states that behave identically in the future are merged from the leaves upward, so common suffixes are shared too and the result is minimal.",
+        intuition:
+            "A DAWG is the smallest automaton that accepts a given finite dictionary. Building it starts with a trie, where shared prefixes already save space. Then states that behave identically in the future are merged from the leaves upward, so common suffixes are shared too and the result is minimal.",
         invariants: [
             "States at the same depth can be compared because all their successors lie at smaller depths and are already merged.",
             "Two states are merged only when their accepting flag and every labeled successor are identical.",
-            "Merging never changes the language accepted by the automaton."
+            "Merging never changes the language accepted by the automaton.",
         ],
-        correctness: "Myhill-Nerode theory says two states can be merged exactly when they accept the same set of continuations. Processing by decreasing depth guarantees every successor representative is final before a parent signature is computed, so equal signatures correspond to equivalent states. Merging equivalent states preserves the accepted language and yields the unique minimal acyclic automaton for a finite word set.",
-        complexityRationale: "The trie has at most one plus the total number of word characters states. Computing a signature at each state sorts its outgoing labels, costing O(k log k) for k children, so the total is O(E log E) over E trie edges. Space is linear in the number of trie states.",
+        correctness:
+            "Myhill-Nerode theory says two states can be merged exactly when they accept the same set of continuations. Processing by decreasing depth guarantees every successor representative is final before a parent signature is computed, so equal signatures correspond to equivalent states. Merging equivalent states preserves the accepted language and yields the unique minimal acyclic automaton for a finite word set.",
+        complexityRationale:
+            "The trie has at most one plus the total number of word characters states. Computing a signature at each state sorts its outgoing labels, costing O(k log k) for k children, so the total is O(E log E) over E trie edges. Space is linear in the number of trie states.",
         uses: [
             "Compact dictionaries for spell checking",
             "Representing large word lists in mobile keyboards",
             "Pattern matching indexes such as the BNDM DAWG variant",
-            "Compressing finite vocabularies in natural language tools"
+            "Compressing finite vocabularies in natural language tools",
         ],
         references: [
             "Daciuk, Mihov, Watson and Watson, Incremental Construction of Minimal Acyclic Finite-State Automata, 2000",
-            "Aho, Sethi and Ullman, Compilers: Principles, Techniques, and Tools, Chapter 3"
+            "Aho, Sethi and Ullman, Compilers: Principles, Techniques, and Tools, Chapter 3",
         ],
-        workedExample: "The words cat and car build a trie that shares the path c-a and then branches on t and r. The two terminal states are both accepting with no successors, so they merge into one. The remaining states have distinct successor labels and stay separate, producing a DAWG with one shared terminal state."
+        workedExample:
+            "The words cat and car build a trie that shares the path c-a and then branches on t and r. The two terminal states are both accepting with no successors, so they merge into one. The remaining states have distinct successor labels and stay separate, producing a DAWG with one shared terminal state.",
     },
     id: "dawg-minimization",
     name: "DAWG Minimization",
@@ -212,12 +279,9 @@ const module: AlgorithmModule = {
         "insert every word into a trie",
         "compute each state's depth by breadth-first traversal",
         "process states in decreasing depth order",
-        "form a signature from the final flag and successor representatives",
-        "assign one representative to states sharing a signature",
-        "rebuild the automaton from the representatives",
-        "wire each representative's labeled edges",
-        "report the minimal DAWG and its state count"
-    ]
+        "form a signature from the final flag and successor representatives, and assign one representative per signature",
+        "rebuild the automaton from the representatives; done: report the minimal DAWG and its state count",
+    ],
 };
 
 export default module;

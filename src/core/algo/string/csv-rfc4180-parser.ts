@@ -44,9 +44,7 @@ function textEntities(text: string, cursor: number, final = false): VisualEntity
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { text?: string } | null) ?? {};
     const text = (
-        typeof task.text === "string"
-            ? task.text
-            : 'name,age\r\n"Doe, John",42\r\n"Say ""hi""",7'
+        typeof task.text === "string" ? task.text : 'name,age\r\n"Doe, John",42\r\n"Say ""hi""",7'
     ).slice(0, 200);
 
     const rows: string[][] = [];
@@ -82,20 +80,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     while (cursor < text.length) {
         const char = text[cursor] as string;
-        yield frame(1, `Read character ${cursor}: ${JSON.stringify(char)}.`);
+        yield frame(3, `Read character ${cursor}: ${JSON.stringify(char)}.`);
 
         if (inQuotes) {
             if (char === '"') {
                 if (text[cursor + 1] === '"') {
                     field += '"';
                     cursor += 2;
-                    yield frame(2, "A doubled quote inside a field becomes one literal quote.", {
+                    yield frame(1, "A doubled quote inside a field becomes one literal quote.", {
                         escaped: true,
                     });
                 } else {
                     inQuotes = false;
                     cursor += 1;
-                    yield frame(2, "A lone quote closes the quoted field.", { escaped: false });
+                    yield frame(1, "A lone quote closes the quoted field.", { escaped: false });
                 }
             } else {
                 field += char;
@@ -105,7 +103,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } else if (char === '"' && field === "") {
             inQuotes = true;
             cursor += 1;
-            yield frame(3, "A quote at the start of a field opens quoting.");
+            yield frame(2, "A quote at the start of a field opens quoting.");
         } else if (char === ",") {
             row.push(field);
             field = "";
@@ -150,9 +148,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start a new record and an empty field",
-        "for each character in the input",
         "inside quotes: a doubled quote is one literal quote, a lone quote closes the field",
         "outside quotes: a quote at the start of a field opens quoting",
+        "for each character, dispatch on the parser state",
         "outside quotes: a comma ends the current field",
         "outside quotes: a line break ends the field and the record",
         "append any other character to the current field",

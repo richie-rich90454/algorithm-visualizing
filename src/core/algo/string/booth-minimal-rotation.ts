@@ -91,7 +91,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             break;
         }
 
-        if ((doubled[i + k] as string) > (doubled[j + k] as string)) {
+        const mismatch = (doubled[i + k] as string) > (doubled[j + k] as string);
+        const comparedStates = new Map<number, EntityState>([
+            [i + k, "comparing"],
+            [j + k, "comparing"],
+        ]);
+        yield {
+            stepNumber: step,
+            entities: makeText(doubled, comparedStates),
+            edges: [],
+            description: `Compared ${k} equal character(s); mismatch at offset ${k}: "${doubled[i + k] ?? ""}" vs "${doubled[j + k] ?? ""}".`,
+            codeLineNumber: 1,
+            layout: "text",
+            meta: { comparisons, shifts: 0, best, matches: [] },
+        };
+        step += 1;
+
+        if (mismatch) {
             // Rotation j is smaller – rotation i is eliminated.
             i = i + k + 1;
             if (i === j) {
@@ -104,6 +120,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 j += 1;
             }
         }
+        yield {
+            stepNumber: step,
+            entities: makeText(doubled),
+            edges: [],
+            description: `Rotation ${mismatch ? "i" : "j"} is larger, so it is eliminated by jumping past offset ${k}.`,
+            codeLineNumber: 2,
+            layout: "text",
+            meta: { comparisons, shifts: 0, best, matches: [] },
+        };
+        step += 1;
+
         best = Math.min(i, j);
 
         // Highlight the best rotation window.
@@ -115,8 +142,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeText(doubled, states),
             edges: [],
-            description: `doubled[${i}+k] vs doubled[${j}+k] eliminated a candidate; best start ${best} ("${doubled.slice(best, best + n)}").`,
-            codeLineNumber: 2,
+            description: `Best start is ${best} ("${doubled.slice(best, best + n)}").`,
+            codeLineNumber: 3,
             layout: "text",
             meta: { comparisons, shifts: 0, best, matches: [] },
         };
@@ -130,7 +157,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeText(doubled),
         edges: [],
         description: `Minimal rotation: "${minimal}" (starting at index ${best}).`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "text",
         meta: { comparisons, shifts: 0, best, matches: [best], minimalLen: minimal.length },
     };
@@ -138,25 +165,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Booth Minimal Rotation module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A string has n rotations and we want the lexicographically smallest one. Booth's algorithm doubles the string and races two candidate starting positions i and j, comparing the rotations offset by offset. At the first mismatch the larger candidate is eliminated by jumping past that point, so each round discards at least one candidate.",
-        "invariants": [
+        intuition:
+            "A string has n rotations and we want the lexicographically smallest one. Booth's algorithm doubles the string and races two candidate starting positions i and j, comparing the rotations offset by offset. At the first mismatch the larger candidate is eliminated by jumping past that point, so each round discards at least one candidate.",
+        invariants: [
             "i and j are distinct candidate starts and the true minimal start is never eliminated.",
-            "The comparison offset k advances only while the two rotations agree, so every comparison rules out at least one candidate."
+            "The comparison offset k advances only while the two rotations agree, so every comparison rules out at least one candidate.",
         ],
-        "correctness": "When rotation i is larger than rotation j at offset k, none of the starts from i through i+k can be minimal because j's rotation is smaller and dominates them; jumping i past k is therefore safe. Symmetric reasoning applies to j. With at most n candidates and each eliminated at most once, the surviving start gives the minimal rotation.",
-        "complexityRationale": "Both pointers only move forward and can advance at most n positions in total, so the comparisons sum to O(n). Only a constant number of pointers plus the doubled string are stored, giving O(n) space (O(1) auxiliary beyond the input).",
-        "uses": [
+        correctness:
+            "When rotation i is larger than rotation j at offset k, none of the starts from i through i+k can be minimal because j's rotation is smaller and dominates them; jumping i past k is therefore safe. Symmetric reasoning applies to j. With at most n candidates and each eliminated at most once, the surviving start gives the minimal rotation.",
+        complexityRationale:
+            "Both pointers only move forward and can advance at most n positions in total, so the comparisons sum to O(n). Only a constant number of pointers plus the doubled string are stored, giving O(n) space (O(1) auxiliary beyond the input).",
+        uses: [
             "Canonical representation of circular strings and necklaces",
             "Minimal rotation in string periodicity algorithms",
-            "Lexicographically minimal string matching"
+            "Lexicographically minimal string matching",
         ],
-        "references": [
+        references: [
             "Booth, Lexicographically Least Circular Substring, 1980",
-            "Crochemore et al., Algorithms on Strings, chapter on rotations"
+            "Crochemore et al., Algorithms on Strings, chapter on rotations",
         ],
-        "workedExample": "For \"cbbbaaa\" the doubled string is \"cbbbaaacbbbaaa\". Racing the candidates quickly discards starts beginning with 'c' and 'b' and converges on start 4, which yields the minimal rotation \"aaacbbb\"."
+        workedExample:
+            'For "cbbbaaa" the doubled string is "cbbbaaacbbbaaa". Racing the candidates quickly discards starts beginning with \'c\' and \'b\' and converges on start 4, which yields the minimal rotation "aaacbbb".',
     },
     id: "booth-minimal-rotation",
     name: "Booth's Minimal Rotation",
@@ -168,11 +198,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "double text to s+s and initialize candidates i and j",
-        "set comparison offset k to zero for both rotations",
-        "compare characters at i+k and j+k while equal",
-        "eliminate larger candidate by jumping past k; advance smaller candidate and reset offset; repeat until one candidate exceeds text length",
-        "report minimal rotation and its start index",
-        ],
+        "compare characters at i+k and j+k while they are equal",
+        "eliminate the larger candidate by jumping past offset k",
+        "set best to the smaller candidate and repeat until one exceeds the text length",
+        "report the minimal rotation and its start index",
+    ],
 };
 
 export default module;

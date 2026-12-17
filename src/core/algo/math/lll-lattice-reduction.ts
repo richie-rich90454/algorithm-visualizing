@@ -156,6 +156,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const left = gs.norm[k]!;
         const right = (delta - gs.mu[k]![k - 1]! ** 2) * gs.norm[k - 1]!;
         if (left + 1e-9 >= right) {
+            if (step < 120) {
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(basis, new Map([[k, "active" as EntityState]]), k),
+                    edges: [],
+                    description: `Lovasz holds for b_${k}, so advance to the next vector.`,
+                    codeLineNumber: 2,
+                    layout: "grid",
+                    meta: { reducedBasis: matrixString(basis), transform: matrixString(U), reductions, swaps, k },
+                };
+                step += 1;
+            }
             k += 1;
             continue;
         }
@@ -173,7 +185,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(basis, new Map([[k, "active" as EntityState], [k - 1, "active" as EntityState]]), -1),
                 edges: [],
                 description: `Lovasz condition failed: swap b_${k} with b_${k - 1} and step back.`,
-                codeLineNumber: 2,
+                codeLineNumber: 3,
                 layout: "grid",
                 meta: { reducedBasis: matrixString(basis), transform: matrixString(U), reductions, swaps, k },
             };

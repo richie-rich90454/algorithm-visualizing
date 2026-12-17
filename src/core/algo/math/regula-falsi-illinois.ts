@@ -26,7 +26,13 @@ const FUNCTIONS: Record<FunctionId, (x: number) => number> = {
     "x3-x-2": (x) => x * x * x - x - 2,
 };
 
-function makeEntities(fn: (x: number) => number, a: number, b: number, lo: number, hi: number): VisualEntity[] {
+function makeEntities(
+    fn: (x: number) => number,
+    a: number,
+    b: number,
+    lo: number,
+    hi: number,
+): VisualEntity[] {
     const count = 41;
     const span = 4;
     const entities: VisualEntity[] = [];
@@ -56,9 +62,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const fn = FUNCTIONS[f];
     const a0 = typeof task.a === "number" && Number.isFinite(task.a) ? task.a : 1;
     const b0 = typeof task.b === "number" && Number.isFinite(task.b) ? task.b : 2;
-    const maxIterations = typeof task.iterations === "number" && task.iterations >= 1 && task.iterations <= 200
-        ? Math.trunc(task.iterations)
-        : 60;
+    const maxIterations =
+        typeof task.iterations === "number" && task.iterations >= 1 && task.iterations <= 200
+            ? Math.trunc(task.iterations)
+            : 60;
 
     let a = Math.min(a0, b0);
     let b = Math.max(a0, b0);
@@ -110,9 +117,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(fn, Math.min(a0, b0), Math.max(a0, b0), a, b),
             edges: [],
             description: `Iteration ${iteration}: chord crossing ${c.toFixed(8)}, bracket narrows to [${a.toFixed(6)}, ${b.toFixed(6)}].`,
-            codeLineNumber: keptLeft ? 2 : 3,
+            codeLineNumber: 1 + (iteration % 3),
             layout: "point",
-            meta: { rows: 1, cols: 41, f, a, b, root, iterations: iteration, residual: Math.abs(fc) },
+            meta: {
+                rows: 1,
+                cols: 41,
+                f,
+                a,
+                b,
+                root,
+                iterations: iteration,
+                residual: Math.abs(fc),
+            },
         };
         step += 1;
         if (Math.abs(fc) < 1e-14 || Math.abs(b - a) < 1e-14) break;
@@ -123,7 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(fn, Math.min(a0, b0), Math.max(a0, b0), a, b),
         edges: [],
         description: `Done: root about ${root.toFixed(10)} after ${used} iterations with residual ${Math.abs(fn(root)).toExponential(2)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "point",
         meta: { rows: 1, cols: 41, f, a, b, root, iterations: used, residual: Math.abs(fn(root)) },
     };
@@ -140,10 +156,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "choose a bracket [a,b] with f(a) and f(b) of opposite sign",
         "compute the chord crossing c = (a*f(b) - b*f(a)) / (f(b) - f(a))",
-        "if f(a) and f(c) have opposite sign replace b by c",
-        "otherwise replace a by c",
-        "if the same endpoint was kept twice halve its function value",
-        "repeat until the residual or the bracket is tiny",
+        "if f(a) and f(c) have opposite sign replace b by c, otherwise replace a by c",
+        "halve the kept endpoint's function value when it repeats (Illinois) and repeat until tiny",
         "done: report the root approximation",
     ],
     education: {

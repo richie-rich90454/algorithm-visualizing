@@ -35,12 +35,15 @@ describe("GeneralizedSuffixTree", () => {
         const strings = ["banana", "bandana"];
         const frames = [...mod.run({ strings })];
         const total = strings.reduce((sum, s) => sum + s.length, 0);
-        checkFrames(frames, total + 2);
+        checkFrames(frames, total + 4);
         const final = frames[frames.length - 1];
         expect(final.meta["leaves"]).toBe(total);
         const pairs = leafPairs(final);
         strings.forEach((text, doc) => {
-            const actual = pairs.filter((p) => p.doc === doc).map((p) => p.suffix).sort();
+            const actual = pairs
+                .filter((p) => p.doc === doc)
+                .map((p) => p.suffix)
+                .sort();
             const expected = Array.from({ length: text.length }, (_, i) => text.slice(i)).sort();
             expect(actual).toEqual(expected);
         });
@@ -49,8 +52,10 @@ describe("GeneralizedSuffixTree", () => {
     it("keeps every root-to-leaf label when compressing the trie", () => {
         const strings = ["abab", "baba", "ab"];
         const frames = [...mod.run({ strings })];
-        const rawPaths = (frames[frames.length - 2].meta["leafPaths"] as string[]).slice().sort();
-        const compactPaths = (frames[frames.length - 1].meta["leafPaths"] as string[]).slice().sort();
+        const rawPaths = (frames[frames.length - 3].meta["leafPaths"] as string[]).slice().sort();
+        const compactPaths = (frames[frames.length - 1].meta["leafPaths"] as string[])
+            .slice()
+            .sort();
         expect(compactPaths).toEqual(rawPaths);
     });
 
@@ -60,14 +65,14 @@ describe("GeneralizedSuffixTree", () => {
         const paths = final.meta["leafPaths"] as string[];
         const sentinels = new Set(paths.map((p) => p[p.length - 1]));
         expect(sentinels.size).toBe(3);
-        const rawNodes = Number(frames[frames.length - 2].meta["nodes"]);
+        const rawNodes = Number(frames[frames.length - 3].meta["nodes"]);
         expect(Number(final.meta["nodes"])).toBeLessThan(rawNodes);
     });
 
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         const frames = [...generator];
-        expect(frames.length).toBe(6 + 7 + 2);
+        expect(frames.length).toBe(6 + 7 + 4);
         expect(generator.next().done).toBe(true);
     });
 });

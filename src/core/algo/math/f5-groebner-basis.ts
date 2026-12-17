@@ -252,7 +252,13 @@ function makeBasisEntities(
                 y: 0,
                 width: 0,
                 height: 0,
-                metadata: { row, col, exponent: mon[col]!, signature: sig.mon[col]!, generator: sig.index },
+                metadata: {
+                    row,
+                    col,
+                    exponent: mon[col]!,
+                    signature: sig.mon[col]!,
+                    generator: sig.index,
+                },
             });
         }
     }
@@ -262,9 +268,18 @@ function makeBasisEntities(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { polynomials?: TermInput[][] } | null) ?? {};
     const raw = task.polynomials ?? [
-        [[[2, 0, 0], 1], [[0, 1, 1], -1]],
-        [[[0, 2, 0], 1], [[1, 0, 1], -1]],
-        [[[0, 0, 2], 1], [[1, 1, 0], -1]],
+        [
+            [[2, 0, 0], 1],
+            [[0, 1, 1], -1],
+        ],
+        [
+            [[0, 2, 0], 1],
+            [[1, 0, 1], -1],
+        ],
+        [
+            [[0, 0, 2], 1],
+            [[1, 1, 0], -1],
+        ],
     ];
     const basis: Labeled[] = [];
     for (let i = 0; i < raw.length; i += 1) {
@@ -331,11 +346,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         const sp = sPoly(fa.poly, fb.poly);
+        yield {
+            stepNumber: step,
+            entities: makeBasisEntities(
+                basis,
+                pair.a,
+                new Map([[pair.a, "comparing" as EntityState]]),
+            ),
+            edges: [],
+            description: `Form the S-polynomial of pair (${pair.a},${pair.b}) with signature ${pid}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { basisSize: basis.length, skipped, additions, pair: [pair.a, pair.b] },
+        };
+        step += 1;
+
         const remainder = reduceF5(sp, sig, basis);
         if (leading(remainder) === null) {
             yield {
                 stepNumber: step,
-                entities: makeBasisEntities(basis, pair.a, new Map([[pair.a, "path" as EntityState]])),
+                entities: makeBasisEntities(
+                    basis,
+                    pair.a,
+                    new Map([[pair.a, "path" as EntityState]]),
+                ),
                 edges: [],
                 description: `Pair (${pair.a},${pair.b}) reduces to zero and adds no basis element.`,
                 codeLineNumber: 3,
@@ -367,7 +401,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeBasisEntities(basis, -1, new Map(basis.map((_, i) => [i, "sorted" as EntityState]))),
+        entities: makeBasisEntities(
+            basis,
+            -1,
+            new Map(basis.map((_, i) => [i, "sorted" as EntityState])),
+        ),
         edges: [],
         description: `F5 finished with a ${basis.length}-element Groebner basis; ${skipped} pair(s) discarded by the signature criterion.`,
         codeLineNumber: 4,
@@ -419,9 +457,18 @@ const module: AlgorithmModule = {
     complexity: { time: "O(surviving pairs * reduction)", space: "O(basis + signatures)" },
     defaultInput: {
         polynomials: [
-            [[[2, 0, 0], 1], [[0, 1, 1], -1]],
-            [[[0, 2, 0], 1], [[1, 0, 1], -1]],
-            [[[0, 0, 2], 1], [[1, 1, 0], -1]],
+            [
+                [[2, 0, 0], 1],
+                [[0, 1, 1], -1],
+            ],
+            [
+                [[0, 2, 0], 1],
+                [[1, 0, 1], -1],
+            ],
+            [
+                [[0, 0, 2], 1],
+                [[1, 1, 0], -1],
+            ],
         ],
     },
     visualType: "grid",
@@ -432,7 +479,7 @@ const module: AlgorithmModule = {
         "otherwise form the S-polynomial of the pair",
         "reduce it using only earlier signature-safe generators",
         "if the remainder is nonzero append it with its signature; queue new pairs formed with the new basis element; done: return the basis of polynomials",
-        ],
+    ],
 };
 
 export default module;

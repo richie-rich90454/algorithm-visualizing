@@ -91,6 +91,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     while (b !== 0n) {
+        if (emitted < 60) {
+            yield {
+                stepNumber: step,
+                entities: table(a, b, 0, 0n, 0n, false),
+                edges: [],
+                description: `b = ${b} is nonzero, so another Euclidean step is needed.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: { rows: 5, cols: 1, a: a.toString(), b: b.toString() },
+            };
+            step += 1;
+            emitted += 1;
+        }
         let estimate = 0;
         let quotient: bigint;
         if (b < 100000000000000n) {

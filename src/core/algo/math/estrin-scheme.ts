@@ -83,7 +83,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let level: Array<[number, number]> = coefficients.map((c, i) => [c, i]);
     let gap = 1;
     let levelIndex = 0;
+    yield {
+        stepNumber: step,
+        entities: makeCells(
+            level.map((term) => term[0]),
+            level.map((term) => `a${term[1]}=${term[0]}`),
+        ),
+        edges: [],
+        description: `Form terms (a[i], exponent i) and set gap to one.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { step, groups: level.length, gap },
+    };
+    step += 1;
     while (level.length > 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(
+                level.map((term) => term[0]),
+                level.map((term) => `a${term[1]}=${term[0]}`),
+            ),
+            edges: [],
+            description: `Level ${levelIndex}: ${level.length} group(s) remain, combining with x^${gap}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { step, level: levelIndex, gap, groups: level.length },
+        };
+        step += 1;
         const next: Array<[number, number]> = [];
         const labels: string[] = [];
         for (let i = 0; i < level.length; i += 2) {
@@ -167,9 +193,9 @@ const module: AlgorithmModule = {
         "input coefficients a[0..n-1] and point x",
         "form terms (a[i], exponent i) and set gap to one",
         "while more than one term remains",
-        "merge pairs into left + right*x^gap keeping the left exponent; double the gap for the next level",
-        "done: the single remaining term is P(x)",
-        ],
+        "merge pairs into left + right*x^gap keeping the left exponent",
+        "double the gap for the next level; done: the single remaining term is P(x)",
+    ],
 };
 
 export default module;

@@ -119,10 +119,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: makeBars([Number(result.fermat - 1n), m], 0),
+        edges: [],
+        description: `Compare the residue with F-1 = ${(result.fermat - 1n).toString()} modulo F_${m}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { m, residue: result.residue.toString(), target: (result.fermat - 1n).toString() },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: makeBars([result.prime ? 1 : 0, m], 0),
         edges: [],
         description: `Done: F_${m} is ${result.prime ? "prime" : "composite"} by Pepin's criterion.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "array",
         meta: { m, prime: result.prime, residue: result.residue.toString() },
     };

@@ -81,6 +81,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             };
             return;
         }
+        yield show(U, "pivot", `Pivot U[${k}][${k}] = ${piv} is nonzero.`, 1, k);
+        step += 1;
         for (let i = k + 1; i < n; i += 1) {
             const f = (U[i]![k] as number) / piv;
             L[i]![k] = f;

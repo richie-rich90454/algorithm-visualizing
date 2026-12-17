@@ -98,24 +98,40 @@ function view(text: string, active: number, summary: string): VisualEntity[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { text?: string; grammar?: Rule[] } | null) ?? {};
     const text = typeof task.text === "string" ? task.text : "aaabbb";
-    const grammar = Array.isArray(task.grammar) && task.grammar.length > 0 ? task.grammar : DEFAULT_GRAMMAR;
+    const grammar =
+        Array.isArray(task.grammar) && task.grammar.length > 0 ? task.grammar : DEFAULT_GRAMMAR;
     const n = text.length;
 
     const nonterminals = new Set(grammar.map((rule) => rule.lhs));
     const alternatives = grammar;
 
     let step = 0;
-    const frame = (description: string, codeLineNumber: number, active: number, summary: string, meta: VisualFrame["meta"] = {}): VisualFrame => ({
+    const frame = (
+        description: string,
+        codeLineNumber: number,
+        active: number,
+        summary: string,
+        meta: VisualFrame["meta"] = {},
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: view(text, active, summary),
         edges: [],
         description,
         codeLineNumber,
         layout: "text",
-        meta: { text, grammar: grammar.map((rule) => `${rule.lhs} -> ${rule.rhs.join(" ")}`).join(" ; "), ...meta },
+        meta: {
+            text,
+            grammar: grammar.map((rule) => `${rule.lhs} -> ${rule.rhs.join(" ")}`).join(" ; "),
+            ...meta,
+        },
     });
 
-    yield frame(`Recognize "${text}" with GLL and the grammar ${grammar.map((rule) => `${rule.lhs} -> ${rule.rhs.join(" ")}`).join(" ; ")}.`, 0, -1, "start");
+    yield frame(
+        `Recognize "${text}" with GLL and the grammar ${grammar.map((rule) => `${rule.lhs} -> ${rule.rhs.join(" ")}`).join(" ; ")}.`,
+        0,
+        -1,
+        "start",
+    );
 
     const nodes: GssNode[] = [];
     const nodeIndex = new Map<string, number>();
@@ -149,7 +165,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let alt = 0; alt < alternatives.length; alt += 1) {
         if ((alternatives[alt] as Rule).lhs === "S") addDescriptor(root, 0, { alt, dot: 0 });
     }
-    yield frame("Seed the work list with every alternative of the start symbol S.", 1, 0, "seed S", { queue: queue.length });
+    yield frame(
+        "Seed the work list with every alternative of the start symbol S.",
+        1,
+        0,
+        "seed S",
+        { queue: queue.length },
+    );
 
     let accepted = false;
     let head = 0;
@@ -164,10 +186,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         yield frame(
             `Process descriptor: ${summary} in GSS node ${node.id}.`,
-            2,
+            5,
             descriptor.pos,
             summary,
-            { node: node.id, pos: descriptor.pos, slot: descriptor.slot.dot, queue: queue.length - head, nodes: nodes.length },
+            {
+                node: node.id,
+                pos: descriptor.pos,
+                slot: descriptor.slot.dot,
+                queue: queue.length - head,
+                nodes: nodes.length,
+            },
         );
 
         if (descriptor.slot.dot < rule.rhs.length) {
@@ -177,7 +205,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const returnNode = getNode(descriptor.pos, returnSlot);
                 yield frame(
                     `"${symbol}" is a nonterminal, so open or reuse return node ${returnNode}.`,
-                    3,
+                    2,
                     descriptor.pos,
                     `call ${symbol}`,
                     { node: returnNode, pos: descriptor.pos },
@@ -185,8 +213,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
                 const fresh = addEdge(returnNode, descriptor.node);
                 yield frame(
-                    fresh ? `Add an edge from ${returnNode} back to caller ${descriptor.node}.` : `The edge from ${returnNode} to ${descriptor.node} already exists.`,
-                    4,
+                    fresh
+                        ? `Add an edge from ${returnNode} back to caller ${descriptor.node}.`
+                        : `The edge from ${returnNode} to ${descriptor.node} already exists.`,
+                    3,
                     descriptor.pos,
                     `edge ${returnNode}->${descriptor.node}`,
                     { from: returnNode, to: descriptor.node },
@@ -198,7 +228,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     if (added) {
                         yield frame(
                             `Queue alternative ${alt} of "${symbol}".`,
-                            5,
+                            4,
                             descriptor.pos,
                             `${symbol} alt ${alt}`,
                             { alt, node: returnNode, pos: descriptor.pos },
@@ -206,7 +236,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     }
                 }
             } else if (descriptor.pos < n && text[descriptor.pos] === symbol) {
-                addDescriptor(descriptor.node, descriptor.pos + 1, { alt: descriptor.slot.alt, dot: descriptor.slot.dot + 1 });
+                addDescriptor(descriptor.node, descriptor.pos + 1, {
+                    alt: descriptor.slot.alt,
+                    dot: descriptor.slot.dot + 1,
+                });
                 yield frame(
                     `Match terminal "${symbol}" at ${descriptor.pos}; advance to ${descriptor.pos + 1}.`,
                     6,
@@ -226,7 +259,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } else if (descriptor.node === root) {
             if (descriptor.pos === n) {
                 accepted = true;
-                yield frame("S completed at the end of the input: accepted.", 8, n, "accept", { accepted: true });
+                yield frame("S completed at the end of the input: accepted.", 8, n, "accept", {
+                    accepted: true,
+                });
             }
         } else {
             let resumptions = 0;
@@ -265,10 +300,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with the root GSS node and the start symbol",
         "for each alternative of the start symbol, add a descriptor",
-        "take a descriptor: node, input position, and grammar slot",
         "if the slot points at a nonterminal, create or find its return node",
         "add an edge from the return node to the current node",
         "add a descriptor for every alternative of that nonterminal",
+        "take a descriptor: node, input position, and grammar slot",
         "if the slot points at a terminal, match the input and advance",
         "if the alternative is complete, pop the node and resume its callers",
         "accept when the start symbol completes at the end of the input",

@@ -120,15 +120,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         attractor.sort((a, b) => a - b);
-        yield frame(`Recorded ${attractor.length} distinct value(s) on this attractor.`, 4, sample, {
-            r: Number(r.toFixed(6)),
-            attractor: attractor.slice(),
-        });
-        step += 1;
-
         const buckets = [...new Set(attractor.map((value) => Math.max(0, Math.min(BUCKETS - 1, Math.floor(value * BUCKETS)))))].sort((a, b) => a - b);
         rows.push(buckets);
-        yield frame(`Mark ${buckets.length} bucket(s) in row ${sample}.`, 5, sample, {
+        yield frame(`Recorded ${attractor.length} attractor value(s) and marked ${buckets.length} bucket(s) in row ${sample}.`, 4, sample, {
             r: Number(r.toFixed(6)),
             attractor: attractor.slice(),
             buckets: buckets.slice(),
@@ -136,7 +130,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
-    yield frame(`Done: ${rows.length} row(s) drawn.`, 6, -1, { complete: true });
+    yield frame(`Done: ${rows.length} row(s) drawn.`, 5, -1, { complete: true });
 }
 
 /** The Logistic Map Bifurcation module. */
@@ -178,8 +172,7 @@ const module: AlgorithmModule = {
         "for each sampled r",
         "start at x = x0 and iterate x ← r x (1 − x)",
         "discard the transient so the orbit settles on its attractor",
-        "record the next values, bucketed into columns",
-        "mark every visited bucket in this r's row",
+        "record the next values and mark their buckets in this r's row",
         "done: the bifurcation diagram",
     ],
 };

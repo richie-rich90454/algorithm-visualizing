@@ -63,7 +63,12 @@ function makeBars(values: number[], smallCount: number, sorted: boolean): Visual
 }
 
 /** Recursively sort keys with the small-large decomposition. */
-function smallLargeSort(values: number[], base: number, trace: Snapshot[], depth: number): number[] {
+function smallLargeSort(
+    values: number[],
+    base: number,
+    trace: Snapshot[],
+    depth: number,
+): number[] {
     if (values.length <= 1) {
         return [...values];
     }
@@ -82,7 +87,7 @@ function smallLargeSort(values: number[], base: number, trace: Snapshot[], depth
         smallCount: small.length,
         sorted: false,
         description: `Level ${depth}: split ${values.length} keys into ${small.length} small (< ${base}) and ${large.length} large (>= ${base}).`,
-        line: 2,
+        line: 1,
         depth,
     });
 
@@ -97,7 +102,7 @@ function smallLargeSort(values: number[], base: number, trace: Snapshot[], depth
             smallCount: smallSorted.length,
             sorted: false,
             description: `Level ${depth}: direct-address the small keys into ${base} buckets -> [${smallSorted.join(", ")}].`,
-            line: 3,
+            line: 2,
             depth,
         });
     }
@@ -135,7 +140,7 @@ function smallLargeSort(values: number[], base: number, trace: Snapshot[], depth
         smallCount: smallSorted.length,
         sorted: false,
         description: `Level ${depth}: reassemble quotients and remainders -> [${result.join(", ")}].`,
-        line: 7,
+        line: 3,
         depth,
     });
     return result;
@@ -144,11 +149,9 @@ function smallLargeSort(values: number[], base: number, trace: Snapshot[], depth
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[] } | null) ?? {};
     const raw = Array.isArray(task.values) ? task.values : [52, 17, 38, 4, 65, 21, 9, 47, 33, 12];
-    const values = raw
-        .slice(0, 24)
-        .map((v) => Math.max(0, Math.floor(Number(v) || 0)));
+    const values = raw.slice(0, 24).map((v) => Math.max(0, Math.floor(Number(v) || 0)));
     const base = Math.max(2, values.length);
-    const lines = 9;
+    const lines = 5;
     const trace: Snapshot[] = [];
     const sorted = smallLargeSort(values, base, trace, 0);
     let step = 0;
@@ -192,7 +195,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Sorted keys: [${sorted.join(", ")}].`,
         codeLineNumber: lines - 1,
         layout: "array",
-        meta: { sorted: sorted.join(","), base, depth: 0, smallCount: values.length, keys: sorted.join(",") },
+        meta: {
+            sorted: sorted.join(","),
+            base,
+            depth: 0,
+            smallCount: values.length,
+            keys: sorted.join(","),
+        },
     };
 }
 
@@ -232,12 +241,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "choose a base near the number of keys",
         "partition keys into small (< base) and large (>= base)",
-        "direct-address the small keys into buckets",
-        "group large keys by floor(key / base)",
-        "recursively sort the quotient group keys",
-        "recursively sort remainders in each group",
-        "reassemble quotient times base plus remainder",
-        "concatenate sorted small keys then large keys",
+        "direct-address the small keys; group large keys by floor(key / base)",
+        "recursively sort quotient groups and remainders, then reassemble and concatenate small then large",
         "report the fully sorted key list",
     ],
 };

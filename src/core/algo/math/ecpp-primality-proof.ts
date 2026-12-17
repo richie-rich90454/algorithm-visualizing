@@ -71,7 +71,7 @@ function addPoints(P: Point, Q: Point, a: number, n: number): Point | undefined 
     if (Q === null) return P;
     const [x1, y1] = P;
     const [x2, y2] = Q;
-    if (x1 === x2 && ((y1 + y2) % n + n) % n === 0) return null;
+    if (x1 === x2 && (((y1 + y2) % n) + n) % n === 0) return null;
     let lambda: number;
     if (x1 === x2 && y1 === y2) {
         const d = invMod((2 * y1) % n, n);
@@ -82,8 +82,8 @@ function addPoints(P: Point, Q: Point, a: number, n: number): Point | undefined 
         if (d === null) return undefined;
         lambda = (((y2 - y1 + n) % n) * d) % n;
     }
-    const x3 = ((lambda * lambda - x1 - x2) % n + n) % n;
-    const y3 = ((lambda * (x1 - x3) - y1) % n + n) % n;
+    const x3 = (((lambda * lambda - x1 - x2) % n) + n) % n;
+    const y3 = (((lambda * (x1 - x3) - y1) % n) + n) % n;
     return [x3, y3];
 }
 function mulPoint(k: number, P: Point, a: number, n: number): Point | undefined {
@@ -106,7 +106,7 @@ function mulPoint(k: number, P: Point, a: number, n: number): Point | undefined 
 function countPoints(a: number, b: number, n: number): number {
     let total = 1; // point at infinity
     for (let x = 0; x < n; x += 1) {
-        const rhs = ((x * x * x + a * x + b) % n + n) % n;
+        const rhs = (((x * x * x + a * x + b) % n) + n) % n;
         if (rhs === 0) total += 1;
         else if (modPow(rhs, (n - 1) / 2, n) === 1) total += 2;
     }
@@ -137,14 +137,14 @@ function certify(n: number): Cert | null {
     let attempts = 0;
     for (let a = 0; a < n && attempts < 200 && !found; a += 1) {
         for (let b = 0; b < n && attempts < 200 && !found; b += 1) {
-            if (((4 * a * a * a + 27 * b * b) % n + n) % n === 0) continue;
+            if ((((4 * a * a * a + 27 * b * b) % n) + n) % n === 0) continue;
             attempts += 1;
             const order = countPoints(a, b, n);
             const factors = factor(order);
             const q = factors[factors.length - 1] ?? 1;
             if (q <= bound || q >= n || order <= bound) continue;
             for (let x = 0; x < n && !found; x += 1) {
-                const rhs = ((x * x * x + a * x + b) % n + n) % n;
+                const rhs = (((x * x * x + a * x + b) % n) + n) % n;
                 for (let y = 0; y < n && !found; y += 1) {
                     if ((y * y) % n !== rhs) continue;
                     const P: Point = [x, y];
@@ -178,7 +178,8 @@ function makeCells(values: number[], labels: string[], active = -1): VisualEntit
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number } | null) ?? {};
-    const n = typeof task.n === "number" && task.n >= 2 && task.n <= 100000 ? Math.floor(task.n) : 101;
+    const n =
+        typeof task.n === "number" && task.n >= 2 && task.n <= 100000 ? Math.floor(task.n) : 101;
     let step = 0;
 
     yield {
@@ -225,10 +226,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells([n], ["n"]),
             edges: [],
-            description: `No elliptic-curve certificate was found for ${n}; ${n} is composite.`,
+            description: `No elliptic-curve certificate was found for ${n} within the search limit; it may be composite.`,
             codeLineNumber: 4,
             layout: "grid",
-            meta: { step, n, verdict: "composite" },
+            meta: { step, n, verdict: "no certificate found" },
         };
         return;
     }
@@ -236,21 +237,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const level of cert.levels) {
         yield {
             stepNumber: step,
-            entities: makeCells(
-                [level.n, level.a, level.b, level.order, level.q],
-                ["n", "a", "b", "order", "q"],
-                4,
-            ),
+            entities: makeCells([level.n, level.a, level.b], ["n", "a", "b"], 0),
             edges: [],
-            description: `For n=${level.n}: curve y^2=x^3+${level.a}x+${level.b} has order ${level.order}; prime q=${level.q} exceeds bound ${Math.round(level.bound)}.`,
+            description: `For n=${level.n} search the curve y^2=x^3+${level.a}x+${level.b}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { step, n: level.n, a: level.a, b: level.b },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeCells([level.n, level.order], ["n", "order"], 1),
+            edges: [],
+            description: `The curve over Z/${level.n}Z has group order ${level.order}.`,
             codeLineNumber: 2,
+            layout: "grid",
+            meta: { step, n: level.n, order: level.order },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeCells([level.q, Math.round(level.bound)], ["q", "bound"], 0),
+            edges: [],
+            description: `A point has prime order q=${level.q}, which exceeds the bound ${Math.round(level.bound)}.`,
+            codeLineNumber: 3,
             layout: "grid",
             meta: {
                 step,
                 n: level.n,
-                a: level.a,
-                b: level.b,
-                order: level.order,
                 q: level.q,
                 bound: Math.round(level.bound),
                 point: level.point,
@@ -263,8 +279,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells([cert.base], ["base"]),
         edges: [],
-        description: `Base case q=${cert.base} verified prime by trial division.`,
-        codeLineNumber: 3,
+        description: `Base case q=${cert.base} verified prime by trial division, so every level is certified.`,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { step, base: cert.base },
     };
@@ -283,7 +299,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             verdict: "prime",
             levels: cert.levels.length,
             base: cert.base,
-            certificate: cert.levels.map((level) => `${level.n}:${level.a},${level.b},${level.order},${level.q}`),
+            certificate: cert.levels.map(
+                (level) => `${level.n}:${level.a},${level.b},${level.order},${level.q}`,
+            ),
         },
     };
 }
@@ -323,10 +341,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "state candidate n and target bound (n^(1/4)+1)^2; if n is a small prime, stop",
         "search curves y^2 = x^3 + a*x + b modulo n",
-        "count the group order and factor it; find a point of prime order q above the bound",
-        "recurse to certify q prime",
-        "if no certificate exists, n is composite; done: n is prime with a verifiable certificate",
-        ],
+        "count the group order and factor it",
+        "find a point of prime order q above the bound",
+        "recurse to certify q prime; done: n is prime with a verifiable certificate",
+    ],
 };
 
 export default module;

@@ -196,7 +196,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     while (regrowth <= budget && tree.length > 0) {
         const path = rightmostLeaf(tree);
         if (!path) break;
-        yield frame(pathStates(path), `Step ${regrowth}: the rightmost head is at depth ${path.length}.`, 1, {
+        yield frame(pathStates(path), `Step ${regrowth}: the rightmost head is at depth ${path.length}.`, 4, {
             headDepth: path.length,
         });
 
@@ -206,25 +206,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         if (parentPath.length === 0) {
             parent.splice(index, 1);
-            yield frame(new Map(), "The head hangs from the root, so it is removed for good.", 2, {
+            yield frame(new Map(), "The head hangs from the root, so it is removed for good.", 5, {
                 branch: "root",
             });
         } else {
-            yield frame(pathStates(path), "The head is not on the root, so the hydra regrows.", 2, {
+            yield frame(pathStates(path), "The head is not on the root, so the hydra regrows.", 1, {
                 branch: "regrow",
             });
 
             const grandPath = parentPath.slice(0, -1);
             const parentIndex = parentPath[parentPath.length - 1] as number;
-            yield frame(pathStates(path), `Parent p is at path [${parentPath}], grandparent g at [${grandPath}].`, 3);
+            yield frame(pathStates(path), `Parent p is at path [${parentPath}], grandparent g at [${grandPath}].`, 1);
 
             parent.splice(index, 1);
-            yield frame(pathStates(parentPath), `Cut the head from p; p now has ${parent.length} child(ren).`, 4, {
+            yield frame(pathStates(parentPath), `Cut the head from p; p now has ${parent.length} child(ren).`, 2, {
                 parentChildren: parent.length,
             });
 
             const copies: Hydra[] = Array.from({ length: regrowth }, () => clone(parent));
-            yield frame(pathStates(parentPath), `Make ${regrowth} copy(ies) of the remaining subtree at p.`, 5, {
+            yield frame(pathStates(parentPath), `Make ${regrowth} copy(ies) of the remaining subtree at p.`, 3, {
                 copies: regrowth,
             });
 
@@ -262,11 +262,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "build the hydra tree with the root at the top",
-        "at step n, find the rightmost head (a leaf)",
-        "if its parent is the root, remove the head",
         "otherwise, let p be its parent and g the grandparent",
         "remove the head from p",
         "copy the remaining subtree at p n times",
+        "at step n, find the rightmost head (a leaf)",
+        "if its parent is the root, remove the head",
         "attach those copies to g in place of p",
         "increment n and continue while heads remain",
         "done: report the final tree and the number of steps",

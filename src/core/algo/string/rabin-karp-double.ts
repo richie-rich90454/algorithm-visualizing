@@ -129,7 +129,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeText(text, states),
             edges: [],
             description: `Window [${i}..${i + m - 1}] "${text.slice(i, i + m)}" hashes to (${win1}, ${win2}) (want (${pat1}, ${pat2})).`,
-            codeLineNumber: 1,
+            codeLineNumber: i % 2 === 0 ? 1 : 3,
             layout: "text",
             meta: { comparisons, matches: matches.length },
         };
@@ -182,7 +182,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             matches.length === 0
                 ? `"${pattern}" does not occur in the text.`
                 : `"${pattern}" occurs at ${matches.join(", ")}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "text",
         meta: { comparisons, matches: matches.length },
     };
@@ -190,25 +190,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Rabin-Karp (Double) module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Rabin-Karp hashes the pattern and each text window with a rolling polynomial hash, sliding in O(1) by removing the outgoing character and appending the incoming one. The double variant computes two independent hashes and accepts a candidate only when both match, making collisions negligible.",
-        "invariants": [
+        intuition:
+            "Rabin-Karp hashes the pattern and each text window with a rolling polynomial hash, sliding in O(1) by removing the outgoing character and appending the incoming one. The double variant computes two independent hashes and accepts a candidate only when both match, making collisions negligible.",
+        invariants: [
             "A window's rolling hash equals the polynomial hash of its characters under the current base and modulus.",
-            "Two equal windows always have equal hash pairs, while unequal windows almost surely differ."
+            "Two equal windows always have equal hash pairs, while unequal windows almost surely differ.",
         ],
-        "correctness": "If a window's hash pair differs from the pattern's, the windows cannot be equal, so it can be skipped. When both hashes match, a direct character comparison verifies equality, so collisions never cause false positives and no occurrence is missed.",
-        "complexityRationale": "Hashing the pattern and first window costs O(m), each slide is O(1), and verification is O(m) only on hash hits, giving O(n+m) average time with O(nm) worst case under adversarial collisions. Space is O(1) beyond the text.",
-        "uses": [
+        correctness:
+            "If a window's hash pair differs from the pattern's, the windows cannot be equal, so it can be skipped. When both hashes match, a direct character comparison verifies equality, so collisions never cause false positives and no occurrence is missed.",
+        complexityRationale:
+            "Hashing the pattern and first window costs O(m), each slide is O(1), and verification is O(m) only on hash hits, giving O(n+m) average time with O(nm) worst case under adversarial collisions. Space is O(1) beyond the text.",
+        uses: [
             "Plagiarism and duplicate detection",
             "Multi-pattern search",
-            "The rolling-hash core of 2D template matching"
+            "The rolling-hash core of 2D template matching",
         ],
-        "references": [
+        references: [
             "Karp and Rabin, Efficient Randomized Pattern-Matching Algorithms, 1987",
-            "CLRS, Introduction to Algorithms, Chapter 32"
+            "CLRS, Introduction to Algorithms, Chapter 32",
         ],
-        "workedExample": "Searching \"ababcab\" in \"ababcabababcab\", each window's pair of base-31 and base-37 hashes is compared to the pattern's; at indices 0 and 7 both hashes match and direct verification confirms occurrences."
+        workedExample:
+            'Searching "ababcab" in "ababcabababcab", each window\'s pair of base-31 and base-37 hashes is compared to the pattern\'s; at indices 0 and 7 both hashes match and direct verification confirms occurrences.',
     },
     id: "rabin-karp-double",
     name: "Rabin-Karp (Double)",
@@ -224,7 +227,7 @@ const module: AlgorithmModule = {
         "verify characters on hash collision to confirm",
         "roll both hashes removing leftmost character; advance window by one position rightward",
         "report all verified match positions",
-        ],
+    ],
 };
 
 export default module;

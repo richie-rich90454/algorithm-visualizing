@@ -80,13 +80,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield {
         stepNumber: step,
+        entities: [C(0, 0, `s${p - 2}=${s}`, s, s === 0 ? "sorted" : "comparing")],
+        edges: [],
+        description: `Check: s${p - 2} = ${s}; a zero residue decides primality.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { s },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
         entities: [C(0, 0, `M=${m}`, m, s === 0 ? "sorted" : "swapped")],
         edges: [],
         description:
             s === 0
                 ? `s${p - 2} = 0 – M${p} = ${m} is PRIME.`
                 : `s${p - 2} = ${s} – M${p} = ${m} is composite.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { prime: s === 0 },
     };

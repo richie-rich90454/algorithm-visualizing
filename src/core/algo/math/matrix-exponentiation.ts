@@ -126,6 +126,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Binary exponentiation over the bits (LSB first).
     for (let i = 0; i < bits.length; i += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(result),
+            edges: [],
+            description: `Scan bit ${i} = ${bits[i]} (least significant first).`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { rows: n, cols: n, bit: bits[i] },
+        };
+        step += 1;
         if (bits[i] === 1) {
             // Fold the factor into the result.
             const newResult = multiply(result, factor);

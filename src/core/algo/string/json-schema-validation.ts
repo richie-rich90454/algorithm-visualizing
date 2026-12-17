@@ -17,7 +17,13 @@ interface Schema {
     [keyword: string]: unknown;
 }
 
-function cell(row: number, col: number, label: string, value: string | number, state: EntityState = "idle"): VisualEntity {
+function cell(
+    row: number,
+    col: number,
+    label: string,
+    value: string | number,
+    state: EntityState = "idle",
+): VisualEntity {
     return {
         id: `cell-${row}-${col}`,
         type: "cell" as const,
@@ -53,7 +59,10 @@ function sameValue(a: unknown, b: unknown): boolean {
     if (isPlainObject(a) && isPlainObject(b)) {
         const keysA = Object.keys(a);
         const keysB = Object.keys(b);
-        return keysA.length === keysB.length && keysA.every((key) => key in b && sameValue(a[key], b[key]));
+        return (
+            keysA.length === keysB.length &&
+            keysA.every((key) => key in b && sameValue(a[key], b[key]))
+        );
     }
     return false;
 }
@@ -94,7 +103,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
         additionalProperties: false,
     };
-    const defaultInstance: Json = { name: "Ada", age: 36, scores: [95, 72], role: "user", id: 7, nickname: "Al" };
+    const defaultInstance: Json = {
+        name: "Ada",
+        age: 36,
+        scores: [95, 72],
+        role: "user",
+        id: 7,
+        nickname: "Al",
+    };
     const schema = isPlainObject(task.schema) ? (task.schema as Schema) : defaultSchema;
     const instance = task.instance === undefined ? defaultInstance : (task.instance as Json);
 
@@ -126,7 +142,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { path, keyword, passed, checks, errors: errors.slice(), ...meta },
     });
 
-    function* check(value: unknown, rule: unknown, path: string, depth: number): Generator<VisualFrame, boolean, unknown> {
+    function* check(
+        value: unknown,
+        rule: unknown,
+        path: string,
+        depth: number,
+    ): Generator<VisualFrame, boolean, unknown> {
         if (!isPlainObject(rule) || depth > 40) return true;
         const own = rule as Schema;
         let ok = true;
@@ -135,12 +156,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const allowed = (Array.isArray(own.type) ? own.type : [own.type]).map(String);
             const passed = allowed.some((type) => matchesType(value, type));
             checks += 1;
-            yield frame(`Type at ${path}: ${summary(value)} must be ${allowed.join(" or ")}.`, 1, path, value, "type", passed);
+            yield frame(
+                `Type at ${path}: ${summary(value)} must be ${allowed.join(" or ")}.`,
+                2,
+                path,
+                value,
+                "type",
+                passed,
+            );
             step += 1;
             if (!passed) {
                 ok = false;
                 errors.push(`${path}: expected ${allowed.join(" or ")}`);
-                yield frame(`Record the type failure at ${path}.`, 8, path, value, "type", false);
+                yield frame(`Record the type failure at ${path}.`, 3, path, value, "type", false);
                 step += 1;
             }
         }
@@ -148,24 +176,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (Array.isArray(own.enum)) {
             const passed = own.enum.some((candidate) => sameValue(candidate, value));
             checks += 1;
-            yield frame(`Enum at ${path}: ${summary(value)} must be one of ${summary(own.enum)}.`, 2, path, value, "enum", passed);
+            yield frame(
+                `Enum at ${path}: ${summary(value)} must be one of ${summary(own.enum)}.`,
+                5,
+                path,
+                value,
+                "enum",
+                passed,
+            );
             step += 1;
             if (!passed) {
                 ok = false;
                 errors.push(`${path}: not in enum`);
-                yield frame(`Record the enum failure at ${path}.`, 8, path, value, "enum", false);
+                yield frame(`Record the enum failure at ${path}.`, 3, path, value, "enum", false);
                 step += 1;
             }
         }
 
-        if (typeof value === "number" && (typeof own.minimum === "number" || typeof own.maximum === "number")) {
+        if (
+            typeof value === "number" &&
+            (typeof own.minimum === "number" || typeof own.maximum === "number")
+        ) {
             const aboveMin = typeof own.minimum !== "number" || value >= own.minimum;
             const belowMax = typeof own.maximum !== "number" || value <= own.maximum;
             const passed = aboveMin && belowMax;
             checks += 1;
             yield frame(
                 `Range at ${path}: ${value} must lie in [${own.minimum ?? "-inf"}, ${own.maximum ?? "inf"}].`,
-                3,
+                4,
                 path,
                 value,
                 "range",
@@ -175,12 +213,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (!passed) {
                 ok = false;
                 errors.push(`${path}: out of range`);
-                yield frame(`Record the range failure at ${path}.`, 8, path, value, "range", false);
+                yield frame(`Record the range failure at ${path}.`, 3, path, value, "range", false);
                 step += 1;
             }
         }
 
-        if (typeof value === "string" && (own.minLength !== undefined || own.maxLength !== undefined || own.pattern !== undefined)) {
+        if (
+            typeof value === "string" &&
+            (own.minLength !== undefined ||
+                own.maxLength !== undefined ||
+                own.pattern !== undefined)
+        ) {
             let passed = true;
             if (typeof own.minLength === "number" && value.length < own.minLength) passed = false;
             if (typeof own.maxLength === "number" && value.length > own.maxLength) passed = false;
@@ -192,12 +235,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             }
             checks += 1;
-            yield frame(`String at ${path}: check length and pattern of ${summary(value)}.`, 4, path, value, "string", passed);
+            yield frame(
+                `String at ${path}: check length and pattern of ${summary(value)}.`,
+                4,
+                path,
+                value,
+                "string",
+                passed,
+            );
             step += 1;
             if (!passed) {
                 ok = false;
                 errors.push(`${path}: string constraint failed`);
-                yield frame(`Record the string failure at ${path}.`, 8, path, value, "string", false);
+                yield frame(
+                    `Record the string failure at ${path}.`,
+                    3,
+                    path,
+                    value,
+                    "string",
+                    false,
+                );
                 step += 1;
             }
         }
@@ -208,20 +265,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     (typeof own.minItems !== "number" || value.length >= own.minItems) &&
                     (typeof own.maxItems !== "number" || value.length <= own.maxItems);
                 checks += 1;
-                yield frame(`Count at ${path}: ${value.length} item(s).`, 5, path, value, "items", passed);
+                yield frame(
+                    `Count at ${path}: ${value.length} item(s).`,
+                    4,
+                    path,
+                    value,
+                    "items",
+                    passed,
+                );
                 step += 1;
                 if (!passed) {
                     ok = false;
                     errors.push(`${path}: item count out of bounds`);
-                    yield frame(`Record the item-count failure at ${path}.`, 8, path, value, "items", false);
+                    yield frame(
+                        `Record the item-count failure at ${path}.`,
+                        3,
+                        path,
+                        value,
+                        "items",
+                        false,
+                    );
                     step += 1;
                 }
             }
             if (own.items !== undefined) {
-                yield frame(`Visit every item of ${path} against its item schema.`, 5, path, value, "items", true);
+                yield frame(
+                    `Visit every item of ${path} against its item schema.`,
+                    4,
+                    path,
+                    value,
+                    "items",
+                    true,
+                );
                 step += 1;
                 for (let index = 0; index < value.length; index += 1) {
-                    if (!(yield* check(value[index], own.items, `${path}[${index}]`, depth + 1))) ok = false;
+                    if (!(yield* check(value[index], own.items, `${path}[${index}]`, depth + 1)))
+                        ok = false;
                 }
             }
         }
@@ -233,7 +312,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 checks += 1;
                 yield frame(
                     `Required at ${path}: ${passed ? "all present" : `missing ${missing.join(", ")}`}.`,
-                    6,
+                    1,
                     path,
                     value,
                     "required",
@@ -243,16 +322,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (!passed) {
                     ok = false;
                     errors.push(`${path}: missing ${missing.join(", ")}`);
-                    yield frame(`Record the missing-property failure at ${path}.`, 8, path, value, "required", false);
+                    yield frame(
+                        `Record the missing-property failure at ${path}.`,
+                        3,
+                        path,
+                        value,
+                        "required",
+                        false,
+                    );
                     step += 1;
                 }
             }
             if (isPlainObject(own.properties)) {
                 for (const [key, child] of Object.entries(own.properties)) {
                     if (key in value) {
-                        yield frame(`Check property "${key}" of ${path}.`, 6, `${path}.${key}`, value[key], "properties", true);
+                        yield frame(
+                            `Check property "${key}" of ${path}.`,
+                            1,
+                            `${path}.${key}`,
+                            value[key],
+                            "properties",
+                            true,
+                        );
                         step += 1;
-                        if (!(yield* check(value[key], child, `${path}.${key}`, depth + 1))) ok = false;
+                        if (!(yield* check(value[key], child, `${path}.${key}`, depth + 1)))
+                            ok = false;
                     }
                 }
             }
@@ -263,7 +357,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 checks += 1;
                 yield frame(
                     `Additional properties at ${path}: ${passed ? "none unexpected" : `unexpected ${extra.join(", ")}`}.`,
-                    6,
+                    1,
                     path,
                     value,
                     "additionalProperties",
@@ -273,7 +367,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (!passed) {
                     ok = false;
                     errors.push(`${path}: unexpected ${extra.join(", ")}`);
-                    yield frame(`Record the additional-property failure at ${path}.`, 8, path, value, "additionalProperties", false);
+                    yield frame(
+                        `Record the additional-property failure at ${path}.`,
+                        3,
+                        path,
+                        value,
+                        "additionalProperties",
+                        false,
+                    );
                     step += 1;
                 }
             }
@@ -288,12 +389,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (branchOk) passed = true;
             }
             checks += 1;
-            yield frame(`AnyOf at ${path}: at least one branch must accept ${summary(value)}.`, 7, path, value, "anyOf", passed);
+            yield frame(
+                `AnyOf at ${path}: at least one branch must accept ${summary(value)}.`,
+                5,
+                path,
+                value,
+                "anyOf",
+                passed,
+            );
             step += 1;
             if (!passed) {
                 ok = false;
                 errors.push(`${path}: no anyOf branch accepted`);
-                yield frame(`Record the anyOf failure at ${path}.`, 8, path, value, "anyOf", false);
+                yield frame(`Record the anyOf failure at ${path}.`, 3, path, value, "anyOf", false);
                 step += 1;
             }
         }
@@ -313,8 +421,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             cell(0, 1, `${errors.length} error(s)`, errors.length, "highlight"),
         ],
         edges: [],
-        description: valid ? "Done: the instance satisfies every keyword." : `Done: ${errors.length} problem(s) found.`,
-        codeLineNumber: 9,
+        description: valid
+            ? "Done: the instance satisfies every keyword."
+            : `Done: ${errors.length} problem(s) found.`,
+        codeLineNumber: 6,
         layout: "grid",
         meta: { valid, errors: errors.slice(), checks },
     };
@@ -345,14 +455,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the schema and the instance",
-        "if the schema has a type, check that the instance matches it",
-        "if the schema has an enum, check that the instance is one of its values",
-        "for numbers, check minimum and maximum",
-        "for strings, check minLength, maxLength, and pattern",
-        "for arrays, check every item against items and count minItems and maxItems",
         "for objects, check required, each property, and additionalProperties",
-        "if the schema has anyOf, accept when at least one branch accepts",
+        "if the schema has a type, check that the instance matches it",
         "if a check failed, record the error and keep validating",
+        "for the instance kind, apply its checks: number range, string length/pattern, array items and count",
+        "if the schema has an enum check membership; if anyOf, accept when a branch accepts",
         "done: report the verdict",
     ],
     education: {

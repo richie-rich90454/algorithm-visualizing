@@ -99,8 +99,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let iteration = 0;
     while (true) {
         iteration += 1;
+        yield {
+            stepNumber: step,
+            entities: table(n, m, a, b, answer, a * n + b, iteration, false),
+            edges: [],
+            description: `Iteration ${iteration}: reduce a and b modulo m, banking their quotients.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { rows: 7, cols: 1, n, m, a, b, answer, iteration },
+        };
+        step += 1;
+
         if (a >= m) {
-            answer += (Math.floor((n - 1) * n * Math.floor(a / m)) / 2);
+            answer += Math.floor((n - 1) * n * Math.floor(a / m)) / 2;
             a %= m;
         }
         if (b >= m) {
@@ -112,8 +123,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: table(n, m, a, b, answer, yMax, iteration, false),
             edges: [],
-            description: `Iteration ${iteration}: y_max = ${yMax}; ${yMax < m ? "below m, ready to finish" : "swap m and a and recurse"}.`,
-            codeLineNumber: yMax < m ? 5 : 4,
+            description: `y_max = a*n + b = ${yMax}${yMax < m ? ", which is below m, so stop" : ""}.`,
+            codeLineNumber: 2,
             layout: "grid",
             meta: { rows: 7, cols: 1, n, m, a, b, answer, yMax, iteration },
         };
@@ -128,6 +139,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         m = nextM;
         n = nextN;
         b = nextB;
+        yield {
+            stepNumber: step,
+            entities: table(n, m, a, b, answer, a * n + b, iteration, false),
+            edges: [],
+            description: `Swap m and a: now m = ${m}, a = ${a}, n = ${n}, b = ${b}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { rows: 7, cols: 1, n, m, a, b, answer, iteration },
+        };
+        step += 1;
     }
 
     yield {
@@ -135,7 +156,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: table(n, m, a, b, answer, a * n + b, iteration, true),
         edges: [],
         description: `Done: the floor sum equals ${answer}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { rows: 7, cols: 1, answer, iterations: iteration },
     };
@@ -150,12 +171,10 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "reduce a and b modulo m, banking their whole-part contributions",
-        "loop while the largest value a*n + b reaches m",
-        "if a >= m add (n-1)n/2 times its quotient and reduce a",
-        "if b >= m add n times its quotient and reduce b",
-        "set y_max = a*n + b; if y_max < m stop",
-        "swap m and a, set n = y_max/m and b = y_max mod m",
+        "reduce a and b modulo m, banking whole-part contributions",
+        "loop while a*n + b reaches m, reducing a and b by their quotients",
+        "set y_max = a*n + b",
+        "if y_max < m stop; otherwise swap m and a, set n = y_max/m and b = y_max mod m",
         "return the accumulated answer",
     ],
     education: {

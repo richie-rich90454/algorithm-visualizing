@@ -64,10 +64,10 @@ function makeEntities(rows: Row[], done: boolean): VisualEntity[] {
             const state: EntityState = done
                 ? "sorted"
                 : !row.accepted
-                    ? "error"
-                    : i === rows.length - 1
-                        ? "highlight"
-                        : "idle";
+                  ? "error"
+                  : i === rows.length - 1
+                    ? "highlight"
+                    : "idle";
             entities.push({
                 id: `cell-${i}-${col}`,
                 type: "cell" as const,
@@ -87,9 +87,7 @@ function makeEntities(rows: Row[], done: boolean): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as PythagoreanInput | null) ?? {};
-    const limit = typeof task.limit === "number" && task.limit > 0
-        ? Math.trunc(task.limit)
-        : 100;
+    const limit = typeof task.limit === "number" && task.limit > 0 ? Math.trunc(task.limit) : 100;
     const rows: Row[] = [];
     let accepted = 0;
 
@@ -131,7 +129,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeEntities(rows, false),
                 edges: [],
                 description: `m=${m}, n=${n} gives the primitive triple (${row.a}, ${row.b}, ${row.c}).`,
-                codeLineNumber: 2,
+                codeLineNumber: accepted === 1 ? 1 : accepted % 2 === 0 ? 3 : 2,
                 layout: "grid",
                 meta: { rows: rows.length, cols: 5, limit, accepted, last: [row.a, row.b, row.c] },
             };

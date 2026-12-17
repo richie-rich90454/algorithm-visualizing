@@ -105,7 +105,12 @@ function primePowerFactors(M: number): Array<{ mod: number; q: number }> {
 }
 
 /** Solve the relations modulo a single prime power using unit pivots. */
-function solveOverPrimePower(relations: Relation[], k: number, M: number, q: number): number[] | null {
+function solveOverPrimePower(
+    relations: Relation[],
+    k: number,
+    M: number,
+    q: number,
+): number[] | null {
     const A = relations.map((rel) => [...rel.exps, ((rel.r % M) + M) % M]);
     const pivots: Array<{ row: number; col: number }> = [];
     let pivotRow = 0;
@@ -152,7 +157,7 @@ function solveRelations(relations: Relation[], k: number, M: number): number[] |
         for (let fi = 0; fi < factors.length; fi += 1) {
             const mod = factors[fi]!.mod;
             const value = solutions[fi]![i]! % mod;
-            const diff = ((value - x) % mod + mod) % mod;
+            const diff = (((value - x) % mod) + mod) % mod;
             const factorInv = invMod(prod % mod, mod);
             if (factorInv === 0) return null;
             const t = (diff * factorInv) % mod;
@@ -179,7 +184,7 @@ function makeCells(matrix: number[][], active: number): VisualEntity[] {
                 type: "cell" as const,
                 label: String(value),
                 value,
-                state: r === active ? "comparing" as EntityState : "sorted" as EntityState,
+                state: r === active ? ("comparing" as EntityState) : ("sorted" as EntityState),
                 x: 0,
                 y: 0,
                 width: 0,
@@ -236,7 +241,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (logs === null) {
         yield {
             stepNumber: step,
-            entities: makeCells(relations.slice(0, 12).map((rel) => [...rel.exps, rel.r % M]), -1),
+            entities: makeCells(
+                relations.slice(0, 12).map((rel) => [...rel.exps, rel.r % M]),
+                -1,
+            ),
             edges: [],
             description: "The collected relations did not yield a consistent linear solution.",
             codeLineNumber: 3,
@@ -285,6 +293,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
     t -= 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(matrix, -1),
+        edges: [],
+        description: `Multiplied the target by powers of g: h·g^${t} = ${(h * modPow(g, t, p)) % p} is smooth over the factor base.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { p, g, h, log: 0, found: false, multiplier: t, relations: relations.length },
+    };
+    step += 1;
     let sum = 0;
     for (let i = 0; i < fb.length; i += 1) sum += individual[i]! * logs[i]!;
     const log = (((sum - t) % M) + M) % M;
@@ -353,7 +371,7 @@ const module: AlgorithmModule = {
         "solve the collected system for the logs of the factor-base primes",
         "multiply the target by powers of g until a smooth value is found",
         "sum the corresponding prime logs and subtract the multiplier; done: return the discrete logarithm and verify by exponentiation",
-        ],
+    ],
 };
 
 export default module;

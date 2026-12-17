@@ -123,18 +123,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(`Question mark of ${numerator}/${denominator}: continued fraction [${coefficients.join("; ")}].`, 0, -1, {});
     step += 1;
 
+    yield frame(`Euclidean expansion gives [${coefficients.join("; ")}].`, 1, -1, {});
+    step += 1;
+
+    yield frame(`Drop the integer part: terms [${terms.join(", ")}] sum to ${total}.`, 2, -1, {});
+    step += 1;
+
     for (let j = 0; j < partials.length; j += 1) {
         const part = partials[j]!;
         yield frame(
             `After term ${terms[j]} the dyadic partial value is ${part.num}/${part.den}.`,
-            2,
+            3,
             j + 1,
             { partialNum: part.num.toString(), partialDen: part.den.toString() },
         );
         step += 1;
     }
 
-    yield frame(`Done: ?(${numerator}/${denominator}) = ${valueNum}/${valueDen}.`, 4, coefficients.length, {});
+    yield frame(`Reduce ${acc}/${denominatorValue} by gcd ${g}.`, 4, coefficients.length, {});
+    step += 1;
+
+    yield frame(`Done: ?(${numerator}/${denominator}) = ${valueNum}/${valueDen}.`, 5, coefficients.length, {});
 }
 
 const module: AlgorithmModule = {
@@ -175,8 +184,9 @@ const module: AlgorithmModule = {
         "read p over q with p between zero and q",
         "expand the fraction by the Euclidean algorithm",
         "drop the integer part, keeping the continued-fraction terms",
-        "for each term add it to the running exponent sum",
-        "add or subtract a power of two with alternating sign; reduce the accumulated dyadic fraction; done: report the question mark value as an exact fraction",
+        "for each term add a signed power of two to the running dyadic value",
+        "reduce the accumulated fraction",
+        "done: report the exact question mark value",
         ],
 };
 

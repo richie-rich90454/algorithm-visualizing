@@ -72,6 +72,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { n, B, m, r, need, primes: primes.slice() },
     };
 
+    yield {
+        stepNumber: step++,
+        entities: cells([{ label: "primes", value: primes.length }, { label: "need", value: need }], 0),
+        edges: [],
+        description: `Factor base: the ${primes.length} primes below ${B}; collect at least ${need} smooth relations.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { n, B, primes: primes.slice(), need },
+    };
+
     const relations: Array<{ a: number; b: number; rat: number[]; alg: number[]; norm: number }> = [];
     for (let b = 1; b <= bMax && relations.length <= need; b += 1) {
         for (let a = 1; a < aMax && relations.length <= need; a += 1) {

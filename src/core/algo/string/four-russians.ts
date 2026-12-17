@@ -133,12 +133,15 @@ export function lcsFourRussians(a: string, b: string, t = 4): FourRussiansResult
 
 /** Classical LCS DP matrix, shown only for reference in the visualization. */
 function dpMatrix(a: string, b: string): number[][] {
-    const dp: number[][] = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
+    const dp: number[][] = Array.from({ length: a.length + 1 }, () =>
+        new Array<number>(b.length + 1).fill(0),
+    );
     for (let i = 1; i <= a.length; i += 1) {
         for (let j = 1; j <= b.length; j += 1) {
-            dp[i]![j] = a[i - 1] === b[j - 1]
-                ? (dp[i - 1]![j - 1] ?? 0) + 1
-                : Math.max(dp[i - 1]![j] ?? 0, dp[i]![j - 1] ?? 0);
+            dp[i]![j] =
+                a[i - 1] === b[j - 1]
+                    ? (dp[i - 1]![j - 1] ?? 0) + 1
+                    : Math.max(dp[i - 1]![j] ?? 0, dp[i]![j - 1] ?? 0);
         }
     }
     return dp;
@@ -195,13 +198,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(dp, -1, false),
+        edges: [],
+        description: `Precomputed ${result.entries} block transitions, each storing increment bits and a carry.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows, cols, a, b, blockSize: result.blockSize, entries: result.entries },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(dp, 0, false),
+        edges: [],
+        description: `Initialize the first row to zero increments and split "${b}" into blocks of ${result.blockSize}.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { rows, cols, a, b, blockSize: result.blockSize, entries: result.entries },
+    };
+    step += 1;
+
     for (let i = 1; i <= a.length; i += 1) {
         yield {
             stepNumber: step,
             entities: makeCells(dp, i, false),
             edges: [],
             description: `Row ${i}: ${result.blockSize}-column block lookups give LCS prefix length ${result.rowLengths[i]}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 3,
             layout: "grid",
             meta: {
                 rows,
@@ -272,12 +297,12 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "choose a block size t and prepare the transition table; for every match mask and incoming state simulate one block",
-        "store the resulting increment bits and carry",
-        "initialize the first row state to zero increments; for each row split the other string into blocks of t",
-        "form the match mask and replace the state by a table lookup",
+        "choose a block size t and prepare the transition table",
+        "for every match mask and incoming state simulate one block, storing the increment bits and carry",
+        "initialize the first row to zero increments and split the other string into blocks",
+        "for each row form the match mask and replace the state by a table lookup",
         "sum the increment bits and report the final LCS length",
-        ],
+    ],
 };
 
 export default module;

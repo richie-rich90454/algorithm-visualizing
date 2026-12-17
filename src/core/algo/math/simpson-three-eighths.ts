@@ -74,7 +74,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SimpsonInput | null) ?? {};
     const a = typeof task.a === "number" && Number.isFinite(task.a) ? task.a : 0;
     const b = typeof task.b === "number" && Number.isFinite(task.b) && task.b > a ? task.b : 3;
-    const f: FunctionId = task.f === "poly2" || task.f === "poly3" || task.f === "sin" || task.f === "exp" ? task.f : "poly3";
+    const f: FunctionId =
+        task.f === "poly2" || task.f === "poly3" || task.f === "sin" || task.f === "exp"
+            ? task.f
+            : "poly3";
     const requested = typeof task.n === "number" && task.n >= 3 ? Math.trunc(task.n) : 12;
     const n = requested + ((3 - (requested % 3)) % 3);
     const h = (b - a) / n;
@@ -90,7 +93,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const estimate = (3 * h * weighted) / 8;
     const exact = exactIntegral(f, a, b);
     const error = Math.abs(estimate - exact);
-
     let step = 0;
     yield {
         stepNumber: step,
@@ -110,13 +112,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeEntities(a, h, values, node, false),
             edges: [],
-            description: `Panel ${panel + 1}: weights 3, 3, 2 give contribution ${((3 * h) / 8 * (3 * (values[node] ?? 0) + 3 * (values[node + 1] ?? 0) + 2 * (values[node + 2] ?? 0))).toFixed(6)}.`,
+            description: `Panel ${panel + 1}: weights 3, 3, 2 give contribution ${(((3 * h) / 8) * (3 * (values[node] ?? 0) + 3 * (values[node + 1] ?? 0) + 2 * (values[node + 2] ?? 0))).toFixed(6)}.`,
             codeLineNumber: 1,
             layout: "point",
             meta: { rows: 1, cols: n + 1, a, b, n, h, f, panel, nodes: panel * 3 },
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(a, h, values, -1, false),
+        edges: [],
+        description: `Endpoints count once: the weighted sum is ${weighted.toFixed(6)}.`,
+        codeLineNumber: 2,
+        layout: "point",
+        meta: { rows: 1, cols: n + 1, a, b, n, h, f, weighted },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(a, h, values, -1, false),
+        edges: [],
+        description: `Scale by 3h/8 = ${((3 * h) / 8).toFixed(6)}.`,
+        codeLineNumber: 3,
+        layout: "point",
+        meta: { rows: 1, cols: n + 1, a, b, n, h, f, estimate },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

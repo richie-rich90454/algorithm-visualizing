@@ -51,7 +51,12 @@ function buildCounts(bits: string, depth: number): Map<string, Counts> {
     return counts;
 }
 
-function weighted(counts: Map<string, Counts>, ctx: string, depth: number, maxDepth: number): number {
+function weighted(
+    counts: Map<string, Counts>,
+    ctx: string,
+    depth: number,
+    maxDepth: number,
+): number {
     const node = counts.get(ctx) ?? { n0: 0, n1: 0 };
     const kt = logKt(node.n0, node.n1);
     if (depth === maxDepth) return kt;
@@ -70,7 +75,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const bits = (typeof task.bits === "string" ? task.bits : DEFAULT_BITS)
         .replace(/[^01]/g, "")
         .slice(0, 40);
-    const depth = Math.max(0, Math.min(6, Math.floor(typeof task.depth === "number" ? task.depth : DEFAULT_DEPTH)));
+    const depth = Math.max(
+        0,
+        Math.min(6, Math.floor(typeof task.depth === "number" ? task.depth : DEFAULT_DEPTH)),
+    );
     let step = 0;
 
     for (let t = 0; t <= bits.length; t += 1) {
@@ -90,26 +98,71 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             height: 0,
             metadata: { index: i },
         }));
+        const meta = {
+            depth,
+            prefix,
+            codeLength,
+            probability: Math.exp(logP),
+            contexts: [...counts.keys()].sort(),
+            rootCounts: { ...(counts.get("") ?? { n0: 0, n1: 0 }) },
+        };
+        if (t === 0) {
+            yield {
+                stepNumber: step,
+                entities,
+                edges: [],
+                description: `CTW with maximum context depth ${depth}: start with an empty history.`,
+                codeLineNumber: 0,
+                layout: "text",
+                meta,
+            };
+            step += 1;
+            continue;
+        }
+        if (t === bits.length) {
+            yield {
+                stepNumber: step,
+                entities,
+                edges: [],
+                description: `After ${t} bit(s) the mixture code length is ${codeLength.toFixed(6)} bits.`,
+                codeLineNumber: 4,
+                layout: "text",
+                meta,
+            };
+            step += 1;
+            continue;
+        }
+
         yield {
             stepNumber: step,
             entities,
             edges: [],
-            description:
-                t === 0
-                    ? `CTW with maximum context depth ${depth}: start with an empty history.`
-                    : t === bits.length
-                      ? `After ${t} bit(s) the mixture code length is ${codeLength.toFixed(6)} bits.`
-                      : `Bit ${t} '${bits[t - 1]}' after context '${prefix.slice(0, -1)}': code length now ${codeLength.toFixed(6)} bits.`,
-            codeLineNumber: Math.min(t === 0 ? 0 : t === bits.length ? 6 : 3, 7),
+            description: `Bit ${t} '${bits[t - 1]}' extends the history to '${prefix}'; ${counts.size} context(s) have counts.`,
+            codeLineNumber: 1,
             layout: "text",
-            meta: {
-                depth,
-                prefix,
-                codeLength,
-                probability: Math.exp(logP),
-                contexts: [...counts.keys()].sort(),
-                rootCounts: { ...(counts.get("") ?? { n0: 0, n1: 0 }) },
-            },
+            meta,
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities,
+            edges: [],
+            description: `KT term computed for every node from its zero and one counts.`,
+            codeLineNumber: 2,
+            layout: "text",
+            meta,
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities,
+            edges: [],
+            description: `Mix half the KT term with half the children product: code length now ${codeLength.toFixed(6)} bits.`,
+            codeLineNumber: 3,
+            layout: "text",
+            meta,
         };
         step += 1;
     }
@@ -152,10 +205,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set maximum depth and an empty context tree",
-        "for each bit append it to every suffix context up to the depth",
-        "increment the zero or one count of each visited node",
+        "for each bit, append it to every suffix context up to the depth and increment its count",
         "compute the KT probability from each node's counts",
-        "combine children by multiplying their weighted probabilities",
         "mix half the KT term with half the children product at each node",
         "done: the root mixture gives the total code length",
     ],

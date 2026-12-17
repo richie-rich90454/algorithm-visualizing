@@ -159,28 +159,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const lambda = omega % 2 === 0 ? 1 : -1;
         values[n] = lambda;
-
-        yield {
-            stepNumber: step,
-            entities: makeCells(limit, values, n),
-            edges: [],
-            description: `Ω(${n}) = ${omega} is ${omega % 2 === 0 ? "even" : "odd"}, so λ(${n}) = ${lambda > 0 ? "+1" : "-1"}.`,
-            codeLineNumber: 4,
-            layout: "grid",
-            meta: { n, omega, lambda },
-        };
-        step += 1;
-
         sum += lambda;
 
         yield {
             stepNumber: step,
             entities: makeCells(limit, values, n),
             edges: [],
-            description: `Running sum L(${n}) = ${sum}.`,
-            codeLineNumber: 5,
+            description: `Ω(${n}) = ${omega} is ${omega % 2 === 0 ? "even" : "odd"}, so λ(${n}) = ${lambda > 0 ? "+1" : "-1"}; running sum L(${n}) = ${sum}.`,
+            codeLineNumber: 4,
             layout: "grid",
-            meta: { n, sum },
+            meta: { n, omega, lambda, sum },
         };
         step += 1;
     }
@@ -193,7 +181,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(limit, values, limit, finalStates),
         edges: [],
         description: `Done: λ values up to ${limit} sum to ${sum}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "grid",
         meta: { sum, lambdas: values.slice(1) },
     };
@@ -237,8 +225,7 @@ const module: AlgorithmModule = {
         "for each n from 2 to the limit",
         "divide n by its smallest prime factor",
         "count each prime factor with multiplicity",
-        "λ(n) = +1 when the count is even, else -1",
-        "add λ(n) to the running summatory total",
+        "λ(n) = +1 when the count is even, else -1; add it to the running total",
         "done: report the λ values and their sum",
     ],
 };

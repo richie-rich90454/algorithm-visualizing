@@ -121,6 +121,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(mu),
         edges: [],
+        description: `Squared prime factors flagged: ${mu.filter((value, index) => index > 0 && value === 0).length} values have μ = 0.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { limit },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(mu),
+        edges: [],
         description: `μ computed: 1 for square-free with even factor count, −1 for odd, 0 for squares.`,
         codeLineNumber: 2,
         layout: "grid",
@@ -152,6 +163,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const f12 = inverted(demoN);
+
+    const divisors: number[] = [];
+    for (let d = 1; d <= demoN; d += 1) if (demoN % d === 0) divisors.push(d);
+    yield {
+        stepNumber: step,
+        entities: makeCells(mu),
+        edges: [],
+        description: `Demo n = ${demoN} has divisors ${divisors.join(", ")}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { demoN, divisors },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

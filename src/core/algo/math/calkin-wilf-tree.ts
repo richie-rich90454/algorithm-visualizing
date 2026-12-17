@@ -155,6 +155,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const tb = Math.trunc(task.targetB);
         if (ta > 0 && tb > 0) {
             const path = pathTo(ta, tb);
+            yield {
+                stepNumber: step,
+                entities: nodeEntities(nodes, -1),
+                edges: edgesFor(nodes),
+                description: `Backward subtraction from ${ta}/${tb} gives the path ${path || "(root)"} from the root.`,
+                codeLineNumber: 2,
+                layout: "tree",
+                meta: { step, target: `${ta}/${tb}`, path },
+            };
+            step += 1;
+
             const found = nodes.findIndex((node) => node.a === ta && node.b === tb);
             yield {
                 stepNumber: step,
@@ -162,9 +173,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 edges: edgesFor(nodes),
                 description:
                     found >= 0
-                        ? `Target ${ta}/${tb} is node ${found}, reached by the path ${path || "(root)"}.`
-                        : `Target ${ta}/${tb} has path ${path || "(root)"} but lies beyond the first ${count} nodes.`,
-                codeLineNumber: 1,
+                        ? `Replaying ${path || "(root)"} reaches node ${found} holding ${ta}/${tb}.`
+                        : `${ta}/${tb} has path ${path || "(root)"} but lies beyond the first ${count} nodes.`,
+                codeLineNumber: 3,
                 layout: "tree",
                 meta: { step, target: `${ta}/${tb}`, path, index: found },
             };
@@ -183,7 +194,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         })),
         edges: edgesFor(nodes),
         description: `Breadth-first sequence: ${fractions.slice(0, 8).join(", ")}${fractions.length > 8 ? ", ..." : ""}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "tree",
         meta: {
             step,
@@ -224,16 +235,16 @@ const module: AlgorithmModule = {
     name: "Calkin-Wilf Tree",
     category: "math",
     complexity: { time: "O(n) generation", space: "O(n)" },
-    defaultInput: { count: 15 },
+    defaultInput: { count: 15, targetA: 3, targetB: 2 },
     visualType: "tree",
     run,
     pseudocode: [
-        "start the tree with the root fraction 1/1; for each node a/b expand its two children",
-        "left child is a over a plus b; right child is a plus b over b; continue breadth first until enough nodes exist",
-        "to locate a fraction subtract smaller from larger",
+        "start the tree with the root fraction 1/1",
+        "expand each node a/b into a/(a+b) on the left and (a+b)/b on the right, breadth first",
+        "to locate a fraction subtract the smaller from the larger",
         "record left or right at each backward step",
         "done: the enumerated rationals and the target path",
-        ],
+    ],
 };
 
 export default module;

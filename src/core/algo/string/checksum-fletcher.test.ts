@@ -74,7 +74,7 @@ describe("Fletcher Checksum", () => {
         const input = mod.defaultInput as { text: string };
         const n = input.text.length;
         const frames = [...mod.run(input)];
-        expect(frames).toHaveLength(n + 2);
+        expect(frames).toHaveLength(n + 4);
         frames.forEach((frame, index) => {
             expect(frame.stepNumber).toBe(index);
             expect(typeof frame.description).toBe("string");
@@ -99,7 +99,7 @@ describe("Fletcher Checksum", () => {
 
     it("handles empty input", () => {
         const frames = [...mod.run({ bytes: [] })];
-        expect(frames).toHaveLength(2);
+        expect(frames).toHaveLength(4);
         expect(frames[frames.length - 1]?.meta.checksum).toBe(0);
         expect(frames[0]?.description.length).toBeGreaterThanOrEqual(10);
     });

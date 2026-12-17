@@ -168,6 +168,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const transformed = stageTransform(stage1[c]!, n2, invN1);
         for (let d = 0; d < n2; d += 1) stage2[c]![d] = transformed[d]!;
     }
+    yield {
+        stepNumber: step,
+        entities: makeCells(stage2.flat(), true),
+        edges: [],
+        description: `Second stage: ${n1} transforms of length ${n2} along the CRT second coordinate.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { length: N, n1, n2, stage: 2 },
+    };
+    step += 1;
+
     const spectrum = new Array<C>(N).fill([0, 0]);
     for (let c = 0; c < n1; c += 1) {
         for (let d = 0; d < n2; d += 1) {
@@ -175,6 +186,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             spectrum[k] = stage2[c]![d]!;
         }
     }
+    yield {
+        stepNumber: step,
+        entities: makeCells(spectrum, false),
+        edges: [],
+        description: `Read output k = c*A + d*B = ${A}c + ${B}d modulo ${N}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { length: N, n1, n2, stage: 3 },
+    };
+    step += 1;
     const reference = dft(values.map((v): C => [v, 0]), -1);
     const maxError = spectrum.reduce((err, v, i) => {
         const expected = reference[i]!;
@@ -186,7 +207,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(spectrum, false),
         edges: [],
         description: `Good-Thomas transform complete; ${N} spectrum values computed without twiddle factors.`,
-        codeLineNumber: 2,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             length: N,

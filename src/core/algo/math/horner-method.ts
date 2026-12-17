@@ -81,11 +81,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let i = n - 2; i >= 0; i -= 1) {
+        yield {
+            stepNumber: step,
+            entities: makeBars(coefficients, states, i),
+            edges: [],
+            description: `Fold coefficient ${coefficients[i]} at degree ${i}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { value: acc, x, multiplications, additions, degree: i },
+        };
+        step += 1;
         const before = acc;
         acc = acc * x + (coefficients[i] ?? 0);
         multiplications += 1;
         additions += 1;
-        states.set(i, "sorted" as EntityState);
         yield {
             stepNumber: step,
             entities: makeBars(coefficients, states, i),
@@ -101,6 +110,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 coefficient: coefficients[i],
                 degree: i,
             },
+        };
+        step += 1;
+        states.set(i, "sorted" as EntityState);
+        yield {
+            stepNumber: step,
+            entities: makeBars(coefficients, states, -1),
+            edges: [],
+            description: `Record the new accumulator value ${acc}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { value: acc, x, multiplications, additions, degree: i },
         };
         step += 1;
     }

@@ -128,8 +128,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(bytes, -1, true),
         edges: [],
-        description: `Fletcher checksum = ${checksum} (s1=${s1}, s2=${s2}).`,
+        description: `Record both sums after the last byte: s1=${s1}, s2=${s2}.`,
         codeLineNumber: 2,
+        layout: "grid",
+        meta: { rows: 1, cols: bytes.length, s1, s2, checksum, modulus, s1History, s2History },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(bytes, -1, true),
+        edges: [],
+        description: `Pack s2 in the high byte and s1 in the low byte: (${s2} << 8) | ${s1} = ${checksum}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { rows: 1, cols: bytes.length, s1, s2, checksum, modulus },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(bytes, -1, true),
+        edges: [],
+        description: `Done: Fletcher checksum ${checksum}.`,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: 1,
@@ -184,7 +206,7 @@ const module: AlgorithmModule = {
         "record both sums after the byte",
         "pack s2 in the high byte and s1 in the low byte",
         "done: report the packed Fletcher checksum",
-        ],
+    ],
 };
 
 export default module;

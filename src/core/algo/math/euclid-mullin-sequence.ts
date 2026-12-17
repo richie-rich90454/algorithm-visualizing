@@ -34,7 +34,11 @@
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
 /** Build the display cells: terms on top, candidate and divisor below. */
-function makeCells(terms: bigint[], candidate: bigint | null, divisor: bigint | null): VisualEntity[] {
+function makeCells(
+    terms: bigint[],
+    candidate: bigint | null,
+    divisor: bigint | null,
+): VisualEntity[] {
     const entities: VisualEntity[] = terms.map((value, index) => ({
         id: `term-${index}`,
         type: "cell" as const,
@@ -190,7 +194,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(terms, null, null),
             edges: [],
             description: `Append ${factor}; the product is now ${product}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { terms: terms.map(String), target, product: product.toString() },
         };
@@ -203,7 +207,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(terms, null, null),
         edges: [],
         description: `First ${target} Euclid-Mullin terms: ${terms.join(", ")}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "grid",
         meta: { terms: terms.map(String), target, product: product.toString() },
     };
@@ -223,8 +227,7 @@ const module: AlgorithmModule = {
         "while the sequence is shorter than n:",
         "candidate ← product + 1",
         "test divisors d = 2, 3, 5, ... while d² ≤ candidate",
-        "the first d that divides candidate is the next prime",
-        "append d to the sequence and multiply it into product",
+        "the first d that divides candidate is the next prime; append it and multiply it into product",
         "done: return the first n terms",
     ],
     education: {

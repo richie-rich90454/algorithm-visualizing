@@ -87,8 +87,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeEntities(r0, r1, -1, -1),
+        edges: [],
+        description: `Exponent ${exponent} in binary is ${bits}; process the bits left to right.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { rows: 1, cols: 3, base, exponent, modulus, bits, steps: 0, result: Number(r0 % m) },
+    };
+    step += 1;
+
     for (let i = 0; i < bits.length; i += 1) {
         const bit = bits[i] === "1" ? 1 : 0;
+        yield {
+            stepNumber: step,
+            entities: makeEntities(r0, r1, i, bit),
+            edges: [],
+            description: `Process bit ${i} = ${bit}; both accumulators get exactly one update.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { rows: 1, cols: 3, base, exponent, modulus, bitIndex: i, bit, r0: Number(r0), r1: Number(r1), steps: i },
+        };
+        step += 1;
         if (bit === 0) {
             r1 = (r0 * r1) % m;
             r0 = (r0 * r0) % m;
@@ -101,7 +122,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(r0, r1, i, bit),
             edges: [],
             description: `Bit ${i} is ${bit}: R0 = ${r0}, R1 = ${r1} modulo ${modulus}.`,
-            codeLineNumber: bit === 0 ? 2 : 3,
+            codeLineNumber: bit === 0 ? 3 : 4,
             layout: "array",
             meta: { rows: 1, cols: 3, base, exponent, modulus, bitIndex: i, bit, r0: Number(r0), r1: Number(r1), steps: i + 1 },
         };
@@ -133,7 +154,7 @@ const module: AlgorithmModule = {
         "for each remaining bit from most to least significant",
         "if the bit is zero update R1 = R0*R1 and R0 = R0*R0",
         "if the bit is one update R0 = R0*R1 and R1 = R1*R1",
-        "reduce both products modulo the modulus; done: report R0 as base raised to the exponent",
+        "done: every product reduced modulo the modulus, report R0 as base raised to the exponent",
         ],
     education: {
         intuition:

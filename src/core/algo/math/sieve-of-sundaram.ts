@@ -60,13 +60,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
     const gone = [...dead].sort((u, v) => u - v);
-    for (const k of gone.slice(0, 3)) {
+    for (const [idx, k] of gone.slice(0, 3).entries()) {
         yield {
             stepNumber: step,
             entities: [C(0, 0, `k=${k}`, k, "swapped")],
             edges: [],
             description: `Remove k=${k} (of form i+j+2ij); 2x${k}+1 composite.`,
-            codeLineNumber: 1,
+            codeLineNumber: 1 + idx,
             layout: "grid",
             meta: { k },
         };
@@ -82,32 +82,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: out.map((p, i) => C(0, i, `${p}`, p, "sorted")),
         edges: [],
         description: `Primes to ${limit}: [${out}] (${out.length} total).`,
-        codeLineNumber: 2,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { count: out.length },
     };
 }
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "The sieve of Sundaram generates odd primes by removing numbers of the form i + j + 2ij. For every remaining k, the value 2k+1 is prime. It is a compact alternative to Eratosthenes that works only on roughly half the range, because it targets odd composites directly.",
-        "invariants": [
+        intuition:
+            "The sieve of Sundaram generates odd primes by removing numbers of the form i + j + 2ij. For every remaining k, the value 2k+1 is prime. It is a compact alternative to Eratosthenes that works only on roughly half the range, because it targets odd composites directly.",
+        invariants: [
             "Every removed k corresponds to an odd composite 2k+1.",
             "A surviving k means 2k+1 has no nontrivial odd factorization.",
-            "The value k = 1 maps to the prime 2 by special handling."
+            "The value k = 1 maps to the prime 2 by special handling.",
         ],
-        "correctness": "Any odd composite can be written as (2i+1)(2j+1) = 2(i+j+2ij)+1, so it is removed when its k is crossed out. Conversely a removed k yields such a factorization, so its mapped value is composite. Therefore survivors map to primes, plus 2 added by hand.",
-        "complexityRationale": "Crossing out the values i+j+2ij up to the bound m = (limit-1)/2 costs O(m log m) work, reported as O(n log n). The boolean table uses O(n) space.",
-        "uses": [
+        correctness:
+            "Any odd composite can be written as (2i+1)(2j+1) = 2(i+j+2ij)+1, so it is removed when its k is crossed out. Conversely a removed k yields such a factorization, so its mapped value is composite. Therefore survivors map to primes, plus 2 added by hand.",
+        complexityRationale:
+            "Crossing out the values i+j+2ij up to the bound m = (limit-1)/2 costs O(m log m) work, reported as O(n log n). The boolean table uses O(n) space.",
+        uses: [
             "Generating odd primes with a compact sieve",
             "Teaching an alternative characterization of primes",
-            "Precomputing primes for small to moderate limits"
+            "Precomputing primes for small to moderate limits",
         ],
-        "references": [
+        references: [
             "Sundaram, A sieve for prime numbers (1934)",
-            "Knuth, The Art of Computer Programming, Vol. 1, Section 1.2.6"
+            "Knuth, The Art of Computer Programming, Vol. 1, Section 1.2.6",
         ],
-        "workedExample": "For limit 20, m = 9. Remove k values 4 (from i=j=1), 7, and 10 and beyond; surviving k are 1, 2, 3, 5, 6, 8, 9. Mapping by 2k+1 gives 3, 5, 7, 11, 13, 17, 19, plus 2 by hand."
+        workedExample:
+            "For limit 20, m = 9. Remove k values 4 (from i=j=1), 7, and 10 and beyond; surviving k are 1, 2, 3, 5, 6, 8, 9. Mapping by 2k+1 gives 3, 5, 7, 11, 13, 17, 19, plus 2 by hand.",
     },
     id: "sieve-of-sundaram",
     name: "Sieve of Sundaram",

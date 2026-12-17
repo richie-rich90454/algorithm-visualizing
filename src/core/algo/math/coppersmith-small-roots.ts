@@ -98,9 +98,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const a = typeof task.a === "number" ? task.a : 7;
     const N = typeof task.n === "number" && task.n > 1 ? task.n : 1009;
     const X = typeof task.x === "number" && task.x >= 1 ? task.x : 25;
-    const b = typeof task.b === "number"
-        ? task.b
-        : (((17 * 17 + a * 17) % N) + N) % N;
+    const b = typeof task.b === "number" ? task.b : (((17 * 17 + a * 17) % N) + N) % N;
     let step = 0;
 
     yield {
@@ -122,7 +120,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ];
     yield {
         stepNumber: step,
-        entities: makeCells(basis.flat(), basis.flat().map((v) => String(v))),
+        entities: makeCells(
+            basis.flat(),
+            basis.flat().map((v) => String(v)),
+        ),
         edges: [],
         description: "Built the scaled lattice basis from N, N*x and f(x).",
         codeLineNumber: 1,
@@ -135,7 +136,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let idx = 1; idx < snapshots.length; idx += 1) {
         yield {
             stepNumber: step,
-            entities: makeCells(snapshots[idx]!.flat(), snapshots[idx]!.flat().map((v) => String(v))),
+            entities: makeCells(
+                snapshots[idx]!.flat(),
+                snapshots[idx]!.flat().map((v) => String(v)),
+            ),
             edges: [],
             description: `LLL step ${idx}: lattice basis after reduction step.`,
             codeLineNumber: 2,
@@ -146,6 +150,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const reduced = snapshots[snapshots.length - 1]!;
+    yield {
+        stepNumber: step,
+        entities: makeCells(
+            reduced.flat(),
+            reduced.flat().map((v) => String(v)),
+        ),
+        edges: [],
+        description:
+            "The shortest reduced vector has coefficients small enough that its polynomial vanishes at the root over the integers.",
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { step, basis: reduced.map((row) => row.join(",")) },
+    };
+    step += 1;
+
     let root = Number.NaN;
     let coeffs: number[] | null = null;
     for (const vector of reduced) {
@@ -156,7 +175,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let x = -X; x <= X; x += 1) {
             const value = candidate[0]! + candidate[1]! * x + candidate[2]! * x * x;
             if (value === 0) {
-                const check = ((x * x + a * x + b) % N + N) % N;
+                const check = (((x * x + a * x + b) % N) + N) % N;
                 if (check === 0) {
                     root = x;
                     coeffs = candidate;
@@ -173,7 +192,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells([0], ["none"]),
             edges: [],
             description: "No small root was found inside the given bound; try a larger X.",
-            codeLineNumber: 3,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { step, root: -1 },
         };
@@ -185,7 +204,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells([root, X], ["root", "bound"], 0),
         edges: [],
         description: `Found small root x = ${root}; f(${root}) mod ${N} = 0 with |x| <= ${X}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { step, root, bound: X, coefficients: coeffs ?? [] },
     };
@@ -226,10 +245,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "input monic quadratic f and modulus N with bound X; build rows for the polynomials N, N*x and f(x)",
         "scale column i by X^i",
-        "run LLL reduction on the three-dimensional lattice; turn the short vector into integer polynomial coefficients",
-        "scan roots below X and verify them against f mod N",
-        "done: a small root of f modulo N",
-        ],
+        "run LLL reduction on the three-dimensional lattice",
+        "turn the short vector into integer polynomial coefficients",
+        "scan roots below X and verify them against f mod N; done: a small root of f modulo N",
+    ],
 };
 
 export default module;

@@ -158,8 +158,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeEntities(system, rhs, true),
         edges: [],
-        description: `Done: numerator ${p.map((v) => v.toFixed(4)).join(", ")} and denominator ${q.map((v) => v.toFixed(4)).join(", ")} match order ${order} within ${maxMismatch.toExponential(2)}.`,
+        description: `Solved for the denominator q = ${q.map((v) => v.toFixed(4)).join(", ")}.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { rows: n + 1, cols: Math.max(n + 1, m + 1), m, n, order, denominator: q, solved: true },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeEntities(system, rhs, true),
+        edges: [],
+        description: `Formed the numerator p = ${p.map((v) => v.toFixed(4)).join(", ")} by convolution.`,
         codeLineNumber: 3,
+        layout: "grid",
+        meta: { rows: n + 1, cols: Math.max(n + 1, m + 1), m, n, order, numerator: p, denominator: q, solved: true },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeEntities(system, rhs, true),
+        edges: [],
+        description: `Done: numerator ${p.map((v) => v.toFixed(4)).join(", ")} and denominator ${q.map((v) => v.toFixed(4)).join(", ")} match order ${order} within ${maxMismatch.toExponential(2)}.`,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { rows: n + 1, cols: Math.max(n + 1, m + 1), m, n, order, numerator: p, denominator: q, maxMismatch, solved: true },
     };

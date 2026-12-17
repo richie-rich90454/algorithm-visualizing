@@ -99,7 +99,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             if (collisions === 0) break;
 
-            yield emit(4, `Reject ${candidate} and try ${candidate + 1}.`, 1);
+            yield emit(5, `Reject ${candidate} and try ${candidate + 1}.`, 1);
             candidate += 1;
         }
 
@@ -107,7 +107,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         sums.add(2 * candidate);
         sequence.push(candidate);
         accepted = true;
-        yield emit(5, `Accept ${candidate}; the sum set now has ${sums.size} entries.`, 3);
+        yield emit(4, `Accept ${candidate}; the sum set now has ${sums.size} entries.`, 3);
     }
 
     yield emit(6, `Stop after N = ${terms} terms.`, 3);
@@ -128,8 +128,8 @@ const module: AlgorithmModule = {
         "while fewer than N terms:",
         "try the smallest candidate m greater than the last term",
         "check m + a(i) for every earlier term and 2m for a collision",
+        "accept m when nothing collides, inserting all its new sums",
         "if any sum is already present, discard m and try m + 1",
-        "otherwise accept m and insert all its new sums",
         "stop after N terms",
         "done: report the Sidon sequence",
     ],

@@ -115,6 +115,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
+    yield {
+        stepNumber: step,
+        entities: makeCells([a, m]),
+        edges: [],
+        description: `gcd(${a}, ${m}) = 1, so an inverse exists.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { step },
+    };
+    step += 1;
+
     // Extended Euclid: find x with a·x + m·y = 1.
     let oldR = a;
     let r = m;
@@ -143,6 +154,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Normalize the inverse into [0, m).
     const inverse = ((oldX % m) + m) % m;
+    yield {
+        stepNumber: step,
+        entities: makeCells([oldX, inverse]),
+        edges: [],
+        description: `Normalize x = ${oldX} into [0, ${m}) → ${inverse}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { inverse },
+    };
+    step += 1;
 
     // Show the verification products for a few candidates.
     const values: number[] = [];

@@ -159,12 +159,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const body = negate ? raw.slice(1) : raw;
             if (body.startsWith("/")) yield frame(r, c, `"${raw}" is anchored at the root.`, 3);
             if (body.endsWith("/"))
-                yield frame(r, c, `"${raw}" ends with '/', so it targets a directory.`, 4);
+                yield frame(r, c, `"${raw}" ends with '/', so it targets a directory.`, 3);
 
             const hit = matches(raw, path);
             const matrixRow = matrix[r];
             if (matrixRow) matrixRow[c] = hit;
-            yield frame(r, c, `Translate "${raw}" into a matcher and test "${path}".`, 5);
+            yield frame(r, c, `Translate "${raw}" into a matcher and test "${path}".`, 4);
             if (hit) {
                 ignored = !negate;
                 results[r] = ignored;
@@ -172,20 +172,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     r,
                     c,
                     `"${path}" matches "${raw}", so it is ${ignored ? "ignored" : "kept"}.`,
-                    6,
+                    5,
                 );
             }
         }
 
         results[r] = ignored;
-        yield frame(r, patterns.length, `Finished "${path}": ${ignored ? "ignored" : "kept"}.`, 7);
+        yield frame(r, patterns.length, `Finished "${path}": ${ignored ? "ignored" : "kept"}.`, 1);
     }
 
     yield frame(
         -1,
         -1,
         `Done: ${results.filter(Boolean).length} of ${paths.length} path(s) ignored.`,
-        8,
+        6,
         true,
     );
 }
@@ -228,13 +228,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with every path marked as not ignored",
-        "take the next path",
+        "take the next path and work through its patterns",
         "if the pattern starts with '!', remember that it negates",
-        "strip a leading '/' so the pattern is anchored at the root",
-        "if the pattern ends with '/', match directories only",
+        "strip a leading '/' (anchored) and match directories only for a trailing '/'",
         "translate '*' and '?' wildcards into a matcher",
         "if the pattern matches, set the path to ignored or not ignored",
-        "move to the next pattern or path",
         "done: return the ignored paths",
     ],
 };

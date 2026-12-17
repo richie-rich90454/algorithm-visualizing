@@ -233,6 +233,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const result = construct(p);
     yield {
         stepNumber: step,
+        entities: [
+            {
+                id: "cell-theta",
+                type: "cell",
+                label: `theta = ${result.theta[0]} + ${result.theta[1]}t`,
+                value: result.theta[0],
+                state: "highlight",
+                x: 0,
+                y: 0,
+                width: 0,
+                height: 0,
+                metadata: { row: 0, col: 0, r: result.r },
+            },
+        ],
+        edges: [],
+        description: `Irreducible t squared minus ${result.r}; primitive element theta = ${result.theta[0]} + ${result.theta[1]}t has order ${result.modulus}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { step, theta: result.theta, r: result.r },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: result.sidonSet.map((value, i) => ({
             id: `sidon-${i}`,
             type: "cell" as const,
@@ -246,8 +270,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             metadata: { row: 0, col: i },
         })),
         edges: [],
-        description: `Primitive element theta = ${result.theta[0]} + ${result.theta[1]}t; the exponents of theta + a give the Sidon set [${result.sidonSet.join(", ")}].`,
-        codeLineNumber: 1,
+        description: `The exponents of theta + a give the Sidon set [${result.sidonSet.join(", ")}].`,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { step, theta: result.theta, r: result.r, sidonSet: result.sidonSet },
     };
@@ -258,7 +282,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: sumEntities(result),
         edges: [],
         description: `All pairwise sums modulo ${result.modulus} occupy ${result.distinctSumCount} distinct values out of ${(p * (p + 1)) / 2} unordered pairs.`,
-        codeLineNumber: 2,
+        codeLineNumber: 3,
         layout: "grid",
         meta: {
             step,
@@ -332,12 +356,12 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "input a small prime p and set modulus to p squared minus one; choose r so t squared minus r is irreducible over GF(p); find a primitive element theta of GF(p squared)",
-        "for each a in GF(p) compute theta plus a; find its discrete logarithm base theta",
-        "collect the exponents into the Sidon set",
+        "input a small prime p, set modulus to p squared minus one, and choose r so t squared minus r is irreducible over GF(p)",
+        "find a primitive element theta of GF(p squared)",
+        "for each a in GF(p), compute theta plus a, take its discrete log base theta, and collect the exponent",
         "form every pairwise sum modulo the group order",
         "done: accept when all unordered sums are distinct",
-        ],
+    ],
 };
 
 export default module;

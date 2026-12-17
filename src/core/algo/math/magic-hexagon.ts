@@ -121,6 +121,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(0, `Place 1 to 19 in ${cells.length} hexagonal cells so each of ${lines.length} lines sums to ${MAGIC}.`, { phase: "setup" });
     step += 1;
 
+    // Cap the animation: the search visits far more nodes than a viewer needs,
+    // and the final summary frame is always emitted after this budget.
+    const budget = 1200;
+    function* emit(line: number, description: string, meta: Record<string, MetaValue> = {}): Generator<VisualFrame, void, unknown> {
+        if (step >= budget) return;
+        yield frame(line, description, meta);
+        step += 1;
+    }
+
     function* search(depth: number): Generator<VisualFrame, boolean, unknown> {
         if (depth === cells.length) {
             solved = true;
@@ -128,13 +137,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         const index = order[depth] as number;
         currentCell = index;
-        yield frame(1, `Visit cell ${index} at row ${cells[index]?.row}, column ${cells[index]?.col}.`);
-        step += 1;
+        yield* emit(1, `Visit cell ${index} at row ${cells[index]?.row}, column ${cells[index]?.col}.`);
 
         for (let value = 1; value <= 19; value += 1) {
             if (used[value]) continue;
-            yield frame(2, `Try the number ${value}.`, { value });
-            step += 1;
+            yield* emit(2, `Try the number ${value}.`, { value });
 
             values[index] = value;
             used[value] = true;
@@ -163,28 +170,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
 
             if (tightest) {
-                yield frame(3, `A line through the cell can still reach ${tightest.sum + tightest.low} to ${tightest.sum + tightest.high}.`, {
+                yield* emit(3, `A line through the cell can still reach ${tightest.sum + tightest.low} to ${tightest.sum + tightest.high}.`, {
                     low: tightest.sum + tightest.low,
                     high: tightest.sum + tightest.high,
                 });
-                step += 1;
             }
 
             if (!ok) {
                 pruned += 1;
-                yield frame(4, `That range excludes ${MAGIC}, so prune this branch.`, { value });
-                step += 1;
+                yield* emit(4, `That range excludes ${MAGIC}, so prune this branch.`, { value });
             } else {
-                yield frame(5, `Every line through the cell can still reach ${MAGIC}; go deeper.`, { value });
-                step += 1;
+                yield* emit(4, `Every line through the cell can still reach ${MAGIC}; go deeper.`, { value });
                 if (yield* search(depth + 1)) return true;
             }
 
             values[index] = 0;
             used[value] = false;
             placed -= 1;
-            yield frame(6, `Undo ${value} and try the next number.`, { value });
-            step += 1;
+            yield* emit(2, `Undo ${value} and try the next number.`, { value });
         }
 
         currentCell = -1;
@@ -194,7 +197,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield* search(0);
 
     currentCell = -1;
-    yield frame(7, solved
+    yield frame(5, solved
         ? `Done: every line sums to ${MAGIC}.`
         : "Done: no arrangement satisfies every line.", {
         solved,
@@ -214,11 +217,9 @@ const mod: AlgorithmModule = {
     pseudocode: [
         "order the 19 cells and list the 15 straight lines",
         "take the next cell in that order",
-        "try the smallest unused number",
+        "try the next unused number, undoing the previous placement",
         "place it and check every line through this cell",
-        "if a line can no longer sum to 38, prune the branch",
-        "otherwise continue with the next cell",
-        "if no number works, undo the placement and backtrack",
+        "if a line can still reach 38 continue deeper, otherwise prune the branch",
         "done: report the completed hexagon",
     ],
     education: {

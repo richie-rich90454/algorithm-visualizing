@@ -148,6 +148,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         const mu = dot(b2, b1) / sqNorm(b1);
         const q = Math.round(mu);
+        view = makePoints(b1, b2, new Map(), radius);
+        yield {
+            stepNumber: step,
+            entities: view.entities,
+            edges: view.edges,
+            description: `Nearest multiple of b1 inside b2 is q = ${q}.`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: { b1: [...b1], b2: [...b2], norm1: sqNorm(b1), norm2: sqNorm(b2), swaps, sizeReductions, quotient: q },
+        };
+        step += 1;
         if (q !== 0) {
             b2 = [b2[0] - q * b1[0], b2[1] - q * b1[1]];
             sizeReductions += 1;
@@ -157,7 +168,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: view.entities,
                 edges: view.edges,
                 description: `Size reduction: b2 <- b2 - ${q}*b1, giving (${b2[0]},${b2[1]}).`,
-                codeLineNumber: 1,
+                codeLineNumber: 2,
                 layout: "point",
                 meta: { b1: [...b1], b2: [...b2], norm1: sqNorm(b1), norm2: sqNorm(b2), swaps, sizeReductions, quotient: q },
             };
@@ -172,8 +183,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: view.entities,
         edges: view.edges,
-        description: `Gauss-reduced basis: shortest vector (${b1[0]},${b1[1]}) has squared length ${sqNorm(b1)}.`,
-        codeLineNumber: 2,
+        description: `Gauss conditions hold: b1 is no longer than b2 and the projection is at most half of b1.`,
+        codeLineNumber: 3,
         layout: "point",
         meta: {
             b1: [...b1],
@@ -181,6 +192,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             norm1: sqNorm(b1),
             norm2: sqNorm(b2),
             determinant: Math.abs(b1[0] * b2[1] - b1[1] * b2[0]),
+            swaps,
+            sizeReductions,
+            reduced: sqNorm(b1) <= sqNorm(b2) && Math.abs(2 * dot(b1, b2)) <= sqNorm(b1),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: view.entities,
+        edges: view.edges,
+        description: `Done: reduced basis (${b1[0]},${b1[1]}), (${b2[0]},${b2[1]}); the shortest vector has squared length ${sqNorm(b1)}.`,
+        codeLineNumber: 4,
+        layout: "point",
+        meta: {
+            b1: [...b1],
+            b2: [...b2],
+            norm1: sqNorm(b1),
+            norm2: sqNorm(b2),
             swaps,
             sizeReductions,
             reduced: sqNorm(b1) <= sqNorm(b2) && Math.abs(2 * dot(b1, b2)) <= sqNorm(b1),
@@ -228,7 +258,7 @@ const module: AlgorithmModule = {
         "replace b2 by b2 minus q times b1",
         "repeat swapping and reducing until q is zero and b1 is no longer than b2",
         "done: return the reduced basis and the shortest squared length",
-        ],
+    ],
 };
 
 export default module;

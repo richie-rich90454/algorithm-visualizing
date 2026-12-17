@@ -139,15 +139,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let index = 0; index < factors.length; index += 1) {
         const [p, exponent] = factors[index] ?? [2, 1];
         const component = primePowerLambda(p, exponent);
+        yield {
+            stepNumber: step,
+            entities: table(n, factors, index + 1, value, false, false),
+            edges: [],
+            description: `Prime power ${p}^${exponent} contributes lambda ${component}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { rows: 3 + factors.length, cols: 1, n, prime: p, exponent, component },
+        };
+        step += 1;
+
         value = lcm(value, component);
         yield {
             stepNumber: step,
             entities: table(n, factors, index + 1, value, true, false),
             edges: [],
-            description: `Factor ${p}^${exponent} contributes lambda ${component}; running lcm is now ${value}.`,
-            codeLineNumber: p === 2 ? 3 : 4,
+            description: `Running lcm with ${component} is now ${value}.`,
+            codeLineNumber: 2,
             layout: "grid",
-            meta: { rows: 3 + factors.length, cols: 1, n, prime: p, exponent, component, lcm: value },
+            meta: {
+                rows: 3 + factors.length,
+                cols: 1,
+                n,
+                prime: p,
+                exponent,
+                component,
+                lcm: value,
+            },
         };
         step += 1;
     }
@@ -157,10 +176,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: table(n, factors, factors.length, value, false, true),
         edges: [],
-        description: `Done: lambda(${n}) = ${value}, while phi(${n}) = ${phi}.`,
-        codeLineNumber: 5,
+        description: `lambda(${n}) = ${value} is the lcm of the prime-power exponents.`,
+        codeLineNumber: 3,
         layout: "grid",
-        meta: { rows: 3 + factors.length, cols: 1, n, result: value, phi, dividesTotient: phi % value === 0 },
+        meta: { rows: 3 + factors.length, cols: 1, n, result: value, phi },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: table(n, factors, factors.length, value, false, true),
+        edges: [],
+        description: `Done: lambda(${n}) = ${value}, while phi(${n}) = ${phi}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            rows: 3 + factors.length,
+            cols: 1,
+            n,
+            result: value,
+            phi,
+            dividesTotient: phi % value === 0,
+        },
     };
 }
 
@@ -173,12 +210,11 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "factor n into prime powers p^e",
-        "set the result to one",
-        "for each odd prime power use phi(p^e) = p^(e-1)(p-1)",
-        "for powers of two use 1, 2, or 2^(e-2) as e grows",
-        "replace the result by its least common multiple with each value",
-        "return the result as lambda(n)",
+        "factor n into prime powers p^e and set the result to one",
+        "for each prime power use phi(p^e) for odd p, and 1, 2 or 2^(e-2) for powers of two",
+        "replace the result by its least common multiple with that value",
+        "lambda(n) is the resulting lcm",
+        "done: return lambda(n), which divides phi(n)",
     ],
     education: {
         intuition:

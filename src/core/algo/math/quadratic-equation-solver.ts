@@ -70,7 +70,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const a = typeof task.a === "number" && Number.isFinite(task.a) ? task.a : 1;
     const b = typeof task.b === "number" && Number.isFinite(task.b) ? task.b : -3;
     const c = typeof task.c === "number" && Number.isFinite(task.c) ? task.c : 2;
-    const count = typeof task.samples === "number" && task.samples >= 4 ? Math.trunc(task.samples) : 24;
+    const count =
+        typeof task.samples === "number" && task.samples >= 4 ? Math.trunc(task.samples) : 24;
     const points = parabolaPoints(a, b, c, count);
     const vertexX = a === 0 ? 0 : -b / (2 * a);
     const vertexY = a * vertexX * vertexX + b * vertexX + c;
@@ -110,7 +111,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Plot ${count} samples of ${a}x^2 + ${b}x + ${c} to inspect the parabola.`,
         codeLineNumber: 0,
         layout: "point",
-        meta: { rows: 1, cols: count, a, b, c, discriminant, nature, roots: roots.slice(), rootCount: roots.length },
+        meta: {
+            rows: 1,
+            cols: count,
+            a,
+            b,
+            c,
+            discriminant,
+            nature,
+            roots: roots.slice(),
+            rootCount: roots.length,
+        },
     };
     step += 1;
 
@@ -121,7 +132,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `The vertex is at x = ${vertexX.toFixed(4)}; the discriminant is ${discriminant.toFixed(4)}.`,
         codeLineNumber: 1,
         layout: "point",
-        meta: { rows: 1, cols: count, a, b, c, discriminant, nature, vertexX, vertexY, roots: roots.slice() },
+        meta: {
+            rows: 1,
+            cols: count,
+            a,
+            b,
+            c,
+            discriminant,
+            nature,
+            vertexX,
+            vertexY,
+            roots: roots.slice(),
+        },
     };
     step += 1;
 
@@ -130,23 +152,69 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(points, roots, vertexX, vertexY, "roots"),
         edges: [],
         description: `The discriminant gives ${nature}; the real crossings are highlighted.`,
-        codeLineNumber: discriminant >= 0 ? 2 : 5,
+        codeLineNumber: 2,
         layout: "point",
-        meta: { rows: 1, cols: count, a, b, c, discriminant, nature, roots: roots.slice(), rootCount: roots.length },
+        meta: {
+            rows: 1,
+            cols: count,
+            a,
+            b,
+            c,
+            discriminant,
+            nature,
+            roots: roots.slice(),
+            rootCount: roots.length,
+        },
     };
     step += 1;
 
-    const residual = roots.reduce((worst, r) => Math.max(worst, Math.abs(a * r * r + b * r + c)), 0);
+    yield {
+        stepNumber: step,
+        entities: makeEntities(points, roots, vertexX, vertexY, "roots"),
+        edges: [],
+        description: `Roots from q: ${roots.map((r) => r.toFixed(6)).join(" and ") || "none"}.`,
+        codeLineNumber: 3,
+        layout: "point",
+        meta: {
+            rows: 1,
+            cols: count,
+            a,
+            b,
+            c,
+            discriminant,
+            nature,
+            roots: roots.slice(),
+            rootCount: roots.length,
+        },
+    };
+    step += 1;
+
+    const residual = roots.reduce(
+        (worst, r) => Math.max(worst, Math.abs(a * r * r + b * r + c)),
+        0,
+    );
     yield {
         stepNumber: step,
         entities: makeEntities(points, roots, vertexX, vertexY, "done"),
         edges: [],
-        description: roots.length > 0
-            ? `Done: roots ${roots.map((r) => r.toFixed(6)).join(" and ")} with worst residual ${residual.toExponential(2)}.`
-            : `Done: ${nature}, so there are no real roots to plot.`,
-        codeLineNumber: 6,
+        description:
+            roots.length > 0
+                ? `Done: roots ${roots.map((r) => r.toFixed(6)).join(" and ")} with worst residual ${residual.toExponential(2)}.`
+                : `Done: ${nature}, so there are no real roots to plot.`,
+        codeLineNumber: 4,
         layout: "point",
-        meta: { rows: 1, cols: count, a, b, c, discriminant, nature, roots: roots.slice(), rootCount: roots.length, residual },
+        meta: {
+            rows: 1,
+            cols: count,
+            a,
+            b,
+            c,
+            discriminant,
+            nature,
+            roots: roots.slice(),
+            rootCount: roots.length,
+            residual,
+        },
     };
 }
 
@@ -161,10 +229,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the coefficients a, b, and c",
         "compute the discriminant D = b squared minus 4ac",
-        "if D is positive form q = -(b + sign(b) times sqrt(D)) / 2",
+        "if D is positive form q = -(b + sign(b) times sqrt(D)) / 2; if zero the root is -b/(2a); if negative report two complex roots",
         "the two roots are q/a and c/q",
-        "if D is zero the single root is -b/(2a)",
-        "if D is negative report two complex roots",
         "done: report the real roots and their residuals",
     ],
     education: {

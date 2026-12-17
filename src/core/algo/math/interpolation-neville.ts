@@ -46,14 +46,20 @@ function buildTable(xs: number[], ys: number[], x: number): number[][] {
         for (let i = j; i < n; i += 1) {
             const left = table[i]![j - 1] ?? 0;
             const below = table[i - 1]![j - 1] ?? 0;
-            table[i]![j] = ((x - (xs[i - j] ?? 0)) * left - (x - (xs[i] ?? 0)) * below)
-                / ((xs[i] ?? 0) - (xs[i - j] ?? 0));
+            table[i]![j] =
+                ((x - (xs[i - j] ?? 0)) * left - (x - (xs[i] ?? 0)) * below) /
+                ((xs[i] ?? 0) - (xs[i - j] ?? 0));
         }
     }
     return table;
 }
 
-function makeEntities(table: number[][], columns: number, done: boolean, n: number): VisualEntity[] {
+function makeEntities(
+    table: number[][],
+    columns: number,
+    done: boolean,
+    n: number,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let i = 0; i < table.length; i += 1) {
         for (let j = 0; j < columns; j += 1) {
@@ -66,10 +72,10 @@ function makeEntities(table: number[][], columns: number, done: boolean, n: numb
                 state: (done && i === n - 1 && j === n - 1
                     ? "sorted"
                     : done
-                        ? "idle"
-                        : j === columns - 1
-                            ? "highlight"
-                            : "active") as EntityState,
+                      ? "idle"
+                      : j === columns - 1
+                        ? "highlight"
+                        : "active") as EntityState,
                 x: 0,
                 y: 0,
                 width: 0,
@@ -85,9 +91,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as NevilleInput | null) ?? {};
     const fallbackXs = [0, 1, 2, 3];
     const xs = Array.isArray(task.xs) && task.xs.length >= 2 ? task.xs.slice() : fallbackXs;
-    const ys = Array.isArray(task.ys) && task.ys.length === xs.length
-        ? task.ys.slice()
-        : xs.map((v) => v * v * v - 2 * v + 5);
+    const ys =
+        Array.isArray(task.ys) && task.ys.length === xs.length
+            ? task.ys.slice()
+            : xs.map((v) => v * v * v - 2 * v + 5);
     const x = typeof task.x === "number" ? task.x : 1.5;
     const n = xs.length;
     const table = buildTable(xs, ys, x);
@@ -102,25 +109,47 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { rows: n, cols: n, columns: 1, n, x },
     };
 
+    let step = 1;
     for (let j = 1; j < n; j += 1) {
         yield {
-            stepNumber: j,
+            stepNumber: step,
             entities: makeEntities(table, j + 1, false, n),
             edges: [],
-            description: `Filled diagonal ${j}: each P[i][${j}] combines two entries from diagonal ${j - 1}.`,
+            description: `Entering diagonal ${j}: each P[i][${j}] combines two entries from diagonal ${j - 1}.`,
             codeLineNumber: 1,
             layout: "grid",
             meta: { rows: n, cols: n, columns: j + 1, n, x },
         };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeEntities(table, j + 1, false, n),
+            edges: [],
+            description: `Applied the Neville recurrence to ${n - j} entr${n - j === 1 ? "y" : "ies"} on diagonal ${j}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { rows: n, cols: n, columns: j + 1, n, x },
+        };
+        step += 1;
     }
 
     const answer = table[n - 1]![n - 1] ?? 0;
     yield {
-        stepNumber: n,
+        stepNumber: step,
+        entities: makeEntities(table, n, true, n),
+        edges: [],
+        description: `The bottom-right entry P[${n - 1}][${n - 1}] holds the interpolated value at x=${fmt(x)}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { rows: n, cols: n, columns: n, n, x, value: answer },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
         entities: makeEntities(table, n, true, n),
         edges: [],
         description: `Done: the interpolating polynomial evaluated at x=${fmt(x)} is ${fmt(answer)}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { rows: n, cols: n, columns: n, n, x, value: answer },
     };
@@ -140,11 +169,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set P[i][0] to y[i] for every node i",
-        "for each diagonal j from 1 to n-1; for each row i from j to n-1",
-        "set P[i][j] to ((x-x[i-j])P[i][j-1] - (x-x[i])P[i-1][j-1])/(x[i]-x[i-j])",
+        "for each diagonal j from 1 to n-1, for each row i from j to n-1",
+        "set P[i][j] by the Neville recurrence from P[i][j-1] and P[i-1][j-1]",
         "the entry P[n-1][n-1] is the interpolated value at x",
         "done: report the interpolated value",
-        ],
+    ],
     education: {
         intuition:
             "Rather than solving for polynomial coefficients, Neville's algorithm recursively combines small interpolants. P[i][j] is the degree-j polynomial that passes through nodes i-j through i. Two neighbouring degree-j polynomials are blended into a degree-(j+1) polynomial that also passes through one more node.",

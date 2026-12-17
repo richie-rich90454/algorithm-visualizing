@@ -78,7 +78,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (length < bestLength) {
                 bestLength = length;
                 best = marks.slice();
-                yield frame(null, new Map(), `Complete ruler [${marks.join(", ")}] has length ${length}: a new best.`, 5);
+                yield frame(
+                    null,
+                    new Map(),
+                    `Complete ruler [${marks.join(", ")}] has length ${length}: a new best.`,
+                    4,
+                );
                 step += 1;
             }
             return;
@@ -137,7 +142,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             marks.pop();
             for (const distance of added) distances.delete(distance);
-            yield frame(null, new Map(), `Undo mark ${next} and try the next candidate.`, 6);
+            yield frame(null, new Map(), `Undo mark ${next} and try the next candidate.`, 1);
             step += 1;
         }
     }
@@ -152,7 +157,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeMarks(result, null, finalStates),
         edges: [],
         description: `Shortest ruler found: [${result.join(", ")}] with length ${bestLength}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             result: result.slice(),
@@ -173,13 +178,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "place the first mark at zero with no differences yet",
-        "try the next mark after the last one, but keep the ruler shorter than the best",
+        "try the next mark after the last one, but keep the ruler shorter than the best; undo it afterwards",
         "measure the new distances from the candidate to every placed mark",
         "reject the candidate when any distance already exists",
-        "otherwise add the distances and recurse with one more mark",
-        "when the ruler is complete, remember it if it is the shortest",
-        "undo the last mark and continue with the next candidate",
-        "return the shortest ruler once every branch is explored",
+        "otherwise add the distances, recurse, and remember a completed ruler if it is shortest; done: return the shortest ruler",
     ],
     education: {
         intuition:

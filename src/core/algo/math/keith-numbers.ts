@@ -23,7 +23,10 @@ const DISPLAY = 20;
  * @param states Optional absolute index to state overrides.
  * @returns Bar entities.
  */
-function makeBars(sequence: number[], states: Map<number, EntityState> = new Map()): VisualEntity[] {
+function makeBars(
+    sequence: number[],
+    states: Map<number, EntityState> = new Map(),
+): VisualEntity[] {
     const offset = Math.max(0, sequence.length - DISPLAY);
     const shown = sequence.slice(offset);
     return shown.map((value, index) => {
@@ -50,7 +53,10 @@ function makeBars(sequence: number[], states: Map<number, EntityState> = new Map
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { limit?: number } | null) ?? {};
-    const limit = Math.max(10, Math.min(5000, typeof task.limit === "number" ? Math.trunc(task.limit) : 300));
+    const limit = Math.max(
+        10,
+        Math.min(5000, typeof task.limit === "number" ? Math.trunc(task.limit) : 300),
+    );
     const found: number[] = [];
     let step = 0;
 
@@ -67,7 +73,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description,
         codeLineNumber,
         layout: "array",
-        meta: { limit, found: found.slice(), terms: sequence.slice(-DISPLAY), last: sequence[sequence.length - 1] ?? 0, ...meta },
+        meta: {
+            limit,
+            found: found.slice(),
+            terms: sequence.slice(-DISPLAY),
+            last: sequence[sequence.length - 1] ?? 0,
+            ...meta,
+        },
     });
 
     yield {
@@ -91,7 +103,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let guard = 0;
         while ((sequence[sequence.length - 1] ?? 0) < n && guard < 200) {
             const windowStates = new Map<number, EntityState>();
-            for (let i = Math.max(0, sequence.length - digits.length); i < sequence.length; i += 1) {
+            for (
+                let i = Math.max(0, sequence.length - digits.length);
+                i < sequence.length;
+                i += 1
+            ) {
                 windowStates.set(i, "comparing");
             }
             const lastWindow = sequence.slice(-digits.length);
@@ -116,17 +132,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         const last = sequence[sequence.length - 1] ?? 0;
-        yield frame(4, `The last term ${last} has reached or passed ${n}; stop extending.`, sequence, new Map([[sequence.length - 1, "highlight"]]), {
-            candidate: n,
-            reached: last >= n,
-        });
+        yield frame(
+            4,
+            `The last term ${last} has reached or passed ${n}; stop extending.`,
+            sequence,
+            new Map([[sequence.length - 1, "highlight"]]),
+            {
+                candidate: n,
+                reached: last >= n,
+            },
+        );
 
         if (last === n) {
             found.push(n);
-            yield frame(5, `${n} regenerates itself: it is a Keith number.`, sequence, new Map([[sequence.length - 1, "sorted"]]), {
-                candidate: n,
-                keith: true,
-            });
+            yield frame(
+                4,
+                `${n} regenerates itself: it is a Keith number.`,
+                sequence,
+                new Map([[sequence.length - 1, "sorted"]]),
+                {
+                    candidate: n,
+                    keith: true,
+                },
+            );
         }
     }
 
@@ -146,7 +174,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         })),
         edges: [],
         description: `Done: Keith numbers up to ${limit} are ${found.join(", ") || "none"}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: { limit, found: found.slice(), count: found.length },
     };
@@ -166,8 +194,7 @@ const module: AlgorithmModule = {
         "split the candidate n into its digits as the first terms",
         "repeat: sum the last d terms",
         "append the sum to the sequence",
-        "stop when the last term reaches or passes n",
-        "if the last term equals n, record n as a Keith number",
+        "stop when the last term reaches or passes n; if it equals n, record n as a Keith number",
         "done: report every Keith number found",
     ],
     education: {

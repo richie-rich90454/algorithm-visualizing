@@ -132,6 +132,12 @@ interface BlockEvent {
     coefficients: number[];
     before: number;
     after: number;
+    improved: boolean;
+}
+
+interface TourLog {
+    changed: boolean;
+    blocks: BlockEvent[];
 }
 
 /** BKZ with a bounded brute-force short-vector search in each projected block. */
@@ -140,14 +146,15 @@ function bkz(
     beta: number,
     tours: number,
     radius: number,
-): { basis: Vec[]; transform: Vec[]; events: BlockEvent[] } {
+): { basis: Vec[]; transform: Vec[]; tours: TourLog[] } {
     const basis = cloneMatrix(input);
     const transform = identity(basis.length);
-    const events: BlockEvent[] = [];
+    const toursLog: TourLog[] = [];
     lll(basis, transform);
 
     for (let tour = 0; tour < tours; tour += 1) {
         let changedThisTour = false;
+        const blocks: BlockEvent[] = [];
         for (let k = 0; k < basis.length - 1; k += 1) {
             const end = Math.min(basis.length - 1, k + beta - 1);
             const width = end - k;
@@ -181,23 +188,26 @@ function bkz(
             };
             search(0, new Array<number>(width).fill(0));
 
-            if (bestCoefficients.some((c) => c !== 0)) {
+            const improved = bestCoefficients.some((c) => c !== 0);
+            blocks.push({
+                index: k,
+                coefficients: bestCoefficients.slice(),
+                before,
+                after: bestNorm,
+                improved,
+            });
+            if (improved) {
                 for (let i = 1; i <= width; i += 1) {
                     sizeReduce(basis, transform, k, k + i, -(bestCoefficients[i - 1] ?? 0));
                 }
                 lll(basis, transform);
-                events.push({
-                    index: k,
-                    coefficients: bestCoefficients.slice(),
-                    before,
-                    after: bestNorm,
-                });
                 changedThisTour = true;
             }
         }
+        toursLog.push({ changed: changedThisTour, blocks });
         if (!changedThisTour) break;
     }
-    return { basis, transform, events };
+    return { basis, transform, tours: toursLog };
 }
 
 function basisEntities(basis: Vec[], highlight: number): VisualEntity[] {
@@ -259,21 +269,50 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    for (const event of result.events) {
+    for (const tour of result.tours) {
+        for (const event of tour.blocks) {
+            yield {
+                stepNumber: step,
+                entities: basisEntities(result.basis, event.index),
+                edges: [],
+                description: event.improved
+                    ? `Block at index ${event.index}: the shortest projected vector has coefficients [${event.coefficients.join(", ")}], projected length ${event.before.toFixed(2)} to ${event.after.toFixed(2)}.`
+                    : `Block at index ${event.index}: no shorter projected vector than ${event.before.toFixed(2)} in the coefficient window; basis unchanged.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: {
+                    step,
+                    index: event.index,
+                    coefficients: event.coefficients,
+                    before: event.before,
+                    after: event.after,
+                },
+            };
+            step += 1;
+
+            if (!event.improved) continue;
+            yield {
+                stepNumber: step,
+                entities: basisEntities(result.basis, event.index),
+                edges: [],
+                description: `Insert that vector at index ${event.index} with a unimodular row operation, then LLL reduce again.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: { step, index: event.index, coefficients: event.coefficients },
+            };
+            step += 1;
+        }
+
         yield {
             stepNumber: step,
-            entities: basisEntities(result.basis, event.index),
+            entities: basisEntities(result.basis, -1),
             edges: [],
-            description: `Block at index ${event.index}: inserted short vector with coefficients [${event.coefficients.join(", ")}], projected length ${event.before.toFixed(2)} to ${event.after.toFixed(2)}.`,
-            codeLineNumber: 2,
+            description: tour.changed
+                ? "This tour improved at least one block, so another tour runs."
+                : "No block improved in this tour, so BKZ stops.",
+            codeLineNumber: 3,
             layout: "grid",
-            meta: {
-                step,
-                index: event.index,
-                coefficients: event.coefficients,
-                before: event.before,
-                after: event.after,
-            },
+            meta: { step, changed: tour.changed },
         };
         step += 1;
     }
@@ -286,7 +325,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         })),
         edges: [],
         description: `BKZ finished: first-vector squared length improved from ${before} to ${dot(result.basis[0] ?? [], result.basis[0] ?? [])} with the lattice unchanged.`,
-        codeLineNumber: 2,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             step,
@@ -344,10 +383,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "input a lattice basis and block size beta",
         "LLL reduce the basis and record the transformation",
-        "enumerate short projected vectors bounded by radius; project the block orthogonal to earlier vectors; for each block start k from left to right; for each BKZ tour; insert the shortest with a unimodular row operation",
-        "LLL reduce again and repeat until no block improves",
+        "for each tour and block position, project the block and enumerate short vectors",
+        "insert the shortest vector with a unimodular row operation and re-run LLL",
         "done: a shorter basis generating the same lattice",
-        ],
+    ],
 };
 
 export default module;

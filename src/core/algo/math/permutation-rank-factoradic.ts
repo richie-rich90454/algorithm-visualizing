@@ -57,11 +57,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { step },
     };
     step += 1;
+    yield {
+        stepNumber: step,
+        entities: perm.map((v, i) => C(0, i, `${n - 1 - i}!`, fact(n - 1 - i), "idle")),
+        edges: [],
+        description: `Weights by position are ${perm.map((_, i) => fact(n - 1 - i)).join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { weights: perm.map((_, i) => fact(n - 1 - i)) },
+    };
+    step += 1;
     let rank = 0;
     for (let i = 0; i < n; i += 1) {
         let smaller = 0;
         for (let j = i + 1; j < n; j += 1)
             if ((perm[j] as number) < (perm[i] as number)) smaller += 1;
+        yield {
+            stepNumber: step,
+            entities: [
+                C(0, 0, `perm[${i}]=${perm[i]}`, perm[i] as number, "comparing"),
+                C(0, 1, `c=${smaller}`, smaller, "comparing"),
+            ],
+            edges: [],
+            description: `Slot ${i} (${perm[i]}): ${smaller} smaller element(s) to the right.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { rank, smaller },
+        };
+        step += 1;
         const w = fact(n - 1 - i);
         rank += smaller * w;
         yield {
@@ -72,20 +95,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 C(0, 2, `r=${rank}`, rank, "highlight"),
             ],
             edges: [],
-            description: `Slot ${i} (${perm[i]}): ${smaller} smaller right x ${w}!-weight ${w} – rank ${rank}.`,
-            codeLineNumber: 1,
+            description: `Add ${smaller} × ${w} to the rank, now ${rank}.`,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { rank },
         };
         step += 1;
-        if (step > 10) break;
+        if (step > 20) break;
     }
     yield {
         stepNumber: step,
         entities: [C(0, 0, `rank=${rank}`, rank, "sorted")],
         edges: [],
         description: `[${perm}] is rank ${rank} of ${fact(n)} (0-based).`,
-        codeLineNumber: 2,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { rank },
     };
@@ -121,9 +144,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "validate the permutation of 0..n−1",
-        "per slot: smaller unused digits × factorial weight",
-        "done: rank of perm among n! orders",
         "weights are factorials (n−1)!, (n−2)!, ...",
+        "per slot: count smaller unused digits to the right",
+        "multiply by the weight and add to the rank",
         "done: rank counts all smaller permutations",
     ],
 };

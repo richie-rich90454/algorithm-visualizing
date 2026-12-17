@@ -101,7 +101,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(limit, isComposite, states),
             edges: [],
             description: `Processing ${i}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { primes: primes.length },
         };
@@ -110,6 +110,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         // If i is unmarked, it is prime.
         if (!isComposite[i]) {
             primes.push(i);
+            yield {
+                stepNumber: step,
+                entities: makeCells(limit, isComposite, new Map<number, EntityState>([[i, "sorted"]])),
+                edges: [],
+                description: `${i} is unmarked, so it is prime; the prime list now has ${primes.length}.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: { primes: primes.length },
+            };
+            step += 1;
         }
 
         // Mark composites i·p for each prime p, stopping when p divides i.
@@ -193,7 +203,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start the prime list with an empty factor table",
         "take the next integer i as candidate",
-        "process i against the known primes",
+        "if i is unmarked, add it to the prime list",
         "mark each i × prime exactly once",
         "done: all primes to limit in linear time",
     ],

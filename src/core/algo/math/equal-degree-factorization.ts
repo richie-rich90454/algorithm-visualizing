@@ -37,7 +37,7 @@ const trimInPlace = (a: Poly): Poly => {
     return a;
 };
 const deg = (a: Poly): number => a.length - 1;
-const add = (a:Poly, b:Poly): Poly => {
+const add = (a: Poly, b: Poly): Poly => {
     const n = Math.max(a.length, b.length);
     const r = Array(n).fill(0);
     for (let i = 0; i < n; i += 1) r[i] = (a[i] ?? 0) ^ (b[i] ?? 0);
@@ -124,9 +124,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const factors: Poly[] = [];
     const stack: Poly[] = [f];
     let attempts = 0;
+    yield {
+        stepNumber: step,
+        entities: makeCells([deg(f), d], ["deg f", "d"]),
+        edges: [],
+        description: `Place f on a work stack of degree-${deg(f)} polynomial(s) to split into degree-${d} irreducibles.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { step, d },
+    };
+    step += 1;
+
     while (stack.length > 0) {
         const current = stack.pop()!;
         if (deg(current) <= d) {
+            yield {
+                stepNumber: step,
+                entities: makeCells([deg(current)], ["deg g"], 0),
+                edges: [],
+                description: `deg g = ${deg(current)} is already irreducible of degree ${d}; record it.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: { step, degree: deg(current) },
+            };
+            step += 1;
             factors.push(current);
             continue;
         }
@@ -141,13 +162,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             if (!nonzero) continue;
             const T = trace(trim(h), d, current);
+            yield {
+                stepNumber: step,
+                entities: makeCells([deg(current), deg(T)], ["deg g", "deg T"], 1),
+                edges: [],
+                description: `Attempt ${attempts}: random h gives a trace of degree ${deg(T)}.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: { step, attempts, traceDegree: deg(T) },
+            };
+            step += 1;
+
             const g = gcd(T, current);
             yield {
                 stepNumber: step,
-                entities: makeCells([deg(current), deg(T), deg(g), factors.length], ["deg f", "deg T", "deg gcd", "found"], 2),
+                entities: makeCells(
+                    [deg(current), deg(T), deg(g), factors.length],
+                    ["deg g", "deg T", "deg gcd", "found"],
+                    2,
+                ),
                 edges: [],
-                description: `Split attempt ${attempts}: trace has degree ${deg(T)}, gcd has degree ${deg(g)}.`,
-                codeLineNumber: 1,
+                description: `gcd(trace, g) has degree ${deg(g)}${deg(g) > 0 && deg(g) < deg(current) ? " – a proper split" : ""}.`,
+                codeLineNumber: 4,
                 layout: "grid",
                 meta: { step, attempts, traceDegree: deg(T), gcdDegree: deg(g) },
             };
@@ -171,7 +207,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         edges: [],
         description: `Equal-degree factorization complete with ${factors.length} irreducible factor(s).`,
-        codeLineNumber: 2,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             step,
@@ -218,11 +254,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "input a squarefree polynomial f with all factors of degree d",
-        "while the stack is nonempty; place f on a work stack; pop a polynomial g; if deg(g) = d record it",
-        "otherwise pick random h and form the trace sum; compute gcd(trace, g) and split when it is proper",
-        "push both pieces back onto the stack",
-        "done: the irreducible factors",
-        ],
+        "place f on a work stack",
+        "pop a polynomial g; if deg(g) = d record it",
+        "otherwise pick random h and form the trace sum",
+        "compute gcd(trace, g) and split when it is proper; push both pieces; done: the irreducible factors",
+    ],
 };
 
 export default module;

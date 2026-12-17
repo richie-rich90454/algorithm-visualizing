@@ -73,50 +73,73 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         total += term;
         yield {
             stepNumber: step,
+            entities: [C(0, 0, `L${i}=${li}`, li, "comparing")],
+            edges: [],
+            description: `Basis L_${i}(${at}) = ${li}, built to vanish at the other nodes.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { li },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
             entities: [
                 C(0, 0, `L${i}=${li}`, li, "comparing"),
                 C(0, 1, `t=${term}`, term, "highlight"),
             ],
             edges: [],
-            description: `Basis L_${i}(${at}) = ${li}; term ${yi}x${li} = ${term}.`,
-            codeLineNumber: 1,
+            description: `Weight L_${i} by y_${i} = ${yi}: term ${yi}x${li} = ${term}; running total ${total}.`,
+            codeLineNumber: 2,
             layout: "grid",
-            meta: { li, term },
+            meta: { li, term, total },
         };
         step += 1;
         if (step > 10) break;
     }
     yield {
         stepNumber: step,
+        entities: [C(0, 0, `P=${total}`, total, "comparing")],
+        edges: [],
+        description: `P(${at}) = ${total} is the unique interpolant through every point.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { total },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
         entities: [C(0, 0, `P=${total}`, total, "sorted")],
         edges: [],
-        description: `P(${at}) = ${total}.`,
-        codeLineNumber: 2,
+        description: `Done: P(${at}) = ${total}.`,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { total },
     };
 }
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Lagrange interpolation builds the unique polynomial of degree at most n-1 passing through n given points. For each point it forms a basis polynomial that is 1 at that point and 0 at all the others, then weights the bases by the observed y-values. Summing them gives a polynomial that matches every point exactly.",
-        "invariants": [
+        intuition:
+            "Lagrange interpolation builds the unique polynomial of degree at most n-1 passing through n given points. For each point it forms a basis polynomial that is 1 at that point and 0 at all the others, then weights the bases by the observed y-values. Summing them gives a polynomial that matches every point exactly.",
+        invariants: [
             "Each basis polynomial L_i vanishes at every node except x_i.",
             "L_i evaluated at x_i equals 1.",
-            "The weighted sum P(x_i) equals y_i for every data point."
+            "The weighted sum P(x_i) equals y_i for every data point.",
         ],
-        "correctness": "The basis polynomial is a product of ratios (x - x_j)/(x_i - x_j) over j not equal to i, which is 1 at x_i and 0 at other nodes. Therefore the sum of y_i times L_i takes value y_k at x_k because only the k-th basis is nonzero there. A nonzero polynomial of degree less than n cannot have n roots, so this interpolant is unique.",
-        "complexityRationale": "Evaluating each of the n basis products takes O(n) multiplications, giving O(n^2) time. The construction uses O(1) extra space beyond the input points when only one value is evaluated.",
-        "uses": [
+        correctness:
+            "The basis polynomial is a product of ratios (x - x_j)/(x_i - x_j) over j not equal to i, which is 1 at x_i and 0 at other nodes. Therefore the sum of y_i times L_i takes value y_k at x_k because only the k-th basis is nonzero there. A nonzero polynomial of degree less than n cannot have n roots, so this interpolant is unique.",
+        complexityRationale:
+            "Evaluating each of the n basis products takes O(n) multiplications, giving O(n^2) time. The construction uses O(1) extra space beyond the input points when only one value is evaluated.",
+        uses: [
             "Fitting a polynomial through known data points",
             "Secret reconstruction in Shamir sharing",
-            "Finite-field interpolation in erasure coding"
+            "Finite-field interpolation in erasure coding",
         ],
-        "references": [
+        references: [
             "Knuth, The Art of Computer Programming, Vol. 1, Section 1.2.5",
-            "Burden and Faires, Numerical Analysis, Chapter 3"
+            "Burden and Faires, Numerical Analysis, Chapter 3",
         ],
-        "workedExample": "Through points (0,1), (1,3), (2,7) the polynomial is P(x) = x^2 + x + 1. Evaluating at x = 3 gives 9 + 3 + 1 = 13, and the weighted Lagrange bases produce the same value."
+        workedExample:
+            "Through points (0,1), (1,3), (2,7) the polynomial is P(x) = x^2 + x + 1. Evaluating at x = 3 gives 9 + 3 + 1 = 13, and the weighted Lagrange bases produce the same value.",
     },
     id: "lagrange-interpolation",
     name: "Lagrange Interpolation",
@@ -135,9 +158,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "load the points and the target x",
         "build each basis L_i(x) vanishing at other nodes",
+        "weight each basis by its y_i and accumulate into the total",
+        "the sum is the unique interpolant through every point",
         "done: P(at) = total",
-        "weight each basis by its y_i and accumulate",
-        "done: unique interpolant through every point",
     ],
 };
 export default module;

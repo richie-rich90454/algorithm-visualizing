@@ -90,13 +90,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeDigits(digits, new Map(), -1),
+        edges: [],
+        description: `Running products P = [${product.join(", ")}].`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { value: 0, digits: [...digits], totalModulus: product[k - 1]! * moduli[k - 1]! },
+    };
+    step += 1;
+
     for (let i = 0; i < k; i += 1) {
         let acc = residues[i]!;
         for (let j = 0; j < i; j += 1) {
             acc -= digits[j]! * product[j]!;
         }
         const factor = invMod(product[i]! % moduli[i]!, moduli[i]!);
-        digits[i] = (((acc % moduli[i]!) * factor) % moduli[i]! + moduli[i]!) % moduli[i]!;
+        digits[i] = ((((acc % moduli[i]!) * factor) % moduli[i]!) + moduli[i]!) % moduli[i]!;
         let value = 0;
         for (let j = k - 1; j >= 0; j -= 1) value = value * moduli[j]! + digits[j]!;
         yield {
@@ -104,7 +115,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeDigits(digits, new Map([[i, "sorted" as EntityState]]), i),
             edges: [],
             description: `Digit ${i}: a_${i} = ${digits[i]} modulo ${moduli[i]!}; partial x = ${value}.`,
-            codeLineNumber: i === 0 ? 2 : 3,
+            codeLineNumber: i === 0 ? 2 : i === 1 ? 3 : 4,
             layout: "grid",
             meta: {
                 value,
@@ -119,10 +130,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let value = 0;
     for (let j = k - 1; j >= 0; j -= 1) value = value * moduli[j]! + digits[j]!;
-    const checks = residues.map((r, i) => ((value % moduli[i]!) + moduli[i]!) % moduli[i]! === ((r % moduli[i]!) + moduli[i]!) % moduli[i]!);
     yield {
         stepNumber: step,
-        entities: makeDigits(digits, new Map(digits.map((_, i) => [i, "sorted" as EntityState])), -1),
+        entities: makeDigits(
+            digits,
+            new Map(digits.map((_, i) => [i, "sorted" as EntityState])),
+            -1,
+        ),
+        edges: [],
+        description: `Evaluate mixed-radix digits [${digits.join(", ")}]: x = ${value}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { value, digits: [...digits], totalModulus: product[k - 1]! * moduli[k - 1]! },
+    };
+    step += 1;
+
+    const checks = residues.map(
+        (r, i) =>
+            ((value % moduli[i]!) + moduli[i]!) % moduli[i]! ===
+            ((r % moduli[i]!) + moduli[i]!) % moduli[i]!,
+    );
+    yield {
+        stepNumber: step,
+        entities: makeDigits(
+            digits,
+            new Map(digits.map((_, i) => [i, "sorted" as EntityState])),
+            -1,
+        ),
         edges: [],
         description: `Garner reconstruction gives x = ${value}, verified against all ${k} residues.`,
         codeLineNumber: 6,

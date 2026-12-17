@@ -44,13 +44,18 @@ function bars(values: number[], active: number): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { limit?: number } | null) ?? {};
-    const requested = typeof task.limit === "number" && Number.isFinite(task.limit) ? Math.trunc(task.limit) : 32;
+    const requested =
+        typeof task.limit === "number" && Number.isFinite(task.limit) ? Math.trunc(task.limit) : 32;
     const limit = Math.max(1, Math.min(128, requested));
 
     const word: number[] = [];
     let step = 0;
 
-    const frame = (description: string, codeLineNumber: number, meta: VisualFrame["meta"]): VisualFrame => ({
+    const frame = (
+        description: string,
+        codeLineNumber: number,
+        meta: VisualFrame["meta"],
+    ): VisualFrame => ({
         stepNumber: step,
         entities: bars(word, word.length - 1),
         edges: [],
@@ -60,7 +65,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta,
     });
 
-    yield frame(`Start the Baum-Sweet word with no terms, up to n = ${limit}.`, 0, { limit, word: [] });
+    yield frame(`Start the Baum-Sweet word with no terms, up to n = ${limit}.`, 0, {
+        limit,
+        word: [],
+    });
     step += 1;
 
     for (let n = 0; n <= limit; n += 1) {
@@ -73,7 +81,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             n === 0
                 ? "Zero uses the standard convention b(0) = 1."
                 : `${n} is ${bits} in binary, with zero-runs of length ${runs.join(", ") || "none"}.`,
-            2,
+            1,
             { n, bits, runs, word: word.slice() },
         );
         step += 1;
@@ -82,7 +90,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let value: number;
         if (oddRun) {
             value = 0;
-            yield frame(`A zero-run of odd length appears, so b(${n}) = 0.`, 3, {
+            yield frame(`A zero-run of odd length appears, so b(${n}) = 0.`, 2, {
                 n,
                 bits,
                 runs,
@@ -91,7 +99,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             });
         } else {
             value = 1;
-            yield frame(`Every zero-run has even length, so b(${n}) = 1.`, 4, {
+            yield frame(`Every zero-run has even length, so b(${n}) = 1.`, 2, {
                 n,
                 bits,
                 runs,
@@ -102,7 +110,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
 
         word.push(value);
-        yield frame(`Append ${value}; the word now has ${word.length} terms.`, 5, {
+        yield frame(`Append ${value}; the word now has ${word.length} terms.`, 3, {
             n,
             value,
             word: word.slice(),
@@ -111,7 +119,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const ones = word.reduce((sum, value) => sum + value, 0);
-    yield frame(`Done: ${word.join("")} with ${ones} one(s) among ${word.length} terms.`, 6, {
+    yield frame(`Done: ${word.join("")} with ${ones} one(s) among ${word.length} terms.`, 4, {
         limit,
         word: word.slice(),
         ones,
@@ -128,10 +136,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with an empty Baum-Sweet word",
-        "for each n from 0 to N:",
-        "write n in binary and measure each run of consecutive zeros",
-        "if any zero-run has odd length, set b(n) = 0",
-        "otherwise set b(n) = 1",
+        "for each n from 0 to N, write n in binary and measure each run of zeros",
+        "if any zero-run has odd length set b(n) = 0, otherwise set b(n) = 1",
         "append b(n) to the word",
         "done: report the word and the count of ones",
     ],

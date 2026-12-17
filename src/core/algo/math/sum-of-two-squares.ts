@@ -40,7 +40,14 @@ function makeCells(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const n = typeof input === "number" ? Math.max(0, Math.floor(input)) : 65;
     const frames: VisualFrame[] = [];
-    const push = (a: number, b: number, sum: number, found: boolean, desc: string, line: number): void => {
+    const push = (
+        a: number,
+        b: number,
+        sum: number,
+        found: boolean,
+        desc: string,
+        line: number,
+    ): void => {
         frames.push({
             stepNumber: frames.length,
             entities: makeCells(a, b, sum, n, found),
@@ -61,11 +68,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const sum = a * a + b * b;
         if (sum === n) {
             found = true;
-            push(a, b, sum, true, `${n} = ${a}^2 + ${b}^2 - witness found.`, 3);
+            push(a, b, sum, true, `${n} = ${a}^2 + ${b}^2 - witness found.`, 2);
             break;
         }
         if (sum < n) {
-            push(a, b, sum, false, `Sum ${sum} is too small: increase a.`, 2);
+            push(a, b, sum, false, `Sum ${sum} is too small: increase a.`, 1);
             a += 1;
         } else {
             push(a, b, sum, false, `Sum ${sum} is too large: decrease b.`, 3);
@@ -74,6 +81,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     if (!found) {
         push(a, b, a * a + b * b, false, `${n} is not a sum of two squares.`, 4);
+    } else {
+        push(a, b, a * a + b * b, true, `Verify ${a}^2 + ${b}^2 = ${a * a + b * b} = ${n}.`, 3);
     }
 
     for (const frame of frames) {
@@ -86,7 +95,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: found
             ? `Done: ${n} = ${a}^2 + ${b}^2.`
             : `Done: no representation of ${n} as a sum of two squares exists.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { n, found, a, b, rows: 2, cols: 2 },
     };
@@ -125,12 +134,11 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "read the target integer n",
-        "set a to 0 and b to floor(sqrt n)",
-        "while a is at most b, form s = a^2 + b^2",
+        "read the target integer n and set a to 0 and b to floor(sqrt n)",
+        "while a is at most b, form s = a^2 + b^2; if s is less than n increase a, otherwise decrease b",
         "if s equals n, report the pair (a, b) and stop",
-        "if s is less than n, increase a; otherwise decrease b",
-        "done: report that no representation exists",
+        "verify a^2 + b^2 = n for the reported pair",
+        "done: report the representation, or that none exists",
     ],
 };
 

@@ -92,10 +92,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         for (let i = 0; i < k - 1; i += 1) {
-            yield frame(new Map(), `k = ${k}, i = ${i}: loop over the first ${k - 1} items.`, 2, { k, i });
+            yield frame(new Map(), `k = ${k}, i = ${i}: loop over the first ${k - 1} items.`, 2, {
+                k,
+                i,
+            });
             step += 1;
 
-            yield frame(new Map(), `Recurse to generate permutations of size ${k - 1}.`, 3, { k, i });
+            yield frame(new Map(), `Recurse to generate permutations of size ${k - 1}.`, 3, {
+                k,
+                i,
+            });
             step += 1;
             yield* generate(k - 1);
 
@@ -115,13 +121,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 k % 2 === 0
                     ? `k = ${k} is even: swap A[${partner}] and A[${last}] (${left} ↔ ${right}).`
                     : `k = ${k} is odd: swap A[0] and A[${last}] (${left} ↔ ${right}).`,
-                k % 2 === 0 ? 4 : 5,
+                4,
                 { k, i },
             );
             step += 1;
         }
 
-        yield frame(new Map(), `Final recursion for k = ${k} after the loop.`, 6, { k });
+        yield frame(new Map(), `Final recursion for k = ${k} after the loop.`, 3, { k });
         step += 1;
         yield* generate(k - 1);
     }
@@ -132,12 +138,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < a.length; i += 1) {
         finalStates.set(i, "sorted");
     }
-    yield frame(
-        finalStates,
-        `Done: ${permutations} permutations emitted with ${swaps} swaps.`,
-        7,
-        { permutationCount: permutations },
-    );
+    yield frame(finalStates, `Done: ${permutations} permutations emitted with ${swaps} swaps.`, 5, {
+        permutationCount: permutations,
+    });
 }
 
 const module: AlgorithmModule = {
@@ -177,10 +180,8 @@ const module: AlgorithmModule = {
         "start with A = [1..n] and k ← n",
         "if k = 1: emit the current permutation",
         "for i ← 0 to k-2:",
-        "recurse with k-1",
-        "if k is even: swap A[i] and A[k-1]",
-        "else: swap A[0] and A[k-1]",
-        "after the loop, recurse once more with k-1",
+        "recurse with k-1 (and once more after the loop)",
+        "swap A[i] and A[k-1] when k is even, else A[0] and A[k-1]",
         "done: all n! permutations emitted",
     ],
 };

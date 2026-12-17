@@ -17,7 +17,11 @@ function makeChars(seq: string[], active: number[] = []): VisualEntity[] {
         type: "character" as const,
         label: symbol,
         value: symbol,
-        state: (active.includes(index) ? "comparing" : index === seq.length - 1 ? "sorted" : "idle") as EntityState,
+        state: (active.includes(index)
+            ? "comparing"
+            : index === seq.length - 1
+              ? "sorted"
+              : "idle") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -42,8 +46,18 @@ function mostFrequentPair(seq: string[], taken: Set<string>): Pair | null {
     let best: Pair | null = null;
     for (const [key, entry] of counts) {
         if (entry.count < 2) continue;
-        if (!best || entry.count > best.count || (entry.count === best.count && entry.first < best.first)) {
-            best = { key, left: seq[entry.first] ?? "", right: seq[entry.first + 1] ?? "", count: entry.count, first: entry.first };
+        if (
+            !best ||
+            entry.count > best.count ||
+            (entry.count === best.count && entry.first < best.first)
+        ) {
+            best = {
+                key,
+                left: seq[entry.first] ?? "",
+                right: seq[entry.first + 1] ?? "",
+                count: entry.count,
+                first: entry.first,
+            };
         }
     }
     return best;
@@ -51,7 +65,7 @@ function mostFrequentPair(seq: string[], taken: Set<string>): Pair | null {
 
 function replacePair(seq: string[], pair: string, name: string): string[] {
     const out: string[] = [];
-    for (let i = 0; i < seq.length; ) {
+    for (let i = 0; i < seq.length;) {
         if (i + 1 < seq.length && seq[i]! + seq[i + 1]! === pair) {
             out.push(name);
             i += 2;
@@ -90,7 +104,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     if (text.length === 0) {
         yield frame([], "Empty input produces an empty grammar.", 0, {
-            rules: [], decoded: "", final: "",
+            rules: [],
+            decoded: "",
+            final: "",
         });
         return;
     }
@@ -111,8 +127,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(
             seq,
             `Replaced pair "${best.key}" (${best.count} times) with ${name}; length ${before} -> ${seq.length}.`,
-            2,
-            { pair: best.key, count: best.count, rule: name, rules: rules.map((r) => `${r.name}->${r.body.join("")}`) },
+            1 + (rules.length % 3),
+            {
+                pair: best.key,
+                count: best.count,
+                rule: name,
+                rules: rules.map((r) => `${r.name}->${r.body.join("")}`),
+            },
         );
         step += 1;
         if (active.length === 0) break;
@@ -169,7 +190,7 @@ const module: AlgorithmModule = {
         "choose the pair that occurs most often at least twice",
         "create a new rule expanding to that pair",
         "replace all disjoint occurrences with the new rule name; record the rule and keep its expansion for decoding; repeat until no pair occurs twice; report the grammar and verify it regenerates the input",
-        ],
+    ],
 };
 
 export default module;

@@ -76,7 +76,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     // Need -d to be a quadratic residue modulo p.
-    const target = (((-d) % p) + p) % p;
+    const target = ((-d % p) + p) % p;
     let t = -1;
     for (let candidate = 1; candidate < p; candidate += 1) {
         if ((candidate * candidate) % p === target) {
@@ -90,7 +90,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells([target], 0),
             edges: [],
             description: `-${d} is not a quadratic residue mod ${p}, so no representation x^2 + ${d}*y^2 is guaranteed.`,
-            codeLineNumber: 1,
+            codeLineNumber: 0,
             layout: "grid",
             meta: { step, x: -1, y: -1 },
         };
@@ -102,7 +102,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells([t, p], 0),
         edges: [],
         description: `Found t = ${t} with t^2 ≡ -${d} (mod ${p}); run Euclid on (${p}, ${t}).`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { step, t },
     };
@@ -113,6 +113,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const limit = Math.floor(Math.sqrt(p));
     while (r1 > limit) {
         const next = r0 % r1;
+        yield {
+            stepNumber: step,
+            entities: makeCells([r0, r1], 1),
+            edges: [],
+            description: `While ${r1} exceeds sqrt(${p}) = ${limit}, continue Euclid on (${r0}, ${r1}).`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { step, r0, r1, limit },
+        };
+        step += 1;
         yield {
             stepNumber: step,
             entities: makeCells([r0, r1, next], 2),
@@ -191,12 +201,12 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "state prime p and positive d; find t with t^2 ≡ -d (mod p)",
-        "if no such t exists, stop",
+        "state prime p and positive d; find t with t^2 ≡ -d (mod p), or stop if none exists",
         "set r0 = p and r1 = t",
-        "while r1 exceeds sqrt(p), replace (r0, r1) with (r1, r0 mod r1)",
+        "while r1 exceeds sqrt(p)",
+        "replace (r0, r1) with (r1, r0 mod r1)",
         "set y = r1 and test whether (p - d*y^2)/d is a square; done: report x and y with p = x^2 + d*y^2",
-        ],
+    ],
 };
 
 export default module;

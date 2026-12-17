@@ -92,7 +92,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: [C(0, 0, `${am}^${e}`, v, "comparing")],
         edges: [],
         description: `${am}^${e} mod ${p} = ${v}.`,
-        codeLineNumber: 1,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { v },
     };
@@ -106,7 +106,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             leg === 1
                 ? `Result 1 – ${am} is a quadratic residue mod ${p}.`
                 : `Result ${p - 1} maps to -1 – non-residue mod ${p}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { legendre: leg },
     };
@@ -126,7 +126,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             wit > 0
                 ? `Witness ${wit}^2 = ${wit * wit} = ${am} mod ${p} – confirmed.`
                 : `No square root – confirmed non-residue.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { legendre: leg, wit },
     };
@@ -162,10 +162,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "state (a|p) via Euler's a^((p−1)/2) mod p",
-        "raise a to (p−1)/2 modulo p",
+        "compute the exponent (p−1)/2",
+        "raise a to that power modulo p",
         "residue 1 means residue; p−1 maps to −1",
         "confirm with an explicit square root when one exists",
-        "done: Legendre symbol with witness",
     ],
 };
 export default module;

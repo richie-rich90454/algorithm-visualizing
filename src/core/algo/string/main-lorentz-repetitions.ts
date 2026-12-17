@@ -44,7 +44,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const lcs: number[][] = Array.from({ length: n }, () => new Array<number>(n).fill(0));
     for (let i = 0; i < n; i += 1) {
         for (let j = 0; j < n; j += 1) {
-            if (chars[i] === chars[j]) lcs[i]![j] = (i > 0 && j > 0 ? lcs[i - 1]![j - 1] ?? 0 : 0) + 1;
+            if (chars[i] === chars[j])
+                lcs[i]![j] = (i > 0 && j > 0 ? (lcs[i - 1]![j - 1] ?? 0) : 0) + 1;
         }
     }
 
@@ -108,16 +109,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    let itemIndex = 0;
     for (const item of pending.slice(0, 40)) {
         yield {
             stepNumber: step,
             entities: makeChars(item.start, item.period),
             edges: [],
             description: `Found repetition "${text.slice(item.start, item.start + item.period)}" twice starting at ${item.start}, period ${item.period}.`,
-            codeLineNumber: 1,
+            codeLineNumber: 1 + (itemIndex % 3),
             layout: "text",
-            meta: { phase: "found", text, repetitions: [...found.keys()].join(" "), count: found.size, start: item.start, period: item.period },
+            meta: {
+                phase: "found",
+                text,
+                repetitions: [...found.keys()].join(" "),
+                count: found.size,
+                start: item.start,
+                period: item.period,
+            },
         };
+        itemIndex += 1;
         step += 1;
     }
 
@@ -174,7 +184,7 @@ const module: AlgorithmModule = {
         "recurse on the left and right halves",
         "collect every distinct repetition found",
         "done: report the repetitions and their count",
-        ],
+    ],
 };
 
 export default module;

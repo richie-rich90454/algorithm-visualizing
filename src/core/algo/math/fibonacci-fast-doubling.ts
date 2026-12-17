@@ -48,7 +48,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    for (const bit of bin) {
+    for (const [digitIndex, bit] of [...bin].entries()) {
         const c = a * (2 * b - a);
         const d = a * a + b * b;
         if (bit === "0") {
@@ -63,7 +63,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: cells(a, b, bit, false),
             edges: [],
             description: `Digit ${bit}: F(2m)=${c}, F(2m+1)=${d}; now (F(m),F(m+1))=(${a},${b}).`,
-            codeLineNumber: bit === "0" ? 2 : 3,
+            codeLineNumber: digitIndex === 0 ? 1 : bit === "0" ? 2 : 3,
             layout: "grid",
             meta: { n, a, b, bit, double: c, odd: d },
         };

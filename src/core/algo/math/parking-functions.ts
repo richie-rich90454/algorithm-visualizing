@@ -108,14 +108,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield frame(`Accept it; the running count is now ${count}.`, 4);
             step += 1;
         }
-
-        if (code < total - 1) {
-            yield frame("Advance to the next sequence.", 5);
-            step += 1;
-        }
     }
 
-    yield frame(`Done: ${count} parking functions, which matches (n+1)^(n-1) = ${formula}.`, 6, { total, formula });
+    yield frame(`Done: ${count} parking functions, which matches (n+1)^(n-1) = ${formula}.`, 5, { total, formula });
 }
 
 const module: AlgorithmModule = {
@@ -132,7 +127,6 @@ const module: AlgorithmModule = {
         "sort its preferences into nondecreasing order",
         "check b_i <= i at every position i",
         "if the check passes for all i, it is a parking function; add one to the count",
-        "if sequences remain, go back to step 1",
         "done: the count equals (n+1)^(n-1)",
     ],
     education: {

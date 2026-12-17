@@ -11,23 +11,57 @@
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
 function modPow(base: number, exp: number, mod: number): number {
-    let r = 1, x = base % mod, e = exp;
-    while (e > 0) { if (e % 2 === 1) r = (r * x) % mod; x = (x * x) % mod; e = Math.floor(e / 2); }
+    let r = 1,
+        x = base % mod,
+        e = exp;
+    while (e > 0) {
+        if (e % 2 === 1) r = (r * x) % mod;
+        x = (x * x) % mod;
+        e = Math.floor(e / 2);
+    }
     return r;
 }
 function hashJump(elem: number, maxJump: number, salt: number): number {
     let z = (elem + salt) >>> 0;
-    z = ((z ^ 61) ^ (z >>> 16)) >>> 0;
+    z = (z ^ 61 ^ (z >>> 16)) >>> 0;
     z = (z + (z << 3)) >>> 0;
     z = z ^ (z >>> 4);
     z = Math.imul(z, 0x27d4eb2d) >>> 0;
     z = z ^ (z >>> 15);
     return 1 + (z % maxJump);
 }
-function cells(tame: number, tameDist: number, wild: number, wildDist: number, met: boolean): VisualEntity[] {
+function cells(
+    tame: number,
+    tameDist: number,
+    wild: number,
+    wildDist: number,
+    met: boolean,
+): VisualEntity[] {
     return [
-        { id: "tame", type: "cell", label: `tame=${tame}`, value: tame, state: met ? "sorted" : "active", x: 0, y: 0, width: 0, height: 0, metadata: { row: 0, col: 0, distance: tameDist } },
-        { id: "wild", type: "cell", label: `wild=${wild}`, value: wild, state: met ? "sorted" : "highlight", x: 0, y: 0, width: 0, height: 0, metadata: { row: 1, col: 0, distance: wildDist } },
+        {
+            id: "tame",
+            type: "cell",
+            label: `tame=${tame}`,
+            value: tame,
+            state: met ? "sorted" : "active",
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
+            metadata: { row: 0, col: 0, distance: tameDist },
+        },
+        {
+            id: "wild",
+            type: "cell",
+            label: `wild=${wild}`,
+            value: wild,
+            state: met ? "sorted" : "highlight",
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
+            metadata: { row: 1, col: 0, distance: wildDist },
+        },
     ];
 }
 
@@ -57,20 +91,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let chosenX = 0;
     let found = false;
     for (let salt = 0; salt < 3000 && !found; salt += 1) {
-        let tame = modPow(g, start, p), td = 0;
-        let wild = h, wd = 0;
+        let tame = modPow(g, start, p),
+            td = 0;
+        let wild = h,
+            wd = 0;
         for (let s = 0; s < 400; s += 1) {
             if (tame === wild) {
                 const candidate = start + td - wd;
                 if (candidate >= 0 && candidate <= bound && modPow(g, candidate, p) === h) {
-                    chosenSalt = salt; chosenX = candidate; found = true;
+                    chosenSalt = salt;
+                    chosenX = candidate;
+                    found = true;
                 }
                 break;
             }
             const jt = hashJump(tame, maxJump, salt);
-            tame = (tame * modPow(g, jt, p)) % p; td += jt;
+            tame = (tame * modPow(g, jt, p)) % p;
+            td += jt;
             const jw = hashJump(wild, maxJump, salt);
-            wild = (wild * modPow(g, jw, p)) % p; wd += jw;
+            wild = (wild * modPow(g, jw, p)) % p;
+            wd += jw;
         }
     }
 
@@ -87,33 +127,54 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
-    let tame = modPow(g, start, p), td = 0;
-    let wild = h, wd = 0;
+    let tame = modPow(g, start, p),
+        td = 0;
+    let wild = h,
+        wd = 0;
     for (let s = 0; s < 400; s += 1) {
         yield {
             stepNumber: step++,
             entities: cells(tame, td, wild, wd, false),
             edges: [],
             description: `Jump ${s}: tame at ${tame} (distance ${td}), wild at ${wild} (distance ${wd}).`,
-            codeLineNumber: 2,
+            codeLineNumber: s === 0 ? 1 : 2,
             layout: "grid",
             meta: { p, g, h, bound, salt: chosenSalt, tame, wild, tameDist: td, wildDist: wd },
         };
         if (tame === wild) break;
         const jt = hashJump(tame, maxJump, chosenSalt);
-        tame = (tame * modPow(g, jt, p)) % p; td += jt;
+        tame = (tame * modPow(g, jt, p)) % p;
+        td += jt;
         const jw = hashJump(wild, maxJump, chosenSalt);
-        wild = (wild * modPow(g, jw, p)) % p; wd += jw;
+        wild = (wild * modPow(g, jw, p)) % p;
+        wd += jw;
     }
 
     yield {
         stepNumber: step,
         entities: cells(tame, td, wild, wd, true),
         edges: [],
-        description: `Done: the kangaroos met at ${tame}; x = ${start} + ${td} - ${wd} = ${chosenX}.`,
+        description: `The kangaroos met at ${tame}; x = ${start} + ${td} - ${wd} = ${chosenX}.`,
         codeLineNumber: 3,
         layout: "grid",
-        meta: { p, g, h, bound, salt: chosenSalt, result: chosenX, verified: modPow(g, chosenX, p) === h },
+        meta: { p, g, h, bound, salt: chosenSalt, result: chosenX },
+    };
+    yield {
+        stepNumber: step + 1,
+        entities: cells(tame, td, wild, wd, true),
+        edges: [],
+        description: `Verify ${g}^${chosenX} mod ${p} = ${modPow(g, chosenX, p)} against h = ${h}: ${modPow(g, chosenX, p) === h ? "verified" : "mismatch"}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            p,
+            g,
+            h,
+            bound,
+            salt: chosenSalt,
+            result: chosenX,
+            verified: modPow(g, chosenX, p) === h,
+        },
     };
 }
 
@@ -131,7 +192,7 @@ const module: AlgorithmModule = {
         "each kangaroo jumps by a pseudorandom distance from its current position; track each kangaroo's total distance traveled",
         "when the two positions meet, set x = start + tameDistance - wildDistance",
         "done: verify g^x = h and return x",
-        ],
+    ],
     education: {
         intuition:
             "When the secret exponent is known to be in a short interval, two walkers can find it faster than trying every value. One starts at the interval midpoint and one at the target; both hop by pseudorandom step sizes, and the difference in the distances they have traveled when they collide reveals the offset to the secret.",

@@ -94,6 +94,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let k = 0; k < chainLength; k += 1) end = f(end);
         if (!table.has(end)) table.set(end, start);
     }
+    push([["chains", String(chainCount)], ["length", String(chainLength)], ["hashed", String(chainCount * chainLength)]], `Hashed ${chainCount} chains of length ${chainLength}.`, 1);
     push([["endpoints", String(table.size)], ["coverage", String(chainCount * chainLength)], ["target", target.toString()], ["stored", "endpoints only"]], `Stored ${table.size} distinct chain endpoints.`, 2);
 
     let cur = target;
@@ -118,7 +119,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             push(
                 [["endpoint hit", "yes"], ["chain start", start.toString()], ["preimage", preimage.toString()], ["verified", verified ? "yes" : "no"]],
                 `Endpoint found after ${t} step(s); candidate predecessor is ${preimage.toString()}.`,
-                4,
+                3,
                 3,
                 preimage,
                 verified,
@@ -128,10 +129,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         steps += 1;
         if (frames.length < 26) {
-            push([["search step", String(t)], ["current", cur.toString()], ["target", target.toString()], ["endpoints", String(table.size)]], `Step ${t}: current value ${cur} is not a stored endpoint.`, 3, -1, -1n, false, t);
+            push([["search step", String(t)], ["current", cur.toString()], ["target", target.toString()], ["endpoints", String(table.size)]], `Step ${t}: current value ${cur} is not a stored endpoint.`, 2, -1, -1n, false, t);
         }
         cur = f(cur);
     }
+
+    push(
+        [["preimage", preimage.toString()], ["verified", verified ? "yes" : "no"]],
+        verified ? `Verify f(${preimage.toString()}) = ${target.toString()}.` : "No candidate preimage was found to verify.",
+        3,
+    );
 
     for (const frame of frames) yield frame;
     yield {
@@ -144,7 +151,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: verified
             ? `Done: inverted ${target} to a predecessor in ${steps} step(s).`
             : `Done: no stored chain led back to ${target}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             n: n.toString(),
@@ -194,12 +201,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "choose a one-way permutation and a chain count and length",
-        "for each chain, start at a pseudorandom value and hash length times",
-        "store the chain start and its endpoint in a table",
-        "to invert a target, hash it repeatedly until an endpoint is found",
-        "replay the matching chain from its start to the position before the target",
-        "verify that one more hash gives the target; done: return the predecessor or report failure",
-        ],
+        "for each chain, start at a pseudorandom value and hash length times, storing the start and endpoint",
+        "to invert a target, hash it repeatedly until an endpoint is found, then replay that chain",
+        "verify that one more hash of the candidate gives the target",
+        "done: return the predecessor or report failure",
+    ],
 };
 
 export default module;

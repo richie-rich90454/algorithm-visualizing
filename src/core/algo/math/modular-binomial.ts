@@ -131,29 +131,52 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { rows: length, cols: 4, n, k, p, shown: 0 },
     };
 
+    let step = 1;
+    yield {
+        stepNumber: step,
+        entities: [],
+        edges: [],
+        description: `Start the product at one over ${length} digit position(s).`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: length, cols: 4, n, k, p, shown: 0, product: 1 },
+    };
+    step += 1;
+
     for (let i = 0; i < length; i += 1) {
         const ni = nd[i] ?? 0;
         const ki = kd[i] ?? 0;
-        const factor = smallBinomial(ni, ki, pBig);
-        product = Number((BigInt(product) * BigInt(factor)) % pBig);
-        rows.push({ position: i, ni, ki, factor });
         yield {
-            stepNumber: i + 1,
-            entities: makeEntities(rows, false, rows.length),
+            stepNumber: step,
+            entities: [],
             edges: [],
-            description: `Digit ${i}: n_i=${ni}, k_i=${ki}, C(n_i,k_i) mod p = ${factor}; product ${product}.`,
+            description: `Digit position ${i}: n_i=${ni}, k_i=${ki}.`,
             codeLineNumber: 2,
             layout: "grid",
             meta: { rows: length, cols: 4, n, k, p, shown: rows.length, product },
         };
+        step += 1;
+        const factor = smallBinomial(ni, ki, pBig);
+        product = Number((BigInt(product) * BigInt(factor)) % pBig);
+        rows.push({ position: i, ni, ki, factor });
+        yield {
+            stepNumber: step,
+            entities: makeEntities(rows, false, rows.length),
+            edges: [],
+            description: `Digit ${i}: C(n_i,k_i) mod p = ${factor}; product ${product}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { rows: length, cols: 4, n, k, p, shown: rows.length, product },
+        };
+        step += 1;
     }
 
     yield {
-        stepNumber: length + 1,
+        stepNumber: step,
         entities: makeEntities(rows, true, rows.length),
         edges: [],
         description: `Done: by Lucas' theorem C(${n}, ${k}) mod ${p} = ${product}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { rows: length, cols: 4, n, k, p, shown: rows.length, result: product },
     };
@@ -171,7 +194,7 @@ const module: AlgorithmModule = {
         "write n and k in base p as digit arrays",
         "start the product at one",
         "for each digit position i",
-        "if k_i is greater than n_i set the factor to zero; otherwise set the factor to C(n_i, k_i) modulo p; multiply the factor into the product modulo p",
+        "multiply C(n_i, k_i) modulo p into the product (zero when k_i > n_i)",
         "done: report the product as C(n,k) modulo p",
         ],
     education: {

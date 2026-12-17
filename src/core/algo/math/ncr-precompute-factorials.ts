@@ -74,7 +74,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: f.slice(0, 3).map((v, i) => C(0, i, `${i}!=${v}`, v, "comparing")),
         edges: [],
         description: `Seed 0! = 1, 1! = 1, 2! = ${f[2]} mod ${mod}.`,
-        codeLineNumber: 0,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { step },
     };
@@ -84,7 +84,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: f.map((v, i) => C(0, i, `${i}!=${v}`, v, "idle")),
         edges: [],
         description: `Factorial table mod ${mod} up to ${n}!.`,
-        codeLineNumber: 0,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { step },
     };
@@ -98,18 +98,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ],
         edges: [],
         description: `${n}! = ${f[n]}, denom ${k}!${n - k}! = ${denom} mod ${mod}.`,
-        codeLineNumber: 1,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { step },
     };
     step += 1;
-    const ans = ((f[n] as number) * modPow(denom, mod - 2, mod)) % mod;
+    const inv = modPow(denom, mod - 2, mod);
+    yield {
+        stepNumber: step,
+        entities: [C(0, 0, `inv=${inv}`, inv, "comparing")],
+        edges: [],
+        description: `Fermat inverse of ${denom} mod ${mod} is ${inv}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { inv },
+    };
+    step += 1;
+    const ans = ((f[n] as number) * inv) % mod;
     yield {
         stepNumber: step,
         entities: [C(0, 0, `C=${ans}`, ans, "sorted")],
         edges: [],
         description: `C(${n},${k}) = ${ans} mod ${mod}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ans },
     };
@@ -144,11 +155,11 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "build the factorial table 0!..n! mod p",
-        "divide out k!·(n−k)! via modular inverse",
-        "done: C(n,k) = ans mod p",
+        "start with 0! = 1 and multiply up to n! mod p",
         "each entry extends the last: f[i] = f[i−1]·i",
-        "done: one Fermat inverse handles the denominator",
+        "read n!, k! and (n−k)! from the table",
+        "divide out k!·(n−k)! via one Fermat inverse",
+        "done: C(n,k) = ans mod p",
     ],
 };
 export default module;

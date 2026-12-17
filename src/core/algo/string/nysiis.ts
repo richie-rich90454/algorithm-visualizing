@@ -151,7 +151,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     if (result.normalized.length === 0) {
-        yield frame("", new Map(), "Empty or non-letter input: the NYSIIS code is empty.", 7, {
+        yield frame("", new Map(), "Empty or non-letter input: the NYSIIS code is empty.", 5, {
             code: "",
         });
         return;
@@ -176,7 +176,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             result.normalized,
             states,
             `Position ${scan.position} "${scan.char}" becomes "${scan.replacement}"; code "${scan.code}".`,
-            3,
+            scan.position === 1 ? 2 : scan.position % 2 === 0 ? 3 : 4,
             { position: scan.position },
         );
         step += 1;
@@ -190,7 +190,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         result.normalized,
         doneStates,
         `Done: "${word}" encodes to NYSIIS code "${result.code}".`,
-        7,
+        5,
         { code: result.code },
     );
 }
@@ -229,13 +229,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "uppercase the name and remove non-letter characters",
-        "apply leading rewrites such as MAC to MCC and KN to NN",
-        "apply trailing rewrites such as EE to Y and DT to D",
+        "apply leading and trailing rewrites such as MAC to MCC and KN to NN",
         "start the code with the normalized name's first character",
         "scan from the second character substituting by vowel and consonant rules",
         "collapse a substitution equal to the last code character",
-        "trim trailing S, replace trailing AY with Y, drop trailing A",
-        "done: report the NYSIIS key",
+        "trim trailing S, replace trailing AY with Y, drop trailing A; report the NYSIIS key",
     ],
 };
 

@@ -122,7 +122,11 @@ function byteEntities(bytes: number[], offset: number): VisualEntity[] {
         type: "character" as const,
         label: byte.toString(16).padStart(2, "0"),
         value: byte,
-        state: (index < offset - 1 ? "sorted" : index === offset - 1 ? "comparing" : "idle") as EntityState,
+        state: (index < offset - 1
+            ? "sorted"
+            : index === offset - 1
+              ? "comparing"
+              : "idle") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -187,7 +191,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const readBytes = (count: number): string => {
         let out = "";
-        for (let i = 0; i < count && offset < bytes.length; i += 1) out += String.fromCharCode(readByte());
+        for (let i = 0; i < count && offset < bytes.length; i += 1)
+            out += String.fromCharCode(readByte());
         return out;
     };
 
@@ -196,28 +201,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             return { kind: "unknown", tag: -1 };
         }
         const tag = readByte();
-        yield* emit(1, `Tag ${tag} (${TAG_NAMES[tag] ?? "unknown"}) starts a term at depth ${depth}.`, {
-            tag,
-            depth,
-        });
+        yield* emit(
+            1,
+            `Tag ${tag} (${TAG_NAMES[tag] ?? "unknown"}) starts a term at depth ${depth}.`,
+            {
+                tag,
+                depth,
+            },
+        );
 
         switch (tag) {
             case 97: {
                 const value = readByte();
-                yield* emit(2, `SMALL_INTEGER_EXT: one byte holds the value ${value}.`, { tag, value });
+                yield* emit(2, `SMALL_INTEGER_EXT: one byte holds the value ${value}.`, {
+                    tag,
+                    value,
+                });
                 return { kind: "integer", value };
             }
             case 98: {
                 const value = readInt32();
-                yield* emit(3, `INTEGER_EXT: four signed bytes hold the value ${value}.`, { tag, value });
+                yield* emit(2, `INTEGER_EXT: four signed bytes hold the value ${value}.`, {
+                    tag,
+                    value,
+                });
                 return { kind: "integer", value };
             }
             case 99: {
                 const raw = readBytes(31);
                 const value = Number(raw.trim());
-                yield* emit(4, `FLOAT_EXT: thirty-one bytes spell the number ${Number.isFinite(value) ? value : "?"}.`, {
-                    tag,
-                });
+                yield* emit(
+                    2,
+                    `FLOAT_EXT: thirty-one bytes spell the number ${Number.isFinite(value) ? value : "?"}.`,
+                    {
+                        tag,
+                    },
+                );
                 return { kind: "float", value: Number.isFinite(value) ? value : 0 };
             }
             case 118:
@@ -228,10 +247,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const value = readBytes(length);
                 const label =
                     tag === 118 || tag === 119 ? "atom" : tag === 109 ? "binary" : "string";
-                yield* emit(4, `Length prefix ${length} followed by ${length} byte(s) of ${label} data.`, {
-                    tag,
-                    length,
-                });
+                yield* emit(
+                    2,
+                    `Length prefix ${length} followed by ${length} byte(s) of ${label} data.`,
+                    {
+                        tag,
+                        length,
+                    },
+                );
                 if (tag === 118 || tag === 119) return { kind: "atom", value };
                 if (tag === 109) return { kind: "binary", value };
                 return { kind: "string", value };
@@ -239,10 +262,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             case 104:
             case 105: {
                 const arity = tag === 104 ? readByte() : readUint(4);
-                yield* emit(5, `Tuple tag with arity ${arity}: parse ${arity} element(s) in order.`, {
-                    tag,
-                    arity,
-                });
+                yield* emit(
+                    3,
+                    `Tuple tag with arity ${arity}: parse ${arity} element(s) in order.`,
+                    {
+                        tag,
+                        arity,
+                    },
+                );
                 const elements: Term[] = [];
                 for (let i = 0; i < arity && offset < bytes.length; i += 1) {
                     elements.push(yield* parseTerm(depth + 1));
@@ -251,7 +278,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             case 108: {
                 const count = readUint(4);
-                yield* emit(5, `List tag with ${count} element(s): parse each, then the tail.`, {
+                yield* emit(3, `List tag with ${count} element(s): parse each, then the tail.`, {
                     tag,
                     count,
                 });
@@ -259,17 +286,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 for (let i = 0; i < count && offset < bytes.length; i += 1) {
                     elements.push(yield* parseTerm(depth + 1));
                 }
-                yield* emit(7, "Parse the remaining term as the list tail.", { tag, depth });
+                yield* emit(4, "Parse the remaining term as the list tail.", { tag, depth });
                 const tail = yield* parseTerm(depth + 1);
                 return { kind: "list", elements, tail };
             }
             case 106: {
-                yield* emit(7, "NIL_EXT closes the list with an empty tail.", { tag });
+                yield* emit(4, "NIL_EXT closes the list with an empty tail.", { tag });
                 return { kind: "atom", value: "nil" };
             }
             case 116: {
                 const arity = readUint(4);
-                yield* emit(6, `Map tag with ${arity} pair(s): parse each key and value.`, {
+                yield* emit(3, `Map tag with ${arity} pair(s): parse each key and value.`, {
                     tag,
                     arity,
                 });
@@ -333,7 +360,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: truncated
             ? `Input ended early; best-effort term ${showTerm(term)} at offset ${offset}.`
             : `Done: parsed ${showTerm(term)} in ${offset} byte(s).`,
-        codeLineNumber: 8,
+        codeLineNumber: 5,
         layout: "text",
         meta: { offset, term: showTerm(term), truncated },
     };
@@ -341,8 +368,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** A tuple, integer, atom, binary, list, and map, encoded by hand. */
 const DEFAULT_BYTES = [
-    131, 104, 6, 119, 5, 112, 111, 105, 110, 116, 98, 0, 15, 66, 64, 104, 2, 97, 1, 97, 2, 108, 0, 0,
-    0, 2, 119, 1, 97, 119, 1, 98, 106, 109, 0, 0, 0, 2, 104, 105, 116, 0, 0, 0, 1, 119, 1, 120, 97, 10,
+    131, 104, 6, 119, 5, 112, 111, 105, 110, 116, 98, 0, 15, 66, 64, 104, 2, 97, 1, 97, 2, 108, 0,
+    0, 0, 2, 119, 1, 97, 119, 1, 98, 106, 109, 0, 0, 0, 2, 104, 105, 116, 0, 0, 0, 1, 119, 1, 120,
+    97, 10,
 ];
 
 /** The Erlang External Term Format parsing module. */
@@ -357,12 +385,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read version byte 131 and start at offset one",
         "read one tag byte and dispatch on it",
-        "small integer: read one byte as the value",
-        "integer: read four signed big-endian bytes",
-        "atom, string, or binary: read a length prefix, then that many bytes",
-        "tuple or list: read the arity, then parse that many elements",
-        "map: read the arity, then parse key and value pairs",
-        "list tail: parse the remaining term after the elements",
+        "integer, float, atom, string, or binary: read the payload",
+        "tuple, list, or map: read the arity, then parse that many elements",
+        "list tail or NIL: parse the remaining term after the elements",
         "done: return the term and the final offset",
     ],
     education: {

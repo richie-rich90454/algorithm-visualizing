@@ -79,14 +79,22 @@ function buildIndex(text: string, sentinel: string, sampling: number): Index {
     return { text: terminated, n, bwt, lf, occ, first, sampled };
 }
 
-function makeEntities(text: string, pattern: string, highlight: Set<number>, activePattern: number | null): VisualEntity[] {
+function makeEntities(
+    text: string,
+    pattern: string,
+    highlight: Set<number>,
+    activePattern: number | null,
+): VisualEntity[] {
     const textChars = makeCharacters(text, "text").map((entity) => {
         const index = Number(entity.metadata["index"]);
         return { ...entity, state: (highlight.has(index) ? "sorted" : "idle") as EntityState };
     });
     const patternChars = makeCharacters(pattern, "pattern").map((entity) => {
         const index = Number(entity.metadata["index"]);
-        return { ...entity, state: (activePattern === index ? "comparing" : "idle") as EntityState };
+        return {
+            ...entity,
+            state: (activePattern === index ? "comparing" : "idle") as EntityState,
+        };
     });
     return [...textChars, ...patternChars];
 }
@@ -116,7 +124,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { comparisons: 0, matches: [], count: 0, positions: [...positions], ...extra },
     });
 
-    yield frame(null, `Locating all occurrences of "${pattern}" in "${text}" with an FM-index.`, 0, { bwt: index.bwt });
+    yield frame(
+        null,
+        `Locating all occurrences of "${pattern}" in "${text}" with an FM-index.`,
+        0,
+        { bwt: index.bwt },
+    );
     step += 1;
 
     let sp = 0;
@@ -129,13 +142,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             found = false;
             sp = 1;
             ep = 0;
-            yield frame(j, `Character "${char}" never appears in the text, so the pattern cannot occur.`, 3, { bwt: index.bwt, sp, ep, found });
+            yield frame(
+                j,
+                `Character "${char}" never appears in the text, so the pattern cannot occur.`,
+                1,
+                { bwt: index.bwt, sp, ep, found },
+            );
             step += 1;
             break;
         }
         sp = (index.first.get(char) ?? 0) + (array[sp] ?? 0);
         ep = (index.first.get(char) ?? 0) + (array[ep + 1] ?? 0) - 1;
-        yield frame(j, `Prepending "${char}" narrows the backward-search range to rows ${sp} through ${ep}.`, 2, { bwt: index.bwt, sp, ep, found: sp <= ep });
+        yield frame(
+            j,
+            `Prepending "${char}" narrows the backward-search range to rows ${sp} through ${ep}.`,
+            1,
+            { bwt: index.bwt, sp, ep, found: sp <= ep },
+        );
         step += 1;
         if (sp > ep) {
             found = false;
@@ -148,7 +171,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ep = index.n - 1;
         found = true;
     }
-    yield frame(null, `Backward search settled on ${found && sp <= ep ? ep - sp + 1 : 0} candidate row(s).`, 4, { bwt: index.bwt, sp, ep, found: found && sp <= ep });
+    yield frame(
+        null,
+        `Backward search settled on ${found && sp <= ep ? ep - sp + 1 : 0} candidate row(s).`,
+        2,
+        { bwt: index.bwt, sp, ep, found: found && sp <= ep },
+    );
     step += 1;
 
     if (found && sp <= ep) {
@@ -165,14 +193,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (position < text.length && !positions.includes(position)) {
                 positions.push(position);
                 highlight.add(position);
-                yield frame(null, `Row ${row} walked ${steps} LF step(s) to a sampled suffix; occurrence starts at position ${position}.`, 5, { bwt: index.bwt, sp, ep, position, count: positions.length });
+                yield frame(
+                    null,
+                    `Row ${row} walked ${steps} LF step(s) to a sampled suffix; occurrence starts at position ${position}.`,
+                    3,
+                    { bwt: index.bwt, sp, ep, position, count: positions.length },
+                );
                 step += 1;
             }
         }
     }
     positions.sort((a, b) => a - b);
 
-    yield frame(null, `Located ${positions.length} occurrence(s) of "${pattern}" at positions ${positions.join(", ") || "none"}.`, 7, { bwt: index.bwt, sp, ep, positions, count: positions.length });
+    yield frame(
+        null,
+        `Located ${positions.length} occurrence(s) of "${pattern}" at positions ${positions.join(", ") || "none"}.`,
+        4,
+        { bwt: index.bwt, sp, ep, positions, count: positions.length },
+    );
 }
 
 /** The FM-index locate module. */
@@ -209,13 +247,10 @@ const module: AlgorithmModule = {
     visualType: "text",
     run,
     pseudocode: [
-        "append a sentinel and build the suffix array of the text",
-        "form the Burrows-Wheeler last column and sample every s-th suffix array row",
-        "backward search the pattern one character at a time",
-        "if a character is absent report that the pattern cannot occur",
+        "append a sentinel, build the suffix array, form the BWT, and sample every s-th row",
+        "backward search the pattern one character at a time; if a character is absent the pattern cannot occur",
         "the resulting row range lists exactly the suffixes prefixed by the pattern",
-        "for each row follow LF until a sampled suffix array row is reached",
-        "recover the position as the sampled value plus the steps taken",
+        "for each row follow LF to a sampled row and recover the position",
         "done: report the sorted occurrence positions",
     ],
 };

@@ -129,14 +129,15 @@ function makeNode(id: string, label: string, point: ECPoint, state: EntityState)
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        k?: number;
-        px?: number;
-        py?: number;
-        p?: number;
-        a?: number;
-        b?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            k?: number;
+            px?: number;
+            py?: number;
+            p?: number;
+            a?: number;
+            b?: number;
+        } | null) ?? {};
     const curve: Curve = {
         p: typeof task.p === "number" ? Math.trunc(task.p) : DEFAULT_CURVE.p,
         a: typeof task.a === "number" ? Math.trunc(task.a) : DEFAULT_CURVE.a,
@@ -153,7 +154,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: [makeNode("base", "P", null, "error")],
             edges: [],
-            description: "The base point is not on the curve, so scalar multiplication cannot proceed.",
+            description:
+                "The base point is not on the curve, so scalar multiplication cannot proceed.",
             codeLineNumber: 0,
             layout: "point",
             meta: { k: scalar, valid: false },
@@ -182,38 +184,58 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ],
             edges: [],
             description: "Zero times any point is the point at infinity.",
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "point",
             meta: { k: scalar, bits, resultX: -1, resultY: -1, infinity: true },
         };
         return;
     }
 
+    yield {
+        stepNumber: step,
+        entities: [makeNode("base", `P${pointLabel(base)}`, base, "idle")],
+        edges: [],
+        description: `k = ${scalar} is ${bits} in binary; the accumulator starts at infinity.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { k: scalar, bits, p: curve.p },
+    };
+    step += 1;
+
     let accumulator: ECPoint = null;
     for (let bitIndex = 0; bitIndex < bits.length; bitIndex += 1) {
         const bit = bits[bitIndex] === "1" ? 1 : 0;
         const doubled = pointAdd(accumulator, accumulator, curve);
-        accumulator = bit === 1 ? pointAdd(doubled, base, curve) : doubled;
         yield {
             stepNumber: step,
             entities: [
                 makeNode("base", `P${pointLabel(base)}`, base, "idle"),
-                makeNode("acc", `R = ${pointLabel(accumulator)}`, accumulator, "active"),
+                makeNode("acc", `R = ${pointLabel(doubled)}`, doubled, "active"),
             ],
             edges: [],
-            description: `Bit ${bitIndex + 1} of ${bits} is ${bit}: doubled the accumulator${bit === 1 ? " and added P" : ""}, giving R = ${pointLabel(accumulator)}.`,
-            codeLineNumber: bit === 1 ? 4 : 3,
+            description: `Bit ${bitIndex + 1} of ${bits}: double the accumulator, R = ${pointLabel(doubled)}.`,
+            codeLineNumber: 2,
             layout: "point",
-            meta: {
-                k: scalar,
-                bits,
-                bitIndex,
-                bit,
-                doubled: pointLabel(doubled),
-                result: pointLabel(accumulator),
-            },
+            meta: { k: scalar, bits, bitIndex, bit, doubled: pointLabel(doubled) },
         };
         step += 1;
+
+        accumulator = bit === 1 ? pointAdd(doubled, base, curve) : doubled;
+        if (bit === 1) {
+            yield {
+                stepNumber: step,
+                entities: [
+                    makeNode("base", `P${pointLabel(base)}`, base, "idle"),
+                    makeNode("acc", `R = ${pointLabel(accumulator)}`, accumulator, "active"),
+                ],
+                edges: [],
+                description: `The bit is one, so add P: R = ${pointLabel(accumulator)}.`,
+                codeLineNumber: 3,
+                layout: "point",
+                meta: { k: scalar, bits, bitIndex, bit, result: pointLabel(accumulator) },
+            };
+            step += 1;
+        }
     }
 
     yield {
@@ -224,7 +246,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ],
         edges: [],
         description: `Done: ${scalar}P = ${pointLabel(accumulator)} on the curve over F_${curve.p}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "point",
         meta: {
             k: scalar,
@@ -271,10 +293,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "parse the scalar k and the base point P on the curve",
         "write k in binary and set the accumulator R to infinity",
-        "for each bit of k from most significant to least significant",
-        "double the accumulator, setting R to R plus R",
-        "if the bit is one, add the base point, setting R to R plus P",
-        "a zero scalar returns the point at infinity",
+        "for each bit, double the accumulator",
+        "if the bit is one, add the base point",
         "done: report R as k times P on the curve",
     ],
 };

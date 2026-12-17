@@ -105,24 +105,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const digit = digits[index] ?? 0;
         const quotient = Math.floor(current / 3);
         const remainder = current - 3 * quotient;
+        const adjusted = remainder === 2 ? quotient + 1 : quotient;
         const raw = remainder === 2 ? "-1 (borrow)" : String(remainder);
+        const shown = digits.slice(0, index + 1);
+
         yield {
             stepNumber: step,
-            entities: cells(digits.slice(0, index + 1), index),
+            entities: cells(shown),
             edges: [],
-            description: `${current} divided by 3 gives remainder ${remainder} (digit ${raw}); new quotient ${remainder === 2 ? quotient + 1 : quotient}.`,
-            codeLineNumber: remainder === 0 ? 2 : remainder === 1 ? 3 : 4,
+            description: `Divide ${current} by three: quotient ${quotient}, remainder ${remainder}.`,
+            codeLineNumber: 1,
             layout: "grid",
-            meta: {
-                step,
-                current,
-                remainder,
-                digit,
-                quotient: remainder === 2 ? quotient + 1 : quotient,
-            },
+            meta: { step, current, quotient, remainder },
         };
-        current = remainder === 2 ? quotient + 1 : quotient;
         step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: cells(shown, index),
+            edges: [],
+            description: `Remainder ${remainder} becomes digit ${raw}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { step, current, remainder, digit },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: cells(shown, index),
+            edges: [],
+            description: `Next value is ${adjusted}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { step, current, adjusted, digit },
+        };
+        step += 1;
+
+        current = adjusted;
     }
 
     const text = digits.slice().reverse().map(symbol).join("");
@@ -135,7 +155,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(digits).map((entity) => ({ ...entity, state: "sorted" as EntityState })),
         edges: [],
         description: `Balanced ternary of ${n} is ${text}; reconstructing the powers of three gives ${reconstructed}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { n, digits, text, reconstructed, step },
     };
@@ -174,14 +194,12 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "input integer n; if n is zero return digit zero",
-        "while n is not zero",
-        "divide n by three to get quotient and remainder",
-        "if remainder is zero emit digit zero",
-        "if remainder is one emit digit plus one",
-        "if remainder is two emit minus one and increment quotient",
-        "set n to the adjusted quotient; done: reverse the digits and verify the reconstruction",
-        ],
+        "take n; if it is zero return the single digit zero",
+        "while n is not zero: divide n by three into quotient and remainder",
+        "emit the remainder digit, borrowing one into the quotient when it is two",
+        "set n to the adjusted quotient",
+        "done: reverse the digits and verify the reconstruction",
+    ],
 };
 
 export default module;

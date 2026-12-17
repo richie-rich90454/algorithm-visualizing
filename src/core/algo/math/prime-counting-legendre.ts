@@ -55,7 +55,10 @@ function makeEntities(limit: number, primes: Set<number>, revealed: number): Vis
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as PrimeCountInput | null) ?? {};
-    const x = typeof task.x === "number" && Number.isFinite(task.x) && task.x >= 2 ? Math.floor(task.x) : 100;
+    const x =
+        typeof task.x === "number" && Number.isFinite(task.x) && task.x >= 2
+            ? Math.floor(task.x)
+            : 100;
     const root = Math.floor(Math.sqrt(x));
     const smallPrimes = sievePrimes(root);
     const a = smallPrimes.length;
@@ -96,7 +99,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(x, allPrimes, revealed),
             edges: [],
             description: `Evaluating phi up to ${revealed} removes multiples of the first ${a} primes.`,
-            codeLineNumber: 1,
+            codeLineNumber: 1 + (i % 3),
             layout: "array",
             meta: { rows: 1, cols: x - 1, x, a, revealed, memoStates: memo.size, phiValue },
         };

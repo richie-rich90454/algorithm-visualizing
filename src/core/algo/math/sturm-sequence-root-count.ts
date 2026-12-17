@@ -116,9 +116,10 @@ function makeEntities(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SturmInput | null) ?? {};
-    const coefficients = Array.isArray(task.coefficients) && task.coefficients.length >= 2
-        ? task.coefficients.slice()
-        : [1, -6, 11, -6];
+    const coefficients =
+        Array.isArray(task.coefficients) && task.coefficients.length >= 2
+            ? task.coefficients.slice()
+            : [1, -6, 11, -6];
     const a = typeof task.a === "number" ? task.a : 0;
     const b = typeof task.b === "number" ? task.b : 4;
 
@@ -156,7 +157,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(sequence, a, b, false, i + 1),
             edges: [],
             description: `Added Sturm polynomial p${i} as the negated remainder of p${i - 2} divided by p${i - 1}.`,
-            codeLineNumber: 2,
+            codeLineNumber: i === 1 ? 1 : 2,
             layout: "grid",
             meta: { rows: sequence.length, cols: 2, a, b, shown: i + 1, length: sequence.length },
         };
@@ -169,6 +170,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const count = variationsA - variationsB;
     yield {
         stepNumber: sequence.length,
+        entities: makeEntities(sequence, a, b, true, sequence.length),
+        edges: [],
+        description: `Count sign variations: ${variationsA} at ${a} and ${variationsB} at ${b}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            rows: sequence.length,
+            cols: 2,
+            a,
+            b,
+            shown: sequence.length,
+            variationsA,
+            variationsB,
+        },
+    };
+    yield {
+        stepNumber: sequence.length + 1,
         entities: makeEntities(sequence, a, b, true, sequence.length),
         edges: [],
         description: `Done: sign variations are ${variationsA} at ${a} and ${variationsB} at ${b}, so (${a}, ${b}] holds ${count} distinct real root(s).`,

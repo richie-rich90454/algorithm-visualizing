@@ -110,10 +110,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeCells(f, f.map((v, i) => `x^${i}:${v}`)),
+        entities: makeCells(
+            f,
+            f.map((v, i) => `x^${i}:${v}`),
+        ),
         edges: [],
         description: `Splitting a degree-${deg(f)} squarefree polynomial over GF(2) by distinct-degree factorization.`,
         codeLineNumber: 0,
+        layout: "grid",
+        meta: { step, degree: deg(f) },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells([deg(f)], ["deg h"]),
+        edges: [],
+        description: `Initialize h = f and degree i = 1.`,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { step, degree: deg(f) },
     };
@@ -131,7 +145,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells([i, deg(g), deg(h)], ["i", "gcd deg", "rem deg"], 1),
             edges: [],
             description: `Degree i=${i}: gcd(x^(2^${i}) - x, h) has degree ${deg(g)}.`,
-            codeLineNumber: 1,
+            codeLineNumber: 2,
             layout: "grid",
             meta: { step, i, gcdDegree: deg(g), remaining: deg(h) },
         };
@@ -140,6 +154,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             factors.push({ degree: i, factor: g });
             h = divmod(h, g)[0];
         }
+        yield {
+            stepNumber: step,
+            entities: makeCells([i, deg(g), deg(h)], ["i", "gcd deg", "rem deg"], 0),
+            edges: [],
+            description: `i=${i}: ${deg(g) > 0 ? `record the degree-${i} component and divide it out` : "no factor of this degree"}; remaining degree ${deg(h)}, then increment i.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { step, i, gcdDegree: deg(g), remaining: deg(h) },
+        };
+        step += 1;
         i += 1;
     }
     if (deg(h) > 0) factors.push({ degree: deg(h), factor: h });
@@ -152,7 +176,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         edges: [],
         description: `Distinct-degree factorization complete with ${factors.length} component(s).`,
-        codeLineNumber: 2,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             step,
@@ -198,11 +222,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "input a monic squarefree polynomial f over GF(2)",
-        "while degree(h) >= 2i; set h = f and degree i = 1; compute g = gcd(x^(2^i) - x, h); if g is nontrivial, record (i, g) and divide h by g",
-        "increment i",
-        "record any remaining h as its own component",
-        "done: the distinct-degree factors",
-        ],
+        "set h = f and degree i = 1",
+        "while degree(h) >= 2i, compute g = gcd(x^(2^i) - x, h)",
+        "if g is nontrivial, record (i, g) and divide h by g; increment i",
+        "record any remaining h as its own component; done: the distinct-degree factors",
+    ],
 };
 
 export default module;

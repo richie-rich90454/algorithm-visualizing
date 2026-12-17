@@ -269,14 +269,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             sign = -1;
         }
         if (exponents && exponents.some((e) => e > 0)) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(base, [], 0),
+                edges: [],
+                description: `Convergent ${i} gives p=${pCurrent} with p squared mod ${n} = ${sign > 0 ? "" : "-"}${sign > 0 ? residue : n - residue}.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: { n, factor: 0, base, relations: relations.length, p: pCurrent },
+            };
+            step += 1;
+
             relations.push({ p: pCurrent, exponents, sign });
             yield {
                 stepNumber: step,
                 entities: makeCells(base, exponents, 0),
                 edges: [],
-                description:
-                    `Convergent ${i}: p=${pCurrent}, p squared mod ${n} = ${sign > 0 ? "" : "-"}${sign > 0 ? residue : n - residue}, smooth over the base.`,
-                codeLineNumber: 1,
+                description: `Record the relation with exponent parity [${exponents.map((e) => e % 2).join(",")}] and sign ${sign}.`,
+                codeLineNumber: 2,
                 layout: "grid",
                 meta: { n, factor: 0, base, relations: relations.length, p: pCurrent, sign },
             };
@@ -287,6 +297,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         d = dNext;
         a = aNext;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(base, [], 0),
+        edges: [],
+        description: `With ${relations.length} relation(s), combine those whose parities cancel into a congruence of squares.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { n, factor: 0, base, relations: relations.length },
+    };
+    step += 1;
 
     let factor = 0;
     if (relations.length > base.length) {
@@ -370,11 +391,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "choose a factor base of small primes",
-        "form each convergent p from the recurrence; start the sqrt(n) continued fraction recurrence; reduce p squared mod n and try to factor the small residue",
-        "record smooth residues with their exponent parity and sign",
-        "combine relations whose parities cancel into a congruence of squares",
+        "form each convergent p from the sqrt(n) continued fraction recurrence",
+        "reduce p squared mod n and try to factor the small residue over the base",
+        "record smooth residues with their exponent parity and sign, then combine relations whose parities cancel into a congruence of squares",
         "done: gcd(X - Y, n) gives a nontrivial factor",
-        ],
+    ],
 };
 
 export default module;

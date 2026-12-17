@@ -110,6 +110,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { n, a, b, B1, k, factor: 0 },
     };
 
+    yield {
+        stepNumber: step++,
+        entities: pointCells({ x: px, y: py }, "k", "active"),
+        edges: [],
+        description: `k = product of prime powers up to ${B1} is ${k}; multiply P by k.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { n, a, b, B1, k, factor: 0 },
+    };
+
+    yield {
+        stepNumber: step++,
+        entities: pointCells({ x: px, y: py }, "Q", "comparing"),
+        edges: [],
+        description: `Computing Q = k*P by repeated prime-power multiplication.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { n, B1, k, factor: 0 },
+    };
+
     let accumulator: Point = { x: px, y: py };
     let factor = 0;
     let primeIndex = 0;
@@ -117,7 +137,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let power = 1;
         while (power * p <= B1) power *= p;
         accumulator = scalarMultiply(power, accumulator, a, n);
-        if ("factor" in accumulator) { factor = accumulator.factor; break; }
+        if ("factor" in accumulator) {
+            factor = accumulator.factor;
+            yield {
+                stepNumber: step++,
+                entities: pointCells({ factor }, "gcd", "swapped"),
+                edges: [],
+                description: `A denominator shared the factor ${factor} with ${n}, so the gcd exposes it.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: { n, B1, factor },
+            };
+            break;
+        }
         primeIndex += 1;
         yield {
             stepNumber: step++,
@@ -138,7 +170,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: factor
             ? `Done: denominator gcd gave factor ${factor}; ${n} = ${factor} * ${n / factor}.`
             : `Done: no nontrivial factor found for B1=${B1}; increase the bound.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { n, a, b, B1, k, factor, cofactor: factor ? n / factor : 0 },
     };

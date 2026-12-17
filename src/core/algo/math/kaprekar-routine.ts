@@ -21,14 +21,15 @@ interface Iteration {
 }
 
 function digitsOf(value: number, width: number): number[] {
-    return String(value)
-        .padStart(width, "0")
-        .slice(-width)
-        .split("")
-        .map(Number);
+    return String(value).padStart(width, "0").slice(-width).split("").map(Number);
 }
 
-function rowCells(row: number, digits: number[], state: EntityState, prefix: string): VisualEntity[] {
+function rowCells(
+    row: number,
+    digits: number[],
+    state: EntityState,
+    prefix: string,
+): VisualEntity[] {
     return digits.map((d, i) => ({
         id: `${prefix}-${row}-${i}`,
         type: "cell" as const,
@@ -48,7 +49,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const valueIn = typeof task.value === "number" ? Math.trunc(task.value) : 3524;
     const width = Math.max(
         2,
-        Math.min(6, typeof task.digits === "number" ? Math.trunc(task.digits) : String(Math.abs(valueIn)).length),
+        Math.min(
+            6,
+            typeof task.digits === "number"
+                ? Math.trunc(task.digits)
+                : String(Math.abs(valueIn)).length,
+        ),
     );
     const modulus = 10 ** width;
     let current = ((valueIn % modulus) + modulus) % modulus;
@@ -65,7 +71,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const desc = Number(descDigits.join(""));
         const asc = Number(ascDigits.join(""));
         const next = desc - asc;
-        iterations.push({ current, descDigits, ascDigits, difference: digitsOf(next, width), next });
+        iterations.push({
+            current,
+            descDigits,
+            ascDigits,
+            difference: digitsOf(next, width),
+            next,
+        });
         if (next === current) {
             fixedPoint = current;
             break;
@@ -94,6 +106,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const it of iterations) {
         yield {
             stepNumber: step,
+            entities: rowCells(1, it.ascDigits, "sorted", "asc"),
+            edges: [],
+            description: `Sort the same digits ascending to form ${Number(it.ascDigits.join(""))}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { width, current: it.current, sequence, fixedPoint, cycle },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
             entities: [
                 ...rowCells(0, it.descDigits, "sorted", "desc"),
                 ...rowCells(1, it.ascDigits, "sorted", "asc"),
@@ -107,6 +129,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: rowCells(0, digitsOf(fixedPoint ?? current, width), "highlight", "stop"),
+        edges: [],
+        description:
+            fixedPoint !== null
+                ? `${fixedPoint} maps to itself, so the routine stops.`
+                : `The next value repeats an earlier one, so the routine stops at the cycle.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { width, sequence, fixedPoint, cycle },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,
@@ -161,7 +197,7 @@ const module: AlgorithmModule = {
         "sort the digits descending to form the large number; subtract and record the difference at the same width",
         "stop when the result repeats an earlier value",
         "done: report the fixed point or the detected cycle",
-        ],
+    ],
 };
 
 export default module;

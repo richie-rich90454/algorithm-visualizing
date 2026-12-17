@@ -29,7 +29,11 @@ function makeBars(values: number[], highlight: number): VisualEntity[] {
         type: "bar" as const,
         label: String(value),
         value,
-        state: (index === highlight ? "active" : index === values.length - 1 ? "sorted" : "idle") as EntityState,
+        state: (index === highlight
+            ? "active"
+            : index === values.length - 1
+              ? "sorted"
+              : "idle") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -75,7 +79,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeBars([], -1),
             edges: [],
-            description: "The parameters must satisfy zero less than or equal to k less than or equal to n.",
+            description:
+                "The parameters must satisfy zero less than or equal to k less than or equal to n.",
             codeLineNumber: 0,
             layout: "array",
             meta: { n, k, error: true },
@@ -83,18 +88,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
+    const small = Math.min(k, n - k);
     const { value, intermediates } = coefficient(n, k);
     const shown = intermediates.map((v) => Number(v % 1000000n));
     yield {
         stepNumber: step,
-        entities: makeBars(shown, -1),
+        entities: makeBars(shown.slice(0, 1), -1),
         edges: [],
-        description: `Using symmetry, only ${Math.min(k, n - k)} multiplicative step(s) are needed.`,
+        description: `Using symmetry, only ${small} multiplicative step(s) are needed.`,
         codeLineNumber: 1,
         layout: "array",
-        meta: { n, k, steps: Math.min(k, n - k), values: shown.slice() },
+        meta: { n, k, steps: small, values: shown.slice() },
     };
     step += 1;
+
+    for (let i = 1; i <= small; i += 1) {
+        const product = intermediates[i - 1]! * BigInt(n - small + i);
+        yield {
+            stepNumber: step,
+            entities: makeBars([...shown.slice(0, i), Number(product % 1000000n)], i),
+            edges: [],
+            description: `Multiply ${intermediates[i - 1]} by ${n - small + i} to get ${product}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { n, k, i, product: product.toString() },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeBars(shown.slice(0, i + 1), i),
+            edges: [],
+            description: `Divide by ${i}: running coefficient ${intermediates[i]}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { n, k, i, running: intermediates[i]!.toString() },
+        };
+        step += 1;
+    }
 
     yield {
         stepNumber: step,
@@ -145,7 +176,7 @@ const module: AlgorithmModule = {
         "divide the result exactly by i",
         "record the new integer binomial coefficient",
         "report the final value as C(n, k)",
-        ],
+    ],
 };
 
 export default module;
