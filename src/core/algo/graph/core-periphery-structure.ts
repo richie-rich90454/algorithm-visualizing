@@ -165,6 +165,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     step += 1;
 
+    const MAX_VERTICES = 16;
+    if (vertices.length > MAX_VERTICES) {
+        yield snap(
+            `Input has ${vertices.length} vertices; the exhaustive core search is capped at ${MAX_VERTICES}.`,
+            1,
+            { capped: true, vertexCount: vertices.length },
+        );
+        return;
+    }
+
     if (vertices.length >= 2) {
         yield snap("Enumerate each nonempty proper subset as a candidate core.", 1, {
             vertexCount: vertices.length,

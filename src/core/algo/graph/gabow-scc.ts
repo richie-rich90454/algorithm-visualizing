@@ -227,7 +227,7 @@ const module: AlgorithmModule = {
             "Tarjan, Depth-First Search and Linear Graph Algorithms (1972)",
         ],
         workedExample:
-            "In the graph with cycle A-B-C-A, tail D to C, chain E to D, and self-loop F, DFS from A finds the back edge C to A and pops {A,B,C} as one SCC. Later roots pop {D,E} and {F}, matching the strongly connected groups.",
+            "In the graph with cycle A-B-C-A, tail D to C, chain E to D, and self-loop F, DFS from A trims the path stack at the back edge C to A. Later B→E→D→C closes back into the same component, so {A, B, C, D, E} pops as one SCC, and the self-loop F pops as the second.",
     },
     id: "gabow-scc",
     name: "Gabow SCC",

@@ -115,6 +115,8 @@ describe("Color Refinement", () => {
         };
         expect(histogram(finalColors(path))).not.toEqual(histogram(finalColors(clique)));
         expect(histogram(finalColors(cycle6))).toEqual(histogram(finalColors(triangles)));
+        // Independent oracle: a path P4 refines into two classes of size 2.
+        expect(histogram(finalColors(path))).toEqual([2, 2]);
     });
 
     it("terminates with sequential step numbers", () => {

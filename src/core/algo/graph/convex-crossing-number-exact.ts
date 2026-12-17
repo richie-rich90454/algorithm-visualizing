@@ -212,6 +212,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         snap(1, `Fix ${ids[0]} at position 0: rotations of the circle describe the same drawing.`),
     );
 
+    const MAX_VERTICES = 8;
+    if (n > MAX_VERTICES) {
+        frames.push({
+            stepNumber: step++,
+            entities: nodes.map((node) => ({ ...node, state: "unvisited" as EntityState })),
+            edges: edges.map((edge) => ({ ...edge, state: "idle" as EntityState })),
+            description: `Input has ${n} vertices; the exact circular-order search is capped at ${MAX_VERTICES}.`,
+            codeLineNumber: 6,
+            layout: "graph",
+            meta: { crossings: -1, bestOrder: [], capped: true },
+        });
+        for (const frame of frames) {
+            yield frame;
+        }
+        return;
+    }
+
     const place = (): void => {
         const size = order.length;
         if (size === n) {

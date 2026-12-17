@@ -250,6 +250,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
+    const MAX_EDGES = 20;
+    if (pairs.length > MAX_EDGES) {
+        yield snap(
+            `Input has ${pairs.length} edges; the backtracking orientation search is capped at ${MAX_EDGES}.`,
+            0,
+            null,
+            false,
+        );
+        return;
+    }
     yield* search(new Map());
 
     yield finalDir

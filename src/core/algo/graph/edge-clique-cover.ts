@@ -146,6 +146,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             excluded.add(v);
         }
     };
+    const MAX_VERTICES = 18;
+    if (n > MAX_VERTICES) {
+        yield snapshot(
+            new Map(),
+            new Map(),
+            `Input has ${n} vertices; the exact clique-cover search is capped at ${MAX_VERTICES}.`,
+            0,
+            { capped: true },
+        );
+        return;
+    }
+
     bronKerbosch([], new Set(labels.map((_, i) => i)), new Set());
 
     const cliques: Array<{ vertices: number[]; edges: string[] }> = maximal.map((vertices) => {

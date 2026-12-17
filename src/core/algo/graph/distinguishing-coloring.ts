@@ -76,7 +76,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const { labels, adjacency } = buildGraph(raw);
     const order = [...labels];
 
-    const allPermutations = permutations(order).filter((p) => p.some((v, i) => v !== order[i]));
+    const MAX_VERTICES = 8;
+    const allPermutations =
+        order.length > MAX_VERTICES
+            ? []
+            : permutations(order).filter((p) => p.some((v, i) => v !== order[i]));
     const preservesEdges = new Map<string, boolean>();
     for (const p of allPermutations) {
         const image = new Map(order.map((v, i) => [v, p[i] as string]));
@@ -151,6 +155,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     );
     step += 1;
+
+    if (order.length > MAX_VERTICES) {
+        yield snapshot(
+            `Input has ${order.length} vertices; the exhaustive symmetry-breaking search is capped at ${MAX_VERTICES}.`,
+            0,
+            { capped: true },
+        );
+        return;
+    }
 
     const offending = (): string[] | null => {
         for (const p of allPermutations) {

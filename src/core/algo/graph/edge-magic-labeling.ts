@@ -232,6 +232,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
     yield snapshot("Start the backtracking search over all elements.", 1);
 
+    const MAX_ELEMENTS = 9;
+    if (total > MAX_ELEMENTS) {
+        yield snapshot(
+            `${total} elements would need ${total}! permutations; the exhaustive search is capped at ${MAX_ELEMENTS}.`,
+            1,
+            { capped: true },
+        );
+        return;
+    }
+
     const success = yield* assign(0);
 
     cursor = -1;

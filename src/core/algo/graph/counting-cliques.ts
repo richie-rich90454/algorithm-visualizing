@@ -115,6 +115,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    const MAX_VERTICES = 16;
+    if (vertices.length > MAX_VERTICES) {
+        const capped = snap(
+            `Input has ${vertices.length} vertices; the exhaustive clique enumeration is capped at ${MAX_VERTICES}.`,
+            0,
+            [],
+        );
+        yield { ...capped, stepNumber: step };
+        return;
+    }
+
     /** Extend a clique with candidates of strictly larger index. */
     const expand = (current: string[], candidates: string[]): void => {
         if (current.length > 0) {

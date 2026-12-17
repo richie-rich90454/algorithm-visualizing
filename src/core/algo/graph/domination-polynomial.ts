@@ -115,6 +115,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap(`Enumerate all ${1 << n} vertex subsets of the graph.`, 1);
     step += 1;
 
+    const MAX_VERTICES = 16;
+    if (n > MAX_VERTICES) {
+        yield snap(
+            `Input has ${n} vertices; the exhaustive subset enumeration is capped at ${MAX_VERTICES}.`,
+            1,
+            { capped: true },
+        );
+        return;
+    }
+
     for (let mask = 0; mask <= full; mask += 1) {
         let dominated = mask;
         for (let i = 0; i < n; i += 1) {

@@ -145,6 +145,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
+    const MAX_VERTICES = 16;
+    if (n > MAX_VERTICES) {
+        yield snapshot(
+            new Map(),
+            `Input has ${n} vertices; the exact 2^n subset dynamic program is capped at ${MAX_VERTICES}.`,
+            5,
+            { cutwidth: -1, order: [], capped: true },
+        );
+        return;
+    }
+
     const neighborMask = new Array<number>(n).fill(0);
     for (const [a, b] of pairs) {
         const ia = indexOf.get(a) ?? 0;

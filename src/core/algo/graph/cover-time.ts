@@ -182,6 +182,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { reachable: reachable.size },
     );
 
+    const MAX_VERTICES = 13;
+    if (n > MAX_VERTICES) {
+        yield snap(
+            `Input has ${n} vertices; the exact 2^V cover-time computation is capped at ${MAX_VERTICES}.`,
+            5,
+            new Map(),
+            null,
+            { capped: true, vertices: n },
+            true,
+        );
+        return;
+    }
+
     const h = new Map<string, number>();
     const valuesForMask = (mask: number): Map<number, number> => {
         const values = new Map<number, number>();
