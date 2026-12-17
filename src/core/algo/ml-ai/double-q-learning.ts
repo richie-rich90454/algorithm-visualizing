@@ -36,7 +36,13 @@ interface DoubleQInput {
     gamma?: number;
 }
 
-function makeCells(q1: number[], q2: number[], states: number, actions: number, active: number): VisualEntity[] {
+function makeCells(
+    q1: number[],
+    q2: number[],
+    states: number,
+    actions: number,
+    active: number,
+): VisualEntity[] {
     const all = [...q1, ...q2];
     return all.map((value, index) => {
         const half = index < states * actions ? 0 : 1;
@@ -51,7 +57,12 @@ function makeCells(q1: number[], q2: number[], states: number, actions: number, 
             y: 0,
             width: 0,
             height: 0,
-            metadata: { row: Math.floor(local / actions), col: (half * actions) + (local % actions), half, index: local },
+            metadata: {
+                row: Math.floor(local / actions),
+                col: half * actions + (local % actions),
+                half,
+                index: local,
+            },
         };
     });
 }
@@ -59,20 +70,33 @@ function makeCells(q1: number[], q2: number[], states: number, actions: number, 
 /** The Double Q-learning generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as DoubleQInput | null) ?? {};
-    const numStates = typeof task.numStates === "number" ? Math.max(1, Math.floor(task.numStates)) : 4;
-    const numActions = typeof task.numActions === "number" ? Math.max(1, Math.floor(task.numActions)) : 2;
+    const numStates =
+        typeof task.numStates === "number" ? Math.max(1, Math.floor(task.numStates)) : 4;
+    const numActions =
+        typeof task.numActions === "number" ? Math.max(1, Math.floor(task.numActions)) : 2;
     const alpha = typeof task.alpha === "number" ? Math.min(1, Math.max(0, task.alpha)) : 0.5;
     const gamma = typeof task.gamma === "number" ? Math.min(1, Math.max(0, task.gamma)) : 0.9;
-    const transitions: Transition[] = Array.isArray(task.transitions) && task.transitions.length > 0
-        ? task.transitions.map((t) => [t[0], t[1], t[2], t[3]])
-        : [[0, 0, 0, 1], [1, 1, 0, 2], [2, 0, 1, 3]];
+    const transitions: Transition[] =
+        Array.isArray(task.transitions) && task.transitions.length > 0
+            ? task.transitions.map((t) => [t[0], t[1], t[2], t[3]])
+            : [
+                  [0, 0, 0, 1],
+                  [1, 1, 0, 2],
+                  [2, 0, 1, 3],
+              ];
 
     const q1 = Array.from({ length: numStates * numActions }, () => 0);
     const q2 = Array.from({ length: numStates * numActions }, () => 0);
+    const normalize = (value: number, size: number): number => {
+        const n = Math.trunc(Number(value));
+        return Number.isFinite(n) ? ((n % size) + size) % size : 0;
+    };
     const argmax = (table: number[], state: number) => {
         let bestAction = 0;
         for (let a = 1; a < numActions; a += 1) {
-            if ((table[state * numActions + a] ?? 0) > (table[state * numActions + bestAction] ?? 0)) {
+            if (
+                (table[state * numActions + a] ?? 0) > (table[state * numActions + bestAction] ?? 0)
+            ) {
                 bestAction = a;
             }
         }
@@ -87,12 +111,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Double Q-learning on ${numStates} states and ${numActions} actions over ${transitions.length} transitions.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: numStates, cols: numActions * 2, q1: [...q1], q2: [...q2], transition: [], updated: 0, step: 0 },
+        meta: {
+            rows: numStates,
+            cols: numActions * 2,
+            q1: [...q1],
+            q2: [...q2],
+            transition: [],
+            updated: 0,
+            step: 0,
+        },
     };
     step += 1;
 
     for (let index = 0; index < transitions.length; index += 1) {
-        const [s, a, r, sp] = transitions[index] ?? [0, 0, 0, 0];
+        const [sRaw, aRaw, r, spRaw] = transitions[index] ?? [0, 0, 0, 0];
+        const s = normalize(sRaw, numStates);
+        const a = normalize(aRaw, numActions);
+        const sp = normalize(spRaw, numStates);
         const updateFirst = index % 2 === 0;
         let active: number;
         if (updateFirst) {
@@ -116,7 +151,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Transition ${index + 1}: updated Q${updateFirst ? 1 : 2}(${s},${a}) using the other table to evaluate the best next action.`,
             codeLineNumber: updateFirst ? 4 : 6,
             layout: "grid",
-            meta: { rows: numStates, cols: numActions * 2, q1: [...q1], q2: [...q2], transition: [s, a, r, sp], updated: updateFirst ? 1 : 2, step: index + 1 },
+            meta: {
+                rows: numStates,
+                cols: numActions * 2,
+                q1: [...q1],
+                q2: [...q2],
+                transition: [s, a, r, sp],
+                updated: updateFirst ? 1 : 2,
+                step: index + 1,
+            },
         };
         step += 1;
     }
@@ -128,7 +171,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Final tables after ${transitions.length} decorrelated Double Q updates.`,
         codeLineNumber: 7,
         layout: "grid",
-        meta: { rows: numStates, cols: numActions * 2, q1: [...q1], q2: [...q2], transition: [], updated: 0, step: transitions.length },
+        meta: {
+            rows: numStates,
+            cols: numActions * 2,
+            q1: [...q1],
+            q2: [...q2],
+            transition: [],
+            updated: 0,
+            step: transitions.length,
+        },
     };
 }
 
@@ -165,7 +216,11 @@ const module: AlgorithmModule = {
     defaultInput: {
         numStates: 4,
         numActions: 2,
-        transitions: [[0, 0, 0, 1], [1, 1, 0, 2], [2, 0, 1, 3]],
+        transitions: [
+            [0, 0, 0, 1],
+            [1, 1, 0, 2],
+            [2, 0, 1, 3],
+        ],
         alpha: 0.5,
         gamma: 0.9,
     },

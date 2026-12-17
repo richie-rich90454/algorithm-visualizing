@@ -233,8 +233,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             [(u[0] ?? 0) * (updateLow[0] ?? 0), (u[0] ?? 0) * (updateLow[1] ?? 0)],
             [(u[1] ?? 0) * (updateLow[0] ?? 0), (u[1] ?? 0) * (updateLow[1] ?? 0)],
         ];
-        for (let i = 0; i < 2; i += 1) {
-            for (let j = 0; j < 2; j += 1) {
+        for (let i = 0; i < theta.length; i += 1) {
+            for (let j = 0; j < (theta[i]?.length ?? 0); j += 1) {
                 theta[i]![j] = (theta[i]?.[j] ?? 0) - lr * (delta[i]?.[j] ?? 0);
             }
         }

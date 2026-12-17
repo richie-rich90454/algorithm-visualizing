@@ -83,7 +83,10 @@ function forward(params: Params, x: Point) {
     const gateInput = params.wg[0]! * x[0] + params.wg[1]! * x[1] + params.bg;
     const gate = sigmoid(gateInput);
     const addition = params.wa[0]! * x[0] + params.wa[1]! * x[1] + params.ba;
-    const logMagnitude = Math.max(-6, Math.min(6, params.wm[0]! * x[0] + params.wm[1]! * x[1] + params.bm));
+    const logMagnitude = Math.max(
+        -6,
+        Math.min(6, params.wm[0]! * x[0] + params.wm[1]! * x[1] + params.bm),
+    );
     const sign = Math.tanh(params.ws[0]! * x[0] + params.ws[1]! * x[1] + params.bs);
     const magnitude = Math.exp(logMagnitude);
     const multiplication = magnitude * sign;
@@ -190,9 +193,14 @@ function cloneParams(params: Params): Params {
 
 /** The NALU generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { points?: Point[]; targets?: number[]; epochs?: number; learningRate?: number; seed?: number } | null
-    ) ?? {};
+    const task =
+        (input as {
+            points?: Point[];
+            targets?: number[];
+            epochs?: number;
+            learningRate?: number;
+            seed?: number;
+        } | null) ?? {};
     const points: Point[] = task.points ?? [
         [-1, 0],
         [-1, 1],
@@ -252,7 +260,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         `Initialized the gate, addition, multiplication, and sign weights from seed ${seed}.`,
         0,
-        [probeForward.gate, probeForward.addition, probeForward.multiplication, probeForward.output, probeTarget],
+        [
+            probeForward.gate,
+            probeForward.addition,
+            probeForward.multiplication,
+            probeForward.output,
+            probeTarget,
+        ],
         -1,
         false,
         current.loss,
@@ -267,7 +281,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield frame(
                 `For (${probe[0]}, ${probe[1]}) the sigmoid gate is ${probeForward.gate.toFixed(4)}.`,
                 1,
-                [probeForward.gate, probeForward.addition, probeForward.multiplication, probeForward.output, probeTarget],
+                [
+                    probeForward.gate,
+                    probeForward.addition,
+                    probeForward.multiplication,
+                    probeForward.output,
+                    probeTarget,
+                ],
                 0,
                 false,
                 current.loss,
@@ -277,7 +297,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield frame(
                 `The linear submodule gives ${probeForward.addition.toFixed(4)}.`,
                 2,
-                [probeForward.gate, probeForward.addition, probeForward.multiplication, probeForward.output, probeTarget],
+                [
+                    probeForward.gate,
+                    probeForward.addition,
+                    probeForward.multiplication,
+                    probeForward.output,
+                    probeTarget,
+                ],
                 1,
                 false,
                 current.loss,
@@ -287,7 +313,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield frame(
                 `The log-space submodule gives ${probeForward.multiplication.toFixed(4)} with sign ${probeForward.sign.toFixed(3)}.`,
                 3,
-                [probeForward.gate, probeForward.addition, probeForward.multiplication, probeForward.output, probeTarget],
+                [
+                    probeForward.gate,
+                    probeForward.addition,
+                    probeForward.multiplication,
+                    probeForward.output,
+                    probeTarget,
+                ],
                 2,
                 false,
                 current.loss,
@@ -297,7 +329,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield frame(
                 `Mixing gives ${probeForward.output.toFixed(4)} against a target of ${probeTarget}.`,
                 4,
-                [probeForward.gate, probeForward.addition, probeForward.multiplication, probeForward.output, probeTarget],
+                [
+                    probeForward.gate,
+                    probeForward.addition,
+                    probeForward.multiplication,
+                    probeForward.output,
+                    probeTarget,
+                ],
                 3,
                 false,
                 current.loss,
@@ -307,7 +345,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield frame(
                 `Batch squared error is ${current.loss.toFixed(5)}; gradients are ready.`,
                 5,
-                [probeForward.gate, probeForward.addition, probeForward.multiplication, probeForward.output, probeTarget],
+                [
+                    probeForward.gate,
+                    probeForward.addition,
+                    probeForward.multiplication,
+                    probeForward.output,
+                    probeTarget,
+                ],
                 4,
                 false,
                 current.loss,
@@ -316,21 +360,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step += 1;
         }
 
-        params.wg = params.wg.map((value, index) => value - learningRate * (current.grads.wg[index] ?? 0));
-        params.wa = params.wa.map((value, index) => value - learningRate * (current.grads.wa[index] ?? 0));
-        params.wm = params.wm.map((value, index) => value - learningRate * (current.grads.wm[index] ?? 0));
-        params.ws = params.ws.map((value, index) => value - learningRate * (current.grads.ws[index] ?? 0));
+        params.wg = params.wg.map(
+            (value, index) => value - learningRate * (current.grads.wg[index] ?? 0),
+        );
+        params.wa = params.wa.map(
+            (value, index) => value - learningRate * (current.grads.wa[index] ?? 0),
+        );
+        params.wm = params.wm.map(
+            (value, index) => value - learningRate * (current.grads.wm[index] ?? 0),
+        );
+        params.ws = params.ws.map(
+            (value, index) => value - learningRate * (current.grads.ws[index] ?? 0),
+        );
         params.bg -= learningRate * current.grads.bg;
         params.ba -= learningRate * current.grads.ba;
         params.bm -= learningRate * current.grads.bm;
         params.bs -= learningRate * current.grads.bs;
+        // Keep parameters finite when an extreme input makes the batch gradient overflow.
+        const clampParam = (value: number): number =>
+            Number.isFinite(value) ? Math.max(-1e3, Math.min(1e3, value)) : 0;
+        params.wg = params.wg.map(clampParam);
+        params.wa = params.wa.map(clampParam);
+        params.wm = params.wm.map(clampParam);
+        params.ws = params.ws.map(clampParam);
+        params.bg = clampParam(params.bg);
+        params.ba = clampParam(params.ba);
+        params.bm = clampParam(params.bm);
+        params.bs = clampParam(params.bs);
 
         const after = lossAndGrad(params, points, targets);
         probeForward = forward(params, probe);
         yield frame(
             `Epoch ${epoch + 1}: loss ${after.loss.toFixed(5)}, gate ${probeForward.gate.toFixed(3)}.`,
             6,
-            [probeForward.gate, probeForward.addition, probeForward.multiplication, probeForward.output, probeTarget],
+            [
+                probeForward.gate,
+                probeForward.addition,
+                probeForward.multiplication,
+                probeForward.output,
+                probeTarget,
+            ],
             -1,
             false,
             after.loss,
@@ -344,7 +413,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         `Done: the gate settled at ${probeForward.gate.toFixed(3)} and the final loss is ${final.loss.toFixed(5)}.`,
         7,
-        [probeForward.gate, probeForward.addition, probeForward.multiplication, probeForward.output, probeTarget],
+        [
+            probeForward.gate,
+            probeForward.addition,
+            probeForward.multiplication,
+            probeForward.output,
+            probeTarget,
+        ],
         -1,
         true,
         final.loss,

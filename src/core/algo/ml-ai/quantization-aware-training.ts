@@ -22,14 +22,26 @@ interface QatInput {
 }
 
 /** Round a real value to a simulated integer level, clamp, then dequantize. */
-export function fakeQuantize(x: number, scale: number, zeroPoint: number, qmin: number, qmax: number): { q: number; value: number } {
+export function fakeQuantize(
+    x: number,
+    scale: number,
+    zeroPoint: number,
+    qmin: number,
+    qmax: number,
+): { q: number; value: number } {
     const q = Math.min(qmax, Math.max(qmin, Math.round(x / scale) + zeroPoint));
     return { q, value: (q - zeroPoint) * scale };
 }
 
 const COLUMNS = ["weight", "int q", "dequant", "error"];
 
-function makeCells(weights: number[], dequant: number[], levels: number[], revealed: number, active: number): VisualEntity[] {
+function makeCells(
+    weights: number[],
+    dequant: number[],
+    levels: number[],
+    revealed: number,
+    active: number,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     weights.forEach((x, row) => {
         const values = [x, levels[row] ?? 0, dequant[row] ?? 0, x - (dequant[row] ?? 0)];
@@ -55,23 +67,46 @@ function makeCells(weights: number[], dequant: number[], levels: number[], revea
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as QatInput | null) ?? {};
-    const weights: number[] = Array.isArray(task.weights) && task.weights.length > 0
-        ? task.weights
-        : [-1.8, -0.9, -0.2, 0.15, 0.7, 1.4];
+    const weights: number[] =
+        Array.isArray(task.weights) && task.weights.length > 0
+            ? task.weights
+            : [-1.8, -0.9, -0.2, 0.15, 0.7, 1.4];
     const bits = Math.max(2, Math.min(8, Math.floor(Number(task.bits ?? 4)) || 4));
     const qmin = -(2 ** (bits - 1));
     const qmax = 2 ** (bits - 1) - 1;
     const maxAbs = Math.max(...weights.map(Math.abs));
-    const scale = typeof task.scale === "number" && task.scale > 0 ? task.scale : maxAbs > 0 ? maxAbs / qmax : 1;
+    const scale =
+        typeof task.scale === "number" && task.scale > 0
+            ? task.scale
+            : maxAbs > 0
+              ? maxAbs / qmax
+              : 1;
     const zeroPoint = typeof task.zeroPoint === "number" ? Math.round(task.zeroPoint) : 0;
     const quantized = weights.map((x) => fakeQuantize(x, scale, zeroPoint, qmin, qmax));
     const levels = quantized.map((q) => q.q);
     const dequant = quantized.map((q) => q.value);
-    const mse = weights.reduce((sum, x, i) => sum + (x - (dequant[i] ?? 0)) ** 2, 0) / weights.length;
-    const gradients = Array.isArray(task.gradients) && task.gradients.length === weights.length ? task.gradients : undefined;
+    const mse =
+        weights.reduce((sum, x, i) => sum + (x - (dequant[i] ?? 0)) ** 2, 0) / weights.length;
+    const gradients =
+        Array.isArray(task.gradients) && task.gradients.length === weights.length
+            ? task.gradients
+            : undefined;
     const lr = Number(task.learningRate ?? 0.1);
-    const weightsAfter = gradients ? weights.map((x, i) => x - lr * (gradients[i] ?? 0)) : undefined;
-    const base = { rows: weights.length, cols: COLUMNS.length, bits, scale, zeroPoint, qmin, qmax, mse, levels, dequant };
+    const weightsAfter = gradients
+        ? weights.map((x, i) => x - lr * (gradients[i] ?? 0))
+        : undefined;
+    const base = {
+        rows: weights.length,
+        cols: COLUMNS.length,
+        bits,
+        scale,
+        zeroPoint,
+        qmin,
+        qmax,
+        mse,
+        levels,
+        dequant,
+    };
 
     let step = 0;
     yield {
@@ -105,9 +140,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: gradients
             ? `Done: mean square error ${mse.toFixed(6)}; straight-through step moved weights by the gradient.`
             : `Done: mean square quantization error is ${mse.toFixed(6)}.`,
-        codeLineNumber: gradients ? 6 : 7,
+        codeLineNumber: 6,
         layout: "grid",
-        meta: { ...base, mse, done: true, ...(weightsAfter ? { weightsAfter } : {}), stepped: Boolean(gradients) },
+        meta: {
+            ...base,
+            mse,
+            done: true,
+            ...(weightsAfter ? { weightsAfter } : {}),
+            stepped: Boolean(gradients),
+        },
     };
 }
 

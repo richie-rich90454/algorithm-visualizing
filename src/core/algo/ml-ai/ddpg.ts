@@ -45,6 +45,11 @@ function qValue(w: number[], action: number, state: number): number {
     return (w[0] ?? 0) * action + (w[1] ?? 0) * state;
 }
 
+/** Keep an updated parameter finite when extreme inputs overflow the arithmetic. */
+function boundFinite(value: number, limit = 1e3): number {
+    return Number.isFinite(value) ? Math.max(-limit, Math.min(limit, value)) : 0;
+}
+
 function makeBars(values: number[], labels: string[], active: number): VisualEntity[] {
     return values.map((value, index) => ({
         id: `bar-${index}`,
@@ -177,8 +182,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step += 1;
         }
 
-        w[0] = (w[0] ?? 0) + criticRate * error * action;
-        w[1] = (w[1] ?? 0) + criticRate * error * state;
+        w[0] = boundFinite((w[0] ?? 0) + criticRate * error * action);
+        w[1] = boundFinite((w[1] ?? 0) + criticRate * error * state);
         if (first) {
             yield {
                 stepNumber: step,
@@ -201,11 +206,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             };
             step += 1;
         }
-        theta += actorRate * (w[0] ?? 0) * state;
+        theta = boundFinite(theta + actorRate * (w[0] ?? 0) * state);
 
-        wTarget[0] = tau * (w[0] ?? 0) + (1 - tau) * (wTarget[0] ?? 0);
-        wTarget[1] = tau * (w[1] ?? 0) + (1 - tau) * (wTarget[1] ?? 0);
-        thetaTarget = tau * theta + (1 - tau) * thetaTarget;
+        wTarget[0] = boundFinite(tau * (w[0] ?? 0) + (1 - tau) * (wTarget[0] ?? 0));
+        wTarget[1] = boundFinite(tau * (w[1] ?? 0) + (1 - tau) * (wTarget[1] ?? 0));
+        thetaTarget = boundFinite(tau * theta + (1 - tau) * thetaTarget);
 
         yield {
             stepNumber: step,

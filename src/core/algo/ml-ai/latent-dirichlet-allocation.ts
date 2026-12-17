@@ -52,7 +52,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         documents[d]!.forEach((word, i) => {
             const topic = assignments[d]![i]!;
             docTopic[d]![topic]! += 1;
-            topicWord[topic]![word % vocabSize]! += 1;
+            topicWord[topic]![((word % vocabSize) + vocabSize) % vocabSize]! += 1;
             topicTotal[topic]! += 1;
         });
     }
@@ -119,7 +119,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let d = 0; d < D; d += 1) {
             const doc = documents[d]!;
             for (let i = 0; i < doc.length; i += 1) {
-                const word = doc[i]! % vocabSize;
+                const word = ((doc[i]! % vocabSize) + vocabSize) % vocabSize;
                 const old = assignments[d]![i]!;
                 docTopic[d]![old]! -= 1;
                 topicWord[old]![word]! -= 1;

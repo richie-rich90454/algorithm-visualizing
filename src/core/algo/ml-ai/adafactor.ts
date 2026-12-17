@@ -87,6 +87,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const rows = theta.length;
     const cols = theta[0]?.length ?? 0;
+    if (rows === 0 || cols === 0) {
+        yield {
+            stepNumber: 0,
+            entities: makeBars(theta, "idle"),
+            edges: [],
+            description: "Nothing to optimize: the parameter matrix is empty.",
+            codeLineNumber: 0,
+            layout: "array",
+            meta: { step: 0, loss: 0, learningRate: lr },
+        };
+        return;
+    }
     const rowFactor = new Array<number>(rows).fill(0);
     const colFactor = new Array<number>(cols).fill(0);
     let step = 0;

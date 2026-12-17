@@ -116,10 +116,12 @@ function lossAt(matrix: number[][]): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as MuonInput | null) ?? {};
-    const theta = (task.parameters ?? [
-        [1, -0.5],
-        [0.5, -1],
-    ]).map((row) => row.slice());
+    const theta = (
+        task.parameters ?? [
+            [1, -0.5],
+            [0.5, -1],
+        ]
+    ).map((row) => row.slice());
     const gradients = task.gradients ?? [
         [
             [0.9, -0.3],
@@ -160,8 +162,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         m = add(scale(m, momentum), gradient);
         const orthogonal = orthogonalize(m, iterations);
         const error = residual(orthogonal);
-        for (let i = 0; i < 2; i += 1) {
-            for (let j = 0; j < 2; j += 1) {
+        for (let i = 0; i < theta.length; i += 1) {
+            for (let j = 0; j < (theta[i]?.length ?? 0); j += 1) {
                 theta[i]![j] = (theta[i]?.[j] ?? 0) - lr * (orthogonal[i]?.[j] ?? 0);
             }
         }

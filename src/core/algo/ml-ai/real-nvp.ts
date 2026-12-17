@@ -37,6 +37,11 @@ interface Input {
     layers?: CouplingLayer[];
 }
 
+/** Exponent clamped so an extreme scale cannot overflow to Infinity. */
+function safeExp(value: number): number {
+    return Math.exp(Math.max(-60, Math.min(60, value)));
+}
+
 function bars(values: number[], states: EntityState[], labels?: string[]): VisualEntity[] {
     return values.map((value, index) => ({
         id: `bar-${index}`,
@@ -58,10 +63,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     while (x.length < 2) {
         x.push(0);
     }
-    const layers: CouplingLayer[] = (task.layers ?? [
-        { scale: 0.4, shift: 0.2, flip: false },
-        { scale: -0.3, shift: 0.5, flip: true },
-    ]).slice();
+    const layers: CouplingLayer[] = (
+        task.layers ?? [
+            { scale: 0.4, shift: 0.2, flip: false },
+            { scale: -0.3, shift: 0.5, flip: true },
+        ]
+    ).slice();
 
     let vector = x.slice();
     let logDet = 0;
@@ -88,7 +95,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const copied = vector[copyIndex] ?? 0;
         const s = layer.scale * copied;
         const t = layer.shift * copied;
-        vector[transformIndex] = (vector[transformIndex] ?? 0) * Math.exp(s) + t;
+        vector[transformIndex] = (vector[transformIndex] ?? 0) * safeExp(s) + t;
         logDet += s;
         const states: EntityState[] = ["idle", "idle"];
         states[copyIndex] = "comparing";
@@ -118,7 +125,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const copied = inverse[copyIndex] ?? 0;
         const s = layer.scale * copied;
         const t = layer.shift * copied;
-        inverse[transformIndex] = ((inverse[transformIndex] ?? 0) - t) * Math.exp(-s);
+        inverse[transformIndex] = ((inverse[transformIndex] ?? 0) - t) * safeExp(-s);
     }
     const inverseError = Math.max(
         Math.abs((inverse[0] ?? 0) - (x[0] ?? 0)),

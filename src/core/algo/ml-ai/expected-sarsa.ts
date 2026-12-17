@@ -36,7 +36,13 @@ interface ExpectedSarsaInput {
     epsilon?: number;
 }
 
-function makeCells(q: number[], states: number, actions: number, active: number, seen: Set<number>): VisualEntity[] {
+function makeCells(
+    q: number[],
+    states: number,
+    actions: number,
+    active: number,
+    seen: Set<number>,
+): VisualEntity[] {
     return q.map((value, index) => ({
         id: `cell-${index}`,
         type: "cell" as const,
@@ -71,17 +77,28 @@ function expectedValue(q: number[], state: number, numActions: number, epsilon: 
 /** The Expected SARSA generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ExpectedSarsaInput | null) ?? {};
-    const numStates = typeof task.numStates === "number" ? Math.max(1, Math.floor(task.numStates)) : 4;
-    const numActions = typeof task.numActions === "number" ? Math.max(1, Math.floor(task.numActions)) : 2;
+    const numStates =
+        typeof task.numStates === "number" ? Math.max(1, Math.floor(task.numStates)) : 4;
+    const numActions =
+        typeof task.numActions === "number" ? Math.max(1, Math.floor(task.numActions)) : 2;
     const alpha = typeof task.alpha === "number" ? Math.min(1, Math.max(0, task.alpha)) : 0.5;
     const gamma = typeof task.gamma === "number" ? Math.min(1, Math.max(0, task.gamma)) : 0.9;
     const epsilon = typeof task.epsilon === "number" ? Math.min(1, Math.max(0, task.epsilon)) : 0.1;
-    const transitions: Transition[] = Array.isArray(task.transitions) && task.transitions.length > 0
-        ? task.transitions.map((t) => [t[0], t[1], t[2], t[3]])
-        : [[0, 0, 0, 1], [1, 1, 0, 2], [2, 0, 1, 3]];
+    const transitions: Transition[] =
+        Array.isArray(task.transitions) && task.transitions.length > 0
+            ? task.transitions.map((t) => [t[0], t[1], t[2], t[3]])
+            : [
+                  [0, 0, 0, 1],
+                  [1, 1, 0, 2],
+                  [2, 0, 1, 3],
+              ];
 
     const q = Array.from({ length: numStates * numActions }, () => 0);
     const seen = new Set<number>();
+    const normalize = (value: number, size: number): number => {
+        const n = Math.trunc(Number(value));
+        return Number.isFinite(n) ? ((n % size) + size) % size : 0;
+    };
 
     let step = 0;
     yield {
@@ -91,12 +108,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Expected SARSA on ${numStates} states and ${numActions} actions with epsilon ${epsilon}.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: numStates, cols: numActions, q: [...q], transition: [], expected: 0, step: 0 },
+        meta: {
+            rows: numStates,
+            cols: numActions,
+            q: [...q],
+            transition: [],
+            expected: 0,
+            step: 0,
+        },
     };
     step += 1;
 
     for (let index = 0; index < transitions.length; index += 1) {
-        const [s, a, r, sp] = transitions[index] ?? [0, 0, 0, 0];
+        const [sRaw, aRaw, r, spRaw] = transitions[index] ?? [0, 0, 0, 0];
+        const s = normalize(sRaw, numStates);
+        const a = normalize(aRaw, numActions);
+        const sp = normalize(spRaw, numStates);
         const expected = expectedValue(q, sp, numActions, epsilon);
         const indexSa = s * numActions + a;
         const target = r + gamma * expected;
@@ -110,7 +137,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Transition ${index + 1}: (${s}, ${a}, ${r}, ${sp}), policy expected value ${expected.toFixed(3)}, Q(${s},${a}) now ${(q[indexSa] ?? 0).toFixed(3)}.`,
             codeLineNumber: 4,
             layout: "grid",
-            meta: { rows: numStates, cols: numActions, q: [...q], transition: [s, a, r, sp], expected, target, step: index + 1 },
+            meta: {
+                rows: numStates,
+                cols: numActions,
+                q: [...q],
+                transition: [s, a, r, sp],
+                expected,
+                target,
+                step: index + 1,
+            },
         };
         step += 1;
     }
@@ -122,7 +157,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Final Q table after ${transitions.length} expected backups.`,
         codeLineNumber: 6,
         layout: "grid",
-        meta: { rows: numStates, cols: numActions, q: [...q], transition: [], expected: 0, step: transitions.length },
+        meta: {
+            rows: numStates,
+            cols: numActions,
+            q: [...q],
+            transition: [],
+            expected: 0,
+            step: transitions.length,
+        },
     };
 }
 
@@ -159,7 +201,11 @@ const module: AlgorithmModule = {
     defaultInput: {
         numStates: 4,
         numActions: 2,
-        transitions: [[0, 0, 0, 1], [1, 1, 0, 2], [2, 0, 1, 3]],
+        transitions: [
+            [0, 0, 0, 1],
+            [1, 1, 0, 2],
+            [2, 0, 1, 3],
+        ],
         alpha: 0.5,
         gamma: 0.9,
         epsilon: 0.1,

@@ -162,7 +162,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             seed?: number;
             coupling?: number;
         } | null) ?? {};
-    const episodes = typeof task.episodes === "number" ? Math.max(1, task.episodes) : 8;
+    const episodes =
+        typeof task.episodes === "number"
+            ? Math.max(1, Math.min(100, Math.floor(task.episodes)))
+            : 8;
     const learningRate = typeof task.learningRate === "number" ? task.learningRate : 0.05;
     const seed = typeof task.seed === "number" ? task.seed : 7;
     const coupling = typeof task.coupling === "number" ? task.coupling : 0.5;

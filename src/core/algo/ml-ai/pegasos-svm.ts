@@ -89,7 +89,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let t = 1; t <= iterations; t += 1) {
-        const index = (t - 1) % points.length;
+        const index = points.length > 0 ? (t - 1) % points.length : 0;
         const point = points[index] ?? [0, 0];
         const target = labels[index] ?? 1;
         const eta = 1 / (lambda * t);

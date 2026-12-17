@@ -27,7 +27,7 @@ describe("He Initialization", () => {
 
     it("draws within bound with variance close to two over fan-in", () => {
         const frames = [...mod.run(input)];
-        expect(frames.length).toBe(input.samples + 2);
+        expect(frames.length).toBe(2 * input.samples + 4);
         checkFrames(frames, input.samples);
         const meta = frames.at(-1)!.meta;
         const bound = Math.sqrt(6 / input.fanIn);
@@ -54,7 +54,9 @@ describe("He Initialization", () => {
         const small = Number([...mod.run({ fanIn: 2, samples: 20 })].at(-1)!.meta["bound"]);
         const large = Number([...mod.run({ fanIn: 50, samples: 20 })].at(-1)!.meta["bound"]);
         expect(small).toBeGreaterThan(large);
-        expect(Number([...mod.run({ fanIn: 50, samples: 500 })].at(-1)!.meta["empiricalVariance"])).toBeCloseTo(2 / 50, 3);
+        expect(
+            Number([...mod.run({ fanIn: 50, samples: 500 })].at(-1)!.meta["empiricalVariance"]),
+        ).toBeCloseTo(2 / 50, 3);
     });
 
     it("terminates cleanly", () => {
@@ -63,7 +65,7 @@ describe("He Initialization", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(input.samples + 2);
+        expect(count).toBe(2 * input.samples + 4);
         expect(generator.next().done).toBe(true);
     });
 });

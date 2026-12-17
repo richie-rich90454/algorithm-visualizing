@@ -28,6 +28,11 @@ import type { AlgorithmModule, EntityState, VisualEdge, VisualEntity, VisualFram
 
 type Point = [number, number];
 
+/** Keep an optimizer weight finite and bounded under extreme inputs. */
+function clampFinite(value: number, limit = 1e6): number {
+    return Number.isFinite(value) ? Math.max(-limit, Math.min(limit, value)) : 0;
+}
+
 /** Mean loss and gradient of the least-squares line. */
 function gradient(points: Point[], w: number, b: number) {
     let dw = 0;
@@ -167,8 +172,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         for (let inner = 0; inner < k; inner += 1) {
             const grad = gradient(points, fastW, fastB);
-            fastW -= innerRate * grad.dw;
-            fastB -= innerRate * grad.db;
+            // Cap the inner weights so an extreme data scale cannot overflow to Infinity/NaN.
+            fastW = clampFinite(fastW - innerRate * grad.dw);
+            fastB = clampFinite(fastB - innerRate * grad.db);
         }
         if (first) {
             yield {

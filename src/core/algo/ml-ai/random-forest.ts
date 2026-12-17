@@ -60,7 +60,13 @@ function gini(labels: number[], indices: number[]): number {
 }
 
 /** Grow one depth-limited CART tree on the supplied example indices. */
-function buildTree(xs: number[], labels: number[], indices: number[], depth: number, maxDepth: number): TreeNode {
+function buildTree(
+    xs: number[],
+    labels: number[],
+    indices: number[],
+    depth: number,
+    maxDepth: number,
+): TreeNode {
     const leaf = (): TreeNode => ({ label: majority(labels, indices) });
     if (indices.length <= 1 || depth >= maxDepth || gini(labels, indices) === 0) {
         return leaf();
@@ -239,7 +245,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             bootstraps: JSON.stringify(bootstraps),
             votes: votes.flat(),
             predictions,
-            accuracy: predictions.filter((p, i) => p === labels[i]).length / n,
+            accuracy: n > 0 ? predictions.filter((p, i) => p === labels[i]).length / n : 0,
         },
     };
 }

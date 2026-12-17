@@ -53,7 +53,10 @@ export function mpoFit(
     lambda: number,
 ): MpoResult {
     const n = states.length;
-    const d = states[0].length;
+    const d = states[0]?.length ?? 0;
+    if (n === 0 || d === 0) {
+        return { weights: [], theta: [], predictions: [], effectiveK: 0 };
+    }
     const raw = qValues.map((q, i) => Math.exp(q / eta) / Math.max(1e-12, behaviorProbs[i]));
     const total = raw.reduce((a, b) => a + b, 0);
     const weights = raw.map((w) => (w / total) * n);
@@ -72,7 +75,8 @@ export function mpoFit(
     const theta = solve(normal, rhs);
     const predictions = states.map((s) => s.reduce((sum, v, k) => sum + v * theta[k], 0));
     const weightSum = weights.reduce((a, b) => a + b, 0);
-    const effectiveK = weightSum > 0 ? (weightSum * weightSum) / weights.reduce((sum, w) => sum + w * w, 0) : 0;
+    const effectiveK =
+        weightSum > 0 ? (weightSum * weightSum) / weights.reduce((sum, w) => sum + w * w, 0) : 0;
     return { weights, theta, predictions, effectiveK };
 }
 
@@ -92,15 +96,21 @@ function makeBars(weights: number[], current: number): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as Partial<{
-        states: number[][];
-        actions: number[];
-        qValues: number[];
-        behaviorProbs: number[];
-        eta: number;
-        lambda: number;
-    }> | null) ?? {};
-    const states: number[][] = task.states ?? [[1, 0], [0, 1], [1, 1], [-1, 0.5]];
+    const task =
+        (input as Partial<{
+            states: number[][];
+            actions: number[];
+            qValues: number[];
+            behaviorProbs: number[];
+            eta: number;
+            lambda: number;
+        }> | null) ?? {};
+    const states: number[][] = task.states ?? [
+        [1, 0],
+        [0, 1],
+        [1, 1],
+        [-1, 0.5],
+    ];
     const actions: number[] = task.actions ?? [0.5, -0.2, 0.9, 0.1];
     const qValues: number[] = task.qValues ?? [0.4, -0.7, 1.2, -0.3];
     const behaviorProbs: number[] = task.behaviorProbs ?? [0.25, 0.25, 0.25, 0.25];
@@ -175,7 +185,12 @@ const module: AlgorithmModule = {
     category: "ml-ai",
     complexity: { time: "O(n d^2 + d^3)", space: "O(n d + d^2)" },
     defaultInput: {
-        states: [[1, 0], [0, 1], [1, 1], [-1, 0.5]],
+        states: [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+            [-1, 0.5],
+        ],
         actions: [0.5, -0.2, 0.9, 0.1],
         qValues: [0.4, -0.7, 1.2, -0.3],
         behaviorProbs: [0.25, 0.25, 0.25, 0.25],

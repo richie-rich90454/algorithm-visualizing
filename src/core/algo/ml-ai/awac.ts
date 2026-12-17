@@ -51,7 +51,10 @@ export function awacFit(
     lambda: number,
 ): AwacResult {
     const n = states.length;
-    const d = states[0].length;
+    const d = states[0]?.length ?? 0;
+    if (n === 0 || d === 0) {
+        return { weights: [], theta: [], predictions: [] };
+    }
     const raw = advantages.map((a) => Math.exp(a / beta));
     const mean = raw.reduce((x, y) => x + y, 0) / n;
     const weights = raw.map((w) => w / mean);

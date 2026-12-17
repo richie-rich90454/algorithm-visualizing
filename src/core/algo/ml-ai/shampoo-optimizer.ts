@@ -234,8 +234,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step += 1;
         }
         const update = mm(fL, mm(g, fR));
-        for (let i = 0; i < 2; i += 1) {
-            for (let j = 0; j < 2; j += 1) {
+        for (let i = 0; i < theta.length; i += 1) {
+            for (let j = 0; j < (theta[i]?.length ?? 0); j += 1) {
                 theta[i]![j] = (theta[i]?.[j] ?? 0) - lr * (update[i]?.[j] ?? 0);
             }
         }

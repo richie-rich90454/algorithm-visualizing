@@ -95,10 +95,10 @@ function makeBars(
 
 /** First-visit Monte Carlo control on a five-state corridor. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { episodes?: number; gamma?: number; epsilon?: number; seed?: number } | null
-    ) ?? {};
-    const episodes = Math.max(1, Math.min(1000, Math.floor(task.episodes ?? 30)));
+    const task =
+        (input as { episodes?: number; gamma?: number; epsilon?: number; seed?: number } | null) ??
+        {};
+    const episodes = Math.max(1, Math.min(100, Math.floor(task.episodes ?? 30)));
     const gamma = Math.max(0, Math.min(1, task.gamma ?? 0.9));
     const epsilon = Math.max(0, Math.min(1, task.epsilon ?? 0.1));
     const seed = Math.floor(task.seed ?? 11);

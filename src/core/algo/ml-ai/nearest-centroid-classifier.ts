@@ -42,7 +42,12 @@ interface Scene {
 }
 
 /** Build all nodes and edges for one frame. */
-function scene(points: Point[], labels: number[], query: Point, s: Scene): {
+function scene(
+    points: Point[],
+    labels: number[],
+    query: Point,
+    s: Scene,
+): {
     entities: VisualEntity[];
     edges: VisualEdge[];
 } {
@@ -157,14 +162,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Class ${label} has ${members.length} member point(s).`,
             codeLineNumber: 1,
             layout: "point",
-            meta: { classes: [...classes], centroids: centroids.map((c) => [...c.point]), distances: [], prediction: -1 },
+            meta: {
+                classes: [...classes],
+                centroids: centroids.map((c) => [...c.point]),
+                distances: [],
+                prediction: -1,
+            },
         };
         step += 1;
 
-        const mean: Point = [
-            members.reduce((sum, p) => sum + p[0], 0) / members.length,
-            members.reduce((sum, p) => sum + p[1], 0) / members.length,
-        ];
+        const mean: Point =
+            members.length === 0
+                ? [0, 0]
+                : [
+                      members.reduce((sum, p) => sum + p[0], 0) / members.length,
+                      members.reduce((sum, p) => sum + p[1], 0) / members.length,
+                  ];
         centroids.push({ label, point: mean });
         yield {
             stepNumber: step,

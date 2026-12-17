@@ -90,7 +90,9 @@ function makeEntities(
 /** The RotatE generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as RotateInput | null) ?? {};
-    const names = Array.isArray(task.entities) ? task.entities.slice() : ["alice", "bob", "carol", "dave"];
+    const names = Array.isArray(task.entities)
+        ? task.entities.slice()
+        : ["alice", "bob", "carol", "dave"];
     const relations = Array.isArray(task.relations) ? task.relations.slice() : ["knows", "likes"];
     const triplets = Array.isArray(task.triplets)
         ? task.triplets.slice()
@@ -99,7 +101,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
               ["bob", "likes", "carol"],
               ["carol", "knows", "dave"],
           ] as Array<[string, string, string]>);
-    const epochs = typeof task.epochs === "number" ? Math.max(1, task.epochs) : 4;
+    const epochs =
+        typeof task.epochs === "number" ? Math.max(1, Math.min(50, Math.floor(task.epochs))) : 4;
     const lr = typeof task.lr === "number" ? task.lr : 0.05;
     const margin = typeof task.margin === "number" ? task.margin : 1;
     const rng = makeRng(typeof task.seed === "number" ? task.seed : 7);
@@ -115,7 +118,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const [h, r, t] of triplets) {
             const hi = index.get(h) ?? 0;
             const ti = index.get(t) ?? 0;
-            total += Math.sqrt(score(embeddings[hi] ?? [0, 0], embeddings[ti] ?? [0, 0], angles.get(r) ?? 0));
+            total += Math.sqrt(
+                score(embeddings[hi] ?? [0, 0], embeddings[ti] ?? [0, 0], angles.get(r) ?? 0),
+            );
         }
         return triplets.length === 0 ? 0 : total / triplets.length;
     })();
@@ -172,7 +177,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Rotate head ${h} by the angle for "${r}" (${theta.toFixed(3)} rad).`,
                 codeLineNumber: 2,
                 layout: "graph",
-                meta: { epoch: epoch + 1, h, r, t, theta, head: head.slice(), tail: tail.slice(), posScore },
+                meta: {
+                    epoch: epoch + 1,
+                    h,
+                    r,
+                    t,
+                    theta,
+                    head: head.slice(),
+                    tail: tail.slice(),
+                    posScore,
+                },
             };
             step += 1;
 
@@ -183,7 +197,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Positive score for (${h}, ${r}, ${t}) is ${posScore.toFixed(4)}.`,
                 codeLineNumber: 3,
                 layout: "graph",
-                meta: { epoch: epoch + 1, h, r, t, theta, head: head.slice(), tail: tail.slice(), posScore },
+                meta: {
+                    epoch: epoch + 1,
+                    h,
+                    r,
+                    t,
+                    theta,
+                    head: head.slice(),
+                    tail: tail.slice(),
+                    posScore,
+                },
             };
             step += 1;
 
@@ -224,10 +247,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const d = [rotated[0]! - (tail[0] ?? 0), rotated[1]! - (tail[1] ?? 0)];
                 const gradHead = [2 * (c * d[0]! + s * d[1]!), 2 * (-s * d[0]! + c * d[1]!)];
                 const gradTail = [-2 * d[0]!, -2 * d[1]!];
-                const gradTheta = 2 * (d[0]! * (-s * (head[0] ?? 0) - c * (head[1] ?? 0)) + d[1]! * (c * (head[0] ?? 0) - s * (head[1] ?? 0)));
+                const gradTheta =
+                    2 *
+                    (d[0]! * (-s * (head[0] ?? 0) - c * (head[1] ?? 0)) +
+                        d[1]! * (c * (head[0] ?? 0) - s * (head[1] ?? 0)));
                 const rotNeg = rotate(negHead, theta);
                 const dNeg = [rotNeg[0]! - (tail[0] ?? 0), rotNeg[1]! - (tail[1] ?? 0)];
-                const gradNegHead = [2 * (c * dNeg[0]! + s * dNeg[1]!), 2 * (-s * dNeg[0]! + c * dNeg[1]!)];
+                const gradNegHead = [
+                    2 * (c * dNeg[0]! + s * dNeg[1]!),
+                    2 * (-s * dNeg[0]! + c * dNeg[1]!),
+                ];
 
                 head[0] = (head[0] ?? 0) - lr * gradHead[0]!;
                 head[1] = (head[1] ?? 0) - lr * gradHead[1]!;
@@ -238,7 +267,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 negHead[1] = (negHead[1] ?? 0) + lr * gradNegHead[1]!;
             }
 
-            const postStates = new Map<string, EntityState>([[h, "sorted"], [t, "sorted"]]);
+            const postStates = new Map<string, EntityState>([
+                [h, "sorted"],
+                [t, "sorted"],
+            ]);
             yield {
                 stepNumber: step,
                 entities: makeEntities(names, embeddings, postStates),
@@ -246,7 +278,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Margin loss ${loss.toFixed(4)}: pulled (${h}, ${r}, ${t}) together and pushed the corrupted triplet apart.`,
                 codeLineNumber: 5,
                 layout: "graph",
-                meta: { epoch: epoch + 1, h, r, t, theta: angles.get(r) ?? 0, loss, posScore, negScore },
+                meta: {
+                    epoch: epoch + 1,
+                    h,
+                    r,
+                    t,
+                    theta: angles.get(r) ?? 0,
+                    loss,
+                    posScore,
+                    negScore,
+                },
             };
             step += 1;
         }

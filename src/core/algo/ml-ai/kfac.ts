@@ -50,31 +50,29 @@ export function invertMatrix(matrix: number[][]): number[][] {
 }
 
 function transpose(m: number[][]): number[][] {
-    return m[0].map((_, c) => m.map((row) => row[c]));
+    return (m[0] ?? []).map((_, c) => m.map((row) => row[c] ?? 0));
 }
 
 function multiply(a: number[][], b: number[][]): number[][] {
-    return a.map((row) => b[0].map((_, c) => row.reduce((sum, v, k) => sum + v * b[k][c], 0)));
+    return a.map((row) =>
+        (b[0] ?? []).map((_, c) => row.reduce((sum, v, k) => sum + v * (b[k]?.[c] ?? 0), 0)),
+    );
 }
 
 function covariance(x: number[][]): number[][] {
-    const m = x[0].length;
+    const m = x[0]?.length ?? 0;
     const n = x.length;
     const result = Array.from({ length: m }, () => Array(m).fill(0));
     for (const row of x) {
         for (let i = 0; i < m; i += 1) {
-            for (let j = 0; j < m; j += 1) result[i][j] += row[i] * row[j];
+            for (let j = 0; j < m; j += 1) result[i][j] += (row[i] ?? 0) * (row[j] ?? 0);
         }
     }
-    return result.map((r) => r.map((v) => v / n));
+    return result.map((r) => r.map((v) => (n === 0 ? 0 : v / n)));
 }
 
 /** Compute the KFAC factors and the natural-gradient matrix for a linear layer. */
-export function kfacStep(
-    x: number[][],
-    dY: number[][],
-    damping: number,
-): KfacResult {
+export function kfacStep(x: number[][], dY: number[][], damping: number): KfacResult {
     const xt = transpose(x);
     const dyt = transpose(dY);
     const A = covariance(x);
@@ -111,17 +109,30 @@ function makeCells(result: KfacResult, revealed: number): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as Partial<{ x: number[][]; dY: number[][]; damping: number }> | null) ?? {};
-    const x: number[][] = Array.isArray(task.x) && task.x.length > 0
-        ? task.x
-        : [[1, 0], [0, 1], [1, 1], [-1, 0.5]];
-    const dY: number[][] = Array.isArray(task.dY) && task.dY.length > 0
-        ? task.dY
-        : [[0.5, -0.2], [-0.1, 0.4], [0.3, 0.2], [0, -0.5]];
+    const task =
+        (input as Partial<{ x: number[][]; dY: number[][]; damping: number }> | null) ?? {};
+    const x: number[][] =
+        Array.isArray(task.x) && task.x.length > 0
+            ? task.x
+            : [
+                  [1, 0],
+                  [0, 1],
+                  [1, 1],
+                  [-1, 0.5],
+              ];
+    const dY: number[][] =
+        Array.isArray(task.dY) && task.dY.length > 0
+            ? task.dY
+            : [
+                  [0.5, -0.2],
+                  [-0.1, 0.4],
+                  [0.3, 0.2],
+                  [0, -0.5],
+              ];
     const damping = typeof task.damping === "number" ? task.damping : 1e-3;
     const result = kfacStep(x, dY, damping);
     const rows = result.naturalGrad.length;
-    const cols = result.naturalGrad[0].length;
+    const cols = result.naturalGrad[0]?.length ?? 0;
     const baseMeta = { rows, cols, damping, samples: x.length };
 
     let step = 0;
@@ -153,7 +164,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(result, rows - 1),
         edges: [],
-        description: "Done: the natural-gradient matrix rescales the gradient by both covariance inverses.",
+        description:
+            "Done: the natural-gradient matrix rescales the gradient by both covariance inverses.",
         codeLineNumber: 5,
         layout: "grid",
         meta: { ...baseMeta, naturalGrad: result.naturalGrad.flat(), done: true },
@@ -190,8 +202,18 @@ const module: AlgorithmModule = {
     category: "ml-ai",
     complexity: { time: "O(n d^2 + d^3)", space: "O(d^2)" },
     defaultInput: {
-        x: [[1, 0], [0, 1], [1, 1], [-1, 0.5]],
-        dY: [[0.5, -0.2], [-0.1, 0.4], [0.3, 0.2], [0, -0.5]],
+        x: [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+            [-1, 0.5],
+        ],
+        dY: [
+            [0.5, -0.2],
+            [-0.1, 0.4],
+            [0.3, 0.2],
+            [0, -0.5],
+        ],
         damping: 0.001,
     },
     visualType: "grid",

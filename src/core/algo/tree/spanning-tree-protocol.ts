@@ -95,7 +95,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     while (settled.size < ids.length) {
         let current: string | null = null;
         for (const id of ids) {
-            if (!settled.has(id) && (current === null || (cost.get(id) as number) < (cost.get(current) as number))) {
+            if (
+                !settled.has(id) &&
+                (current === null || (cost.get(id) as number) < (cost.get(current) as number))
+            ) {
                 current = id;
             }
         }
@@ -122,8 +125,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if ((cost.get(to) as number) + weight !== cost.get(id)) {
                 continue;
             }
-            if (best === null || (cost.get(to) as number) < (cost.get(best) as number) ||
-                ((cost.get(to) as number) === (cost.get(best) as number) && to.localeCompare(best) < 0)) {
+            if (
+                best === null ||
+                (cost.get(to) as number) < (cost.get(best) as number) ||
+                ((cost.get(to) as number) === (cost.get(best) as number) &&
+                    to.localeCompare(best) < 0)
+            ) {
                 best = to;
             }
         }
@@ -165,6 +172,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             directed: false,
         }));
 
+    const mark = (id: string | null | undefined, state: EntityState): void => {
+        const node = id ? byId.get(id) : undefined;
+        if (node) {
+            node.state = state;
+        }
+    };
+
     let step = 0;
     const frame = (description: string, line: number, meta: VisualFrame["meta"]): VisualFrame => {
         const result: VisualFrame = {
@@ -185,22 +199,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     };
 
-    yield frame(
-        `Read ${bridges.length} bridges and ${links.length} links.`,
-        0,
-        { bridges: ids, links: links.length },
-    );
+    yield frame(`Read ${bridges.length} bridges and ${links.length} links.`, 0, {
+        bridges: ids,
+        links: links.length,
+    });
 
     resetStates();
-    (byId.get(root) as { state: EntityState }).state = "sorted";
+    mark(root, "sorted");
     yield frame(`Root election: ${root} wins with priority ${priority.get(root)}.`, 1, {
         root,
     });
 
     for (const id of ids) {
         resetStates();
-        (byId.get(root) as { state: EntityState }).state = "sorted";
-        (byId.get(id) as { state: EntityState }).state = "comparing";
+        mark(root, "sorted");
+        mark(id, "comparing");
         yield frame(
             `Cost from ${id} to root ${root} is ${Number.isFinite(cost.get(id) as number) ? cost.get(id) : "unreachable"}.`,
             2,
@@ -213,10 +226,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             continue;
         }
         resetStates();
-        (byId.get(root) as { state: EntityState }).state = "sorted";
+        mark(root, "sorted");
         const port = rootPort.get(id);
         if (port) {
-            (byId.get(port) as { state: EntityState }).state = "comparing";
+            mark(port, "comparing");
         }
         yield frame(
             `Bridge ${id} selects root port toward ${port ?? "none"} (path cost ${cost.get(id)}).`,
@@ -228,9 +241,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let index = 0; index < links.length; index += 1) {
         const link = links[index] as LinkSpec;
         resetStates();
-        (byId.get(root) as { state: EntityState }).state = "sorted";
+        mark(root, "sorted");
         const chosen = designated.get(index) as string;
-        (byId.get(chosen) as { state: EntityState }).state = "comparing";
+        mark(chosen, "comparing");
         yield frame(
             `Link ${link.a}-${link.b}: designated port at ${chosen} (cost ${cost.get(chosen)} versus ${cost.get(chosen === link.a ? link.b : link.a)}).`,
             4,
@@ -241,7 +254,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let index = 0; index < links.length; index += 1) {
         const link = links[index] as LinkSpec;
         resetStates();
-        (byId.get(root) as { state: EntityState }).state = "sorted";
+        mark(root, "sorted");
         if (forwarding.has(index)) {
             yield frame(`Link ${link.a}-${link.b} forwards traffic on the active tree.`, 5, {
                 link: `${link.a}-${link.b}`,
@@ -250,7 +263,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             continue;
         }
         const blocked = designated.get(index) === link.a ? link.b : link.a;
-        (byId.get(blocked) as { state: EntityState }).state = "error";
+        mark(blocked, "error");
         yield frame(
             `Link ${link.a}-${link.b}: ${blocked} blocks its port because it is neither root nor designated.`,
             5,
@@ -259,7 +272,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     resetStates();
-    (byId.get(root) as { state: EntityState }).state = "sorted";
+    mark(root, "sorted");
     for (const node of nodes) {
         if (node.id !== `node-${root}`) {
             node.state = "visited";

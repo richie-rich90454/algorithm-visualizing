@@ -117,8 +117,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const test: Example[] = testX.map((x, i) => ({ x, y: testY[i] ?? 0 }));
 
     const trueRule = (x: number): number => (x <= 5 ? 0 : 1);
-    const trainPred = train.map((point) => (train[nearest(point.x, train)] as Example).y);
-    const testPred = test.map((point) => (train[nearest(point.x, train)] as Example).y);
+    const trainPred = train.map((point) => train[nearest(point.x, train)]?.y ?? 0);
+    const testPred = test.map((point) => train[nearest(point.x, train)]?.y ?? 0);
     const trainAccuracy =
         train.length === 0
             ? 0
@@ -193,12 +193,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const neighbor = nearest(point.x, train);
         yield snap(
             4,
-            `Held-out x=${point.x}: nearest training point is x=${(train[neighbor] as Example).x}, predict ${testPred[i]} (true ${point.y}).`,
+            `Held-out x=${point.x}: nearest training point is x=${train[neighbor]?.x ?? 0}, predict ${testPred[i]} (true ${point.y}).`,
             1,
             i,
             {
                 query: point.x,
-                neighbor: (train[neighbor] as Example).x,
+                neighbor: train[neighbor]?.x ?? 0,
                 prediction: testPred[i] ?? 0,
             },
         );

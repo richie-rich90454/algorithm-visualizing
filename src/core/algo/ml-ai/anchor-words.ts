@@ -37,7 +37,9 @@ interface AnchorInput {
 
 /** Raw symmetric co-occurrence counts inside a sliding window. */
 export function cooccurrence(vocabulary: number, corpus: number[][], window: number): number[][] {
-    const counts: number[][] = Array.from({ length: vocabulary }, () => new Array<number>(vocabulary).fill(0));
+    const counts: number[][] = Array.from({ length: vocabulary }, () =>
+        new Array<number>(vocabulary).fill(0),
+    );
     for (const sentence of corpus) {
         for (let i = 0; i < sentence.length; i += 1) {
             for (let offset = 1; offset <= window; offset += 1) {
@@ -47,6 +49,9 @@ export function cooccurrence(vocabulary: number, corpus: number[][], window: num
                     }
                     const a = sentence[i] ?? 0;
                     const b = sentence[j] ?? 0;
+                    if (a < 0 || a >= vocabulary || b < 0 || b >= vocabulary) {
+                        continue;
+                    }
                     counts[a]![b] = (counts[a]?.[b] ?? 0) + 1;
                 }
             }
@@ -69,7 +74,10 @@ export function residuals(rows: number[][], anchors: number[]): number[] {
     for (const anchor of anchors) {
         let vector = (rows[anchor] ?? []).slice();
         for (const direction of basis) {
-            const projection = vector.reduce((sum, value, index) => sum + value * (direction[index] ?? 0), 0);
+            const projection = vector.reduce(
+                (sum, value, index) => sum + value * (direction[index] ?? 0),
+                0,
+            );
             vector = vector.map((value, index) => value - projection * (direction[index] ?? 0));
         }
         const norm = Math.sqrt(vector.reduce((sum, value) => sum + value * value, 0));
@@ -80,7 +88,10 @@ export function residuals(rows: number[][], anchors: number[]): number[] {
     return rows.map((row) => {
         let vector = row.slice();
         for (const direction of basis) {
-            const projection = vector.reduce((sum, value, index) => sum + value * (direction[index] ?? 0), 0);
+            const projection = vector.reduce(
+                (sum, value, index) => sum + value * (direction[index] ?? 0),
+                0,
+            );
             vector = vector.map((value, index) => value - projection * (direction[index] ?? 0));
         }
         return Math.sqrt(vector.reduce((sum, value) => sum + value * value, 0));
@@ -90,7 +101,10 @@ export function residuals(rows: number[][], anchors: number[]): number[] {
 /** Invert a small dense matrix with Gauss-Jordan elimination. */
 function invert(matrix: number[][]): number[][] {
     const n = matrix.length;
-    const a = matrix.map((row, i) => [...row, ...Array.from({ length: n }, (_, j) => (i === j ? 1 : 0))]);
+    const a = matrix.map((row, i) => [
+        ...row,
+        ...Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)),
+    ]);
     for (let col = 0; col < n; col += 1) {
         let pivot = col;
         for (let row = col + 1; row < n; row += 1) {
@@ -134,13 +148,21 @@ function multiply(left: number[][], right: number[][]): number[][] {
     });
 }
 
-function matrixEntities(matrix: number[][], anchors: Set<number>, labelRows: string[] | null): VisualEntity[] {
+function matrixEntities(
+    matrix: number[][],
+    anchors: Set<number>,
+    labelRows: string[] | null,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     matrix.forEach((row, r) => {
         row.forEach((value, c) => {
             const anchor = anchors.has(r) || anchors.has(c);
-            const state: EntityState = anchor ? "pivot" : Math.abs(value) > 1e-9 ? "visited" : "idle";
-            const label = labelRows && c === 0 ? labelRows[r] ?? "" : value.toFixed(3);
+            const state: EntityState = anchor
+                ? "pivot"
+                : Math.abs(value) > 1e-9
+                  ? "visited"
+                  : "idle";
+            const label = labelRows && c === 0 ? (labelRows[r] ?? "") : value.toFixed(3);
             entities.push({
                 id: `cell-${r}-${c}`,
                 type: "cell",
@@ -160,21 +182,26 @@ function matrixEntities(matrix: number[][], anchors: Set<number>, labelRows: str
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<AnchorInput> | null) ?? {};
-    const vocabulary = Array.isArray(task.vocabulary) && task.vocabulary.length >= 4
-        ? task.vocabulary
-        : ["cat", "dog", "fish", "run", "swim", "fly"];
-    const corpus = Array.isArray(task.corpus) && task.corpus.length > 0
-        ? task.corpus
-        : [
-              [0, 3, 0, 3],
-              [1, 3, 1, 3],
-              [2, 4, 2, 4],
-              [0, 1, 3],
-              [1, 2, 4],
-              [0, 2, 4],
-          ];
+    const vocabulary =
+        Array.isArray(task.vocabulary) && task.vocabulary.length >= 4
+            ? task.vocabulary
+            : ["cat", "dog", "fish", "run", "swim", "fly"];
+    const corpus =
+        Array.isArray(task.corpus) && task.corpus.length > 0
+            ? task.corpus
+            : [
+                  [0, 3, 0, 3],
+                  [1, 3, 1, 3],
+                  [2, 4, 2, 4],
+                  [0, 1, 3],
+                  [1, 2, 4],
+                  [0, 2, 4],
+              ];
     const window = typeof task.window === "number" ? Math.max(1, Math.floor(task.window)) : 2;
-    const topics = Math.max(1, Math.min(vocabulary.length, typeof task.topics === "number" ? Math.floor(task.topics) : 2));
+    const topics = Math.max(
+        1,
+        Math.min(vocabulary.length, typeof task.topics === "number" ? Math.floor(task.topics) : 2),
+    );
     const vocabSize = vocabulary.length;
 
     const counts = cooccurrence(vocabSize, corpus, window);
@@ -188,9 +215,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let step = 0;
     const anchors: number[] = [];
-    const emit = (description: string, codeLineNumber: number, matrix: number[][], anchorSet: Set<number>, extra: Record<string, number | string | boolean> = {}): VisualFrame => ({
+    const emit = (
+        description: string,
+        codeLineNumber: number,
+        matrix: number[][],
+        anchorSet: Set<number>,
+        extra: Record<string, number | string | boolean> = {},
+    ): VisualFrame => ({
         stepNumber: step,
-        entities: matrixEntities(matrix, anchorSet, matrix.length === vocabSize && matrix[0]?.length === 1 ? vocabulary : null),
+        entities: matrixEntities(
+            matrix,
+            anchorSet,
+            matrix.length === vocabSize && matrix[0]?.length === 1 ? vocabulary : null,
+        ),
         edges: [],
         description,
         codeLineNumber,
@@ -206,7 +243,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield emit("Given the corpus, vocabulary, window, and number of topics.", 0, frequencies.map((value) => [value]), new Set());
+    yield emit(
+        "Given the corpus, vocabulary, window, and number of topics.",
+        0,
+        frequencies.map((value) => [value]),
+        new Set(),
+    );
     step += 1;
     yield emit("Counted co-occurrences inside the sliding window.", 1, counts, new Set());
     step += 1;
@@ -226,7 +268,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     while (anchors.length < topics) {
         residual = residuals(normalized, anchors);
-        yield emit("Projected every row onto the orthogonal complement of the anchors.", 4, [residual], new Set(anchors));
+        yield emit(
+            "Projected every row onto the orthogonal complement of the anchors.",
+            4,
+            [residual],
+            new Set(anchors),
+        );
         step += 1;
         let next = 0;
         residual.forEach((value, index) => {
@@ -235,16 +282,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         });
         anchors.push(next);
-        yield emit(`Added ${vocabulary[next]} with residual ${(residual[next] ?? 0).toFixed(4)}.`, 5, [residual], new Set(anchors));
+        yield emit(
+            `Added ${vocabulary[next]} with residual ${(residual[next] ?? 0).toFixed(4)}.`,
+            5,
+            [residual],
+            new Set(anchors),
+        );
         step += 1;
     }
 
-    yield emit(`${topics} anchors chosen: ${anchors.map((index) => vocabulary[index]).join(", ")}.`, 6, normalized, new Set(anchors));
+    yield emit(
+        `${topics} anchors chosen: ${anchors.map((index) => vocabulary[index]).join(", ")}.`,
+        6,
+        normalized,
+        new Set(anchors),
+    );
     step += 1;
 
     const anchorBlock = anchors.map((row) => anchors.map((col) => normalized[row]?.[col] ?? 0));
     const inverse = invert(anchorBlock);
-    yield emit("Inverted the anchor-by-anchor block.", 7, inverse, new Set(anchors.map((_, index) => index)));
+    yield emit(
+        "Inverted the anchor-by-anchor block.",
+        7,
+        inverse,
+        new Set(anchors.map((_, index) => index)),
+    );
     step += 1;
 
     const anchorRows = anchors.map((row) => normalized[row] ?? []);
@@ -252,7 +314,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const total = row.reduce((sum, value) => sum + Math.max(0, value), 0);
         return row.map((value) => (total === 0 ? 0 : Math.max(0, value) / total));
     });
-    yield emit("Recovered and normalized the topic-word distributions.", 8, topicWords, new Set(anchors));
+    yield emit(
+        "Recovered and normalized the topic-word distributions.",
+        8,
+        topicWords,
+        new Set(anchors),
+    );
 }
 
 const module: AlgorithmModule = {

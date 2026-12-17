@@ -82,12 +82,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let e = 0; e < draws.length; e += 1) {
         const probs = softmax(thetaVec);
         const chosen = chooseAction(probs, draws[e] ?? 0);
-        const baseline = useBaseline
-            ? rewardVec.reduce((a, b) => a + b, 0) / rewardVec.length
-            : 0;
+        const baseline =
+            useBaseline && rewardVec.length > 0
+                ? rewardVec.reduce((a, b) => a + b, 0) / rewardVec.length
+                : 0;
         const G = (rewardVec[chosen] ?? 0) - baseline;
         for (let a = 0; a < actions; a += 1) {
-            thetaVec[a] = (thetaVec[a] ?? 0) + learningRate * G * ((a === chosen ? 1 : 0) - (probs[a] ?? 0));
+            thetaVec[a] =
+                (thetaVec[a] ?? 0) + learningRate * G * ((a === chosen ? 1 : 0) - (probs[a] ?? 0));
         }
         yield {
             stepNumber: step,

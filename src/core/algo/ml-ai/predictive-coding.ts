@@ -66,7 +66,14 @@ function makeCells(
 }
 
 function matVec(matrix: number[][], vector: number[]): number[] {
-    return matrix.map((row) => row.reduce((acc, value, index) => acc + value * (vector[index] ?? 0), 0));
+    return matrix.map((row) =>
+        row.reduce((acc, value, index) => acc + value * (vector[index] ?? 0), 0),
+    );
+}
+
+/** Keep an activity or weight finite under extreme inputs. */
+function finiteParam(value: number, limit = 1e3): number {
+    return Number.isFinite(value) ? Math.max(-limit, Math.min(limit, value)) : 0;
 }
 
 function transposeMatVec(matrix: number[][], vector: number[]): number[] {
@@ -83,7 +90,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         Array.isArray(task.x) && task.x.length >= 2
             ? [Number(task.x[0]) || 0, Number(task.x[1]) || 0]
             : [1, -0.5];
-    const steps = Math.max(1, Math.min(12, typeof task.steps === "number" ? Math.floor(task.steps) : 8));
+    const steps = Math.max(
+        1,
+        Math.min(12, typeof task.steps === "number" ? Math.floor(task.steps) : 8),
+    );
     const lr = typeof task.lr === "number" && task.lr > 0 && task.lr <= 0.5 ? task.lr : 0.05;
 
     const w1: number[][] = [
@@ -147,7 +157,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Bottom error e0 = x - W1 h1 - b1 = [${e0.map((value) => value.toFixed(3)).join(", ")}].`,
             codeLineNumber: 2,
             layout: "matrix",
-            meta: { prediction0: prediction0.map((value) => Number(value.toFixed(6))), e0: e0.map((value) => Number(value.toFixed(6))) },
+            meta: {
+                prediction0: prediction0.map((value) => Number(value.toFixed(6))),
+                e0: e0.map((value) => Number(value.toFixed(6))),
+            },
         };
         step += 1;
 
@@ -161,16 +174,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Top error e1 = h1 - W2 h2 - b2 = [${e1.map((value) => value.toFixed(3)).join(", ")}].`,
             codeLineNumber: 2,
             layout: "matrix",
-            meta: { prediction1: prediction1.map((value) => Number(value.toFixed(6))), e1: e1.map((value) => Number(value.toFixed(6))) },
+            meta: {
+                prediction1: prediction1.map((value) => Number(value.toFixed(6))),
+                e1: e1.map((value) => Number(value.toFixed(6))),
+            },
         };
         step += 1;
 
         const h1Before = [...h1];
         const h2Before = [...h2];
         const drive1 = transposeMatVec(w1, e0);
-        h1 = h1.map((value, index) => value + lr * ((drive1[index] ?? 0) - (e1[index] ?? 0)));
+        h1 = h1.map((value, index) =>
+            finiteParam(value + lr * ((drive1[index] ?? 0) - (e1[index] ?? 0))),
+        );
         const drive2 = transposeMatVec(w2, e1);
-        h2 = h2.map((value, index) => value + lr * (drive2[index] ?? 0));
+        h2 = h2.map((value, index) => finiteParam(value + lr * (drive2[index] ?? 0)));
 
         yield {
             stepNumber: step,
@@ -184,15 +202,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
 
         for (let i = 0; i < w1.length; i += 1) {
-            b1[i] = (b1[i] ?? 0) + lr * (e0[i] ?? 0);
+            b1[i] = finiteParam((b1[i] ?? 0) + lr * (e0[i] ?? 0));
             for (let j = 0; j < (w1[i]?.length ?? 0); j += 1) {
-                w1[i]![j] = (w1[i]?.[j] ?? 0) + lr * (e0[i] ?? 0) * (h1Before[j] ?? 0);
+                w1[i]![j] = finiteParam((w1[i]?.[j] ?? 0) + lr * (e0[i] ?? 0) * (h1Before[j] ?? 0));
             }
         }
         for (let j = 0; j < w2.length; j += 1) {
-            b2[j] = (b2[j] ?? 0) + lr * (e1[j] ?? 0);
+            b2[j] = finiteParam((b2[j] ?? 0) + lr * (e1[j] ?? 0));
             for (let k = 0; k < (w2[j]?.length ?? 0); k += 1) {
-                w2[j]![k] = (w2[j]?.[k] ?? 0) + lr * (e1[j] ?? 0) * (h2Before[k] ?? 0);
+                w2[j]![k] = finiteParam((w2[j]?.[k] ?? 0) + lr * (e1[j] ?? 0) * (h2Before[k] ?? 0));
             }
         }
 
@@ -212,7 +230,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
 
-        energy = 0.5 * (e0.reduce((acc, value) => acc + value * value, 0) + e1.reduce((acc, value) => acc + value * value, 0));
+        energy =
+            0.5 *
+            (e0.reduce((acc, value) => acc + value * value, 0) +
+                e1.reduce((acc, value) => acc + value * value, 0));
 
         yield {
             stepNumber: step,

@@ -45,22 +45,18 @@ export function ancestralStep(
     alphaPrevious: number,
     noise: number[],
 ): number[] {
-    const saCur = Math.sqrt(alphaCurrent);
+    const saCur = Math.sqrt(Math.max(0, alphaCurrent));
     const s1aCur = Math.sqrt(Math.max(0, 1 - alphaCurrent));
-    const saPrev = Math.sqrt(alphaPrevious);
+    const saPrev = Math.sqrt(Math.max(0, alphaPrevious));
     const s1aPrev = Math.sqrt(Math.max(0, 1 - alphaPrevious));
     return x.map((value, i) => {
-        const predictedX0 = (value - s1aCur * (noise[i] ?? 0)) / saCur;
+        const predictedX0 = saCur > 0 ? (value - s1aCur * (noise[i] ?? 0)) / saCur : 0;
         return saPrev * predictedX0 + s1aPrev * (noise[i] ?? 0);
     });
 }
 
 /** Run the full reverse chain from the last noise level down to zero. */
-export function ancestralSample(
-    xT: number[],
-    alphaBars: number[],
-    noise: number[],
-): number[][] {
+export function ancestralSample(xT: number[], alphaBars: number[], noise: number[]): number[][] {
     const trajectory: number[][] = [xT];
     let x = xT;
     for (let t = alphaBars.length - 1; t > 0; t -= 1) {
@@ -95,7 +91,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     yield {
         stepNumber: step,
-        entities: bars(xT, xT.map(() => "unvisited")),
+        entities: bars(
+            xT,
+            xT.map(() => "unvisited"),
+        ),
         edges: [],
         description: `Start from the noisiest sample at alpha ${(alphaBars[alphaBars.length - 1] ?? 0).toFixed(3)}.`,
         codeLineNumber: 0,
@@ -108,24 +107,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const current = trajectory[i] ?? [];
         yield {
             stepNumber: step,
-            entities: bars(current, current.map((_v, index) => index === 0 ? "active" : "comparing")),
+            entities: bars(
+                current,
+                current.map((_v, index) => (index === 0 ? "active" : "comparing")),
+            ),
             edges: [],
             description: `Reverse step ${i}: predict the clean sample and mix with noise to reach alpha ${(alphaBars[alphaBars.length - 1 - i] ?? 0).toFixed(3)}.`,
             codeLineNumber: 1,
             layout: "array",
-            meta: { phase: "step", alphas: alphaBars, trajectory: trajectory.slice(0, i + 1), current },
+            meta: {
+                phase: "step",
+                alphas: alphaBars,
+                trajectory: trajectory.slice(0, i + 1),
+                current,
+            },
         };
         step += 1;
     }
 
     yield {
         stepNumber: step,
-        entities: bars(trajectory[trajectory.length - 1] ?? [], (trajectory[trajectory.length - 1] ?? []).map(() => "sorted")),
+        entities: bars(
+            trajectory[trajectory.length - 1] ?? [],
+            (trajectory[trajectory.length - 1] ?? []).map(() => "sorted"),
+        ),
         edges: [],
         description: `Done: reached the clean sample at alpha ${(alphaBars[0] ?? 1).toFixed(3)}.`,
         codeLineNumber: 2,
         layout: "array",
-        meta: { phase: "done", alphas: alphaBars, trajectory, current: trajectory[trajectory.length - 1] },
+        meta: {
+            phase: "done",
+            alphas: alphaBars,
+            trajectory,
+            current: trajectory[trajectory.length - 1],
+        },
     };
 }
 

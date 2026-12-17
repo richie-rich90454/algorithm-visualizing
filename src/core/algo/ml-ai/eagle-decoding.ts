@@ -61,6 +61,7 @@ export function verifyDraftTree(
     let bestNodes: number[] = [];
     let bestTokens: number[] = [];
     const walk = (node: DraftNode, chainNodes: number[], chainTokens: number[]): void => {
+        if (chainNodes.includes(node.id)) return;
         visited.push(node.id);
         const context = [...prompt, ...chainTokens];
         if (targetNext(context) !== node.token) return;
@@ -88,10 +89,12 @@ export function verifyDraftTree(
 }
 
 /** Build the greedy target function from a context-to-token lookup table. */
-export function makeTargetFromMap(map: Record<string, number>): (context: number[], promptLength: number) => number {
+export function makeTargetFromMap(
+    map: Record<string, number>,
+): (context: number[], promptLength: number) => number {
     return (context, promptLength) => {
         const key = context.slice(promptLength).join(",");
-        return map[key] ?? (context.reduce((sum, t) => sum + t, 0) % 10);
+        return map[key] ?? context.reduce((sum, t) => sum + t, 0) % 10;
     };
 }
 
@@ -134,14 +137,16 @@ function makeCells(nodes: DraftNode[], accepted: number[], visited: number[]): V
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as EagleInput | null) ?? {};
     const prompt = (task.prompt ?? [0]).map(Number);
-    const nodes: DraftNode[] = (task.nodes ?? [
-        { id: 0, parent: -1, token: 1 },
-        { id: 1, parent: 0, token: 2 },
-        { id: 2, parent: 0, token: 5 },
-        { id: 3, parent: 1, token: 3 },
-        { id: 4, parent: 2, token: 7 },
-        { id: 5, parent: 3, token: 8 },
-    ]).map((n) => ({ id: n.id, parent: n.parent, token: n.token }));
+    const nodes: DraftNode[] = (
+        task.nodes ?? [
+            { id: 0, parent: -1, token: 1 },
+            { id: 1, parent: 0, token: 2 },
+            { id: 2, parent: 0, token: 5 },
+            { id: 3, parent: 1, token: 3 },
+            { id: 4, parent: 2, token: 7 },
+            { id: 5, parent: 3, token: 8 },
+        ]
+    ).map((n) => ({ id: n.id, parent: n.parent, token: n.token }));
     const targetMap = task.targetMap ?? {
         "": 1,
         "1": 2,
@@ -152,15 +157,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const targetFromMap = makeTargetFromMap(targetMap);
     const targetNext = (context: number[]): number => targetFromMap(context, prompt.length);
     const result = verifyDraftTree(nodes, prompt, targetNext);
-    const maxDepth = Math.max(0, ...nodes.map((node) => {
-        let depth = 0;
-        let parent = node.parent;
-        while (parent >= 0) {
-            depth += 1;
-            parent = nodes.find((n) => n.id === parent)?.parent ?? -1;
-        }
-        return depth;
-    }));
+    const maxDepth = Math.max(
+        0,
+        ...nodes.map((node) => {
+            let depth = 0;
+            let parent = node.parent;
+            const seen = new Set<number>([node.id]);
+            while (parent >= 0 && !seen.has(parent)) {
+                seen.add(parent);
+                depth += 1;
+                parent = nodes.find((n) => n.id === parent)?.parent ?? -1;
+            }
+            return depth;
+        }),
+    );
     let step = 0;
 
     yield {
@@ -170,7 +180,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `EAGLE drafted ${nodes.length} candidate tokens in a tree of depth ${maxDepth}; verification begins.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: maxDepth + 1, cols: nodes.length, nodes: metaNodes(nodes), accepted: [], visited: [], sequence: prompt },
+        meta: {
+            rows: maxDepth + 1,
+            cols: nodes.length,
+            nodes: metaNodes(nodes),
+            accepted: [],
+            visited: [],
+            sequence: prompt,
+        },
     };
     step += 1;
 
@@ -186,7 +203,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Checked node ${id} drafted token ${nodes.find((n) => n.id === id)?.token}; accepted chain length ${acceptedSoFar.length}.`,
             codeLineNumber: step === 1 ? 2 : 4,
             layout: "grid",
-            meta: { rows: maxDepth + 1, cols: nodes.length, nodes: metaNodes(nodes), accepted: [...acceptedSoFar], visited: [...visitedSoFar] },
+            meta: {
+                rows: maxDepth + 1,
+                cols: nodes.length,
+                nodes: metaNodes(nodes),
+                accepted: [...acceptedSoFar],
+                visited: [...visitedSoFar],
+            },
         };
         step += 1;
     }
