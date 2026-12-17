@@ -11,7 +11,7 @@ interface Input {
 }
 
 function checkFrames(frames: VisualFrame[], rows: number): void {
-    expect(frames.length).toBe(rows + 2);
+    expect(frames.length).toBe(2 * rows + 3);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -34,9 +34,10 @@ describe("Huber Loss", () => {
         input.predictions.forEach((prediction, i) => {
             const r = prediction - (input.targets[i] ?? 0);
             const magnitude = Math.abs(r);
-            const expected = magnitude <= input.delta
-                ? 0.5 * r * r
-                : input.delta * (magnitude - 0.5 * input.delta);
+            const expected =
+                magnitude <= input.delta
+                    ? 0.5 * r * r
+                    : input.delta * (magnitude - 0.5 * input.delta);
             expect(got[i]).toBeCloseTo(expected, 12);
         });
     });

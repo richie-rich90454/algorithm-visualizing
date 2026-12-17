@@ -38,7 +38,8 @@ function reference(input: Input) {
     const votes: number[][][] = [];
     for (let i = 0; i < L; i += 1) {
         const row: number[][] = [];
-        for (let j = 0; j < H; j += 1) row.push((input.weights[i]?.[j] ?? []).map((r) => dot(r, input.lower[i] ?? [])));
+        for (let j = 0; j < H; j += 1)
+            row.push((input.weights[i]?.[j] ?? []).map((r) => dot(r, input.lower[i] ?? [])));
         votes.push(row);
     }
     const outputs: Matrix = [];
@@ -51,10 +52,12 @@ function reference(input: Input) {
             coupling = softmax(logits);
             output = new Array<number>(d).fill(0);
             for (let i = 0; i < L; i += 1) {
-                for (let k = 0; k < d; k += 1) output[k] = (output[k] ?? 0) + (coupling[i] ?? 0) * (votes[i]![j]![k] ?? 0);
+                for (let k = 0; k < d; k += 1)
+                    output[k] = (output[k] ?? 0) + (coupling[i] ?? 0) * (votes[i]![j]![k] ?? 0);
             }
             output = squash(output);
-            for (let i = 0; i < L; i += 1) logits[i] = (logits[i] ?? 0) + dot(votes[i]![j]!, output);
+            for (let i = 0; i < L; i += 1)
+                logits[i] = (logits[i] ?? 0) + dot(votes[i]![j]!, output);
         }
         couplings.push(coupling);
         outputs.push(output);
@@ -108,14 +111,25 @@ describe("Capsule network routing", () => {
         const expected = reference(full);
         const outputs = frames[frames.length - 1]?.meta["outputs"] as Matrix;
         const couplings = frames[frames.length - 1]?.meta["couplings"] as Matrix;
-        outputs.forEach((row, i) => row.forEach((v, k) => expect(close(v, expected.outputs[i]![k]!)).toBe(true)));
-        couplings.forEach((row, i) => row.forEach((v, k) => expect(close(v, expected.couplings[i]![k]!)).toBe(true)));
+        outputs.forEach((row, i) =>
+            row.forEach((v, k) => expect(close(v, expected.outputs[i]![k]!)).toBe(true)),
+        );
+        couplings.forEach((row, i) =>
+            row.forEach((v, k) => expect(close(v, expected.couplings[i]![k]!)).toBe(true)),
+        );
     });
 
     it("keeps couplings normalized and squashed outputs shorter than one", () => {
         const frames = [...mod.run(mod.defaultInput)];
         const couplings = frames[frames.length - 1]?.meta["couplings"] as Matrix;
-        couplings.forEach((row) => expect(close(row.reduce((a, b) => a + b, 0), 1)).toBe(true));
+        couplings.forEach((row) =>
+            expect(
+                close(
+                    row.reduce((a, b) => a + b, 0),
+                    1,
+                ),
+            ).toBe(true),
+        );
         const outputs = frames[frames.length - 1]?.meta["outputs"] as Matrix;
         outputs.forEach((row) => {
             const len = Math.sqrt(row.reduce((s, v) => s + v * v, 0));
@@ -168,14 +182,16 @@ describe("Capsule network routing", () => {
         const expected = reference(input);
         const frames = [...mod.run(input)];
         const outputs = frames[frames.length - 1]?.meta["outputs"] as Matrix;
-        outputs.forEach((row, i) => row.forEach((v, k) => expect(close(v, expected.outputs[i]![k]!)).toBe(true)));
+        outputs.forEach((row, i) =>
+            row.forEach((v, k) => expect(close(v, expected.outputs[i]![k]!)).toBe(true)),
+        );
     });
 
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(5);
+        expect(count).toBe(12);
         expect(generator.next().done).toBe(true);
     });
 });

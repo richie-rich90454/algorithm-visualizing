@@ -105,7 +105,10 @@ function makeEdges(activeTarget: string | null): VisualEdge[] {
         id,
         sourceId: source,
         targetId: target,
-        label: target === "out-0" ? fmt(W2[source === "hid-0" ? 0 : 1]) : fmt(W1[target === "hid-0" ? 0 : 1][source === "in-0" ? 0 : 1] ?? 0),
+        label:
+            target === "out-0"
+                ? fmt(W2[source === "hid-0" ? 0 : 1])
+                : fmt(W1[target === "hid-0" ? 0 : 1][source === "in-0" ? 0 : 1] ?? 0),
         state: target === activeTarget ? ("active" as const) : ("idle" as const),
         directed: true,
     }));
@@ -144,7 +147,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeNodes(x, knownHidden, null, `hid-${j}`),
             edges: makeEdges(`hid-${j}`),
-            description: `Hidden neuron ${j}: weighted sum ${z1[j]!.toFixed(3)}, ReLU activation ${hidden[j]!.toFixed(3)}.`,
+            description: `Hidden neuron ${j}: weighted sum ${z1[j]!.toFixed(3)} plus bias.`,
+            codeLineNumber: 1,
+            layout: "graph",
+            meta: {
+                x: x.map((v) => Number(v.toFixed(6))),
+                hidden: knownHidden.map((v) => (v === null ? 0 : Number(v.toFixed(6)))),
+                z1: z1.map((v) => Number(v.toFixed(6))).slice(0, j + 1),
+                output: 0,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeNodes(x, knownHidden, null, `hid-${j}`),
+            edges: makeEdges(`hid-${j}`),
+            description: `Hidden neuron ${j}: ReLU keeps ${Math.max(0, z1[j]!).toFixed(3)}.`,
+            codeLineNumber: 2,
+            layout: "graph",
+            meta: {
+                x: x.map((v) => Number(v.toFixed(6))),
+                hidden: knownHidden.map((v) => (v === null ? 0 : Number(v.toFixed(6)))),
+                z1: z1.map((v) => Number(v.toFixed(6))).slice(0, j + 1),
+                output: 0,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeNodes(x, knownHidden, null, `hid-${j}`),
+            edges: makeEdges(`hid-${j}`),
+            description: `Hidden neuron ${j}: store activation ${hidden[j]!.toFixed(3)} for the next layer.`,
             codeLineNumber: 3,
             layout: "graph",
             meta: {
@@ -156,6 +189,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeNodes(x, hidden, output, "out-0"),
+        edges: makeEdges("out-0"),
+        description: `Output neuron: weighted sum of hidden activations ${z2.toFixed(3)}.`,
+        codeLineNumber: 4,
+        layout: "graph",
+        meta: {
+            x: x.map((v) => Number(v.toFixed(6))),
+            hidden: hidden.map((v) => Number(v.toFixed(6))),
+            z1: z1.map((v) => Number(v.toFixed(6))),
+            z2: Number(z2.toFixed(6)),
+            output: Number(output.toFixed(8)),
+        },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

@@ -42,7 +42,8 @@ function consistencyLoss(theta: Theta, xs: number[], ts: number[]): number {
 function gradient(theta: Theta, xs: number[], ts: number[]): Theta {
     const grad: Theta = [0, 0, 0];
     for (let k = 0; k + 1 < ts.length; k += 1) {
-        const diff = predict(theta, xs[k + 1] ?? 0, ts[k + 1] ?? 0) - predict(theta, xs[k] ?? 0, ts[k] ?? 0);
+        const diff =
+            predict(theta, xs[k + 1] ?? 0, ts[k + 1] ?? 0) - predict(theta, xs[k] ?? 0, ts[k] ?? 0);
         const x = xs[k + 1] ?? 0;
         const t = ts[k + 1] ?? 0;
         grad[0] += 2 * diff * x;
@@ -72,8 +73,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ConsistencyInput | null) ?? {};
     const x0 = typeof task.x0 === "number" ? task.x0 : 1;
     const noise = typeof task.noise === "number" ? task.noise : 0.8;
-    const ts = Array.isArray(task.levels) && task.levels.length >= 2 ? [...task.levels] : [0.2, 0.4, 0.6, 0.8, 1];
-    const lr = typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.01;
+    const ts =
+        Array.isArray(task.levels) && task.levels.length >= 2
+            ? [...task.levels]
+            : [0.2, 0.4, 0.6, 0.8, 1];
+    const lr =
+        typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.01;
     const xs = ts.map((t) => x0 + t * noise);
 
     let theta: Theta = [0.2, -0.1, 0];
@@ -102,16 +107,58 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    // One backtracked gradient step chosen so the loss strictly decreases.
     const grad = gradient(theta, xs, ts);
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(fBefore, ts),
+        edges: [],
+        description: "Evaluate the toy consistency model at every noise level.",
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { levels: ts, xs, fBefore, thetaBefore: [...theta], thetaAfter: [...theta] },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(fBefore, ts),
+        edges: [],
+        description: `Sum squared gaps between neighboring predictions: loss = ${lossBefore.toFixed(5)}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { levels: ts, lossBefore, thetaBefore: [...theta], thetaAfter: [...theta] },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(fBefore, ts),
+        edges: [],
+        description: `Gradient with the earlier level treated as a fixed target: [${grad.map((g) => g.toFixed(3)).join(", ")}].`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { levels: ts, grad, thetaBefore: [...theta], thetaAfter: [...theta] },
+    };
+    step += 1;
+
+    // One backtracked gradient step chosen so the loss strictly decreases.
     let rate = lr;
-    let candidate: Theta = [theta[0] - rate * grad[0], theta[1] - rate * grad[1], theta[2] - rate * grad[2]];
+    let candidate: Theta = [
+        theta[0] - rate * grad[0],
+        theta[1] - rate * grad[1],
+        theta[2] - rate * grad[2],
+    ];
     let candidateLoss = consistencyLoss(candidate, xs, ts);
     let halvings = 0;
     while (candidateLoss >= lossBefore && rate > 1e-10 && halvings < 60) {
         rate /= 2;
         halvings += 1;
-        candidate = [theta[0] - rate * grad[0], theta[1] - rate * grad[1], theta[2] - rate * grad[2]];
+        candidate = [
+            theta[0] - rate * grad[0],
+            theta[1] - rate * grad[1],
+            theta[2] - rate * grad[2],
+        ];
         candidateLoss = consistencyLoss(candidate, xs, ts);
     }
     if (candidateLoss < lossBefore) {

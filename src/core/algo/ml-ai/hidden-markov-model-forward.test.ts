@@ -15,7 +15,7 @@ interface HMM {
 }
 
 function checkFrames(frames: VisualFrame[], K: number, T: number): void {
-    expect(frames.length).toBe(T + 1);
+    expect(frames.length).toBe(1 + 4 * (T - 1) + 1);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");

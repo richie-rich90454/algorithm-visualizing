@@ -97,16 +97,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { vector: y.slice(), det, logDet },
     };
 
+    yield {
+        stepNumber: 2,
+        entities: bars(y, ["comparing", "comparing"]),
+        edges: [],
+        description: `Add the sum of log absolute scales ${logDet.toFixed(3)} to the log determinant.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { vector: y.slice(), det, logDet },
+    };
+
     // Invertible 1x1 convolution: z = W y.
     const z = [a * (y[0] ?? 0) + b * (y[1] ?? 0), c * (y[0] ?? 0) + d * (y[1] ?? 0)];
+
+    yield {
+        stepNumber: 3,
+        entities: bars(z, ["active", "active"]),
+        edges: [],
+        description: `The 1x1 convolution mixes channels to (${z[0]?.toFixed(3)}, ${z[1]?.toFixed(3)}).`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { vector: z.slice(), det, logDet },
+    };
+
     logDet += Math.log(Math.abs(det) || 1e-12);
 
     yield {
-        stepNumber: 2,
+        stepNumber: 4,
         entities: bars(z, ["active", "active"]),
         edges: [],
-        description: `The 1x1 convolution mixes channels to (${z[0]?.toFixed(3)}, ${z[1]?.toFixed(3)}) and adds log|det W| = ${Math.log(Math.abs(det) || 1e-12).toFixed(3)}.`,
-        codeLineNumber: 3,
+        description: `Add log|det W| = ${Math.log(Math.abs(det) || 1e-12).toFixed(3)}; total log determinant ${logDet.toFixed(3)}.`,
+        codeLineNumber: 4,
         layout: "array",
         meta: { vector: z.slice(), det, logDet },
     };
@@ -123,10 +144,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
 
     yield {
-        stepNumber: 3,
+        stepNumber: 5,
         entities: bars(z, ["sorted", "sorted"]),
         edges: [],
-        description: `Total log determinant ${logDet.toFixed(3)}; reversing the 1x1 convolution and ActNorm reproduces the input within ${inverseError.toExponential(2)}.`,
+        description: `Reverse the 1x1 convolution and ActNorm; the round trip reproduces the input within ${inverseError.toExponential(2)}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { vector: z.slice(), det, logDet, inverseError },
+    };
+
+    yield {
+        stepNumber: 6,
+        entities: bars(z, ["sorted", "sorted"]),
+        edges: [],
+        description: `Done: total log determinant ${logDet.toFixed(3)}; reversed input within ${inverseError.toExponential(2)}.`,
         codeLineNumber: 6,
         layout: "array",
         meta: { vector: z.slice(), det, logDet, inverseError, converged: inverseError < 1e-8 },

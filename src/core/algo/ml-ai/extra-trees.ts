@@ -68,7 +68,11 @@ function buildTree(
         created.push(node);
         return node;
     };
-    const root = make(null, xs.map((_, i) => i), 0);
+    const root = make(
+        null,
+        xs.map((_, i) => i),
+        0,
+    );
     const queue: TreeNode[] = [root];
     let tIndex = 0;
     while (queue.length > 0) {
@@ -84,7 +88,10 @@ function buildTree(
         node.isLeaf = false;
         make(node.id, left, node.depth + 1);
         make(node.id, right, node.depth + 1);
-        queue.push(created[created.length - 2] as TreeNode, created[created.length - 1] as TreeNode);
+        queue.push(
+            created[created.length - 2] as TreeNode,
+            created[created.length - 1] as TreeNode,
+        );
     }
     return created;
 }
@@ -92,8 +99,12 @@ function buildTree(
 function predict(tree: TreeNode[], xs: number[], query: number): number {
     let node = tree[0] as TreeNode;
     while (!node.isLeaf && node.threshold !== null) {
-        const left = tree.find((n) => n.parentId === node.id && (xs[(n.indices[0] ?? 0)] ?? 0) <= node.threshold!);
-        const right = tree.find((n) => n.parentId === node.id && (xs[(n.indices[0] ?? 0)] ?? 0) > node.threshold!);
+        const left = tree.find(
+            (n) => n.parentId === node.id && (xs[n.indices[0] ?? 0] ?? 0) <= node.threshold!,
+        );
+        const right = tree.find(
+            (n) => n.parentId === node.id && (xs[n.indices[0] ?? 0] ?? 0) > node.threshold!,
+        );
         const next = query <= node.threshold ? left : right;
         if (!next) break;
         node = next;
@@ -105,9 +116,7 @@ function treeEntities(tree: TreeNode[], upTo: number, final: boolean): VisualEnt
     return tree.slice(0, upTo).map((node) => ({
         id: node.id,
         type: "node" as const,
-        label: node.isLeaf
-            ? `mean ${node.prediction.toFixed(2)}`
-            : `x<=${node.threshold}`,
+        label: node.isLeaf ? `mean ${node.prediction.toFixed(2)}` : `x<=${node.threshold}`,
         value: node.isLeaf ? node.prediction : (node.threshold ?? 0),
         state: final ? "sorted" : node.isLeaf ? "active" : "comparing",
         x: 0,
@@ -166,18 +175,51 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let upTo = 2; upTo <= tree.length; upTo += 1) {
         const node = tree[upTo - 1] as TreeNode;
-        yield {
-            stepNumber: step,
-            entities: treeEntities(tree, upTo, false),
-            edges: treeEdges(tree, upTo, "active"),
-            description: node.isLeaf
-                ? `Leaf ${node.id} predicts the mean ${node.prediction.toFixed(3)} of its ${node.indices.length} points.`
-                : `Split node ${node.id} at the random threshold ${node.threshold}.`,
-            codeLineNumber: node.isLeaf ? 3 : 2,
-            layout: "tree",
-            meta: { points: xs.length, nodesPlaced: upTo, thresholdsUsed: Math.min(thresholds.length, upTo) },
-        };
-        step += 1;
+        if (node.isLeaf) {
+            yield {
+                stepNumber: step,
+                entities: treeEntities(tree, upTo, false),
+                edges: treeEdges(tree, upTo, "active"),
+                description: `Leaf ${node.id} predicts the mean ${node.prediction.toFixed(3)} of its ${node.indices.length} points.`,
+                codeLineNumber: 1,
+                layout: "tree",
+                meta: {
+                    points: xs.length,
+                    nodesPlaced: upTo,
+                    thresholdsUsed: Math.min(thresholds.length, upTo),
+                },
+            };
+            step += 1;
+        } else {
+            yield {
+                stepNumber: step,
+                entities: treeEntities(tree, upTo, false),
+                edges: treeEdges(tree, upTo, "active"),
+                description: `Split node ${node.id} at the random threshold ${node.threshold}.`,
+                codeLineNumber: 2,
+                layout: "tree",
+                meta: {
+                    points: xs.length,
+                    nodesPlaced: upTo,
+                    thresholdsUsed: Math.min(thresholds.length, upTo),
+                },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: treeEntities(tree, upTo, false),
+                edges: treeEdges(tree, upTo, "active"),
+                description: `Node ${node.id}: ${node.indices.length} points partitioned below and above ${node.threshold}.`,
+                codeLineNumber: 3,
+                layout: "tree",
+                meta: {
+                    points: xs.length,
+                    nodesPlaced: upTo,
+                    thresholdsUsed: Math.min(thresholds.length, upTo),
+                },
+            };
+            step += 1;
+        }
     }
 
     yield {
@@ -185,7 +227,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: treeEntities(tree, tree.length, true),
         edges: treeEdges(tree, tree.length, "sorted"),
         description: `Tree complete with ${tree.length} nodes; queries ${queries.join(", ")} predict ${predictions.map((v) => v.toFixed(2)).join(", ")}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "tree",
         meta: { points: xs.length, nodes: tree.length, queries, predictions, converged: true },
     };
@@ -232,11 +274,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with all points in the root node",
-        "if the node is deep or small enough, make it a leaf",
+        "if the node is deep or small enough, make it a leaf predicting the mean of its points",
         "otherwise draw a random threshold for this feature",
-        "split points into those below and above the threshold",
-        "make each side a leaf labeled with its mean label",
-        "recurse until every branch ends in a leaf; then follow queries down the tree to predict",
+        "split the points into those below and above the threshold",
+        "recurse until every branch is a leaf; then follow the queries down the tree to predict",
     ],
 };
 

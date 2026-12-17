@@ -54,7 +54,13 @@ export function quantProject(v: number, min: number, step: number, levels: numbe
  * grid. Returns the reconstruction, the auxiliary values and the mean squared
  * error after each round.
  */
-export function hqqSolve(weights: number[], bits: number, lambda: number, beta: number, iterations: number) {
+export function hqqSolve(
+    weights: number[],
+    bits: number,
+    lambda: number,
+    beta: number,
+    iterations: number,
+) {
     const b = Math.max(1, Math.min(16, Math.floor(bits)));
     const levels = 2 ** b;
     const min = weights.length === 0 ? 0 : Math.min(...weights);
@@ -99,13 +105,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const lambda = typeof task.lambda === "number" ? task.lambda : 0.15;
     const beta = typeof task.beta === "number" ? task.beta : 1;
     const iterations = task.iterations ?? 3;
-    const { reconstruction, errors, min, step, levels } = hqqSolve(weights, bits, lambda, beta, iterations);
+    const { reconstruction, errors, min, step, levels } = hqqSolve(
+        weights,
+        bits,
+        lambda,
+        beta,
+        iterations,
+    );
     const initial = weights.map((w) => quantProject(w, min, step, levels));
 
     let stepNo = 0;
     yield {
         stepNumber: stepNo,
-        entities: bars(weights, weights.map(() => "idle")),
+        entities: bars(
+            weights,
+            weights.map(() => "idle"),
+        ),
         edges: [],
         description: `Quantize ${weights.length} weights to ${levels} levels on a grid of step ${step.toFixed(4)}.`,
         codeLineNumber: 0,
@@ -116,12 +131,62 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: stepNo,
-        entities: bars(initial, initial.map(() => "comparing")),
+        entities: bars(
+            initial,
+            initial.map(() => "comparing"),
+        ),
         edges: [],
-        description: "Project each weight onto the nearest point of the uniform grid.",
+        description: `Build a uniform ${levels}-level grid from the observed minimum ${min.toFixed(3)} with step ${step.toFixed(4)}.`,
         codeLineNumber: 1,
         layout: "array",
-        meta: { phase: "project", bits, lambda, beta, levels, step, errors: [], reconstruction: initial },
+        meta: {
+            phase: "grid",
+            bits,
+            lambda,
+            beta,
+            levels,
+            step,
+            min,
+            errors: [],
+            reconstruction: initial,
+        },
+    };
+    stepNo += 1;
+
+    yield {
+        stepNumber: stepNo,
+        entities: bars(
+            initial,
+            initial.map(() => "comparing"),
+        ),
+        edges: [],
+        description: "Project each weight onto the nearest point of the uniform grid.",
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            phase: "project",
+            bits,
+            lambda,
+            beta,
+            levels,
+            step,
+            errors: [],
+            reconstruction: initial,
+        },
+    };
+    stepNo += 1;
+
+    yield {
+        stepNumber: stepNo,
+        entities: bars(
+            initial,
+            initial.map(() => "comparing"),
+        ),
+        edges: [],
+        description: `Soft-threshold the grid values with lambda ${lambda} and beta ${beta} to form the auxiliary variable.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { phase: "threshold", bits, lambda, beta, levels, step, reconstruction: initial },
     };
     stepNo += 1;
 
@@ -129,22 +194,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: stepNo,
         entities: bars(
             reconstruction,
-            reconstruction.map((_, i) => (weights[i] === reconstruction[i] ? "sorted" : "comparing")),
+            reconstruction.map(() => "comparing"),
         ),
         edges: [],
-        description: `After ${errors.length} half-quadratic round(s), mean squared error is ${(errors[errors.length - 1] ?? 0).toFixed(6)}.`,
-        codeLineNumber: 2,
+        description: "Fuse the weights with the auxiliary value and re-project onto the grid.",
+        codeLineNumber: 4,
         layout: "array",
-        meta: { phase: "refine", bits, lambda, beta, levels, step, errors, reconstruction },
+        meta: { phase: "fuse", bits, lambda, beta, levels, step, errors, reconstruction },
     };
     stepNo += 1;
 
     yield {
         stepNumber: stepNo,
-        entities: bars(reconstruction, reconstruction.map(() => "sorted")),
+        entities: bars(
+            reconstruction,
+            reconstruction.map(() => "sorted"),
+        ),
         edges: [],
-        description: `Done: reconstructed weights lie on the ${levels}-level grid with error ${(errors[errors.length - 1] ?? 0).toFixed(6)}.`,
-        codeLineNumber: 3,
+        description: `Done: after ${errors.length} half-quadratic round(s), reconstruction lies on the ${levels}-level grid with error ${(errors[errors.length - 1] ?? 0).toFixed(6)}.`,
+        codeLineNumber: 5,
         layout: "array",
         meta: {
             phase: "done",
@@ -189,7 +257,13 @@ const module: AlgorithmModule = {
     name: "Half-Quadratic Quantization",
     category: "ml-ai",
     complexity: { time: "O(n * iterations)", space: "O(n)" },
-    defaultInput: { weights: [-1.2, -0.4, 0, 0.3, 0.9, 1.4], bits: 3, lambda: 0.15, beta: 1, iterations: 3 },
+    defaultInput: {
+        weights: [-1.2, -0.4, 0, 0.3, 0.9, 1.4],
+        bits: 3,
+        lambda: 0.15,
+        beta: 1,
+        iterations: 3,
+    },
     visualType: "array",
     run,
     pseudocode: [

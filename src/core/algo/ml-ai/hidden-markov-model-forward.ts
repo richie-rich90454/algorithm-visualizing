@@ -24,7 +24,7 @@ function makeAlphaCells(alpha: number[][], K: number, T: number, time: number): 
     for (let j = 0; j < K; j += 1) {
         for (let t = 0; t < T; t += 1) {
             const shown = t <= time;
-            const value = shown ? alpha[t]?.[j] ?? 0 : -1;
+            const value = shown ? (alpha[t]?.[j] ?? 0) : -1;
             entities.push({
                 id: `cell-${j}-${t}`,
                 type: "cell",
@@ -45,14 +45,18 @@ function makeAlphaCells(alpha: number[][], K: number, T: number, time: number): 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as HMMInput | null) ?? {};
     const pi = Array.isArray(task.pi) ? [...task.pi] : [0.6, 0.4];
-    const A = Array.isArray(task.A) ? task.A.map((row) => [...row]) : [
-        [0.7, 0.3],
-        [0.4, 0.6],
-    ];
-    const B = Array.isArray(task.B) ? task.B.map((row) => [...row]) : [
-        [0.5, 0.5],
-        [0.1, 0.9],
-    ];
+    const A = Array.isArray(task.A)
+        ? task.A.map((row) => [...row])
+        : [
+              [0.7, 0.3],
+              [0.4, 0.6],
+          ];
+    const B = Array.isArray(task.B)
+        ? task.B.map((row) => [...row])
+        : [
+              [0.5, 0.5],
+              [0.1, 0.9],
+          ];
     const observations = Array.isArray(task.observations) ? [...task.observations] : [0, 1, 1];
     const K = pi.length;
     const T = observations.length;
@@ -87,8 +91,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeAlphaCells(alpha, K, T, t),
             edges: [],
-            description: `Time ${t}, symbol ${symbol}: summed ${K} predecessor states for each of ${K} current states.`,
+            description: `Time ${t} with observed symbol ${symbol}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { rows: K, cols: T, time: t, alpha: alpha.flat() },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeAlphaCells(alpha, K, T, t),
+            edges: [],
+            description: `For each of ${K} current hidden states.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { rows: K, cols: T, time: t, alpha: alpha.flat() },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeAlphaCells(alpha, K, T, t),
+            edges: [],
+            description: `Summed ${K} predecessor states: alpha[t-1] times the transition probability.`,
             codeLineNumber: 3,
+            layout: "grid",
+            meta: { rows: K, cols: T, time: t, alpha: alpha.flat() },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeAlphaCells(alpha, K, T, t),
+            edges: [],
+            description: `Multiplied by the emission probability of symbol ${symbol}: alpha = [${(alpha[t] ?? []).map((x) => x.toFixed(4)).join(", ")}].`,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { rows: K, cols: T, time: t, alpha: alpha.flat() },
         };

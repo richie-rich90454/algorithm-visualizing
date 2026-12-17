@@ -82,7 +82,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(squared, state("comparing"), squared.map((v) => v.toFixed(3))),
+        entities: bars(
+            squared,
+            state("comparing"),
+            squared.map((v) => v.toFixed(3)),
+        ),
         edges: [],
         description: "Square the distance of each parameter from the old-task optimum.",
         codeLineNumber: 1,
@@ -93,9 +97,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(penalties, state("active"), penalties.map((v) => v.toFixed(3))),
+        entities: bars(
+            fisher,
+            state("comparing"),
+            fisher.map((v) => v.toFixed(3)),
+        ),
         edges: [],
-        description: "Weight each squared distance by its Fisher value and scale by one half times lambda.",
+        description: "Look up the Fisher importance of each parameter.",
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { n, lambda, fisher },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(
+            penalties,
+            state("active"),
+            penalties.map((v) => v.toFixed(3)),
+        ),
+        edges: [],
+        description:
+            "Weight each squared distance by its Fisher value and scale by one half times lambda.",
         codeLineNumber: 3,
         layout: "array",
         meta: { n, lambda, penalties, totalPenalty: total },
@@ -104,10 +128,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(penalties, state("sorted"), penalties.map((v) => v.toFixed(3))),
+        entities: bars(
+            penalties,
+            state("sorted"),
+            penalties.map((v) => v.toFixed(3)),
+        ),
         edges: [],
-        description: `Consolidation loss ${total.toFixed(4)} is added to the new-task loss so important weights barely move.`,
+        description: `Sum every parameter penalty into the consolidation loss: ${total.toFixed(4)}.`,
         codeLineNumber: 4,
+        layout: "array",
+        meta: { n, lambda, penalties, totalPenalty: total },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(
+            penalties,
+            state("sorted"),
+            penalties.map((v) => v.toFixed(3)),
+        ),
+        edges: [],
+        description: `Add the consolidation loss ${total.toFixed(4)} to the new-task loss so important weights barely move.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { n, lambda, penalties, totalPenalty: total },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(
+            penalties,
+            state("sorted"),
+            penalties.map((v) => v.toFixed(3)),
+        ),
+        edges: [],
+        description: `Done: per-parameter penalties [${penalties.map((v) => v.toFixed(3)).join(", ")}], total ${total.toFixed(4)}.`,
+        codeLineNumber: 6,
         layout: "array",
         meta: { n, lambda, penalties, totalPenalty: total, converged: true },
     };

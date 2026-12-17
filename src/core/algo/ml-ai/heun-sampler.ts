@@ -37,7 +37,11 @@ export function drift(x: number[], sigma: number): number[] {
 }
 
 /** One Heun predictor-corrector step with a unit time interval. */
-export function heunStep(x: number[], sigma: number, sigmaNext: number): { next: number[]; predictor: number[]; slopeStart: number[]; slopeEnd: number[] } {
+export function heunStep(
+    x: number[],
+    sigma: number,
+    sigmaNext: number,
+): { next: number[]; predictor: number[]; slopeStart: number[]; slopeEnd: number[] } {
     const slopeStart = drift(x, sigma);
     const predictor = x.map((v, i) => v + (slopeStart[i] ?? 0));
     const slopeEnd = drift(predictor, sigmaNext);
@@ -46,7 +50,10 @@ export function heunStep(x: number[], sigma: number, sigmaNext: number): { next:
 }
 
 /** Integrate the sample through the whole decreasing noise schedule. */
-export function heunSample(initial: number[], sigmas: number[]): { trajectory: number[][]; predictors: number[][] } {
+export function heunSample(
+    initial: number[],
+    sigmas: number[],
+): { trajectory: number[][]; predictors: number[][] } {
     let x = [...initial];
     const trajectory: number[][] = [[...x]];
     const predictors: number[][] = [];
@@ -77,9 +84,10 @@ function makeCells(values: number[], active: number): VisualEntity[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as HeunInput | null) ?? {};
     const initial = (task.initial ?? [1, -0.5, 2]).map(Number);
-    const sigmas = Array.isArray(task.sigmas) && task.sigmas.length > 1
-        ? task.sigmas.map(Number)
-        : [3, 1.5, 0.7, 0.2];
+    const sigmas =
+        Array.isArray(task.sigmas) && task.sigmas.length > 1
+            ? task.sigmas.map(Number)
+            : [3, 1.5, 0.7, 0.2];
     const { trajectory, predictors } = heunSample(initial, sigmas);
     const dim = initial.length;
     let step = 0;
@@ -100,10 +108,68 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const slopeEnd = drift(predictors[i] ?? initial, sigmas[i + 1] ?? 0);
         yield {
             stepNumber: step,
+            entities: makeCells(trajectory[i] ?? initial, i),
+            edges: [],
+            description: `Interval ${i}: sigma ${sigmas[i]} to ${sigmas[i + 1]}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { rows: 1, cols: dim, dim, sigmas, trajectory, predictors, stepIndex: i },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(trajectory[i] ?? initial, i),
+            edges: [],
+            description: `Drift at the current sample: [${slopeStart.map((v) => v.toFixed(3)).join(", ")}].`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                rows: 1,
+                cols: dim,
+                dim,
+                sigmas,
+                trajectory,
+                predictors,
+                slopeStart,
+                stepIndex: i,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(predictors[i] ?? initial, i),
+            edges: [],
+            description: `Euler predictor step to the interval end: [${(predictors[i] ?? []).map((v) => v.toFixed(3)).join(", ")}].`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { rows: 1, cols: dim, dim, sigmas, trajectory, predictors, stepIndex: i },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(predictors[i] ?? initial, i),
+            edges: [],
+            description: `Drift at the predicted sample with sigma ${sigmas[i + 1]}: [${slopeEnd.map((v) => v.toFixed(3)).join(", ")}].`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: {
+                rows: 1,
+                cols: dim,
+                dim,
+                sigmas,
+                trajectory,
+                predictors,
+                slopeEnd,
+                stepIndex: i,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
             entities: makeCells(trajectory[i + 1] ?? initial, i),
             edges: [],
-            description: `Step ${i}: predictor ${(predictors[i] ?? []).map((v) => v.toFixed(3)).join(",")}, corrected sample ${(trajectory[i + 1] ?? []).map((v) => v.toFixed(3)).join(",")}.`,
-            codeLineNumber: i === 0 ? 2 : 4,
+            description: `Average the two slopes and take the corrected step: [${(trajectory[i + 1] ?? []).map((v) => v.toFixed(3)).join(",")}].`,
+            codeLineNumber: 5,
             layout: "grid",
             meta: {
                 rows: 1,
@@ -127,7 +193,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Finished ${sigmas.length - 1} Heun steps; final sample ${(trajectory[trajectory.length - 1] ?? []).map((v) => v.toFixed(4)).join(",")}.`,
         codeLineNumber: 6,
         layout: "grid",
-        meta: { rows: 1, cols: dim, dim, sigmas, trajectory, predictors, stepIndex: sigmas.length - 2 },
+        meta: {
+            rows: 1,
+            cols: dim,
+            dim,
+            sigmas,
+            trajectory,
+            predictors,
+            stepIndex: sigmas.length - 2,
+        },
     };
 }
 

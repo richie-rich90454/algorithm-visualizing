@@ -39,9 +39,7 @@ function reference(input: Input) {
         const key = input.keys[t] ?? [];
         const value = input.values[t] ?? [];
         const query = input.queries[t] ?? [];
-        outputs.push(
-            state.map((row) => row.reduce((sum, x, k) => sum + x * (query[k] ?? 0), 0)),
-        );
+        outputs.push(state.map((row) => row.reduce((sum, x, k) => sum + x * (query[k] ?? 0), 0)));
         const predicted = state.map((row) => row.reduce((sum, x, k) => sum + x * (key[k] ?? 0), 0));
         const delta = value.map((v, i) => v - (predicted[i] ?? 0));
         state = state.map((row, i) =>
@@ -61,7 +59,7 @@ describe("Gated Delta Net", () => {
 
         expect(frames[0]?.meta["state"]).toEqual(Array(4).fill(0));
         for (let t = 0; t < input.keys.length; t += 1) {
-            const frame = frames[t + 1];
+            const frame = frames[1 + t * 5 + 4];
             expect(frame?.meta["t"]).toBe(t);
             expect(frame?.meta["state"]).toEqual(expected.states[t]);
             (frame?.meta["output"] as number[]).forEach((value, i) => {
@@ -82,8 +80,17 @@ describe("Gated Delta Net", () => {
 
     it("decays a written entry when the write gate is zero afterward", () => {
         const base = mod.defaultInput as Input;
-        const oneStep = [...mod.run({ ...base, beta: 1, alpha: 1, queries: base.queries.slice(0, 1), keys: base.keys.slice(0, 1), values: base.values.slice(0, 1) })];
-        const stateAfterFirst = oneStep[1]?.meta["state"] as number[];
+        const oneStep = [
+            ...mod.run({
+                ...base,
+                beta: 1,
+                alpha: 1,
+                queries: base.queries.slice(0, 1),
+                keys: base.keys.slice(0, 1),
+                values: base.values.slice(0, 1),
+            }),
+        ];
+        const stateAfterFirst = oneStep[5]?.meta["state"] as number[];
         expect(stateAfterFirst[0]).toBeCloseTo(0.5, 8);
 
         const decayed = [...mod.run({ ...base, alpha: 0.5, beta: 0 })];

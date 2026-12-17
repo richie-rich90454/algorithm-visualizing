@@ -71,6 +71,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(targets, expectile, tau),
+        edges: [],
+        description: `Repeat until the estimate stops changing (tau ${tau}).`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { rows: 1, cols: n, tau, expectile: Number(expectile.toFixed(6)), iteration: 0 },
+    };
+    step += 1;
+
     let converged = false;
     for (let iteration = 1; iteration <= maxIterations; iteration += 1) {
         let numerator = 0;
@@ -88,8 +99,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeBars(targets, expectile, tau),
             edges: [],
-            description: `Iteration ${iteration}: weighted mean gives expectile ${expectile.toFixed(4)} (change ${delta.toExponential(1)}).`,
+            description: `Iteration ${iteration}: weight targets above by ${tau} and below by ${(1 - tau).toFixed(2)}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { rows: 1, cols: n, tau, expectile: Number(expectile.toFixed(6)), iteration, delta: Number(delta.toExponential(6)), converged, numerator, denominator },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(targets, expectile, tau),
+            edges: [],
+            description: `Iteration ${iteration}: weighted mean ${numerator.toFixed(4)} / ${denominator.toFixed(4)} = ${expectile.toFixed(4)}.`,
             codeLineNumber: 3,
+            layout: "array",
+            meta: { rows: 1, cols: n, tau, expectile: Number(expectile.toFixed(6)), iteration, delta: Number(delta.toExponential(6)), converged },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(targets, expectile, tau),
+            edges: [],
+            description: `Iteration ${iteration}: set the expectile to the weighted mean (change ${delta.toExponential(1)}).`,
+            codeLineNumber: 4,
             layout: "array",
             meta: { rows: 1, cols: n, tau, expectile: Number(expectile.toFixed(6)), iteration, delta: Number(delta.toExponential(6)), converged },
         };

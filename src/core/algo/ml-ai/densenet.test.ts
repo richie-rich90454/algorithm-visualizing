@@ -43,7 +43,11 @@ describe("DenseNet dense block", () => {
     it("matches an independent reference and grows channels linearly", () => {
         const cfg: DenseInput = {
             x0: [0.5, -0.3],
-            weights: [[0.4, -0.2], [0.2, 0.5, -0.1], [-0.3, 0.7, 0.2, 0.6]],
+            weights: [
+                [0.4, -0.2],
+                [0.2, 0.5, -0.1],
+                [-0.3, 0.7, 0.2, 0.6],
+            ],
             biases: [0.1, -0.05, 0.05],
         };
         const frames = [...mod.run(cfg)];
@@ -56,11 +60,15 @@ describe("DenseNet dense block", () => {
 
     it("grows by exactly one channel per frame after the input", () => {
         const frames = [...mod.run(mod.defaultInput)];
-        for (let i = 1; i < frames.length; i += 1) {
-            const previous = frames[i - 1]?.meta["channels"] as number;
-            const current = frames[i]?.meta["channels"] as number;
-            expect(current).toBe(previous + 1);
+        const counts = frames.map((frame) => frame.meta["channels"] as number);
+        expect(counts[0]).toBe(2);
+        expect(counts[counts.length - 1]).toBe(2 + 3);
+        for (let i = 1; i < counts.length; i += 1) {
+            const growth = (counts[i] ?? 0) - (counts[i - 1] ?? 0);
+            expect(growth).toBeGreaterThanOrEqual(0);
+            expect(growth).toBeLessThanOrEqual(1);
         }
+        expect(counts.filter((value, i) => i > 0 && value > (counts[i - 1] ?? 0)).length).toBe(3);
     });
 
     it("terminates cleanly", () => {

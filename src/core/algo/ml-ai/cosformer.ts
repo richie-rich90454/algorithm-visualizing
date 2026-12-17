@@ -123,7 +123,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [0, 3],
         [1, 1],
     ];
-    const theta = (Math.PI / 2) / Math.max(1, K.length);
+    const theta = Math.PI / 2 / Math.max(1, K.length);
     const { S, z, output } = cosformerFast(Q, K, V, theta);
     const d = S.length;
     const dv = S[0]?.length ?? 0;
@@ -151,6 +151,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: { rows: d, cols: dv, phase: "summary", theta, currentKey: j, S: flat(S), z },
         };
         step += 1;
+        yield {
+            stepNumber: step,
+            entities: cells(S, 0, "comparing"),
+            edges: [],
+            description: `Accumulate the position-weighted key ${j} into the normalizer z.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { rows: d, cols: dv, phase: "summary", theta, currentKey: j, S: flat(S), z },
+        };
+        step += 1;
     }
 
     for (let i = 0; i < Q.length; i += 1) {
@@ -158,8 +168,62 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: cells(output, i + 1, "sorted"),
             edges: [],
-            description: `Query ${i}: read S with the reweighted query and divide by its normalizer.`,
-            codeLineNumber: 2,
+            description: `Query ${i}: reweight it by its position.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: {
+                rows: Q.length,
+                cols: dv,
+                phase: "output",
+                theta,
+                S: flat(S),
+                z,
+                output: flat(output),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: cells(output, i + 1, "sorted"),
+            edges: [],
+            description: `Query ${i}: numerator = reweighted query times S.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: {
+                rows: Q.length,
+                cols: dv,
+                phase: "output",
+                theta,
+                S: flat(S),
+                z,
+                output: flat(output),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: cells(output, i + 1, "sorted"),
+            edges: [],
+            description: `Query ${i}: denominator = reweighted query times z.`,
+            codeLineNumber: 5,
+            layout: "grid",
+            meta: {
+                rows: Q.length,
+                cols: dv,
+                phase: "output",
+                theta,
+                S: flat(S),
+                z,
+                output: flat(output),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: cells(output, i + 1, "sorted"),
+            edges: [],
+            description: `Query ${i}: divide numerator by denominator to obtain its output row.`,
+            codeLineNumber: 6,
             layout: "grid",
             meta: {
                 rows: Q.length,
@@ -181,7 +245,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: "Done: the summary form equals the explicit pairwise cosine-kernel attention.",
         codeLineNumber: 3,
         layout: "grid",
-        meta: { rows: Q.length, cols: dv, phase: "done", theta, S: flat(S), z, output: flat(output), converged: true },
+        meta: {
+            rows: Q.length,
+            cols: dv,
+            phase: "done",
+            theta,
+            S: flat(S),
+            z,
+            output: flat(output),
+            converged: true,
+        },
     };
 }
 
@@ -236,10 +309,10 @@ const module: AlgorithmModule = {
         "set the cosine scale from the sequence length",
         "for each key add its position-weighted outer product with its value into S",
         "accumulate the weighted key into the normalizer z",
-        "for each query reweight by its position; then report all output rows",
+        "for each query reweight it by position",
         "compute the numerator as the reweighted query times S",
         "compute the denominator as the reweighted query times z",
-        "divide to obtain the output row",
+        "divide to obtain the output row; then report all output rows",
     ],
 };
 

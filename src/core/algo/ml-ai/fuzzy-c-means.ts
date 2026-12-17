@@ -44,9 +44,7 @@ function updateCenters(points: Point[], u: number[][], c: number, m: number): Po
 }
 
 function distances(points: Point[], centers: Point[]): number[][] {
-    return points.map(([x, y]) =>
-        centers.map(([cx, cy]) => Math.hypot(x - cx, y - cy)),
-    );
+    return points.map(([x, y]) => centers.map(([cx, cy]) => Math.hypot(x - cx, y - cy)));
 }
 
 function updateMemberships(dist: number[][], c: number, m: number): number[][] {
@@ -84,7 +82,8 @@ function makeEntities(points: Point[], centers: Point[], u: number[][]): VisualE
                 dominant = j;
             }
         }
-        const state: EntityState = dominant === 0 ? "sorted" : (dominant === 1 ? "active" : "highlight");
+        const state: EntityState =
+            dominant === 0 ? "sorted" : dominant === 1 ? "active" : "highlight";
         return {
             id: `point-${i}`,
             type: "node" as const,
@@ -117,9 +116,16 @@ function makeEntities(points: Point[], centers: Point[], u: number[][]): VisualE
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<FcmInput> | null) ?? {};
-    const points: Point[] = Array.isArray(task.points) && task.points.length > 0
-        ? task.points
-        : [[0, 0], [0.6, 0.2], [5, 5], [5.4, 4.8], [2, 8]];
+    const points: Point[] =
+        Array.isArray(task.points) && task.points.length > 0
+            ? task.points
+            : [
+                  [0, 0],
+                  [0.6, 0.2],
+                  [5, 5],
+                  [5.4, 4.8],
+                  [2, 8],
+              ];
     const c = Math.max(1, Math.min(points.length, Math.floor(task.clusters ?? 2)));
     const m = Math.max(1.01, task.fuzzifier ?? 2);
     const iterations = Math.max(1, Math.floor(task.iterations ?? 6));
@@ -137,7 +143,83 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Fuzzy C-means on ${points.length} points with ${c} clusters and fuzzifier ${m}.`,
         codeLineNumber: 0,
         layout: "point",
-        meta: { n: points.length, c, m, iterations, rows: 1, iteration: 0, objective: obj, centers: flatten(centers), memberships: flatten(u) },
+        meta: {
+            n: points.length,
+            c,
+            m,
+            iterations,
+            rows: 1,
+            iteration: 0,
+            objective: obj,
+            objective: obj,
+            centers: flatten(centers),
+            memberships: flatten(u),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(points, centers, u),
+        edges: [],
+        description: "Initialize a membership degree for every point and cluster.",
+        codeLineNumber: 1,
+        layout: "point",
+        meta: {
+            n: points.length,
+            c,
+            m,
+            iterations,
+            rows: 1,
+            iteration: 0,
+            objective: obj,
+            centers: flatten(centers),
+            memberships: flatten(u),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(points, centers, u),
+        edges: [],
+        description: "Compute each center as the membership-weighted mean of the points.",
+        codeLineNumber: 2,
+        layout: "point",
+        meta: {
+            n: points.length,
+            c,
+            m,
+            iterations,
+            rows: 1,
+            iteration: 0,
+            objective: obj,
+            centers: flatten(centers),
+            memberships: flatten(u),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(points, centers, u),
+        edges: [],
+        description: `Measure the distance from every point to every center; objective ${obj.toFixed(4)}.`,
+        codeLineNumber: 3,
+        layout: "point",
+        meta: {
+            n: points.length,
+            c,
+            m,
+            iterations,
+            rows: 1,
+            iteration: 0,
+            objective: obj,
+            objective: obj,
+            distances: flatten(dist),
+            centers: flatten(centers),
+            memberships: flatten(u),
+        },
     };
     step += 1;
 
@@ -160,10 +242,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeEntities(points, centers, u),
             edges: [],
-            description: `Iteration ${iter}: recomputed centers and memberships; weighted objective now ${obj.toFixed(4)}.`,
-            codeLineNumber: iter === iterations ? 6 : 4,
+            description: `Iteration ${iter}: update memberships from inverse distances raised to a power; max change ${maxChange.toFixed(4)}.`,
+            codeLineNumber: 4,
             layout: "point",
-            meta: { n: points.length, c, m, iterations, rows: 1, iteration: iter, objective: obj, maxChange, centers: flatten(centers), memberships: flatten(u) },
+            meta: {
+                n: points.length,
+                c,
+                m,
+                iterations,
+                rows: 1,
+                iteration: iter,
+                objective: obj,
+                maxChange,
+                centers: flatten(centers),
+                memberships: flatten(u),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeEntities(points, centers, u),
+            edges: [],
+            description: `Iteration ${iter}: recompute the weighted within-cluster objective ${obj.toFixed(4)}.`,
+            codeLineNumber: 5,
+            layout: "point",
+            meta: {
+                n: points.length,
+                c,
+                m,
+                iterations,
+                rows: 1,
+                iteration: iter,
+                objective: obj,
+                maxChange,
+                centers: flatten(centers),
+                memberships: flatten(u),
+            },
         };
         step += 1;
     }
@@ -172,10 +286,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeEntities(points, centers, u),
         edges: [],
+        description: `Iteration budget of ${iterations} exhausted.`,
+        codeLineNumber: 6,
+        layout: "point",
+        meta: {
+            n: points.length,
+            c,
+            m,
+            iterations,
+            rows: 1,
+            iteration: iterations,
+            objective: obj,
+            centers: flatten(centers),
+            memberships: flatten(u),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(points, centers, u),
+        edges: [],
         description: `Done: ${c} fuzzy centers found with within-cluster objective ${obj.toFixed(4)}.`,
         codeLineNumber: 7,
         layout: "point",
-        meta: { n: points.length, c, m, iterations, rows: 1, iteration: iterations, objective: obj, converged: true, centers: flatten(centers), memberships: flatten(u) },
+        meta: {
+            n: points.length,
+            c,
+            m,
+            iterations,
+            rows: 1,
+            iteration: iterations,
+            objective: obj,
+            converged: true,
+            centers: flatten(centers),
+            memberships: flatten(u),
+        },
     };
 }
 
@@ -209,7 +355,13 @@ const module: AlgorithmModule = {
     category: "ml-ai",
     complexity: { time: "O(iterations * n * c * d)", space: "O(n * c)" },
     defaultInput: {
-        points: [[0, 0], [0.6, 0.2], [5, 5], [5.4, 4.8], [2, 8]],
+        points: [
+            [0, 0],
+            [0.6, 0.2],
+            [5, 5],
+            [5.4, 4.8],
+            [2, 8],
+        ],
         clusters: 2,
         fuzzifier: 2,
         iterations: 6,

@@ -31,7 +31,10 @@ function groups(rows: Row[], attr: string): Row[][] {
     return [...m.values()];
 }
 function gain(rows: Row[], attr: string, target: string): number {
-    const rest = groups(rows, attr).reduce((s, g) => s + (g.length / rows.length) * entropy(g, target), 0);
+    const rest = groups(rows, attr).reduce(
+        (s, g) => s + (g.length / rows.length) * entropy(g, target),
+        0,
+    );
     return entropy(rows, target) - rest;
 }
 function splitInfo(rows: Row[], attr: string): number {
@@ -42,12 +45,14 @@ function splitInfo(rows: Row[], attr: string): number {
 }
 
 function checkFrames(frames: VisualFrame[], attrs: number): void {
-    expect(frames.length).toBe(attrs + 3);
+    expect(frames.length).toBe(2 * attrs + 4);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
         expect(frame.entities.length).toBe(3 * attrs);
-        expect(frame.entities.every((e) => e.id.length > 0 && Number.isFinite(e.value as number))).toBe(true);
+        expect(
+            frame.entities.every((e) => e.id.length > 0 && Number.isFinite(e.value as number)),
+        ).toBe(true);
         expect(Array.isArray(frame.edges)).toBe(true);
         expect(frame.description.length).toBeGreaterThanOrEqual(10);
         expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);
@@ -86,7 +91,7 @@ describe("C4.5 decision tree", () => {
         const generator = mod.run(input);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(input.attributes.length + 3);
+        expect(count).toBe(2 * input.attributes.length + 4);
         expect(generator.next().done).toBe(true);
     });
 });

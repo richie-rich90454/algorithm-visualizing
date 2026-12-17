@@ -126,25 +126,71 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         yield {
             stepNumber: step,
-            entities: bars(weights, t === steps - 1 ? "sorted" : "active", "w"),
+            entities: bars(weights, "active", "w"),
             edges: [],
-            description: `Step ${t + 1}: subject loss ${subjectLoss.toFixed(5)}, prior loss ${priorLoss.toFixed(5)}, combined ${totalLoss.toFixed(5)}; weights updated.`,
-            codeLineNumber: t === steps - 1 ? 6 : 3,
+            description: `Step ${t + 1}: subject loss ${subjectLoss.toFixed(5)} and its gradient accumulated.`,
+            codeLineNumber: 1,
             layout: "array",
-            meta: {
-                step,
-                iteration: t + 1,
-                weights: [...weights],
-                subjectLoss,
-                priorLoss,
-                totalLoss,
-                subjectLosses: subjectLosses.slice(),
-                priorLosses: priorLosses.slice(),
-                totalLosses: totalLosses.slice(),
-            },
+            meta: { step, iteration: t + 1, weights: [...weights], subjectLoss },
         };
         step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: bars(weights, "active", "w"),
+            edges: [],
+            description: `Step ${t + 1}: prior loss ${priorLoss.toFixed(5)}, scaled by prior weight ${lambdaPrior}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { step, iteration: t + 1, weights: [...weights], priorLoss, lambdaPrior },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: bars(weights, t === steps - 1 ? "sorted" : "active", "w"),
+            edges: [],
+            description: `Step ${t + 1}: subtract learning rate ${learningRate} times the combined gradient; combined loss ${totalLoss.toFixed(5)}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { step, iteration: t + 1, weights: [...weights], totalLoss },
+        };
+        step += 1;
+
+        if (t === steps - 1) {
+            yield {
+                stepNumber: step,
+                entities: bars(weights, "sorted", "w"),
+                edges: [],
+                description: `Recorded losses for all ${steps} steps; final combined loss ${totalLoss.toFixed(5)}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: {
+                    step,
+                    iteration: t + 1,
+                    weights: [...weights],
+                    subjectLoss,
+                    priorLoss,
+                    totalLoss,
+                    subjectLosses: subjectLosses.slice(),
+                    priorLosses: priorLosses.slice(),
+                    totalLosses: totalLosses.slice(),
+                },
+            };
+            step += 1;
+        }
     }
+
+    yield {
+        stepNumber: step,
+        entities: bars(weights, "sorted", "w"),
+        edges: [],
+        description: `Repeated for the fixed ${steps} step(s).`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { step, weights: [...weights], totalLosses: totalLosses.slice() },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

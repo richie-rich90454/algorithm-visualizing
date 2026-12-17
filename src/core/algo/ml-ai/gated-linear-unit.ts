@@ -72,9 +72,18 @@ function makeCells(rows: GluRow[], revealed: number): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<{ x: Matrix; w1: Matrix; w2: Matrix }> | null) ?? {};
-    const x = task.x ?? [[1, 2], [3, -1]];
-    const w1 = task.w1 ?? [[1, 0], [0, 1]];
-    const w2 = task.w2 ?? [[0.5, -0.5], [-0.5, 0.5]];
+    const x = task.x ?? [
+        [1, 2],
+        [3, -1],
+    ];
+    const w1 = task.w1 ?? [
+        [1, 0],
+        [0, 1],
+    ];
+    const w2 = task.w2 ?? [
+        [0.5, -0.5],
+        [-0.5, 0.5],
+    ];
     const rows = gluForward(x, w1, w2);
     const cols = 4;
     let step = 0;
@@ -85,21 +94,88 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Apply a GLU to ${rows.length} rows: one projection is gated by a sigmoid of the other.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: rows.length, cols, outputs: rows.flatMap((r) => r.output), outCols: (w1[0]?.length ?? 0) },
+        meta: {
+            rows: rows.length,
+            cols,
+            outputs: rows.flatMap((r) => r.output),
+            outCols: w1[0]?.length ?? 0,
+        },
     };
     step += 1;
     for (let i = 0; i < rows.length; i += 1) {
+        const row = rows[i];
+        const states = ["active", "comparing", "idle", "idle"];
         yield {
             stepNumber: step,
             entities: makeCells(rows, i),
             edges: [],
-            description: `Row ${i}: linear ${rows[i]?.linear.map((v) => v.toFixed(2)).join(",")}, gate ${rows[i]?.gate.map((v) => v.toFixed(2)).join(",")}, output ${rows[i]?.output.map((v) => v.toFixed(2)).join(",")}.`,
-            codeLineNumber: i === 0 ? 1 : 3,
+            description: `Row ${i}: linear projection a = x times W1 = [${(row?.linear ?? []).map((v) => v.toFixed(2)).join(",")}].`,
+            codeLineNumber: 1,
             layout: "grid",
-            meta: { rows: rows.length, cols, current: i, outputs: rows.flatMap((r) => r.output), outCols: (w1[0]?.length ?? 0) },
+            meta: {
+                rows: rows.length,
+                cols,
+                current: i,
+                linear: row?.linear,
+                outputs: rows.flatMap((r) => r.output),
+                outCols: w1[0]?.length ?? 0,
+                states,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(rows, i),
+            edges: [],
+            description: `Row ${i}: gate logits b = x times W2 = [${(row?.gateLogit ?? []).map((v) => v.toFixed(2)).join(",")}].`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                rows: rows.length,
+                cols,
+                current: i,
+                gateLogit: row?.gateLogit,
+                outputs: rows.flatMap((r) => r.output),
+                outCols: w1[0]?.length ?? 0,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(rows, i),
+            edges: [],
+            description: `Row ${i}: gate g = sigmoid(b) = [${(row?.gate ?? []).map((v) => v.toFixed(2)).join(",")}], output a times g = [${(row?.output ?? []).map((v) => v.toFixed(2)).join(",")}].`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: {
+                rows: rows.length,
+                cols,
+                current: i,
+                gate: row?.gate,
+                output: row?.output,
+                outputs: rows.flatMap((r) => r.output),
+                outCols: w1[0]?.length ?? 0,
+            },
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(rows, rows.length - 1),
+        edges: [],
+        description: "Stored the linear value, logit, gate, and output for every row.",
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            rows: rows.length,
+            cols,
+            outputs: rows.flatMap((r) => r.output),
+            outCols: w1[0]?.length ?? 0,
+        },
+    };
+    step += 1;
+
     yield {
         stepNumber: step,
         entities: makeCells(rows, rows.length - 1),
@@ -107,7 +183,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: "Done: each output is the linear projection scaled by a learned sigmoid gate.",
         codeLineNumber: 5,
         layout: "grid",
-        meta: { rows: rows.length, cols, outputs: rows.flatMap((r) => r.output), outCols: (w1[0]?.length ?? 0), done: true },
+        meta: {
+            rows: rows.length,
+            cols,
+            outputs: rows.flatMap((r) => r.output),
+            outCols: w1[0]?.length ?? 0,
+            done: true,
+        },
     };
 }
 
@@ -140,7 +222,20 @@ const module: AlgorithmModule = {
     name: "Gated Linear Unit",
     category: "ml-ai",
     complexity: { time: "O(rows * d * m)", space: "O(rows * m)" },
-    defaultInput: { x: [[1, 2], [3, -1]], w1: [[1, 0], [0, 1]], w2: [[0.5, -0.5], [-0.5, 0.5]] },
+    defaultInput: {
+        x: [
+            [1, 2],
+            [3, -1],
+        ],
+        w1: [
+            [1, 0],
+            [0, 1],
+        ],
+        w2: [
+            [0.5, -0.5],
+            [-0.5, 0.5],
+        ],
+    },
     visualType: "grid",
     run,
     pseudocode: [

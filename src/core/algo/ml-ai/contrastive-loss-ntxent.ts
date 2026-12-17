@@ -54,7 +54,12 @@ function similarityMatrix(embeddings: Vector[], tau: number): number[][] {
     return embeddings.map((a) => embeddings.map((b) => cosine(a, b) / tau));
 }
 
-function makeCells(sim: number[][], pairOf: number[], anchor: number, done: boolean): VisualEntity[] {
+function makeCells(
+    sim: number[][],
+    pairOf: number[],
+    anchor: number,
+    done: boolean,
+): VisualEntity[] {
     const cells: VisualEntity[] = [];
     for (let i = 0; i < sim.length; i += 1) {
         for (let j = 0; j < sim.length; j += 1) {
@@ -92,7 +97,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [-1, 0],
         [-0.9, -0.1],
     ];
-    const tau = typeof task.temperature === "number" && task.temperature > 0 ? task.temperature : 0.5;
+    const tau =
+        typeof task.temperature === "number" && task.temperature > 0 ? task.temperature : 0.5;
     const m = embeddings.length;
     const pairOf = embeddings.map((_v, i) => (i % 2 === 0 ? i + 1 : i - 1));
     const sim = similarityMatrix(embeddings, tau);
@@ -106,6 +112,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         codeLineNumber: 0,
         layout: "grid",
         meta: { rows: m, cols: m, views: m, temperature: tau, loss: 0, anchorLosses: [] },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(sim, pairOf, -1, false),
+        edges: [],
+        description: `Pairwise cosine similarities divided by temperature ${tau}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: m, cols: m, views: m, temperature: tau, similarity: sim },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(sim, pairOf, -1, false),
+        edges: [],
+        description: `Positive partner of each anchor view: ${pairOf.map((p, i) => `${i}->${p}`).join(", ")}.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { rows: m, cols: m, views: m, temperature: tau, pairOf },
     };
     step += 1;
 
@@ -125,7 +153,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         const positive = row[pairOf[i] ?? 0] ?? 0;
-        const anchorLoss = -((positive - maxLogit) - Math.log(denom));
+        const anchorLoss = -(positive - maxLogit - Math.log(denom));
         anchorLosses.push(anchorLoss);
         yield {
             stepNumber: step,
@@ -154,8 +182,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(sim, pairOf, -1, true),
         edges: [],
+        description: `Average the per-anchor negative log probabilities: ${totalLoss.toFixed(6)}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { rows: m, cols: m, views: m, temperature: tau, loss: totalLoss, anchorLosses },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(sim, pairOf, -1, true),
+        edges: [],
         description: `Done: mean NT-Xent loss over ${m} anchors = ${totalLoss.toFixed(6)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "grid",
         meta: { rows: m, cols: m, views: m, temperature: tau, loss: totalLoss, anchorLosses },
     };
@@ -207,8 +246,7 @@ const module: AlgorithmModule = {
         "compute every pairwise cosine similarity divided by temperature",
         "for each anchor view identify its positive partner",
         "form a softmax over all other views in the batch",
-        "take the negative log of the probability on the positive",
-        "average the per-anchor losses over the batch",
+        "take the negative log of the positive probability and average over anchors",
         "done: report the mean NT-Xent loss",
     ],
 };

@@ -79,9 +79,18 @@ function makeCells(rows: GegluRow[], revealed: number): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<{ x: Matrix; w1: Matrix; w2: Matrix }> | null) ?? {};
-    const x = task.x ?? [[1, 2], [0, -1]];
-    const w1 = task.w1 ?? [[1, 0], [0, 1]];
-    const w2 = task.w2 ?? [[1, -1], [0.5, 2]];
+    const x = task.x ?? [
+        [1, 2],
+        [0, -1],
+    ];
+    const w1 = task.w1 ?? [
+        [1, 0],
+        [0, 1],
+    ];
+    const w2 = task.w2 ?? [
+        [1, -1],
+        [0.5, 2],
+    ];
     const rows = gegluForward(x, w1, w2);
     const cols = 4;
     let step = 0;
@@ -92,21 +101,85 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `GeGLU on ${rows.length} rows: gate an up-projection with a Gaussian Error Linear Unit.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: rows.length, cols, outputs: rows.flatMap((r) => r.output), outCols: (w1[0]?.length ?? 0) },
+        meta: {
+            rows: rows.length,
+            cols,
+            outputs: rows.flatMap((r) => r.output),
+            outCols: w1[0]?.length ?? 0,
+        },
     };
     step += 1;
     for (let i = 0; i < rows.length; i += 1) {
+        const row = rows[i];
         yield {
             stepNumber: step,
             entities: makeCells(rows, i),
             edges: [],
-            description: `Row ${i}: up ${rows[i]?.up.map((v) => v.toFixed(2)).join(",")}, GELU ${rows[i]?.activated.map((v) => v.toFixed(2)).join(",")}, output ${rows[i]?.output.map((v) => v.toFixed(2)).join(",")}.`,
-            codeLineNumber: i === 0 ? 1 : 3,
+            description: `Row ${i}: up projection a = x times W1 = [${(row?.up ?? []).map((v) => v.toFixed(2)).join(",")}].`,
+            codeLineNumber: 1,
             layout: "grid",
-            meta: { rows: rows.length, cols, current: i, outputs: rows.flatMap((r) => r.output), outCols: (w1[0]?.length ?? 0) },
+            meta: {
+                rows: rows.length,
+                cols,
+                current: i,
+                up: row?.up,
+                outputs: rows.flatMap((r) => r.output),
+                outCols: w1[0]?.length ?? 0,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(rows, i),
+            edges: [],
+            description: `Row ${i}: gate projection b = x times W2 = [${(row?.gate ?? []).map((v) => v.toFixed(2)).join(",")}].`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                rows: rows.length,
+                cols,
+                current: i,
+                gate: row?.gate,
+                outputs: rows.flatMap((r) => r.output),
+                outCols: w1[0]?.length ?? 0,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(rows, i),
+            edges: [],
+            description: `Row ${i}: GELU(b) with the tanh approximation = [${(row?.activated ?? []).map((v) => v.toFixed(2)).join(",")}].`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: {
+                rows: rows.length,
+                cols,
+                current: i,
+                activated: row?.activated,
+                outputs: rows.flatMap((r) => r.output),
+                outCols: w1[0]?.length ?? 0,
+            },
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(rows, rows.length - 1),
+        edges: [],
+        description: "Multiply the up projection by GELU of the gate for every row.",
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            rows: rows.length,
+            cols,
+            outputs: rows.flatMap((r) => r.output),
+            outCols: w1[0]?.length ?? 0,
+        },
+    };
+    step += 1;
+
     yield {
         stepNumber: step,
         entities: makeCells(rows, rows.length - 1),
@@ -114,7 +187,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: "Done: GeGLU scales the up-projection by a smooth Gaussian gate.",
         codeLineNumber: 5,
         layout: "grid",
-        meta: { rows: rows.length, cols, outputs: rows.flatMap((r) => r.output), outCols: (w1[0]?.length ?? 0), done: true },
+        meta: {
+            rows: rows.length,
+            cols,
+            outputs: rows.flatMap((r) => r.output),
+            outCols: w1[0]?.length ?? 0,
+            done: true,
+        },
     };
 }
 
@@ -147,7 +226,20 @@ const module: AlgorithmModule = {
     name: "GeGLU Activation",
     category: "ml-ai",
     complexity: { time: "O(rows * d * m)", space: "O(rows * m)" },
-    defaultInput: { x: [[1, 2], [0, -1]], w1: [[1, 0], [0, 1]], w2: [[1, -1], [0.5, 2]] },
+    defaultInput: {
+        x: [
+            [1, 2],
+            [0, -1],
+        ],
+        w1: [
+            [1, 0],
+            [0, 1],
+        ],
+        w2: [
+            [1, -1],
+            [0.5, 2],
+        ],
+    },
     visualType: "grid",
     run,
     pseudocode: [

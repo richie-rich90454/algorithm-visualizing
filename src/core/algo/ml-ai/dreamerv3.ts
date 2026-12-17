@@ -74,14 +74,21 @@ export function worldStep(h: number[], action: number): { next: number[]; reward
     const M = WORLD_M[a] ?? WORLD_M[0]!;
     const bias = WORLD_B[a] ?? WORLD_B[0]!;
     const c = WORLD_C[a] ?? WORLD_C[0]!;
-    const next = M.map((row, i) => Math.tanh((row[0] ?? 0) * (h[0] ?? 0) + (row[1] ?? 0) * (h[1] ?? 0) + (bias[i] ?? 0)));
+    const next = M.map((row, i) =>
+        Math.tanh((row[0] ?? 0) * (h[0] ?? 0) + (row[1] ?? 0) * (h[1] ?? 0) + (bias[i] ?? 0)),
+    );
     const reward = clamp((c[0] ?? 0) * (h[0] ?? 0) + (c[1] ?? 0) * (h[1] ?? 0), -1, 1);
     return { next, reward };
 }
 
 /** Imagine H steps and return the discounted reward backup. */
 export function dreamerRollout(h0: number[], actions: number[], gamma: number) {
-    const steps: Array<{ state: number[]; nextState: number[]; reward: number; contribution: number }> = [];
+    const steps: Array<{
+        state: number[];
+        nextState: number[];
+        reward: number;
+        contribution: number;
+    }> = [];
     let h = h0.slice();
     let value = 0;
     for (let t = 0; t < actions.length; t += 1) {
@@ -148,20 +155,73 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(current?.state ?? h0),
             edges: [],
-            description: `Imagined step ${t}, action ${actions[t]}: reward ${(current?.reward ?? 0).toFixed(3)}, discounted contribution ${(current?.contribution ?? 0).toFixed(3)}.`,
+            description: `Imagined step ${t}: choose the prescribed action ${actions[t]}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: {
+                ...base,
+                phase: "rollout",
+                t,
+                action: actions[t],
+                value: contributions.slice(0, t).reduce((a, b) => a + b, 0),
+                states: states.flat(),
+                valueSeries: contributions.slice(0, t),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(current?.state ?? h0),
+            edges: [],
+            description: `Imagined step ${t}: predict reward ${(current?.reward ?? 0).toFixed(3)} from the current latent.`,
             codeLineNumber: 2,
             layout: "grid",
             meta: {
                 ...base,
                 phase: "rollout",
                 t,
+                reward: current?.reward ?? 0,
                 value: contributions.slice(0, t + 1).reduce((a, b) => a + b, 0),
                 states: states.flat(),
                 valueSeries: contributions.slice(0, t + 1),
             },
         };
         step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(current?.nextState ?? current?.state ?? h0),
+            edges: [],
+            description: `Imagined step ${t}: apply the transition model to obtain the next latent.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: {
+                ...base,
+                phase: "rollout",
+                t,
+                nextState: current?.nextState ?? current?.state ?? h0,
+                states: states.flat(),
+                valueSeries: contributions.slice(0, t + 1),
+            },
+        };
+        step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(rollout.finalState),
+        edges: [],
+        description: `Add each discounted reward gamma^t times r_t to the value: ${rollout.value.toFixed(3)}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            ...base,
+            phase: "value",
+            value: rollout.value,
+            states: states.flat(),
+            valueSeries: contributions,
+        },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

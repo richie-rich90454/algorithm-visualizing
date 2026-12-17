@@ -23,9 +23,7 @@ export function huberFor(residual: number, delta: number): HuberResult {
     const threshold = delta > 0 ? delta : 1;
     const magnitude = Math.abs(residual);
     const quadratic = magnitude <= threshold;
-    const loss = quadratic
-        ? 0.5 * residual * residual
-        : threshold * (magnitude - 0.5 * threshold);
+    const loss = quadratic ? 0.5 * residual * residual : threshold * (magnitude - 0.5 * threshold);
     return { residual, delta: threshold, loss, quadratic };
 }
 
@@ -33,13 +31,25 @@ function makeCells(results: HuberResult[], revealed: number, current: number): V
     const entities: VisualEntity[] = [];
     const columns = ["residual", "|r|", "region", "loss"];
     results.forEach((result, row) => {
-        const values = [result.residual, Math.abs(result.residual), result.quadratic ? 1 : 0, result.loss];
+        const values = [
+            result.residual,
+            Math.abs(result.residual),
+            result.quadratic ? 1 : 0,
+            result.loss,
+        ];
         columns.forEach((column, col) => {
             const shown = row <= revealed;
             const state: EntityState = row === current ? "comparing" : shown ? "sorted" : "idle";
-            const text = column === "region"
-                ? (shown ? (result.quadratic ? "quadratic" : "linear") : "?")
-                : (shown ? `${column} ${(values[col] ?? 0).toFixed(3)}` : "?");
+            const text =
+                column === "region"
+                    ? shown
+                        ? result.quadratic
+                            ? "quadratic"
+                            : "linear"
+                        : "?"
+                    : shown
+                      ? `${column} ${(values[col] ?? 0).toFixed(3)}`
+                      : "?";
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell",
@@ -58,13 +68,16 @@ function makeCells(results: HuberResult[], revealed: number, current: number): V
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { predictions?: number[]; targets?: number[]; delta?: number } | null) ?? {};
-    const predictions: number[] = Array.isArray(task.predictions) && task.predictions.length > 0
-        ? task.predictions
-        : [1.1, 0.4, -0.8, 2.6, 0.05, -1.9];
-    const targets: number[] = Array.isArray(task.targets) && task.targets.length === predictions.length
-        ? task.targets
-        : [1, 0, -1, 2, 0, -1];
+    const task =
+        (input as { predictions?: number[]; targets?: number[]; delta?: number } | null) ?? {};
+    const predictions: number[] =
+        Array.isArray(task.predictions) && task.predictions.length > 0
+            ? task.predictions
+            : [1.1, 0.4, -0.8, 2.6, 0.05, -1.9];
+    const targets: number[] =
+        Array.isArray(task.targets) && task.targets.length === predictions.length
+            ? task.targets
+            : [1, 0, -1, 2, 0, -1];
     const delta = typeof task.delta === "number" && task.delta > 0 ? task.delta : 1;
     const residuals = predictions.map((prediction, i) => prediction - (targets[i] ?? 0));
     const results = residuals.map((r) => huberFor(r, delta));
@@ -90,10 +103,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(results, i, i),
             edges: [],
-            description: `Example ${i}: residual ${(r?.residual ?? 0).toFixed(3)} is in the ${r?.quadratic ? "quadratic" : "linear"} region, loss ${(r?.loss ?? 0).toFixed(4)}.`,
-            codeLineNumber: r?.quadratic ? 2 : 3,
+            description: `Example ${i}: absolute residual ${Math.abs(r?.residual ?? 0).toFixed(3)}.`,
+            codeLineNumber: 1,
             layout: "grid",
-            meta: { ...metaBase, current: i, losses },
+            meta: { ...metaBase, current: i, residual: r?.residual, losses },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(results, i, i),
+            edges: [],
+            description: `Example ${i}: residual ${(r?.residual ?? 0).toFixed(3)} is in the ${r?.quadratic ? "quadratic" : "linear"} region, loss ${(r?.loss ?? 0).toFixed(4)}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { ...metaBase, current: i, residual: r?.residual, losses },
         };
         step += 1;
     }
@@ -102,8 +125,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(results, results.length - 1, -1),
         edges: [],
+        description: "Assign each chosen branch value as the example loss.",
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { ...metaBase, losses },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(results, results.length - 1, -1),
+        edges: [],
         description: `Done: mean Huber loss over the batch is ${mean.toFixed(4)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ...metaBase, losses, done: true },
     };
@@ -148,8 +182,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "for each example compute the residual as prediction minus target",
         "take the absolute value of the residual",
-        "if it is at most delta use one half of the residual squared",
-        "otherwise use delta times the absolute residual minus half of delta",
+        "use one half of the residual squared when it is at most delta, otherwise delta times the absolute residual minus half of delta",
         "assign the chosen value as the example loss",
         "accumulate the losses over the batch; then report the mean Huber loss",
     ],

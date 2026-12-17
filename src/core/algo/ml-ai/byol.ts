@@ -85,27 +85,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: makeBars(y1, "active", "view1"),
+        edges: [],
+        description: `Encoded both views with the online encoder: y1 = [${y1.map((v) => v.toFixed(3)).join(", ")}], y2 = [${y2.map((v) => v.toFixed(3)).join(", ")}].`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { step, y1, y2 },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: makeBars(p1, "active", "pred"),
         edges: [],
-        description: "Computed the online predictions and the stopped-gradient targets for both views.",
+        description:
+            "Computed the online predictions and the stopped-gradient targets for both views.",
         codeLineNumber: 2,
         layout: "array",
         meta: { step, predictions: p1, target: t2 },
     };
     step += 1;
 
-    const gradPredictor = predictor.map((_v, i) =>
-        ((p1[i] ?? 0) - (t2[i] ?? 0)) * (y1[i] ?? 0) + ((p2[i] ?? 0) - (t1[i] ?? 0)) * (y2[i] ?? 0),
+    const gradPredictor = predictor.map(
+        (_v, i) =>
+            ((p1[i] ?? 0) - (t2[i] ?? 0)) * (y1[i] ?? 0) +
+            ((p2[i] ?? 0) - (t1[i] ?? 0)) * (y2[i] ?? 0),
     );
-    const gradOnline = online.map((_v, i) =>
-        ((p1[i] ?? 0) - (t2[i] ?? 0)) * (predictor[i] ?? 0) * (view1[i] ?? 0) +
-        ((p2[i] ?? 0) - (t1[i] ?? 0)) * (predictor[i] ?? 0) * (view2[i] ?? 0),
+    const gradOnline = online.map(
+        (_v, i) =>
+            ((p1[i] ?? 0) - (t2[i] ?? 0)) * (predictor[i] ?? 0) * (view1[i] ?? 0) +
+            ((p2[i] ?? 0) - (t1[i] ?? 0)) * (predictor[i] ?? 0) * (view2[i] ?? 0),
     );
-
-    for (let i = 0; i < online.length; i += 1) {
-        predictor[i] = (predictor[i] ?? 0) - lr * (gradPredictor[i] ?? 0);
-        online[i] = (online[i] ?? 0) - lr * (gradOnline[i] ?? 0);
-    }
     const loss =
         0.5 *
         (p1.reduce((s, v, i) => s + (v - (t2[i] ?? 0)) ** 2, 0) +
@@ -113,10 +123,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: makeBars(p1, "comparing", "pred"),
+        edges: [],
+        description: `Symmetric squared matching loss ${loss.toFixed(6)} between predictions and detached targets.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { step, loss, p1, p2, t1, t2 },
+    };
+    step += 1;
+
+    for (let i = 0; i < online.length; i += 1) {
+        predictor[i] = (predictor[i] ?? 0) - lr * (gradPredictor[i] ?? 0);
+        online[i] = (online[i] ?? 0) - lr * (gradOnline[i] ?? 0);
+    }
+
+    yield {
+        stepNumber: step,
         entities: makeBars(online, "active", "online"),
         edges: [],
         description: `Asymmetry loss ${loss.toFixed(6)} backpropagated into the online and predictor weights only.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { step, loss, online: online.slice(), predictor: predictor.slice() },
     };
@@ -131,8 +157,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(target, "sorted", "target"),
         edges: [],
+        description: `Moved the target encoder by exponential moving average with decay ${decay}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { step, target: target.slice(), previousTarget: before, decay },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(target, "sorted", "target"),
+        edges: [],
         description: `Done: the target encoder moved by exponential moving average with decay ${decay}, loss ${loss.toFixed(6)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 6,
         layout: "array",
         meta: {
             step,
@@ -193,8 +230,7 @@ const module: AlgorithmModule = {
         "compute the symmetric squared matching loss",
         "backpropagate into the online and predictor weights only",
         "move the target weights by exponential moving average",
-        "record the loss and all three weight vectors",
-        "done: report the final representations",
+        "record the loss and all three weight vectors; done: report the final representations",
     ],
 };
 

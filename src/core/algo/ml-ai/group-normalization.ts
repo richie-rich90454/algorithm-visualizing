@@ -96,17 +96,48 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let c = start; c < end; c += 1) {
                 const scale = gamma[c] ?? 1;
                 const shift = beta[c] ?? 0;
-                normalized[n]![c] = scale * (((row[c] ?? 0) - mu) / Math.sqrt(variance + epsilon)) + shift;
+                normalized[n]![c] =
+                    scale * (((row[c] ?? 0) - mu) / Math.sqrt(variance + epsilon)) + shift;
             }
         }
         stats.push(sampleStats);
 
         yield {
             stepNumber: step,
+            entities: makeBars(normalized[n] ?? [], "active", "mean"),
+            edges: [],
+            description: `Sample ${n}: group means [${sampleStats.map((s) => s.mean.toFixed(3)).join(", ")}].`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: {
+                step,
+                sample: n,
+                groupMeans: sampleStats.map((s) => s.mean),
+                output: (normalized[n] ?? []).slice(),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(normalized[n] ?? [], "active", "var"),
+            edges: [],
+            description: `Sample ${n}: group variances [${sampleStats.map((s) => s.variance.toFixed(3)).join(", ")}].`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                step,
+                sample: n,
+                groupVariances: sampleStats.map((s) => s.variance),
+                output: (normalized[n] ?? []).slice(),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
             entities: makeBars(normalized[n] ?? [], "active", "norm"),
             edges: [],
-            description: `Sample ${n}: normalized each group with its own mean and variance, then applied the per-channel scale and shift.`,
-            codeLineNumber: 4,
+            description: `Sample ${n}: subtract each group mean and divide by the square root of its variance plus epsilon.`,
+            codeLineNumber: 3,
             layout: "array",
             meta: {
                 step,
@@ -117,7 +148,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(normalized[n] ?? [], "active", "norm"),
+            edges: [],
+            description: `Sample ${n}: applied the per-channel scale gamma and shift beta.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: { step, sample: n, output: (normalized[n] ?? []).slice() },
+        };
+        step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(normalized[0] ?? [], "sorted", "stored"),
+        edges: [],
+        description: "Stored the normalized values for every sample.",
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { step, output: (normalized[0] ?? []).slice(), allOutput: normalized.flat(), groups },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

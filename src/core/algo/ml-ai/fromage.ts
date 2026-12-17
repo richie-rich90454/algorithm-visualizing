@@ -74,7 +74,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     while (theta.length < target.length) theta.push(0);
     const steps = typeof task.steps === "number" ? Math.max(1, Math.floor(task.steps)) : 25;
-    const lr = typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.2;
+    const lr =
+        typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.2;
     const wd = typeof task.weightDecay === "number" && task.weightDecay >= 0 ? task.weightDecay : 0;
     const dim = target.length;
 
@@ -87,7 +88,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Initialize ${dim} weights for FROMAGE; target objective is zero at the target vector.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { step: 0, objective: objective(theta, target), trustRatio: 1, weights: theta.slice(), target: target.slice() },
+        meta: {
+            step: 0,
+            objective: objective(theta, target),
+            trustRatio: 1,
+            weights: theta.slice(),
+            target: target.slice(),
+        },
     };
     step += 1;
 
@@ -104,12 +111,50 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             theta[i] = (theta[i] ?? 0) - lr * trustRatio * ((grad[i] ?? 0) + wd * (theta[i] ?? 0));
         }
         const currentStates: EntityState[] = theta.map(() => "active");
+        if (t === 1) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, target, currentStates),
+                edges: [],
+                description: `Step ${t}: gradient = weight minus target, norm ${gradNorm.toFixed(3)}.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: {
+                    step: t,
+                    objective: objective(theta, target),
+                    trustRatio,
+                    weightNorm,
+                    gradNorm,
+                    weights: theta.slice(),
+                    target: target.slice(),
+                },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, target, currentStates),
+                edges: [],
+                description: `Step ${t}: trust ratio = weight norm ${weightNorm.toFixed(3)} over gradient norm ${gradNorm.toFixed(3)} = ${trustRatio.toFixed(3)}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    step: t,
+                    objective: objective(theta, target),
+                    trustRatio,
+                    weightNorm,
+                    gradNorm,
+                    weights: theta.slice(),
+                    target: target.slice(),
+                },
+            };
+            step += 1;
+        }
         yield {
             stepNumber: step,
             entities: makeBars(theta, target, currentStates),
             edges: [],
-            description: `Step ${t}: weight norm ${weightNorm.toFixed(3)}, gradient norm ${gradNorm.toFixed(3)}, trust ratio ${trustRatio.toFixed(3)}, objective ${objective(theta, target).toFixed(4)}.`,
-            codeLineNumber: t === steps ? 5 : 2,
+            description: `Step ${t}: subtract learning rate ${lr} times trust ratio times gradient; objective ${objective(theta, target).toFixed(4)}.`,
+            codeLineNumber: 3,
             layout: "array",
             meta: {
                 step: t,
@@ -126,12 +171,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeBars(theta, target, theta.map(() => "sorted")),
+        entities: makeBars(
+            theta,
+            target,
+            theta.map(() => "sorted"),
+        ),
         edges: [],
         description: `Done after ${steps} steps: objective ${objective(theta, target).toFixed(6)}, final trust ratio ${trustRatio.toFixed(3)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { step, objective: objective(theta, target), trustRatio, weights: theta.slice(), target: target.slice(), done: true },
+        meta: {
+            step,
+            objective: objective(theta, target),
+            trustRatio,
+            weights: theta.slice(),
+            target: target.slice(),
+            done: true,
+        },
     };
 }
 
@@ -164,17 +220,21 @@ const module: AlgorithmModule = {
     name: "FROMAGE Optimizer",
     category: "ml-ai",
     complexity: { time: "O(steps * d)", space: "O(d)" },
-    defaultInput: { target: [1, -2, 0.5, 3], initial: [0, 0, 0, 0], steps: 25, learningRate: 0.2, weightDecay: 0 },
+    defaultInput: {
+        target: [1, -2, 0.5, 3],
+        initial: [0, 0, 0, 0],
+        steps: 25,
+        learningRate: 0.2,
+        weightDecay: 0,
+    },
     visualType: "array",
     run,
     pseudocode: [
         "initialize the parameter vector and read the target",
-        "repeat for the chosen number of steps",
         "compute the gradient as the weight minus the target",
-        "set the trust ratio to weight norm over gradient norm",
+        "set the trust ratio to weight norm over gradient norm, clamped to a safe range",
         "subtract learning rate times trust ratio times gradient",
-        "record the new weights and objective value",
-        "done: report the final weights and objective",
+        "record the new weights; done: report the final weights and objective",
     ],
 };
 

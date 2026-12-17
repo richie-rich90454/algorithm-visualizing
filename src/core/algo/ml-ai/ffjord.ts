@@ -108,14 +108,23 @@ function bars(values: number[], states: EntityState[]): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as FfjordInput | null) ?? {};
-    const matrix: number[][] = task.matrix ?? [[-1, 0.2], [0.1, -2]];
+    const matrix: number[][] = task.matrix ?? [
+        [-1, 0.2],
+        [0.1, -2],
+    ];
     const x0: number[] = task.x0 ?? [1, 0.5];
     const totalTime = typeof task.totalTime === "number" ? task.totalTime : 1;
     const steps = typeof task.steps === "number" ? Math.max(1, task.steps) : 5;
-    const traceSamples = typeof task.traceSamples === "number" ? Math.max(1, task.traceSamples) : 256;
+    const traceSamples =
+        typeof task.traceSamples === "number" ? Math.max(1, task.traceSamples) : 256;
     const seed = typeof task.seed === "number" ? task.seed : 11;
     const { trajectory, logp, trace, logps } = ffjordFlow(
-        matrix, x0, totalTime, steps, traceSamples, seed,
+        matrix,
+        x0,
+        totalTime,
+        steps,
+        traceSamples,
+        seed,
     );
 
     let step = 0;
@@ -130,26 +139,68 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: bars([...x0, trace], x0.map((): EntityState => "unvisited").concat("comparing")),
+        edges: [],
+        description: `Estimate the Jacobian trace with Hutchinson random signs: ${trace.toFixed(4)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { trace, logp: 0, trajectory: [x0], logps: [0] },
+    };
+    step += 1;
+
     for (let i = 1; i < trajectory.length; i += 1) {
         const point = trajectory[i] ?? [];
         yield {
             stepNumber: step,
-            entities: bars([...point, logps[i] ?? 0], point.map((): EntityState => "active").concat("comparing")),
+            entities: bars(
+                [...point, logps[i] ?? 0],
+                point.map((): EntityState => "active").concat("comparing"),
+            ),
             edges: [],
-            description: `Step ${i}: state (${point.map((v) => v.toFixed(2)).join(", ")}), log density ${(logps[i] ?? 0).toFixed(3)}.`,
-            codeLineNumber: 1,
+            description: `Step ${i}: advance the state along the vector field to (${point.map((v) => v.toFixed(2)).join(", ")}).`,
+            codeLineNumber: 2,
             layout: "array",
-            meta: { trace, logp: logps[i] ?? 0, trajectory: trajectory.slice(0, i + 1), logps: logps.slice(0, i + 1) },
+            meta: {
+                trace,
+                logp: logps[i] ?? 0,
+                trajectory: trajectory.slice(0, i + 1),
+                logps: logps.slice(0, i + 1),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: bars(
+                [...point, logps[i] ?? 0],
+                point.map((): EntityState => "active").concat("comparing"),
+            ),
+            edges: [],
+            description: `Step ${i}: decrease the log density by trace times the step size to ${(logps[i] ?? 0).toFixed(3)}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                trace,
+                logp: logps[i] ?? 0,
+                trajectory: trajectory.slice(0, i + 1),
+                logps: logps.slice(0, i + 1),
+            },
         };
         step += 1;
     }
 
     yield {
         stepNumber: step,
-        entities: bars([...(trajectory[trajectory.length - 1] ?? []), logp], (trajectory[trajectory.length - 1] ?? []).map((): EntityState => "sorted").concat("sorted")),
+        entities: bars(
+            [...(trajectory[trajectory.length - 1] ?? []), logp],
+            (trajectory[trajectory.length - 1] ?? [])
+                .map((): EntityState => "sorted")
+                .concat("sorted"),
+        ),
         edges: [],
-        description: `Done: estimated trace ${trace.toFixed(4)}, final log density ${logp.toFixed(4)}.`,
-        codeLineNumber: 2,
+        description: `Done: recorded state and log density; estimated trace ${trace.toFixed(4)}, final log density ${logp.toFixed(4)}.`,
+        codeLineNumber: 4,
         layout: "array",
         meta: { trace, logp, trajectory, logps },
     };
@@ -185,7 +236,10 @@ const module: AlgorithmModule = {
     category: "ml-ai",
     complexity: { time: "O(steps * samples * d squared)", space: "O(steps d)" },
     defaultInput: {
-        matrix: [[-1, 0.2], [0.1, -2]],
+        matrix: [
+            [-1, 0.2],
+            [0.1, -2],
+        ],
         x0: [1, 0.5],
         totalTime: 1,
         steps: 5,
@@ -197,9 +251,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the dynamics matrix, initial state and time span",
         "estimate the Jacobian trace with Hutchinson random signs",
-        "for each time step advance the state along the vector field; then report the trajectory and final log density",
-        "decrease log density by trace times the step size",
-        "record the state and log density",
+        "for each time step advance the state along the vector field",
+        "decrease the log density by trace times the step size",
+        "record the state and log density; done",
     ],
 };
 

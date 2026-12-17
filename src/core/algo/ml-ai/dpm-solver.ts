@@ -72,7 +72,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Start from x = ${startValue} at noise level sigma = ${sigmas[0]}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { rows: 1, cols: sigmas.length, sigmas, levels: sigmas.length, denoised, currentSigma: sigmas[0] ?? 0 },
+        meta: {
+            rows: 1,
+            cols: sigmas.length,
+            sigmas,
+            levels: sigmas.length,
+            denoised,
+            currentSigma: sigmas[0] ?? 0,
+        },
     };
     step += 1;
 
@@ -80,23 +87,74 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const sigma = sigmas[i] ?? 1;
         const nextSigma = sigmas[i + 1] ?? sigma;
         const ratio = sigma !== 0 ? nextSigma / sigma : 0;
+        yield {
+            stepNumber: step,
+            entities: makeBars(trajectory, i + 1),
+            edges: [],
+            description: `Step ${i + 1}: noise level ${sigma} to ${nextSigma}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { rows: 1, cols: sigmas.length, sigmas, denoised, step: i + 1, sigma, nextSigma },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(trajectory, i + 1),
+            edges: [],
+            description: `Step ${i + 1}: exact ratio sigma_next over sigma = ${ratio.toFixed(3)}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                rows: 1,
+                cols: sigmas.length,
+                sigmas,
+                denoised,
+                step: i + 1,
+                sigma,
+                nextSigma,
+                ratio: Number(ratio.toFixed(8)),
+            },
+        };
+        step += 1;
         x = denoised + (x - denoised) * ratio;
         trajectory.push(Number(x.toFixed(8)));
         yield {
             stepNumber: step,
             entities: makeBars(trajectory, i + 1),
             edges: [],
-            description: `Step ${i + 1}: sigma ${sigma} to ${nextSigma}, exact ratio ${ratio.toFixed(3)} gives x = ${x.toFixed(4)}.`,
-            codeLineNumber: 2,
+            description: `Step ${i + 1}: x = denoised + (x - denoised) times the ratio = ${x.toFixed(4)}.`,
+            codeLineNumber: 3,
             layout: "array",
-            meta: { rows: 1, cols: sigmas.length, sigmas, denoised, step: i + 1, sigma, nextSigma, ratio: Number(ratio.toFixed(8)), x: Number(x.toFixed(8)) },
+            meta: {
+                rows: 1,
+                cols: sigmas.length,
+                sigmas,
+                denoised,
+                step: i + 1,
+                sigma,
+                nextSigma,
+                ratio: Number(ratio.toFixed(8)),
+                x: Number(x.toFixed(8)),
+            },
         };
         step += 1;
     }
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(trajectory, trajectory.length - 1),
+        edges: [],
+        description: `Recorded trajectory: [${trajectory.join(", ")}].`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { rows: 1, cols: sigmas.length, sigmas, denoised, trajectory },
+    };
+    step += 1;
+
     const firstSigma = sigmas[0] ?? 1;
     const lastSigma = sigmas[sigmas.length - 1] ?? firstSigma;
-    const closedForm = denoised + (startValue - denoised) * (firstSigma !== 0 ? lastSigma / firstSigma : 0);
+    const closedForm =
+        denoised + (startValue - denoised) * (firstSigma !== 0 ? lastSigma / firstSigma : 0);
     yield {
         stepNumber: step,
         entities: makeBars(trajectory, trajectory.length - 1),

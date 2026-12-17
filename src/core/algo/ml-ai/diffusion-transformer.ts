@@ -79,9 +79,7 @@ function compute(tokens: number[][], cond: number[]) {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { tokens?: number[][]; cond?: number[] } | null
-    ) ?? {};
+    const task = (input as { tokens?: number[][]; cond?: number[] } | null) ?? {};
     const tokens = task.tokens?.length
         ? task.tokens
         : [
@@ -105,8 +103,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const base = { rows: 4 * T, cols: width, tokens: T, width, cond: cond.slice(0, 12) };
     const captions = [
         "Start with a table of token features and a timestep conditioning vector.",
-        "Show the raw token features before any conditioning is applied.",
         "Layer-normalize each token to zero mean and unit variance.",
+        "Predict scale, shift, and gate from the conditioning vector.",
         "Apply the predicted scale and shift to every normalized feature.",
         `Add a gated residual; all ${T} token(s) are now conditioned on the timestep.`,
     ];
@@ -170,12 +168,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with token features and a timestep conditioning vector",
-        "for each token compute its feature mean and variance",
-        "normalize the token by subtracting the mean and dividing by the standard deviation",
+        "normalize each token by subtracting its mean and dividing by its standard deviation",
         "predict scale, shift, and gate from the conditioning vector",
         "modulate the normalized token with scale and shift",
-        "add the gated residual to the original token",
-        "done: return the conditioned token features",
+        "add the gated residual; done: return the conditioned token features",
     ],
 };
 

@@ -129,27 +129,82 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const a = normalize(aRaw, numActions);
         const sp = normalize(spRaw, numStates);
         const updateFirst = index % 2 === 0;
-        let active: number;
-        if (updateFirst) {
-            const best = argmax(q1, sp);
-            const target = r + gamma * (q2[sp * numActions + best] ?? 0);
-            const cell = s * numActions + a;
-            q1[cell] = (q1[cell] ?? 0) + alpha * (target - (q1[cell] ?? 0));
-            active = cell;
-        } else {
-            const best = argmax(q2, sp);
-            const target = r + gamma * (q1[sp * numActions + best] ?? 0);
-            const cell = s * numActions + a;
-            q2[cell] = (q2[cell] ?? 0) + alpha * (target - (q2[cell] ?? 0));
-            active = numStates * numActions + cell;
-        }
+        const chooseTable = updateFirst ? q1 : q2;
+        const evaluateTable = updateFirst ? q2 : q1;
+        const best = argmax(chooseTable, sp);
+        const target = r + gamma * (evaluateTable[sp * numActions + best] ?? 0);
+        const cell = s * numActions + a;
+        const before = chooseTable[cell] ?? 0;
+        chooseTable[cell] = before + alpha * (target - before);
+        const active = updateFirst ? cell : numStates * numActions + cell;
 
         yield {
             stepNumber: step,
             entities: makeCells(q1, q2, numStates, numActions, active),
             edges: [],
-            description: `Transition ${index + 1}: updated Q${updateFirst ? 1 : 2}(${s},${a}) using the other table to evaluate the best next action.`,
-            codeLineNumber: updateFirst ? 4 : 6,
+            description: `Transition ${index + 1}: state ${s}, action ${a}, reward ${r}, next state ${sp}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: {
+                rows: numStates,
+                cols: numActions * 2,
+                q1: [...q1],
+                q2: [...q2],
+                transition: [s, a, r, sp],
+                updated: 0,
+                step: index + 1,
+            },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeCells(q1, q2, numStates, numActions, active),
+            edges: [],
+            description: updateFirst
+                ? `Choose the best next action ${best} from Q1 and evaluate it with Q2.`
+                : `Choose the best next action ${best} from Q2 and evaluate it with Q1.`,
+            codeLineNumber: updateFirst ? 2 : 3,
+            layout: "grid",
+            meta: {
+                rows: numStates,
+                cols: numActions * 2,
+                q1: [...q1],
+                q2: [...q2],
+                transition: [s, a, r, sp],
+                bestAction: best,
+                updated: 0,
+                step: index + 1,
+            },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeCells(q1, q2, numStates, numActions, active),
+            edges: [],
+            description: `Target = reward ${r} plus gamma ${gamma} times the other table's value = ${target.toFixed(4)}.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: {
+                rows: numStates,
+                cols: numActions * 2,
+                q1: [...q1],
+                q2: [...q2],
+                transition: [s, a, r, sp],
+                target,
+                updated: 0,
+                step: index + 1,
+            },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeCells(q1, q2, numStates, numActions, active),
+            edges: [],
+            description: `Move Q${updateFirst ? 1 : 2}(${s},${a}) from ${before.toFixed(4)} toward the target by alpha ${alpha}: ${(chooseTable[cell] ?? 0).toFixed(4)}.`,
+            codeLineNumber: 5,
             layout: "grid",
             meta: {
                 rows: numStates,
@@ -163,6 +218,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(q1, q2, numStates, numActions, -1),
+        edges: [],
+        description: "Consecutive transitions alternated the roles of the two tables.",
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: {
+            rows: numStates,
+            cols: numActions * 2,
+            q1: [...q1],
+            q2: [...q2],
+            transition: [],
+            updated: 0,
+            step: transitions.length,
+        },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

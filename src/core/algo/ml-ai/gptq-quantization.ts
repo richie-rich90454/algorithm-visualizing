@@ -52,7 +52,12 @@ export function invert(matrix: number[][]): number[][] {
 }
 
 /** Uniform affine quantization of one number onto a bits-wide integer grid. */
-export function quantizeValue(value: number, scale: number, zeroPoint: number, bits: number): number {
+export function quantizeValue(
+    value: number,
+    scale: number,
+    zeroPoint: number,
+    bits: number,
+): number {
     const levels = Math.pow(2, bits) - 1;
     const step = scale === 0 ? 0 : Math.round((value - zeroPoint) / scale);
     const clamped = Math.max(0, Math.min(levels, step));
@@ -95,7 +100,12 @@ function makeCells(
         weights.forEach((_value, col) => {
             const shown = col <= revealed;
             const state: EntityState = col === current ? "comparing" : shown ? "sorted" : "idle";
-            const text = row === 0 ? (weights[col] ?? 0).toFixed(3) : shown ? (quantized[col] ?? 0).toFixed(3) : "?";
+            const text =
+                row === 0
+                    ? (weights[col] ?? 0).toFixed(3)
+                    : shown
+                      ? (quantized[col] ?? 0).toFixed(3)
+                      : "?";
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell",
@@ -114,24 +124,33 @@ function makeCells(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { weights?: number[]; hessian?: number[][]; bits?: number } | null
-    ) ?? {};
-    const weights: number[] = Array.isArray(task.weights) && task.weights.length > 0
-        ? task.weights
-        : [0.2, -0.5, 0.8, -0.1];
-    const hessian: number[][] = Array.isArray(task.hessian) && task.hessian.length > 0
-        ? task.hessian
-        : [
-              [2, 0.3, 0.1, 0],
-              [0.3, 2, 0.2, 0.1],
-              [0.1, 0.2, 2, 0.3],
-              [0, 0.1, 0.3, 2],
-          ];
-    const bits = typeof task.bits === "number" ? Math.max(1, Math.min(8, Math.floor(task.bits))) : 2;
+    const task =
+        (input as { weights?: number[]; hessian?: number[][]; bits?: number } | null) ?? {};
+    const weights: number[] =
+        Array.isArray(task.weights) && task.weights.length > 0
+            ? task.weights
+            : [0.2, -0.5, 0.8, -0.1];
+    const hessian: number[][] =
+        Array.isArray(task.hessian) && task.hessian.length > 0
+            ? task.hessian
+            : [
+                  [2, 0.3, 0.1, 0],
+                  [0.3, 2, 0.2, 0.1],
+                  [0.1, 0.2, 2, 0.3],
+                  [0, 0.1, 0.3, 2],
+              ];
+    const bits =
+        typeof task.bits === "number" ? Math.max(1, Math.min(8, Math.floor(task.bits))) : 2;
     const result = gptqQuantize(weights, hessian, bits);
     const n = weights.length;
-    const metaBase = { rows: 2, cols: n, n, bits, scale: result.scale, zeroPoint: result.zeroPoint };
+    const metaBase = {
+        rows: 2,
+        cols: n,
+        n,
+        bits,
+        scale: result.scale,
+        zeroPoint: result.zeroPoint,
+    };
 
     let step = 0;
     yield {
@@ -145,15 +164,80 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(weights, result.quantized, -1, -1),
+        edges: [],
+        description: `Uniform grid from the weight range at ${bits} bits: scale ${result.scale.toFixed(4)}, zero point ${result.zeroPoint.toFixed(4)}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { ...metaBase, weights, quantized: result.quantized },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(weights, result.quantized, -1, -1),
+        edges: [],
+        description: "Initialize the error buffer to zero for every column.",
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: {
+            ...metaBase,
+            weights,
+            quantized: result.quantized,
+            errorBuffer: new Array(n).fill(0),
+        },
+    };
+    step += 1;
+
     for (let i = 0; i < n; i += 1) {
         yield {
             stepNumber: step,
             entities: makeCells(weights, result.quantized, i, i),
             edges: [],
-            description: `Column ${i}: quantize the corrected weight to ${(result.quantized[i] ?? 0).toFixed(3)}, then push its error into later columns through the inverse Hessian row.`,
-            codeLineNumber: i === 0 ? 2 : 3,
+            description: `Column ${i}: add the buffered error to weight ${(weights[i] ?? 0).toFixed(3)}.`,
+            codeLineNumber: 3,
             layout: "grid",
-            meta: { ...metaBase, weights, quantized: result.quantized, error: result.error, current: i },
+            meta: {
+                ...metaBase,
+                weights,
+                quantized: result.quantized,
+                error: result.error,
+                current: i,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(weights, result.quantized, i, i),
+            edges: [],
+            description: `Column ${i}: round the corrected weight to ${(result.quantized[i] ?? 0).toFixed(3)}.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: {
+                ...metaBase,
+                weights,
+                quantized: result.quantized,
+                error: result.error,
+                current: i,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(weights, result.quantized, i, i),
+            edges: [],
+            description: `Column ${i}: divide the residual by the inverse Hessian diagonal and push it into later columns.`,
+            codeLineNumber: 6,
+            layout: "grid",
+            meta: {
+                ...metaBase,
+                weights,
+                quantized: result.quantized,
+                error: result.error,
+                current: i,
+            },
         };
         step += 1;
     }
@@ -165,7 +249,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: all ${n} weights quantized onto a ${Math.pow(2, bits)}-level grid.`,
         codeLineNumber: 5,
         layout: "grid",
-        meta: { ...metaBase, weights, quantized: result.quantized, error: result.error, done: true },
+        meta: {
+            ...metaBase,
+            weights,
+            quantized: result.quantized,
+            error: result.error,
+            done: true,
+        },
     };
 }
 

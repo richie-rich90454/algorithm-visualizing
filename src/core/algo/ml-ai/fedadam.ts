@@ -41,8 +41,7 @@ export function fedAdamStep(
         (_, i) => beta1 * (state.firstMoment[i] ?? 0) + (1 - beta1) * (averageDelta[i] ?? 0),
     );
     const secondMoment = globalWeights.map(
-        (_, i) =>
-            beta2 * (state.secondMoment[i] ?? 0) + (1 - beta2) * (averageDelta[i] ?? 0) ** 2,
+        (_, i) => beta2 * (state.secondMoment[i] ?? 0) + (1 - beta2) * (averageDelta[i] ?? 0) ** 2,
     );
     const hatM = firstMoment.map((m) => m / (1 - beta1 ** round));
     const hatV = secondMoment.map((v) => v / (1 - beta2 ** round));
@@ -57,9 +56,10 @@ export function averageClientDeltas(globalWeights: number[], clientWeights: numb
     if (clientWeights.length === 0) {
         return globalWeights.map(() => 0);
     }
-    return globalWeights.map((_w, d) =>
-        clientWeights.reduce((sum, w) => sum + ((w[d] ?? 0) - (globalWeights[d] ?? 0)), 0) /
-        clientWeights.length,
+    return globalWeights.map(
+        (_w, d) =>
+            clientWeights.reduce((sum, w) => sum + ((w[d] ?? 0) - (globalWeights[d] ?? 0)), 0) /
+            clientWeights.length,
     );
 }
 
@@ -79,8 +79,8 @@ function makeBars(weights: number[], state: EntityState): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             globalWeights?: number[];
             clientDeltas?: number[][];
             learningRate?: number;
@@ -88,8 +88,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             beta2?: number;
             tau?: number;
             rounds?: number;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const globalWeights: number[] = task.globalWeights ?? [0, 0, 0];
     const clientDeltas: number[][] = task.clientDeltas ?? [
         [0.5, -0.2, 0.1],
@@ -119,9 +118,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let round = 1; round <= rounds; round += 1) {
         // The provided client deltas are already client-minus-global vectors.
-        const delta = globalWeights.map((_w, d) =>
-            clientDeltas.reduce((sum, c) => sum + (c[d] ?? 0), 0) / Math.max(1, clientDeltas.length),
+        const delta = globalWeights.map(
+            (_w, d) =>
+                clientDeltas.reduce((sum, c) => sum + (c[d] ?? 0), 0) /
+                Math.max(1, clientDeltas.length),
         );
+        yield {
+            stepNumber: step,
+            entities: makeBars(weights, "comparing"),
+            edges: [],
+            description: `Round ${round}: communication round begins with ${clientDeltas.length} client update(s).`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { round, weights: [...weights], delta },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(delta, "comparing"),
+            edges: [],
+            description: `Round ${round}: average client delta ${delta.map((v) => v.toFixed(3)).join(", ")}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { round, weights: [...weights], delta },
+        };
+        step += 1;
         const result = fedAdamStep(weights, delta, serverState, learningRate, beta1, beta2, tau);
         weights = result.weights;
         serverState = result.state;
@@ -129,8 +150,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeBars(weights, "comparing"),
             edges: [],
-            description: `Round ${round}: server applies a bias-corrected Adam step to the average client delta ${delta.map((v) => v.toFixed(3)).join(", ")}.`,
-            codeLineNumber: 2,
+            description: `Round ${round}: accumulate the first and second moments of the delta with beta1 ${beta1}, beta2 ${beta2}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { round, weights: [...weights], delta },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(weights, "comparing"),
+            edges: [],
+            description: `Round ${round}: bias-correct both moments and take the Adam step with learning rate ${learningRate}.`,
+            codeLineNumber: 4,
             layout: "array",
             meta: { round, weights: [...weights], delta },
         };

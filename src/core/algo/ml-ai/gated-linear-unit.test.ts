@@ -11,7 +11,7 @@ interface Input {
 }
 
 function checkFrames(frames: VisualFrame[], rows: number): void {
-    expect(frames.length).toBe(rows + 2);
+    expect(frames.length).toBe(3 * rows + 3);
     frames.forEach((frame, i) => {
         expect(frame.stepNumber).toBe(i);
         expect(frame.layout).toBe("grid");
@@ -50,14 +50,18 @@ describe("Gated Linear Unit", () => {
 
     it("agrees with the exported helper and keeps gates in (0, 1)", () => {
         const rows = gluForward(input.x, input.w1, input.w2);
-        rows.forEach((row) => row.gate.forEach((g) => {
-            expect(g).toBeGreaterThan(0);
-            expect(g).toBeLessThan(1);
-        }));
+        rows.forEach((row) =>
+            row.gate.forEach((g) => {
+                expect(g).toBeGreaterThan(0);
+                expect(g).toBeLessThan(1);
+            }),
+        );
         const frames = [...mod.run(input)];
         const flat = frames[frames.length - 1]?.meta["outputs"] as number[];
         const outCols = (frames[frames.length - 1]?.meta["outCols"] as number) ?? 1;
-        rows.forEach((row, r) => row.output.forEach((v, j) => expect(flat[r * outCols + j] ?? 0).toBeCloseTo(v, 12)));
+        rows.forEach((row, r) =>
+            row.output.forEach((v, j) => expect(flat[r * outCols + j] ?? 0).toBeCloseTo(v, 12)),
+        );
     });
 
     it("terminates cleanly", () => {

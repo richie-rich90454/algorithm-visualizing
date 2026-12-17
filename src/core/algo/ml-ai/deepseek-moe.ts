@@ -108,11 +108,7 @@ function metaRoutes(routes: MoERoute[]): Record<string, number | number[]>[] {
     }));
 }
 
-function makeCells(
-    scores: number[][],
-    routes: MoERoute[],
-    token: number,
-): VisualEntity[] {
+function makeCells(scores: number[][], routes: MoERoute[], token: number): VisualEntity[] {
     const entities: VisualEntity[] = [];
     const route = routes[Math.max(0, Math.min(token, routes.length - 1))];
     for (let row = 0; row < scores.length; row += 1) {
@@ -141,14 +137,23 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as MoEInput | null) ?? {};
-    const scores = (task.scores ?? [
-        [0.1, 2.0, 1.5, 0.3, 0.8, 0.2],
-        [0.2, 0.4, 1.8, 2.2, 0.1, 0.3],
-        [1.0, 0.6, 0.5, 0.2, 2.5, 0.4],
-    ]).map((row) => [...row]);
-    const expertVectors = (task.expertVectors ?? [
-        [1, 0], [0, 1], [1, 1], [-1, 0], [0, -1], [1, -1],
-    ]).map((row) => [...row]);
+    const scores = (
+        task.scores ?? [
+            [0.1, 2.0, 1.5, 0.3, 0.8, 0.2],
+            [0.2, 0.4, 1.8, 2.2, 0.1, 0.3],
+            [1.0, 0.6, 0.5, 0.2, 2.5, 0.4],
+        ]
+    ).map((row) => [...row]);
+    const expertVectors = (
+        task.expertVectors ?? [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+            [-1, 0],
+            [0, -1],
+            [1, -1],
+        ]
+    ).map((row) => [...row]);
     const topK = Math.max(1, Math.floor(task.topK ?? 2));
     const shared = Array.isArray(task.shared) ? task.shared : [0];
     const capacity = Math.max(0, Math.floor(task.capacity ?? 2));
@@ -180,17 +185,114 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let token = 0; token < scores.length; token += 1) {
+        const order = (scores[token] ?? [])
+            .map((score, index) => [score, index] as const)
+            .sort((a, b) => b[0] - a[0] || a[1] - b[1])
+            .map(([, index]) => index);
+        yield {
+            stepNumber: step,
+            entities: makeCells(scores, routes, token),
+            edges: [],
+            description: `Token ${token}: route it across ${cols} experts with load counts [${used.join(", ")}].`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: {
+                rows,
+                cols,
+                topK,
+                shared,
+                capacity,
+                routes: metaRoutes(routes),
+                outputs,
+                used,
+                token,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(scores, routes, token),
+            edges: [],
+            description: `Token ${token}: experts sorted by score: [${order.join(", ")}].`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                rows,
+                cols,
+                topK,
+                shared,
+                capacity,
+                routes: metaRoutes(routes),
+                outputs,
+                used,
+                token,
+                order,
+            },
+        };
+        step += 1;
         yield {
             stepNumber: step,
             entities: makeCells(scores, routes, token),
             edges: [],
             description: `Token ${token}: chose routed experts ${(routes[token]?.selected ?? []).join(",")} and dropped ${(routes[token]?.dropped ?? []).length} at capacity; output ${(outputs[token] ?? []).join(",")}.`,
-            codeLineNumber: token === 0 ? 2 : 4,
+            codeLineNumber: 4,
             layout: "grid",
-            meta: { rows, cols, topK, shared, capacity, routes: metaRoutes(routes), outputs, used, token },
+            meta: {
+                rows,
+                cols,
+                topK,
+                shared,
+                capacity,
+                routes: metaRoutes(routes),
+                outputs,
+                used,
+                token,
+            },
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(scores, routes, scores.length - 1),
+        edges: [],
+        description: `Skipped experts already at capacity: [${routes.flatMap((route) => route.dropped).join(", ")}].`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            rows,
+            cols,
+            topK,
+            shared,
+            capacity,
+            routes: metaRoutes(routes),
+            outputs,
+            used,
+            dropped: routes.flatMap((route) => route.dropped),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(scores, routes, scores.length - 1),
+        edges: [],
+        description: `Softmax over the selected scores gives routing weights; token 0: [${(routes[0]?.weights ?? []).map((w) => w.toFixed(3)).join(", ")}].`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            rows,
+            cols,
+            topK,
+            shared,
+            capacity,
+            routes: metaRoutes(routes),
+            outputs,
+            used,
+            weights: routes[0]?.weights ?? [],
+        },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,
@@ -238,7 +340,14 @@ const module: AlgorithmModule = {
             [0.2, 0.4, 1.8, 2.2, 0.1, 0.3],
             [1.0, 0.6, 0.5, 0.2, 2.5, 0.4],
         ],
-        expertVectors: [[1, 0], [0, 1], [1, 1], [-1, 0], [0, -1], [1, -1]],
+        expertVectors: [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+            [-1, 0],
+            [0, -1],
+            [1, -1],
+        ],
         topK: 2,
         shared: [0],
         capacity: 2,

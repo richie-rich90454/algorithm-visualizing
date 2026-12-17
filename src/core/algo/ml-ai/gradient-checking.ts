@@ -30,11 +30,7 @@ export function analyticGradient(weights: number[], targets: number[]): number[]
 }
 
 /** Central-difference estimate of each partial derivative. */
-export function numericalGradient(
-    weights: number[],
-    targets: number[],
-    step: number,
-): number[] {
+export function numericalGradient(weights: number[], targets: number[], step: number): number[] {
     return weights.map((w, i) => {
         const plus = [...weights];
         const minus = [...weights];
@@ -107,13 +103,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     stepIndex += 1;
 
+    yield {
+        stepNumber: stepIndex,
+        entities: makeCells(weights, analytic, numerical, errors, -1),
+        edges: [],
+        description: `For each of ${weights.length} parameter coordinate: evaluate the loss at w plus h and w minus h.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { ...metaBase },
+    };
+    stepIndex += 1;
+
     for (let i = 0; i < weights.length; i += 1) {
         yield {
             stepNumber: stepIndex,
             entities: makeCells(weights, analytic, numerical, errors, i),
             edges: [],
-            description: `Coordinate ${i}: analytic ${(analytic[i] ?? 0).toFixed(6)}, numerical ${(numerical[i] ?? 0).toFixed(6)}, relative error ${(errors[i] ?? 0).toExponential(2)}.`,
-            codeLineNumber: i < weights.length / 2 ? 1 : 3,
+            description: `Coordinate ${i}: loss at w plus ${step} and at w minus ${step}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { ...metaBase, current: i },
+        };
+        stepIndex += 1;
+        yield {
+            stepNumber: stepIndex,
+            entities: makeCells(weights, analytic, numerical, errors, i),
+            edges: [],
+            description: `Coordinate ${i}: numerical derivative ${(numerical[i] ?? 0).toFixed(6)} from the loss difference over two h.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { ...metaBase, current: i },
+        };
+        stepIndex += 1;
+        yield {
+            stepNumber: stepIndex,
+            entities: makeCells(weights, analytic, numerical, errors, i),
+            edges: [],
+            description: `Coordinate ${i}: relative error ${(errors[i] ?? 0).toExponential(2)} between analytic ${(analytic[i] ?? 0).toFixed(6)} and numerical.`,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { ...metaBase, current: i },
         };

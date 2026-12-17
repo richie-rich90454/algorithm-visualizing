@@ -69,12 +69,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as FlashInferInput | null) ?? {};
     const query = typeof task.query === "number" ? task.query : 2;
     const keys = Array.isArray(task.keys) ? task.keys : [1, 2, 3, 4];
-    const values = Array.isArray(task.values) && task.values.length === keys.length
-        ? task.values
-        : keys.map((_, index) => index + 1);
-    const pageSize = typeof task.pageSize === "number" && task.pageSize > 0
-        ? Math.floor(task.pageSize)
-        : 2;
+    const values =
+        Array.isArray(task.values) && task.values.length === keys.length
+            ? task.values
+            : keys.map((_, index) => index + 1);
+    const pageSize =
+        typeof task.pageSize === "number" && task.pageSize > 0 ? Math.floor(task.pageSize) : 2;
     const pages = keys.length > 0 ? Math.ceil(keys.length / pageSize) : 1;
 
     let maxScore = -Infinity;
@@ -106,14 +106,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame(-1, 0, `Paged KV cache with ${keys.length} token(s) in ${pages} page(s); online softmax starts.`, 0);
+    yield frame(
+        -1,
+        0,
+        `Paged KV cache with ${keys.length} token(s) in ${pages} page(s); online softmax starts.`,
+        0,
+    );
+    yield frame(-1, 0, `Stream every token of the ${pages} page(s) of the KV cache.`, 1);
 
     for (let i = 0; i < keys.length; i += 1) {
         const key = keys[i] ?? 0;
         const value = values[i] ?? 0;
         const score = query * key;
+        yield frame(
+            i,
+            i,
+            `Page ${Math.floor(i / pageSize)}, slot ${i % pageSize}: score = query ${query} times key ${key} = ${score}.`,
+            2,
+        );
         const nextMax = Math.max(maxScore, score);
         const scale = maxScore === -Infinity ? 0 : Math.exp(maxScore - nextMax);
+        yield frame(
+            i,
+            i,
+            `Grow the running maximum to ${nextMax} and rescale denominator and sum by ${scale.toFixed(3)}.`,
+            3,
+        );
         const weight = Math.exp(score - nextMax);
         denom = denom * scale + weight;
         acc = acc * scale + weight * value;
@@ -121,13 +139,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(
             i,
             i + 1,
-            `Page ${Math.floor(i / pageSize)}, slot ${i % pageSize}: score ${score}, running max ${maxScore}, output ${acc / denom}.`,
-            2,
+            `Add weight ${weight.toFixed(3)} and value contribution ${(weight * value).toFixed(3)}; output ${(acc / denom).toFixed(3)}.`,
+            4,
         );
     }
 
     const output = denom > 0 ? acc / denom : 0;
-    yield frame(-1, keys.length, `Attention output ${output} after streaming all ${keys.length} token(s).`, 5);
+    yield frame(
+        -1,
+        keys.length,
+        `Attention output ${output} after streaming all ${keys.length} token(s).`,
+        5,
+    );
 }
 
 /** The FlashInfer teaching-core module. */

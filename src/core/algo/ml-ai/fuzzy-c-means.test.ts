@@ -30,7 +30,7 @@ describe("Fuzzy C-means", () => {
 
     it("keeps every membership row a valid probability vector and lowers the objective", () => {
         const frames = [...mod.run(input)];
-        expect(frames.length).toBe(input.iterations + 2);
+        expect(frames.length).toBe(2 * input.iterations + 6);
         checkFrames(frames, input.points.length, input.clusters);
         const c = input.clusters;
         for (const frame of frames) {
@@ -108,7 +108,7 @@ describe("Fuzzy C-means", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(input.iterations + 2);
+        expect(count).toBe(2 * input.iterations + 6);
         expect(generator.next().done).toBe(true);
     });
 });

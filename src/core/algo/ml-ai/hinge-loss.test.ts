@@ -10,7 +10,7 @@ interface Input {
 }
 
 function checkFrames(frames: VisualFrame[], rows: number): void {
-    expect(frames.length).toBe(rows + 2);
+    expect(frames.length).toBe(2 * rows + 3);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -52,7 +52,9 @@ describe("Hinge Loss", () => {
 
     it("counts violated margins correctly", () => {
         const frames = [...mod.run(input)];
-        const expected = input.scores.filter((score, i) => score * (input.labels[i] ?? 1) < 1).length;
+        const expected = input.scores.filter(
+            (score, i) => score * (input.labels[i] ?? 1) < 1,
+        ).length;
         expect(frames[frames.length - 1]?.meta["violations"]).toBe(expected);
     });
 

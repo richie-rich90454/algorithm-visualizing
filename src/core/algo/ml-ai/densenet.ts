@@ -67,7 +67,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Dense block input with ${features.length} initial channel(s).`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { stage: "input", channels: features.length, values: features.map((v) => Number(v.toFixed(6))) },
+        meta: {
+            stage: "input",
+            channels: features.length,
+            values: features.map((v) => Number(v.toFixed(6))),
+        },
     };
 
     let step = 1;
@@ -81,19 +85,68 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let index = 0; index < features.length; index += 1) {
             sum += (weight[index] ?? 0) * (features[index] ?? 0);
         }
-        features.push(Math.max(0, sum));
-        const isLast = layer === weights.length - 1;
+        const channelsBefore = features.length;
         yield {
             stepNumber: step,
-            entities: makeBars(features, `layer-${layer + 1}`, isLast),
+            entities: makeBars(features, `layer-${layer + 1}`, false),
             edges: [],
-            description: `Layer ${layer + 1} appended one channel; concatenated vector now has ${features.length} channel(s).`,
-            codeLineNumber: isLast ? 6 : 5,
+            description: `Layer ${layer + 1}: weighted sum of ${channelsBefore} concatenated feature(s) plus bias ${bias.toFixed(3)} = ${sum.toFixed(3)}.`,
+            codeLineNumber: 1,
             layout: "array",
-            meta: { stage: `layer-${layer + 1}`, channels: features.length, values: features.map((v) => Number(v.toFixed(6))) },
+            meta: {
+                stage: `layer-${layer + 1}`,
+                channels: channelsBefore,
+                preActivation: sum,
+                values: features.map((v) => Number(v.toFixed(6))),
+            },
+        };
+        step += 1;
+        const channel = Math.max(0, sum);
+        features.push(channel);
+        yield {
+            stepNumber: step,
+            entities: makeBars(features, `layer-${layer + 1}`, false),
+            edges: [],
+            description: `Layer ${layer + 1}: ReLU keeps the positive part, new channel ${channel.toFixed(3)}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                stage: `layer-${layer + 1}`,
+                channels: features.length,
+                newChannel: channel,
+                values: features.map((v) => Number(v.toFixed(6))),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(features, `layer-${layer + 1}`, layer === weights.length - 1),
+            edges: [],
+            description: `Layer ${layer + 1}: appended the channel; concatenated vector now has ${features.length} channel(s).`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                stage: `layer-${layer + 1}`,
+                channels: features.length,
+                values: features.map((v) => Number(v.toFixed(6))),
+            },
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(features, "output", true),
+        edges: [],
+        description: `Done: ${features.length} channels after ${weights.length} dense layer(s): [${features.map((v) => v.toFixed(3)).join(", ")}].`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            stage: "done",
+            channels: features.length,
+            values: features.map((v) => Number(v.toFixed(6))),
+        },
+    };
 }
 
 /** The DenseNet module. */
@@ -131,11 +184,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with the initial feature vector x0",
-        "for each dense layer take the concatenated features so far",
-        "compute a weighted sum of those features plus a bias",
+        "for each dense layer compute a weighted sum of the concatenated features plus a bias",
         "apply ReLU to obtain one new feature channel",
-        "append the new channel to the feature vector",
-        "emit the growing concatenated vector",
+        "append the new channel and emit the growing concatenated vector",
         "done: report the final channel count and features",
     ],
 };

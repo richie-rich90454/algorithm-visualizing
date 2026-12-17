@@ -37,7 +37,12 @@ export interface NgramFeature {
 }
 
 /** Enumerate boundary-marked character n-grams and their hash buckets. */
-export function subwordFeatures(word: string, minN: number, maxN: number, buckets: number): NgramFeature[] {
+export function subwordFeatures(
+    word: string,
+    minN: number,
+    maxN: number,
+    buckets: number,
+): NgramFeature[] {
     const paddedWord = `^${word}#`;
     const features: NgramFeature[] = [];
     for (let n = minN; n <= maxN; n += 1) {
@@ -63,7 +68,9 @@ function makeCells(features: NgramFeature[], revealed: number, active: number): 
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell",
-                label: shown ? `${column} ${typeof value === "string" ? value : value.toString()}` : "?",
+                label: shown
+                    ? `${column} ${typeof value === "string" ? value : value.toString()}`
+                    : "?",
                 value: shown ? value : 0,
                 state,
                 x: 0,
@@ -95,20 +102,74 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `FastText hashes ${features.length} boundary-marked n-grams of "${word}" into ${buckets} buckets.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { ...base, ngrams: features.map((f) => f.padded), hashes: features.map((f) => f.hash), bucketIds: features.map((f) => f.bucket), features: unique },
+        meta: {
+            ...base,
+            ngrams: features.map((f) => f.padded),
+            hashes: features.map((f) => f.hash),
+            bucketIds: features.map((f) => f.bucket),
+            features: unique,
+        },
     };
     step += 1;
 
+    let lastN = -1;
     for (let i = 0; i < features.length; i += 1) {
         const feature = features[i]!;
+        const n = feature.padded.length - 2;
+        const inner = feature.padded.slice(1, -1);
+        if (n !== lastN) {
+            lastN = n;
+            yield {
+                stepNumber: step,
+                entities: makeCells(features, i, i),
+                edges: [],
+                description: `n-gram size ${n}: every window of this size in the wrapped word.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: {
+                    ...base,
+                    active: i,
+                    ngramSize: n,
+                    ngrams: features.map((f) => f.padded),
+                    hashes: features.map((f) => f.hash),
+                    bucketIds: features.map((f) => f.bucket),
+                    features: unique,
+                },
+            };
+            step += 1;
+        }
         yield {
             stepNumber: step,
             entities: makeCells(features, i, i),
             edges: [],
-            description: `n-gram ${i}: "${feature.padded}" hashes to ${feature.hash} then bucket ${feature.bucket}.`,
+            description: `n-gram ${i}: start position ${word.indexOf(inner)} extracts "${inner}".`,
             codeLineNumber: 2,
             layout: "grid",
-            meta: { ...base, active: i, ngrams: features.map((f) => f.padded), hashes: features.map((f) => f.hash), bucketIds: features.map((f) => f.bucket), features: unique },
+            meta: {
+                ...base,
+                active: i,
+                ngrams: features.map((f) => f.padded),
+                hashes: features.map((f) => f.hash),
+                bucketIds: features.map((f) => f.bucket),
+                features: unique,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(features, i, i),
+            edges: [],
+            description: `n-gram ${i}: FNV-1a hash of "${feature.padded}" is ${feature.hash}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: {
+                ...base,
+                active: i,
+                ngrams: features.map((f) => f.padded),
+                hashes: features.map((f) => f.hash),
+                bucketIds: features.map((f) => f.bucket),
+                features: unique,
+            },
         };
         step += 1;
     }
@@ -117,10 +178,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(features, features.length - 1, -1),
         edges: [],
-        description: `Done: ${features.length} n-grams map to ${unique.length} distinct embedding buckets.`,
+        description: `Reduce each hash modulo ${buckets}: bucket ids [${features.map((f) => f.bucket).join(", ")}].`,
         codeLineNumber: 4,
         layout: "grid",
-        meta: { ...base, features: unique, ngrams: features.map((f) => f.padded), hashes: features.map((f) => f.hash), bucketIds: features.map((f) => f.bucket), done: true },
+        meta: {
+            ...base,
+            features: unique,
+            ngrams: features.map((f) => f.padded),
+            hashes: features.map((f) => f.hash),
+            bucketIds: features.map((f) => f.bucket),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(features, features.length - 1, -1),
+        edges: [],
+        description: `Done: ${features.length} n-grams map to ${unique.length} distinct embedding buckets.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            ...base,
+            features: unique,
+            ngrams: features.map((f) => f.padded),
+            hashes: features.map((f) => f.hash),
+            bucketIds: features.map((f) => f.bucket),
+            done: true,
+        },
     };
 }
 
@@ -161,8 +246,8 @@ const module: AlgorithmModule = {
         "for each n-gram size from minN to maxN",
         "for each starting position whose window fits in the wrapped word",
         "extract the substring and hash its marked form using FNV-1a",
-        "reduce the hash modulo the bucket count to get a feature id; then report the n-grams, hashes, and bucket ids",
-        "collect the distinct bucket ids as the word representation",
+        "reduce the hash modulo the bucket count to get a feature id",
+        "collect the distinct bucket ids as the word representation; done",
     ],
 };
 

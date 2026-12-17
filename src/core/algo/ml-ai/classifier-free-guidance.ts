@@ -59,8 +59,14 @@ function makeBars(vector: number[]): VisualEntity[] {
 /** Run the guidance blend across denoising steps. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as GuidanceInput | null) ?? {};
-    const uncond = vectors(task.uncond, [[1, 2, 3, 4], [0.5, 1, 1.5, 2]]);
-    const cond = vectors(task.cond, [[2, 3, 1, 5], [1, 2, 2, 3]]);
+    const uncond = vectors(task.uncond, [
+        [1, 2, 3, 4],
+        [0.5, 1, 1.5, 2],
+    ]);
+    const cond = vectors(task.cond, [
+        [2, 3, 1, 5],
+        [1, 2, 2, 3],
+    ]);
     const scale = typeof task.scale === "number" ? task.scale : 2;
     const steps = Math.min(uncond.length, cond.length);
     const guided: number[][] = [];
@@ -78,9 +84,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     let step = 0;
 
-    const frame = (index: number, description: string, line: number): VisualFrame => ({
+    const frame = (
+        index: number,
+        description: string,
+        line: number,
+        bars?: number[],
+    ): VisualFrame => ({
         stepNumber: step++,
-        entities: makeBars(guided[index] ?? []),
+        entities: makeBars(bars ?? guided[index] ?? []),
         edges: [],
         description,
         codeLineNumber: line,
@@ -93,11 +104,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame(0, `Guidance scale ${scale}: blend ${steps} unconditional and conditional prediction vector(s).`, 0);
+    yield frame(
+        0,
+        `Guidance scale ${scale}: blend ${steps} unconditional and conditional prediction vector(s).`,
+        0,
+    );
+    yield frame(0, `Set the guidance scale to ${scale}.`, 1);
+    yield frame(0, `Loop over ${steps} denoising step(s).`, 2);
 
     for (let i = 0; i < steps; i += 1) {
+        const base = uncond[i] ?? [];
+        const target = cond[i] ?? [];
+        const diff = base.map((u, d) => (target[d] ?? 0) - u);
+        yield frame(
+            i,
+            `Step ${i}: cond - uncond = [${diff.map((v) => v.toFixed(3)).join(", ")}].`,
+            3,
+            diff,
+        );
         const blended = guided[i] ?? [];
-        yield frame(i, `Step ${i}: guided = uncond + ${scale} times (cond - uncond), component 0 = ${blended[0]?.toFixed(3)}.`, 2);
+        yield frame(
+            i,
+            `Step ${i}: guided = uncond + ${scale} times (cond - uncond), component 0 = ${blended[0]?.toFixed(3)}.`,
+            4,
+        );
     }
 
     yield frame(steps - 1, `Guidance finished across ${steps} step(s) at scale ${scale}.`, 5);
@@ -133,7 +163,17 @@ const module: AlgorithmModule = {
     name: "Classifier-Free Guidance",
     category: "ml-ai",
     complexity: { time: "O(steps * dim)", space: "O(dim)" },
-    defaultInput: { uncond: [[1, 2, 3, 4], [0.5, 1, 1.5, 2]], cond: [[2, 3, 1, 5], [1, 2, 2, 3]], scale: 2 },
+    defaultInput: {
+        uncond: [
+            [1, 2, 3, 4],
+            [0.5, 1, 1.5, 2],
+        ],
+        cond: [
+            [2, 3, 1, 5],
+            [1, 2, 2, 3],
+        ],
+        scale: 2,
+    },
     visualType: "array",
     run,
     pseudocode: [

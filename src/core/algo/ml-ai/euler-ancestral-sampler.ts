@@ -96,8 +96,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             xT.map(() => "unvisited"),
         ),
         edges: [],
-        description: `Start from the noisiest sample at alpha ${(alphaBars[alphaBars.length - 1] ?? 0).toFixed(3)}.`,
+        description: `Read the ${alphaBars.length}-level alpha schedule, noisy sample, and noise estimate.`,
         codeLineNumber: 0,
+        layout: "array",
+        meta: { phase: "read", alphas: alphaBars, current: xT, noise },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(
+            xT,
+            xT.map(() => "unvisited"),
+        ),
+        edges: [],
+        description: `Start from the noisiest sample at alpha ${(alphaBars[alphaBars.length - 1] ?? 0).toFixed(3)}.`,
+        codeLineNumber: 1,
         layout: "array",
         meta: { phase: "start", alphas: alphaBars, trajectory: [xT], current: xT },
     };
@@ -112,8 +126,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 current.map((_v, index) => (index === 0 ? "active" : "comparing")),
             ),
             edges: [],
-            description: `Reverse step ${i}: predict the clean sample and mix with noise to reach alpha ${(alphaBars[alphaBars.length - 1 - i] ?? 0).toFixed(3)}.`,
-            codeLineNumber: 1,
+            description: `Reverse step ${i}: predict the clean sample by removing scaled noise.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                phase: "step",
+                alphas: alphaBars,
+                trajectory: trajectory.slice(0, i + 1),
+                current,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: bars(
+                current,
+                current.map((_v, index) => (index === 0 ? "active" : "comparing")),
+            ),
+            edges: [],
+            description: `Reverse step ${i}: mix the prediction with noise to reach alpha ${(alphaBars[alphaBars.length - 1 - i] ?? 0).toFixed(3)}.`,
+            codeLineNumber: 3,
             layout: "array",
             meta: {
                 phase: "step",
@@ -133,7 +165,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         edges: [],
         description: `Done: reached the clean sample at alpha ${(alphaBars[0] ?? 1).toFixed(3)}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             phase: "done",

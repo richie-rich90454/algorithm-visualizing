@@ -143,8 +143,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 },
             };
             step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeCells(result, c, i),
+                edges: [],
+                description: `Component ${c}, iteration ${i}: subtract the scaled old weight and deflate against earlier components.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: {
+                    rows: maxTrace + 1,
+                    cols: dim,
+                    samples: samples.length,
+                    components,
+                    dim,
+                    component: c,
+                    weight: trace[i],
+                },
+            };
+            step += 1;
         }
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(result, components - 1, (result.history[components - 1]?.length ?? 1) - 1),
+        edges: [],
+        description: "Stopped when the direction changed less than the tolerance.",
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { rows: maxTrace + 1, cols: dim, components, dim, iterations: result.iterations },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

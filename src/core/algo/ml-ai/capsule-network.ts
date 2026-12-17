@@ -77,7 +77,8 @@ export function capsuleRouting(lower: Matrix, weights: Matrix[][], routings: num
             let output: number[] = new Array(d).fill(0);
             for (let i = 0; i < L; i += 1) {
                 const vote = votes[i]?.[j] ?? [];
-                for (let k = 0; k < d; k += 1) output[k] = (output[k] ?? 0) + (coupling[i] ?? 0) * (vote[k] ?? 0);
+                for (let k = 0; k < d; k += 1)
+                    output[k] = (output[k] ?? 0) + (coupling[i] ?? 0) * (vote[k] ?? 0);
             }
             output = squash(output);
             for (let i = 0; i < L; i += 1) {
@@ -142,7 +143,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ],
         ],
     ];
-    const routings = typeof task.routings === "number" && task.routings > 0 ? Math.floor(task.routings) : 3;
+    const routings =
+        typeof task.routings === "number" && task.routings > 0 ? Math.floor(task.routings) : 3;
     const { couplings, outputs, history } = capsuleRouting(lower, weights, routings);
 
     let step = 0;
@@ -164,13 +166,67 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: grid(history[0] ?? couplings, "idle"),
+        edges: [],
+        description: "Initialize the agreement logits to zero, so every coupling starts uniform.",
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: weights[0]?.length ?? 0,
+            cols: lower.length,
+            phase: "init",
+            routings,
+            couplings: history[0] ?? couplings,
+            outputs: [],
+        },
+    };
+    step += 1;
+
     for (let round = 0; round < routings; round += 1) {
         yield {
             stepNumber: step,
             entities: grid(history[round] ?? couplings, "comparing"),
             edges: [],
-            description: `Round ${round + 1}: recompute votes, update higher capsules, then revise couplings by agreement.`,
-            codeLineNumber: 1,
+            description: `Round ${round + 1}: set couplings to the softmax of the agreement logits.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                rows: weights[0]?.length ?? 0,
+                cols: lower.length,
+                phase: "routing",
+                routings,
+                round,
+                couplings: history[round] ?? couplings,
+                outputs: [],
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: grid(history[round] ?? couplings, "comparing"),
+            edges: [],
+            description: `Round ${round + 1}: sum the weighted votes and squash them into the higher-capsule vectors.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: {
+                rows: weights[0]?.length ?? 0,
+                cols: lower.length,
+                phase: "routing",
+                routings,
+                round,
+                couplings: history[round] ?? couplings,
+                outputs: [],
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: grid(history[round] ?? couplings, "comparing"),
+            edges: [],
+            description: `Round ${round + 1}: revise the couplings by adding vote-output agreement to each logit.`,
+            codeLineNumber: 4,
             layout: "grid",
             meta: {
                 rows: weights[0]?.length ?? 0,
@@ -189,8 +245,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: grid(outputs, "sorted"),
         edges: [],
-        description: "Routing complete: higher-capsule vectors are squashed weighted sums of agreeing votes.",
-        codeLineNumber: 4,
+        description:
+            "Routing complete: higher-capsule vectors are squashed weighted sums of agreeing votes.",
+        codeLineNumber: 5,
         layout: "grid",
         meta: {
             rows: weights[0]?.length ?? 0,
@@ -245,8 +302,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "compute each lower capsule vote for every higher capsule",
         "initialize agreement logits for every vote to zero",
-        "for each routing round",
-        "set couplings to the softmax of the logits",
+        "for each routing round set couplings to the softmax of the logits",
         "sum the weighted votes and squash to get the higher capsule",
         "add vote-output agreement to each logit",
         "done: report final couplings and squashed outputs",

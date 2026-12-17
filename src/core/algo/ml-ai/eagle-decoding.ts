@@ -191,17 +191,71 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(nodes, [], []),
+        edges: [],
+        description: `Start an empty accepted chain for each of the ${nodes.filter((node) => node.parent < 0).length} root child(ren).`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: maxDepth + 1,
+            cols: nodes.length,
+            nodes: metaNodes(nodes),
+            accepted: [],
+            visited: [],
+        },
+    };
+    step += 1;
+
     const visitedSoFar: number[] = [];
     const acceptedSoFar: number[] = [];
     for (const id of result.visited) {
-        if (result.accepted.includes(id)) acceptedSoFar.push(id);
+        const matched = result.accepted.includes(id);
+        if (matched) acceptedSoFar.push(id);
         visitedSoFar.push(id);
         yield {
             stepNumber: step,
             entities: makeCells(nodes, acceptedSoFar, visitedSoFar),
             edges: [],
-            description: `Checked node ${id} drafted token ${nodes.find((n) => n.id === id)?.token}; accepted chain length ${acceptedSoFar.length}.`,
-            codeLineNumber: step === 1 ? 2 : 4,
+            description: `Predict the target token for the prefix ending at node ${id}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                rows: maxDepth + 1,
+                cols: nodes.length,
+                nodes: metaNodes(nodes),
+                accepted: [...acceptedSoFar],
+                visited: [...visitedSoFar],
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(nodes, acceptedSoFar, visitedSoFar),
+            edges: [],
+            description: matched
+                ? `Node ${id}: drafted token ${nodes.find((node) => node.id === id)?.token} matches the prediction, accept it.`
+                : `Node ${id}: drafted token ${nodes.find((node) => node.id === id)?.token} mismatches, reject it.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: {
+                rows: maxDepth + 1,
+                cols: nodes.length,
+                nodes: metaNodes(nodes),
+                accepted: [...acceptedSoFar],
+                visited: [...visitedSoFar],
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(nodes, acceptedSoFar, visitedSoFar),
+            edges: [],
+            description: matched
+                ? `Descend to node ${id}'s child and repeat.`
+                : `Stop this branch at node ${id}.`,
+            codeLineNumber: 4,
             layout: "grid",
             meta: {
                 rows: maxDepth + 1,
@@ -213,6 +267,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(nodes, result.accepted, result.visited),
+        edges: [],
+        description: "Every branch stops at its first mismatch.",
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            rows: maxDepth + 1,
+            cols: nodes.length,
+            nodes: metaNodes(nodes),
+            accepted: result.accepted,
+            visited: result.visited,
+        },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

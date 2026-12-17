@@ -54,14 +54,22 @@ function makeCells(q: number[], states: number, actions: number, active: number)
 /** The Dyna-Q generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as DynaInput | null) ?? {};
-    const numStates = typeof task.numStates === "number" ? Math.max(1, Math.floor(task.numStates)) : 4;
-    const numActions = typeof task.numActions === "number" ? Math.max(1, Math.floor(task.numActions)) : 2;
+    const numStates =
+        typeof task.numStates === "number" ? Math.max(1, Math.floor(task.numStates)) : 4;
+    const numActions =
+        typeof task.numActions === "number" ? Math.max(1, Math.floor(task.numActions)) : 2;
     const alpha = typeof task.alpha === "number" ? Math.min(1, Math.max(0, task.alpha)) : 0.5;
     const gamma = typeof task.gamma === "number" ? Math.min(1, Math.max(0, task.gamma)) : 0.9;
-    const planningSteps = typeof task.planningSteps === "number" ? Math.max(0, Math.floor(task.planningSteps)) : 6;
-    const transitions: Transition[] = Array.isArray(task.transitions) && task.transitions.length > 0
-        ? task.transitions.map((t) => [t[0], t[1], t[2], t[3]])
-        : [[0, 0, 0, 1], [1, 1, 0, 2], [2, 0, 1, 3]];
+    const planningSteps =
+        typeof task.planningSteps === "number" ? Math.max(0, Math.floor(task.planningSteps)) : 6;
+    const transitions: Transition[] =
+        Array.isArray(task.transitions) && task.transitions.length > 0
+            ? task.transitions.map((t) => [t[0], t[1], t[2], t[3]])
+            : [
+                  [0, 0, 0, 1],
+                  [1, 1, 0, 2],
+                  [2, 0, 1, 3],
+              ];
 
     const q = Array.from({ length: numStates * numActions }, () => 0);
     const model: Transition[] = [];
@@ -91,7 +99,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Dyna-Q on ${numStates} states and ${numActions} actions with ${planningSteps} planning step(s).`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: numStates, cols: numActions, q: [...q], phase: "setup", transition: [], step: 0 },
+        meta: {
+            rows: numStates,
+            cols: numActions,
+            q: [...q],
+            phase: "setup",
+            transition: [],
+            step: 0,
+        },
     };
     step += 1;
 
@@ -100,34 +115,117 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (!transition) {
             continue;
         }
-        model.push([...transition]);
+        yield {
+            stepNumber: step,
+            entities: makeCells(q, numStates, numActions, -1),
+            edges: [],
+            description: `Real transition ${index + 1}: state ${transition[0]}, action ${transition[1]}, reward ${transition[2]}, next ${transition[3]}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: {
+                rows: numStates,
+                cols: numActions,
+                q: [...q],
+                phase: "observe",
+                transition: [...transition],
+                step: index + 1,
+            },
+        };
+        step += 1;
         const updated = applyUpdate(transition);
         yield {
             stepNumber: step,
             entities: makeCells(q, numStates, numActions, updated),
             edges: [],
-            description: `Direct update ${index + 1}: state ${transition[0]}, action ${transition[1]}, reward ${transition[2]}, next ${transition[3]}; stored in model.`,
+            description: `Update Q(${transition[0]},${transition[1]}) toward reward plus gamma times the max next value.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                rows: numStates,
+                cols: numActions,
+                q: [...q],
+                phase: "direct",
+                transition: [...transition],
+                step: index + 1,
+            },
+        };
+        step += 1;
+        model.push([...transition]);
+        yield {
+            stepNumber: step,
+            entities: makeCells(q, numStates, numActions, updated),
+            edges: [],
+            description: `Store the transition in the model (${model.length} stored).`,
             codeLineNumber: 3,
             layout: "grid",
-            meta: { rows: numStates, cols: numActions, q: [...q], phase: "direct", transition: [...transition], step: index + 1 },
+            meta: {
+                rows: numStates,
+                cols: numActions,
+                q: [...q],
+                phase: "model",
+                transition: [...transition],
+                step: index + 1,
+            },
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(q, numStates, numActions, -1),
+        edges: [],
+        description: `Begin ${planningSteps} planning step(s).`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            rows: numStates,
+            cols: numActions,
+            q: [...q],
+            phase: "planning-start",
+            transition: [],
+            step: 0,
+        },
+    };
+    step += 1;
 
     for (let iteration = 0; iteration < planningSteps && model.length > 0; iteration += 1) {
         const transition = model[iteration % model.length];
         if (!transition) {
             continue;
         }
+        yield {
+            stepNumber: step,
+            entities: makeCells(q, numStates, numActions, -1),
+            edges: [],
+            description: `Planning replay ${iteration + 1}: sample model transition state ${transition[0]}, action ${transition[1]}.`,
+            codeLineNumber: 5,
+            layout: "grid",
+            meta: {
+                rows: numStates,
+                cols: numActions,
+                q: [...q],
+                phase: "replay",
+                transition: [...transition],
+                step: iteration + 1,
+            },
+        };
+        step += 1;
         const updated = applyUpdate(transition);
         yield {
             stepNumber: step,
             entities: makeCells(q, numStates, numActions, updated),
             edges: [],
-            description: `Planning replay ${iteration + 1}: model transition state ${transition[0]}, action ${transition[1]} improves Q again.`,
+            description: `Update Q(${transition[0]},${transition[1]}) toward the model reward plus gamma times the max next value.`,
             codeLineNumber: 6,
             layout: "grid",
-            meta: { rows: numStates, cols: numActions, q: [...q], phase: "planning", transition: [...transition], step: iteration + 1 },
+            meta: {
+                rows: numStates,
+                cols: numActions,
+                q: [...q],
+                phase: "planning",
+                transition: [...transition],
+                step: iteration + 1,
+            },
         };
         step += 1;
     }
@@ -139,7 +237,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Final Q table after ${transitions.length} direct and ${planningSteps} planning update(s).`,
         codeLineNumber: 7,
         layout: "grid",
-        meta: { rows: numStates, cols: numActions, q: [...q], phase: "final", transition: [], step: planningSteps + transitions.length },
+        meta: {
+            rows: numStates,
+            cols: numActions,
+            q: [...q],
+            phase: "final",
+            transition: [],
+            step: planningSteps + transitions.length,
+        },
     };
 }
 
@@ -172,11 +277,18 @@ const module: AlgorithmModule = {
     id: "dyna-q",
     name: "Dyna-Q",
     category: "ml-ai",
-    complexity: { time: "O((transitions + planningSteps) * actions)", space: "O(states * actions)" },
+    complexity: {
+        time: "O((transitions + planningSteps) * actions)",
+        space: "O(states * actions)",
+    },
     defaultInput: {
         numStates: 4,
         numActions: 2,
-        transitions: [[0, 0, 0, 1], [1, 1, 0, 2], [2, 0, 1, 3]],
+        transitions: [
+            [0, 0, 0, 1],
+            [1, 1, 0, 2],
+            [2, 0, 1, 3],
+        ],
         alpha: 0.5,
         gamma: 0.9,
         planningSteps: 6,

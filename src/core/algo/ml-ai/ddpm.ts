@@ -66,14 +66,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     const T = betas.length;
     const d = x0.length;
-    const eps: number[][] = Array.isArray(task.eps) && task.eps.length === T
-        ? task.eps.map((row) => [...row])
-        : Array.from({ length: T }, (_, t) =>
-              Array.from({ length: d }, (_, j) => 0.4 * Math.sin(1.7 * (t + 1) + 0.9 * (j + 1))),
-          );
-    const epsHat: number[][] = Array.isArray(task.epsHat) && task.epsHat.length === T
-        ? task.epsHat.map((row) => [...row])
-        : eps.map((row) => [...row]);
+    const eps: number[][] =
+        Array.isArray(task.eps) && task.eps.length === T
+            ? task.eps.map((row) => [...row])
+            : Array.from({ length: T }, (_, t) =>
+                  Array.from(
+                      { length: d },
+                      (_, j) => 0.4 * Math.sin(1.7 * (t + 1) + 0.9 * (j + 1)),
+                  ),
+              );
+    const epsHat: number[][] =
+        Array.isArray(task.epsHat) && task.epsHat.length === T
+            ? task.epsHat.map((row) => [...row])
+            : eps.map((row) => [...row]);
 
     const alpha = betas.map((b) => 1 - b);
     const alphaBar: number[] = [];
@@ -89,19 +94,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let t = 0; t < T; t += 1) {
         const sqrtBar = Math.sqrt(alphaBar[t] ?? 0);
         const sqrtOneMinusBar = Math.sqrt(Math.max(0, 1 - (alphaBar[t] ?? 0)));
-        forward.push(
-            x0.map((v, j) => sqrtBar * v + sqrtOneMinusBar * (eps[t]?.[j] ?? 0)),
-        );
+        forward.push(x0.map((v, j) => sqrtBar * v + sqrtOneMinusBar * (eps[t]?.[j] ?? 0)));
         x0hat.push(
             (forward[t] ?? []).map((v, j) =>
-                sqrtBar > 1e-12
-                    ? (v - sqrtOneMinusBar * (epsHat[t]?.[j] ?? 0)) / sqrtBar
-                    : 0,
+                sqrtBar > 1e-12 ? (v - sqrtOneMinusBar * (epsHat[t]?.[j] ?? 0)) / sqrtBar : 0,
             ),
         );
-        losses.push(
-            mean((eps[t] ?? []).map((v, j) => (v - (epsHat[t]?.[j] ?? 0)) ** 2)),
-        );
+        losses.push(mean((eps[t] ?? []).map((v, j) => (v - (epsHat[t]?.[j] ?? 0)) ** 2)));
     }
 
     const reverse: number[][] = [];
@@ -110,18 +109,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const sqrtAlpha = Math.sqrt(alpha[t] ?? 0);
         const sqrtOneMinusBar = Math.sqrt(Math.max(0, 1 - (alphaBar[t] ?? 0)));
         const prevBar = t === 0 ? 1 : (alphaBar[t - 1] ?? 0);
-        const coefX0 = (Math.sqrt(prevBar) * (betas[t] ?? 0)) / Math.max(1e-12, 1 - (alphaBar[t] ?? 0));
+        const coefX0 =
+            (Math.sqrt(prevBar) * (betas[t] ?? 0)) / Math.max(1e-12, 1 - (alphaBar[t] ?? 0));
         const coefXt = (sqrtAlpha * (1 - prevBar)) / Math.max(1e-12, 1 - (alphaBar[t] ?? 0));
-        reverse.push(
-            xt.map((v, j) => coefX0 * (x0hat[t]?.[j] ?? 0) + coefXt * v),
-        );
+        reverse.push(xt.map((v, j) => coefX0 * (x0hat[t]?.[j] ?? 0) + coefXt * v));
     }
     reverse.reverse();
 
     const totalLoss = mean(losses);
-    const finalError = forward.length > 0
-        ? Math.sqrt(mean((x0hat[forward.length - 1] ?? []).map((v, j) => (v - (x0[j] ?? 0)) ** 2)))
-        : 0;
+    const finalError =
+        forward.length > 0
+            ? Math.sqrt(
+                  mean((x0hat[forward.length - 1] ?? []).map((v, j) => (v - (x0[j] ?? 0)) ** 2)),
+              )
+            : 0;
 
     const commonMeta = {
         T,
@@ -152,13 +153,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: bars(alphaBar, "idle", "alpha-bar"),
+        edges: [],
+        description: `Alpha-bar is the running product of alpha = 1 - beta: [${alphaBar.map((a) => a.toFixed(4)).join(", ")}].`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { ...commonMeta, t: -1 },
+    };
+    step += 1;
+
     for (let t = 0; t < T; t += 1) {
         yield {
             stepNumber: step,
             entities: bars(forward[t] ?? [], "active", "xt"),
             edges: [],
             description: `Forward step ${t + 1}: alpha-bar ${(alphaBar[t] ?? 0).toFixed(4)}; noise estimate MSE ${(losses[t] ?? 0).toFixed(4)}.`,
-            codeLineNumber: 1,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { ...commonMeta, t, x0hatStep: x0hat[t] ?? [] },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: bars(x0hat[t] ?? [], "comparing", "x0hat"),
+            edges: [],
+            description: `Forward step ${t + 1}: invert the forward equation to estimate the clean signal.`,
+            codeLineNumber: 3,
             layout: "array",
             meta: { ...commonMeta, t, x0hatStep: x0hat[t] ?? [] },
         };
@@ -172,7 +194,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: bars(reverse[k] ?? [], "comparing", "prev"),
             edges: [],
             description: `Reverse step from t=${t + 1}: form the posterior mean toward a less noisy sample.`,
-            codeLineNumber: 2,
+            codeLineNumber: 5,
             layout: "array",
             meta: { ...commonMeta, t, reverseStep: reverse[k] ?? [] },
         };
@@ -184,7 +206,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(x0hat[x0hat.length - 1] ?? [], "sorted", "x0hat"),
         edges: [],
         description: `Done: noise-prediction loss ${totalLoss.toFixed(6)}, clean-signal reconstruction error ${finalError.toFixed(6)}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "array",
         meta: { ...commonMeta, t: T, converged: true },
     };
@@ -229,7 +251,7 @@ const module: AlgorithmModule = {
         "read the clean signal, beta schedule, and noise predictions",
         "compute alpha as one minus beta and alpha-bar as their running product",
         "for each step form the noisy sample from the clean signal and noise",
-        "estimate the clean signal by inverting the forward equation; then report the loss and clean-signal reconstruction error",
+        "estimate the clean signal by inverting the forward equation",
         "average the squared noise-prediction errors as the training loss",
         "for each reverse step compute the posterior mean toward a cleaner sample",
     ],

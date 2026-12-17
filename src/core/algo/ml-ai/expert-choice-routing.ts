@@ -133,12 +133,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         const tokens = assignment[expert] ?? [];
+        const order = affinity
+            .map((row, token) => [row[expert] ?? 0, token] as const)
+            .sort((a, b) => b[0] - a[0] || a[1] - b[1])
+            .map(([, token]) => token);
+
         yield {
             stepNumber: step,
             entities: makeCells(affinity, experts, visible, expert),
             edges: [],
-            description: `Expert ${expert} selects tokens [${tokens.join(", ")}] with affinity ${tokens.map((t) => (affinity[t]?.[expert] ?? 0).toFixed(2)).join(", ")}.`,
-            codeLineNumber: expert === experts - 1 ? 4 : 2,
+            description: `Expert ${expert}: sort the ${n} tokens by descending affinity: [${order.join(", ")}].`,
+            codeLineNumber: 1,
+            layout: "matrix",
+            meta: { rows: n, cols: experts, n, experts, k, expert, order, loads: loads.slice() },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeCells(affinity, experts, visible, expert),
+            edges: [],
+            description: `Expert ${expert}: ties broken by the smaller token index; ordered affinities [${order.map((t) => (affinity[t]?.[expert] ?? 0).toFixed(2)).join(", ")}].`,
+            codeLineNumber: 2,
+            layout: "matrix",
+            meta: { rows: n, cols: experts, n, experts, k, expert, order, loads: loads.slice() },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeCells(affinity, experts, visible, expert),
+            edges: [],
+            description: `Expert ${expert} takes the top ${k} tokens [${tokens.join(", ")}].`,
+            codeLineNumber: 3,
             layout: "matrix",
             meta: {
                 rows: n,
@@ -153,6 +180,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(affinity, experts, chosen, -1),
+        edges: [],
+        description: `Count how many experts selected each token: loads [${loads.join(", ")}].`,
+        codeLineNumber: 4,
+        layout: "matrix",
+        meta: { rows: n, cols: experts, n, experts, k, expert: -1, loads },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(affinity, experts, chosen, -1),
+        edges: [],
+        description: `Loads sum to ${loads.reduce((a, b) => a + b, 0)} = ${experts} experts times ${k} capacity.`,
+        codeLineNumber: 5,
+        layout: "matrix",
+        meta: {
+            rows: n,
+            cols: experts,
+            n,
+            experts,
+            k,
+            expert: -1,
+            loads,
+            totalAssignments: experts * k,
+        },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

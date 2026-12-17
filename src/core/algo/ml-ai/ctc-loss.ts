@@ -43,13 +43,14 @@ function extended(labels: number[]): number[] {
 }
 
 function column(symbol: number, labelCount: number): number {
-    return symbol === BLANK ? 0 : (symbol < labelCount ? symbol + 1 : 0);
+    return symbol === BLANK ? 0 : symbol < labelCount ? symbol + 1 : 0;
 }
 
 function makeCells(ext: number[], alpha: number[], t: number): VisualEntity[] {
     return ext.map((symbol, s) => {
         const value = alpha[s] ?? NEG_INF;
-        const state: EntityState = value <= NEG_INF ? "idle" : (s === ext.length - 1 ? "sorted" : "comparing");
+        const state: EntityState =
+            value <= NEG_INF ? "idle" : s === ext.length - 1 ? "sorted" : "comparing";
         return {
             id: `cell-${s}`,
             type: "cell" as const,
@@ -67,17 +68,19 @@ function makeCells(ext: number[], alpha: number[], t: number): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<CtcInput> | null) ?? {};
-    const labels: number[] = Array.isArray(task.labels) && task.labels.length > 0 ? task.labels : [0, 1];
+    const labels: number[] =
+        Array.isArray(task.labels) && task.labels.length > 0 ? task.labels : [0, 1];
     const ext = extended(labels);
     const S = ext.length;
-    const logProbs: number[][] = Array.isArray(task.logProbs) && task.logProbs.length > 0
-        ? task.logProbs
-        : [
-            [-2.3026, -0.3567, -1.6094],
-            [-0.6931, -1.6094, -1.2040],
-            [-1.6094, -1.2040, -0.6931],
-            [-0.5108, -2.3026, -1.2040],
-        ];
+    const logProbs: number[][] =
+        Array.isArray(task.logProbs) && task.logProbs.length > 0
+            ? task.logProbs
+            : [
+                  [-2.3026, -0.3567, -1.6094],
+                  [-0.6931, -1.6094, -1.204],
+                  [-1.6094, -1.204, -0.6931],
+                  [-0.5108, -2.3026, -1.204],
+              ];
     const T = logProbs.length;
 
     let alpha = Array(S).fill(NEG_INF) as number[];
@@ -116,8 +119,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(ext, alpha, t),
             edges: [],
-            description: `Time ${t}: extend each CTC state by staying, advancing one step, or jumping a repeated-label gap.`,
-            codeLineNumber: t === T - 1 ? 4 : 3,
+            description: `Time ${t}: visited all ${S} extended states.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { T, S, rows: 1, cols: S, t, alpha },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(ext, alpha, t),
+            edges: [],
+            description: `Time ${t}: summed the stay, advance-one, and repeated-label skip predecessors.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { T, S, rows: 1, cols: S, t, alpha },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(ext, alpha, t),
+            edges: [],
+            description: `Time ${t}: multiplied each sum by the emission probability of its symbol.`,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { T, S, rows: 1, cols: S, t, alpha },
         };
@@ -129,8 +152,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(ext, alpha, T - 1),
         edges: [],
+        description: `Combine the final label state and the trailing blank: ${logProbability.toFixed(4)}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { T, S, rows: 1, cols: S, t: T - 1, alpha, logProbability },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(ext, alpha, T - 1),
+        edges: [],
         description: `Done: total log probability of the label sequence is ${logProbability.toFixed(4)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "grid",
         meta: { T, S, rows: 1, cols: S, t: T - 1, alpha, logProbability },
     };
@@ -170,16 +204,15 @@ const module: AlgorithmModule = {
         T: 4,
         logProbs: [
             [-2.3026, -0.3567, -1.6094],
-            [-0.6931, -1.6094, -1.2040],
-            [-1.6094, -1.2040, -0.6931],
-            [-0.5108, -2.3026, -1.2040],
+            [-0.6931, -1.6094, -1.204],
+            [-1.6094, -1.204, -0.6931],
+            [-0.5108, -2.3026, -1.204],
         ],
     },
     visualType: "grid",
     run,
     pseudocode: [
-        "build the extended label string with a blank before and after every label",
-        "initialize the first DP row at the initial blank and the first label",
+        "build the extended label string and initialize the first DP row",
         "for each later input step visit every extended state",
         "sum the previous state, the state before it, and a two-step skip when labels differ",
         "multiply the sum by the emission probability of this state's symbol",

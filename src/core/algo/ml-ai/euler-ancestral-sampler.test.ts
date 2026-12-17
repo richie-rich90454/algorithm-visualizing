@@ -46,14 +46,20 @@ describe("Euler Ancestral Sampler", () => {
         checkFrames(frames);
         const expected = ancestralSample(input.xT, input.alphaBars, input.noise);
         const final = frames[frames.length - 1]?.meta["trajectory"] as number[][];
-        final.forEach((vec, i) => vec.forEach((v, j) => expect(v).toBeCloseTo(expected[i]?.[j] ?? 0, 10)));
+        final.forEach((vec, i) =>
+            vec.forEach((v, j) => expect(v).toBeCloseTo(expected[i]?.[j] ?? 0, 10)),
+        );
     });
 
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(5);
+        expect(count).toBe(
+            2 +
+                2 * (((mod.defaultInput as { alphaBars?: number[] }).alphaBars?.length ?? 1) - 1) +
+                1,
+        );
         expect(generator.next().done).toBe(true);
     });
 });

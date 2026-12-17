@@ -99,8 +99,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: bars([cosTheta, shifted, logit], ["sorted", "sorted", "active"]),
         edges: [],
-        description: `Done: scaled target logit is ${logit.toFixed(4)} at scale ${scale}.`,
+        description: `Multiply by scale ${scale}: target logit is ${logit.toFixed(4)}.`,
         codeLineNumber: 2,
+        layout: "array",
+        meta: { phase: "scale", scale, margin, cosTheta, shifted, logit },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars([cosTheta, shifted, cosTheta * scale], ["sorted", "sorted", "active"]),
+        edges: [],
+        description: `Without the margin the logit would be ${(cosTheta * scale).toFixed(4)}; the margin lowers it by ${((cosTheta - shifted) * scale).toFixed(4)}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            phase: "compare",
+            scale,
+            margin,
+            cosTheta,
+            shifted,
+            logit,
+            logitWithoutMargin: cosTheta * scale,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars([cosTheta, shifted, logit], ["sorted", "sorted", "active"]),
+        edges: [],
+        description: `Done: scaled target logit is ${logit.toFixed(4)} at scale ${scale}.`,
+        codeLineNumber: 4,
         layout: "array",
         meta: { phase: "done", scale, margin, cosTheta, shifted, logit, converged: true },
     };
@@ -139,11 +169,11 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "read the feature, class weight, scale and cosine margin",
-        "normalize both vectors to unit length",
-        "compute their dot product as the cosine; then report the logit and intermediate values",
-        "subtract the margin from the cosine value",
+        "normalize both vectors and measure their cosine",
+        "subtract the cosine margin from the value",
         "multiply by the scale to get the target logit",
+        "compare with the logit without the margin",
+        "done: report the logit and intermediate values",
     ],
 };
 

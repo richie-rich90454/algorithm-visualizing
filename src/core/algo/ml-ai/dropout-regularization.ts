@@ -55,19 +55,17 @@ function makeEntities(outputs: number[], mask: number[]): VisualEntity[] {
 
 /** The inverted-dropout generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             activations?: number[];
             rate?: number;
             seed?: number;
             trials?: number;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const activations: number[] = task.activations ?? [0.5, 1, 1.5, 2, 2.5, 3];
     const rate = typeof task.rate === "number" ? Math.min(0.95, Math.max(0, task.rate)) : 0.5;
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 11;
-    const trials =
-        typeof task.trials === "number" ? Math.max(1, Math.floor(task.trials)) : 12;
+    const trials = typeof task.trials === "number" ? Math.max(1, Math.floor(task.trials)) : 12;
     const random = mulberry32(seed);
     const scale = 1 / (1 - rate);
     const sum = activations.map(() => 0);
@@ -84,6 +82,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 1;
+    yield {
+        stepNumber: step,
+        entities: makeEntities(activations, zeroMask),
+        edges: [],
+        description: `For each of ${trials} sampled training step(s): draw a mask and accumulate.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { rate, trials, seed, trial: 0, mask: [...zeroMask], expectation: [...activations] },
+    };
+    step += 1;
     for (let trial = 1; trial <= trials; trial += 1) {
         const mask = activations.map(() => (random() >= rate ? scale : 0));
         const outputs = activations.map((value, index) => {
@@ -96,8 +104,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeEntities(outputs, mask),
             edges: [],
-            description: `Trial ${trial}: dropped ${mask.filter((value) => value === 0).length} of ${activations.length} units; kept activations multiplied by ${scale.toFixed(2)}.`,
+            description: `Trial ${trial}: draw an independent Bernoulli keep decision for each of ${activations.length} units.`,
             codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                rate,
+                trials,
+                seed,
+                trial,
+                mask: mask.map((value) => Number(value.toFixed(6))),
+                expectation: expectation.map((value) => Number(value.toFixed(6))),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeEntities(outputs, mask),
+            edges: [],
+            description: `Trial ${trial}: zero dropped units and multiply kept units by ${scale.toFixed(2)}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                rate,
+                trials,
+                seed,
+                trial,
+                mask: mask.map((value) => Number(value.toFixed(6))),
+                outputs: outputs.map((value) => Number(value.toFixed(6))),
+                expectation: expectation.map((value) => Number(value.toFixed(6))),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeEntities(expectation, mask),
+            edges: [],
+            description: `Trial ${trial}: accumulate each unit's output into the running mean.`,
+            codeLineNumber: 4,
             layout: "array",
             meta: {
                 rate,
@@ -114,7 +157,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const expectation = sum.map((value) => value / trials);
     yield {
         stepNumber: step,
-        entities: makeEntities(expectation, activations.map(() => scale)),
+        entities: makeEntities(
+            expectation,
+            activations.map(() => scale),
+        ),
         edges: [],
         description: `Over ${trials} trials the sampled mean approaches the original activations because a kept unit's scale cancels the drop probability.`,
         codeLineNumber: 5,

@@ -99,7 +99,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const beta = typeof task.beta === "number" ? task.beta : 0.8;
 
     let state: number[][] = Array.from({ length: d }, () => Array(d).fill(0));
-    const flatten = (matrix: number[][]): number[] => matrix.reduce<number[]>((acc, row) => acc.concat(row), []);
+    const flatten = (matrix: number[][]): number[] =>
+        matrix.reduce<number[]>((acc, row) => acc.concat(row), []);
 
     let step = 0;
     yield {
@@ -109,7 +110,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Initial ${d} by ${d} state is zero; decay ${alpha}, write gate ${beta}.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: d, cols: d, d, T, alpha, beta, t: -1, state: flatten(state), output: Array(d).fill(0) },
+        meta: {
+            rows: d,
+            cols: d,
+            d,
+            T,
+            alpha,
+            beta,
+            t: -1,
+            state: flatten(state),
+            output: Array(d).fill(0),
+        },
     };
     step += 1;
 
@@ -118,18 +129,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const value = values[t] ?? Array(d).fill(0);
         const query = queries[t] ?? Array(d).fill(0);
         const output = matVec(state, query);
-        const predicted = matVec(state, key);
-        const delta = value.map((v, i) => v - (predicted[i] ?? 0));
-        const next: number[][] = Array.from({ length: d }, (_, i) =>
-            Array.from({ length: d }, (_, j) => alpha * (state[i]?.[j] ?? 0) + beta * (delta[i] ?? 0) * (key[j] ?? 0)),
-        );
-        state = next;
         yield {
             stepNumber: step,
             entities: makeCells(state, d),
             edges: [],
-            description: `Token ${t}: read output [${output.map((x) => x.toFixed(3)).join(", ")}]; delta [${delta.map((x) => x.toFixed(3)).join(", ")}] written into the state.`,
-            codeLineNumber: t === T - 1 ? 6 : 4,
+            description: `Token ${t}: read output [${output.map((x) => x.toFixed(3)).join(", ")}] = state times query.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { rows: d, cols: d, d, T, alpha, beta, t, state: flatten(state), output },
+        };
+        step += 1;
+        const predicted = matVec(state, key);
+        yield {
+            stepNumber: step,
+            entities: makeCells(state, d),
+            edges: [],
+            description: `Token ${t}: predict the key with state times key = [${predicted.map((x) => x.toFixed(3)).join(", ")}].`,
+            codeLineNumber: 2,
             layout: "grid",
             meta: {
                 rows: d,
@@ -141,8 +157,55 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 t,
                 state: flatten(state),
                 output,
+                predicted,
+            },
+        };
+        step += 1;
+        const delta = value.map((v, i) => v - (predicted[i] ?? 0));
+        yield {
+            stepNumber: step,
+            entities: makeCells(state, d),
+            edges: [],
+            description: `Token ${t}: delta = value - prediction = [${delta.map((x) => x.toFixed(3)).join(", ")}].`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { rows: d, cols: d, d, T, alpha, beta, t, state: flatten(state), output, delta },
+        };
+        step += 1;
+        const decayed = state.map((row) => row.map((v) => alpha * v));
+        yield {
+            stepNumber: step,
+            entities: makeCells(decayed, d),
+            edges: [],
+            description: `Token ${t}: decay every state entry by the decay gate ${alpha}.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: {
+                rows: d,
+                cols: d,
+                d,
+                T,
+                alpha,
+                beta,
+                t,
+                state: flatten(decayed),
+                output,
                 delta,
             },
+        };
+        step += 1;
+        const next: number[][] = decayed.map((row, i) =>
+            row.map((v, j) => v + beta * (delta[i] ?? 0) * (key[j] ?? 0)),
+        );
+        state = next;
+        yield {
+            stepNumber: step,
+            entities: makeCells(state, d),
+            edges: [],
+            description: `Token ${t}: add write gate ${beta} times the outer product of delta and key.`,
+            codeLineNumber: 5,
+            layout: "grid",
+            meta: { rows: d, cols: d, d, T, alpha, beta, t, state: flatten(state), output, delta },
         };
         step += 1;
     }

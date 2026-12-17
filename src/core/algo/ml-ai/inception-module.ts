@@ -90,8 +90,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (!branch) {
             continue;
         }
+        if (step === 0) {
+            yield {
+                stepNumber: 0,
+                entities: makeBars(x, "input", false),
+                edges: [],
+                description: `Start from the shared input feature vector [${x.map((v) => v.toFixed(2)).join(", ")}].`,
+                codeLineNumber: 0,
+                layout: "array",
+                meta: { stage: "input", channels: x.length, values: x.map((v) => Number(v.toFixed(6))) },
+            };
+        }
         yield {
-            stepNumber: step,
+            stepNumber: step + 1,
             entities: makeBars(branch.values, branch.name, false),
             edges: [],
             description: `${branch.name} produced ${branch.values.length} channel(s) from the shared input.`,
@@ -103,10 +114,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const concatenated = branches.flatMap((branch) => branch.values);
     yield {
-        stepNumber: branches.length,
+        stepNumber: branches.length + 1,
+        entities: makeBars(concatenated, "concat", false),
+        edges: [],
+        description: "Concatenate all branch channels in order.",
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { stage: "concat", channels: concatenated.length, values: concatenated.map((v) => Number(v.toFixed(6))) },
+    };
+
+    yield {
+        stepNumber: branches.length + 2,
         entities: makeBars(concatenated, "concat", true),
         edges: [],
-        description: `Concatenated all four branches into ${concatenated.length} output channel(s).`,
+        description: `Emit the combined multi-scale output of ${concatenated.length} channel(s).`,
         codeLineNumber: 6,
         layout: "array",
         meta: { stage: "concat", channels: concatenated.length, values: concatenated.map((v) => Number(v.toFixed(6))) },

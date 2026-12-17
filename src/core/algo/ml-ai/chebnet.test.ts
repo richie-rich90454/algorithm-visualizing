@@ -17,7 +17,9 @@ function close(a: number, b: number, eps = 1e-9): boolean {
 }
 
 function identity(n: number): Matrix {
-    return Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)));
+    return Array.from({ length: n }, (_, i) =>
+        Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)),
+    );
 }
 
 /** Independent reference computing T_k by repeated matrix multiplication. */
@@ -26,16 +28,22 @@ function reference(input: Input) {
     const degree = input.adjacency.map((row) => row.reduce((a, b) => a + b, 0));
     const L = identity(n).map((_row, i) =>
         Array.from({ length: n }, (_, j) => {
-            const scaled = (input.adjacency[i]?.[j] ?? 0) / (Math.sqrt(degree[i] || 1) * Math.sqrt(degree[j] || 1));
+            const scaled =
+                (input.adjacency[i]?.[j] ?? 0) /
+                (Math.sqrt(degree[i] || 1) * Math.sqrt(degree[j] || 1));
             return (i === j ? 1 : 0) - scaled;
         }),
     );
-    const Ltilde = L.map((row, i) => row.map((v, j) => (2 * v) / input.lambdaMax - (i === j ? 1 : 0)));
+    const Ltilde = L.map((row, i) =>
+        row.map((v, j) => (2 * v) / input.lambdaMax - (i === j ? 1 : 0)),
+    );
     const polys: Matrix[] = [identity(n)];
     if (input.k > 1) polys.push(Ltilde);
     for (let order = 2; order < input.k; order += 1) {
         const term = multiply(Ltilde, polys[order - 1]!);
-        polys.push(term.map((row, i) => row.map((v, j) => 2 * v - (polys[order - 2]![i]![j] ?? 0))));
+        polys.push(
+            term.map((row, i) => row.map((v, j) => 2 * v - (polys[order - 2]![i]![j] ?? 0))),
+        );
     }
     const outCols = input.weights[0]?.[0]?.length ?? 0;
     let total: Matrix = Array.from({ length: n }, () => new Array(outCols).fill(0));
@@ -85,7 +93,9 @@ describe("ChebNet spectral convolution", () => {
         checkFrames(frames);
         const expected = reference(input);
         const actual = frames[frames.length - 1]?.meta["output"] as Matrix;
-        actual.forEach((row, i) => row.forEach((v, j) => expect(close(v, expected.output[i]![j]!)).toBe(true)));
+        actual.forEach((row, i) =>
+            row.forEach((v, j) => expect(close(v, expected.output[i]![j]!)).toBe(true)),
+        );
     });
 
     it("satisfies the Chebyshev three-term recurrence", () => {
@@ -109,7 +119,11 @@ describe("ChebNet spectral convolution", () => {
         const Ltilde = frames[frames.length - 1]?.meta["Ltilde"] as Matrix;
         const t2 = polys[2]!;
         const twice = multiply(Ltilde, Ltilde).map((row) => row.map((v) => 2 * v));
-        t2.forEach((row, i) => row.forEach((v, j) => expect(close(v, (twice[i]![j] ?? 0) - (i === j ? 1 : 0))).toBe(true)));
+        t2.forEach((row, i) =>
+            row.forEach((v, j) =>
+                expect(close(v, (twice[i]![j] ?? 0) - (i === j ? 1 : 0))).toBe(true),
+            ),
+        );
     });
 
     it("is equivariant to node relabeling", () => {
@@ -148,7 +162,7 @@ describe("ChebNet spectral convolution", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(1 + (mod.defaultInput as Input).k + 1);
+        expect(count).toBe(1 + (mod.defaultInput as Input).k + 2);
         expect(generator.next().done).toBe(true);
     });
 });

@@ -147,13 +147,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(result, -1),
+        edges: [],
+        description: `Form the output covariance S from the upstream gradients of ${dY.length} sample(s).`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { ...baseMeta, naturalGrad: result.naturalGrad.flat() },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(result, -1),
+        edges: [],
+        description: "Compute the ordinary weight gradient dY^T X.",
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { ...baseMeta, naturalGrad: result.naturalGrad.flat() },
+    };
+    step += 1;
+
     for (let i = 0; i < rows; i += 1) {
         yield {
             stepNumber: step,
             entities: makeCells(result, i),
             edges: [],
-            description: `Row ${i}: whiten the ordinary gradient with the damped inverse factors.`,
-            codeLineNumber: i === 0 ? 2 : 3,
+            description: `Row ${i}: add damping and invert A and S.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { ...baseMeta, current: i, naturalGrad: result.naturalGrad.flat() },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(result, i),
+            edges: [],
+            description: `Row ${i}: multiply by inv S on the left and inv A on the right.`,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { ...baseMeta, current: i, naturalGrad: result.naturalGrad.flat() },
         };

@@ -26,7 +26,7 @@ function scoreOf(x: number[], weights: number[], bias: number): number {
 
 function makeBars(values: number[], prefix: string, active: number): VisualEntity[] {
     return values.map((value, i) => {
-        const state: EntityState = i === active ? "comparing" : (value < 0 ? "active" : "sorted");
+        const state: EntityState = i === active ? "comparing" : value < 0 ? "active" : "sorted";
         return {
             id: `bar-${i}`,
             type: "bar" as const,
@@ -44,10 +44,12 @@ function makeBars(values: number[], prefix: string, active: number): VisualEntit
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<FgsmInput> | null) ?? {};
-    const x: number[] = Array.isArray(task.x) && task.x.length > 0 ? task.x.slice() : [0.5, 0.5, 0.5];
-    const weights: number[] = Array.isArray(task.weights) && task.weights.length === x.length
-        ? task.weights.slice()
-        : [1, -1, 0.5];
+    const x: number[] =
+        Array.isArray(task.x) && task.x.length > 0 ? task.x.slice() : [0.5, 0.5, 0.5];
+    const weights: number[] =
+        Array.isArray(task.weights) && task.weights.length === x.length
+            ? task.weights.slice()
+            : [1, -1, 0.5];
     const bias = typeof task.bias === "number" ? task.bias : 0;
     const label = typeof task.label === "number" ? task.label : 1;
     const epsilon = Math.max(0, task.epsilon ?? 0.2);
@@ -57,12 +59,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const errorBefore = scoreBefore - label;
     const lossBefore = 0.5 * errorBefore * errorBefore;
     const gradient = weights.map((w) => errorBefore * w);
-    const perturbation = gradient.map((g) => (g > 0 ? epsilon : (g < 0 ? -epsilon : 0)));
+    const perturbation = gradient.map((g) => (g > 0 ? epsilon : g < 0 ? -epsilon : 0));
     const adversarial = x.map((value, i) => value + perturbation[i]!);
     const scoreAfter = scoreOf(adversarial, weights, bias);
     const errorAfter = scoreAfter - label;
     const lossAfter = 0.5 * errorAfter * errorAfter;
-    const base = { d, epsilon, label, rows: 1, cols: d, scoreBefore, scoreAfter, lossBefore, lossAfter, gradient, perturbation };
+    const base = {
+        d,
+        epsilon,
+        label,
+        rows: 1,
+        cols: d,
+        scoreBefore,
+        scoreAfter,
+        lossBefore,
+        lossAfter,
+        gradient,
+        perturbation,
+    };
 
     let step = 0;
     yield {
@@ -71,6 +85,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: [],
         description: `Clean input scores ${scoreBefore.toFixed(3)} with loss ${lossBefore.toFixed(3)}.`,
         codeLineNumber: 0,
+        layout: "array",
+        meta: { ...base, x: x.slice(), adversarial: adversarial.slice() },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(x, "x", -1),
+        edges: [],
+        description: `Score = dot(input, weights) + bias = ${scoreBefore.toFixed(3)}.`,
+        codeLineNumber: 1,
         layout: "array",
         meta: { ...base, x: x.slice(), adversarial: adversarial.slice() },
     };
@@ -92,9 +117,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(perturbation, "eps", -1),
         edges: [],
         description: `Each feature moves by plus or minus ${epsilon} following the gradient sign.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "array",
         meta: { ...base, x: x.slice(), adversarial: adversarial.slice() },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(adversarial, "adv", -1),
+        edges: [],
+        description: `Adversarial example = input + perturbation = [${adversarial.map((v) => v.toFixed(3)).join(", ")}].`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { ...base, x: adversarial.slice(), adversarial: adversarial.slice() },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(adversarial, "adv", -1),
+        edges: [],
+        description: `Recomputed score ${scoreAfter.toFixed(3)} and loss ${lossAfter.toFixed(3)} on the perturbed input.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { ...base, x: adversarial.slice(), adversarial: adversarial.slice() },
     };
     step += 1;
 

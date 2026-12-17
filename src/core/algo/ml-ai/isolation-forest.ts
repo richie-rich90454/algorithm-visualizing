@@ -73,7 +73,7 @@ function buildTree(values: number[], heightLimit: number, rng: Rng, height = 0):
 
 /** Build the forest with a deterministic linear-congruential seed. */
 export function buildForest(input: ForestInput): IsolationNode[] {
-    const rng: Rng = { state: (input.seed >>> 0) || 1 };
+    const rng: Rng = { state: input.seed >>> 0 || 1 };
     const trees: IsolationNode[] = [];
     for (let t = 0; t < input.trees; t += 1) {
         trees.push(buildTree(input.points, input.heightLimit, rng));
@@ -103,7 +103,8 @@ export function expectedPathLength(n: number): number {
 
 function makeBars(points: number[], scores: number[], active: number): VisualEntity[] {
     return points.map((value, i) => {
-        const state: EntityState = i === active ? "comparing" : (scores[i] ?? 0) > 0.6 ? "error" : "sorted";
+        const state: EntityState =
+            i === active ? "comparing" : (scores[i] ?? 0) > 0.6 ? "error" : "sorted";
         return {
             id: `bar-${i}`,
             type: "bar" as const,
@@ -121,9 +122,10 @@ function makeBars(points: number[], scores: number[], active: number): VisualEnt
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<ForestInput> | null) ?? {};
-    const points: number[] = Array.isArray(task.points) && task.points.length > 0
-        ? task.points
-        : [1, 1.1, 1.2, 1.3, 1.4, 2, 50];
+    const points: number[] =
+        Array.isArray(task.points) && task.points.length > 0
+            ? task.points
+            : [1, 1.1, 1.2, 1.3, 1.4, 2, 50];
     const trees = Math.max(1, Math.floor(task.trees ?? 8));
     const heightLimit = Math.max(1, Math.floor(task.heightLimit ?? 4));
     const seed = Math.floor(task.seed ?? 42);
@@ -141,7 +143,60 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Building ${trees} isolation trees on ${n} values with height limit ${heightLimit}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { n, trees, heightLimit, rows: 1, cols: n, treesBuilt: 0, pathLengths: running, scores: Array(n).fill(0), cFactor },
+        meta: {
+            n,
+            trees,
+            heightLimit,
+            rows: 1,
+            cols: n,
+            treesBuilt: 0,
+            pathLengths: running,
+            scores: Array(n).fill(0),
+            cFactor,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(points, Array(n).fill(0), -1),
+        edges: [],
+        description: `Built ${forest.length} tree(s) by recursively picking a random split inside each value range.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            n,
+            trees,
+            heightLimit,
+            rows: 1,
+            cols: n,
+            treesBuilt: forest.length,
+            pathLengths: running,
+            scores: Array(n).fill(0),
+            cFactor,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(points, Array(n).fill(0), -1),
+        edges: [],
+        description:
+            "Each side recursed until a leaf condition held: isolated value, equal range, or the height cap.",
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            n,
+            trees,
+            heightLimit,
+            rows: 1,
+            cols: n,
+            treesBuilt: forest.length,
+            pathLengths: running,
+            scores: Array(n).fill(0),
+            cFactor,
+        },
     };
     step += 1;
 
@@ -154,12 +209,64 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeBars(points, scores, -1),
             edges: [],
-            description: `Tree ${t + 1}: averaged path lengths; the isolated value now scores highest.`,
-            codeLineNumber: t === forest.length - 1 ? 5 : 4,
+            description: `Tree ${t + 1}: walked every point to its leaf and counted the edges.`,
+            codeLineNumber: 3,
             layout: "array",
-            meta: { n, trees, heightLimit, rows: 1, cols: n, treesBuilt: t + 1, pathLengths: mean, scores, cFactor },
+            meta: {
+                n,
+                trees,
+                heightLimit,
+                rows: 1,
+                cols: n,
+                treesBuilt: t + 1,
+                pathLengths: lengths,
+                scores,
+                cFactor,
+            },
         };
         step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(points, scores, -1),
+            edges: [],
+            description: `Tree ${t + 1}: averaged path lengths over ${t + 1} tree(s).`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: {
+                n,
+                trees,
+                heightLimit,
+                rows: 1,
+                cols: n,
+                treesBuilt: t + 1,
+                pathLengths: mean,
+                scores,
+                cFactor,
+            },
+        };
+        step += 1;
+        if (t === forest.length - 1) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(points, scores, -1),
+                edges: [],
+                description: `Converted the mean path length to a score with 2^(-mean / c(n)).`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: {
+                    n,
+                    trees,
+                    heightLimit,
+                    rows: 1,
+                    cols: n,
+                    treesBuilt: t + 1,
+                    pathLengths: mean,
+                    scores,
+                    cFactor,
+                },
+            };
+            step += 1;
+        }
     }
 
     const mean = running.map((v) => v / forest.length);
@@ -177,7 +284,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: value ${points[outlier]} has the highest anomaly score ${(scores[outlier] ?? 0).toFixed(4)}.`,
         codeLineNumber: 6,
         layout: "array",
-        meta: { n, trees, heightLimit, rows: 1, cols: n, treesBuilt: trees, pathLengths: mean, scores, cFactor, outlier },
+        meta: {
+            n,
+            trees,
+            heightLimit,
+            rows: 1,
+            cols: n,
+            treesBuilt: trees,
+            pathLengths: mean,
+            scores,
+            cFactor,
+            outlier,
+        },
     };
 }
 

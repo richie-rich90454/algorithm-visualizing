@@ -69,7 +69,10 @@ function klTerm(newLogP: number, refLogP: number): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as GrpoInput | null) ?? {};
-    const rewards = task.rewards ?? [[1, 0, -1], [2, 1, 0]];
+    const rewards = task.rewards ?? [
+        [1, 0, -1],
+        [2, 1, 0],
+    ];
     const oldLogProbs = task.oldLogProbs ?? [
         [-0.2, -0.5, -0.7],
         [-0.3, -0.6, -0.9],
@@ -121,9 +124,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield {
             stepNumber: step,
+            entities: makeBars(r, "comparing", "reward"),
+            edges: [],
+            description: `Group ${g}: reward mean ${mu.toFixed(4)}, standard deviation ${sigma.toFixed(4)}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { step, group: g, mean: mu, std: sigma },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
             entities: makeBars(groupAdv, "active", "adv"),
             edges: [],
-            description: `Group ${g}: reward mean ${mu.toFixed(4)}, spread ${sigma.toFixed(4)}; standardized advantages computed for ${r.length} completions.`,
+            description: `Group ${g}: standardized advantages computed for ${r.length} completions.`,
             codeLineNumber: 2,
             layout: "array",
             meta: { step, group: g, mean: mu, std: sigma, advantages: groupAdv },
@@ -137,6 +150,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             surrogates.push(Math.min(ratio * adv, clipped * adv));
             ratios.push(ratio);
             kls.push(klTerm(newLogProbs[g]?.[i] ?? 0, refLogProbs[g]?.[i] ?? 0));
+            yield {
+                stepNumber: step,
+                entities: makeBars([ratio, clipped], "comparing", "ratio"),
+                edges: [],
+                description: `Completion ${i}: ratio = exp(new - old log probability) = ${ratio.toFixed(4)}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: { step, group: g, completion: i, ratio, clipped },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeBars([Math.min(ratio * adv, clipped * adv)], "active", "surrogate"),
+                edges: [],
+                description: `Completion ${i}: clipped surrogate = min(ratio, clip) times advantage = ${Math.min(ratio * adv, clipped * adv).toFixed(4)}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: { step, group: g, completion: i, ratio, clipped, advantage: adv },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeBars(
+                    [klTerm(newLogProbs[g]?.[i] ?? 0, refLogProbs[g]?.[i] ?? 0)],
+                    "comparing",
+                    "kl",
+                ),
+                edges: [],
+                description: `Completion ${i}: KL term to the frozen reference policy = ${klTerm(newLogProbs[g]?.[i] ?? 0, refLogProbs[g]?.[i] ?? 0).toFixed(4)}.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: {
+                    step,
+                    group: g,
+                    completion: i,
+                    kl: klTerm(newLogProbs[g]?.[i] ?? 0, refLogProbs[g]?.[i] ?? 0),
+                },
+            };
+            step += 1;
         }
     }
 
@@ -144,8 +196,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(surrogates, "idle", "surrogate"),
         edges: [],
-        description: `Computed ${surrogates.length} clipped surrogates and KL terms before averaging the objective.`,
-        codeLineNumber: 4,
+        description: `Average the clipped objective ${(-mean(surrogates)).toFixed(4)} and subtract beta times the mean KL ${(beta * mean(kls)).toFixed(4)}.`,
+        codeLineNumber: 6,
         layout: "array",
         meta: { step, ratios: ratios.slice(), surrogates: surrogates.slice(), meanKl: mean(kls) },
     };

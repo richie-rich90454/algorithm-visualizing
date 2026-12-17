@@ -46,7 +46,13 @@ function checkFrames(frames: VisualFrame[]): void {
 
 describe("Half-quadratic quantization", () => {
     it("soft threshold matches a brute-force proximal minimizer", () => {
-        for (const [x, t] of [[0.7, 0.2], [-0.7, 0.2], [0.1, 0.5], [-0.1, 0.5], [2, 0.3]]) {
+        for (const [x, t] of [
+            [0.7, 0.2],
+            [-0.7, 0.2],
+            [0.1, 0.5],
+            [-0.1, 0.5],
+            [2, 0.3],
+        ]) {
             expect(close(softThreshold(x, t), bruteSoft(x, t), 1e-3)).toBe(true);
         }
         expect(softThreshold(0.05, 0.1)).toBe(0);
@@ -85,7 +91,13 @@ describe("Half-quadratic quantization", () => {
         const input = mod.defaultInput as Input;
         const frames = [...mod.run(input)];
         checkFrames(frames);
-        const expected = hqqSolve(input.weights, input.bits, input.lambda, input.beta, input.iterations);
+        const expected = hqqSolve(
+            input.weights,
+            input.bits,
+            input.lambda,
+            input.beta,
+            input.iterations,
+        );
         const final = frames[frames.length - 1]?.meta;
         const reconstructed = final?.["reconstruction"] as number[];
         reconstructed.forEach((v, i) => expect(close(v, expected.reconstruction[i]!)).toBe(true));
@@ -96,7 +108,7 @@ describe("Half-quadratic quantization", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(4);
+        expect(count).toBe(6);
         expect(generator.next().done).toBe(true);
     });
 });

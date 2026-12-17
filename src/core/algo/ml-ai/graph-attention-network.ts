@@ -158,10 +158,48 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: nodes(features, state("active")),
+        edges: edges(),
+        description: "Normalize the scores into weights with softmax.",
+        codeLineNumber: 3,
+        layout: "graph",
+        meta: { n, alphas: rows(alphas), scores: rows(scores) },
+    };
+    step += 1;
+
+    const rawSums = features.map((_, i) => {
+        let sum = 0;
+        for (let j = 0; j < n; j += 1) sum += (alphas[i]?.[j] ?? 0) * weight * at(features, j);
+        return sum;
+    });
+    yield {
+        stepNumber: step,
+        entities: nodes(features, state("active")),
+        edges: edges(),
+        description: "Sum transformed neighbor features weighted by attention.",
+        codeLineNumber: 4,
+        layout: "graph",
+        meta: { n, alphas: rows(alphas), rawSums },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: nodes(outputs, state("sorted")),
         edges: edges(),
-        description: "Normalize scores with softmax and form the attention-weighted neighbor sum.",
-        codeLineNumber: 4,
+        description: "Apply ReLU to produce the final embedding.",
+        codeLineNumber: 5,
+        layout: "graph",
+        meta: { n, outputs },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: nodes(outputs, state("sorted")),
+        edges: edges(),
+        description: "Done: emit attention weights and node embeddings.",
+        codeLineNumber: 6,
         layout: "graph",
         meta: { n, alphas: rows(alphas), outputs, converged: true },
     };

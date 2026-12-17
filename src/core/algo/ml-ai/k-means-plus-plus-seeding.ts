@@ -86,7 +86,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [-7, 8],
         [-6.5, 8.6],
     ];
-    const k = Math.max(1, Math.min(typeof task.k === "number" ? Math.floor(task.k) : 3, points.length));
+    const k = Math.max(
+        1,
+        Math.min(typeof task.k === "number" ? Math.floor(task.k) : 3, points.length),
+    );
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 7;
     const random = mulberry32(seed);
 
@@ -115,7 +118,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(points, centers),
         edges: [],
         description: `First center chosen uniformly at random: point ${first}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 0,
+        layout: "point",
+        meta: { k, seed, centers: [...centers], chosen: 1 },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(points, centers),
+        edges: [],
+        description: `While fewer than ${k} centers are chosen.`,
+        codeLineNumber: 1,
         layout: "point",
         meta: { k, seed, centers: [...centers], chosen: 1 },
     };
@@ -123,7 +137,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     while (centers.length < k) {
         const distances = nearestDistances(points, centers);
-        const total = distances.reduce((sum, value) => sum + (Number.isFinite(value) ? value : 0), 0);
+        const total = distances.reduce(
+            (sum, value) => sum + (Number.isFinite(value) ? value : 0),
+            0,
+        );
+        yield {
+            stepNumber: step,
+            entities: makeEntities(points, centers),
+            edges: [],
+            description: `Squared distance of each point to its nearest center (total ${total.toFixed(2)}).`,
+            codeLineNumber: 2,
+            layout: "point",
+            meta: {
+                k,
+                seed,
+                centers: [...centers],
+                chosen: centers.length,
+                squaredDistances: distances.map((value) =>
+                    Number.isFinite(value) ? Number(value.toFixed(4)) : 0,
+                ),
+                totalWeight: Number(total.toFixed(4)),
+            },
+        };
+        step += 1;
         let chosen = -1;
         if (total <= 0) {
             chosen = points.findIndex((_point, index) => !centers.includes(index));
@@ -144,12 +180,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (chosen < 0) {
             break;
         }
+        yield {
+            stepNumber: step,
+            entities: makeEntities(points, centers),
+            edges: [],
+            description: `Sample point ${chosen} with probability proportional to ${(distances[chosen] ?? 0).toFixed(2)} over ${total.toFixed(2)}.`,
+            codeLineNumber: 3,
+            layout: "point",
+            meta: {
+                k,
+                seed,
+                centers: [...centers],
+                chosen,
+                sampled: chosen,
+                totalWeight: Number(total.toFixed(4)),
+            },
+        };
+        step += 1;
         centers.push(chosen);
         yield {
             stepNumber: step,
             entities: makeEntities(points, centers),
             edges: [],
-            description: `Selected point ${chosen} with D-squared weight ${distances[chosen]!.toFixed(2)} out of ${total.toFixed(2)}.`,
+            description: `Added point ${chosen} to the center set (${centers.length} of ${k}).`,
             codeLineNumber: 4,
             layout: "point",
             meta: {
@@ -157,6 +210,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 seed,
                 centers: [...centers],
                 chosen: centers.length,
+                sampled: chosen,
                 squaredDistances: distances.map((value) =>
                     Number.isFinite(value) ? Number(value.toFixed(4)) : 0,
                 ),

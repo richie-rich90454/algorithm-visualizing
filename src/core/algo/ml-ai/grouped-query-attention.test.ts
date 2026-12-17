@@ -16,10 +16,21 @@ function weightStream(seed: number): () => number {
     };
 }
 
-interface Weights { Wq: number[][][]; Wk: number[][][]; Wv: number[][][] }
+interface Weights {
+    Wq: number[][][];
+    Wk: number[][][];
+    Wv: number[][][];
+}
 
 /** Brute-force recompute one head's attention map from the published weights. */
-function referenceHead(tokens: number[][], H: number, G: number, dk: number, seed: number, h: number) {
+function referenceHead(
+    tokens: number[][],
+    H: number,
+    G: number,
+    dk: number,
+    seed: number,
+    h: number,
+) {
     const dModel = tokens[0]?.length ?? 2;
     const next = weightStream(seed);
     const Wk: number[][][] = [];
@@ -33,13 +44,19 @@ function referenceHead(tokens: number[][], H: number, G: number, dk: number, see
         Wq.push(Array.from({ length: dModel }, () => Array.from({ length: dk }, next)));
     }
     const proj = (w: number[][]): number[][] =>
-        tokens.map((row) => Array.from({ length: dk }, (_v, k) => row.reduce((s, x, d) => s + x * (w[d]?.[k] ?? 0), 0)));
+        tokens.map((row) =>
+            Array.from({ length: dk }, (_v, k) =>
+                row.reduce((s, x, d) => s + x * (w[d]?.[k] ?? 0), 0),
+            ),
+        );
     const g = Math.floor((h * G) / H);
     const q = proj(Wq[h] ?? []);
     const k = proj(Wk[g] ?? []);
     const v = proj(Wv[g] ?? []);
     const scale = Math.sqrt(dk);
-    const scores = q.map((row) => k.map((key) => row.reduce((s, qv, idx) => s + qv * (key[idx] ?? 0), 0) / scale));
+    const scores = q.map((row) =>
+        k.map((key) => row.reduce((s, qv, idx) => s + qv * (key[idx] ?? 0), 0) / scale),
+    );
     const attention = scores.map((row) => {
         const max = Math.max(...row);
         const exp = row.map((s) => Math.exp(s - max));
@@ -50,7 +67,7 @@ function referenceHead(tokens: number[][], H: number, G: number, dk: number, see
 }
 
 function checkFrames(frames: VisualFrame[], n: number, H: number): void {
-    expect(frames.length).toBe(H + 2);
+    expect(frames.length).toBe(4 * H + 4);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("matrix");
@@ -80,7 +97,7 @@ describe("GroupedQueryAttention", () => {
         const frames = [...mod.run({ tokens, qHeads: H, kvHeads: G, dk, seed })];
         checkFrames(frames, tokens.length, H);
         for (let h = 0; h < H; h += 1) {
-            const frame = frames[h + 1];
+            const frame = frames[3 + h * 4 + 1];
             const expected = referenceHead(tokens, H, G, dk, seed, h);
             expect(frame?.meta["head"]).toBe(h);
             expect(frame?.meta["kvHead"]).toBe(expected.g);
@@ -100,14 +117,14 @@ describe("GroupedQueryAttention", () => {
             checkFrames(frames, tokens.length, 4);
             for (let h = 0; h < 4; h += 1) {
                 const expected = referenceHead(tokens, 4, G, 2, 7, h);
-                const got = frames[h + 1]?.meta["attention"] as number[];
+                const got = frames[3 + h * 4 + 1]?.meta["attention"] as number[];
                 expected.attention.flat().forEach((value, idx) => {
                     expect(got[idx]).toBeCloseTo(value, 9);
                 });
             }
         }
         const single = [...mod.run({ tokens, qHeads: 4, kvHeads: 1, dk: 2, seed: 7 })];
-        for (const frame of single.slice(1, 5)) {
+        for (const frame of single.filter((f) => Number(f.meta["head"]) >= 0)) {
             expect(frame.meta["kvHead"]).toBe(0);
         }
     });
