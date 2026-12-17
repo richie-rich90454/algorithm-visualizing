@@ -40,7 +40,7 @@ function totalSize(state: CacheState): number {
     return state.queues.high.length + state.queues.middle.length + state.queues.low.length;
 }
 
-function evictOne(state: CacheState): void {
+function evictOne(state: CacheState, historyLimit: number): void {
     for (const name of ["low", "middle", "high"] as Queue[]) {
         const queue = state.queues[name];
         if (queue.length > 0) {
@@ -48,7 +48,7 @@ function evictOne(state: CacheState): void {
             if (victim !== undefined && name === "high") {
                 state.history = [victim, ...state.history.filter((item) => item !== victim)].slice(
                     0,
-                    4,
+                    historyLimit,
                 );
             }
             return;
@@ -78,7 +78,7 @@ function access(state: CacheState, key: string, capacity: number, historyLimit: 
         state.queues.low = [key, ...state.queues.low];
     }
     while (totalSize(state) > capacity) {
-        evictOne(state);
+        evictOne(state, historyLimit);
     }
     return false;
 }
