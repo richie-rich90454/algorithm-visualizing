@@ -80,6 +80,15 @@ describe("Longest Common Extension", () => {
         expect((same[same.length - 1]?.meta["results"] as number[])[0]).toBe(4);
     });
 
+    it("does not collapse distinct characters that differ by 256", () => {
+        const text = "\u0100a\u0000a";
+        const frames = [...mod.run({ text, queries: [[0, 2]] })];
+        expect((frames[frames.length - 1]?.meta["results"] as number[])[0]).toBe(
+            naiveLce(text, 0, 2),
+        );
+        expect((frames[frames.length - 1]?.meta["results"] as number[])[0]).toBe(0);
+    });
+
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;

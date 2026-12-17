@@ -13,6 +13,13 @@ describe("Myers Bit-Parallel Approx", () => {
         expect(Array.isArray((f.value as unknown as { entities: unknown }).entities)).toBe(true);
     });
 
+    it("reports every matching window, not just the first few frames", () => {
+        const text = "a".repeat(20);
+        const frames = [...mod.run({ text, pattern: "a", k: 1 })];
+        const meta = frames[frames.length - 1]?.meta as { matches: number[] };
+        expect(meta.matches).toEqual(Array.from({ length: 20 }, (_, i) => i));
+    });
+
     it("finishes and the generator terminates cleanly", () => {
         const g = mod.run(mod.defaultInput);
         let n = 0;

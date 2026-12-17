@@ -40,7 +40,8 @@ function oracle(text: string): OracleAttribute[][] {
     const unfolded: string[] = [];
     for (const line of text.replace(/\r\n?/g, "\n").split("\n")) {
         if (line.startsWith(" ") && unfolded.length > 0) {
-            unfolded[unfolded.length - 1] = `${unfolded[unfolded.length - 1] ?? ""}${line.slice(1)}`;
+            unfolded[unfolded.length - 1] =
+                `${unfolded[unfolded.length - 1] ?? ""}${line.slice(1)}`;
         } else {
             unfolded.push(line);
         }
@@ -60,11 +61,21 @@ function oracle(text: string): OracleAttribute[][] {
         const name = line.slice(0, colon);
         const rest = line.slice(colon + 1);
         if (rest.startsWith(":")) {
-            current.push({ name, value: new TextDecoder().decode(Uint8Array.from(atob(rest.slice(1).trim()), (char) => char.charCodeAt(0))), encoding: "base64" });
+            current.push({
+                name,
+                value: new TextDecoder().decode(
+                    Uint8Array.from(atob(rest.slice(1).trim()), (char) => char.charCodeAt(0)),
+                ),
+                encoding: "base64",
+            });
         } else if (rest.startsWith("<")) {
             current.push({ name, value: rest.slice(1).trim(), encoding: "url" });
         } else {
-            current.push({ name, value: rest.startsWith(" ") ? rest.slice(1) : rest, encoding: "text" });
+            current.push({
+                name,
+                value: rest.startsWith(" ") ? rest.slice(1) : rest,
+                encoding: "text",
+            });
         }
     }
     if (current.length > 0) records.push(current);
@@ -86,12 +97,15 @@ describe("LDIF Parsing", () => {
         const text = [
             "dn: cn=Photo,dc=example,dc=com",
             "jpegPhoto:< file:///tmp/photo.jpg",
+            `cn:: ${btoa("caf\u00c3\u00a9")}`,
             "# a comment",
             "",
         ].join("\n");
         const frames = collect({ text });
         checkShape(frames);
-        const records = frames[frames.length - 1]?.meta["records"] as unknown as Array<{ attributes: OracleAttribute[] }>;
+        const records = frames[frames.length - 1]?.meta["records"] as unknown as Array<{
+            attributes: OracleAttribute[];
+        }>;
         expect(records.map((record) => record.attributes)).toEqual(oracle(text));
         expect(records[0]?.attributes[1]?.encoding).toBe("url");
     });

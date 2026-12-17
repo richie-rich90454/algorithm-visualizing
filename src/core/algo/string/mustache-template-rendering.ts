@@ -94,10 +94,19 @@ function toText(value: unknown): string {
     return String(value);
 }
 
+/** HTML-escape a value inserted by a {{name}} tag. */
+function escapeHtml(text: string): string {
+    return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
 /** The Mustache renderer generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task =
-        (input as { template?: string; data?: Record<string, unknown> } | null) ?? {};
+    const task = (input as { template?: string; data?: Record<string, unknown> } | null) ?? {};
     const template =
         typeof task.template === "string"
             ? task.template
@@ -180,7 +189,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 yield frame(1, `Emit text ${JSON.stringify(token.value)}.`, out, depth);
             } else if (token.kind === "var" || token.kind === "raw") {
                 const value = toText(lookup(context, token.value));
-                out += value;
+                out += token.kind === "var" ? escapeHtml(value) : value;
                 yield frame(
                     2,
                     `Substitute {{${token.value}}} with ${JSON.stringify(value)}.`,

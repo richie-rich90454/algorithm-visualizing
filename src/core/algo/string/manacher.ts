@@ -192,13 +192,13 @@ const module: AlgorithmModule = {
             "Gusfield, Algorithms on Strings, Trees, and Sequences",
         ],
         workedExample:
-            'For "babadcdabab", after padding with \'#\', the center on \'c\' in "dcd" grows to radius 3 and the center in "ababa" reaches 5; the largest arm reconstructs the palindrome "bcdcb".',
+            "For \"babadcdabab\", after padding with '#', the text is itself a palindrome, so the center on the middle 'c' expands all the way to both ends with radius 11; the largest arm reconstructs \"babadcdabab\".",
     },
     id: "manacher",
     name: "Manacher",
     category: "string",
     complexity: { time: "O(n)", space: "O(n)" },
-    // Contains several palindromes; the longest is "bcdcb".
+    // Contains several palindromes; the whole text is one, so the longest is the text itself.
     defaultInput: { text: "babadcdabab" },
     visualType: "text",
     run,

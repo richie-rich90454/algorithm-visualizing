@@ -55,6 +55,13 @@ describe("Mustache Template Rendering", () => {
         expect(output.includes("}}")).toBe(false);
     });
 
+    it("escapes variable tags but not raw tags", () => {
+        const escaped = [...mod.run({ template: "{{x}}", data: { x: "<b>&" } })];
+        expect(escaped[escaped.length - 1]?.meta["output"]).toBe("&lt;b&gt;&amp;");
+        const raw = [...mod.run({ template: "{{{x}}}", data: { x: "<b>&" } })];
+        expect(raw[raw.length - 1]?.meta["output"]).toBe("<b>&");
+    });
+
     it("is deterministic", () => {
         const first = [...mod.run(mod.defaultInput)];
         const second = [...mod.run(mod.defaultInput)];

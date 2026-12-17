@@ -13,6 +13,17 @@ describe("LR(0) Parsing", () => {
         expect(Array.isArray((f.value as unknown as { entities: unknown }).entities)).toBe(true);
     });
 
+    it("accepts every nonempty run of 'a' and rejects other input", () => {
+        for (const input of ["a", "aaa", "aaaaa"]) {
+            const frames = [...mod.run({ input })];
+            expect(frames[frames.length - 1]?.meta["accept"]).toBe(true);
+        }
+        for (const input of ["", "aab", "ba"]) {
+            const frames = [...mod.run({ input })];
+            expect(frames[frames.length - 1]?.meta["accept"]).toBe(false);
+        }
+    });
+
     it("finishes and the generator terminates cleanly", () => {
         const g = mod.run(mod.defaultInput);
         let n = 0;

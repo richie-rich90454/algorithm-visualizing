@@ -72,7 +72,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield F(snap(), 'Empty stack "[]", full input at start.', 1);
     step += 1;
     let guard = 0;
-    while (p < s.length && guard < 3) {
+    while (p < s.length && guard < s.length) {
         guard += 1;
         stack.push(s[p] as string);
         p += 1;
@@ -81,7 +81,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield F(snap(), `Reduce "S→a" / "S→aS" up the stack.`, 3);
     step += 1;
-    const accept = stack.length === s.length && stack.every((x) => x === "a");
+    const accept = s.length > 0 && stack.length === s.length && stack.every((x) => x === "a");
     yield F(
         [cell(3, 0, accept ? "ACCEPT" : "REJECT", accept ? "path" : "swapped")],
         accept ? `Reduced to "S": ACCEPT.` : "REJECT.",
@@ -100,25 +100,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "An LR(0) parser uses a stack of grammar symbols and states, shifting input symbols onto the stack and reducing when the top of the stack matches a production's right-hand side. It builds a bottom-up derivation from the leaves up to the start symbol.",
-        "invariants": [
+        intuition:
+            "An LR(0) parser uses a stack of grammar symbols and states, shifting input symbols onto the stack and reducing when the top of the stack matches a production's right-hand side. It builds a bottom-up derivation from the leaves up to the start symbol.",
+        invariants: [
             "The stack always holds a viable prefix of a rightmost derivation in reverse.",
-            "A reduction replaces a production's right-hand side with its left-hand symbol only when the stack top forms a complete production."
+            "A reduction replaces a production's right-hand side with its left-hand symbol only when the stack top forms a complete production.",
         ],
-        "correctness": "Shift preserves the viable-prefix invariant by consuming the next terminal. Reduce replaces a completed right-hand side with its left-hand side, exactly reversing a rightmost-derivation step. If the parser reduces to the start symbol with all input consumed, the input is in the language.",
-        "complexityRationale": "Each input symbol is shifted once and each reduction pops a constant number of symbols for a fixed grammar, so parsing is O(n); the stack holds O(n) symbols, giving O(n) space.",
-        "uses": [
+        correctness:
+            "Shift preserves the viable-prefix invariant by consuming the next terminal. Reduce replaces a completed right-hand side with its left-hand side, exactly reversing a rightmost-derivation step. If the parser reduces to the start symbol with all input consumed, the input is in the language.",
+        complexityRationale:
+            "Each input symbol is shifted once and each reduction pops a constant number of symbols for a fixed grammar, so parsing is O(n); the stack holds O(n) symbols, giving O(n) space.",
+        uses: [
             "Bottom-up parsing in compiler front ends",
             "Parser generators such as Yacc and Bison",
-            "Validating expressions with simple LR grammars"
+            "Validating expressions with simple LR grammars",
         ],
-        "references": [
+        references: [
             "Knuth, On the Translation of Languages from Left to Right, 1965",
-            "Aho et al., Compilers: Principles, Techniques, and Tools, Chapter 4"
+            "Aho et al., Compilers: Principles, Techniques, and Tools, Chapter 4",
         ],
-        "workedExample": "Grammar S→aS | a on \"aaa\": shift three 'a' symbols, reduce the innermost 'a' to S, then reduce 'a S' to S, and finally 'a S' to S, reaching the start symbol and accepting."
+        workedExample:
+            "Grammar S→aS | a on \"aaa\": shift three 'a' symbols, reduce the innermost 'a' to S, then reduce 'a S' to S, and finally 'a S' to S, reaching the start symbol and accepting.",
     },
     id: "lr0-shift-reduce-parsing",
     name: "LR(0) Parsing",
@@ -134,7 +137,7 @@ const module: AlgorithmModule = {
         "reduce completed production popping right side",
         "goto next state after reduction push",
         "repeat until accept or error action reached; report acceptance and reduction sequence",
-        ],
+    ],
 };
 
 export default module;

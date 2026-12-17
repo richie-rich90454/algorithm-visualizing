@@ -62,11 +62,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let j = 1; j <= M; j += 1) (dp[0] as number[])[j] = j;
     for (let i = 1; i <= N; i += 1)
         for (let j = 1; j <= M; j += 1)
-            (dp[i] as number[])[j] = Math.min(
-                ((dp[i - 1] as number[])[j] as number) + 1,
-                ((dp[i] as number[])[j - 1] as number) + 1,
-                ((dp[i - 1] as number[])[j - 1] as number) + (a[i - 1] === b[j - 1] ? 0 : 1),
-            );
+            (dp[i] as number[])[j] =
+                a[i - 1] === b[j - 1]
+                    ? ((dp[i - 1] as number[])[j - 1] as number)
+                    : Math.min(
+                          (dp[i - 1] as number[])[j] as number,
+                          (dp[i] as number[])[j - 1] as number,
+                      ) + 1;
     const dist = (dp[N] as number[])[M] as number;
     yield F(grid(dp, -1), `Myers O(ND) diff "${a}" → "${b}".`, 0);
     step += 1;
@@ -105,25 +107,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Myers' diff finds the shortest edit script of insertions and deletions between two sequences in time proportional to the number of edits D. It explores edit-distance diagonals, tracking for each diagonal the furthest x reached, and greedily extends snakes of matching characters.",
-        "invariants": [
+        intuition:
+            "Myers' diff finds the shortest edit script of insertions and deletions between two sequences in time proportional to the number of edits D. It explores edit-distance diagonals, tracking for each diagonal the furthest x reached, and greedily extends snakes of matching characters.",
+        invariants: [
             "For edit distance d, frontier[k] stores the largest x reachable on diagonal k, where k = x - y, using d edits.",
-            "Extending a snake moves along a diagonal while characters match without increasing d."
+            "Extending a snake moves along a diagonal while characters match without increasing d.",
         ],
-        "correctness": "Any edit script of length d corresponds to a path from (0,0) to a frontier; by keeping the furthest x for every k at each d, the algorithm retains enough information to reach the end with the fewest edits. Traceback through the stored frontiers yields a shortest edit script.",
-        "complexityRationale": "Each of the D rounds visits O(D) diagonals, giving O((N+M)D) or O(ND) time where D is the edit distance; storing frontiers for traceback uses O(D^2) space, reducible with divide and conquer.",
-        "uses": [
+        correctness:
+            "Any edit script of length d corresponds to a path from (0,0) to a frontier; by keeping the furthest x for every k at each d, the algorithm retains enough information to reach the end with the fewest edits. Traceback through the stored frontiers yields a shortest edit script.",
+        complexityRationale:
+            "Each of the D rounds visits O(D) diagonals, giving O((N+M)D) or O(ND) time where D is the edit distance; storing frontiers for traceback uses O(D^2) space, reducible with divide and conquer.",
+        uses: [
             "The diff engine in version-control systems such as git diff",
             "Computing edit scripts in text comparison",
-            "Sequence alignment when changes are few"
+            "Sequence alignment when changes are few",
         ],
-        "references": [
+        references: [
             "Myers, An O(ND) Difference Algorithm and Its Variations, 1986",
-            "GNU diff documentation"
+            "GNU diff documentation",
         ],
-        "workedExample": "For a=\"abcab\", b=\"acbab\" the edit distance is 2; a shortest script is keep a, delete b, keep c, insert b, keep a, keep b, and the traceback marks that path through the grid."
+        workedExample:
+            'For a="abcab", b="acbab" the edit distance is 2; a shortest script is keep a, delete b, keep c, insert b, keep a, keep b, and the traceback marks that path through the grid.',
     },
     id: "myers-diff-ond",
     name: "Myers Diff O(ND)",
@@ -138,7 +143,7 @@ const module: AlgorithmModule = {
         "record furthest x for each diagonal k",
         "increase edit distance D expanding frontier",
         "trace back from end through saved frontiers; emit keep insert and delete operations; report shortest edit script and distance",
-        ],
+    ],
 };
 
 export default module;

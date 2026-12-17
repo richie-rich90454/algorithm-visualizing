@@ -66,19 +66,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const d = edit(text.slice(i, i + pat.length), pat);
         if (d <= k) {
             matches.push(i);
-            yield F(
-                tx(
-                    text,
-                    stAt(
-                        Array.from({ length: pat.length }, (_, x) => i + x),
-                        "path",
+            if (step < 12) {
+                yield F(
+                    tx(
+                        text,
+                        stAt(
+                            Array.from({ length: pat.length }, (_, x) => i + x),
+                            "path",
+                        ),
                     ),
-                ),
-                `Window ${i} "${text.slice(i, i + pat.length)}" within k (d=${d}).`,
-                2,
-                { comparisons, matches: [...matches] },
-            );
-            step += 1;
+                    `Window ${i} "${text.slice(i, i + pat.length)}" within k (d=${d}).`,
+                    2,
+                    { comparisons, matches: [...matches] },
+                );
+                step += 1;
+            }
         } else if (i < 3) {
             yield F(
                 tx(text, stAt([i], "comparing")),
@@ -91,7 +93,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
             step += 1;
         }
-        if (step > 11) break;
     }
     const fin = new Map<number, EntityState>();
     for (const s0 of matches) for (let x = s0; x < s0 + pat.length; x += 1) fin.set(x, "sorted");

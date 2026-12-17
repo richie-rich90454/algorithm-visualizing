@@ -36,7 +36,7 @@ const BASE = 911382323n;
 
 /** Return the char code used in the hash for a character. */
 function codeOf(ch: string): bigint {
-    return BigInt((ch.charCodeAt(0) % 256) + 1);
+    return BigInt(ch.charCodeAt(0)) + 1n;
 }
 
 /** Build the hashed entities for the current probe of a query. */
@@ -224,7 +224,7 @@ const module: AlgorithmModule = {
         "while low is less than high choose the midpoint length; set low to zero and high to the shorter remaining length; compare the two hashed substrings of that length",
         "if they match set low to midpoint else set high below it; record low as the longest common extension",
         "done: report every query answer",
-        ],
+    ],
 };
 
 export default module;
