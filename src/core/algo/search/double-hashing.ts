@@ -79,7 +79,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const keys: string[] = Array.isArray(task.keys)
         ? task.keys.map((key) => String(key))
         : ["cat", "car", "dog", "cow", "bat", "rat"];
-    const buckets = Math.max(3, Math.floor(task.buckets ?? 11));
+    const rawBuckets =
+        typeof task.buckets === "number" && Number.isFinite(task.buckets) ? task.buckets : 11;
+    const buckets = Math.max(3, Math.floor(rawBuckets));
     const probeKey = typeof task.probe === "string" ? task.probe : "dog";
     const table: Array<string | null> = new Array<string | null>(buckets).fill(null);
     const baseMeta = {
@@ -109,19 +111,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const key of keys) {
         const home = hashHome(key, buckets);
         const stride = hashStep(key, buckets);
-        let placed = false;
-        for (let i = 0; i < buckets && !placed; i += 1) {
+        let placedAt = -1;
+        for (let i = 0; i < buckets && placedAt < 0; i += 1) {
             const slot = (home + i * stride) % buckets;
             if (table[slot] === null) {
                 table[slot] = key;
-                placed = true;
+                placedAt = slot;
             }
         }
         yield {
             stepNumber: step,
             entities: makeCells(table, hashHome(key, buckets)),
             edges: [],
-            description: `Inserted "${key}" at bucket ${table.indexOf(key)} using home ${home} and step ${stride}.`,
+            description:
+                placedAt >= 0
+                    ? `Inserted "${key}" at bucket ${placedAt} using home ${home} and step ${stride}.`
+                    : `No free bucket for "${key}" – the table is full.`,
             codeLineNumber: 1,
             layout: "grid",
             meta: { ...baseMeta, table: snapshot(), rows: 1, cols: buckets, lastKey: key },

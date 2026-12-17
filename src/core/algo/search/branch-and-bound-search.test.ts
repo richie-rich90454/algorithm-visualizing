@@ -22,4 +22,37 @@ describe("BranchAndBoundSearch", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("matches an exhaustive simple-path enumeration", () => {
+        const edges: Array<[string, string, number]> = [
+            ["A", "B", 1],
+            ["A", "C", 4],
+            ["B", "D", 2],
+            ["C", "D", 1],
+            ["D", "G", 3],
+        ];
+        const pairs: Array<[string, string]> = [
+            ["A", "G"],
+            ["A", "D"],
+            ["C", "G"],
+            ["D", "G"],
+        ];
+        for (const [start, goal] of pairs) {
+            let min = Infinity;
+            const walk = (node: string, cost: number, visited: Set<string>): void => {
+                if (node === goal) {
+                    min = Math.min(min, cost);
+                    return;
+                }
+                for (const [from, to, edgeCost] of edges) {
+                    if (from === node && !visited.has(to)) {
+                        walk(to, cost + edgeCost, new Set([...visited, to]));
+                    }
+                }
+            };
+            walk(start, 0, new Set([start]));
+            const last = [...branchAndBoundSearch.run({ start, goal })].at(-1);
+            expect(Number(last?.meta.bound), `${start}->${goal}`).toBe(min);
+        }
+    });
 });

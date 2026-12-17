@@ -63,10 +63,11 @@ type BoundsEvent =
       }
     | { kind: "requeue"; variable: number; count: number; domains: Interval[] }
     | { kind: "inconsistent"; constraint: number; variable: number; domains: Interval[] }
-    | { kind: "done"; domains: Interval[] };
+    | { kind: "done"; domains: Interval[]; undecided: boolean };
 
 export interface BoundsSolution {
     consistent: boolean;
+    undecided: boolean;
     domains: Interval[];
     events: BoundsEvent[];
 }
@@ -144,7 +145,7 @@ export function propagateBounds(problem: BoundsProblem): BoundsSolution {
                 variable: -1,
                 domains: snapshot(),
             });
-            return { consistent: false, domains, events };
+            return { consistent: false, undecided: false, domains, events };
         }
 
         let changed = false;
@@ -174,7 +175,7 @@ export function propagateBounds(problem: BoundsProblem): BoundsSolution {
                     variable: index,
                     domains: snapshot(),
                 });
-                return { consistent: false, domains, events };
+                return { consistent: false, undecided: false, domains, events };
             }
             if (newLo !== lo || newHi !== hi) {
                 domains[index] = [newLo, newHi];
@@ -207,8 +208,11 @@ export function propagateBounds(problem: BoundsProblem): BoundsSolution {
         }
     }
 
-    events.push({ kind: "done", domains: snapshot() });
-    return { consistent: true, domains, events };
+    // The revision cap can stop propagation before a fixpoint; say so instead
+    // of presenting the partial intervals as final.
+    const undecided = queue.length > 0;
+    events.push({ kind: "done", domains: snapshot(), undecided });
+    return { consistent: true, undecided, domains, events };
 }
 
 function makeCells(
@@ -321,12 +325,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const states = new Map<number, EntityState>(
                 event.domains.map((_, index) => [index, "sorted"]),
             );
+            const intervals = event.domains
+                .map(([lo, hi], index) => `${problem.variables[index]}∈[${lo},${hi}]`)
+                .join(", ");
             yield emit(
                 event.domains,
                 states,
-                `Fixpoint reached: ${event.domains.map(([lo, hi], index) => `${problem.variables[index]}∈[${lo},${hi}]`).join(", ")}.`,
+                event.undecided
+                    ? `Revision cap reached before a fixpoint – undecided: ${intervals}.`
+                    : `Fixpoint reached: ${intervals}.`,
                 5,
-                { consistent: true },
+                { consistent: true, undecided: event.undecided },
             );
         }
     }

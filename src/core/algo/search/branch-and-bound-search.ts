@@ -83,7 +83,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     const stack: Array<[string, number, string[]]> = [[start, 0, [start]]];
-    while (stack.length > 0 && step < 12) {
+    while (stack.length > 0) {
         const [current, cost, path] = stack.pop() as [string, number, string[]];
         yield {
             stepNumber: step,

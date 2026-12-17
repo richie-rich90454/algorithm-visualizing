@@ -80,7 +80,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     let lo = 0;
     let hi = arr.length - 1;
-    while (lo < hi && step < 9) {
+    while (lo < hi) {
         const mid = Math.floor((lo + hi) / 2);
         const a = arr[mid];
         const b = arr[mid + 1];
@@ -122,7 +122,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let l = s;
         let h = e;
         const rising = e <= peak;
-        while (l <= h && step < 12) {
+        while (l <= h) {
             const mid = Math.floor((l + h) / 2);
             const v = arr[mid];
             if (v === undefined) break;

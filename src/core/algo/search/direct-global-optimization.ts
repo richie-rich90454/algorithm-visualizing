@@ -253,7 +253,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             for (let iy = 0; iy < (splitY ? 3 : 1); iy += 1) {
                 for (let ix = 0; ix < (splitX ? 3 : 1); ix += 1) {
-                    if (ix === 1 && (!splitY || iy === 1)) {
+                    // Skip the child that is the parent itself (its center was
+                    // already evaluated): the middle index on every split axis.
+                    if ((!splitX || ix === 1) && (!splitY || iy === 1)) {
                         continue;
                     }
                     if (samples.length >= budget) {

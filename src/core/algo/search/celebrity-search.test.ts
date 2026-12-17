@@ -41,6 +41,7 @@ describe("Celebrity Search", () => {
 
     it("matches the oracle when there is no celebrity and for edge sizes", () => {
         const cases: boolean[][][] = [
+            [],
             [
                 [false, false],
                 [false, false],

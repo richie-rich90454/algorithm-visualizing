@@ -22,4 +22,22 @@ describe("BinarySearchRecursive", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("matches a linear scan on present and absent targets", () => {
+        const cases: Array<[number[], number]> = [
+            [[1, 3, 5, 7, 9, 11, 13, 15], 11],
+            [[1, 3, 5, 7, 9, 11, 13, 15], 1],
+            [[1, 3, 5, 7, 9, 11, 13, 15], 15],
+            [[1, 3, 5, 7, 9, 11, 13, 15], 8],
+            [[], 1],
+            [[2], 2],
+        ];
+        for (const [array, target] of cases) {
+            const frames = [...binarySearchRecursive.run({ array, target })];
+            const reported =
+                frames.find((frame) => typeof frame.meta.foundIndex === "number")?.meta
+                    .foundIndex ?? -1;
+            expect(reported, `${array} / ${target}`).toBe(array.indexOf(target));
+        }
+    });
 });

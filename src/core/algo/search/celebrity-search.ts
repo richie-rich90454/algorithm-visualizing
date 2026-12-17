@@ -169,16 +169,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         checkStates.set(`${i},${candidate}`, knowsCandidate ? "sorted" : "error");
     }
 
-    celebrity = failed ? -1 : candidate;
-    if (!failed) {
+    celebrity = failed || n === 0 ? -1 : candidate;
+    if (celebrity >= 0) {
         yield frame(`Every check passed - person ${candidate} is the celebrity.`, 6, checkStates);
         step += 1;
     }
 
     yield frame(
-        failed
-            ? "Done: verification failed, there is no celebrity."
-            : `Done: the celebrity is person ${celebrity}.`,
+        celebrity >= 0
+            ? `Done: the celebrity is person ${celebrity}.`
+            : "Done: there is no celebrity.",
         7,
         checkStates,
     );
