@@ -62,7 +62,12 @@ describe("Nucleus sampling", () => {
     it("keeps the nucleus minimal and its probabilities normalized", () => {
         const logits = [2, 1.5, 0.8, 0.3, -0.5, -1.5, -2.5];
         const { kept, probability, base, size } = nucleusDistribution(logits, 0.9);
-        expect(close(probability.reduce((a, b) => a + b, 0), 1)).toBe(true);
+        expect(
+            close(
+                probability.reduce((a, b) => a + b, 0),
+                1,
+            ),
+        ).toBe(true);
         const ranked = base.slice().sort((a, b) => b - a);
         const cutoff = ranked[size - 1]!;
         for (let i = 0; i < logits.length; i += 1) {
@@ -94,7 +99,7 @@ describe("Nucleus sampling", () => {
             last = frame;
             count += 1;
         }
-        expect(count).toBe(4);
+        expect(count).toBe(7);
         expect(generator.next().done).toBe(true);
         const probability = last?.meta["probability"] as number[];
         probability.forEach((v, i) => expect(close(v, expected.probability[i]!)).toBe(true));

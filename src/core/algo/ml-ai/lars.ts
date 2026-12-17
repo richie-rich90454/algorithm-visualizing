@@ -138,6 +138,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let epoch = 1; epoch <= epochs; epoch += 1) {
         const grad = gradient(points, w, b);
+        yield {
+            stepNumber: step,
+            entities: makeEntities(points, w, b),
+            edges: [fitEdge],
+            description: `Epoch ${epoch}: mean gradient (${grad.dw.toFixed(4)}, ${grad.db.toFixed(4)}) over ${points.length} points, loss ${grad.loss.toFixed(4)}.`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: { epoch, w, b, loss: grad.loss, localLR, initialLoss },
+        };
+        step += 1;
         const paramNorm = Math.hypot(w, b);
         const gradNorm = Math.hypot(grad.dw, grad.db);
         localLR = (learningRate * paramNorm) / (gradNorm + weightDecay * paramNorm + epsilon);

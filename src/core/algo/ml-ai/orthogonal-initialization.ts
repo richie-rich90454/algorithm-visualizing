@@ -23,8 +23,9 @@ type Matrix = number[][];
 
 function seedMatrix(rows: number, cols: number): Matrix {
     return Array.from({ length: rows }, (_unused, i) =>
-        Array.from({ length: cols }, (_unused2, j) =>
-            Math.cos((i + 1) * 0.7 + (j + 1) * 1.3) + (i === j ? 3 : 0),
+        Array.from(
+            { length: cols },
+            (_unused2, j) => Math.cos((i + 1) * 0.7 + (j + 1) * 1.3) + (i === j ? 3 : 0),
         ),
     );
 }
@@ -49,7 +50,8 @@ function gramSchmidt(matrix: Matrix): Matrix {
         for (let k = 0; k < j; k += 1) {
             const basis = Array.from({ length: rows }, (_unused, i) => q[i]?.[k] ?? 0);
             const coefficient = dot(basis, column);
-            for (let i = 0; i < rows; i += 1) column[i] = (column[i] ?? 0) - coefficient * (basis[i] ?? 0);
+            for (let i = 0; i < rows; i += 1)
+                column[i] = (column[i] ?? 0) - coefficient * (basis[i] ?? 0);
         }
         const length = norm(column);
         for (let i = 0; i < rows; i += 1) {
@@ -74,7 +76,13 @@ function orthogonalityError(q: Matrix, gain: number): number {
     return worst;
 }
 
-function makeCells(matrix: Matrix, revealed: number, rows: number, cols: number, gain: number): VisualEntity[] {
+function makeCells(
+    matrix: Matrix,
+    revealed: number,
+    rows: number,
+    cols: number,
+    gain: number,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let i = 0; i < rows; i += 1) {
         for (let j = 0; j < cols; j += 1) {
@@ -118,12 +126,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let j = 0; j < cols; j += 1) {
+        const seedColumn = Array.from({ length: rows }, (_unused, i) => seed[i]?.[j] ?? 0);
+        yield {
+            stepNumber: step,
+            entities: makeCells(seed, j - 1, rows, cols, gain),
+            edges: [],
+            description: `Column ${j + 1}: take the seed column (${seedColumn.map((v) => v.toFixed(2)).join(", ")}).`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { ...base, error: orthogonalityError(q, gain), phase: j + 0.1 },
+        };
+        step += 1;
+
         yield {
             stepNumber: step,
             entities: makeCells(q, j, rows, cols, gain),
             edges: [],
-            description: `Column ${j + 1} is orthonormal to all previous columns; current Gram error ${orthogonalityError(q, gain).toExponential(2)}.`,
-            codeLineNumber: j === cols - 1 ? 4 : 2,
+            description: `Column ${j + 1} stripped of its projections onto the ${j} earlier column(s).`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { ...base, error: orthogonalityError(q, gain), phase: j + 0.5 },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeCells(q, j, rows, cols, gain),
+            edges: [],
+            description: `Column ${j + 1} normalized to unit length; current Gram error ${orthogonalityError(q, gain).toExponential(2)}.`,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { ...base, error: orthogonalityError(q, gain), phase: j + 1 },
         };
@@ -134,10 +165,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(q, cols - 1, rows, cols, gain),
         edges: [],
+        description: `Multiply every entry by the gain ${gain}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { ...base, error: orthogonalityError(q, gain), phase: cols + 1 },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(q, cols - 1, rows, cols, gain),
+        edges: [],
         description: `Done: scaled by gain ${gain}; the Gram matrix deviates from gain-squared identity by ${orthogonalityError(q, gain).toExponential(2)}.`,
         codeLineNumber: 5,
         layout: "grid",
-        meta: { ...base, error: orthogonalityError(q, gain), phase: cols + 1, done: true, matrix: q.flat().map((v) => v * gain) },
+        meta: {
+            ...base,
+            error: orthogonalityError(q, gain),
+            phase: cols + 1,
+            done: true,
+            matrix: q.flat().map((v) => v * gain),
+        },
     };
 }
 

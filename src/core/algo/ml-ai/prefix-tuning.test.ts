@@ -15,7 +15,7 @@ function softmax(row: number[]): number[] {
 }
 
 function checkFrames(frames: VisualFrame[], n: number, cols: number): void {
-    expect(frames.length).toBe(n + 2);
+    expect(frames.length).toBe(2 * n + 4);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -42,11 +42,10 @@ describe("Prefix Tuning", () => {
         const expectedWeights: number[][] = [];
         const expectedOutput: number[][] = [];
         for (let i = 0; i < n; i += 1) {
-            const scores = keys.map((key) =>
-                (input.tokens[i] ?? []).reduce(
-                    (sum, x, k) => sum + x * (key[k] ?? 0),
-                    0,
-                ) / scale,
+            const scores = keys.map(
+                (key) =>
+                    (input.tokens[i] ?? []).reduce((sum, x, k) => sum + x * (key[k] ?? 0), 0) /
+                    scale,
             );
             const w = softmax(scores);
             expectedWeights.push(w);
@@ -67,7 +66,9 @@ describe("Prefix Tuning", () => {
             expect(row.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 8);
         });
         expectedOutput.forEach((row, i) => {
-            row.forEach((value, k) => expect(actualOutput[i * row.length + k]).toBeCloseTo(value, 8));
+            row.forEach((value, k) =>
+                expect(actualOutput[i * row.length + k]).toBeCloseTo(value, 8),
+            );
         });
         expect(final?.["trainableVectors"]).toBe(p);
         expect(final?.["frozenVectors"]).toBe(n);

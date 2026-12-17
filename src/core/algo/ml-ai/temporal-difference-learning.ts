@@ -44,18 +44,19 @@ function makeEntities(values: number[], updated: number): VisualEntity[] {
 
 /** The TD(0) generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             states?: number;
             alpha?: number;
             gamma?: number;
             sweeps?: number;
-        } | null
-    ) ?? {};
-    const states = typeof task.states === "number" ? Math.max(2, Math.floor(task.states)) : 5;
+        } | null) ?? {};
+    const states =
+        typeof task.states === "number" ? Math.min(40, Math.max(2, Math.floor(task.states))) : 5;
     const alpha = typeof task.alpha === "number" ? Math.min(1, Math.max(0, task.alpha)) : 0.3;
     const gamma = typeof task.gamma === "number" ? Math.min(1, Math.max(0, task.gamma)) : 0.9;
-    const sweeps = typeof task.sweeps === "number" ? Math.max(1, Math.floor(task.sweeps)) : 40;
+    const sweeps =
+        typeof task.sweeps === "number" ? Math.min(120, Math.max(1, Math.floor(task.sweeps))) : 40;
 
     const values = Array.from({ length: states }, () => 0);
     let step = 0;

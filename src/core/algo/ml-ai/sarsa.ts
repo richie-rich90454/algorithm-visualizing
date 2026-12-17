@@ -101,29 +101,91 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const ap = normalize(apRaw, numActions);
         const indexSa = s * numActions + a;
         const next = sp * numActions + ap;
-        const target = r + gamma * (q[next] ?? 0);
-        q[indexSa] = (q[indexSa] ?? 0) + alpha * (target - (q[indexSa] ?? 0));
+        const nextValue = q[next] ?? 0;
+        const current = q[indexSa] ?? 0;
+        const target = r + gamma * nextValue;
+        const transitionMeta = {
+            rows: numStates,
+            cols: numActions,
+            q: [...q],
+            transition: [s, a, r, sp, ap],
+            nextValue,
+            target,
+            step: index + 1,
+        };
+
+        yield {
+            stepNumber: step,
+            entities: makeCells(q, numStates, numActions, indexSa, seen),
+            edges: [],
+            description: `Transition ${index + 1}: read (${s}, ${a}, ${r}, ${sp}, ${ap}).`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: transitionMeta,
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeCells(q, numStates, numActions, indexSa, seen),
+            edges: [],
+            description: `Look up the next action value Q(${sp},${ap}) = ${nextValue.toFixed(3)}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: transitionMeta,
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeCells(q, numStates, numActions, indexSa, seen),
+            edges: [],
+            description: `Target = ${r} + ${gamma} * ${nextValue.toFixed(3)} = ${target.toFixed(3)}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: transitionMeta,
+        };
+        step += 1;
+
+        q[indexSa] = current + alpha * (target - current);
         seen.add(indexSa);
 
         yield {
             stepNumber: step,
             entities: makeCells(q, numStates, numActions, indexSa, seen),
             edges: [],
-            description: `Transition ${index + 1}: (${s}, ${a}, ${r}, ${sp}, ${ap}), target ${target.toFixed(3)}, Q(${s},${a}) now ${(q[indexSa] ?? 0).toFixed(3)}.`,
-            codeLineNumber: 3,
+            description: `Q(${s},${a}) moved from ${current.toFixed(3)} to ${(q[indexSa] ?? 0).toFixed(3)} by alpha ${alpha}.`,
+            codeLineNumber: 4,
             layout: "grid",
             meta: {
                 rows: numStates,
                 cols: numActions,
                 q: [...q],
                 transition: [s, a, r, sp, ap],
-                nextValue: q[next] ?? 0,
+                nextValue,
                 target,
                 step: index + 1,
             },
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(q, numStates, numActions, -1, seen),
+        edges: [],
+        description: `Every updated cell is marked visited: ${seen.size} of ${numStates * numActions}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            rows: numStates,
+            cols: numActions,
+            q: [...q],
+            transition: [],
+            step: transitions.length,
+        },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

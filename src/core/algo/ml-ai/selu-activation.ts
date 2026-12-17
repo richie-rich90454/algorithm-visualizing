@@ -55,9 +55,10 @@ function makeCells(results: SeluResult[], revealed: number, current: number): Vi
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[] } | null) ?? {};
-    const values: number[] = Array.isArray(task.values) && task.values.length > 0
-        ? task.values
-        : [-3, -2, -1, -0.5, 0, 0.5, 1, 2, 3];
+    const values: number[] =
+        Array.isArray(task.values) && task.values.length > 0
+            ? task.values
+            : [-3, -2, -1, -0.5, 0, 0.5, 1, 2, 3];
     const results = values.map((x) => seluFor(x));
     const metaBase = { rows: results.length, cols: 3, alpha: SELU_ALPHA, scale: SELU_SCALE };
 
@@ -85,13 +86,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: { ...metaBase, current: i, values: results.map((v) => v.value) },
         };
         step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeCells(results, i, i),
+            edges: [],
+            description: `Multiply the inner value by the fixed scale to get output ${(r?.value ?? 0).toFixed(4)}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { ...metaBase, current: i, values: results.map((v) => v.value) },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeCells(results, i, i),
+            edges: [],
+            description: `Multiply the branch slope by the scale to get derivative ${(r?.derivative ?? 0).toFixed(4)}.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: { ...metaBase, current: i, values: results.map((v) => v.value) },
+        };
+        step += 1;
     }
 
     yield {
         stepNumber: step,
         entities: makeCells(results, results.length - 1, -1),
         edges: [],
-        description: "Done: the scale and alpha constants keep activations near zero mean and unit variance.",
+        description:
+            "Done: the scale and alpha constants keep activations near zero mean and unit variance.",
         codeLineNumber: 5,
         layout: "grid",
         meta: { ...metaBase, values: results.map((r) => r.value), done: true },

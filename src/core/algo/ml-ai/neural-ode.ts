@@ -140,7 +140,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: bars(current, ["active", "active"]),
             edges: [],
             description: `${method.toUpperCase()} step ${step}/${steps} at t=${(t0 + step * h).toFixed(3)}: state (${current[0]?.toFixed(3)}, ${current[1]?.toFixed(3)}).`,
-            codeLineNumber: method === "euler" ? 2 : 3,
+            codeLineNumber: 2,
             layout: "array",
             meta: {
                 step,
@@ -156,7 +156,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: bars(current, ["sorted", "sorted"]),
             edges: [],
             description: `Appended the new state to the trajectory (${trajectory.length} stored values).`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "array",
             meta: {
                 step,
@@ -185,7 +185,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(current, ["sorted", "sorted"]),
         edges: [],
         description: `Compared the endpoint with the exact diagonal solution: error ${error.toExponential(2)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             step: steps,
@@ -202,7 +202,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(current, ["sorted", "sorted"]),
         edges: [],
         description: `Done: endpoint (${current[0]?.toFixed(3)}, ${current[1]?.toFixed(3)}) with error ${error.toExponential(2)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: {
             step: steps,
@@ -257,8 +257,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the initial state, matrix, time span, and step count",
         "compute the step size from the time span",
-        "for each step take one Euler tangent step when selected",
-        "otherwise combine four Runge-Kutta slope estimates",
+        "for each step take an Euler tangent step or combine four Runge-Kutta slopes",
         "append the new state to the trajectory",
         "compare the endpoint with the exact diagonal solution",
         "done: report the endpoint and integration error",

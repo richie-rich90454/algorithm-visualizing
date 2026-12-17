@@ -74,9 +74,18 @@ function makeCells(rows: SwigluRow[], revealed: number): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<{ x: Matrix; w1: Matrix; w2: Matrix }> | null) ?? {};
-    const x = task.x ?? [[1, 2], [0, -1]];
-    const w1 = task.w1 ?? [[1, 0], [0, 1]];
-    const w2 = task.w2 ?? [[1, -1], [0.5, 2]];
+    const x = task.x ?? [
+        [1, 2],
+        [0, -1],
+    ];
+    const w1 = task.w1 ?? [
+        [1, 0],
+        [0, 1],
+    ];
+    const w2 = task.w2 ?? [
+        [1, -1],
+        [0.5, 2],
+    ];
     const rows = swigluForward(x, w1, w2);
     const cols = 4;
     let step = 0;
@@ -87,18 +96,60 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `SwiGLU on ${rows.length} rows: multiply an up-projection by a Swish-gated projection.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: rows.length, cols, outputs: rows.flatMap((r) => r.output), outCols: (w1[0]?.length ?? 0) },
+        meta: {
+            rows: rows.length,
+            cols,
+            outputs: rows.flatMap((r) => r.output),
+            outCols: w1[0]?.length ?? 0,
+        },
     };
     step += 1;
     for (let i = 0; i < rows.length; i += 1) {
+        const rowMeta = {
+            rows: rows.length,
+            cols,
+            current: i,
+            outputs: rows.flatMap((r) => r.output),
+            outCols: w1[0]?.length ?? 0,
+        };
         yield {
             stepNumber: step,
             entities: makeCells(rows, i),
             edges: [],
-            description: `Row ${i}: up ${rows[i]?.up.map((v) => v.toFixed(2)).join(",")}, Swish gate ${rows[i]?.swish.map((v) => v.toFixed(2)).join(",")}, output ${rows[i]?.output.map((v) => v.toFixed(2)).join(",")}.`,
-            codeLineNumber: i === 0 ? 1 : 3,
+            description: `Row ${i}: up projection x times W1 = [${rows[i]?.up.map((v) => v.toFixed(2)).join(", ")}].`,
+            codeLineNumber: 1,
             layout: "grid",
-            meta: { rows: rows.length, cols, current: i, outputs: rows.flatMap((r) => r.output), outCols: (w1[0]?.length ?? 0) },
+            meta: rowMeta,
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(rows, i),
+            edges: [],
+            description: `Row ${i}: gate projection x times W2 = [${rows[i]?.gate.map((v) => v.toFixed(2)).join(", ")}].`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: rowMeta,
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(rows, i),
+            edges: [],
+            description: `Row ${i}: Swish of the gate = [${rows[i]?.swish.map((v) => v.toFixed(2)).join(", ")}].`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: rowMeta,
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(rows, i),
+            edges: [],
+            description: `Row ${i}: up times Swish gate gives output [${rows[i]?.output.map((v) => v.toFixed(2)).join(", ")}].`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: rowMeta,
         };
         step += 1;
     }
@@ -109,7 +160,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: "Done: SwiGLU gates each up-projection with a smooth Swish gate.",
         codeLineNumber: 5,
         layout: "grid",
-        meta: { rows: rows.length, cols, outputs: rows.flatMap((r) => r.output), outCols: (w1[0]?.length ?? 0), done: true },
+        meta: {
+            rows: rows.length,
+            cols,
+            outputs: rows.flatMap((r) => r.output),
+            outCols: w1[0]?.length ?? 0,
+            done: true,
+        },
     };
 }
 
@@ -142,7 +199,20 @@ const module: AlgorithmModule = {
     name: "SwiGLU Activation",
     category: "ml-ai",
     complexity: { time: "O(rows * d * m)", space: "O(rows * m)" },
-    defaultInput: { x: [[1, 2], [0, -1]], w1: [[1, 0], [0, 1]], w2: [[1, -1], [0.5, 2]] },
+    defaultInput: {
+        x: [
+            [1, 2],
+            [0, -1],
+        ],
+        w1: [
+            [1, 0],
+            [0, 1],
+        ],
+        w2: [
+            [1, -1],
+            [0.5, 2],
+        ],
+    },
     visualType: "grid",
     run,
     pseudocode: [

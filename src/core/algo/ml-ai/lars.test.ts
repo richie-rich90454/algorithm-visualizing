@@ -62,7 +62,12 @@ describe("LARS", () => {
         };
         const frames = [...mod.run(input)];
         checkFrames(frames, input.points.length);
-        const expected = reference(input.points, input.learningRate, input.weightDecay, input.epochs);
+        const expected = reference(
+            input.points,
+            input.learningRate,
+            input.weightDecay,
+            input.epochs,
+        );
         const last = frames[frames.length - 1]?.meta;
         expect(Number(last?.["w"])).toBeCloseTo(expected.w, 10);
         expect(Number(last?.["b"])).toBeCloseTo(expected.b, 10);
@@ -80,7 +85,7 @@ describe("LARS", () => {
         ];
         const frames = [...mod.run({ points, epochs: 10 })];
         checkFrames(frames, points.length);
-        const first = frames[1];
+        const first = frames.find((frame) => frame.meta["paramNorm"] !== undefined);
         expect(first).toBeDefined();
         const localLR = Number(first?.meta["localLR"]);
         const paramNorm = Number(first?.meta["paramNorm"]);
