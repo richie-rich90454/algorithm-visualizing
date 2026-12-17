@@ -39,13 +39,16 @@ function buildGraph(adjacency: Record<string, string[]>): {
     vertices: string[];
     edges: UndirectedEdge[];
 } {
-    const vertices = Object.keys(adjacency).sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat().map(String)]),
+    ].sort();
+    const present = new Set(vertices);
     const seen = new Set<string>();
     const edges: UndirectedEdge[] = [];
-    for (const a of vertices) {
+    for (const a of Object.keys(adjacency).sort()) {
         for (const raw of adjacency[a] ?? []) {
             const b = String(raw);
-            if (!Object.prototype.hasOwnProperty.call(adjacency, b)) {
+            if (!present.has(b) || !present.has(a)) {
                 continue;
             }
             const key = [a, b].sort().join("|");

@@ -112,7 +112,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const mx = Math.max(...close.values());
     for (const [v, c] of close) setN(v, c === mx ? "sorted" : "visited");
     yield snap(
-        `Closeness: ${labels.map((v) => `${v}=${close.get(v)}`).join(", ")} – center A reaches all in 1 hop.`,
+        `Closeness: ${labels.map((v) => `${v}=${close.get(v)}`).join(", ")} – highest score ${mx}.`,
         3,
         { scores: labels.map((v) => `${v}:${close.get(v)}`), max: mx },
     );

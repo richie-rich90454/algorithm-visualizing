@@ -79,13 +79,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } | null) ?? {};
     const adjacency = normalize(input);
     const labels = Object.keys(adjacency);
-    const threshold = Math.max(1, Math.floor(task.threshold ?? 2));
+    const rawThreshold = Math.floor(Number(task.threshold ?? 2));
+    const threshold = Number.isFinite(rawThreshold) ? Math.max(1, rawThreshold) : 2;
     const rawSeeds = Array.isArray(task.seeds) ? task.seeds.map(String) : DEFAULT_SEEDS;
     const seeds = rawSeeds.filter((s) => labels.includes(s));
     const nodes = makeGraphNodes(labels.length > 0 ? labels : ["A"]);
     const edges = makeGraphEdges(adjacency);
     const byId = new Map(nodes.map((n) => [n.id, n]));
-    const active = new Set<string>(seeds.length > 0 ? seeds : labels.slice(0, 1));
+    const active = new Set<string>(seeds);
     let round = 0;
     let step = 0;
 

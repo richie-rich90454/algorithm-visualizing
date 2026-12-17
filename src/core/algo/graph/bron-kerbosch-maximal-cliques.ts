@@ -130,6 +130,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const c of cliques.flat()) setN(c, "sorted");
     yield snap(`Maximal cliques: ${cliques.map((c) => `{${c.join(",")}}`).join(" ")}.`, 4, {
         cliques: cliques.length,
+        maximalCliques: cliques.map((c) => c.join(",")).join(";"),
     });
 }
 

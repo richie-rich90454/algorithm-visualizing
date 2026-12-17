@@ -147,6 +147,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         setN(u, "visited");
     }
     yield* dfs(start, null);
+    for (const v of labels) {
+        if (!disc.has(v)) yield* dfs(v, null);
+    }
     clr();
     for (const comp of comps)
         for (const [a, b] of comp) {
@@ -156,10 +159,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const a of arts) setN(a, "highlight");
     for (const v of labels) if (!arts.has(v)) setN(v, "sorted");
     const desc = comps.map((c) => `{${[...new Set(c.flat())].sort().join(",")}}`).join(" ");
+    const artList = [...arts].sort();
     yield snap(
-        `Biconnected components ${desc}; articulation point C (removing it splits the graph).`,
+        `Biconnected components ${desc}; articulation point(s) ${artList.length > 0 ? artList.join(",") : "none"}.`,
         4,
-        { components: comps.length },
+        { components: comps.length, articulationPoints: artList.join(",") },
     );
 }
 

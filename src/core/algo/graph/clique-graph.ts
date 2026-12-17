@@ -304,12 +304,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         currentAdjacency,
         fixedPoint
             ? `The orbit reaches a fixed point after ${orbit.length} distinct clique graph(s).`
-            : `The orbit enters a cycle of period ${period || 1} after ${orbit.length} distinct clique graph(s).`,
+            : period > 0
+              ? `The orbit enters a cycle of period ${period} after ${orbit.length} distinct clique graph(s).`
+              : `The orbit did not repeat within ${orbit.length} iteration(s).`,
         7,
         {
             orbit: orbitSizes,
             fixedPoint,
-            period: period || 1,
+            period,
             iterations: orbit.length,
         },
         new Map(currentLabels.map((label) => [label, "sorted" as EntityState])),
