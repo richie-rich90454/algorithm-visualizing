@@ -52,11 +52,15 @@ interface Page {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { contents?: string[]; writes?: number[] } | null) ?? {};
-    const contents = Array.isArray(task.contents) && task.contents.length > 0
-        ? task.contents.map((content) => String(content))
-        : ["alpha", "beta", "alpha", "gamma", "alpha", "beta"];
+    const contents =
+        Array.isArray(task.contents) && task.contents.length > 0
+            ? task.contents.map((content) => String(content))
+            : ["alpha", "beta", "alpha", "gamma", "alpha", "beta"];
     const writes = Array.isArray(task.writes)
-        ? task.writes.filter((index): index is number => Number.isInteger(index) && index >= 0 && index < contents.length)
+        ? task.writes.filter(
+              (index): index is number =>
+                  Number.isInteger(index) && index >= 0 && index < contents.length,
+          )
         : [4];
 
     const pages: Page[] = contents.map((content, id) => ({
@@ -85,7 +89,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (row === active) state = "comparing";
             const values: Array<[string, string, number]> = [
                 ["content", page.content, page.content.length],
-                ["canonical", page.canonical === page.id ? "self" : String(page.canonical), page.canonical],
+                [
+                    "canonical",
+                    page.canonical === page.id ? "self" : String(page.canonical),
+                    page.canonical,
+                ],
                 ["refs", String(page.refCount), page.refCount],
             ];
             values.forEach(([role, label, value], col) => {
@@ -148,7 +156,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const existing = table.get(currentHash);
         if (existing !== undefined && pages[existing]!.content === page.content) {
-            yield emit(`Page ${index}: hash ${currentHash.toString(16)} is already in the table.`, 3);
+            yield emit(
+                `Page ${index}: hash ${currentHash.toString(16)} is already in the table.`,
+                3,
+            );
             page.canonical = existing;
             pages[existing]!.refCount += 1;
             merged += 1;
@@ -160,7 +171,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             table.set(currentHash, index);
             page.canonical = index;
             page.refCount = 1;
-            yield emit(`Page ${index}: new content, so it becomes a canonical copy with reference count 1.`, 5);
+            yield emit(
+                `Page ${index}: new content, so it becomes a canonical copy with reference count 1.`,
+                5,
+            );
         }
     }
 
@@ -180,7 +194,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 6,
             );
         } else {
-            yield emit(`Write to page ${index}: it is not shared, so the write happens in place.`, 6);
+            yield emit(
+                `Write to page ${index}: it is not shared, so the write happens in place.`,
+                6,
+            );
         }
     }
 

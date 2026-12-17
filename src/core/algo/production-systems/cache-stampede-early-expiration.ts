@@ -82,9 +82,7 @@ export function simulateStampede(
         for (let t = 0; t < steps; t += 1) {
             let want = 0;
             for (const u of draws[t] ?? []) {
-                const trigger = early
-                    ? t - delta * beta * Math.log(u) >= expiry
-                    : t >= expiry;
+                const trigger = early ? t - delta * beta * Math.log(u) >= expiry : t >= expiry;
                 if (trigger) want += 1;
             }
             if (want > 0) {
@@ -102,11 +100,7 @@ export function simulateStampede(
 }
 
 /** Two-row grid of per-step herd sizes. */
-function makeCells(
-    result: StampedeResult,
-    upto: number,
-    finalState: boolean,
-): VisualEntity[] {
+function makeCells(result: StampedeResult, upto: number, finalState: boolean): VisualEntity[] {
     const cells: VisualEntity[] = [];
     const rows = [result.naive.perStep, result.xfetch.perStep];
     for (let row = 0; row < 2; row += 1) {
@@ -160,7 +154,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const delta = Number.isFinite(Number(task.delta)) ? Math.max(0.01, Number(task.delta)) : 1;
     const seed = Math.floor(Number(task.seed ?? 7)) || 7;
     const result = simulateStampede(steps, arrivals, ttl, beta, delta, seed);
-    const lineFor = (t: number): number => (t === 0 ? 1 : t === 1 ? 2 : t === 2 ? 3 : t === 3 ? 5 : 4);
+    const lineFor = (t: number): number =>
+        t === 0 ? 1 : t === 1 ? 2 : t === 2 ? 3 : t === 3 ? 5 : 4;
 
     yield {
         stepNumber: 0,

@@ -35,7 +35,12 @@ interface Cut {
     rhs: number;
 }
 
-function makeBars(values: number[], labels: string[], active: number, state: EntityState = "idle"): VisualEntity[] {
+function makeBars(
+    values: number[],
+    labels: string[],
+    active: number,
+    state: EntityState = "idle",
+): VisualEntity[] {
     return values.map((value, index) => ({
         id: `bar-${index}`,
         type: "bar" as const,
@@ -91,7 +96,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         state: EntityState = "idle",
     ): VisualFrame => ({
         stepNumber: step++,
-        entities: makeBars([x1, x2, theta, quadratic(x1, x2), sub1, sub2, lowerBound, Number.isFinite(upperBound) ? upperBound : 0], labels, active, state),
+        entities: makeBars(
+            [
+                x1,
+                x2,
+                theta,
+                quadratic(x1, x2),
+                sub1,
+                sub2,
+                lowerBound,
+                Number.isFinite(upperBound) ? upperBound : 0,
+            ],
+            labels,
+            active,
+            state,
+        ),
         edges: [],
         description,
         codeLineNumber: line,
@@ -123,7 +142,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let candidate2 = 0; candidate2 <= maxX; candidate2 += 1) {
                 let candidateTheta = 0;
                 for (const cut of cuts) {
-                    candidateTheta = Math.max(candidateTheta, cut.coef1 * candidate1 + cut.coef2 * candidate2 + cut.rhs);
+                    candidateTheta = Math.max(
+                        candidateTheta,
+                        cut.coef1 * candidate1 + cut.coef2 * candidate2 + cut.rhs,
+                    );
                 }
                 const objective = quadratic(candidate1, candidate2) + candidateTheta;
                 if (objective < bestObjective - 1e-12) {
@@ -137,34 +159,71 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         theta = bestTheta;
         masterCost = bestObjective;
         lowerBound = bestObjective;
-        yield frame(0, 2, `Iteration ${iteration}: the master picks (${x1}, ${x2}) with theta ${theta.toFixed(3)} from ${cuts.length} cut(s).`, iteration);
-        yield frame(6, 3, `The master objective ${lowerBound.toFixed(3)} is a lower bound on the true optimum.`, iteration);
+        yield frame(
+            0,
+            2,
+            `Iteration ${iteration}: the master picks (${x1}, ${x2}) with theta ${theta.toFixed(3)} from ${cuts.length} cut(s).`,
+            iteration,
+        );
+        yield frame(
+            6,
+            3,
+            `The master objective ${lowerBound.toFixed(3)} is a lower bound on the true optimum.`,
+            iteration,
+        );
 
         sub1 = subproblem1(x1, x2);
         sub2 = subproblem2(x1, x2);
         trueCost = quadratic(x1, x2) + sub1 + sub2;
-        yield frame(3, 4, `Evaluate the subproblems at (${x1}, ${x2}): sub1 ${sub1.toFixed(3)}, sub2 ${sub2.toFixed(3)}.`, iteration);
+        yield frame(
+            3,
+            4,
+            `Evaluate the subproblems at (${x1}, ${x2}): sub1 ${sub1.toFixed(3)}, sub2 ${sub2.toFixed(3)}.`,
+            iteration,
+        );
 
         if (trueCost < upperBound - 1e-12) {
             upperBound = trueCost;
             bestX1 = x1;
             bestX2 = x2;
         }
-        yield frame(7, 5, `The best evaluated cost is the upper bound ${upperBound.toFixed(3)} at (${bestX1}, ${bestX2}).`, iteration);
+        yield frame(
+            7,
+            5,
+            `The best evaluated cost is the upper bound ${upperBound.toFixed(3)} at (${bestX1}, ${bestX2}).`,
+            iteration,
+        );
 
         optimal = upperBound - lowerBound <= 1e-9;
-        yield frame(6, 6, optimal
-            ? `Bounds meet at ${upperBound.toFixed(3)}: the current point is optimal.`
-            : `Gap ${(upperBound - lowerBound).toFixed(3)} remains, so add cuts and continue.`, iteration, optimal ? "sorted" : "idle");
+        yield frame(
+            6,
+            6,
+            optimal
+                ? `Bounds meet at ${upperBound.toFixed(3)}: the current point is optimal.`
+                : `Gap ${(upperBound - lowerBound).toFixed(3)} remains, so add cuts and continue.`,
+            iteration,
+            optimal ? "sorted" : "idle",
+        );
         if (optimal) break;
 
         if (sub1 > 0) cuts.push({ coef1: -1, coef2: -1, rhs: 10 });
         if (sub2 > 0) cuts.push({ coef1: -2, coef2: 1, rhs: 5 });
-        yield frame(-1, 7, `Add ${(sub1 > 0 ? 1 : 0) + (sub2 > 0 ? 1 : 0)} optimality cut(s): theta must stay above the subproblem cost lines.`, iteration);
+        yield frame(
+            -1,
+            7,
+            `Add ${(sub1 > 0 ? 1 : 0) + (sub2 > 0 ? 1 : 0)} optimality cut(s): theta must stay above the subproblem cost lines.`,
+            iteration,
+        );
         yield frame(-1, 8, `Repeat the master solve with ${cuts.length} cut(s).`, iteration);
     }
 
-    yield frame(-1, 9, `Done: best point (${bestX1}, ${bestX2}) with cost ${upperBound.toFixed(3)} after lower bound ${lowerBound.toFixed(3)}.`, maxIterations, "sorted");
+    yield frame(
+        -1,
+        9,
+        `Done: best point (${bestX1}, ${bestX2}) with cost ${upperBound.toFixed(3)} after lower bound ${lowerBound.toFixed(3)}.`,
+        maxIterations,
+        "sorted",
+    );
 }
 
 const module: AlgorithmModule = {

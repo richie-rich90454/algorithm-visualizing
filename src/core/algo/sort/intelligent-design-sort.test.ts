@@ -40,15 +40,23 @@ describe("IntelligentDesignSort", () => {
 
     it("references every pseudocode line on the default input", () => {
         const frames = collect(mod.defaultInput);
-        const referenced = [...new Set(frames.map((frame) => frame.codeLineNumber ?? -1))].sort((a, b) => a - b);
+        const referenced = [...new Set(frames.map((frame) => frame.codeLineNumber ?? -1))].sort(
+            (a, b) => a - b,
+        );
         expect(referenced).toEqual((mod.pseudocode ?? []).map((_, index) => index));
     });
 
     it("never claims sorted-by-value unless the values are actually sorted", () => {
-        for (const values of [[5, 1, 4, 2, 3], [1, 2, 3], [2, 2, 2]]) {
+        for (const values of [
+            [5, 1, 4, 2, 3],
+            [1, 2, 3],
+            [2, 2, 2],
+        ]) {
             const frames = collect(values);
             const last = frames[frames.length - 1] as VisualFrame;
-            const sorted = values.every((value, index) => index === 0 || (values[index - 1] as number) <= value);
+            const sorted = values.every(
+                (value, index) => index === 0 || (values[index - 1] as number) <= value,
+            );
             expect(last.meta["sortedByValue"]).toBe(sorted);
             expect(Number(last.meta["comparisons"])).toBe(0);
             expect(Number(last.meta["moves"])).toBe(0);

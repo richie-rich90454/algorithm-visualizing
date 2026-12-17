@@ -26,7 +26,13 @@
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
 /** Symmetric binary search used by SymMerge to locate a rotation boundary. */
-function symSearch<T>(a: T[], l: number, r: number, p: number, leq: (x: T, y: T) => boolean): number {
+function symSearch<T>(
+    a: T[],
+    l: number,
+    r: number,
+    p: number,
+    leq: (x: T, y: T) => boolean,
+): number {
     while (l < r) {
         const m = Math.floor((l + r) / 2);
         if (leq(a[m] as T, a[p - m] as T)) l = m + 1;
@@ -88,7 +94,9 @@ function makeBars(a: number[], states: Map<number, EntityState>): VisualEntity[]
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const a: number[] = Array.isArray(input) ? [...(input as number[])] : [5, 2, 9, 1, 7, 3, 8, 4, 6];
+    const a: number[] = Array.isArray(input)
+        ? [...(input as number[])]
+        : [5, 2, 9, 1, 7, 3, 8, 4, 6];
     let step = 0;
 
     const emit = (
@@ -118,11 +126,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const mid = Math.min(left + width, a.length);
             const hi = Math.min(left + 2 * width, a.length);
             if (mid >= hi) continue;
-            yield emit(`Merging adjacent runs [${left}, ${mid}) and [${mid}, ${hi}).`, 1, new Map(), { left, mid, hi, width });
+            yield emit(
+                `Merging adjacent runs [${left}, ${mid}) and [${mid}, ${hi}).`,
+                1,
+                new Map(),
+                { left, mid, hi, width },
+            );
             symMergeRange(a, left, mid, hi, leq);
             const states = new Map<number, EntityState>();
             for (let i = left; i < hi; i += 1) states.set(i, "sorted");
-            yield emit(`SymMerge merged [${left}, ${mid}) with [${mid}, ${hi}) using rotations.`, 2, states, { left, mid, hi, width });
+            yield emit(
+                `SymMerge merged [${left}, ${mid}) with [${mid}, ${hi}) using rotations.`,
+                2,
+                states,
+                { left, mid, hi, width },
+            );
         }
         width *= 2;
         yield emit(`Run width doubled to ${width}.`, 3, new Map(), { width });

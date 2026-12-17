@@ -72,7 +72,10 @@ describe("SimpsonsRule", () => {
             const frames = [...mod.run(testCase)];
             checkFrames(frames, n);
             const final = frames[frames.length - 1]?.meta;
-            expect(final?.["approximation"] as number).toBeCloseTo(reference(a, b, n, testCase.fn), 12);
+            expect(final?.["approximation"] as number).toBeCloseTo(
+                reference(a, b, n, testCase.fn),
+                12,
+            );
             expect(final?.["a"]).toBe(a);
             expect(final?.["b"]).toBe(b);
             expect(final?.["n"]).toBe(n);
@@ -89,7 +92,9 @@ describe("SimpsonsRule", () => {
             ]) {
                 const frames = [...mod.run({ a, b, n: 8, fn })];
                 const final = frames[frames.length - 1]?.meta;
-                expect(Math.abs((final?.["approximation"] as number) - EXACT[fn]!(a, b))).toBeLessThan(1e-10);
+                expect(
+                    Math.abs((final?.["approximation"] as number) - EXACT[fn]!(a, b)),
+                ).toBeLessThan(1e-10);
                 expect(final?.["error"] as number).toBeLessThan(1e-10);
             }
         }

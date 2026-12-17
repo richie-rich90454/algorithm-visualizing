@@ -99,7 +99,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const splitters: number[] = [];
     for (let b = 1; b < bucketCount; b += 1) {
-        splitters.push(samples[Math.min(samples.length - 1, Math.floor((b * samples.length) / bucketCount))] as number);
+        splitters.push(
+            samples[
+                Math.min(samples.length - 1, Math.floor((b * samples.length) / bucketCount))
+            ] as number,
+        );
     }
 
     const bucketOf = (value: number): number => {
@@ -135,7 +139,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const bucket = bucketOf(value);
         counts[bucket] = (counts[bucket] as number) + 1;
     }
-    yield frame(new Map(), `Count each bucket: ${counts.join(", ")}.`, 3, { counts: counts.join(",") });
+    yield frame(new Map(), `Count each bucket: ${counts.join(", ")}.`, 3, {
+        counts: counts.join(","),
+    });
     step += 1;
 
     const offsets = new Array<number>(bucketCount).fill(0);

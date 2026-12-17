@@ -12,7 +12,11 @@
 import type { AlgorithmModule, VisualEntity, VisualFrame } from "@/types";
 
 type Value = number | string;
-interface Command { op: string; key: string; value?: Value }
+interface Command {
+    op: string;
+    key: string;
+    value?: Value;
+}
 
 function apply(state: Record<string, Value>, command: Command): void {
     switch (command.op) {
@@ -23,7 +27,8 @@ function apply(state: Record<string, Value>, command: Command): void {
             state[command.key] = Number(state[command.key] ?? 0) + Number(command.value ?? 1);
             break;
         case "append":
-            state[command.key] = `${String(state[command.key] ?? "")}${String(command.value ?? "")}`;
+            state[command.key] =
+                `${String(state[command.key] ?? "")}${String(command.value ?? "")}`;
             break;
         case "del":
             delete state[command.key];
@@ -54,14 +59,16 @@ function makeEntities(state: Record<string, Value>, activeKey: string | null): V
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { commands?: Command[] } | null) ?? {};
-    const commands: Command[] = (task.commands ?? [
-        { op: "set", key: "counter", value: 0 },
-        { op: "incr", key: "counter", value: 5 },
-        { op: "incr", key: "counter", value: 3 },
-        { op: "set", key: "name", value: "ada" },
-        { op: "append", key: "name", value: " lovelace" },
-        { op: "del", key: "counter" },
-    ]).map((command) => ({ ...command }));
+    const commands: Command[] = (
+        task.commands ?? [
+            { op: "set", key: "counter", value: 0 },
+            { op: "incr", key: "counter", value: 5 },
+            { op: "incr", key: "counter", value: 3 },
+            { op: "set", key: "name", value: "ada" },
+            { op: "append", key: "name", value: " lovelace" },
+            { op: "del", key: "counter" },
+        ]
+    ).map((command) => ({ ...command }));
 
     const live: Record<string, Value> = {};
     let step = 0;
@@ -78,7 +85,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let i = 0; i < commands.length; i += 1) {
         const command = commands[i];
-        if (!command) { continue; }
+        if (!command) {
+            continue;
+        }
         yield {
             stepNumber: step,
             entities: makeEntities(live, command.key),

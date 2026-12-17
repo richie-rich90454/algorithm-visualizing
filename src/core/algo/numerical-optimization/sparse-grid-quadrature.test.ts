@@ -22,7 +22,10 @@ function trapezoid(level: number): { xs: number[]; ws: number[] } {
 }
 
 /** Direct Smolyak sum without coalescing, as the independent oracle. */
-function reference(level: number, fn: FunctionName): { estimate: number; nodes: number; totalWeight: number } {
+function reference(
+    level: number,
+    fn: FunctionName,
+): { estimate: number; nodes: number; totalWeight: number } {
     const q = level + 1;
     const weights = new Map<string, number>();
     for (let i1 = 1; i1 <= q; i1 += 1) {

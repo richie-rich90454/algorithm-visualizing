@@ -28,7 +28,9 @@ function checkFrames(frames: VisualFrame[], dimension: number): void {
         expect(frame.meta["subspace"] as number).toBeGreaterThanOrEqual(1);
         const vector = frame.meta["vector"] as number[];
         expect(vector).toHaveLength(dimension);
-        frame.entities.forEach((entity) => expect(Number.isFinite(Number(entity.value))).toBe(true));
+        frame.entities.forEach((entity) =>
+            expect(Number.isFinite(Number(entity.value))).toBe(true),
+        );
     });
 }
 

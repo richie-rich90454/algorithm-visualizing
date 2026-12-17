@@ -22,8 +22,7 @@ function oracleDistances(points: Point[]): number[] {
         const last = order[order.length - 1] as number;
         distance[first] = Number.POSITIVE_INFINITY;
         distance[last] = Number.POSITIVE_INFINITY;
-        const span =
-            (points[last] as Point)[objective]! - (points[first] as Point)[objective]!;
+        const span = (points[last] as Point)[objective]! - (points[first] as Point)[objective]!;
         if (span <= 0) {
             continue;
         }
@@ -89,8 +88,7 @@ describe("CrowdingDistanceSort", () => {
             const order = points
                 .map((_, index) => index)
                 .sort(
-                    (a, b) =>
-                        (points[a] as Point)[objective]! - (points[b] as Point)[objective]!,
+                    (a, b) => (points[a] as Point)[objective]! - (points[b] as Point)[objective]!,
                 );
             expected.add(order[0] as number);
             expected.add(order[order.length - 1] as number);

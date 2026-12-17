@@ -61,7 +61,10 @@ function buildCartesian(
     const stack: number[] = [];
     for (let i = 0; i < values.length; i += 1) {
         let last = -1;
-        while (stack.length > 0 && (values[stack[stack.length - 1] as number] ?? 0) > (values[i] ?? 0)) {
+        while (
+            stack.length > 0 &&
+            (values[stack[stack.length - 1] as number] ?? 0) > (values[i] ?? 0)
+        ) {
             last = stack.pop() as number;
         }
         if (stack.length > 0) {

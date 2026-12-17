@@ -45,7 +45,12 @@ export interface WredStep {
 }
 
 /** Compute one WRED decision and the updated average queue. */
-export function wredStep(index: number, queue: number, previousAvg: number, params: WredParams): WredStep {
+export function wredStep(
+    index: number,
+    queue: number,
+    previousAvg: number,
+    params: WredParams,
+): WredStep {
     const wq = Math.min(1, Math.max(0, params.wq));
     const weight = Math.min(1, Math.max(0.01, params.weight));
     const minTh = Math.max(0, params.minTh);
@@ -65,9 +70,11 @@ export function wredStep(index: number, queue: number, previousAvg: number, para
         probability = maxP;
     } else {
         region = "between";
-        probability = maxP * (average - minEff) / (maxEff - minEff);
+        probability = (maxP * (average - minEff)) / (maxEff - minEff);
     }
-    const dropped = probability > 0 && ((index * 2654435761 + Math.round(probability * 100000)) % 100000) / 100000 < probability;
+    const dropped =
+        probability > 0 &&
+        ((index * 2654435761 + Math.round(probability * 100000)) % 100000) / 100000 < probability;
     return { index, queue, average, minEff, maxEff, probability, dropped, region };
 }
 
@@ -109,20 +116,23 @@ function makeCells(steps: WredStep[]): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        queues?: number[];
-        weights?: number[];
-        wq?: number;
-        minTh?: number;
-        maxTh?: number;
-        maxP?: number;
-    } | null) ?? {};
-    const queues = Array.isArray(task.queues) && task.queues.length > 0
-        ? task.queues.map((value) => Math.max(0, Math.floor(Number(value) || 0)))
-        : [2, 4, 6, 10, 14, 18, 20, 18, 12, 6];
-    const weights = Array.isArray(task.weights) && task.weights.length > 0
-        ? task.weights.map((value) => Math.min(1, Math.max(0.01, Number(value) || 0.5)))
-        : queues.map(() => 0.5);
+    const task =
+        (input as {
+            queues?: number[];
+            weights?: number[];
+            wq?: number;
+            minTh?: number;
+            maxTh?: number;
+            maxP?: number;
+        } | null) ?? {};
+    const queues =
+        Array.isArray(task.queues) && task.queues.length > 0
+            ? task.queues.map((value) => Math.max(0, Math.floor(Number(value) || 0)))
+            : [2, 4, 6, 10, 14, 18, 20, 18, 12, 6];
+    const weights =
+        Array.isArray(task.weights) && task.weights.length > 0
+            ? task.weights.map((value) => Math.min(1, Math.max(0.01, Number(value) || 0.5)))
+            : queues.map(() => 0.5);
     const base: WredParams = {
         wq: Math.min(1, Math.max(0, Number(task.wq ?? 0.002))),
         minTh: Math.max(0, Number(task.minTh ?? 5)),
@@ -142,21 +152,89 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `WRED over ${queues.length} packet(s), min threshold ${base.minTh}, max threshold ${base.maxTh}.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 0, cols: 6, queues: [], averages: [], probabilities: [], dropped: [], regions: [] },
+        meta: {
+            rows: 0,
+            cols: 6,
+            queues: [],
+            averages: [],
+            probabilities: [],
+            dropped: [],
+            regions: [],
+        },
     };
     stepNumber += 1;
 
+    let first = true;
     for (let i = 0; i < queues.length; i += 1) {
-        const decision = wredStep(i, queues[i] ?? 0, average, { ...base, weight: weights[i] ?? 0.5 });
+        if (first) {
+            yield {
+                stepNumber: stepNumber,
+                entities: makeCells(steps),
+                edges: [],
+                description: `Arriving packet ${i}: instantaneous queue ${queues[i]}, class weight ${(weights[i] ?? 0.5).toFixed(2)}.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: {
+                    rows: steps.length,
+                    cols: 6,
+                    queues: [],
+                    averages: [],
+                    probabilities: [],
+                    dropped: [],
+                    regions: [],
+                },
+            };
+            stepNumber += 1;
+        }
+        const decision = wredStep(i, queues[i] ?? 0, average, {
+            ...base,
+            weight: weights[i] ?? 0.5,
+        });
         average = decision.average;
         steps.push(decision);
+        if (first) {
+            yield {
+                stepNumber: stepNumber,
+                entities: makeCells(steps),
+                edges: [],
+                description: `Updated the average queue to ${decision.average.toFixed(3)} with wq ${base.wq}.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: {
+                    rows: steps.length,
+                    cols: 6,
+                    queues: steps.map((s) => s.queue),
+                    averages: steps.map((s) => s.average),
+                    probabilities: [],
+                    dropped: [],
+                    regions: [],
+                },
+            };
+            stepNumber += 1;
+            yield {
+                stepNumber: stepNumber,
+                entities: makeCells(steps),
+                edges: [],
+                description: `Scaled thresholds by weight ${(weights[i] ?? 0.5).toFixed(2)}: min ${decision.minEff.toFixed(2)}, max ${decision.maxEff.toFixed(2)}.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: {
+                    rows: steps.length,
+                    cols: 6,
+                    minEff: decision.minEff,
+                    maxEff: decision.maxEff,
+                    averages: steps.map((s) => s.average),
+                },
+            };
+            stepNumber += 1;
+        }
         const dropCount = steps.filter((s) => s.dropped).length;
         yield {
             stepNumber: stepNumber,
             entities: makeCells(steps),
             edges: [],
             description: `Packet ${i}: queue ${decision.queue}, average ${decision.average.toFixed(2)}, drop probability ${decision.probability.toFixed(3)} - ${decision.dropped ? "dropped" : "queued"}.`,
-            codeLineNumber: decision.region === "below" ? 1 : decision.region === "between" ? 3 : 4,
+            codeLineNumber: 4,
             layout: "grid",
             meta: {
                 rows: steps.length,
@@ -170,6 +248,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         stepNumber += 1;
+        if (first) {
+            yield {
+                stepNumber: stepNumber,
+                entities: makeCells(steps),
+                edges: [],
+                description: `Recorded the ${decision.region} decision (${decision.dropped ? "drop" : "keep"}) and moved to the next packet.`,
+                codeLineNumber: 5,
+                layout: "grid",
+                meta: {
+                    rows: steps.length,
+                    cols: 6,
+                    drops: dropCount,
+                    regions: steps.map((s) => s.region),
+                },
+            };
+            stepNumber += 1;
+            first = false;
+        }
     }
 
     yield {
@@ -177,7 +273,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(steps),
         edges: [],
         description: `WRED finished with ${steps.filter((s) => s.dropped).length} drop(s) across ${steps.length} packet(s).`,
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "grid",
         meta: {
             rows: steps.length,
@@ -237,9 +333,7 @@ const module: AlgorithmModule = {
         "for each arriving packet with queue size q and class weight w",
         "update average to (1-wq) times average plus wq times q",
         "scale the minimum and maximum thresholds by w",
-        "if average is below the scaled minimum, keep the packet",
-        "if average is at or above the scaled maximum, drop the packet",
-        "otherwise drop with linearly interpolated probability",
+        "keep the packet below the scaled minimum, otherwise drop with a capped or interpolated probability",
         "record the decision and continue with the next packet",
         "done: report the drop count and decision series",
     ],

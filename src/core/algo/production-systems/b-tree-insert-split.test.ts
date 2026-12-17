@@ -44,7 +44,11 @@ function inOrder(id: string, nodes: Map<string, BNode>, children: Map<string, st
     return result;
 }
 
-function range(id: string, nodes: Map<string, BNode>, children: Map<string, string[]>): [number, number] {
+function range(
+    id: string,
+    nodes: Map<string, BNode>,
+    children: Map<string, string[]>,
+): [number, number] {
     const values = inOrder(id, nodes, children);
     return [values[0] as number, values[values.length - 1] as number];
 }

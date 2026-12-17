@@ -73,7 +73,15 @@ describe("Barycentric Interpolation", () => {
     });
 
     it("rejects duplicate node abscissas", () => {
-        const frames = [...mod.run({ nodes: [[0, 1], [0, 2]], queries: [0.5] })];
+        const frames = [
+            ...mod.run({
+                nodes: [
+                    [0, 1],
+                    [0, 2],
+                ],
+                queries: [0.5],
+            }),
+        ];
         checkFrames(frames);
         expect(frames[frames.length - 1]?.meta["valid"]).toBe(false);
     });

@@ -40,7 +40,15 @@ describe("Exchange Sort", () => {
     });
 
     it("matches an independent sort and keeps the array length fixed", () => {
-        const cases: number[][] = [[], [1], [2, 1], [3, 1, 2, 1], [5, 4, 3, 2, 1], [0, -3, 7, -3, 2], [1, 1, 1]];
+        const cases: number[][] = [
+            [],
+            [1],
+            [2, 1],
+            [3, 1, 2, 1],
+            [5, 4, 3, 2, 1],
+            [0, -3, 7, -3, 2],
+            [1, 1, 1],
+        ];
         for (const values of cases) {
             const frames = collect(values);
             checkShape(frames);

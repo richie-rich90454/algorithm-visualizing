@@ -47,15 +47,32 @@ function mulberry32(seed: number): () => number {
 describe("LeapfrogTriejoin", () => {
     it("agrees with brute force on hand-picked cases", () => {
         const cases = [
-            [[1, 3, 5], [3, 5], [2, 3, 4]],
-            [[1, 2], [3, 4]],
-            [[5, 5, 1], [1, 5]],
-            [[2, 4, 6, 8], [2, 4, 6, 8], [2, 4, 6, 8]],
+            [
+                [1, 3, 5],
+                [3, 5],
+                [2, 3, 4],
+            ],
+            [
+                [1, 2],
+                [3, 4],
+            ],
+            [
+                [5, 5, 1],
+                [1, 5],
+            ],
+            [
+                [2, 4, 6, 8],
+                [2, 4, 6, 8],
+                [2, 4, 6, 8],
+            ],
             [[1], [1, 2], [1, 2, 3]],
         ];
         for (const lists of cases) {
             const frames = [...mod.run({ lists })];
-            checkFrames(frames, lists.reduce((total, list) => total + new Set(list).size, 0));
+            checkFrames(
+                frames,
+                lists.reduce((total, list) => total + new Set(list).size, 0),
+            );
             expect(intersectionOf(lists)).toEqual(bruteForce(lists));
         }
     });
@@ -65,13 +82,20 @@ describe("LeapfrogTriejoin", () => {
         for (let trial = 0; trial < 40; trial += 1) {
             const k = 2 + Math.floor(rand() * 4);
             const lists = Array.from({ length: k }, () =>
-                Array.from({ length: Math.floor(rand() * 10) }, () => Math.floor(rand() * 12)));
+                Array.from({ length: Math.floor(rand() * 10) }, () => Math.floor(rand() * 12)),
+            );
             expect(intersectionOf(lists)).toEqual(bruteForce(lists));
         }
     });
 
     it("is deterministic across repeated runs", () => {
-        const input = { lists: [[1, 4, 9], [4, 9, 12], [2, 4, 9]] };
+        const input = {
+            lists: [
+                [1, 4, 9],
+                [4, 9, 12],
+                [2, 4, 9],
+            ],
+        };
         expect([...mod.run(input)]).toEqual([...mod.run(input)]);
     });
 

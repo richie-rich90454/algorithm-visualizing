@@ -69,7 +69,13 @@ function makeEntities(
     for (let thread = 0; thread < threads; thread += 1) {
         const role = owner === thread ? "owner" : waiters.includes(thread) ? "waiting" : "idle";
         const state: EntityState =
-            thread === active ? "comparing" : role === "owner" ? "sorted" : role === "waiting" ? "visited" : "idle";
+            thread === active
+                ? "comparing"
+                : role === "owner"
+                  ? "sorted"
+                  : role === "waiting"
+                    ? "visited"
+                    : "idle";
         entities.push({
             id: `thread-${thread}`,
             type: "bar",
@@ -103,21 +109,22 @@ function makeEntities(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as FutexInput | null) ?? {};
     const threads = Math.min(6, Math.max(1, Math.floor(Number(task.threads ?? 3)) || 3));
-    const schedule = Array.isArray(task.schedule) && task.schedule.length > 0
-        ? task.schedule.slice(0, 40).map((item) => ({
-              thread: Math.min(threads - 1, Math.max(0, Math.floor(Number(item?.thread) || 0))),
-              action: item?.action === "unlock" ? ("unlock" as const) : ("lock" as const),
-          }))
-        : [
-              { thread: 0, action: "lock" as const },
-              { thread: 1, action: "lock" as const },
-              { thread: 2, action: "lock" as const },
-              { thread: 0, action: "unlock" as const },
-              { thread: 1, action: "unlock" as const },
-              { thread: 2, action: "unlock" as const },
-              { thread: 0, action: "lock" as const },
-              { thread: 0, action: "unlock" as const },
-          ];
+    const schedule =
+        Array.isArray(task.schedule) && task.schedule.length > 0
+            ? task.schedule.slice(0, 40).map((item) => ({
+                  thread: Math.min(threads - 1, Math.max(0, Math.floor(Number(item?.thread) || 0))),
+                  action: item?.action === "unlock" ? ("unlock" as const) : ("lock" as const),
+              }))
+            : [
+                  { thread: 0, action: "lock" as const },
+                  { thread: 1, action: "lock" as const },
+                  { thread: 2, action: "lock" as const },
+                  { thread: 0, action: "unlock" as const },
+                  { thread: 1, action: "unlock" as const },
+                  { thread: 2, action: "unlock" as const },
+                  { thread: 0, action: "lock" as const },
+                  { thread: 0, action: "unlock" as const },
+              ];
 
     let word = 0;
     let owner: number | null = null;

@@ -60,7 +60,12 @@ function reference(operations: Op[]) {
             }
         }
     }
-    return { created, freed, live: Array.from(objects.keys()), counts: created.map((id) => (objects.has(id) ? tally(id) : 0)) };
+    return {
+        created,
+        freed,
+        live: Array.from(objects.keys()),
+        counts: created.map((id) => (objects.has(id) ? tally(id) : 0)),
+    };
 }
 
 function checkFrames(frames: VisualFrame[], expectedBars: number): void {

@@ -79,7 +79,13 @@ export function access(
     return { hit, wroteThrough, allocated, state: { slots, memory } };
 }
 
-function makeCells(state: CacheState, sets: number, addresses: number[], highlight: number, hit: boolean): VisualEntity[] {
+function makeCells(
+    state: CacheState,
+    sets: number,
+    addresses: number[],
+    highlight: number,
+    hit: boolean,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     state.slots.forEach((slot, index) => {
         entities.push({
@@ -92,7 +98,13 @@ function makeCells(state: CacheState, sets: number, addresses: number[], highlig
             y: 0,
             width: 0,
             height: 0,
-            metadata: { row: index, col: 0, kind: "cache", tag: slot.tag, valid: slot.valid ? 1 : 0 },
+            metadata: {
+                row: index,
+                col: 0,
+                kind: "cache",
+                tag: slot.tag,
+                valid: slot.valid ? 1 : 0,
+            },
         });
     });
     addresses.forEach((address, offset) => {
@@ -113,27 +125,30 @@ function makeCells(state: CacheState, sets: number, addresses: number[], highlig
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        sets?: number;
-        addresses?: number[];
-        ops?: Array<{ op: "read" | "write"; address: number; value?: number }>;
-        writeAllocate?: boolean;
-    } | null) ?? {};
+    const task =
+        (input as {
+            sets?: number;
+            addresses?: number[];
+            ops?: Array<{ op: "read" | "write"; address: number; value?: number }>;
+            writeAllocate?: boolean;
+        } | null) ?? {};
     const sets = Math.max(1, Math.floor(Number(task.sets ?? 4)) || 4);
-    const addresses = Array.isArray(task.addresses) && task.addresses.length > 0
-        ? task.addresses.map((a) => Math.max(0, Math.floor(Number(a) || 0)))
-        : [0, 1, 2, 3, 4, 5, 6, 7];
+    const addresses =
+        Array.isArray(task.addresses) && task.addresses.length > 0
+            ? task.addresses.map((a) => Math.max(0, Math.floor(Number(a) || 0)))
+            : [0, 1, 2, 3, 4, 5, 6, 7];
     const writeAllocate = task.writeAllocate !== false;
-    const ops = Array.isArray(task.ops) && task.ops.length > 0
-        ? task.ops
-        : [
-            { op: "read" as const, address: 0 },
-            { op: "write" as const, address: 1, value: 11 },
-            { op: "read" as const, address: 1 },
-            { op: "write" as const, address: 5, value: 55 },
-            { op: "read" as const, address: 5 },
-            { op: "read" as const, address: 0 },
-        ];
+    const ops =
+        Array.isArray(task.ops) && task.ops.length > 0
+            ? task.ops
+            : [
+                  { op: "read" as const, address: 0 },
+                  { op: "write" as const, address: 1, value: 11 },
+                  { op: "read" as const, address: 1 },
+                  { op: "write" as const, address: 5, value: 55 },
+                  { op: "read" as const, address: 5 },
+                  { op: "read" as const, address: 0 },
+              ];
 
     let state: CacheState = {
         slots: Array.from({ length: sets }, () => ({ tag: -1, value: 0, valid: false })),
@@ -151,25 +166,115 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Write-through cache with ${sets} direct-mapped slot(s), write allocate ${writeAllocate ? "on" : "off"}.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { hits: 0, misses: 0, memoryWrites: 0, tags: [], values: [], memory: addresses.map((a) => a) },
+        meta: {
+            hits: 0,
+            misses: 0,
+            memoryWrites: 0,
+            tags: [],
+            values: [],
+            memory: addresses.map((a) => a),
+        },
     };
     stepNumber += 1;
 
+    let firstWrite = true;
     for (let i = 0; i < ops.length; i += 1) {
         const op = ops[i]!;
         const isWrite = op.op === "write";
+        if (i === 0) {
+            yield {
+                stepNumber: stepNumber,
+                entities: makeCells(
+                    state,
+                    sets,
+                    addresses,
+                    ((op.address % sets) + sets) % sets,
+                    false,
+                ),
+                edges: [],
+                description: `Access 0: address ${op.address} maps to slot ${((op.address % sets) + sets) % sets} with tag ${Math.floor(op.address / sets)}.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: {
+                    hits,
+                    misses,
+                    memoryWrites,
+                    tags: state.slots.map((slot) => slot.tag),
+                    values: state.slots.map((slot) => slot.value),
+                    memory: addresses.map((a) => state.memory[a] ?? 0),
+                },
+            };
+            stepNumber += 1;
+        }
         const result = access(state, op.address, op.value ?? 0, isWrite, sets, writeAllocate);
         state = result.state;
         if (result.hit) hits += 1;
         else misses += 1;
         if (result.wroteThrough) memoryWrites += 1;
         const index = ((op.address % sets) + sets) % sets;
+        if (!isWrite) {
+            yield {
+                stepNumber: stepNumber,
+                entities: makeCells(state, sets, addresses, index, result.hit),
+                edges: [],
+                description: result.hit
+                    ? `Read address ${op.address}: hit, so the cached value is returned.`
+                    : `Read address ${op.address}: miss, so the memory value is loaded into slot ${index}.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: {
+                    hits,
+                    misses,
+                    memoryWrites,
+                    tags: state.slots.map((slot) => slot.tag),
+                    values: state.slots.map((slot) => slot.value),
+                    memory: addresses.map((a) => state.memory[a] ?? 0),
+                },
+            };
+            stepNumber += 1;
+        } else if (firstWrite) {
+            yield {
+                stepNumber: stepNumber,
+                entities: makeCells(state, sets, addresses, index, result.hit),
+                edges: [],
+                description: `Write address ${op.address}: main memory updated immediately to ${op.value ?? 0}.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: {
+                    hits,
+                    misses,
+                    memoryWrites,
+                    tags: state.slots.map((slot) => slot.tag),
+                    values: state.slots.map((slot) => slot.value),
+                    memory: addresses.map((a) => state.memory[a] ?? 0),
+                },
+            };
+            stepNumber += 1;
+            yield {
+                stepNumber: stepNumber,
+                entities: makeCells(state, sets, addresses, index, result.hit),
+                edges: [],
+                description: `Cache slot ${index} ${result.allocated ? "allocated" : "updated"} to tag ${state.slots[index]?.tag} value ${state.slots[index]?.value}.`,
+                codeLineNumber: 4,
+                layout: "grid",
+                meta: {
+                    hits,
+                    misses,
+                    memoryWrites,
+                    tags: state.slots.map((slot) => slot.tag),
+                    values: state.slots.map((slot) => slot.value),
+                    memory: addresses.map((a) => state.memory[a] ?? 0),
+                },
+            };
+            stepNumber += 1;
+            firstWrite = false;
+        }
         yield {
             stepNumber: stepNumber,
             entities: makeCells(state, sets, addresses, index, result.hit),
             edges: [],
             description: `Access ${i}: ${isWrite ? "write" : "read"} address ${op.address}, ${result.hit ? "hit" : "miss"}, through to memory ${result.wroteThrough}.`,
-            codeLineNumber: isWrite ? (result.hit ? 3 : 4) : 2,
+            codeLineNumber: 5,
             layout: "grid",
             meta: {
                 hits,
@@ -189,7 +294,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(state, sets, addresses, -1, false),
         edges: [],
         description: `Finished with ${hits} hit(s), ${misses} miss(es), and ${memoryWrites} memory write(s); memory always matches the writes.`,
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "grid",
         meta: {
             hits,
@@ -251,8 +356,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize all cache slots as invalid and memory with starting values",
         "for each access compute the slot index and tag",
-        "on a read hit return the cached value",
-        "on a read miss load the memory value into the slot",
+        "on a read return the cached value on a hit or load memory on a miss",
         "on a write update main memory immediately",
         "update or allocate the cache slot when the policy allows",
         "record the hit verdict and the memory snapshot",

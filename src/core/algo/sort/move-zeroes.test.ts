@@ -54,11 +54,15 @@ describe("MoveZeroes", () => {
     it("is deterministic", () => {
         const first = collect([0, 1, 0, 3, 12]);
         const second = collect([0, 1, 0, 3, 12]);
-        expect(first.map((frame) => frame.description)).toEqual(second.map((frame) => frame.description));
+        expect(first.map((frame) => frame.description)).toEqual(
+            second.map((frame) => frame.description),
+        );
     });
 
     it("references every pseudocode line", () => {
         const used = new Set(collect().map((frame) => frame.codeLineNumber as number));
-        expect([...used].sort((a, b) => a - b)).toEqual((mod.pseudocode ?? []).map((_, index) => index));
+        expect([...used].sort((a, b) => a - b)).toEqual(
+            (mod.pseudocode ?? []).map((_, index) => index),
+        );
     });
 });

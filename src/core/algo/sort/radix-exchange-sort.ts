@@ -73,7 +73,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const max = Math.max(...arr);
     let bits = 0;
-    while ((1 << bits) <= max && bits < 31) {
+    while (1 << bits <= max && bits < 31) {
         bits += 1;
     }
     if (bits === 0) {
@@ -88,7 +88,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let i = lo;
         let j = hi;
 
-        const states = new Map<number, EntityState>([[i, "pivot"], [j, "pivot"]]);
+        const states = new Map<number, EntityState>([
+            [i, "pivot"],
+            [j, "pivot"],
+        ]);
         states.set(lo, "pivot");
         states.set(hi, "pivot");
         yield {
@@ -113,7 +116,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const tmp = arr[i] as number;
                 arr[i] = arr[j] as number;
                 arr[j] = tmp;
-                const swapStates = new Map<number, EntityState>([[i, "swapped"], [j, "swapped"]]);
+                const swapStates = new Map<number, EntityState>([
+                    [i, "swapped"],
+                    [j, "swapped"],
+                ]);
                 yield {
                     stepNumber: step,
                     entities: makeBars(arr, swapStates),

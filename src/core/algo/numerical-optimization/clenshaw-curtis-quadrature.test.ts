@@ -60,7 +60,8 @@ describe("Clenshaw-Curtis quadrature", () => {
         const weights = meta["weights"] as number[];
         for (let p = 0; p <= 8; p += 1) {
             let moment = 0;
-            for (let k = 0; k < nodes.length; k += 1) moment += (weights[k] as number) * (nodes[k] as number) ** p;
+            for (let k = 0; k < nodes.length; k += 1)
+                moment += (weights[k] as number) * (nodes[k] as number) ** p;
             expect(moment).toBeCloseTo((2 ** (p + 1) - (-1) ** (p + 1)) / (p + 1), 6);
         }
         expect(weights.reduce((sum, w) => sum + w, 0)).toBeCloseTo(3, 8);
@@ -90,7 +91,9 @@ describe("Clenshaw-Curtis quadrature", () => {
                 [1.5, 4],
             ]) {
                 const { meta } = finalMeta({ a: a as number, b: b as number, n: 8, fn });
-                expect(Math.abs(Number(meta["running"]) - Number(meta["exact"]))).toBeLessThan(1e-8);
+                expect(Math.abs(Number(meta["running"]) - Number(meta["exact"]))).toBeLessThan(
+                    1e-8,
+                );
             }
         }
     });
@@ -106,7 +109,9 @@ describe("Clenshaw-Curtis quadrature", () => {
         const input = { a: 0, b: Math.PI, n: 8, fn: "sin" };
         const first = [...mod.run(input)];
         const second = [...mod.run(input)];
-        expect(second.map((frame) => frame.description)).toEqual(first.map((frame) => frame.description));
+        expect(second.map((frame) => frame.description)).toEqual(
+            first.map((frame) => frame.description),
+        );
         const referenced = new Set(first.map((frame) => frame.codeLineNumber));
         for (let line = 0; line < (mod.pseudocode?.length ?? 0); line += 1) {
             expect(referenced.has(line)).toBe(true);

@@ -157,7 +157,9 @@ function viewMeta(
         sums: keys.map((key) => groups.get(key)?.sum ?? 0),
         applied,
         baseSize: rows.length,
-        view: keys.map((key) => `${key}:${groups.get(key)?.count ?? 0}/${groups.get(key)?.sum ?? 0}`).join(","),
+        view: keys
+            .map((key) => `${key}:${groups.get(key)?.count ?? 0}/${groups.get(key)?.sum ?? 0}`)
+            .join(","),
     };
 }
 
@@ -218,7 +220,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         group.count += 1;
         group.sum += row.value;
         groups.set(row.group, group);
-        yield emit(`Store count ${group.count} and sum ${group.sum} for group ${row.group}.`, 1, -1, row.group);
+        yield emit(
+            `Store count ${group.count} and sum ${group.sum} for group ${row.group}.`,
+            1,
+            -1,
+            row.group,
+        );
     }
 
     for (let index = 0; index < deltas.length; index += 1) {
@@ -236,19 +243,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             rows.push({ group: delta.group, value: delta.value });
             dropped.delete(delta.group);
         } else {
-            const at = rows.findIndex((row) => row.group === delta.group && row.value === delta.value);
+            const at = rows.findIndex(
+                (row) => row.group === delta.group && row.value === delta.value,
+            );
             if (at >= 0) rows.splice(at, 1);
         }
         if (group.count <= 0) {
             groups.delete(delta.group);
             dropped.add(delta.group);
-            yield emit(`Group ${delta.group} lost its last tuple, so drop it from the view.`, 5, index, delta.group);
+            yield emit(
+                `Group ${delta.group} lost its last tuple, so drop it from the view.`,
+                5,
+                index,
+                delta.group,
+            );
         } else {
             groups.set(delta.group, group);
             if (delta.sign > 0) {
-                yield emit(`Insert applied: group ${delta.group} is now ${group.count}/${group.sum}.`, 3, index, delta.group);
+                yield emit(
+                    `Insert applied: group ${delta.group} is now ${group.count}/${group.sum}.`,
+                    3,
+                    index,
+                    delta.group,
+                );
             } else {
-                yield emit(`Delete applied: group ${delta.group} is now ${group.count}/${group.sum}.`, 4, index, delta.group);
+                yield emit(
+                    `Delete applied: group ${delta.group} is now ${group.count}/${group.sum}.`,
+                    4,
+                    index,
+                    delta.group,
+                );
             }
         }
     }
@@ -260,7 +284,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         keys.every((key) => {
             const kept = groups.get(key);
             const fresh = recomputed.get(key);
-            return kept !== undefined && fresh !== undefined && kept.count === fresh.count && kept.sum === fresh.sum;
+            return (
+                kept !== undefined &&
+                fresh !== undefined &&
+                kept.count === fresh.count &&
+                kept.sum === fresh.sum
+            );
         });
     yield emit(
         matches

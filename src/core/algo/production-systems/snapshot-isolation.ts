@@ -106,15 +106,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     step += 1;
 
+    yield snap(
+        `Ordered by commit timestamp: ${txns.map((txn) => `${txn.id}@${txn.commit}`).join(", ")}; ${txns.length} snapshot(s) taken at their start times.`,
+        1,
+        null,
+        "idle",
+    );
+    step += 1;
+
+    let firstTxn = true;
     for (const txn of txns) {
         const writtenKeys = Object.keys(txn.writes);
+        if (firstTxn) {
+            yield snap(
+                `Validating ${txn.id} (start ${txn.start}, commit ${txn.commit}).`,
+                2,
+                null,
+                "active",
+            );
+            step += 1;
+            yield snap(
+                `Write set of ${txn.id} is [${writtenKeys.join(", ") || "empty"}].`,
+                3,
+                writtenKeys[0] ?? null,
+                "active",
+            );
+            step += 1;
+        }
         let conflictWith: string | null = null;
         for (const other of committed) {
             const prior = txns.find((t) => t.id === other);
             if (!prior) {
                 continue;
             }
-            const overlaps = writtenKeys.some((k) => Object.prototype.hasOwnProperty.call(prior.writes, k));
+            const overlaps = writtenKeys.some((k) =>
+                Object.prototype.hasOwnProperty.call(prior.writes, k),
+            );
             if (prior.commit > txn.start && prior.commit < txn.commit && overlaps) {
                 conflictWith = other;
                 break;
@@ -129,7 +156,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 "error",
             );
             step += 1;
+            firstTxn = false;
             continue;
+        }
+        if (firstTxn) {
+            yield snap(
+                `No overlapping committed write, so ${txn.id} applies [${writtenKeys.join(", ") || "no keys"}] to the state.`,
+                5,
+                writtenKeys[0] ?? null,
+                "active",
+            );
+            step += 1;
         }
         for (const key of writtenKeys) {
             state[key] = txn.writes[key]!;
@@ -142,6 +179,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             "sorted",
         );
         step += 1;
+        firstTxn = false;
     }
 
     yield snap(

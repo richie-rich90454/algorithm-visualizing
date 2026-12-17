@@ -40,7 +40,16 @@ function reference(arrivals: number[], capacity: number, target: number, initial
         admittedPerTick.push(take);
         shedPerTick.push((arrivals[t] ?? 0) - take);
     }
-    return { queues, limits, admittedPerTick, shedPerTick, admitted, shed, peak, finalLimit: limit };
+    return {
+        queues,
+        limits,
+        admittedPerTick,
+        shedPerTick,
+        admitted,
+        shed,
+        peak,
+        finalLimit: limit,
+    };
 }
 
 function checkFrames(frames: VisualFrame[], ticks: number, pseudocodeLength: number): void {
@@ -64,15 +73,30 @@ function checkFrames(frames: VisualFrame[], ticks: number, pseudocodeLength: num
 
 describe("Adaptive Load Shedding", () => {
     it("matches an independent reference loop on several traces", () => {
-        const cases: Array<{ arrivals: number[]; capacity: number; target: number; limit: number }> = [
+        const cases: Array<{
+            arrivals: number[];
+            capacity: number;
+            target: number;
+            limit: number;
+        }> = [
             { arrivals: [4, 6, 8, 10, 12, 9, 7, 11, 13, 8], capacity: 6, target: 6, limit: 10 },
             { arrivals: [1, 1, 1, 1], capacity: 1, target: 2, limit: 4 },
             { arrivals: [20, 20, 20, 20, 20], capacity: 5, target: 3, limit: 8 },
             { arrivals: [0, 5, 0, 5, 0], capacity: 3, target: 4, limit: 6 },
         ];
         for (const testCase of cases) {
-            const result = simulateLoadShedding(testCase.arrivals, testCase.capacity, testCase.target, testCase.limit);
-            const expected = reference(testCase.arrivals, testCase.capacity, testCase.target, testCase.limit);
+            const result = simulateLoadShedding(
+                testCase.arrivals,
+                testCase.capacity,
+                testCase.target,
+                testCase.limit,
+            );
+            const expected = reference(
+                testCase.arrivals,
+                testCase.capacity,
+                testCase.target,
+                testCase.limit,
+            );
             expect(result.ticks.map((t) => t.queue)).toEqual(expected.queues);
             expect(result.ticks.map((t) => t.limit)).toEqual(expected.limits);
             expect(result.ticks.map((t) => t.admitted)).toEqual(expected.admittedPerTick);

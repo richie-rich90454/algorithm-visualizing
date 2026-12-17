@@ -76,7 +76,10 @@ describe("Branch and Bound", () => {
     });
 
     it("computes the fractional relaxation exactly", () => {
-        const items = [{ weight: 2, value: 6 }, { weight: 3, value: 10 }];
+        const items = [
+            { weight: 2, value: 6 },
+            { weight: 3, value: 10 },
+        ];
         expect(fractionalBound(items, 0)).toBeCloseTo(0);
         // The weight-3, value-10 item has the higher value density.
         expect(fractionalBound(items, 2)).toBeCloseTo(10 * (2 / 3));
@@ -90,7 +93,9 @@ describe("Branch and Bound", () => {
         const input = mod.defaultInput as { items: KnapsackItem[]; capacity: number };
         const frames = [...mod.run(input)];
         checkFrames(frames, input.items.length);
-        expect(frames[frames.length - 1]?.meta["best"]).toBe(bruteForce(input.items, input.capacity));
+        expect(frames[frames.length - 1]?.meta["best"]).toBe(
+            bruteForce(input.items, input.capacity),
+        );
         expect(Number(frames[frames.length - 1]?.meta["nodes"])).toBeGreaterThan(0);
     });
 

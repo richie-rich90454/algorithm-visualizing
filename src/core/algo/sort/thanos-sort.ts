@@ -105,7 +105,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(arr, new Map(), "Initial array – the snap has not happened yet.", 0);
 
     while (!isSorted(arr) && arr.length > 1) {
-        yield frame(arr, new Map(), `Round ${round + 1}: the array is not sorted, so half must go.`, 1);
+        yield frame(
+            arr,
+            new Map(),
+            `Round ${round + 1}: the array is not sorted, so half must go.`,
+            1,
+        );
 
         // Choose half of the positions uniformly at random.
         const positions = arr.map((_, index) => index);
@@ -136,7 +141,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         round += 1;
     }
 
-    yield frame(arr, new Map(), `Loop finished after ${round} round(s); the survivors are sorted.`, 3);
+    yield frame(
+        arr,
+        new Map(),
+        `Loop finished after ${round} round(s); the survivors are sorted.`,
+        3,
+    );
 
     const doneStates = new Map<number, EntityState>(arr.map((_, index) => [index, "sorted"]));
     yield frame(

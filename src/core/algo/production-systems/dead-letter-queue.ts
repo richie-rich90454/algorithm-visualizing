@@ -70,7 +70,13 @@ export function simulateDeadLetter(
         for (let attempt = 1; attempt <= limit; attempt += 1) {
             const outcome = isSuccess(message.results[attempt - 1]) ? "success" : "failure";
             if (outcome === "success") {
-                attempts.push({ message: message.id, attempt, outcome, status: "delivered", delay: 0 });
+                attempts.push({
+                    message: message.id,
+                    attempt,
+                    outcome,
+                    status: "delivered",
+                    delay: 0,
+                });
                 delivered += 1;
                 break;
             }
@@ -80,7 +86,13 @@ export function simulateDeadLetter(
                 retries += 1;
                 totalDelay += delay;
             } else {
-                attempts.push({ message: message.id, attempt, outcome, status: "dead-lettered", delay: 0 });
+                attempts.push({
+                    message: message.id,
+                    attempt,
+                    outcome,
+                    status: "dead-lettered",
+                    delay: 0,
+                });
                 deadLettered += 1;
             }
         }
@@ -94,7 +106,11 @@ function makeCells(messages: DlqMessage[], result: DlqResult, active: number): V
     for (const event of result.attempts) {
         status.set(
             event.message,
-            event.status === "delivered" ? "D" : event.status === "dead-lettered" ? "X" : `R${event.attempt}`,
+            event.status === "delivered"
+                ? "D"
+                : event.status === "dead-lettered"
+                  ? "X"
+                  : `R${event.attempt}`,
         );
     }
     const cells: VisualEntity[] = [];
@@ -104,15 +120,15 @@ function makeCells(messages: DlqMessage[], result: DlqResult, active: number): V
                 col === active
                     ? "active"
                     : row === 1 && status.get(message.id) === "X"
-                        ? "error"
-                        : status.has(message.id)
-                            ? "visited"
-                            : "idle";
+                      ? "error"
+                      : status.has(message.id)
+                        ? "visited"
+                        : "idle";
             cells.push({
                 id: `cell-${row}-${col}`,
                 type: "cell" as const,
-                label: row === 0 ? message.id : status.get(message.id) ?? "-",
-                value: row === 0 ? message.id : status.get(message.id) ?? "-",
+                label: row === 0 ? message.id : (status.get(message.id) ?? "-"),
+                value: row === 0 ? message.id : (status.get(message.id) ?? "-"),
                 state,
                 x: 0,
                 y: 0,
@@ -127,19 +143,26 @@ function makeCells(messages: DlqMessage[], result: DlqResult, active: number): V
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
-        (input as { messages?: DlqMessage[]; maxAttempts?: number; baseDelay?: number; maxDelay?: number } | null) ??
-        {};
-    const rawMessages = Array.isArray(task.messages) && task.messages.length > 0
-        ? task.messages
-        : [
-            { id: "A", results: ["F", "S"] },
-            { id: "B", results: ["F", "F", "F"] },
-            { id: "C", results: ["S"] },
-            { id: "D", results: ["F", "F", "S"] },
-        ];
+        (input as {
+            messages?: DlqMessage[];
+            maxAttempts?: number;
+            baseDelay?: number;
+            maxDelay?: number;
+        } | null) ?? {};
+    const rawMessages =
+        Array.isArray(task.messages) && task.messages.length > 0
+            ? task.messages
+            : [
+                  { id: "A", results: ["F", "S"] },
+                  { id: "B", results: ["F", "F", "F"] },
+                  { id: "C", results: ["S"] },
+                  { id: "D", results: ["F", "F", "S"] },
+              ];
     const messages: DlqMessage[] = rawMessages.map((message, index) => ({
         id: typeof message?.id === "string" ? message.id : `M${index}`,
-        results: Array.isArray(message?.results) ? message.results.map((value) => String(value)) : [],
+        results: Array.isArray(message?.results)
+            ? message.results.map((value) => String(value))
+            : [],
     }));
     const maxAttempts = Math.max(1, Math.floor(Number(task.maxAttempts ?? 3)) || 3);
     const baseDelay = Math.max(1, Math.floor(Number(task.baseDelay ?? 100)) || 100);
@@ -179,7 +202,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Message ${event.message}, attempt ${event.attempt}: ${event.outcome}.`,
             codeLineNumber: 1,
             layout: "grid",
-            meta: { ...base, rows: 2, cols: messages.length, delivered, deadLettered, retries, current: event.message },
+            meta: {
+                ...base,
+                rows: 2,
+                cols: messages.length,
+                delivered,
+                deadLettered,
+                retries,
+                current: event.message,
+            },
         };
         if (event.status === "delivered") {
             delivered += 1;
@@ -190,7 +221,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Message ${event.message} succeeded and is acknowledged after ${event.attempt} attempt(s).`,
                 codeLineNumber: 2,
                 layout: "grid",
-                meta: { ...base, rows: 2, cols: messages.length, delivered, deadLettered, retries, current: event.message },
+                meta: {
+                    ...base,
+                    rows: 2,
+                    cols: messages.length,
+                    delivered,
+                    deadLettered,
+                    retries,
+                    current: event.message,
+                },
             };
         } else if (event.status === "retrying") {
             retries += 1;
@@ -201,7 +240,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Message ${event.message} failed; scheduling retry number ${event.attempt}.`,
                 codeLineNumber: 3,
                 layout: "grid",
-                meta: { ...base, rows: 2, cols: messages.length, delivered, deadLettered, retries, current: event.message },
+                meta: {
+                    ...base,
+                    rows: 2,
+                    cols: messages.length,
+                    delivered,
+                    deadLettered,
+                    retries,
+                    current: event.message,
+                },
             };
             yield {
                 stepNumber: step++,
@@ -230,7 +277,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Message ${event.message} exhausted its attempts and moves to the dead-letter queue.`,
                 codeLineNumber: 5,
                 layout: "grid",
-                meta: { ...base, rows: 2, cols: messages.length, delivered, deadLettered, retries, current: event.message },
+                meta: {
+                    ...base,
+                    rows: 2,
+                    cols: messages.length,
+                    delivered,
+                    deadLettered,
+                    retries,
+                    current: event.message,
+                },
             };
         }
     }

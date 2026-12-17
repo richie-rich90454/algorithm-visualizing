@@ -40,7 +40,10 @@ describe("burnt-pancake-sorting", () => {
                 return;
             }
             for (let i = 0; i < arr.length; i += 1) {
-                permute(arr.filter((_, j) => j !== i), [...cur, arr[i] as number]);
+                permute(
+                    arr.filter((_, j) => j !== i),
+                    [...cur, arr[i] as number],
+                );
             }
         };
         permute(base, []);

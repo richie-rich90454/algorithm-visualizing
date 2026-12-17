@@ -86,9 +86,10 @@ function makeBars(bytes: number[], states: Map<number, EntityState>): VisualEnti
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { bytes?: number[] } | null) ?? {};
-    const bytes = Array.isArray(task.bytes) && task.bytes.length > 0
-        ? task.bytes.map((value) => Number(value) & 0xff)
-        : DEFAULT_BYTES;
+    const bytes =
+        Array.isArray(task.bytes) && task.bytes.length > 0
+            ? task.bytes.map((value) => Number(value) & 0xff)
+            : DEFAULT_BYTES;
 
     let step = 0;
     const first = bytes[0] ?? 0;
@@ -159,24 +160,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let payload = "";
     if (type === 3 && body.length >= 2) {
         topicLength = ((body[0] ?? 0) << 8) | (body[1] ?? 0);
-        yield frame(`Read the two-byte topic length: ${topicLength}.`, 3, bodyStart, bodyStart + 2, {
-            remainingLength,
-            topicLength,
-        });
+        yield frame(
+            `Read the two-byte topic length: ${topicLength}.`,
+            3,
+            bodyStart,
+            bodyStart + 2,
+            {
+                remainingLength,
+                topicLength,
+            },
+        );
         step += 1;
         topic = decodeUtf8(body.slice(2, 2 + topicLength));
-        yield frame(`Decode the topic name "${topic}".`, 4, bodyStart + 2, bodyStart + 2 + topicLength, {
-            remainingLength,
-            topicLength,
-            topic,
-        });
+        yield frame(
+            `Decode the topic name "${topic}".`,
+            4,
+            bodyStart + 2,
+            bodyStart + 2 + topicLength,
+            {
+                remainingLength,
+                topicLength,
+                topic,
+            },
+        );
         step += 1;
         payload = decodeUtf8(body.slice(2 + topicLength));
-        yield frame(`The remaining ${payload.length} byte(s) are the payload.`, 5, bodyStart + 2 + topicLength, bodyStart + body.length, {
-            remainingLength,
-            topic,
-            payload,
-        });
+        yield frame(
+            `The remaining ${payload.length} byte(s) are the payload.`,
+            5,
+            bodyStart + 2 + topicLength,
+            bodyStart + body.length,
+            {
+                remainingLength,
+                topic,
+                payload,
+            },
+        );
         step += 1;
     }
 
@@ -224,10 +243,7 @@ const module: AlgorithmModule = {
             "Writing MQTT clients and brokers",
             "Teaching variable-length integer encodings in protocols",
         ],
-        references: [
-            "OASIS, MQTT Version 3.1.1, 2014",
-            "OASIS, MQTT Version 5.0, 2019",
-        ],
+        references: ["OASIS, MQTT Version 3.1.1, 2014", "OASIS, MQTT Version 5.0, 2019"],
         workedExample:
             "For a PUBLISH packet the first byte 30 means type 3 with no flags. If the length bytes are 90 01, the remaining length is 16 times 128 plus 1, which is 145. The next two bytes 00 0C give a topic length of 12, so the topic is sensors/temp and the rest is the payload.",
     },

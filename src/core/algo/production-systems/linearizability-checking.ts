@@ -79,20 +79,21 @@ function makeEntities(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { history?: HistoryOp[] } | null) ?? {};
-    const ops: HistoryOp[] = Array.isArray(task.history) && task.history.length > 0
-        ? task.history.slice(0, 8).map((op) => ({
-              op: op.op === "write" ? "write" : "read",
-              value: Math.floor(Number(op.value ?? 0)),
-              start: Math.floor(Number(op.start ?? 0)),
-              end: Math.floor(Number(op.end ?? 0)),
-          }))
-        : [
-              { op: "write", value: 1, start: 0, end: 5 },
-              { op: "read", value: 0, start: 1, end: 2 },
-              { op: "read", value: 1, start: 3, end: 4 },
-              { op: "write", value: 2, start: 6, end: 8 },
-              { op: "read", value: 2, start: 9, end: 10 },
-          ];
+    const ops: HistoryOp[] =
+        Array.isArray(task.history) && task.history.length > 0
+            ? task.history.slice(0, 8).map((op) => ({
+                  op: op.op === "write" ? "write" : "read",
+                  value: Math.floor(Number(op.value ?? 0)),
+                  start: Math.floor(Number(op.start ?? 0)),
+                  end: Math.floor(Number(op.end ?? 0)),
+              }))
+            : [
+                  { op: "write", value: 1, start: 0, end: 5 },
+                  { op: "read", value: 0, start: 1, end: 2 },
+                  { op: "read", value: 1, start: 3, end: 4 },
+                  { op: "write", value: 2, start: 6, end: 8 },
+                  { op: "read", value: 2, start: 9, end: 10 },
+              ];
 
     let step = 0;
     let attempts = 0;
@@ -114,22 +115,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description,
         codeLineNumber: line,
         layout: "grid",
-        meta: { ...meta, register, order: linearized.map((i) => ops[i]!.op === "write" ? `W${i}` : `R${i}`).join(" ") },
+        meta: {
+            ...meta,
+            register,
+            order: linearized.map((i) => (ops[i]!.op === "write" ? `W${i}` : `R${i}`)).join(" "),
+        },
     });
 
-    yield frame(0, `Checking a history of ${ops.length} register operations for linearizability.`, [], -1, 0, {
-        phase: "init",
-        operations: ops.length,
-    });
+    yield frame(
+        0,
+        `Checking a history of ${ops.length} register operations for linearizability.`,
+        [],
+        -1,
+        0,
+        {
+            phase: "init",
+            operations: ops.length,
+        },
+    );
 
-    yield frame(1, "Real-time order: an operation must precede any operation that started after it ended.", [], -1, 0, {
-        phase: "constraints",
-        operations: ops.length,
-    });
+    yield frame(
+        1,
+        "Real-time order: an operation must precede any operation that started after it ended.",
+        [],
+        -1,
+        0,
+        {
+            phase: "constraints",
+            operations: ops.length,
+        },
+    );
 
     const precedes = (i: number, j: number): boolean => ops[i]!.end < ops[j]!.start;
 
-    function* search(remaining: number[], register: number, linearized: number[]): Generator<VisualFrame, number[] | null, unknown> {
+    function* search(
+        remaining: number[],
+        register: number,
+        linearized: number[],
+    ): Generator<VisualFrame, number[] | null, unknown> {
         if (remaining.length === 0) return linearized;
         if (attempts >= maxAttempts) return null;
 
@@ -140,76 +163,136 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const op = ops[index]!;
             const rest = remaining.filter((other) => other !== index);
 
-            yield frame(2, `Consider ${op.op === "write" ? "W" : "R"}${index} as the next operation at depth ${linearized.length}; nothing pending must precede it.`, linearized, index, register, {
-                phase: "consider",
-                candidate: index,
-                depth: linearized.length,
-                attempts,
-            });
-
-            if (op.op === "write") {
-                yield frame(3, `Try W${index}(${op.value}) next; a write is always legal and sets the register to ${op.value}.`, linearized, index, register, {
-                    phase: "try-write",
+            yield frame(
+                2,
+                `Consider ${op.op === "write" ? "W" : "R"}${index} as the next operation at depth ${linearized.length}; nothing pending must precede it.`,
+                linearized,
+                index,
+                register,
+                {
+                    phase: "consider",
                     candidate: index,
                     depth: linearized.length,
                     attempts,
-                });
+                },
+            );
+
+            if (op.op === "write") {
+                yield frame(
+                    3,
+                    `Try W${index}(${op.value}) next; a write is always legal and sets the register to ${op.value}.`,
+                    linearized,
+                    index,
+                    register,
+                    {
+                        phase: "try-write",
+                        candidate: index,
+                        depth: linearized.length,
+                        attempts,
+                    },
+                );
                 const result = yield* search(rest, op.value, [...linearized, index]);
                 if (result) {
-                    yield frame(5, `The suffix after W${index} succeeded, so keep it in the linearization.`, result, -1, op.value, {
-                        phase: "commit",
-                        candidate: index,
-                        depth: result.length,
-                        attempts,
-                    });
+                    yield frame(
+                        5,
+                        `The suffix after W${index} succeeded, so keep it in the linearization.`,
+                        result,
+                        -1,
+                        op.value,
+                        {
+                            phase: "commit",
+                            candidate: index,
+                            depth: result.length,
+                            attempts,
+                        },
+                    );
                     return result;
                 }
             } else if (op.value === register) {
-                yield frame(4, `Try R${index} next; it returned ${op.value} and the register holds ${register}, so it is legal.`, linearized, index, register, {
-                    phase: "try-read",
-                    candidate: index,
-                    depth: linearized.length,
-                    attempts,
-                });
+                yield frame(
+                    4,
+                    `Try R${index} next; it returned ${op.value} and the register holds ${register}, so it is legal.`,
+                    linearized,
+                    index,
+                    register,
+                    {
+                        phase: "try-read",
+                        candidate: index,
+                        depth: linearized.length,
+                        attempts,
+                    },
+                );
                 const result = yield* search(rest, register, [...linearized, index]);
                 if (result) {
-                    yield frame(5, `The suffix after R${index} succeeded, so keep it in the linearization.`, result, -1, register, {
-                        phase: "commit",
-                        candidate: index,
-                        depth: result.length,
-                        attempts,
-                    });
+                    yield frame(
+                        5,
+                        `The suffix after R${index} succeeded, so keep it in the linearization.`,
+                        result,
+                        -1,
+                        register,
+                        {
+                            phase: "commit",
+                            candidate: index,
+                            depth: result.length,
+                            attempts,
+                        },
+                    );
                     return result;
                 }
             } else {
                 failed.add(index);
-                yield frame(4, `Reject R${index}: it returned ${op.value} but the register holds ${register}.`, linearized, index, register, {
-                    phase: "illegal-read",
-                    candidate: index,
-                    depth: linearized.length,
-                    attempts,
-                });
+                yield frame(
+                    4,
+                    `Reject R${index}: it returned ${op.value} but the register holds ${register}.`,
+                    linearized,
+                    index,
+                    register,
+                    {
+                        phase: "illegal-read",
+                        candidate: index,
+                        depth: linearized.length,
+                        attempts,
+                    },
+                );
                 continue;
             }
 
             failed.add(index);
-            yield frame(6, `Backtrack: the prefix ending with ${index} cannot be completed, so undo it.`, linearized, index, register, {
-                phase: "backtrack",
-                candidate: index,
-                depth: linearized.length,
-                attempts,
-            });
+            yield frame(
+                6,
+                `Backtrack: the prefix ending with ${index} cannot be completed, so undo it.`,
+                linearized,
+                index,
+                register,
+                {
+                    phase: "backtrack",
+                    candidate: index,
+                    depth: linearized.length,
+                    attempts,
+                },
+            );
         }
 
-        yield frame(6, `No pending operation can extend the prefix of length ${linearized.length}.`, linearized, -1, register, {
-            phase: "dead-end",
-            depth: linearized.length,
-            attempts,
-        });
+        yield frame(
+            6,
+            `No pending operation can extend the prefix of length ${linearized.length}.`,
+            linearized,
+            -1,
+            register,
+            {
+                phase: "dead-end",
+                depth: linearized.length,
+                attempts,
+            },
+        );
         return null;
     }
 
-    order = yield* search(ops.map((_, index) => index), 0, []);
+    order = yield* search(
+        ops.map((_, index) => index),
+        0,
+        [],
+    );
 
     if (order) {
         let register = 0;
@@ -219,17 +302,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             register = op.op === "write" ? op.value : register;
             replay.push(index);
         }
-        yield frame(7, `Linearizable: ${order.map((i) => (ops[i]!.op === "write" ? `W${i}` : `R${i}`)).join(" -> ")} is a valid order.`, replay, -1, register, {
-            phase: "done",
-            linearizable: true,
-            attempts,
-        });
+        yield frame(
+            7,
+            `Linearizable: ${order.map((i) => (ops[i]!.op === "write" ? `W${i}` : `R${i}`)).join(" -> ")} is a valid order.`,
+            replay,
+            -1,
+            register,
+            {
+                phase: "done",
+                linearizable: true,
+                attempts,
+            },
+        );
     } else {
-        yield frame(7, `Not linearizable: no total order respects real time and the register semantics (after ${attempts} attempts).`, [], -1, 0, {
-            phase: "done",
-            linearizable: false,
-            attempts,
-        });
+        yield frame(
+            7,
+            `Not linearizable: no total order respects real time and the register semantics (after ${attempts} attempts).`,
+            [],
+            -1,
+            0,
+            {
+                phase: "done",
+                linearizable: false,
+                attempts,
+            },
+        );
     }
 }
 

@@ -49,7 +49,9 @@ describe("Sliding Window Rate Limit", () => {
         expect(meta?.["decisions"]).toEqual(expected.decisions);
         expect(meta?.["counts"]).toEqual(expected.counts);
         expect(meta?.["admitted"]).toEqual(expected.admitted);
-        (meta?.["counts"] as number[]).forEach((count) => expect(count).toBeLessThanOrEqual(input.limit));
+        (meta?.["counts"] as number[]).forEach((count) =>
+            expect(count).toBeLessThanOrEqual(input.limit),
+        );
     });
 
     it("avoids fixed-window boundary bursts on clustered traffic", () => {

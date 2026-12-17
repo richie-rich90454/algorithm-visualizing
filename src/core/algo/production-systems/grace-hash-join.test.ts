@@ -54,8 +54,14 @@ describe("Grace Hash Join", () => {
             return seed % 37;
         };
         for (let trial = 0; trial < 30; trial += 1) {
-            const left = Array.from({ length: trial % 20 }, (_, i) => ({ key: next(), label: `l${i}` }));
-            const right = Array.from({ length: trial % 15 }, (_, i) => ({ key: next(), label: `r${i}` }));
+            const left = Array.from({ length: trial % 20 }, (_, i) => ({
+                key: next(),
+                label: `l${i}`,
+            }));
+            const right = Array.from({ length: trial % 15 }, (_, i) => ({
+                key: next(),
+                label: `r${i}`,
+            }));
             const buckets = 2 + (trial % 7);
             const frames = [...mod.run({ left, right, buckets })];
             checkFrames(frames, buckets);
@@ -70,7 +76,13 @@ describe("Grace Hash Join", () => {
     });
 
     it("emits nothing for disjoint keys and handles empty inputs", () => {
-        const frames = [...mod.run({ left: [{ key: 1, label: "a" }], right: [{ key: 2, label: "b" }], buckets: 3 })];
+        const frames = [
+            ...mod.run({
+                left: [{ key: 1, label: "a" }],
+                right: [{ key: 2, label: "b" }],
+                buckets: 3,
+            }),
+        ];
         checkFrames(frames, 3);
         expect(frames[frames.length - 1]?.meta["results"]).toEqual([]);
         const empty = [...mod.run({ left: [], right: [], buckets: 2 })];

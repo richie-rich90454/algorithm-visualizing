@@ -61,7 +61,12 @@ function papernovStorozhenkoGaps(n: number): number[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const arr = Array.isArray(input) ? [...(input as number[])] : [23, 3, 41, 7, 11, 13, 17, 29, 2, 19, 31, 5, 37, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113];
+    const arr = Array.isArray(input)
+        ? [...(input as number[])]
+        : [
+              23, 3, 41, 7, 11, 13, 17, 29, 2, 19, 31, 5, 37, 43, 47, 53, 59, 61, 67, 71, 73, 79,
+              83, 89, 97, 101, 103, 107, 109, 113,
+          ];
     const n = arr.length;
     const gaps = papernovStorozhenkoGaps(n);
     let step = 0;
@@ -101,7 +106,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 comparisons += 1;
                 yield {
                     stepNumber: step,
-                    entities: makeBars(arr, new Map<number, EntityState>([[j - gap, "comparing"], [i, "highlight"]])),
+                    entities: makeBars(
+                        arr,
+                        new Map<number, EntityState>([
+                            [j - gap, "comparing"],
+                            [i, "highlight"],
+                        ]),
+                    ),
                     edges: [],
                     description: `Gap ${gap}: comparing key ${key} with ${left} one gap to the left.`,
                     codeLineNumber: 2,
@@ -115,7 +126,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 shifts += 1;
                 yield {
                     stepNumber: step,
-                    entities: makeBars(arr, new Map<number, EntityState>([[j, "swapped"], [j - gap, "highlight"]])),
+                    entities: makeBars(
+                        arr,
+                        new Map<number, EntityState>([
+                            [j, "swapped"],
+                            [j - gap, "highlight"],
+                        ]),
+                    ),
                     edges: [],
                     description: `Gap ${gap}: shifting ${left} right by ${gap} positions.`,
                     codeLineNumber: 3,
@@ -170,7 +187,10 @@ const module: AlgorithmModule = {
     name: "Shell Sort (Papernov-Storozhenko Gaps)",
     category: "sorting",
     complexity: { time: "O(n^(3/2)) worst case", space: "O(1)" },
-    defaultInput: [23, 3, 41, 7, 11, 13, 17, 29, 2, 19, 31, 5, 37, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113],
+    defaultInput: [
+        23, 3, 41, 7, 11, 13, 17, 29, 2, 19, 31, 5, 37, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89,
+        97, 101, 103, 107, 109, 113,
+    ],
     visualType: "array",
     run,
     pseudocode: [

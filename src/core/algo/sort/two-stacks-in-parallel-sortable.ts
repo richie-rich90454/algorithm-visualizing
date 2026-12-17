@@ -145,8 +145,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const next: Array<{ state: MachineState; op: Operation; value: number }> = [];
         if (state.i < n) {
             const value = source[state.i] as number;
-            next.push({ state: { ...state, i: state.i + 1, s1: [...state.s1, value] }, op: "push1", value });
-            next.push({ state: { ...state, i: state.i + 1, s2: [...state.s2, value] }, op: "push2", value });
+            next.push({
+                state: { ...state, i: state.i + 1, s1: [...state.s1, value] },
+                op: "push1",
+                value,
+            });
+            next.push({
+                state: { ...state, i: state.i + 1, s2: [...state.s2, value] },
+                op: "push2",
+                value,
+            });
         }
         const need = target[state.k];
         if (state.s1.length > 0 && state.s1[state.s1.length - 1] === need) {
@@ -184,17 +192,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     if (goal === null) {
-        yield frame(6, "The queue emptied without a sorted path: this permutation is not sortable.", start, new Map(), {
-            explored,
-            solved: false,
-            ops: "",
-        });
+        yield frame(
+            6,
+            "The queue emptied without a sorted path: this permutation is not sortable.",
+            start,
+            new Map(),
+            {
+                explored,
+                solved: false,
+                ops: "",
+            },
+        );
         step += 1;
-        yield frame(8, "Done: no sequence of stack operations produces 1, 2, ..., n.", start, new Map(), {
-            explored,
-            solved: false,
-            ops: "",
-        });
+        yield frame(
+            8,
+            "Done: no sequence of stack operations produces 1, 2, ..., n.",
+            start,
+            new Map(),
+            {
+                explored,
+                solved: false,
+                ops: "",
+            },
+        );
         return;
     }
 
@@ -204,15 +224,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     path.reverse();
 
-    yield frame(5, "A goal state was reached: all values have been emitted in order.", goal.state, new Map(), {
-        explored,
-        solved: true,
-    });
+    yield frame(
+        5,
+        "A goal state was reached: all values have been emitted in order.",
+        goal.state,
+        new Map(),
+        {
+            explored,
+            solved: true,
+        },
+    );
     step += 1;
-    yield frame(6, "The search stopped before the queue emptied, so a sorted path exists.", goal.state, new Map(), {
-        explored,
-        solved: true,
-    });
+    yield frame(
+        6,
+        "The search stopped before the queue emptied, so a sorted path exists.",
+        goal.state,
+        new Map(),
+        {
+            explored,
+            solved: true,
+        },
+    );
     step += 1;
     yield frame(7, "Replay the recorded operations from the start state.", start, new Map(), {
         explored,
@@ -226,24 +258,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             state = { ...state, i: state.i + 1, s1: [...state.s1, op.value] };
             pushes += 1;
             const top = state.k + state.s1.length - 1;
-            yield frame(3, `Push ${op.value} onto stack 1.`, state, new Map([[top, "active"]]), { explored });
+            yield frame(3, `Push ${op.value} onto stack 1.`, state, new Map([[top, "active"]]), {
+                explored,
+            });
         } else if (op.type === "push2") {
             state = { ...state, i: state.i + 1, s2: [...state.s2, op.value] };
             pushes += 1;
             const top = state.k + state.s1.length + state.s2.length - 1;
-            yield frame(3, `Push ${op.value} onto stack 2.`, state, new Map([[top, "active"]]), { explored });
+            yield frame(3, `Push ${op.value} onto stack 2.`, state, new Map([[top, "active"]]), {
+                explored,
+            });
         } else if (op.type === "pop1") {
             state = { ...state, s1: state.s1.slice(0, -1), k: state.k + 1 };
             pops += 1;
-            yield frame(4, `Pop ${op.value} from stack 1 to the output.`, state, new Map([[state.k - 1, "sorted"]]), {
-                explored,
-            });
+            yield frame(
+                4,
+                `Pop ${op.value} from stack 1 to the output.`,
+                state,
+                new Map([[state.k - 1, "sorted"]]),
+                {
+                    explored,
+                },
+            );
         } else {
             state = { ...state, s2: state.s2.slice(0, -1), k: state.k + 1 };
             pops += 1;
-            yield frame(4, `Pop ${op.value} from stack 2 to the output.`, state, new Map([[state.k - 1, "sorted"]]), {
-                explored,
-            });
+            yield frame(
+                4,
+                `Pop ${op.value} from stack 2 to the output.`,
+                state,
+                new Map([[state.k - 1, "sorted"]]),
+                {
+                    explored,
+                },
+            );
         }
         step += 1;
     }

@@ -51,7 +51,12 @@ function tcpFriendlyWindow(t: number, wMax: number, beta: number): number {
     return wMax * (1 - beta) + beta * t;
 }
 
-function makeBars(history: number[], rounds: number, current: number, losses: number[]): VisualEntity[] {
+function makeBars(
+    history: number[],
+    rounds: number,
+    current: number,
+    losses: number[],
+): VisualEntity[] {
     return Array.from({ length: rounds }, (_, index) => {
         let state: EntityState = "idle";
         if (index < history.length) {
@@ -77,8 +82,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as CubicInput | null) ?? {};
     const beta0 = typeof task.beta === "number" ? Math.min(0.5, Math.max(0.01, task.beta)) : 0.2;
     const C = typeof task.C === "number" && task.C > 0 ? task.C : 0.4;
-    const rounds = typeof task.rounds === "number" ? Math.min(60, Math.max(1, Math.floor(task.rounds))) : 12;
-    const losses = Array.isArray(task.losses) ? [...new Set(task.losses.map((l) => Math.abs(Math.floor(l))))] : [6];
+    const rounds =
+        typeof task.rounds === "number" ? Math.min(60, Math.max(1, Math.floor(task.rounds))) : 12;
+    const losses = Array.isArray(task.losses)
+        ? [...new Set(task.losses.map((l) => Math.abs(Math.floor(l))))]
+        : [6];
     const decrease = 1 - beta0;
 
     let wMax = typeof task.wMax === "number" && task.wMax > 0 ? task.wMax : 10;
@@ -87,14 +95,69 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const history: number[] = [];
     const wMaxHistory: number[] = [];
 
+    let frameNumber = 0;
+    yield {
+        stepNumber: frameNumber++,
+        entities: makeBars(history, rounds, -1, losses),
+        edges: [],
+        description: `CUBIC over ${rounds} round(s) with beta ${beta0}, C ${C}, and loss round(s) [${[...losses].sort((a, b) => a - b).join(", ")}].`,
+        codeLineNumber: 0,
+        layout: "array",
+        meta: {
+            rounds,
+            beta: beta0,
+            C,
+            losses: [...losses].sort((a, b) => a - b),
+            cwndHistory: [],
+            wMaxHistory: [],
+            k: kPoint(wMax, beta0, C),
+            lastCwnd: cwnd,
+            lastWMax: wMax,
+        },
+    };
+
     for (let round = 0; round < rounds; round += 1) {
         if (round > 0) {
             const t = round - epochStart;
-            cwnd = Math.max(cubicWindow(t, wMax, beta0, C), tcpFriendlyWindow(t, wMax, beta0), wMax * decrease);
+            cwnd = Math.max(
+                cubicWindow(t, wMax, beta0, C),
+                tcpFriendlyWindow(t, wMax, beta0),
+                wMax * decrease,
+            );
         }
         const k = kPoint(wMax, beta0, C);
         const cubicNow = cubicWindow(round - epochStart, wMax, beta0, C);
         const tcpNow = tcpFriendlyWindow(round - epochStart, wMax, beta0);
+        if (round === 0) {
+            yield {
+                stepNumber: frameNumber++,
+                entities: makeBars(history, rounds, round, losses),
+                edges: [],
+                description: `Entering the round loop; K = cube root of Wmax * beta / C = ${k.toFixed(3)}.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: { rounds, beta: beta0, C, k, lastCwnd: cwnd, lastWMax: wMax },
+            };
+        }
+        if (round === 0) {
+            yield {
+                stepNumber: frameNumber++,
+                entities: makeBars(history, rounds, round, losses),
+                edges: [],
+                description: `Time since last loss is ${round - epochStart}; K = ${k.toFixed(3)}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    rounds,
+                    beta: beta0,
+                    C,
+                    k,
+                    t: round - epochStart,
+                    lastCwnd: cwnd,
+                    lastWMax: wMax,
+                },
+            };
+        }
         let lossNow = false;
         if (losses.includes(round)) {
             wMax = cwnd;
@@ -105,11 +168,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         history.push(cwnd);
         wMaxHistory.push(wMax);
         yield {
-            stepNumber: round,
+            stepNumber: frameNumber++,
             entities: makeBars(history, rounds, round, losses),
             edges: [],
             description: `Round ${round}: cwnd ${cwnd.toFixed(3)} (cubic ${cubicNow.toFixed(3)}, TCP-friendly ${tcpNow.toFixed(3)})${lossNow ? ", loss: window cut to 0.8 of its peak" : ""}.`,
-            codeLineNumber: lossNow ? 4 : 2,
+            codeLineNumber: lossNow ? 5 : 3,
             layout: "array",
             meta: {
                 rounds,
@@ -124,9 +187,50 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 lossNow,
                 lastCwnd: cwnd,
                 lastWMax: wMax,
+                phase: "round",
             },
         };
+        if (round === 0) {
+            yield {
+                stepNumber: frameNumber++,
+                entities: makeBars(history, rounds, round, losses),
+                edges: [],
+                description: `Took the larger of cubic ${cubicNow.toFixed(3)} and TCP-friendly ${tcpNow.toFixed(3)} as the window.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: {
+                    rounds,
+                    beta: beta0,
+                    C,
+                    k,
+                    cubicNow,
+                    tcpNow,
+                    lastCwnd: cwnd,
+                    lastWMax: wMax,
+                },
+            };
+        }
     }
+
+    yield {
+        stepNumber: frameNumber++,
+        entities: makeBars(history, rounds, -1, losses),
+        edges: [],
+        description: `Done: window history [${history.map((w) => w.toFixed(2)).join(", ")}].`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: {
+            rounds,
+            beta: beta0,
+            C,
+            losses: [...losses].sort((a, b) => a - b),
+            cwndHistory: [...history],
+            wMaxHistory: [...wMaxHistory],
+            lastCwnd: cwnd,
+            lastWMax: wMax,
+            done: true,
+        },
+    };
 }
 
 /** The TCP CUBIC module. */

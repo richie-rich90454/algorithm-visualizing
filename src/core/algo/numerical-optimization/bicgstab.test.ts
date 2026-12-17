@@ -68,9 +68,28 @@ function checkFrames(frames: VisualFrame[], n: number): void {
 describe("BiCGSTAB", () => {
     it("matches Gaussian elimination on several dense systems", () => {
         const systems: Array<{ a: number[][]; b: number[] }> = [
-            { a: [[4, 1], [1, 3]], b: [1, 2] },
-            { a: [[3, 1, 0], [1, 4, 1], [0, 1, 5]], b: [1, 2, 3] },
-            { a: [[2, -1], [-1, 2]], b: [0, 3] },
+            {
+                a: [
+                    [4, 1],
+                    [1, 3],
+                ],
+                b: [1, 2],
+            },
+            {
+                a: [
+                    [3, 1, 0],
+                    [1, 4, 1],
+                    [0, 1, 5],
+                ],
+                b: [1, 2, 3],
+            },
+            {
+                a: [
+                    [2, -1],
+                    [-1, 2],
+                ],
+                b: [0, 3],
+            },
         ];
         for (const { a, b } of systems) {
             const frames = [...mod.run({ a, b, maxIter: 100, tol: 1e-9 })];

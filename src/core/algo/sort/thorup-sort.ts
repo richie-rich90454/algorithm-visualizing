@@ -34,7 +34,10 @@
  */
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
-function makeBuckets(buckets: number[][], states: Map<number, EntityState> = new Map()): VisualEntity[] {
+function makeBuckets(
+    buckets: number[][],
+    states: Map<number, EntityState> = new Map(),
+): VisualEntity[] {
     return buckets.map((bucket, index) => ({
         id: `bucket-${index}`,
         type: "bar" as const,
@@ -79,7 +82,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const fallback: number[] = [13, 4, 21, 7, 2, 18, 9];
     const original: number[] = Array.isArray(input) ? [...(input as number[])] : [...fallback];
     const n = original.length;
-    const values = original.map((v) => (typeof v === "number" && Number.isFinite(v) ? Math.floor(v) : 0));
+    const values = original.map((v) =>
+        typeof v === "number" && Number.isFinite(v) ? Math.floor(v) : 0,
+    );
     const offset = Math.min(...values, 0);
     const shifted = values.map((v) => v - offset);
     const maxValue = Math.max(0, ...shifted);
@@ -115,15 +120,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         (buckets[msb(key ^ last)] ??= []).push(key);
     }
     const filled = buckets.reduce((acc, bucket) => acc + (bucket.length > 0 ? 1 : 0), 0);
-    yield frame(`Inserted every key with last = 0; ${filled} bucket(s) are occupied.`, 1, new Map([[0, "highlight"]]), {
-        bucketCount,
-    });
+    yield frame(
+        `Inserted every key with last = 0; ${filled} bucket(s) are occupied.`,
+        1,
+        new Map([[0, "highlight"]]),
+        {
+            bucketCount,
+        },
+    );
     step += 1;
 
     while (output.length < n) {
-        yield frame(`Extraction ${extractions + 1}: the queue holds ${n - output.length} key(s).`, 2, new Map(), {
-            bucketCount,
-        });
+        yield frame(
+            `Extraction ${extractions + 1}: the queue holds ${n - output.length} key(s).`,
+            2,
+            new Map(),
+            {
+                bucketCount,
+            },
+        );
         step += 1;
 
         if ((buckets[0] ?? []).length === 0) {
@@ -136,9 +151,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             const bucket = buckets[target] ?? [];
             last = Math.min(...bucket);
-            yield frame(`Bucket 0 is empty; set last = ${last + offset} from bucket ${target}.`, 3, new Map([[target, "comparing"]]), {
-                bucketCount,
-            });
+            yield frame(
+                `Bucket 0 is empty; set last = ${last + offset} from bucket ${target}.`,
+                3,
+                new Map([[target, "comparing"]]),
+                {
+                    bucketCount,
+                },
+            );
             step += 1;
 
             buckets[target] = [];
@@ -150,7 +170,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let b = 0; b < buckets.length; b += 1) {
                 if ((buckets[b] ?? []).length > 0) touched.set(b, "highlight");
             }
-            yield frame(`Redistributed ${bucket.length} key(s) around ${last + offset}.`, 4, touched, { bucketCount });
+            yield frame(
+                `Redistributed ${bucket.length} key(s) around ${last + offset}.`,
+                4,
+                touched,
+                { bucketCount },
+            );
             step += 1;
         }
 
@@ -159,9 +184,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const minimum = zero.shift() ?? last;
         output.push(minimum + offset);
         extractions += 1;
-        yield frame(`Popped the minimum ${minimum + offset} into the output.`, 5, new Map([[0, "sorted"]]), {
-            bucketCount,
-        });
+        yield frame(
+            `Popped the minimum ${minimum + offset} into the output.`,
+            5,
+            new Map([[0, "sorted"]]),
+            {
+                bucketCount,
+            },
+        );
         step += 1;
     }
 

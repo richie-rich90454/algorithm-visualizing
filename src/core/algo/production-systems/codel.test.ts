@@ -63,14 +63,20 @@ describe("CoDel", () => {
             const expected = reference(input);
             const final = frames[frames.length - 1]!.meta;
             expect(final["dropped"]).toEqual(expected.map((e) => (e.drop ? 1 : 0)));
-            (final["minSojourns"] as number[]).forEach((m, i) => expect(m).toBeCloseTo(expected[i]!.min, 10));
-            expect(codelSteps(packets, 5, 100).filter((s) => s.drop).length)
-                .toBe(expected.filter((e) => e.drop).length);
+            (final["minSojourns"] as number[]).forEach((m, i) =>
+                expect(m).toBeCloseTo(expected[i]!.min, 10),
+            );
+            expect(codelSteps(packets, 5, 100).filter((s) => s.drop).length).toBe(
+                expected.filter((e) => e.drop).length,
+            );
         }
     });
 
     it("never drops while the minimum is at or below target", () => {
-        const packets: Packet[] = Array.from({ length: 30 }, (_, i) => ({ time: i * 5, sojourn: i % 2 ? 20 : 1 }));
+        const packets: Packet[] = Array.from({ length: 30 }, (_, i) => ({
+            time: i * 5,
+            sojourn: i % 2 ? 20 : 1,
+        }));
         const steps = codelSteps(packets, 5, 50);
         steps.forEach((s) => {
             if (s.minSojourn <= 5) expect(s.drop).toBe(false);

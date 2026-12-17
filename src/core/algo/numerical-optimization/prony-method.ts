@@ -49,7 +49,14 @@ function makeCells(values: number[], revealed: number): VisualEntity[] {
 }
 
 /** Solve the 2 by 2 system [a b; c d] [x y] = [e f], or null if singular. */
-function solve2(a: number, b: number, c: number, d: number, e: number, f: number): [number, number] | null {
+function solve2(
+    a: number,
+    b: number,
+    c: number,
+    d: number,
+    e: number,
+    f: number,
+): [number, number] | null {
     const determinant = a * d - b * c;
     if (Math.abs(determinant) < 1e-12) {
         return null;
@@ -66,9 +73,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         samples = task.samples.slice(0, 4).map((s) => Number(s) || 0);
     } else {
         const bases = Array.isArray(task.bases) && task.bases.length >= 2 ? task.bases : [0.5, 2];
-        const amplitudes = Array.isArray(task.amplitudes) && task.amplitudes.length >= 2 ? task.amplitudes : [3, 2];
-        samples = Array.from({ length: 4 }, (_unused, n) =>
-            (amplitudes[0] ?? 0) * (bases[0] ?? 0) ** n + (amplitudes[1] ?? 0) * (bases[1] ?? 0) ** n,
+        const amplitudes =
+            Array.isArray(task.amplitudes) && task.amplitudes.length >= 2
+                ? task.amplitudes
+                : [3, 2];
+        samples = Array.from(
+            { length: 4 },
+            (_unused, n) =>
+                (amplitudes[0] ?? 0) * (bases[0] ?? 0) ** n +
+                (amplitudes[1] ?? 0) * (bases[1] ?? 0) ** n,
         );
     }
     const [x0, x1, x2, x3] = samples as [number, number, number, number];
@@ -88,7 +101,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const [A1, A2] = amplitudes as [number, number];
 
     const reconstructed = samples.map((_unused, n) => A1 * r1 ** n + A2 * r2 ** n);
-    const residual = Math.max(...samples.map((value, n) => Math.abs(value - (reconstructed[n] ?? 0))));
+    const residual = Math.max(
+        ...samples.map((value, n) => Math.abs(value - (reconstructed[n] ?? 0))),
+    );
     const ok = residual < 1e-9 && solution !== null && amplitudeSystem !== null;
 
     const values = [x0, x1, x2, x3, a1, a2, r1, r2, A1, A2, residual, ok ? 1 : 0];

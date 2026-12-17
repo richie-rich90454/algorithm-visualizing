@@ -102,18 +102,78 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Round robin with quantum ${quantum} over ${processes.length} process(es).`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 1, cols: processes.length, time: 0, gantt: [] as string[], completion: [] as number[] },
+        meta: {
+            rows: 1,
+            cols: processes.length,
+            time: 0,
+            gantt: [] as string[],
+            completion: [] as number[],
+        },
     };
     let step = 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(processes, remaining, null),
+        edges: [],
+        description: `Ready queue in arrival order: [${queue.join(", ")}].`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: processes.length,
+            time: 0,
+            gantt: [] as string[],
+            completion: [] as number[],
+        },
+    };
+    step += 1;
+
     let guard = 0;
+    let firstDispatch = true;
     const limit = processes.reduce((sum, p) => sum + p.burst, 0) + processes.length + 1;
     while (queue.length > 0 && guard < limit) {
         guard += 1;
+        if (firstDispatch) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(processes, remaining, null),
+                edges: [],
+                description: `Ready queue still holds [${queue.join(", ")}].`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: {
+                    rows: 1,
+                    cols: processes.length,
+                    time,
+                    gantt: ganttStrings(gantt),
+                    completion: orderedValues(processes, completion),
+                },
+            };
+            step += 1;
+        }
         const id = queue.shift()!;
         const left = remaining[id] ?? 0;
         const slice = Math.min(quantum, left);
         const start = time;
+        if (firstDispatch) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(processes, remaining, id),
+                edges: [],
+                description: `Removed head ${id} and will run it for min(quantum ${quantum}, remaining ${left}) = ${slice} unit(s).`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: {
+                    rows: 1,
+                    cols: processes.length,
+                    time,
+                    gantt: ganttStrings(gantt),
+                    completion: orderedValues(processes, completion),
+                },
+            };
+            step += 1;
+        }
         time += slice;
         remaining[id] = left - slice;
         gantt.push({ id, start, end: time });
@@ -127,11 +187,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(processes, remaining, id),
             edges: [],
             description: `Dispatch ${id} from ${start} to ${time} (${slice} unit(s)); ${remaining[id]} remaining.`,
-            codeLineNumber: 1,
+            codeLineNumber: 4,
             layout: "grid",
-            meta: { rows: 1, cols: processes.length, time, gantt: ganttStrings(gantt), completion: orderedValues(processes, completion) },
+            meta: {
+                rows: 1,
+                cols: processes.length,
+                time,
+                gantt: ganttStrings(gantt),
+                completion: orderedValues(processes, completion),
+            },
         };
         step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(processes, remaining, id),
+            edges: [],
+            description:
+                (remaining[id] ?? 0) > 0
+                    ? `${id} still needs ${remaining[id]} unit(s); appended to the back of the queue.`
+                    : `${id} finished at time ${time}; recorded its completion time.`,
+            codeLineNumber: (remaining[id] ?? 0) > 0 ? 5 : 6,
+            layout: "grid",
+            meta: {
+                rows: 1,
+                cols: processes.length,
+                time,
+                gantt: ganttStrings(gantt),
+                completion: orderedValues(processes, completion),
+            },
+        };
+        step += 1;
+        firstDispatch = false;
     }
 
     const turnaround: Record<string, number> = {};
@@ -146,7 +232,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(processes, remaining, null),
         edges: [],
         description: `All processes finished at time ${time}; ${gantt.length} dispatch(es).`,
-        codeLineNumber: 5,
+        codeLineNumber: 7,
         layout: "grid",
         meta: {
             rows: 1,

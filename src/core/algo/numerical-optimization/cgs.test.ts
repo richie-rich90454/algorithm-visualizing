@@ -8,7 +8,9 @@ import type { VisualFrame } from "@/types";
 
 function matrix(n: number): number[][] {
     return Array.from({ length: n }, (_, i) =>
-        Array.from({ length: n }, (_, j) => (i === j ? 5 : j === i - 1 ? -1 : j === i + 1 ? -2 : 0)),
+        Array.from({ length: n }, (_, j) =>
+            i === j ? 5 : j === i - 1 ? -1 : j === i + 1 ? -2 : 0,
+        ),
     );
 }
 
@@ -17,7 +19,8 @@ function solve(a: number[][], b: number[]): number[] {
     const m = a.map((row, i) => [...row, b[i]]);
     for (let col = 0; col < n; col += 1) {
         let pivotRow = col;
-        for (let i = col + 1; i < n; i += 1) if (Math.abs(m[i]![col]!) > Math.abs(m[pivotRow]![col]!)) pivotRow = i;
+        for (let i = col + 1; i < n; i += 1)
+            if (Math.abs(m[i]![col]!) > Math.abs(m[pivotRow]![col]!)) pivotRow = i;
         [m[col], m[pivotRow]] = [m[pivotRow]!, m[col]!];
         const pivot = m[col]![col]!;
         for (let j = col; j <= n; j += 1) m[col]![j] = m[col]![j]! / pivot;
@@ -77,7 +80,10 @@ describe("ConjugateGradientSquared", () => {
         const final = frames[frames.length - 1]?.meta;
         const a = matrix(6);
         const b = Array.from({ length: 6 }, (_, i) => i + 1);
-        expect(residual(a, b, final?.["solution"] as number[])).toBeCloseTo(final?.["residual"] as number, 8);
+        expect(residual(a, b, final?.["solution"] as number[])).toBeCloseTo(
+            final?.["residual"] as number,
+            8,
+        );
     });
 
     it("keeps all intermediate quantities finite", () => {

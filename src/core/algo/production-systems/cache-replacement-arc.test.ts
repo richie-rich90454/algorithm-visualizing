@@ -48,9 +48,15 @@ function finalMeta(frames: VisualFrame[]): Meta {
 describe("CacheReplacementARC", () => {
     it("maintains ARC invariants over varied workloads", () => {
         const cases: Array<{ references: string[]; capacity: number }> = [
-            { references: ["A", "B", "C", "A", "D", "B", "E", "C", "A", "B", "C", "D"], capacity: 3 },
+            {
+                references: ["A", "B", "C", "A", "D", "B", "E", "C", "A", "B", "C", "D"],
+                capacity: 3,
+            },
             { references: ["X", "Y", "X", "Z", "Y", "X", "W", "Z"], capacity: 2 },
-            { references: Array.from({ length: 50 }, (_, i) => String.fromCharCode(65 + (i % 6))), capacity: 4 },
+            {
+                references: Array.from({ length: 50 }, (_, i) => String.fromCharCode(65 + (i % 6))),
+                capacity: 4,
+            },
             { references: ["only", "only", "only"], capacity: 1 },
         ];
         for (const testCase of cases) {

@@ -175,9 +175,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     function* upwave(start: number, end: number): Generator<VisualFrame, void, unknown> {
         if (start === end) return;
 
-        yield frame(1, `Up-wave expands the working set [${start}..${end}].`, [
-            [end, "sorted"],
-        ]);
+        yield frame(1, `Up-wave expands the working set [${start}..${end}].`, [[end, "sorted"]]);
 
         let sortedStart = end;
         let sortedLength = 1;
@@ -188,7 +186,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield* downwave(leftBound, sortedStart, end);
             sortedStart = leftBound;
             sortedLength = end - sortedStart + 1;
-            if (length < (sortedLength << 2)) break;
+            if (length < sortedLength << 2) break;
             leftBound = end - (sortedLength << 1) + 1;
         }
 
@@ -213,9 +211,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         if (m === sortedStart) {
             yield frame(4, "No block swap: the split already sits at the sorted boundary.");
-            yield frame(5, `Continue with the region left of pivot index ${p}.`, [
-                [p, "pivot"],
-            ]);
+            yield frame(5, `Continue with the region left of pivot index ${p}.`, [[p, "pivot"]]);
             if (p === sortedStart) {
                 yield* upwave(start, sortedStart - 1);
                 return;

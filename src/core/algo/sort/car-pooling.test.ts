@@ -54,7 +54,10 @@ describe("CarPooling", () => {
     });
 
     it("detects an overload and accepts a tight fit", () => {
-        const trips = [[2, 1, 5], [3, 3, 7]];
+        const trips = [
+            [2, 1, 5],
+            [3, 3, 7],
+        ];
         expect(finalPossible(collect({ trips, capacity: 5 }))).toBe(true);
         expect(finalPossible(collect({ trips, capacity: 4 }))).toBe(false);
         expect(finalPossible(collect({ trips: [], capacity: 1 }))).toBe(true);

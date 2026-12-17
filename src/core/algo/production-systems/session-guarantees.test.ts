@@ -23,7 +23,11 @@ function oracle(replicaCount: number, ops: Operation[]) {
     for (const op of ops) {
         const required = Math.max(lastWrite, lastRead);
         if (replicas[op.replica]!.version < required) {
-            const freshest = replicas.reduce((best, replica, index) => (replica.version > replicas[best]!.version ? index : best), 0);
+            const freshest = replicas.reduce(
+                (best, replica, index) =>
+                    replica.version > replicas[best]!.version ? index : best,
+                0,
+            );
             replicas[op.replica] = { ...replicas[freshest]! };
         }
         if (op.type === "read") {

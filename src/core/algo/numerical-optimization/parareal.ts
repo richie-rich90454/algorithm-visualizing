@@ -77,26 +77,31 @@ function makeCells(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        intervals?: number;
-        iterations?: number;
-        fineSteps?: number;
-        horizon?: number;
-        u0?: number;
-        fn?: string;
-    } | null) ?? {};
-    const intervals = typeof task.intervals === "number" && Number.isFinite(task.intervals)
-        ? Math.max(2, Math.min(16, Math.floor(task.intervals)))
-        : 8;
-    const iterations = typeof task.iterations === "number" && Number.isFinite(task.iterations)
-        ? Math.max(1, Math.min(intervals, Math.floor(task.iterations)))
-        : 4;
-    const fineSteps = typeof task.fineSteps === "number" && Number.isFinite(task.fineSteps)
-        ? Math.max(1, Math.min(16, Math.floor(task.fineSteps)))
-        : 4;
-    const horizon = typeof task.horizon === "number" && Number.isFinite(task.horizon) && task.horizon > 0
-        ? task.horizon
-        : 4;
+    const task =
+        (input as {
+            intervals?: number;
+            iterations?: number;
+            fineSteps?: number;
+            horizon?: number;
+            u0?: number;
+            fn?: string;
+        } | null) ?? {};
+    const intervals =
+        typeof task.intervals === "number" && Number.isFinite(task.intervals)
+            ? Math.max(2, Math.min(16, Math.floor(task.intervals)))
+            : 8;
+    const iterations =
+        typeof task.iterations === "number" && Number.isFinite(task.iterations)
+            ? Math.max(1, Math.min(intervals, Math.floor(task.iterations)))
+            : 4;
+    const fineSteps =
+        typeof task.fineSteps === "number" && Number.isFinite(task.fineSteps)
+            ? Math.max(1, Math.min(16, Math.floor(task.fineSteps)))
+            : 4;
+    const horizon =
+        typeof task.horizon === "number" && Number.isFinite(task.horizon) && task.horizon > 0
+            ? task.horizon
+            : 4;
     const u0 = typeof task.u0 === "number" && Number.isFinite(task.u0) ? task.u0 : 1;
     const fnName: FunctionName = task.fn === "logistic" || task.fn === "cubic" ? task.fn : "decay";
     const f = FUNCTIONS[fnName];
@@ -155,7 +160,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         activeCol: number,
     ): VisualFrame => ({
         stepNumber: step++,
-        entities: makeCells(previous, fineValues, coarseOld, coarseNew, current, activeRow, activeCol, done),
+        entities: makeCells(
+            previous,
+            fineValues,
+            coarseOld,
+            coarseNew,
+            current,
+            activeRow,
+            activeCol,
+            done,
+        ),
         edges: [],
         description,
         codeLineNumber: line,
@@ -179,13 +193,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let k = 0; k < iterations && !done; k += 1) {
         iteration = k + 1;
         previous = [...current];
-        yield snap(`Iteration ${iteration}: correct every slice using the previous trajectory.`, 2, 0, -1);
+        yield snap(
+            `Iteration ${iteration}: correct every slice using the previous trajectory.`,
+            2,
+            0,
+            -1,
+        );
 
-        fineValues = previous.map((value, n) => (n === 0 ? u0 : fine(previous[n - 1]!, (n - 1) * dt)));
+        fineValues = previous.map((value, n) =>
+            n === 0 ? u0 : fine(previous[n - 1]!, (n - 1) * dt),
+        );
         fineValues[0] = u0;
-        yield snap(`Fine solves over all ${intervals} slices can run in parallel from the previous iterate.`, 3, 1, -1);
+        yield snap(
+            `Fine solves over all ${intervals} slices can run in parallel from the previous iterate.`,
+            3,
+            1,
+            -1,
+        );
 
-        coarseOld = previous.map((value, n) => (n === 0 ? u0 : coarse(previous[n - 1]!, (n - 1) * dt)));
+        coarseOld = previous.map((value, n) =>
+            n === 0 ? u0 : coarse(previous[n - 1]!, (n - 1) * dt),
+        );
         coarseOld[0] = u0;
         yield snap(`Coarse solves of the same slices from the previous iterate.`, 4, 2, -1);
 
@@ -195,8 +223,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             coarseNew[n + 1] = coarse(next[n]!, n * dt);
             next[n + 1] = coarseNew[n + 1]! + fineValues[n + 1]! - coarseOld[n + 1]!;
         }
-        yield snap(`Coarse solves from the new corrected values, sweeping left to right.`, 5, 3, -1);
-        yield snap(`Corrected endpoint: coarse(new) + fine - coarse(old) for every slice.`, 6, 4, -1);
+        yield snap(
+            `Coarse solves from the new corrected values, sweeping left to right.`,
+            5,
+            3,
+            -1,
+        );
+        yield snap(
+            `Corrected endpoint: coarse(new) + fine - coarse(old) for every slice.`,
+            6,
+            4,
+            -1,
+        );
 
         error = Math.max(...next.map((value, n) => Math.abs(value - previous[n]!)));
         current = next;

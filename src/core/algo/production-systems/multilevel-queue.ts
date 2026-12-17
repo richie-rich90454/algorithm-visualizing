@@ -42,9 +42,11 @@ interface Segment {
 }
 
 function normalize(input: unknown): Proc[] {
-    const task = (
-        input as { processes?: Array<{ id?: string; burst?: number; arrival?: number; queue?: number }>; levels?: number } | null
-    ) ?? {};
+    const task =
+        (input as {
+            processes?: Array<{ id?: string; burst?: number; arrival?: number; queue?: number }>;
+            levels?: number;
+        } | null) ?? {};
     const levels = Math.max(1, Math.min(8, Math.floor(Number(task.levels) || 3)));
     const specs = Array.isArray(task.processes)
         ? task.processes
@@ -64,7 +66,11 @@ function normalize(input: unknown): Proc[] {
     });
 }
 
-function makeCells(processes: Proc[], remaining: Record<string, number>, running: string | null): VisualEntity[] {
+function makeCells(
+    processes: Proc[],
+    remaining: Record<string, number>,
+    running: string | null,
+): VisualEntity[] {
     return processes.map((process, index) => {
         const left = remaining[process.id] ?? 0;
         let state: EntityState = "idle";
@@ -83,7 +89,13 @@ function makeCells(processes: Proc[], remaining: Record<string, number>, running
             y: 0,
             width: 0,
             height: 0,
-            metadata: { row: process.queue, col: index, id: process.id, remaining: left, queue: process.queue },
+            metadata: {
+                row: process.queue,
+                col: index,
+                id: process.id,
+                remaining: left,
+                queue: process.queue,
+            },
         };
     });
 }
@@ -94,7 +106,10 @@ function ganttStrings(log: Segment[]): string[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const processes = normalize(input);
-    const levels = Math.max(1, Math.min(8, Math.floor(Number((input as { levels?: number } | null)?.levels) || 3)));
+    const levels = Math.max(
+        1,
+        Math.min(8, Math.floor(Number((input as { levels?: number } | null)?.levels) || 3)),
+    );
     const remaining: Record<string, number> = {};
     const completion: Record<string, number> = {};
     let finishedCount = 0;
@@ -128,15 +143,73 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     let step = 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(processes, remaining, null),
+        edges: [],
+        description: `Created ${levels} empty ready queue(s), one per priority level.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: levels,
+            cols: processes.length,
+            time: 0,
+            gantt: [] as string[],
+            queueOf: processes.map((process) => process.queue),
+        },
+    };
+    step += 1;
+
     let guard = 0;
     const guardLimit = totalBurst + processes.length * levels + 1;
+    let firstLoop = true;
     while (finishedCount < processes.length && guard < guardLimit) {
         guard += 1;
+        if (firstLoop) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(processes, remaining, null),
+                edges: [],
+                description: `Entering the scheduling loop with ${processes.length - finishedCount} unfinished process(es).`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: {
+                    rows: levels,
+                    cols: processes.length,
+                    time,
+                    gantt: ganttStrings(segments),
+                    queueOf: processes.map((process) => process.queue),
+                },
+            };
+            step += 1;
+        }
         for (const process of processes) {
-            if (!admitted.has(process.id) && process.arrival <= time && (remaining[process.id] ?? 0) > 0) {
+            if (
+                !admitted.has(process.id) &&
+                process.arrival <= time &&
+                (remaining[process.id] ?? 0) > 0
+            ) {
                 admitted.add(process.id);
                 queues[process.queue]?.push(process.id);
             }
+        }
+        if (firstLoop) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(processes, remaining, null),
+                edges: [],
+                description: `Admitted arriving process(es) into their fixed queues: ${queues.map((queue, index) => `q${index}[${queue.join(",")}]`).join(" ")}.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: {
+                    rows: levels,
+                    cols: processes.length,
+                    time,
+                    gantt: ganttStrings(segments),
+                    queueOf: processes.map((process) => process.queue),
+                },
+            };
+            step += 1;
         }
         let level = -1;
         for (let index = 0; index < levels; index += 1) {
@@ -157,12 +230,48 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             segments.push({ id: "IDLE", start: time, end: nextArrival });
             time = nextArrival;
+            yield {
+                stepNumber: step,
+                entities: makeCells(processes, remaining, null),
+                edges: [],
+                description: `No queue ready; jumped the clock to the next arrival at ${nextArrival}.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: {
+                    rows: levels,
+                    cols: processes.length,
+                    time,
+                    gantt: ganttStrings(segments),
+                    queueOf: processes.map((process) => process.queue),
+                },
+            };
+            step += 1;
+            firstLoop = false;
             continue;
         }
         const id = queues[level]?.shift();
         if (!id) {
             continue;
         }
+        if (firstLoop) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(processes, remaining, id),
+                edges: [],
+                description: `Highest-priority nonempty queue is ${level}; removed its head ${id}.`,
+                codeLineNumber: 4,
+                layout: "grid",
+                meta: {
+                    rows: levels,
+                    cols: processes.length,
+                    time,
+                    gantt: ganttStrings(segments),
+                    queueOf: processes.map((process) => process.queue),
+                },
+            };
+            step += 1;
+        }
+        firstLoop = false;
         const slice = remaining[id] ?? 0;
         const start = time;
         time += slice;
@@ -180,7 +289,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(processes, remaining, id),
             edges: [],
             description: `Ran ${id} from ${start} to ${time}; it belongs permanently to queue ${level}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 5,
             layout: "grid",
             meta: {
                 rows: levels,
@@ -270,11 +379,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read processes with their burst, arrival, and fixed queue number",
         "create one empty ready queue per priority level",
-        "while some process is unfinished",
+        "while some process is unfinished, jumping the clock to the next arrival when no queue is ready",
         "admit every process whose arrival time has been reached into its fixed queue",
         "find the highest-priority nonempty queue and remove its head",
         "run that process to completion and log its Gantt segment",
-        "if no queue is ready, jump the clock to the next arrival and log idle time",
         "done: report the timeline, fixed queues, and average waiting time",
     ],
 };

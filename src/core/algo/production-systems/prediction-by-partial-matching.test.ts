@@ -63,7 +63,8 @@ describe("prediction-by-partial-matching", () => {
         const final = frames[frames.length - 1]?.meta;
         const got = final?.["probabilities"] as number[];
         expect(got.length).toBe(expected.probabilities.length);
-        for (let i = 0; i < got.length; i += 1) expect(got[i]).toBeCloseTo(expected.probabilities[i] ?? 0, 10);
+        for (let i = 0; i < got.length; i += 1)
+            expect(got[i]).toBeCloseTo(expected.probabilities[i] ?? 0, 10);
         expect(Number(final?.["totalBits"])).toBeCloseTo(expected.totalBits, 10);
     });
 
@@ -72,6 +73,7 @@ describe("prediction-by-partial-matching", () => {
         const frames = [...mod.run(input)];
         let previous = 0;
         for (let i = 1; i < frames.length - 1; i += 1) {
+            if (frames[i]?.meta["bits"] === undefined) continue;
             const p = Number(frames[i]?.meta["probability"]);
             const bits = Number(frames[i]?.meta["bits"]);
             expect(p).toBeGreaterThan(0);

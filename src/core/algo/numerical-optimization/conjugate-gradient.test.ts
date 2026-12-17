@@ -7,7 +7,9 @@ import mod from "./conjugate-gradient";
 import type { VisualFrame } from "@/types";
 
 function matVec(matrix: number[][], vector: number[]): number[] {
-    return matrix.map((row) => row.reduce((sum, value, index) => sum + value * (vector[index] ?? 0), 0));
+    return matrix.map((row) =>
+        row.reduce((sum, value, index) => sum + value * (vector[index] ?? 0), 0),
+    );
 }
 
 /** Solve A x = b by Gaussian elimination with partial pivoting. */

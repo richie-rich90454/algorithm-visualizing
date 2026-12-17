@@ -82,8 +82,7 @@ export function chebyshevDifferentialMatrix(N: number): number[][] {
         for (let j = 0; j <= N; j += 1) {
             if (i === j) continue;
             const sign = (i + j) % 2 === 0 ? 1 : -1;
-            (D[i] as number[])[j] =
-                (c(i) / c(j)) * (sign / ((x[i] as number) - (x[j] as number)));
+            (D[i] as number[])[j] = (c(i) / c(j)) * (sign / ((x[i] as number) - (x[j] as number)));
         }
     }
     for (let i = 0; i <= N; i += 1) {
@@ -112,13 +111,7 @@ function makeCells(
 ): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let i = 0; i < xs.length; i += 1) {
-        const values = [
-            i,
-            xs[i] ?? 0,
-            fs[i] ?? 0,
-            derivatives[i] ?? 0,
-            exact[i] ?? 0,
-        ];
+        const values = [i, xs[i] ?? 0, fs[i] ?? 0, derivatives[i] ?? 0, exact[i] ?? 0];
         const labels = [
             String(i),
             (xs[i] ?? 0).toFixed(4),
@@ -210,7 +203,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
         let rowError = 0;
         for (let k = 0; k <= i; k += 1) {
-            rowError = Math.max(rowError, Math.abs((derivatives[k] as number) - (exact[k] as number)));
+            rowError = Math.max(
+                rowError,
+                Math.abs((derivatives[k] as number) - (exact[k] as number)),
+            );
         }
         yield {
             stepNumber: step,

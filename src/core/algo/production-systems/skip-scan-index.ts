@@ -102,10 +102,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const examined: number[] = [];
     const results: Entry[] = [];
+    let frameNumber = 1;
     for (let step = 0; step < count; step += 1) {
         const slot = nextOccupied(slots, cursor);
         if (slot === null) {
             break;
+        }
+        if (step === 0) {
+            const wrapped = slot < cursor;
+            yield {
+                stepNumber: frameNumber++,
+                entities: makeCells(sorted, maxSlot, cursor, new Set(examined)),
+                edges: [],
+                description: `Successor query from cursor ${cursor} returned slot ${slot}${wrapped ? " (wrapped to the first occupied slot)" : ""}.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: { ...base, phase: "examine", cursor, slot },
+            };
         }
         const value = bySlot.get(slot) ?? "";
         examined.push(slot);
@@ -115,11 +128,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const wrapped = slot >= maxSlot;
         cursor = wrapped ? 0 : slot + 1;
         yield {
-            stepNumber: step + 1,
+            stepNumber: frameNumber++,
             entities: makeCells(sorted, maxSlot, cursor, new Set(examined)),
             edges: [],
             description: `Step ${step}: jumped to slot ${slot} with ${value}; next cursor ${cursor}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "grid",
             meta: {
                 ...base,
@@ -131,16 +144,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 results: results.map((entry) => `${entry.slot}:${entry.value}`),
             },
         };
+        if (step === 0) {
+            const advanceFrame: VisualFrame = {
+                stepNumber: frameNumber++,
+                entities: makeCells(sorted, maxSlot, cursor, new Set(examined)),
+                edges: [],
+                description: `Cursor advanced to ${cursor}, just past the examined slot ${slot}.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: { ...base, phase: "examine", cursor, examined: [...examined] },
+            };
+            yield advanceFrame;
+            yield {
+                stepNumber: frameNumber++,
+                entities: makeCells(sorted, maxSlot, cursor, new Set(examined)),
+                edges: [],
+                description: `Repeating for up to ${count} occupied entries; ${examined.length} done.`,
+                codeLineNumber: 4,
+                layout: "grid",
+                meta: {
+                    ...base,
+                    phase: "examine",
+                    cursor,
+                    examined: [...examined],
+                    results: results.map((entry) => `${entry.slot}:${entry.value}`),
+                },
+            };
+        }
         if (wrapped && examined.length >= count) {
             break;
         }
     }
     yield {
-        stepNumber: examined.length + 1,
+        stepNumber: frameNumber,
         entities: makeCells(sorted, maxSlot, cursor, new Set(examined)),
         edges: [],
         description: `Examined ${examined.length} occupied slot(s), matched ${results.length}, next cursor ${cursor}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "grid",
         meta: {
             ...base,
@@ -197,8 +237,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "sort the occupied slots and start at the given cursor",
-        "find the smallest occupied slot at or after the cursor",
-        "if none exists wrap to the first occupied slot",
+        "find the smallest occupied slot at or after the cursor, wrapping if none exists",
         "examine that entry and test its prefix",
         "advance the cursor just past the examined slot",
         "repeat for the requested number of entries",

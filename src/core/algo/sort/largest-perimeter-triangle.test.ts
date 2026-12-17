@@ -67,16 +67,23 @@ describe("LargestPerimeterTriangle", () => {
     it("is deterministic", () => {
         const first = collect([1, 10, 3, 4, 5]);
         const second = collect([1, 10, 3, 4, 5]);
-        expect(first.map((frame) => frame.description)).toEqual(second.map((frame) => frame.description));
+        expect(first.map((frame) => frame.description)).toEqual(
+            second.map((frame) => frame.description),
+        );
     });
 
     it("references every pseudocode line across representative inputs", () => {
         const used = new Set<number>();
-        for (const values of [[1, 10, 3, 4, 5], [1, 1, 10]]) {
+        for (const values of [
+            [1, 10, 3, 4, 5],
+            [1, 1, 10],
+        ]) {
             for (const frame of collect(values)) {
                 used.add(frame.codeLineNumber as number);
             }
         }
-        expect([...used].sort((a, b) => a - b)).toEqual((mod.pseudocode ?? []).map((_, index) => index));
+        expect([...used].sort((a, b) => a - b)).toEqual(
+            (mod.pseudocode ?? []).map((_, index) => index),
+        );
     });
 });

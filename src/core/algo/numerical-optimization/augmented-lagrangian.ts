@@ -43,7 +43,13 @@ function makeBars(values: number[], active: number, converged: boolean): VisualE
     return SLOT_NAMES.map((name, index) => {
         const value = values[index] ?? 0;
         const state: EntityState =
-            index === active ? "comparing" : converged ? "sorted" : index === 3 && Math.abs(value) > 1 ? "error" : "idle";
+            index === active
+                ? "comparing"
+                : converged
+                  ? "sorted"
+                  : index === 3 && Math.abs(value) > 1
+                    ? "error"
+                    : "idle";
         return {
             id: `slot-${index}`,
             type: "bar" as const,
@@ -61,8 +67,13 @@ function makeBars(values: number[], active: number, converged: boolean): VisualE
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
-        (input as { x?: number; multiplier?: number; penalty?: number; iterations?: number; tolerance?: number } | null) ??
-        {};
+        (input as {
+            x?: number;
+            multiplier?: number;
+            penalty?: number;
+            iterations?: number;
+            tolerance?: number;
+        } | null) ?? {};
     let x = task.x ?? 0;
     let lambda = task.multiplier ?? 0;
     let rho = Math.max(0.1, task.penalty ?? 1);

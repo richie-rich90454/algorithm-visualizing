@@ -25,7 +25,8 @@ function checkFrames(frames: VisualFrame[]): void {
 function plainProximalGradient(iterations: number, lambda: number): number {
     const L = (3 + Math.sqrt(5)) / 2;
     const step = 1 / L;
-    const soft = (v: number): number => (v > lambda * step ? v - lambda * step : v < -lambda * step ? v + lambda * step : 0);
+    const soft = (v: number): number =>
+        v > lambda * step ? v - lambda * step : v < -lambda * step ? v + lambda * step : 0;
     let x0 = 0;
     let x1 = 0;
     for (let k = 0; k < iterations; k += 1) {

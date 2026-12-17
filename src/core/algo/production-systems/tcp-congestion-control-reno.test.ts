@@ -60,7 +60,12 @@ function checkFrames(frames: VisualFrame[], rounds: number): void {
 
 describe("TCP Reno congestion control", () => {
     it("matches an independent state-machine reference", () => {
-        const cases: Array<{ ssthresh: number; rounds: number; lossRound: number; lossType: string }> = [
+        const cases: Array<{
+            ssthresh: number;
+            rounds: number;
+            lossRound: number;
+            lossType: string;
+        }> = [
             { ssthresh: 8, rounds: 12, lossRound: 6, lossType: "timeout" },
             { ssthresh: 8, rounds: 12, lossRound: 6, lossType: "triple-dup" },
             { ssthresh: 4, rounds: 10, lossRound: 3, lossType: "timeout" },
@@ -70,12 +75,21 @@ describe("TCP Reno congestion control", () => {
             const frames = [...mod.run(testCase)];
             checkFrames(frames, testCase.rounds);
             const last = frames[frames.length - 1]?.meta;
-            expect(last?.["cwndSeries"]).toEqual(reference(testCase.ssthresh, testCase.rounds, testCase.lossRound, testCase.lossType));
+            expect(last?.["cwndSeries"]).toEqual(
+                reference(
+                    testCase.ssthresh,
+                    testCase.rounds,
+                    testCase.lossRound,
+                    testCase.lossType,
+                ),
+            );
         }
     });
 
     it("obeys slow start, congestion avoidance, and loss backoff", () => {
-        const timeout = [...mod.run({ ssthresh: 8, rounds: 12, lossRound: 6, lossType: "timeout" })];
+        const timeout = [
+            ...mod.run({ ssthresh: 8, rounds: 12, lossRound: 6, lossType: "timeout" }),
+        ];
         let series = timeout[timeout.length - 1]?.meta["cwndSeries"] as number[];
         expect(series.slice(0, 4)).toEqual([1, 2, 4, 8]);
         expect(series[3]! + 1).toBe(series[4]);

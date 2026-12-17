@@ -56,7 +56,8 @@ function inverse(a: number[][]): number[][] | null {
         for (let r = 0; r < n; r += 1) {
             if (r === col) continue;
             const factor = aug[r]?.[col] ?? 0;
-            for (let c = 0; c < 2 * n; c += 1) aug[r]![c] = (aug[r]![c] ?? 0) - factor * (aug[col]![c] ?? 0);
+            for (let c = 0; c < 2 * n; c += 1)
+                aug[r]![c] = (aug[r]![c] ?? 0) - factor * (aug[col]![c] ?? 0);
         }
     }
     return aug.map((row) => row.slice(n));
@@ -103,58 +104,137 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                   [1, 3],
               ];
     const n = matrix.length;
-    const u: number[] = Array.isArray(task.u) && task.u.length === n ? task.u.map(Number) : [1, 0].slice(0, n);
-    const v: number[] = Array.isArray(task.v) && task.v.length === n ? task.v.map(Number) : [0, 1].slice(0, n);
+    const u: number[] =
+        Array.isArray(task.u) && task.u.length === n ? task.u.map(Number) : [1, 0].slice(0, n);
+    const v: number[] =
+        Array.isArray(task.v) && task.v.length === n ? task.v.map(Number) : [0, 1].slice(0, n);
+
+    yield {
+        stepNumber: 0,
+        entities: makeCells(matrix, false),
+        edges: [],
+        description: `Base matrix is ${n} by ${n}; computing its inverse.`,
+        codeLineNumber: 0,
+        layout: "grid",
+        meta: {
+            rows: n,
+            cols: n,
+            n,
+            inverse: [],
+            updated: [],
+            denominator: 0,
+            error: 0,
+            singular: false,
+        },
+    };
 
     const aInv = inverse(matrix);
     if (aInv === null) {
         yield {
-            stepNumber: 0,
+            stepNumber: 1,
             entities: makeCells(matrix, false),
             edges: [],
-            description: "The base matrix is singular, so its inverse and the rank-one update do not exist.",
+            description:
+                "The base matrix is singular, so its inverse and the rank-one update do not exist.",
             codeLineNumber: 0,
             layout: "grid",
-            meta: { rows: n, cols: n, n, inverse: [], updated: [], denominator: 0, error: 0, singular: true },
+            meta: {
+                rows: n,
+                cols: n,
+                n,
+                inverse: [],
+                updated: [],
+                denominator: 0,
+                error: 0,
+                singular: true,
+            },
         };
         return;
     }
 
     yield {
-        stepNumber: 0,
+        stepNumber: 1,
         entities: makeCells(aInv, false),
         edges: [],
         description: `Computed the inverse of the ${n} by ${n} base matrix; now applying the rank-one update u v^T.`,
         codeLineNumber: 1,
         layout: "grid",
-        meta: { rows: n, cols: n, n, inverse: flatten(aInv), updated: flatten(aInv), denominator: 0, error: 0, singular: false },
+        meta: {
+            rows: n,
+            cols: n,
+            n,
+            inverse: flatten(aInv),
+            updated: flatten(aInv),
+            denominator: 0,
+            error: 0,
+            singular: false,
+        },
     };
 
     const aInvU = matVec(aInv, u);
     const vAInv = Array.from({ length: n }, (_, j) =>
         aInv.reduce((sum, row, i) => sum + (v[i] ?? 0) * (row[j] ?? 0), 0),
     );
+    yield {
+        stepNumber: 2,
+        entities: makeCells(aInv, false),
+        edges: [],
+        description: `Formed v^T A^-1 = [${vAInv.map((value) => value.toFixed(3)).join(", ")}].`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: {
+            rows: n,
+            cols: n,
+            n,
+            inverse: flatten(aInv),
+            updated: flatten(aInv),
+            denominator: 0,
+            error: 0,
+            singular: false,
+            aInvU,
+            vAInv,
+        },
+    };
+
     const denominator = 1 + dot(v, aInvU);
 
     yield {
-        stepNumber: 1,
+        stepNumber: 3,
         entities: makeCells(aInv, false),
         edges: [],
         description: `Formed A^-1 u, v^T A^-1, and the denominator 1 + v^T A^-1 u = ${denominator.toFixed(4)}.`,
         codeLineNumber: 3,
         layout: "grid",
-        meta: { rows: n, cols: n, n, inverse: flatten(aInv), updated: flatten(aInv), denominator, error: 0, singular: false },
+        meta: {
+            rows: n,
+            cols: n,
+            n,
+            inverse: flatten(aInv),
+            updated: flatten(aInv),
+            denominator,
+            error: 0,
+            singular: false,
+        },
     };
 
     if (Math.abs(denominator) < 1e-12) {
         yield {
-            stepNumber: 2,
+            stepNumber: 4,
             entities: makeCells(aInv, true),
             edges: [],
             description: "The denominator is zero, so A plus u v^T is singular and has no inverse.",
             codeLineNumber: 4,
             layout: "grid",
-            meta: { rows: n, cols: n, n, inverse: flatten(aInv), updated: flatten(aInv), denominator, error: 0, singular: true },
+            meta: {
+                rows: n,
+                cols: n,
+                n,
+                inverse: flatten(aInv),
+                updated: flatten(aInv),
+                denominator,
+                error: 0,
+                singular: true,
+            },
         };
         return;
     }
@@ -175,13 +255,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield {
-        stepNumber: 2,
+        stepNumber: 4,
         entities: makeCells(updated, true),
         edges: [],
         description: `Updated inverse satisfies (A + u v^T) times itself equals I with maximum error ${error.toExponential(2)}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            rows: n,
+            cols: n,
+            n,
+            inverse: flatten(aInv),
+            updated: flatten(updated),
+            denominator,
+            error,
+            singular: false,
+        },
+    };
+
+    yield {
+        stepNumber: 5,
+        entities: makeCells(updated, true),
+        edges: [],
+        description: `Done: rank-one inverse updated in O(n^2) with verification error ${error.toExponential(2)}.`,
         codeLineNumber: 5,
         layout: "grid",
-        meta: { rows: n, cols: n, n, inverse: flatten(aInv), updated: flatten(updated), denominator, error, singular: false },
+        meta: {
+            rows: n,
+            cols: n,
+            n,
+            inverse: flatten(aInv),
+            updated: flatten(updated),
+            denominator,
+            error,
+            singular: false,
+        },
     };
 }
 
@@ -229,8 +337,7 @@ const module: AlgorithmModule = {
         "form the vector A inverse times u",
         "form the row vector v transpose times A inverse",
         "compute the denominator one plus v dot A inverse times u",
-        "if the denominator is zero report that the update is singular",
-        "subtract the outer product divided by the denominator from A inverse",
+        "if the denominator is zero report it as singular, otherwise subtract the scaled outer product",
         "done: report the updated inverse and its verification error",
     ],
 };

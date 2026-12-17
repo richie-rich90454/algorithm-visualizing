@@ -94,7 +94,9 @@ function ninther(a: number[], lo: number, hi: number): number {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const a: number[] = Array.isArray(input) ? [...(input as number[])] : [6, 1, 8, 2, 9, 3, 7, 4, 5, 0];
+    const a: number[] = Array.isArray(input)
+        ? [...(input as number[])]
+        : [6, 1, 8, 2, 9, 3, 7, 4, 5, 0];
     let step = 0;
 
     const emit = (
@@ -116,11 +118,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    function* pdq(lo: number, hi: number, budget: { v: number }): Generator<VisualFrame, void, unknown> {
+    function* pdq(
+        lo: number,
+        hi: number,
+        budget: { v: number },
+    ): Generator<VisualFrame, void, unknown> {
         while (hi - lo > 16) {
             if (budget.v <= 0) {
                 heapSort(a, lo, hi);
-                yield emit(`Bad-partition budget exhausted: heapsort range [${lo}, ${hi}).`, 1, new Map(), { lo, hi, fallback: true });
+                yield emit(
+                    `Bad-partition budget exhausted: heapsort range [${lo}, ${hi}).`,
+                    1,
+                    new Map(),
+                    { lo, hi, fallback: true },
+                );
                 return;
             }
             let asc = true;
@@ -133,7 +144,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const green = new Map<number, EntityState>();
             for (let i = lo; i < hi; i += 1) green.set(i, "sorted");
             if (asc) {
-                yield emit(`Range [${lo}, ${hi}) is already ascending; no work needed.`, 1, green, { lo, hi, pattern: "ascending" });
+                yield emit(`Range [${lo}, ${hi}) is already ascending; no work needed.`, 1, green, {
+                    lo,
+                    hi,
+                    pattern: "ascending",
+                });
                 return;
             }
             if (desc) {
@@ -142,10 +157,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     a[i] = a[j] as number;
                     a[j] = t;
                 }
-                yield emit(`Range [${lo}, ${hi}) was descending; reversed it in one pass.`, 1, green, { lo, hi, pattern: "descending" });
+                yield emit(
+                    `Range [${lo}, ${hi}) was descending; reversed it in one pass.`,
+                    1,
+                    green,
+                    { lo, hi, pattern: "descending" },
+                );
                 return;
             }
-            const pIdx = hi - lo > 50 ? ninther(a, lo, hi) : medianOfThree(a, lo, lo + Math.floor((hi - lo) / 2), hi - 1);
+            const pIdx =
+                hi - lo > 50
+                    ? ninther(a, lo, hi)
+                    : medianOfThree(a, lo, lo + Math.floor((hi - lo) / 2), hi - 1);
             const pivot = a[pIdx] as number;
             let lt = lo;
             let i = lo;
@@ -170,7 +193,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const partStates = new Map<number, EntityState>();
             for (let k = lo; k < lt; k += 1) partStates.set(k, "swapped");
             for (let k = lt; k < gt; k += 1) partStates.set(k, "pivot");
-            yield emit(`Three-way partition around ${pivot}: less [${lo}, ${lt}), equal [${lt}, ${gt}), greater [${gt}, ${hi}).`, 1, partStates, { lo, hi, lt, gt, pivotValue: pivot });
+            yield emit(
+                `Three-way partition around ${pivot}: less [${lo}, ${lt}), equal [${lt}, ${gt}), greater [${gt}, ${hi}).`,
+                1,
+                partStates,
+                { lo, hi, lt, gt, pivotValue: pivot },
+            );
             const leftSize = lt - lo;
             const rightSize = hi - gt;
             if (leftSize < (hi - lo) / 8 || rightSize < (hi - lo) / 8) budget.v -= 1;
@@ -182,12 +210,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 hi = lt;
             }
         }
-        yield emit(`Range [${lo}, ${hi}) has at most 16 elements – pattern detection and partitioning are not needed.`, 1, new Map(), { lo, hi });
+        yield emit(
+            `Range [${lo}, ${hi}) has at most 16 elements – pattern detection and partitioning are not needed.`,
+            1,
+            new Map(),
+            { lo, hi },
+        );
         insertionSort(a, lo, hi);
         const small = new Map<number, EntityState>();
         for (let i = lo; i < hi; i += 1) small.set(i, "sorted");
-        yield emit(`Insertion-sorted the small range [${lo}, ${hi}).`, 2, small, { lo, hi, insertion: true });
-        yield emit(`Inserted every key in [${lo}, ${hi}); the range is ordered.`, 3, small, { lo, hi });
+        yield emit(`Insertion-sorted the small range [${lo}, ${hi}).`, 2, small, {
+            lo,
+            hi,
+            insertion: true,
+        });
+        yield emit(`Inserted every key in [${lo}, ${hi}); the range is ordered.`, 3, small, {
+            lo,
+            hi,
+        });
     }
 
     yield emit("Pattern-defeating quicksort begins.", 0);

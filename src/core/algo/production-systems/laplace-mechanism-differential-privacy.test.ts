@@ -39,7 +39,13 @@ function checkFrames(frames: VisualFrame[], samples: number): void {
 
 describe("LaplaceMechanismDifferentialPrivacy", () => {
     it("matches an independent inverse-CDF implementation", () => {
-        const input = mod.defaultInput as { trueValue: number; sensitivity: number; epsilon: number; seed: number; samples: number };
+        const input = mod.defaultInput as {
+            trueValue: number;
+            sensitivity: number;
+            epsilon: number;
+            seed: number;
+            samples: number;
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames, input.samples);
         const scale = input.sensitivity / input.epsilon;
@@ -50,7 +56,10 @@ describe("LaplaceMechanismDifferentialPrivacy", () => {
         expect(noise.length).toBe(input.samples);
         for (let i = 0; i < expected.length; i += 1) {
             expect(noise[i]).toBeCloseTo(expected[i], 10);
-            expect(Number((final?.["releases"] as number[])[i])).toBeCloseTo(input.trueValue + expected[i], 10);
+            expect(Number((final?.["releases"] as number[])[i])).toBeCloseTo(
+                input.trueValue + expected[i],
+                10,
+            );
         }
     });
 

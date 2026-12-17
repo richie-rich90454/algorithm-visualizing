@@ -15,8 +15,12 @@ function evalPoly(c: number[], x: number): number {
 }
 
 function cheb(k: number, x: number): number {
-    if (k === 0) { return 1; }
-    if (k === 1) { return x; }
+    if (k === 0) {
+        return 1;
+    }
+    if (k === 1) {
+        return x;
+    }
     let a = 1;
     let b = x;
     for (let n = 2; n <= k; n += 1) {
@@ -71,7 +75,9 @@ describe("Chebyshev least-squares approximation", () => {
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
-        for (const _frame of generator) { count += 1; }
+        for (const _frame of generator) {
+            count += 1;
+        }
         expect(count).toBeGreaterThan(0);
         expect(generator.next().done).toBe(true);
     });

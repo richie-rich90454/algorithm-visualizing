@@ -81,6 +81,8 @@ describe("Pairing Heap Sort", () => {
     });
 
     it("is deterministic: running twice returns identical frames", () => {
-        expect(framesFor(pairingHeapSort.defaultInput)).toEqual(framesFor(pairingHeapSort.defaultInput));
+        expect(framesFor(pairingHeapSort.defaultInput)).toEqual(
+            framesFor(pairingHeapSort.defaultInput),
+        );
     });
 });

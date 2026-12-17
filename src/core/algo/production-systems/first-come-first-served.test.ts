@@ -102,11 +102,14 @@ describe("FirstComeFirstServed", () => {
         });
     });
 
-    it("terminates cleanly with one frame per dispatch", () => {
+    it("terminates cleanly with the expected number of frames", () => {
         const processes = cases[0]!;
         const generator = mod.run({ processes });
         const frames = [...generator];
-        expect(frames.length).toBe(processes.length + 2);
+        // init + sort + clock + one per dispatch + one completion + turnaround + done
+        expect(frames.length).toBe(processes.length + 6);
+        const lines = new Set(frames.map((frame) => frame.codeLineNumber));
+        expect([...lines].sort((a, b) => (a ?? 0) - (b ?? 0))).toEqual([0, 1, 2, 3, 4, 5, 6]);
         expect(generator.next().done).toBe(true);
     });
 });

@@ -71,7 +71,8 @@ function solveSystem(matrix: number[][], rhs: number[]): number[] {
     for (let col = 0; col < size; col += 1) {
         let pivot = col;
         for (let row = col + 1; row < size; row += 1) {
-            if (Math.abs(augmented[row]?.[col] ?? 0) > Math.abs(augmented[pivot]?.[col] ?? 0)) pivot = row;
+            if (Math.abs(augmented[row]?.[col] ?? 0) > Math.abs(augmented[pivot]?.[col] ?? 0))
+                pivot = row;
         }
         const swap = augmented[col]!;
         augmented[col] = augmented[pivot]!;
@@ -85,7 +86,8 @@ function solveSystem(matrix: number[][], rhs: number[]): number[] {
             if (row === col) continue;
             const factor = augmented[row]?.[col] ?? 0;
             for (let c = col; c <= size; c += 1) {
-                augmented[row]![c] = (augmented[row]?.[c] ?? 0) - factor * (augmented[col]?.[c] ?? 0);
+                augmented[row]![c] =
+                    (augmented[row]?.[c] ?? 0) - factor * (augmented[col]?.[c] ?? 0);
             }
         }
     }
@@ -104,8 +106,8 @@ function makeCells(
 ): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let i = 0; i < xs.length; i += 1) {
-        const f = i < shownF ? fs[i] ?? 0 : null;
-        const w = weightsShown ? weights[i] ?? 0 : null;
+        const f = i < shownF ? (fs[i] ?? 0) : null;
+        const w = weightsShown ? (weights[i] ?? 0) : null;
         const contribution = i < shownContributions ? (weights[i] ?? 0) * (fs[i] ?? 0) : null;
         const values: Array<number | null> = [i, xs[i] ?? 0, f, w, contribution];
         const labels = [
@@ -189,7 +191,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(xs, fs, weights, 0, false, 0, -1, false),
         edges: [],
-        description: "Built the moment equations: the weights must integrate every monomial up to degree n exactly.",
+        description:
+            "Built the moment equations: the weights must integrate every monomial up to degree n exactly.",
         codeLineNumber: 1,
         layout: "grid",
         meta: meta({ phase: "moments", p: 0, done: false }),
@@ -213,7 +216,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(xs, fs, weights, 0, true, 0, -1, false),
         edges: [],
-        description: "Solved the Vandermonde system by Gaussian elimination; the weights are now known.",
+        description:
+            "Solved the Vandermonde system by Gaussian elimination; the weights are now known.",
         codeLineNumber: 3,
         layout: "grid",
         meta: meta({ phase: "weights", p: n, done: false }),

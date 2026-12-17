@@ -111,20 +111,22 @@ function makeCells(
 /** The semi-join generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { left?: Tuple[]; right?: Tuple[] } | null) ?? {};
-    const left: Tuple[] = Array.isArray(task.left) && task.left.length > 0
-        ? task.left.map((tuple) => ({ id: String(tuple.id), key: Math.floor(tuple.key) }))
-        : [
-              { id: "L1", key: 2 },
-              { id: "L2", key: 5 },
-              { id: "L3", key: 7 },
-              { id: "L4", key: 2 },
-          ];
-    const right: Tuple[] = Array.isArray(task.right) && task.right.length > 0
-        ? task.right.map((tuple) => ({ id: String(tuple.id), key: Math.floor(tuple.key) }))
-        : [
-              { id: "S1", key: 2 },
-              { id: "S2", key: 7 },
-          ];
+    const left: Tuple[] =
+        Array.isArray(task.left) && task.left.length > 0
+            ? task.left.map((tuple) => ({ id: String(tuple.id), key: Math.floor(tuple.key) }))
+            : [
+                  { id: "L1", key: 2 },
+                  { id: "L2", key: 5 },
+                  { id: "L3", key: 7 },
+                  { id: "L4", key: 2 },
+              ];
+    const right: Tuple[] =
+        Array.isArray(task.right) && task.right.length > 0
+            ? task.right.map((tuple) => ({ id: String(tuple.id), key: Math.floor(tuple.key) }))
+            : [
+                  { id: "S1", key: 2 },
+                  { id: "S2", key: 7 },
+              ];
     const result = semiJoin(left, right);
     const cols = Math.max(left.length, right.length);
 
@@ -162,7 +164,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Keep ${result.reduced.length} of ${left.length} left tuples; the rest cannot match.`,
         codeLineNumber: 2,
         layout: "grid",
-        meta: { rows: 2, cols, keys: result.keys, reduced: result.reduced, pairs: [], resultCount: 0 },
+        meta: {
+            rows: 2,
+            cols,
+            keys: result.keys,
+            reduced: result.reduced,
+            pairs: [],
+            resultCount: 0,
+        },
     };
 
     let step = 3;

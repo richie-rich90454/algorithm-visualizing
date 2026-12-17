@@ -87,7 +87,11 @@ export function isrFetch(cluster: IsrCluster, replica: number): boolean {
 
 export function isrTimeout(cluster: IsrCluster, replica: number): boolean {
     const at = cluster.isr.indexOf(replica);
-    if (replica === cluster.leader || at < 0 || cluster.leo[replica]! >= cluster.leo[cluster.leader]!) {
+    if (
+        replica === cluster.leader ||
+        at < 0 ||
+        cluster.leo[replica]! >= cluster.leo[cluster.leader]!
+    ) {
         return false;
     }
     cluster.isr.splice(at, 1);
@@ -101,17 +105,26 @@ export function isrFailover(cluster: IsrCluster): number {
     cluster.isr = cluster.isr.filter((replica) => replica !== previous);
     let next = -1;
     if (cluster.isr.length > 0) {
-        next = cluster.isr.reduce((best, replica) => (cluster.leo[replica]! > cluster.leo[best]! ? replica : best), cluster.isr[0]!);
+        next = cluster.isr.reduce(
+            (best, replica) => (cluster.leo[replica]! > cluster.leo[best]! ? replica : best),
+            cluster.isr[0]!,
+        );
         cluster.unclean = false;
     } else {
-        const candidates = cluster.online.map((online, replica) => ({ online, replica })).filter((entry) => entry.online);
+        const candidates = cluster.online
+            .map((online, replica) => ({ online, replica }))
+            .filter((entry) => entry.online);
         if (candidates.length === 0) {
             cluster.leader = previous;
             cluster.unclean = true;
             cluster.epoch += 1;
             return previous;
         }
-        next = candidates.reduce((best, entry) => (cluster.leo[entry.replica]! > cluster.leo[best.replica]! ? entry : best), candidates[0]!).replica;
+        next = candidates.reduce(
+            (best, entry) =>
+                cluster.leo[entry.replica]! > cluster.leo[best.replica]! ? entry : best,
+            candidates[0]!,
+        ).replica;
         cluster.unclean = true;
     }
     cluster.leader = next;
@@ -129,10 +142,16 @@ export function isrRejoin(cluster: IsrCluster, replica: number): void {
 
 const MIN_COLS = 3;
 
-function makeCells(cluster: IsrCluster, replicas: number, active: number, phase: string): VisualEntity[] {
+function makeCells(
+    cluster: IsrCluster,
+    replicas: number,
+    active: number,
+    phase: string,
+): VisualEntity[] {
     const cells: VisualEntity[] = [];
     const cols = Math.max(replicas, MIN_COLS);
-    const role = (replica: number): string => (!cluster.online[replica] ? "offline" : replica === cluster.leader ? "leader" : "follower");
+    const role = (replica: number): string =>
+        !cluster.online[replica] ? "offline" : replica === cluster.leader ? "leader" : "follower";
     const states = (row: number, col: number): EntityState => {
         if (phase === "done") return "sorted";
         if (col === active) return "active";
@@ -141,10 +160,21 @@ function makeCells(cluster: IsrCluster, replicas: number, active: number, phase:
         return "idle";
     };
     const labels: string[][] = [
-        Array.from({ length: cols }, (_unused, replica) => (replica < replicas ? `R${replica}:${role(replica)}` : "-")),
-        Array.from({ length: cols }, (_unused, replica) => (replica < replicas ? `LEO=${cluster.leo[replica] ?? 0}` : "-")),
-        Array.from({ length: cols }, (_unused, replica) => (replica < replicas ? (cluster.isr.includes(replica) ? "ISR" : "out") : "-")),
-        [`HW=${cluster.hw}`, `C=${cluster.committed}`, `E=${cluster.epoch}`, ...Array.from({ length: cols - 3 }, () => "-")],
+        Array.from({ length: cols }, (_unused, replica) =>
+            replica < replicas ? `R${replica}:${role(replica)}` : "-",
+        ),
+        Array.from({ length: cols }, (_unused, replica) =>
+            replica < replicas ? `LEO=${cluster.leo[replica] ?? 0}` : "-",
+        ),
+        Array.from({ length: cols }, (_unused, replica) =>
+            replica < replicas ? (cluster.isr.includes(replica) ? "ISR" : "out") : "-",
+        ),
+        [
+            `HW=${cluster.hw}`,
+            `C=${cluster.committed}`,
+            `E=${cluster.epoch}`,
+            ...Array.from({ length: cols - 3 }, () => "-"),
+        ],
     ];
     for (let row = 0; row < 4; row += 1) {
         for (let col = 0; col < cols; col += 1) {
@@ -174,28 +204,34 @@ interface IsrEvent {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { replicas?: number; events?: IsrEvent[] } | null) ?? {};
     const replicas = Math.max(2, Math.min(3, Math.floor(Number(task.replicas ?? 3)) || 3));
-    const events: IsrEvent[] = Array.isArray(task.events) && task.events.length > 0
-        ? task.events
-        : [
-              { type: "produce" },
-              { type: "produce" },
-              { type: "produce" },
-              { type: "fetch", replica: 1 },
-              { type: "fetch", replica: 2 },
-              { type: "produce" },
-              { type: "timeout", replica: 2 },
-              { type: "fetch", replica: 1 },
-              { type: "produce" },
-              { type: "failover" },
-              { type: "rejoin", replica: 0 },
-              { type: "fetch", replica: 0 },
-          ];
+    const events: IsrEvent[] =
+        Array.isArray(task.events) && task.events.length > 0
+            ? task.events
+            : [
+                  { type: "produce" },
+                  { type: "produce" },
+                  { type: "produce" },
+                  { type: "fetch", replica: 1 },
+                  { type: "fetch", replica: 2 },
+                  { type: "produce" },
+                  { type: "timeout", replica: 2 },
+                  { type: "fetch", replica: 1 },
+                  { type: "produce" },
+                  { type: "failover" },
+                  { type: "rejoin", replica: 0 },
+                  { type: "fetch", replica: 0 },
+              ];
     const cluster = isrInit(replicas);
     let step = 0;
     let produced = 0;
     let lastOffset = -1;
 
-    const emit = (description: string, codeLine: number, active: number, phase: string): VisualFrame => {
+    const emit = (
+        description: string,
+        codeLine: number,
+        active: number,
+        phase: string,
+    ): VisualFrame => {
         const frame: VisualFrame = {
             stepNumber: step,
             entities: makeCells(cluster, replicas, active, phase),
@@ -221,15 +257,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit(`Partition with ${replicas} replicas: R0 leads and every replica starts in the in-sync set at offset zero.`, 0, 0, "setup");
+    yield emit(
+        `Partition with ${replicas} replicas: R0 leads and every replica starts in the in-sync set at offset zero.`,
+        0,
+        0,
+        "setup",
+    );
 
     for (const event of events) {
         if (event.type === "produce") {
             const offset = isrProduce(cluster);
             produced += 1;
             lastOffset = offset;
-            yield emit(`The leader appends record ${offset} and its log end offset becomes ${cluster.leo[cluster.leader]}.`, 1, cluster.leader, "produce");
-            yield emit(`High watermark recomputed as the minimum ISR log end offset: HW = ${cluster.hw}.`, 3, cluster.leader, "watermark");
+            yield emit(
+                `The leader appends record ${offset} and its log end offset becomes ${cluster.leo[cluster.leader]}.`,
+                1,
+                cluster.leader,
+                "produce",
+            );
+            yield emit(
+                `High watermark recomputed as the minimum ISR log end offset: HW = ${cluster.hw}.`,
+                3,
+                cluster.leader,
+                "watermark",
+            );
             yield emit(
                 cluster.hw > offset
                     ? `acks=all for record ${offset} is satisfied because HW ${cluster.hw} already covers it.`
@@ -248,7 +299,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 replica,
                 "fetch",
             );
-            yield emit(`High watermark stays at the minimum ISR offset: HW = ${cluster.hw}.`, 3, replica, "watermark");
+            yield emit(
+                `High watermark stays at the minimum ISR offset: HW = ${cluster.hw}.`,
+                3,
+                replica,
+                "watermark",
+            );
         } else if (event.type === "timeout" && typeof event.replica === "number") {
             const removed = isrTimeout(cluster, event.replica);
             yield emit(
@@ -270,7 +326,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
         } else if (event.type === "rejoin" && typeof event.replica === "number") {
             isrRejoin(cluster, event.replica);
-            yield emit(`R${event.replica} returns, truncates its log to HW ${cluster.hw}, and waits to catch up before rejoining the ISR.`, 7, event.replica, "rejoin");
+            yield emit(
+                `R${event.replica} returns, truncates its log to HW ${cluster.hw}, and waits to catch up before rejoining the ISR.`,
+                7,
+                event.replica,
+                "rejoin",
+            );
         }
     }
 

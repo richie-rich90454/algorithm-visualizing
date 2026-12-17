@@ -23,7 +23,7 @@ describe("Wolfsort", () => {
         };
         for (let t = 0; t < 80; t += 1) {
             const len = rand() % 28;
-            const arr = Array.from({ length: len }, () => rand() % 2000 - 1000);
+            const arr = Array.from({ length: len }, () => (rand() % 2000) - 1000);
             const expected = [...arr].sort((a, b) => a - b);
             expect(finalValues(arr)).toEqual(expected);
         }

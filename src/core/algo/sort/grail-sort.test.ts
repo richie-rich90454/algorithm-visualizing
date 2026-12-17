@@ -18,7 +18,7 @@ describe("GrailSort", () => {
         };
         for (let t = 0; t < 60; t += 1) {
             const len = 1 + (rand() % 30);
-            const arr = Array.from({ length: len }, () => rand() % 40 - 20);
+            const arr = Array.from({ length: len }, () => (rand() % 40) - 20);
             const expected = [...arr].sort((a, b) => a - b);
             const frames = framesFor(arr);
             const finalValues = frames[frames.length - 1]?.entities.map((e) => e.value);
@@ -28,7 +28,11 @@ describe("GrailSort", () => {
 
     it("handles empty and singleton arrays without losing elements", () => {
         expect(framesFor([])[0]?.entities.map((e) => e.value)).toEqual([]);
-        expect(framesFor([42]).at(-1)?.entities.map((e) => e.value)).toEqual([42]);
+        expect(
+            framesFor([42])
+                .at(-1)
+                ?.entities.map((e) => e.value),
+        ).toEqual([42]);
     });
 
     it("emits well-formed frames and terminates", () => {

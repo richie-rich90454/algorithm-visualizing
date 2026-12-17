@@ -5,7 +5,10 @@ import mod, { simulateSieve } from "./sieve-cache";
 import type { VisualFrame } from "@/types";
 
 /** Independent reference built oldest-first with an object-identity hand. */
-function reference(references: number[], capacity: number): Array<{ hit: boolean; evicted: number | null; cache: number[] }> {
+function reference(
+    references: number[],
+    capacity: number,
+): Array<{ hit: boolean; evicted: number | null; cache: number[] }> {
     const slots: Array<{ key: number; visited: boolean }> = [];
     let hand: { key: number; visited: boolean } | null = null;
     const out: Array<{ hit: boolean; evicted: number | null; cache: number[] }> = [];
@@ -21,14 +24,15 @@ function reference(references: number[], capacity: number): Array<{ hit: boolean
                 while (hand && hand.visited && guard <= slots.length) {
                     hand.visited = false;
                     const index = slots.indexOf(hand);
-                    hand = index < slots.length - 1 ? slots[index + 1] ?? null : slots[0] ?? null;
+                    hand =
+                        index < slots.length - 1 ? (slots[index + 1] ?? null) : (slots[0] ?? null);
                     guard += 1;
                 }
                 if (hand) {
                     evicted = hand.key;
                     const index = slots.indexOf(hand);
                     slots.splice(index, 1);
-                    hand = index < slots.length ? slots[index] ?? null : slots[0] ?? null;
+                    hand = index < slots.length ? (slots[index] ?? null) : (slots[0] ?? null);
                 }
             }
             slots.push({ key: ref, visited: false });
@@ -88,7 +92,9 @@ describe("SIEVE cache", () => {
             steps.forEach((step, index) => {
                 expect(step.hit).toBe(expected[index]?.hit);
                 expect(step.evicted).toBe(expected[index]?.evicted);
-                expect([...step.cache].sort((a, b) => a - b)).toEqual([...(expected[index]?.cache ?? [])].sort((a, b) => a - b));
+                expect([...step.cache].sort((a, b) => a - b)).toEqual(
+                    [...(expected[index]?.cache ?? [])].sort((a, b) => a - b),
+                );
             });
         }
     });

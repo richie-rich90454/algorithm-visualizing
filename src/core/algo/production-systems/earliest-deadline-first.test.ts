@@ -6,7 +6,10 @@ import { describe, expect, it } from "vitest";
 import mod from "./earliest-deadline-first";
 import type { VisualFrame } from "@/types";
 
-interface TaskDef { period: number; exec: number }
+interface TaskDef {
+    period: number;
+    exec: number;
+}
 
 function checkFrames(frames: VisualFrame[]): void {
     expect(frames.length).toBeGreaterThan(2);
@@ -33,7 +36,8 @@ function referenceSchedule(tasks: TaskDef[], duration: number): number[] {
     const out: number[] = [];
     for (let t = 0; t < duration; t += 1) {
         tasks.forEach((def, index) => {
-            if (t % def.period === 0) pending.push({ task: index, deadline: t + def.period, remaining: def.exec });
+            if (t % def.period === 0)
+                pending.push({ task: index, deadline: t + def.period, remaining: def.exec });
         });
         for (const job of pending) if (job.deadline < t) job.remaining = 0;
         const alive = pending.filter((job) => job.remaining > 0);
@@ -67,8 +71,16 @@ describe("EarliestDeadlineFirst", () => {
     it("meets all deadlines whenever utilization is at most one", () => {
         const sets: TaskDef[][] = [
             [{ period: 2, exec: 1 }],
-            [{ period: 4, exec: 1 }, { period: 5, exec: 2 }, { period: 6, exec: 1 }],
-            [{ period: 3, exec: 1 }, { period: 6, exec: 1 }, { period: 12, exec: 3 }],
+            [
+                { period: 4, exec: 1 },
+                { period: 5, exec: 2 },
+                { period: 6, exec: 1 },
+            ],
+            [
+                { period: 3, exec: 1 },
+                { period: 6, exec: 1 },
+                { period: 12, exec: 3 },
+            ],
         ];
         for (const tasks of sets) {
             const frames = [...mod.run({ tasks, duration: 24 })];
@@ -80,7 +92,10 @@ describe("EarliestDeadlineFirst", () => {
     });
 
     it("reports overload when total utilization exceeds one", () => {
-        const tasks = [{ period: 3, exec: 2 }, { period: 4, exec: 3 }];
+        const tasks = [
+            { period: 3, exec: 2 },
+            { period: 4, exec: 3 },
+        ];
         const frames = [...mod.run({ tasks, duration: 24 })];
         checkFrames(frames);
         const last = frames[frames.length - 1]!.meta;

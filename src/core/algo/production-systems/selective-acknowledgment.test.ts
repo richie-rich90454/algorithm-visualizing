@@ -8,7 +8,12 @@ import mod, { scoreboard } from "./selective-acknowledgment";
 import type { VisualFrame } from "@/types";
 
 /** Independent set-based reference for the scoreboard. */
-function reference(total: number, cumulativeAck: number, blocks: Array<[number, number]>, limit: number) {
+function reference(
+    total: number,
+    cumulativeAck: number,
+    blocks: Array<[number, number]>,
+    limit: number,
+) {
     const received = new Set<number>();
     for (let i = 1; i <= Math.min(total, cumulativeAck); i += 1) received.add(i);
     for (const [start, end] of blocks) {
@@ -39,14 +44,46 @@ function checkFrames(frames: VisualFrame[], segmentCount: number): void {
 describe("TCP Selective Acknowledgment Scoreboard", () => {
     it("matches an independent set-based reference on many inputs", () => {
         const cases = [
-            { total: 10, cumulativeAck: 5, sackBlocks: [[6, 7], [9, 10]] as Array<[number, number]>, retransmitLimit: 3 },
-            { total: 12, cumulativeAck: 2, sackBlocks: [[4, 4], [6, 8], [10, 12]] as Array<[number, number]>, retransmitLimit: 5 },
-            { total: 8, cumulativeAck: 0, sackBlocks: [[5, 6]] as Array<[number, number]>, retransmitLimit: 2 },
-            { total: 6, cumulativeAck: 6, sackBlocks: [] as Array<[number, number]>, retransmitLimit: 3 },
+            {
+                total: 10,
+                cumulativeAck: 5,
+                sackBlocks: [
+                    [6, 7],
+                    [9, 10],
+                ] as Array<[number, number]>,
+                retransmitLimit: 3,
+            },
+            {
+                total: 12,
+                cumulativeAck: 2,
+                sackBlocks: [
+                    [4, 4],
+                    [6, 8],
+                    [10, 12],
+                ] as Array<[number, number]>,
+                retransmitLimit: 5,
+            },
+            {
+                total: 8,
+                cumulativeAck: 0,
+                sackBlocks: [[5, 6]] as Array<[number, number]>,
+                retransmitLimit: 2,
+            },
+            {
+                total: 6,
+                cumulativeAck: 6,
+                sackBlocks: [] as Array<[number, number]>,
+                retransmitLimit: 3,
+            },
         ];
         for (const testCase of cases) {
             const got = scoreboard(testCase);
-            const expected = reference(testCase.total, testCase.cumulativeAck, testCase.sackBlocks, testCase.retransmitLimit);
+            const expected = reference(
+                testCase.total,
+                testCase.cumulativeAck,
+                testCase.sackBlocks,
+                testCase.retransmitLimit,
+            );
             expect(got.highest).toBe(expected.highest);
             expect(got.holes).toEqual(expected.holes);
             expect(got.retransmit).toEqual(expected.retransmit);
@@ -54,7 +91,12 @@ describe("TCP Selective Acknowledgment Scoreboard", () => {
     });
 
     it("reports no gaps when SACK blocks are contiguous with the cumulative ACK", () => {
-        const result = scoreboard({ total: 10, cumulativeAck: 7, sackBlocks: [[8, 10]], retransmitLimit: 3 });
+        const result = scoreboard({
+            total: 10,
+            cumulativeAck: 7,
+            sackBlocks: [[8, 10]],
+            retransmitLimit: 3,
+        });
         expect(result.holes).toEqual([]);
         expect(result.retransmit).toEqual([]);
         expect(result.highest).toBe(10);
@@ -73,7 +115,12 @@ describe("TCP Selective Acknowledgment Scoreboard", () => {
     });
 
     it("does not mark segments outside the reported ranges", () => {
-        const result = scoreboard({ total: 12, cumulativeAck: 3, sackBlocks: [[10, 12]], retransmitLimit: 3 });
+        const result = scoreboard({
+            total: 12,
+            cumulativeAck: 3,
+            sackBlocks: [[10, 12]],
+            retransmitLimit: 3,
+        });
         expect(result.received[3]).toBe(false);
         expect(result.received[8]).toBe(false);
         expect(result.received[9]).toBe(true);

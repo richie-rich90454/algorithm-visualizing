@@ -56,7 +56,9 @@ function reference(processes: Proc[]) {
         }
         if (best === -1) {
             const nextArrival = Math.min(
-                ...processes.filter((process) => (remaining.get(process.id) ?? 0) > 0).map((process) => process.arrival),
+                ...processes
+                    .filter((process) => (remaining.get(process.id) ?? 0) > 0)
+                    .map((process) => process.arrival),
             );
             gantt.push(`IDLE:${time}-${nextArrival}`);
             time = nextArrival;
@@ -113,7 +115,7 @@ describe("PriorityScheduling", () => {
     it("terminates cleanly with one frame per dispatch", () => {
         const processes = cases[0]!;
         const generator = mod.run({ processes });
-        expect([...generator].length).toBe(processes.length + 2);
+        expect([...generator].length).toBe(processes.length * 2 + 5);
         expect(generator.next().done).toBe(true);
     });
 });

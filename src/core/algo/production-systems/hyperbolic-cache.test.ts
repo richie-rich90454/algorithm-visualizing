@@ -4,20 +4,37 @@ import { describe, expect, it } from "vitest";
 import mod from "./hyperbolic-cache";
 import type { VisualFrame } from "@/types";
 
-function reference(trace: string[], capacity: number, exponent: number): { hits: number; admitted: number; cached: string[] } {
+function reference(
+    trace: string[],
+    capacity: number,
+    exponent: number,
+): { hits: number; admitted: number; cached: string[] } {
     const freq = new Map<string, number>();
     const cached: string[] = [];
     let total = 0;
     let hits = 0;
     let admitted = 0;
-    const H = (d: number): number => { let s = 0; for (let r = 1; r <= d; r += 1) { s += 1 / Math.pow(r, exponent); } return s; };
+    const H = (d: number): number => {
+        let s = 0;
+        for (let r = 1; r <= d; r += 1) {
+            s += 1 / Math.pow(r, exponent);
+        }
+        return s;
+    };
     for (const key of trace) {
         total += 1;
         freq.set(key, (freq.get(key) ?? 0) + 1);
-        if (cached.includes(key)) { hits += 1; continue; }
+        if (cached.includes(key)) {
+            hits += 1;
+            continue;
+        }
         const target = freq.get(key) ?? 0;
         let rank = 1;
-        for (const v of freq.values()) { if (v > target) { rank += 1; } }
+        for (const v of freq.values()) {
+            if (v > target) {
+                rank += 1;
+            }
+        }
         const d = Math.max(1, freq.size);
         const probability = Math.pow(rank, -exponent) / H(d);
         const threshold = total * probability;
@@ -26,7 +43,9 @@ function reference(trace: string[], capacity: number, exponent: number): { hits:
             if (cached.length >= capacity) {
                 let victim = 0;
                 for (let i = 1; i < cached.length; i += 1) {
-                    if ((freq.get(cached[i] ?? "") ?? 0) < (freq.get(cached[victim] ?? "") ?? 0)) { victim = i; }
+                    if ((freq.get(cached[i] ?? "") ?? 0) < (freq.get(cached[victim] ?? "") ?? 0)) {
+                        victim = i;
+                    }
                 }
                 cached.splice(victim, 1);
             }
@@ -53,7 +72,11 @@ function checkFrames(frames: VisualFrame[], traceLen: number, capacity: number):
 describe("HyperbolicCache", () => {
     it("matches an independent admission model", () => {
         const cases = [
-            { trace: ["a", "a", "b", "c", "a", "d", "b", "a", "e", "b"], capacity: 3, exponent: 0.8 },
+            {
+                trace: ["a", "a", "b", "c", "a", "d", "b", "a", "e", "b"],
+                capacity: 3,
+                exponent: 0.8,
+            },
             { trace: ["x", "y", "x", "x", "z", "x", "w"], capacity: 2, exponent: 1.2 },
             { trace: ["a", "b", "c", "d", "e", "a"], capacity: 4, exponent: 0.5 },
         ];
@@ -92,7 +115,9 @@ describe("HyperbolicCache", () => {
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
-        for (const _frame of generator) { count += 1; }
+        for (const _frame of generator) {
+            count += 1;
+        }
         expect(count).toBe(12);
         expect(generator.next().done).toBe(true);
     });

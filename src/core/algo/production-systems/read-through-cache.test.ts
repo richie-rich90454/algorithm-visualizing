@@ -123,7 +123,9 @@ describe("Read-Through Cache", () => {
             expect(final?.["order"]).toEqual(expected.order);
             expect((final?.["order"] as string[]).length).toBeLessThanOrEqual(capacity);
             for (const [key, value] of expected.store) {
-                const stored = (final?.["store"] as Array<[string, number]>).find(([k]) => k === String(key));
+                const stored = (final?.["store"] as Array<[string, number]>).find(
+                    ([k]) => k === String(key),
+                );
                 expect(stored?.[1]).toBe(value);
             }
         }

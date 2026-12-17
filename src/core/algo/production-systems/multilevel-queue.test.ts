@@ -46,12 +46,17 @@ function reference(testCase: Case) {
             completion.set(process.id, process.arrival);
         }
     }
-    const limit = processes.reduce((sum, process) => sum + process.burst, 0) + processes.length * levels + 1;
+    const limit =
+        processes.reduce((sum, process) => sum + process.burst, 0) + processes.length * levels + 1;
     let guard = 0;
     while (finished < processes.length && guard < limit) {
         guard += 1;
         for (const process of processes) {
-            if (!admitted.has(process.id) && process.arrival <= time && (remaining.get(process.id) ?? 0) > 0) {
+            if (
+                !admitted.has(process.id) &&
+                process.arrival <= time &&
+                (remaining.get(process.id) ?? 0) > 0
+            ) {
                 admitted.add(process.id);
                 queues[process.queue]!.push(process.id);
             }
@@ -65,7 +70,9 @@ function reference(testCase: Case) {
         }
         if (level === -1) {
             const nextArrival = Math.min(
-                ...processes.filter((process) => !admitted.has(process.id)).map((process) => process.arrival),
+                ...processes
+                    .filter((process) => !admitted.has(process.id))
+                    .map((process) => process.arrival),
             );
             gantt.push(`IDLE:${time}-${nextArrival}`);
             time = nextArrival;

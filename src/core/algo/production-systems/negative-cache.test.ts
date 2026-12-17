@@ -20,7 +20,11 @@ function checkFrames(frames: VisualFrame[]): void {
 
 type Outcome = "hit" | "positive" | "negative";
 
-function reference(keys: number[], present: number[], capacity: number): { outcomes: Outcome[]; hits: number; misses: number } {
+function reference(
+    keys: number[],
+    present: number[],
+    capacity: number,
+): { outcomes: Outcome[]; hits: number; misses: number } {
     const presentSet = new Set(present);
     const cache: number[] = [];
     const outcomes: Outcome[] = [];
@@ -53,7 +57,9 @@ describe("Negative Cache", () => {
         expect(last?.meta["outcomes"]).toEqual(expected.outcomes);
         expect(last?.meta["hits"]).toBe(expected.hits);
         expect(last?.meta["misses"]).toBe(expected.misses);
-        expect(Number(last?.meta["hits"] ?? 0) + Number(last?.meta["misses"] ?? 0)).toBe(input.keys.length);
+        expect(Number(last?.meta["hits"] ?? 0) + Number(last?.meta["misses"] ?? 0)).toBe(
+            input.keys.length,
+        );
     });
 
     it("matches brute force over random request streams", () => {

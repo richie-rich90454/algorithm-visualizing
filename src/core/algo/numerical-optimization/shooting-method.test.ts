@@ -47,7 +47,9 @@ describe("Shooting Method", () => {
     });
 
     it("solves the cosine boundary value problem with a zero slope", () => {
-        const frames = [...mod.run({ a: 0, b: Math.PI / 2, ya: 1, yb: 0, slope: 1, tol: 1e-8, steps: 24 })];
+        const frames = [
+            ...mod.run({ a: 0, b: Math.PI / 2, ya: 1, yb: 0, slope: 1, tol: 1e-8, steps: 24 }),
+        ];
         checkFrames(frames);
         const final = frames[frames.length - 1]?.meta;
         expect(final?.["converged"]).toBe(true);

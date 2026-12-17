@@ -92,7 +92,15 @@ function checkFrames(frames: VisualFrame[]): void {
 }
 
 describe("bzip2 block compression", () => {
-    const cases = ["BANANA", "AAAA", "ABABAB", "HELLO WORLD", "MISSISSIPPI", "XYZ", "ABRACADABRAABRACADABRA"];
+    const cases = [
+        "BANANA",
+        "AAAA",
+        "ABABAB",
+        "HELLO WORLD",
+        "MISSISSIPPI",
+        "XYZ",
+        "ABRACADABRAABRACADABRA",
+    ];
 
     it("round-trips every test block through all four stages", () => {
         for (const text of cases) {
@@ -111,7 +119,8 @@ describe("bzip2 block compression", () => {
         expect(new Set(codes).size).toBe(codes.length);
         for (let i = 0; i < codes.length; i += 1) {
             for (let j = 0; j < codes.length; j += 1) {
-                if (i !== j) expect((codes[j] as string).startsWith(codes[i] as string)).toBe(false);
+                if (i !== j)
+                    expect((codes[j] as string).startsWith(codes[i] as string)).toBe(false);
             }
         }
     });

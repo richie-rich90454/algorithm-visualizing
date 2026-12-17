@@ -98,7 +98,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     let emitted = 0;
 
-    const frame = (values: number[], states: Map<number, EntityState>, description: string, line: number, extra: Record<string, number> = {}): VisualFrame => ({
+    const frame = (
+        values: number[],
+        states: Map<number, EntityState>,
+        description: string,
+        line: number,
+        extra: Record<string, number> = {},
+    ): VisualFrame => ({
         stepNumber: step,
         entities: makeBars(values, states),
         edges: [],
@@ -163,7 +169,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(
         output,
-        new Map<number, EntityState>(output.map((_, index) => [index, "sorted"] as [number, EntityState])),
+        new Map<number, EntityState>(
+            output.map((_, index) => [index, "sorted"] as [number, EntityState]),
+        ),
         `Done: ${output.length} value(s) reordered.`,
         4,
     );

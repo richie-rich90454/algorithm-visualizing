@@ -44,7 +44,8 @@ function makeCells(
             const key = `${flowIndex}:${packetIndex}`;
             let state: EntityState = "idle";
             if (served.has(key)) state = "sorted";
-            if (active && active.flow === flowIndex && active.packet === packetIndex) state = "comparing";
+            if (active && active.flow === flowIndex && active.packet === packetIndex)
+                state = "comparing";
             entities.push({
                 id: `packet-${flowIndex}-${packetIndex}`,
                 type: "cell" as const,
@@ -64,19 +65,22 @@ function makeCells(
 
 /** The weighted fair queuing generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { flows?: Array<{ id?: string; weight?: number; packets?: number[] }> } | null) ?? {};
+    const task =
+        (input as { flows?: Array<{ id?: string; weight?: number; packets?: number[] }> } | null) ??
+        {};
     const defaultFlows: Flow[] = [
         { id: "A", weight: 1, packets: [4, 2, 6] },
         { id: "B", weight: 2, packets: [3, 3] },
         { id: "C", weight: 1, packets: [5, 5, 5] },
     ];
-    const flows: Flow[] = Array.isArray(task.flows) && task.flows.length > 0
-        ? task.flows.map((flow, index) => ({
-            id: typeof flow.id === "string" ? flow.id : `F${index}`,
-            weight: typeof flow.weight === "number" && flow.weight > 0 ? flow.weight : 1,
-            packets: Array.isArray(flow.packets) ? flow.packets.map(Number) : [],
-        }))
-        : defaultFlows;
+    const flows: Flow[] =
+        Array.isArray(task.flows) && task.flows.length > 0
+            ? task.flows.map((flow, index) => ({
+                  id: typeof flow.id === "string" ? flow.id : `F${index}`,
+                  weight: typeof flow.weight === "number" && flow.weight > 0 ? flow.weight : 1,
+                  packets: Array.isArray(flow.packets) ? flow.packets.map(Number) : [],
+              }))
+            : defaultFlows;
 
     const scheduled: Scheduled[] = [];
     flows.forEach((flow, flowIndex) => {
@@ -91,8 +95,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             });
         });
     });
-    scheduled.sort((a, b) =>
-        a.finish - b.finish || a.flow - b.flow || a.packet - b.packet);
+    scheduled.sort((a, b) => a.finish - b.finish || a.flow - b.flow || a.packet - b.packet);
 
     const totalPackets = scheduled.length;
     const rows = flows.length;
@@ -103,7 +106,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Scheduling ${totalPackets} packet(s) across ${flows.length} weighted flow(s).`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows, cols: Math.max(1, ...flows.map((f) => f.packets.length)), virtualTime: 0, served: 0, order: [], finishTimes: [] },
+        meta: {
+            rows,
+            cols: Math.max(1, ...flows.map((f) => f.packets.length)),
+            virtualTime: 0,
+            served: 0,
+            order: [],
+            finishTimes: [],
+        },
     };
     let step = 1;
 
@@ -113,7 +123,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(flows, scheduled, i, i),
             edges: [],
-            description: `Transmit ${current.label}: finish time ${current.finish.toFixed(4)} for a size-${(flows[current.flow]?.packets[current.packet] ?? 0)} packet.`,
+            description: `Transmit ${current.label}: finish time ${current.finish.toFixed(4)} for a size-${flows[current.flow]?.packets[current.packet] ?? 0} packet.`,
             codeLineNumber: i === 0 ? 1 : i === 1 ? 2 : 3,
             layout: "grid",
             meta: {

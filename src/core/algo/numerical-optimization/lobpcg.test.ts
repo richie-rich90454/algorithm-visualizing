@@ -38,7 +38,17 @@ describe("LOBPCG", () => {
     });
 
     it("finds the smallest eigenvalue of a 2x2 matrix", () => {
-        const frames = [...mod.run({ matrix: [[3, 1], [1, 3]], start: [1, 0], iterations: 20, tolerance: 1e-10 })];
+        const frames = [
+            ...mod.run({
+                matrix: [
+                    [3, 1],
+                    [1, 3],
+                ],
+                start: [1, 0],
+                iterations: 20,
+                tolerance: 1e-10,
+            }),
+        ];
         checkFrames(frames, 2);
         const meta = finalMeta(frames);
         expect(meta["rho"] as number).toBeCloseTo(2, 6);

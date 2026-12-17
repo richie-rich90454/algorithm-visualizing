@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 import mod from "./heavy-keepers";
 import type { VisualFrame } from "@/types";
 
-const finalMeta = (frames: VisualFrame[]): VisualFrame["meta"] => (frames[frames.length - 1] as VisualFrame).meta;
+const finalMeta = (frames: VisualFrame[]): VisualFrame["meta"] =>
+    (frames[frames.length - 1] as VisualFrame).meta;
 
 function checkFrames(frames: VisualFrame[]): void {
     expect(frames.length).toBeGreaterThan(2);
@@ -42,10 +43,12 @@ describe("Heavy Keepers", () => {
             checkFrames(frames);
             const meta = finalMeta(frames);
             const reported = new Set(meta["reported"] as number[]);
-            const exact = new Map((meta["exact"] as string[]).map((entry) => {
-                const [key, count] = entry.split(":");
-                return [Number(key), Number(count)] as [number, number];
-            }));
+            const exact = new Map(
+                (meta["exact"] as string[]).map((entry) => {
+                    const [key, count] = entry.split(":");
+                    return [Number(key), Number(count)] as [number, number];
+                }),
+            );
             const threshold = length / k;
             for (const [key, frequency] of exact) {
                 if (frequency > threshold) expect(reported.has(key)).toBe(true);

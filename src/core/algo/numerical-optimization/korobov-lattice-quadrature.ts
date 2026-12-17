@@ -65,7 +65,10 @@ export function korobovPoints(q: number, a: number, dimensions = 2): Array<numbe
 
 export function korobovEstimate(name: IntegrandName, q: number, a: number): number {
     const points = korobovPoints(q, a, 2);
-    const sum = points.reduce((total, point) => total + evaluateIntegrand(name, point[0]!, point[1]!), 0);
+    const sum = points.reduce(
+        (total, point) => total + evaluateIntegrand(name, point[0]!, point[1]!),
+        0,
+    );
     return sum / q;
 }
 
@@ -102,14 +105,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     while (gcd(a, q) !== 1) {
         a += 1;
     }
-    const name: IntegrandName = task.func === "product" || task.func === "wave" ? task.func : "exp-sum";
+    const name: IntegrandName =
+        task.func === "product" || task.func === "wave" ? task.func : "exp-sum";
     const points = korobovPoints(q, a, 2);
     const values = points.map((point) => evaluateIntegrand(name, point[0]!, point[1]!));
     const exact = EXACT_INTEGRALS[name];
     let sum = 0;
     let step = 0;
 
-    const emit = (description: string, codeLine: number, active: number, done = false): VisualFrame => {
+    const emit = (
+        description: string,
+        codeLine: number,
+        active: number,
+        done = false,
+    ): VisualFrame => {
         const frame: VisualFrame = {
             stepNumber: step,
             entities: makeNodes(points, active, done),
@@ -137,21 +146,56 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit(`Korobov rule with q = ${q} points, generator a = ${a}, and integrand ${name}.`, 0, 0);
-    yield emit(`Loop over k = 0 to ${q - 1}; each point uses coordinates (k/q, (k*a mod q)/q).`, 1, 0);
+    yield emit(
+        `Korobov rule with q = ${q} points, generator a = ${a}, and integrand ${name}.`,
+        0,
+        0,
+    );
+    yield emit(
+        `Loop over k = 0 to ${q - 1}; each point uses coordinates (k/q, (k*a mod q)/q).`,
+        1,
+        0,
+    );
     for (let k = 0; k < q; k += 1) {
         const [x, y] = points[k]!;
         if (k === 0) {
-            yield emit(`Point 0 has coordinates (${x.toFixed(3)}, ${y.toFixed(3)}), the first lattice point.`, 2, k);
-            yield emit(`Evaluate ${name} at (${x.toFixed(3)}, ${y.toFixed(3)}) = ${values[k]!.toFixed(6)}.`, 3, k);
+            yield emit(
+                `Point 0 has coordinates (${x.toFixed(3)}, ${y.toFixed(3)}), the first lattice point.`,
+                2,
+                k,
+            );
+            yield emit(
+                `Evaluate ${name} at (${x.toFixed(3)}, ${y.toFixed(3)}) = ${values[k]!.toFixed(6)}.`,
+                3,
+                k,
+            );
         }
         sum += values[k]!;
-        yield emit(`Add ${values[k]!.toFixed(6)} to the running sum, now ${sum.toFixed(6)} after ${k + 1} point(s).`, 4, k);
+        yield emit(
+            `Add ${values[k]!.toFixed(6)} to the running sum, now ${sum.toFixed(6)} after ${k + 1} point(s).`,
+            4,
+            k,
+        );
     }
     const estimate = sum / q;
-    yield emit(`Divide the sum ${sum.toFixed(6)} by q = ${q} to get the estimate ${estimate.toFixed(6)}.`, 5, q - 1, true);
-    yield emit(`Compare with the exact integral ${exact.toFixed(6)}: absolute error ${Math.abs(estimate - exact).toExponential(3)}.`, 6, q - 1, true);
-    yield emit(`Done: estimate ${estimate.toFixed(6)}, exact ${exact.toFixed(6)}, error ${Math.abs(estimate - exact).toExponential(3)}.`, 7, q - 1, true);
+    yield emit(
+        `Divide the sum ${sum.toFixed(6)} by q = ${q} to get the estimate ${estimate.toFixed(6)}.`,
+        5,
+        q - 1,
+        true,
+    );
+    yield emit(
+        `Compare with the exact integral ${exact.toFixed(6)}: absolute error ${Math.abs(estimate - exact).toExponential(3)}.`,
+        6,
+        q - 1,
+        true,
+    );
+    yield emit(
+        `Done: estimate ${estimate.toFixed(6)}, exact ${exact.toFixed(6)}, error ${Math.abs(estimate - exact).toExponential(3)}.`,
+        7,
+        q - 1,
+        true,
+    );
 }
 
 const module: AlgorithmModule = {

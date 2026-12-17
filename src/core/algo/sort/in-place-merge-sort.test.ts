@@ -53,7 +53,8 @@ describe("InPlaceMergeSort", () => {
             const length = 1 + (rand() % 12);
             const input = Array.from({ length }, () => (rand() % 60) - 30);
             const frames = framesOf(input);
-            const finalValues = frames[frames.length - 1]?.entities.map((e) => e.value as number) ?? [];
+            const finalValues =
+                frames[frames.length - 1]?.entities.map((e) => e.value as number) ?? [];
             expect(finalValues).toEqual([...input].sort((a, b) => a - b));
             // Every frame is a permutation of the original data.
             for (const frame of frames) {
@@ -64,7 +65,15 @@ describe("InPlaceMergeSort", () => {
     });
 
     it("handles already sorted and reverse sorted inputs", () => {
-        expect(framesOf([1, 2, 3, 4, 5]).at(-1)?.entities.map((e) => e.value)).toEqual([1, 2, 3, 4, 5]);
-        expect(framesOf([5, 4, 3, 2, 1]).at(-1)?.entities.map((e) => e.value)).toEqual([1, 2, 3, 4, 5]);
+        expect(
+            framesOf([1, 2, 3, 4, 5])
+                .at(-1)
+                ?.entities.map((e) => e.value),
+        ).toEqual([1, 2, 3, 4, 5]);
+        expect(
+            framesOf([5, 4, 3, 2, 1])
+                .at(-1)
+                ?.entities.map((e) => e.value),
+        ).toEqual([1, 2, 3, 4, 5]);
     });
 });

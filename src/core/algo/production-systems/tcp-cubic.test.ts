@@ -69,7 +69,7 @@ describe("TcpCubic", () => {
     it("drops the window by the decrease factor at each loss", () => {
         const frames = [...mod.run({ rounds: 20, losses: [8] })];
         const lossFrame = frames.find((frame) => frame.meta["loss"] === true)!;
-        const before = (lossFrame.meta["wMax"] as number);
+        const before = lossFrame.meta["wMax"] as number;
         expect(lossFrame.meta["cwnd"]).toBeCloseTo(BETA * before, 9);
     });
 

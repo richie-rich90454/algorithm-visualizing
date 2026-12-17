@@ -27,9 +27,10 @@ describe("Linked-List Merge Sort", () => {
         for (let trial = 0; trial < 120; trial += 1) {
             const n = 1 + (next() % 20);
             const values = Array.from({ length: n }, () => (next() % 51) - 25);
-            expect(finalValues(collect(values)), `trial ${trial}: ${JSON.stringify(values)}`).toEqual(
-                [...values].sort((a, b) => a - b),
-            );
+            expect(
+                finalValues(collect(values)),
+                `trial ${trial}: ${JSON.stringify(values)}`,
+            ).toEqual([...values].sort((a, b) => a - b));
         }
     });
 

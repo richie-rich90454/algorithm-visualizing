@@ -90,11 +90,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(new Map(), `Partition "${text}" into the most independent parts.`, 0);
     step += 1;
 
-    yield frame(
-        new Map(),
-        `Last positions recorded for ${last.size} distinct character(s).`,
-        1,
-    );
+    yield frame(new Map(), `Last positions recorded for ${last.size} distinct character(s).`, 1);
     step += 1;
 
     for (let index = 0; index < chars.length; index += 1) {
@@ -103,7 +99,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         end = Math.max(end, lastSeen);
 
         const openStates = new Map<number, EntityState>();
-        for (let position = start; position <= index; position += 1) openStates.set(position, "highlight");
+        for (let position = start; position <= index; position += 1)
+            openStates.set(position, "highlight");
         openStates.set(index, "comparing");
         yield frame(
             openStates,
@@ -117,10 +114,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const size = end - start + 1;
             parts.push(size);
             const closedStates = new Map<number, EntityState>();
-            for (let position = start; position <= end; position += 1) closedStates.set(position, "sorted");
-            yield frame(closedStates, `Part ${parts.length} closes: '${chars.slice(start, end + 1).join("")}' has length ${size}.`, 3, {
-                size,
-            });
+            for (let position = start; position <= end; position += 1)
+                closedStates.set(position, "sorted");
+            yield frame(
+                closedStates,
+                `Part ${parts.length} closes: '${chars.slice(start, end + 1).join("")}' has length ${size}.`,
+                3,
+                {
+                    size,
+                },
+            );
             step += 1;
 
             start = index + 1;
@@ -132,7 +135,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield frame(
-        new Map<number, EntityState>(chars.map((_, index): [number, EntityState] => [index, "sorted"])),
+        new Map<number, EntityState>(
+            chars.map((_, index): [number, EntityState] => [index, "sorted"]),
+        ),
         `Done: the part sizes are [${parts.join(", ")}].`,
         5,
         { result: parts.join(",") },
@@ -177,7 +182,7 @@ const module: AlgorithmModule = {
             "Kleinberg and Tardos, Algorithm Design, Chapter 4 (greedy algorithms)",
         ],
         workedExample:
-            "For \"ababcbacadefegdehijhklij\", 'a' ends at 8, so the first part cannot close before 8; it becomes \"ababcbaca\" of length 9. The remaining characters close next at 15 (\"defegde\", length 7) and finally at 23 (\"hijhklij\", length 8).",
+            'For "ababcbacadefegdehijhklij", \'a\' ends at 8, so the first part cannot close before 8; it becomes "ababcbaca" of length 9. The remaining characters close next at 15 ("defegde", length 7) and finally at 23 ("hijhklij", length 8).',
     },
 };
 

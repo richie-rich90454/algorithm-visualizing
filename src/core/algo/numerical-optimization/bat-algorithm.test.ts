@@ -37,7 +37,9 @@ function referenceGeneration(p: Params): number[][] {
     const positions = Array.from({ length: p.population }, () =>
         Array.from({ length: p.dimension }, () => p.lower + random() * (p.upper - p.lower)),
     );
-    const velocities = Array.from({ length: p.population }, () => new Array<number>(p.dimension).fill(0));
+    const velocities = Array.from({ length: p.population }, () =>
+        new Array<number>(p.dimension).fill(0),
+    );
     const loudness = new Array<number>(p.population).fill(p.loudness);
     const pulse = new Array<number>(p.population).fill(p.pulse);
     const values = positions.map(objective);
@@ -122,7 +124,10 @@ describe("bat algorithm", () => {
         const random = makeRandom(999);
         let sampled = Infinity;
         for (let i = 0; i < 20000; i += 1) {
-            const point = Array.from({ length: input.dimension }, () => input.lower + random() * (input.upper - input.lower));
+            const point = Array.from(
+                { length: input.dimension },
+                () => input.lower + random() * (input.upper - input.lower),
+            );
             sampled = Math.min(sampled, objective(point));
         }
         expect(bestValue).toBeLessThanOrEqual(sampled + 1e-12);

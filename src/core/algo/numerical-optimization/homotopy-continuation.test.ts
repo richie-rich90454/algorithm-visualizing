@@ -69,13 +69,17 @@ describe("HomotopyContinuation", () => {
         expect(roots.length).toBe(3);
         for (const root of roots) {
             expect(root.length).toBe(2);
-            const nearest = Math.min(...expected.map((r) => Math.hypot(r[0] - root[0]!, r[1] - root[1]!)));
+            const nearest = Math.min(
+                ...expected.map((r) => Math.hypot(r[0] - root[0]!, r[1] - root[1]!)),
+            );
             expect(nearest).toBeLessThan(1e-4);
         }
         // Paths stayed distinct.
         for (let i = 0; i < roots.length; i += 1) {
             for (let j = i + 1; j < roots.length; j += 1) {
-                expect(Math.hypot(roots[i]![0]! - roots[j]![0]!, roots[i]![1]! - roots[j]![1]!)).toBeGreaterThan(1e-2);
+                expect(
+                    Math.hypot(roots[i]![0]! - roots[j]![0]!, roots[i]![1]! - roots[j]![1]!),
+                ).toBeGreaterThan(1e-2);
             }
         }
         for (const residual of residuals) expect(residual).toBeLessThan(1e-6);
@@ -86,7 +90,8 @@ describe("HomotopyContinuation", () => {
         const corrected = frames.filter((frame) => frame.codeLineNumber === 3);
         expect(corrected.length).toBe(10);
         const last = corrected[corrected.length - 1]!;
-        for (const residual of last.meta["residuals"] as number[]) expect(residual).toBeLessThan(1e-6);
+        for (const residual of last.meta["residuals"] as number[])
+            expect(residual).toBeLessThan(1e-6);
     });
 
     it("is deterministic and covers every pseudocode line", () => {

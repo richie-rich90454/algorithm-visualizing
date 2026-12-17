@@ -152,12 +152,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         step += 1;
 
-        const span =
-            (points[last] as Point)[objective]! - (points[first] as Point)[objective]!;
-        yield frame(new Map(), `Objective ${objective + 1} spans ${span}, used to normalize gaps.`, 3, {
-            objective: objective + 1,
-            span: Math.round(span * 1000) / 1000,
-        });
+        const span = (points[last] as Point)[objective]! - (points[first] as Point)[objective]!;
+        yield frame(
+            new Map(),
+            `Objective ${objective + 1} spans ${span}, used to normalize gaps.`,
+            3,
+            {
+                objective: objective + 1,
+                span: Math.round(span * 1000) / 1000,
+            },
+        );
         step += 1;
 
         if (span > 0) {

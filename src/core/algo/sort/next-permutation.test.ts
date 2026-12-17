@@ -85,16 +85,23 @@ describe("NextPermutation", () => {
     it("is deterministic", () => {
         const first = collect([1, 3, 5, 4, 2]);
         const second = collect([1, 3, 5, 4, 2]);
-        expect(first.map((frame) => frame.description)).toEqual(second.map((frame) => frame.description));
+        expect(first.map((frame) => frame.description)).toEqual(
+            second.map((frame) => frame.description),
+        );
     });
 
     it("references every pseudocode line across representative inputs", () => {
         const used = new Set<number>();
-        for (const values of [[1, 3, 5, 4, 2], [3, 2, 1]]) {
+        for (const values of [
+            [1, 3, 5, 4, 2],
+            [3, 2, 1],
+        ]) {
             for (const frame of collect(values)) {
                 used.add(frame.codeLineNumber as number);
             }
         }
-        expect([...used].sort((a, b) => a - b)).toEqual((mod.pseudocode ?? []).map((_, index) => index));
+        expect([...used].sort((a, b) => a - b)).toEqual(
+            (mod.pseudocode ?? []).map((_, index) => index),
+        );
     });
 });

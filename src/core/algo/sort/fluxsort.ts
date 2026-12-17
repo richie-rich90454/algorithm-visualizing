@@ -76,9 +76,7 @@ function median3(a: number, b: number, c: number): number {
  * @param input The array of numbers to sort.
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const arr = Array.isArray(input)
-        ? [...(input as number[])]
-        : [7, 2, 9, 4, 4, 1, 8, 3, 6, 5];
+    const arr = Array.isArray(input) ? [...(input as number[])] : [7, 2, 9, 4, 4, 1, 8, 3, 6, 5];
     const n = arr.length;
 
     let step = 0;
@@ -259,19 +257,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (const value of less) {
                 arr[k] = value;
                 moves += 1;
-                yield frame(new Map<number, EntityState>([[k, "swapped"]]), `Write ${value} to ${k}.`, 5);
+                yield frame(
+                    new Map<number, EntityState>([[k, "swapped"]]),
+                    `Write ${value} to ${k}.`,
+                    5,
+                );
                 k += 1;
             }
             for (const value of equal) {
                 arr[k] = value;
                 moves += 1;
-                yield frame(new Map<number, EntityState>([[k, "pivot"]]), `Write equal value ${value} to ${k}.`, 5);
+                yield frame(
+                    new Map<number, EntityState>([[k, "pivot"]]),
+                    `Write equal value ${value} to ${k}.`,
+                    5,
+                );
                 k += 1;
             }
             for (const value of greater) {
                 arr[k] = value;
                 moves += 1;
-                yield frame(new Map<number, EntityState>([[k, "swapped"]]), `Write ${value} to ${k}.`, 5);
+                yield frame(
+                    new Map<number, EntityState>([[k, "swapped"]]),
+                    `Write ${value} to ${k}.`,
+                    5,
+                );
                 k += 1;
             }
 
@@ -280,7 +290,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         yield frame(
-            new Map<number, EntityState>([[lo, "highlight"], [greaterStart, "highlight"]]),
+            new Map<number, EntityState>([
+                [lo, "highlight"],
+                [greaterStart, "highlight"],
+            ]),
             `Partition done: recurse on [${lo}, ${lessEnd}) and [${greaterStart}, ${hi}).`,
             6,
         );
@@ -289,7 +302,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield* flux(greaterStart, hi, false);
     }
 
-    yield frame(new Map(), "Initial array – Fluxsort checks for existing order before partitioning.", 0);
+    yield frame(
+        new Map(),
+        "Initial array – Fluxsort checks for existing order before partitioning.",
+        0,
+    );
     yield* flux(0, n, true);
     const doneStates = new Map<number, EntityState>(arr.map((_, index) => [index, "sorted"]));
     yield frame(doneStates, `Array sorted with ${comparisons} comparisons and ${moves} moves.`, 7);

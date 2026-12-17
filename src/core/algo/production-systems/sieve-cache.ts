@@ -72,14 +72,16 @@ export function simulateSieve(references: number[], capacity: number): SieveStep
                     hand.visited = false;
                     cleared.push(hand.key);
                     const index = order.indexOf(hand);
-                    hand = index > 0 ? order[index - 1] ?? null : order[order.length - 1] ?? null;
+                    hand =
+                        index > 0 ? (order[index - 1] ?? null) : (order[order.length - 1] ?? null);
                     guard += 1;
                 }
                 if (hand) {
                     evicted = hand.key;
                     const index = order.indexOf(hand);
                     order.splice(index, 1);
-                    hand = index > 0 ? order[index - 1] ?? null : order[order.length - 1] ?? null;
+                    hand =
+                        index > 0 ? (order[index - 1] ?? null) : (order[order.length - 1] ?? null);
                 }
             }
             order.unshift({ key: ref, visited: false });
@@ -102,9 +104,10 @@ export function simulateSieve(references: number[], capacity: number): SieveStep
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { references?: number[]; capacity?: number } | null) ?? {};
-    const references = Array.isArray(task.references) && task.references.length > 0
-        ? task.references.map((value) => Math.trunc(value))
-        : [1, 2, 3, 1, 4, 2, 5, 1, 2, 3, 4, 1];
+    const references =
+        Array.isArray(task.references) && task.references.length > 0
+            ? task.references.map((value) => Math.trunc(value))
+            : [1, 2, 3, 1, 4, 2, 5, 1, 2, 3, 4, 1];
     const capacity = Math.max(1, Math.trunc(Number(task.capacity ?? 3)));
     const steps = simulateSieve(references, capacity);
     const last = steps[steps.length - 1];
@@ -115,16 +118,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const key = step?.cache[slot];
             const visited = step?.visited[slot] ?? false;
             const isHand = step !== null && step.hand !== null && key === step.hand;
-            const isEvicted = step !== null && step.evicted !== null && key === step.evicted && slot === 0;
-            const state: EntityState = key === undefined
-                ? "idle"
-                : isHand
-                    ? "pivot"
-                    : isEvicted
+            const isEvicted =
+                step !== null && step.evicted !== null && key === step.evicted && slot === 0;
+            const state: EntityState =
+                key === undefined
+                    ? "idle"
+                    : isHand
+                      ? "pivot"
+                      : isEvicted
                         ? "error"
                         : visited
-                            ? "active"
-                            : "sorted";
+                          ? "active"
+                          : "sorted";
             out.push({
                 id: `slot-${slot}`,
                 type: "cell",
@@ -172,26 +177,48 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield push(0, `Start with an empty SIEVE cache of capacity ${capacity} and the hand at the oldest slot.`, null);
+    yield push(
+        0,
+        `Start with an empty SIEVE cache of capacity ${capacity} and the hand at the oldest slot.`,
+        null,
+    );
 
     for (const step of steps) {
         if (step.hit) {
-            yield push(1, `Reference ${step.ref} hits slot ${step.cache.indexOf(step.ref)}; set its visited bit.`, step);
+            yield push(
+                1,
+                `Reference ${step.ref} hits slot ${step.cache.indexOf(step.ref)}; set its visited bit.`,
+                step,
+            );
             continue;
         }
         yield push(2, `Reference ${step.ref} misses; start the hand at the oldest object.`, step);
-        yield push(3, step.cleared.length > 0
-            ? `Hand cleared visited bits on ${step.cleared.join(", ")} and skipped them.`
-            : "Hand found an object whose visited bit was already clear.", step, { cleared: step.cleared });
-        yield push(4, step.evicted === null
-            ? `Insert ${step.ref} at the head; the cache was not yet full.`
-            : `Evict ${step.evicted} and insert ${step.ref} at the head.`, step);
+        yield push(
+            3,
+            step.cleared.length > 0
+                ? `Hand cleared visited bits on ${step.cleared.join(", ")} and skipped them.`
+                : "Hand found an object whose visited bit was already clear.",
+            step,
+            { cleared: step.cleared },
+        );
+        yield push(
+            4,
+            step.evicted === null
+                ? `Insert ${step.ref} at the head; the cache was not yet full.`
+                : `Evict ${step.evicted} and insert ${step.ref} at the head.`,
+            step,
+        );
     }
 
-    yield push(5, `Done: ${last?.hits ?? 0} hit(s), ${last?.misses ?? 0} miss(es); final cache ${(last?.cache ?? []).join(", ")}.`, last ?? null, {
-        done: true,
-        evictions: steps.filter((step) => step.evicted !== null).length,
-    });
+    yield push(
+        5,
+        `Done: ${last?.hits ?? 0} hit(s), ${last?.misses ?? 0} miss(es); final cache ${(last?.cache ?? []).join(", ")}.`,
+        last ?? null,
+        {
+            done: true,
+            evictions: steps.filter((step) => step.evicted !== null).length,
+        },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -211,11 +238,11 @@ const module: AlgorithmModule = {
         uses: [
             "Web and CDN caches that see large one-time scans",
             "Key-value stores needing a simple high-hit-rate policy",
-            "Teaching second-chance and clock-like eviction"
+            "Teaching second-chance and clock-like eviction",
         ],
         references: [
             "Li, Leung, Squillace and Zhang, SIEVE is Simpler than LRU, USENIX NSDI 2024",
-            "Belady, A study of replacement algorithms for a virtual-storage computer, 1966"
+            "Belady, A study of replacement algorithms for a virtual-storage computer, 1966",
         ],
         workedExample:
             "With capacity three and references 1, 2, 3, 1, 4 the first four fill the cache and mark 1 visited. On 4 the hand starts at 1, clears its bit, skips to 2 and evicts 2, so the visited 1 gets a second chance while the untouched 2 does not.",

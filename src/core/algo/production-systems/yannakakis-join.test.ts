@@ -41,11 +41,13 @@ function bruteForce(relations: Relation[]): number[][] {
                     (name) => left[vars.indexOf(name)] === right[relation.vars.indexOf(name)],
                 );
                 if (!compatible) continue;
-                next.push(newVars.map((name) => {
-                    const l = vars.indexOf(name);
-                    if (l >= 0) return left[l] ?? 0;
-                    return right[relation.vars.indexOf(name)] ?? 0;
-                }));
+                next.push(
+                    newVars.map((name) => {
+                        const l = vars.indexOf(name);
+                        if (l >= 0) return left[l] ?? 0;
+                        return right[relation.vars.indexOf(name)] ?? 0;
+                    }),
+                );
             }
         }
         partial = next;
@@ -67,16 +69,39 @@ describe("YannakakisJoin", () => {
     it("matches the brute-force join on the default chain", () => {
         const relations = (mod.defaultInput as { relations: Relation[] }).relations;
         const frames = [...mod.run(mod.defaultInput)];
-        checkFrames(frames, relations.reduce((total, relation) => total + relation.rows.length, 0));
+        checkFrames(
+            frames,
+            relations.reduce((total, relation) => total + relation.rows.length, 0),
+        );
         expect(canonical(answerOf(relations))).toEqual(canonical(bruteForce(relations)));
         expect(answerOf(relations).length).toBe(3);
     });
 
     it("matches brute force when dangling tuples exist", () => {
         const relations: Relation[] = [
-            { vars: ["A", "B"], rows: [[1, 5], [2, 6], [8, 9]] },
-            { vars: ["B", "C"], rows: [[5, 10], [7, 11]] },
-            { vars: ["C", "D"], rows: [[10, 1], [11, 2], [12, 3]] },
+            {
+                vars: ["A", "B"],
+                rows: [
+                    [1, 5],
+                    [2, 6],
+                    [8, 9],
+                ],
+            },
+            {
+                vars: ["B", "C"],
+                rows: [
+                    [5, 10],
+                    [7, 11],
+                ],
+            },
+            {
+                vars: ["C", "D"],
+                rows: [
+                    [10, 1],
+                    [11, 2],
+                    [12, 3],
+                ],
+            },
         ];
         expect(canonical(answerOf(relations))).toEqual(canonical(bruteForce(relations)));
     });

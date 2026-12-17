@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
 import mod from "./median-of-three-quicksort";
 
-function checkFrame(frame: { stepNumber: number; entities: unknown[]; edges: unknown[]; description: string; codeLineNumber?: number; layout: string; meta: object }, lines: number): void {
+function checkFrame(
+    frame: {
+        stepNumber: number;
+        entities: unknown[];
+        edges: unknown[];
+        description: string;
+        codeLineNumber?: number;
+        layout: string;
+        meta: object;
+    },
+    lines: number,
+): void {
     expect(Number.isInteger(frame.stepNumber)).toBe(true);
     expect(frame.entities.length).toBeGreaterThan(0);
     expect(Array.isArray(frame.edges)).toBe(true);
@@ -34,13 +45,23 @@ describe("Median-of-Three Quicksort", () => {
         const pivotFrames = frames.filter((f) => Array.isArray(f.meta["candidates"]));
         expect(pivotFrames.length).toBeGreaterThan(0);
         for (const f of pivotFrames) {
-            const c = [...(f.meta["candidates"] as Array<number | string>)].map(Number).sort((a, b) => a - b);
+            const c = [...(f.meta["candidates"] as Array<number | string>)]
+                .map(Number)
+                .sort((a, b) => a - b);
             expect(f.meta["pivotValue"]).toBe(c[1]);
         }
     });
 
     it("matches a reference sort across many inputs", () => {
-        const cases: number[][] = [[], [1], [2, 1], [4, 4, 4, 4], [3, 2, 1], [1, 2, 3, 4, 5], [7, 2, 9, 4, 1, 6, 3, 8, 5]];
+        const cases: number[][] = [
+            [],
+            [1],
+            [2, 1],
+            [4, 4, 4, 4],
+            [3, 2, 1],
+            [1, 2, 3, 4, 5],
+            [7, 2, 9, 4, 1, 6, 3, 8, 5],
+        ];
         for (let t = 0; t < 80; t += 1) {
             cases.push(Array.from({ length: t % 30 }, () => Math.floor(Math.random() * 40)));
         }

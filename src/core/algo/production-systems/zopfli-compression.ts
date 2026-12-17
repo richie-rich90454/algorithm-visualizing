@@ -76,10 +76,19 @@ function greedyTokens(bytes: number[]): Token[] {
             bestDistance = i - position;
         }
         if (bestLength >= MIN_MATCH) {
-            tokens.push({ type: "match", length: bestLength, distance: bestDistance, cost: matchCost(bestLength, bestDistance) });
+            tokens.push({
+                type: "match",
+                length: bestLength,
+                distance: bestDistance,
+                cost: matchCost(bestLength, bestDistance),
+            });
             i += bestLength;
         } else {
-            tokens.push({ type: "literal", char: String.fromCharCode(bytes[i] as number), cost: LITERAL_COST });
+            tokens.push({
+                type: "literal",
+                char: String.fromCharCode(bytes[i] as number),
+                cost: LITERAL_COST,
+            });
             i += 1;
         }
     }
@@ -118,31 +127,111 @@ function buildEntities(costs: number[], active: number): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { text?: string } | null) ?? {};
-    const text = typeof task.text === "string" && task.text.length > 0
-        ? task.text
-        : "TOBEORNOTTOBEORTOBEORNOT";
+    const text =
+        typeof task.text === "string" && task.text.length > 0
+            ? task.text
+            : "TOBEORNOTTOBEORTOBEORNOT";
     const bytes = [...text].map((ch) => ch.charCodeAt(0));
     const n = bytes.length;
+
+    let step = 0;
+    yield {
+        stepNumber: step++,
+        entities: buildEntities([0], -1),
+        edges: [],
+        description: `Searching an optimal LZ77 parse for ${n} bytes with a bit-cost dynamic program.`,
+        codeLineNumber: 0,
+        layout: "array",
+        meta: { text, inputLength: n, phase: "start" },
+    };
 
     const dp = new Array<number>(n + 1).fill(Infinity);
     const choice: Array<Token | null> = new Array<Token | null>(n + 1).fill(null);
     dp[0] = 0;
+    let firstRelax = true;
+    let firstMatch = true;
     for (let i = 0; i < n; i += 1) {
         if ((dp[i] as number) === Infinity) continue;
+        if (i === 0) {
+            yield {
+                stepNumber: step++,
+                entities: buildEntities([0], -1),
+                edges: [],
+                description: `Prefix costs initialized to infinity except dp[0] = 0; starting at position 0.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: { text, inputLength: n, dp: dp.slice(), phase: "dp" },
+            };
+        }
         const literalCost = (dp[i] as number) + LITERAL_COST;
         if (literalCost < (dp[i + 1] as number)) {
             dp[i + 1] = literalCost;
-            choice[i + 1] = { type: "literal", char: String.fromCharCode(bytes[i] as number), cost: LITERAL_COST };
+            choice[i + 1] = {
+                type: "literal",
+                char: String.fromCharCode(bytes[i] as number),
+                cost: LITERAL_COST,
+            };
+            if (firstRelax) {
+                yield {
+                    stepNumber: step++,
+                    entities: buildEntities([literalCost], 0),
+                    edges: [],
+                    description: `Relaxed dp[${i + 1}] to ${literalCost} by emitting a literal.`,
+                    codeLineNumber: 3,
+                    layout: "array",
+                    meta: { text, inputLength: n, position: i, dp: dp.slice(), phase: "dp" },
+                };
+                firstRelax = false;
+            }
         }
         const limit = Math.min(MAX_MATCH, n - i);
         for (let length = MIN_MATCH; length <= limit; length += 1) {
             const position = findPrevious(bytes, i, length);
             if (position < 0) break;
+            if (firstMatch) {
+                yield {
+                    stepNumber: step++,
+                    entities: buildEntities([dp[i] as number], -1),
+                    edges: [],
+                    description: `At position ${i} the most recent earlier occurrence of length ${length} is at ${position}.`,
+                    codeLineNumber: 2,
+                    layout: "array",
+                    meta: {
+                        text,
+                        inputLength: n,
+                        position: i,
+                        length,
+                        matchPosition: position,
+                        dp: dp.slice(),
+                        phase: "dp",
+                    },
+                };
+                firstMatch = false;
+            }
             const cost = matchCost(length, i - position);
             const candidate = (dp[i] as number) + cost;
             if (candidate < (dp[i + length] as number)) {
                 dp[i + length] = candidate;
                 choice[i + length] = { type: "match", length, distance: i - position, cost };
+                if (firstRelax) {
+                    yield {
+                        stepNumber: step++,
+                        entities: buildEntities([candidate], 0),
+                        edges: [],
+                        description: `Relaxed dp[${i + length}] to ${candidate} with a length-${length} match.`,
+                        codeLineNumber: 3,
+                        layout: "array",
+                        meta: {
+                            text,
+                            inputLength: n,
+                            position: i,
+                            length,
+                            dp: dp.slice(),
+                            phase: "dp",
+                        },
+                    };
+                    firstRelax = false;
+                }
             }
         }
     }
@@ -161,17 +250,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const greedyBits = greedy.reduce((s, token) => s + token.cost, 0);
     const decoded = decode(tokens);
 
-    let step = 0;
     const cumulative: number[] = [0];
-    yield {
-        stepNumber: step++,
-        entities: buildEntities(cumulative, -1),
-        edges: [],
-        description: `Searching an optimal LZ77 parse for ${n} bytes with a bit-cost dynamic program.`,
-        codeLineNumber: 0,
-        layout: "array",
-        meta: { text, inputLength: n, totalBits, greedyBits, phase: "start" },
-    };
 
     let running = 0;
     for (let i = 0; i < tokens.length; i += 1) {
@@ -182,14 +261,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step++,
             entities: buildEntities(cumulative, i + 1),
             edges: [],
-            description: token.type === "literal"
-                ? `Token ${i}: literal '${token.char}' for ${token.cost} bits; total ${running}.`
-                : `Token ${i}: match length ${token.length} at distance ${token.distance} for ${token.cost} bits; total ${running}.`,
-            codeLineNumber: 3,
+            description:
+                token.type === "literal"
+                    ? `Backtracked token ${i}: literal '${token.char}' for ${token.cost} bits; total ${running}.`
+                    : `Backtracked token ${i}: match length ${token.length} at distance ${token.distance} for ${token.cost} bits; total ${running}.`,
+            codeLineNumber: 4,
             layout: "array",
-            meta: { tokens: tokens.slice(0, i + 1), cumulative: [...cumulative], total: running, phase: "token" },
+            meta: {
+                tokens: tokens.slice(0, i + 1),
+                cumulative: [...cumulative],
+                total: running,
+                phase: "token",
+            },
         };
     }
+
+    yield {
+        stepNumber: step++,
+        entities: buildEntities(cumulative, -1),
+        edges: [],
+        description: `Comparing the optimal ${totalBits} bits with the greedy parse's ${greedyBits} bits.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { text, inputLength: n, totalBits, greedyBits, phase: "compare" },
+    };
 
     yield {
         stepNumber: step++,
@@ -198,7 +293,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Optimal parse uses ${totalBits} bits versus ${greedyBits} for greedy; decoded text is "${decoded}".`,
         codeLineNumber: 6,
         layout: "array",
-        meta: { text, decoded, tokens, cumulative: [...cumulative], totalBits, greedyBits, inputLength: n, phase: "done" },
+        meta: {
+            text,
+            decoded,
+            tokens,
+            cumulative: [...cumulative],
+            totalBits,
+            greedyBits,
+            inputLength: n,
+            phase: "done",
+        },
     };
 }
 

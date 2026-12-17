@@ -46,7 +46,10 @@ describe("Multigrid V-Cycle", () => {
         const n = 7;
         checkFrames(frames, n);
         const h = 1 / (n + 1);
-        const f = Array.from({ length: n }, (_, i) => Math.PI ** 2 * Math.sin(Math.PI * (i + 1) * h));
+        const f = Array.from(
+            { length: n },
+            (_, i) => Math.PI ** 2 * Math.sin(Math.PI * (i + 1) * h),
+        );
         const exact = directSolve(f, h);
         const values = frames[frames.length - 1]?.meta["values"] as number[];
         for (let i = 0; i < n; i += 1) {
@@ -56,14 +59,18 @@ describe("Multigrid V-Cycle", () => {
 
     it("reduces the residual norm after each V-cycle", () => {
         const frames = [...mod.run(mod.defaultInput)];
-        const cycleFrames = frames.filter((f) => f.meta["phase"] === "correction");
+        const cycleFrames = frames.filter(
+            (f) => f.meta["phase"] === "correction" && f.meta["residualBefore"] !== undefined,
+        );
         expect(cycleFrames.length).toBe(6);
         for (let i = 1; i < cycleFrames.length; i += 1) {
             expect(cycleFrames[i]?.meta["residualNorm"] as number).toBeLessThan(
                 cycleFrames[i - 1]?.meta["residualNorm"] as number,
             );
         }
-        expect(cycleFrames[cycleFrames.length - 1]?.meta["residualNorm"] as number).toBeLessThan(1e-4);
+        expect(cycleFrames[cycleFrames.length - 1]?.meta["residualNorm"] as number).toBeLessThan(
+            1e-4,
+        );
     });
 
     it("handles a coarser finest grid", () => {

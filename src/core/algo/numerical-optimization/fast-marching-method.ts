@@ -90,7 +90,10 @@ function makeCells(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as FmmInput | null) ?? {};
     const size = Math.max(3, Math.min(14, Math.floor(Number(task.size ?? 9)) || 9));
-    const spacing = Number.isFinite(task.spacing) && (task.spacing as number) > 0 ? (task.spacing as number) : 1;
+    const spacing =
+        Number.isFinite(task.spacing) && (task.spacing as number) > 0
+            ? (task.spacing as number)
+            : 1;
     const source: [number, number] = Array.isArray(task.source)
         ? [
               Math.max(0, Math.min(size - 1, Math.floor(Number(task.source[0] ?? 0)))),
@@ -110,7 +113,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     let settled = 0;
 
-    const meta = (active: [number, number] | null, extra: Record<string, number | boolean> = {}) => ({
+    const meta = (
+        active: [number, number] | null,
+        extra: Record<string, number | boolean> = {},
+    ) => ({
         size,
         spacing,
         sourceRow: source[0],
@@ -234,7 +240,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         : `Neighbor (${row}, ${col}) steps one spacing from the single known direction to ${candidate.toFixed(3)}.`,
                     codeLineNumber: firstUpdate ? 4 : 5,
                     layout: "grid",
-                    meta: meta([row, col], { a: Number.isFinite(a) ? a : -1, b: Number.isFinite(b) ? b : -1 }),
+                    meta: meta([row, col], {
+                        a: Number.isFinite(a) ? a : -1,
+                        b: Number.isFinite(b) ? b : -1,
+                    }),
                 };
                 step += 1;
                 firstUpdate = false;

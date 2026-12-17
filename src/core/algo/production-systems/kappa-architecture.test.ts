@@ -6,10 +6,15 @@ import { describe, expect, it } from "vitest";
 import mod from "./kappa-architecture";
 import type { VisualFrame } from "@/types";
 
-interface Event { key: string; value: number }
+interface Event {
+    key: string;
+    value: number;
+}
 function brute(events: Event[]): Record<string, number> {
     const out: Record<string, number> = {};
-    for (const e of events) { out[e.key] = (out[e.key] ?? 0) + e.value; }
+    for (const e of events) {
+        out[e.key] = (out[e.key] ?? 0) + e.value;
+    }
     return out;
 }
 function checkFrames(frames: VisualFrame[]): void {
@@ -28,8 +33,23 @@ function checkFrames(frames: VisualFrame[]): void {
 describe("Kappa architecture reprocessing", () => {
     it("reprocessed view matches live view and brute force", () => {
         const cases = [
-            { events: [{ key: "page", value: 1 }, { key: "page", value: 1 }, { key: "cart", value: 1 }, { key: "page", value: 1 }], queryKey: "page" },
-            { events: [{ key: "a", value: 3 }, { key: "b", value: -2 }, { key: "a", value: 5 }], queryKey: "a" },
+            {
+                events: [
+                    { key: "page", value: 1 },
+                    { key: "page", value: 1 },
+                    { key: "cart", value: 1 },
+                    { key: "page", value: 1 },
+                ],
+                queryKey: "page",
+            },
+            {
+                events: [
+                    { key: "a", value: 3 },
+                    { key: "b", value: -2 },
+                    { key: "a", value: 5 },
+                ],
+                queryKey: "a",
+            },
             { events: [], queryKey: "none" },
         ];
         for (const input of cases) {
@@ -47,7 +67,9 @@ describe("Kappa architecture reprocessing", () => {
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
-        for (const _frame of generator) { count += 1; }
+        for (const _frame of generator) {
+            count += 1;
+        }
         expect(count).toBeGreaterThan(0);
         expect(generator.next().done).toBe(true);
     });

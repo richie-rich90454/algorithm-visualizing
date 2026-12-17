@@ -62,7 +62,9 @@ describe("JSort (Two-Pass Heapify)", () => {
             checkFrameShape(frames);
             const multiset = [...input].sort((a, b) => a - b).join(",");
             for (const frame of frames) {
-                const shown = frame.entities.map((entity) => entity.value as number).sort((a, b) => a - b);
+                const shown = frame.entities
+                    .map((entity) => entity.value as number)
+                    .sort((a, b) => a - b);
                 expect(shown.join(",")).toBe(multiset);
             }
         }

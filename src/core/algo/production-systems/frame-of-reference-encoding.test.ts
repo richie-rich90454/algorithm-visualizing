@@ -77,8 +77,11 @@ describe("Frame-of-Reference Encoding", () => {
                 expect(residuals).toEqual(values.map((v) => v - min));
                 const largest = Math.max(...residuals);
                 expect(width).toBe(largest === 0 ? 0 : Math.ceil(Math.log2(largest + 1)));
-                expect(decode(packed, width, wordBits, values.length).map((r) => r + min)).toEqual(values);
-                const expectedWords = width === 0 ? 0 : Math.ceil((values.length * width) / wordBits);
+                expect(decode(packed, width, wordBits, values.length).map((r) => r + min)).toEqual(
+                    values,
+                );
+                const expectedWords =
+                    width === 0 ? 0 : Math.ceil((values.length * width) / wordBits);
                 expect(packed.length).toBe(expectedWords);
             }
         }

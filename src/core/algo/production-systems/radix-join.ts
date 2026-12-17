@@ -102,13 +102,20 @@ interface CellsInput {
 }
 
 /** Build the fixed table of partition rows. */
-function makeCells({ buildParts, probeParts, cols, active, matched, done }: CellsInput): VisualEntity[] {
+function makeCells({
+    buildParts,
+    probeParts,
+    cols,
+    active,
+    matched,
+    done,
+}: CellsInput): VisualEntity[] {
     const entities: VisualEntity[] = [];
     const rows = buildParts.length * 2;
     for (let row = 0; row < rows; row += 1) {
         const part = row % buildParts.length;
         const relation = row < buildParts.length ? "build" : "probe";
-        const records = relation === "build" ? buildParts[part] ?? [] : probeParts[part] ?? [];
+        const records = relation === "build" ? (buildParts[part] ?? []) : (probeParts[part] ?? []);
         for (let col = 0; col < cols; col += 1) {
             const record = records[col];
             const id = `cell-${row}-${col}`;
@@ -149,7 +156,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { build?: Record[]; probe?: Record[]; bits?: number } | null) ?? {};
     const build = Array.isArray(task.build) && task.build.length > 0 ? task.build : DEFAULT_BUILD;
     const probe = Array.isArray(task.probe) && task.probe.length > 0 ? task.probe : DEFAULT_PROBE;
-    const bits = typeof task.bits === "number" && task.bits >= 1 && task.bits <= 3 ? Math.floor(task.bits) : 2;
+    const bits =
+        typeof task.bits === "number" && task.bits >= 1 && task.bits <= 3
+            ? Math.floor(task.bits)
+            : 2;
     const partitions = 1 << bits;
     const buildParts = partition(build, bits);
     const probeParts = partition(probe, bits);
@@ -178,7 +188,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step++,
-        entities: makeCells({ buildParts: buildShown, probeParts: probeShown, cols, active: null, matched, done: false }),
+        entities: makeCells({
+            buildParts: buildShown,
+            probeParts: probeShown,
+            cols,
+            active: null,
+            matched,
+            done: false,
+        }),
         edges: [],
         description: `Radix join with ${bits} bit(s): ${partitions} partitions for ${build.length} build and ${probe.length} probe records.`,
         codeLineNumber: 0,
@@ -192,7 +209,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const col = (buildShown[part]?.length ?? 1) - 1;
             yield {
                 stepNumber: step++,
-                entities: makeCells({ buildParts: buildShown, probeParts: probeShown, cols, active: { row: part, col }, matched, done: false }),
+                entities: makeCells({
+                    buildParts: buildShown,
+                    probeParts: probeShown,
+                    cols,
+                    active: { row: part, col },
+                    matched,
+                    done: false,
+                }),
                 edges: [],
                 description: `Build record ${record.key}:${record.payload} lands in partition ${part} because its low bits are ${record.key % partitions}.`,
                 codeLineNumber: 1,
@@ -208,7 +232,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const col = (probeShown[part]?.length ?? 1) - 1;
             yield {
                 stepNumber: step++,
-                entities: makeCells({ buildParts: buildShown, probeParts: probeShown, cols, active: { row: partitions + part, col }, matched, done: false }),
+                entities: makeCells({
+                    buildParts: buildShown,
+                    probeParts: probeShown,
+                    cols,
+                    active: { row: partitions + part, col },
+                    matched,
+                    done: false,
+                }),
                 edges: [],
                 description: `Probe record ${record.key}:${record.payload} lands in partition ${part}, the same partition as any matching build record.`,
                 codeLineNumber: 2,
@@ -221,7 +252,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let part = 0; part < partitions; part += 1) {
         yield {
             stepNumber: step++,
-            entities: makeCells({ buildParts: buildShown, probeParts: probeShown, cols, active: null, matched, done: false }),
+            entities: makeCells({
+                buildParts: buildShown,
+                probeParts: probeShown,
+                cols,
+                active: null,
+                matched,
+                done: false,
+            }),
             edges: [],
             description: `Joining partition ${part}: ${buildParts[part]?.length ?? 0} build and ${probeParts[part]?.length ?? 0} probe records.`,
             codeLineNumber: 3,
@@ -231,7 +269,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let index = 0; index < (buildParts[part]?.length ?? 0); index += 1) {
             yield {
                 stepNumber: step++,
-                entities: makeCells({ buildParts: buildShown, probeParts: probeShown, cols, active: { row: part, col: index }, matched, done: false }),
+                entities: makeCells({
+                    buildParts: buildShown,
+                    probeParts: probeShown,
+                    cols,
+                    active: { row: part, col: index },
+                    matched,
+                    done: false,
+                }),
                 edges: [],
                 description: `Inserting build record ${buildParts[part]?.[index]?.key}:${buildParts[part]?.[index]?.payload} into the partition hash table.`,
                 codeLineNumber: 4,
@@ -242,7 +287,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let index = 0; index < (probeParts[part]?.length ?? 0); index += 1) {
             const record = probeParts[part]?.[index];
             if (!record) continue;
-            const hits = (buildParts[part] ?? []).filter((candidate) => candidate.key === record.key);
+            const hits = (buildParts[part] ?? []).filter(
+                (candidate) => candidate.key === record.key,
+            );
             for (const hit of hits) {
                 const buildIndex = (buildParts[part] ?? []).indexOf(hit);
                 matched.add(`cell-${part}-${buildIndex}`);
@@ -251,7 +298,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             yield {
                 stepNumber: step++,
-                entities: makeCells({ buildParts: buildShown, probeParts: probeShown, cols, active: { row: partitions + part, col: index }, matched, done: false }),
+                entities: makeCells({
+                    buildParts: buildShown,
+                    probeParts: probeShown,
+                    cols,
+                    active: { row: partitions + part, col: index },
+                    matched,
+                    done: false,
+                }),
                 edges: [],
                 description: `Probing key ${record.key} finds ${hits.length} match(es) in partition ${part}.`,
                 codeLineNumber: 5,
@@ -261,7 +315,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield {
             stepNumber: step++,
-            entities: makeCells({ buildParts: buildShown, probeParts: probeShown, cols, active: null, matched, done: false }),
+            entities: makeCells({
+                buildParts: buildShown,
+                probeParts: probeShown,
+                cols,
+                active: null,
+                matched,
+                done: false,
+            }),
             edges: [],
             description: `Appending ${output.length} accumulated tuple(s) after partition ${part}.`,
             codeLineNumber: 6,
@@ -275,7 +336,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const expectedKeys = expected.map((tuple) => tuple.join("|")).sort();
     yield {
         stepNumber: step,
-        entities: makeCells({ buildParts: buildShown, probeParts: probeShown, cols, active: null, matched, done: true }),
+        entities: makeCells({
+            buildParts: buildShown,
+            probeParts: probeShown,
+            cols,
+            active: null,
+            matched,
+            done: true,
+        }),
         edges: [],
         description: `Joined ${output.length} tuple(s); nested-loop join produces ${expected.length}, ${actualKeys.join(",") === expectedKeys.join(",") ? "identical" : "different"} multisets.`,
         codeLineNumber: 7,

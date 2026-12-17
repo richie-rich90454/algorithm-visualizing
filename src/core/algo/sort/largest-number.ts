@@ -75,7 +75,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let comparisons = 0;
     let swaps = 0;
 
-    const frame = (values: number[], states: Map<number, EntityState>, description: string, line: number, extra: Record<string, number | string> = {}): VisualFrame => ({
+    const frame = (
+        values: number[],
+        states: Map<number, EntityState>,
+        description: string,
+        line: number,
+        extra: Record<string, number | string> = {},
+    ): VisualFrame => ({
         stepNumber: step,
         entities: makeBars(values, states),
         edges: [],
@@ -129,7 +135,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(
         arr,
-        new Map<number, EntityState>(arr.map((_, index) => [index, "highlight"] as [number, EntityState])),
+        new Map<number, EntityState>(
+            arr.map((_, index) => [index, "highlight"] as [number, EntityState]),
+        ),
         "No adjacent pair can improve the concatenation; the order is settled.",
         3,
     );
@@ -140,7 +148,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(
         arr,
-        new Map<number, EntityState>(arr.map((_, index) => [index, "highlight"] as [number, EntityState])),
+        new Map<number, EntityState>(
+            arr.map((_, index) => [index, "highlight"] as [number, EntityState]),
+        ),
         `Concatenating the settled order gives ${result}.`,
         4,
         { result },
@@ -149,7 +159,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(
         arr,
-        new Map<number, EntityState>(arr.map((_, index) => [index, "sorted"] as [number, EntityState])),
+        new Map<number, EntityState>(
+            arr.map((_, index) => [index, "sorted"] as [number, EntityState]),
+        ),
         `Done: ${result} is the largest concatenation.`,
         5,
         { result },

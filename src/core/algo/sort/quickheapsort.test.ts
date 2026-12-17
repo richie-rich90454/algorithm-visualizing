@@ -44,18 +44,32 @@ describe("Quickheapsort", () => {
             const frames = framesFor(input);
             expect(frames.at(-1)?.entities.map((e) => e.value)).toEqual(expected);
             for (const frame of frames) {
-                expect(frame.entities.map((e) => e.value).sort((a, b) => (a as number) - (b as number))).toEqual(
-                    expected,
-                );
+                expect(
+                    frame.entities
+                        .map((e) => e.value)
+                        .sort((a, b) => (a as number) - (b as number)),
+                ).toEqual(expected);
             }
         }
     });
 
     it("handles empty, singleton, sorted, and reversed inputs", () => {
         expect(framesFor([]).at(-1)?.entities).toEqual([]);
-        expect(framesFor([7]).at(-1)?.entities.map((e) => e.value)).toEqual([7]);
-        expect(framesFor([1, 2, 3, 4, 5]).at(-1)?.entities.map((e) => e.value)).toEqual([1, 2, 3, 4, 5]);
-        expect(framesFor([5, 4, 3, 2, 1]).at(-1)?.entities.map((e) => e.value)).toEqual([1, 2, 3, 4, 5]);
+        expect(
+            framesFor([7])
+                .at(-1)
+                ?.entities.map((e) => e.value),
+        ).toEqual([7]);
+        expect(
+            framesFor([1, 2, 3, 4, 5])
+                .at(-1)
+                ?.entities.map((e) => e.value),
+        ).toEqual([1, 2, 3, 4, 5]);
+        expect(
+            framesFor([5, 4, 3, 2, 1])
+                .at(-1)
+                ?.entities.map((e) => e.value),
+        ).toEqual([1, 2, 3, 4, 5]);
     });
 
     it("emits well-formed frames that terminate and cover the pseudocode", () => {
@@ -68,7 +82,9 @@ describe("Quickheapsort", () => {
     });
 
     it("is deterministic: running twice returns identical frames", () => {
-        expect(framesFor(quickheapsort.defaultInput)).toEqual(framesFor(quickheapsort.defaultInput));
+        expect(framesFor(quickheapsort.defaultInput)).toEqual(
+            framesFor(quickheapsort.defaultInput),
+        );
     });
 
     it("terminates the generator cleanly", () => {

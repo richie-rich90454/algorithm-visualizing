@@ -59,14 +59,24 @@ function toPoint(entry: unknown): Point | null {
     if (Array.isArray(entry) && entry.length >= 2) {
         const x = entry[0];
         const y = entry[1];
-        if (typeof x === "number" && typeof y === "number" && Number.isFinite(x) && Number.isFinite(y)) {
+        if (
+            typeof x === "number" &&
+            typeof y === "number" &&
+            Number.isFinite(x) &&
+            Number.isFinite(y)
+        ) {
             return { x, y };
         }
         return null;
     }
     if (entry && typeof entry === "object") {
         const record = entry as { x?: unknown; y?: unknown };
-        if (typeof record.x === "number" && typeof record.y === "number" && Number.isFinite(record.x) && Number.isFinite(record.y)) {
+        if (
+            typeof record.x === "number" &&
+            typeof record.y === "number" &&
+            Number.isFinite(record.x) &&
+            Number.isFinite(record.y)
+        ) {
             return { x: record.x, y: record.y };
         }
     }
@@ -122,7 +132,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let comparisons = 0;
     let swaps = 0;
 
-    const frame = (values: Point[], states: Map<number, EntityState>, description: string, line: number): VisualFrame => ({
+    const frame = (
+        values: Point[],
+        states: Map<number, EntityState>,
+        description: string,
+        line: number,
+    ): VisualFrame => ({
         stepNumber: step,
         entities: makeBars(values, states),
         edges: [],
@@ -191,7 +206,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(
         points,
-        new Map<number, EntityState>(points.map((_, index) => [index, "sorted"] as [number, EntityState])),
+        new Map<number, EntityState>(
+            points.map((_, index) => [index, "sorted"] as [number, EntityState]),
+        ),
         `Counterclockwise order reached after ${comparisons} comparison(s).`,
         5,
     );

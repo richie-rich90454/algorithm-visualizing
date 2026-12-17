@@ -46,7 +46,9 @@ describe("Nagle small-segment coalescing", () => {
             const written = writes.reduce((sum, write) => sum + write.size, 0);
             const sent = result.segments.reduce((sum, segment) => sum + segment.size, 0);
             expect(sent).toBe(written);
-            expect(result.segments.every((segment) => segment.size > 0 && segment.size <= mss)).toBe(true);
+            expect(
+                result.segments.every((segment) => segment.size > 0 && segment.size <= mss),
+            ).toBe(true);
             for (const segment of result.segments) {
                 if (segment.size < mss) expect(segment.unackedBefore).toBe(0);
             }
@@ -58,7 +60,9 @@ describe("Nagle small-segment coalescing", () => {
             const nagle = simulateNagle(writes, 64, 3, true);
             const immediate = simulateNagle(writes, 64, 3, false);
             expect(nagle.segments.length).toBeLessThanOrEqual(immediate.segments.length);
-            expect(immediate.segments.every((segment) => segment.size > 0 && segment.size <= 64)).toBe(true);
+            expect(
+                immediate.segments.every((segment) => segment.size > 0 && segment.size <= 64),
+            ).toBe(true);
         }
     });
 

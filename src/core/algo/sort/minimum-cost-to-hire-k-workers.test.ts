@@ -17,7 +17,9 @@ function bruteForce(quality: number[], wage: number[], k: number): number {
     const choose = (start: number): void => {
         if (picked.length === width) {
             const totalQuality = picked.reduce((sum, index) => sum + (quality[index] ?? 0), 0);
-            const rate = Math.max(...picked.map((index) => (wage[index] ?? 0) / (quality[index] ?? 1)));
+            const rate = Math.max(
+                ...picked.map((index) => (wage[index] ?? 0) / (quality[index] ?? 1)),
+            );
             best = Math.min(best, rate * totalQuality);
             return;
         }

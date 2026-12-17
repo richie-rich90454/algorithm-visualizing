@@ -10,7 +10,10 @@ type Complex = [number, number];
 
 const add = (a: Complex, b: Complex): Complex => [a[0] + b[0], a[1] + b[1]];
 const sub = (a: Complex, b: Complex): Complex => [a[0] - b[0], a[1] - b[1]];
-const mul = (a: Complex, b: Complex): Complex => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
+const mul = (a: Complex, b: Complex): Complex => [
+    a[0] * b[0] - a[1] * b[1],
+    a[0] * b[1] + a[1] * b[0],
+];
 const abs = (a: Complex): number => Math.hypot(a[0], a[1]);
 const div = (a: Complex, b: Complex): Complex => {
     const d = b[0] * b[0] + b[1] * b[1];

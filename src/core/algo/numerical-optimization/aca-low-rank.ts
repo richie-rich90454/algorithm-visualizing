@@ -100,11 +100,19 @@ function makeCells(residual: number[][], pivotRow: number, pivotCol: number): Vi
 /** The adaptive cross approximation generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
-        (input as { rows?: number; cols?: number; rank?: number; seed?: number; tolerance?: number } | null) ??
-        {};
+        (input as {
+            rows?: number;
+            cols?: number;
+            rank?: number;
+            seed?: number;
+            tolerance?: number;
+        } | null) ?? {};
     const rows = Math.max(2, Math.min(8, Math.floor(Number(task.rows ?? 5)) || 5));
     const cols = Math.max(2, Math.min(8, Math.floor(Number(task.cols ?? 6)) || 6));
-    const rank = Math.max(1, Math.min(Math.min(rows, cols), Math.floor(Number(task.rank ?? 2)) || 2));
+    const rank = Math.max(
+        1,
+        Math.min(Math.min(rows, cols), Math.floor(Number(task.rank ?? 2)) || 2),
+    );
     const seed = Number.isFinite(task.seed) ? Number(task.seed) : 7;
     const tolerance = Math.max(1e-12, Number(task.tolerance ?? 1e-9));
     const matrix = buildMatrix(rows, cols, rank, seed);
@@ -241,7 +249,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const error = Math.sqrt(
         matrix.reduce(
             (total, row, i) =>
-                total + row.reduce((sum, value, j) => sum + (value - reconstructed[i]![j]!) ** 2, 0),
+                total +
+                row.reduce((sum, value, j) => sum + (value - reconstructed[i]![j]!) ** 2, 0),
             0,
         ),
     );

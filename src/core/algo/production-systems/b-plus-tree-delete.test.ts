@@ -73,7 +73,10 @@ describe("B+ Tree Deletion", () => {
         for (let trial = 0; trial < 30; trial += 1) {
             const keys = Array.from({ length: 14 }, () => rand() % 40);
             const unique = [...new Set(keys)];
-            const deletes = unique.slice().sort(() => rand() % 3 === 0 ? 1 : -1).slice(0, 10);
+            const deletes = unique
+                .slice()
+                .sort(() => (rand() % 3 === 0 ? 1 : -1))
+                .slice(0, 10);
             const order = 3 + (trial % 4);
             const frames = [...mod.run({ order, keys, deletes })];
             checkFrames(frames);

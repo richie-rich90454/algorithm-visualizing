@@ -47,8 +47,11 @@ describe("Generic Cell Rate Algorithm", () => {
             const final = frames[frames.length - 1]!.meta;
             expect(final["decisions"]).toEqual(expected.map((e) => (e.conforming ? 1 : 0)));
             expect(final["tatAfter"]).toEqual(expected.map((e) => e.tat));
-            expect(gcraSchedule(input.arrivals, 1 / input.rate, input.tolerance).map((s) => s.conforming))
-                .toEqual(expected.map((e) => e.conforming));
+            expect(
+                gcraSchedule(input.arrivals, 1 / input.rate, input.tolerance).map(
+                    (s) => s.conforming,
+                ),
+            ).toEqual(expected.map((e) => e.conforming));
         }
     });
 
@@ -63,7 +66,11 @@ describe("Generic Cell Rate Algorithm", () => {
     it("tolerance admits an early burst", () => {
         const steps = gcraSchedule([0, 0.5, 1.5], 1, 0.5);
         expect(steps.every((s) => s.conforming)).toBe(true);
-        expect(gcraSchedule([0, 0.5, 1.5], 1, 0).map((s) => s.conforming)).toEqual([true, false, true]);
+        expect(gcraSchedule([0, 0.5, 1.5], 1, 0).map((s) => s.conforming)).toEqual([
+            true,
+            false,
+            true,
+        ]);
     });
 
     it("terminates cleanly", () => {

@@ -42,27 +42,39 @@ function makeBars(windows: number[]): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        events?: Event[];
-        initialCwnd?: number;
-        lowThreshold?: number;
-        highThreshold?: number;
-        alphaHigh?: number;
-        betaHigh?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            events?: Event[];
+            initialCwnd?: number;
+            lowThreshold?: number;
+            highThreshold?: number;
+            alphaHigh?: number;
+            betaHigh?: number;
+        } | null) ?? {};
     const events: Event[] = Array.isArray(task.events)
         ? task.events
         : [
-            { type: "ack", rtt: 20 }, { type: "ack", rtt: 21 }, { type: "ack", rtt: 22 },
-            { type: "ack", rtt: 35 }, { type: "ack", rtt: 45 }, { type: "loss" },
-            { type: "ack", rtt: 50 }, { type: "ack", rtt: 25 }, { type: "ack", rtt: 21 },
+              { type: "ack", rtt: 20 },
+              { type: "ack", rtt: 21 },
+              { type: "ack", rtt: 22 },
+              { type: "ack", rtt: 35 },
+              { type: "ack", rtt: 45 },
+              { type: "loss" },
+              { type: "ack", rtt: 50 },
+              { type: "ack", rtt: 25 },
+              { type: "ack", rtt: 21 },
           ];
     const initialCwnd = typeof task.initialCwnd === "number" ? task.initialCwnd : 1;
     const lowThreshold = typeof task.lowThreshold === "number" ? task.lowThreshold : 5;
     const highThreshold = typeof task.highThreshold === "number" ? task.highThreshold : 15;
     const alphaHigh = typeof task.alphaHigh === "number" ? task.alphaHigh : 10;
     const betaHigh = typeof task.betaHigh === "number" ? task.betaHigh : 0.1;
-    const state: YeahState = { cwnd: initialCwnd, baseRtt: Number.POSITIVE_INFINITY, avgRtt: 0, mode: "tcp" };
+    const state: YeahState = {
+        cwnd: initialCwnd,
+        baseRtt: Number.POSITIVE_INFINITY,
+        avgRtt: 0,
+        mode: "tcp",
+    };
     const windows: number[] = [state.cwnd];
     const base = { events: events.length, lowThreshold, highThreshold, alphaHigh, betaHigh };
 
@@ -70,11 +82,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 0,
         entities: makeBars(windows),
         edges: [],
-        description: "YeAH starts in Reno mode and switches to high-speed mode when the queue builds.",
+        description:
+            "YeAH starts in Reno mode and switches to high-speed mode when the queue builds.",
         codeLineNumber: 0,
         layout: "array",
         meta: { ...base, phase: "init", cwnd: state.cwnd, mode: state.mode, queueDelay: null },
     };
+    let firstAck = true;
+    let frameNumber = 1;
     for (let i = 0; i < events.length; i += 1) {
         const event = events[i];
         if (!event) {
@@ -89,10 +104,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 state.avgRtt += (event.rtt - state.avgRtt) / 16;
             }
             const queueDelay = state.avgRtt - state.baseRtt;
+            if (firstAck) {
+                yield {
+                    stepNumber: frameNumber++,
+                    entities: makeBars(windows),
+                    edges: [],
+                    description: `First ACK: base RTT ${state.baseRtt.toFixed(2)}, smoothed RTT ${state.avgRtt.toFixed(2)}.`,
+                    codeLineNumber: 1,
+                    layout: "array",
+                    meta: { ...base, phase: "ack", cwnd: state.cwnd, mode: state.mode, queueDelay },
+                };
+                firstAck = false;
+            }
+            const modeBefore = state.mode;
             if (state.mode === "tcp" && queueDelay > highThreshold) {
                 state.mode = "highspeed";
             } else if (state.mode === "highspeed" && queueDelay < lowThreshold) {
                 state.mode = "tcp";
+            }
+            if (i === 0) {
+                yield {
+                    stepNumber: frameNumber++,
+                    entities: makeBars(windows),
+                    edges: [],
+                    description: `Queue delay ${queueDelay.toFixed(2)} is between the thresholds, so the mode stays ${state.mode}.`,
+                    codeLineNumber: 2,
+                    layout: "array",
+                    meta: {
+                        ...base,
+                        phase: "ack",
+                        cwnd: state.cwnd,
+                        mode: state.mode,
+                        modeBefore,
+                        queueDelay,
+                    },
+                };
             }
             state.cwnd += (state.mode === "tcp" ? 1 : alphaHigh) / state.cwnd;
         } else {
@@ -102,11 +148,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         windows.push(state.cwnd);
         const queueDelay = state.avgRtt - state.baseRtt;
         yield {
-            stepNumber: i + 1,
+            stepNumber: frameNumber++,
             entities: makeBars(windows),
             edges: [],
             description: `Event ${i} in ${state.mode} mode: queue delay ${queueDelay.toFixed(2)}, cwnd ${state.cwnd.toFixed(2)}.`,
-            codeLineNumber: event.type === "ack" ? 4 : 6,
+            codeLineNumber: event.type === "ack" ? 3 : 4,
             layout: "array",
             meta: {
                 ...base,
@@ -120,11 +166,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     }
     yield {
-        stepNumber: events.length + 1,
+        stepNumber: frameNumber,
         entities: makeBars(windows),
         edges: [],
         description: `Final window ${state.cwnd.toFixed(2)} in ${state.mode} mode after ${events.length} event(s).`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "array",
         meta: { ...base, phase: "done", cwnd: Number(state.cwnd.toFixed(6)), mode: state.mode },
     };
@@ -161,9 +207,15 @@ const module: AlgorithmModule = {
     complexity: { time: "O(events)", space: "O(events)" },
     defaultInput: {
         events: [
-            { type: "ack", rtt: 20 }, { type: "ack", rtt: 21 }, { type: "ack", rtt: 22 },
-            { type: "ack", rtt: 35 }, { type: "ack", rtt: 45 }, { type: "loss" },
-            { type: "ack", rtt: 50 }, { type: "ack", rtt: 25 }, { type: "ack", rtt: 21 },
+            { type: "ack", rtt: 20 },
+            { type: "ack", rtt: 21 },
+            { type: "ack", rtt: 22 },
+            { type: "ack", rtt: 35 },
+            { type: "ack", rtt: 45 },
+            { type: "loss" },
+            { type: "ack", rtt: 50 },
+            { type: "ack", rtt: 25 },
+            { type: "ack", rtt: 21 },
         ],
         initialCwnd: 1,
     },
@@ -172,10 +224,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start in Reno mode with an unknown base delay",
         "on an acknowledgment update base and smoothed delay",
-        "switch to high-speed mode above the upper threshold",
-        "return to Reno mode below the lower threshold",
-        "grow by one over the window in Reno mode",
-        "grow by a larger alpha in high-speed mode",
+        "switch to high-speed mode above the upper threshold or back below the lower one",
+        "grow by one over the window, or by a larger alpha in high-speed mode",
         "halve on loss in Reno mode or apply the mild factor otherwise",
         "done: report the final window and mode",
     ],

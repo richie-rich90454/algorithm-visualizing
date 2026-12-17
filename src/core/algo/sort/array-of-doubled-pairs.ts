@@ -54,7 +54,10 @@ interface Counted {
     count: number;
 }
 
-function makeBars(entries: Counted[], states: Map<number, EntityState> = new Map()): VisualEntity[] {
+function makeBars(
+    entries: Counted[],
+    states: Map<number, EntityState> = new Map(),
+): VisualEntity[] {
     return entries.map((entry, index) => ({
         id: `pair-${entry.value}`,
         type: "bar" as const,
@@ -82,7 +85,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let pairs = 0;
     let possible = true;
 
-    const entries = (keys: number[]): Counted[] => keys.map((value) => ({ value, count: counts.get(value) ?? 0 }));
+    const entries = (keys: number[]): Counted[] =>
+        keys.map((value) => ({ value, count: counts.get(value) ?? 0 }));
     const frame = (
         description: string,
         line: number,
@@ -95,7 +99,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description,
         codeLineNumber: line,
         layout: "array",
-        meta: { pairs, possible, remaining: [...counts.values()].reduce((sum, count) => sum + count, 0) },
+        meta: {
+            pairs,
+            possible,
+            remaining: [...counts.values()].reduce((sum, count) => sum + count, 0),
+        },
     });
 
     yield frame(
@@ -139,13 +147,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 step += 1;
                 break;
             }
-            yield frame(`Zero has an even count, so all ${count} copies pair with each other.`, 3, sorted,
-                new Map<number, EntityState>([[index, "highlight"]]));
+            yield frame(
+                `Zero has an even count, so all ${count} copies pair with each other.`,
+                3,
+                sorted,
+                new Map<number, EntityState>([[index, "highlight"]]),
+            );
             step += 1;
             counts.set(0, 0);
             pairs += count / 2;
-            yield frame(`Remove the zero pairs; ${pairs} pair(s) placed.`, 5, sorted,
-                new Map<number, EntityState>([[index, "swapped"]]));
+            yield frame(
+                `Remove the zero pairs; ${pairs} pair(s) placed.`,
+                5,
+                sorted,
+                new Map<number, EntityState>([[index, "swapped"]]),
+            );
             step += 1;
             continue;
         }
@@ -194,11 +210,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield frame(
-        possible ? `Done: all ${pairs} pair(s) matched, so a valid reordering exists.` : "Done: no valid reordering exists.",
+        possible
+            ? `Done: all ${pairs} pair(s) matched, so a valid reordering exists.`
+            : "Done: no valid reordering exists.",
         6,
         sorted,
         new Map<number, EntityState>(
-            sorted.map((_, index) => [index, possible ? "sorted" : "error"] as [number, EntityState]),
+            sorted.map(
+                (_, index) => [index, possible ? "sorted" : "error"] as [number, EntityState],
+            ),
         ),
     );
 }

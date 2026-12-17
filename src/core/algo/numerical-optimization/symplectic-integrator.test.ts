@@ -54,7 +54,7 @@ describe("Symplectic Integrator", () => {
         const dt = 0.08;
         const k = 1;
         // Jacobian of the map has determinant (1 - dt^2 k) * 1 - dt * (-dt k) = 1.
-        const det = (1 - dt * dt * k) - dt * (-dt * k);
+        const det = 1 - dt * dt * k - dt * (-dt * k);
         expect(det).toBeCloseTo(1, 12);
         // Numerically: evolve two perturbation directions and compare the area they span.
         const evolve = (q: number, p: number) => {

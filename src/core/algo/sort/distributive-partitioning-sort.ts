@@ -84,7 +84,14 @@ interface Scatter {
     half: number;
 }
 
-function scatterSegment(arr: number[], lo: number, hi: number, median: number, min: number, max: number): Scatter {
+function scatterSegment(
+    arr: number[],
+    lo: number,
+    hi: number,
+    median: number,
+    min: number,
+    max: number,
+): Scatter {
     const half = Math.max(1, Math.floor((hi - lo) / 2));
     const buckets: number[][] = Array.from({ length: half * 2 + 1 }, () => []);
     for (let i = lo; i < hi; i += 1) {
@@ -95,7 +102,10 @@ function scatterSegment(arr: number[], lo: number, hi: number, median: number, m
             b = span <= 0 ? 0 : Math.min(half - 1, Math.floor(((v - min) / span) * half));
         } else if (v > median) {
             const span = max - median;
-            b = span <= 0 ? half + 1 : half + 1 + Math.min(half - 1, Math.floor(((v - median) / span) * half));
+            b =
+                span <= 0
+                    ? half + 1
+                    : half + 1 + Math.min(half - 1, Math.floor(((v - median) / span) * half));
         } else {
             b = half;
         }
@@ -140,7 +150,9 @@ export function distributivePartitioningValues(values: number[]): number[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const arr = Array.isArray(input) ? [...(input as number[])] : [29, 14, 35, 8, 21, 42, 3, 17, 30, 11];
+    const arr = Array.isArray(input)
+        ? [...(input as number[])]
+        : [29, 14, 35, 8, 21, 42, 3, 17, 30, 11];
     let step = 0;
     let distributions = 0;
 
@@ -163,7 +175,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit(new Map(), "Distributive partitioning starts with the whole array as one segment.", 0);
+    yield emit(
+        new Map(),
+        "Distributive partitioning starts with the whole array as one segment.",
+        0,
+    );
     if (arr.length === 0) {
         yield emit(new Map(), "Empty array - there is nothing to distribute.", 6);
         return;
@@ -192,8 +208,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const median = selectKth(arr.slice(lo, hi), Math.floor(length / 2));
         const medianStates = new Map<number, EntityState>();
-        for (let i = lo; i < hi; i += 1) if ((arr[i] as number) === median) medianStates.set(i, "pivot");
-        yield emit(medianStates, `Minimum ${min}, median ${median}, maximum ${max}.`, 2, { min, median, max });
+        for (let i = lo; i < hi; i += 1)
+            if ((arr[i] as number) === median) medianStates.set(i, "pivot");
+        yield emit(medianStates, `Minimum ${min}, median ${median}, maximum ${max}.`, 2, {
+            min,
+            median,
+            max,
+        });
 
         const half = Math.max(1, Math.floor(length / 2));
         yield emit(

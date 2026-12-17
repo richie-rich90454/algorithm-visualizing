@@ -93,7 +93,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Starting redo logging with ${pageKeys.length} page(s) and ${updates.length} update(s).`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 2, cols: Math.max(pageKeys.length, 1), db: { ...db }, logSize: 0, phase: "start" },
+        meta: {
+            rows: 2,
+            cols: Math.max(pageKeys.length, 1),
+            db: { ...db },
+            logSize: 0,
+            phase: "start",
+        },
     };
 
     for (let i = 0; i < updates.length; i += 1) {
@@ -129,7 +135,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Commit record is forced to the log; ${log.length} redo record(s) are now durable.`,
         codeLineNumber: 2,
         layout: "grid",
-        meta: { rows: 2, cols: Math.max(pageKeys.length, log.length, 1), db: { ...db }, logSize: log.length, phase: "commit" },
+        meta: {
+            rows: 2,
+            cols: Math.max(pageKeys.length, log.length, 1),
+            db: { ...db },
+            logSize: log.length,
+            phase: "commit",
+        },
     };
 
     for (let i = 0; i < pageKeys.length; i += 1) {
@@ -140,10 +152,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step++,
         entities: buildEntities(pageKeys, db, log, activeLog, activePage),
         edges: [],
-        description: "Simulated crash: dirty pages were lost, so the on-disk values are the before-images.",
+        description:
+            "Simulated crash: dirty pages were lost, so the on-disk values are the before-images.",
         codeLineNumber: 3,
         layout: "grid",
-        meta: { rows: 2, cols: Math.max(pageKeys.length, log.length, 1), db: { ...db }, logSize: log.length, phase: "crash" },
+        meta: {
+            rows: 2,
+            cols: Math.max(pageKeys.length, log.length, 1),
+            db: { ...db },
+            logSize: log.length,
+            phase: "crash",
+        },
     };
 
     for (let i = 0; i < log.length; i += 1) {
@@ -180,7 +199,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Redo complete: recovery ${recovered ? "reconstructed" : "failed to reconstruct"} the committed state.`,
         codeLineNumber: 5,
         layout: "grid",
-        meta: { rows: 2, cols: Math.max(pageKeys.length, log.length, 1), db: { ...db }, logSize: log.length, phase: "done", recovered },
+        meta: {
+            rows: 2,
+            cols: Math.max(pageKeys.length, log.length, 1),
+            db: { ...db },
+            logSize: log.length,
+            phase: "done",
+            recovered,
+        },
     };
 }
 

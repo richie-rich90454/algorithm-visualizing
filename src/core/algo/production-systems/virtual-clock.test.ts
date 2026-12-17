@@ -16,7 +16,7 @@ function reference(packets: Packet[], rates: Record<string, number>) {
         clocks[p.flow] = next;
         return next;
     });
-    const order = tags.map((_t, i) => i).sort((a, b) => (tags[a]! - tags[b]!) || (a - b));
+    const order = tags.map((_t, i) => i).sort((a, b) => tags[a]! - tags[b]! || a - b);
     return { tags, order };
 }
 
@@ -45,12 +45,16 @@ describe("Virtual Clock", () => {
                 length: 1 + ((seed * (i + 2)) % 9),
             }));
             const rates: Record<string, number> = {};
-            flows.forEach((f, i) => { rates[f] = 0.5 + (i + 1); });
+            flows.forEach((f, i) => {
+                rates[f] = 0.5 + (i + 1);
+            });
             const frames = [...mod.run({ packets, rates })];
             checkFrames(frames, packets.length);
             const expected = reference(packets, rates);
             const final = frames[frames.length - 1]!.meta;
-            (final["tags"] as number[]).forEach((t, i) => expect(t).toBeCloseTo(expected.tags[i]!, 10));
+            (final["tags"] as number[]).forEach((t, i) =>
+                expect(t).toBeCloseTo(expected.tags[i]!, 10),
+            );
             expect(final["order"]).toEqual(expected.order);
             expect(virtualClock(packets, rates).order).toEqual(expected.order);
         }
@@ -64,14 +68,17 @@ describe("Virtual Clock", () => {
         ];
         const { steps } = virtualClock(packets, { A: 2 });
         steps.forEach((s) => expect(s.tag).toBeGreaterThanOrEqual(s.arrival));
-        for (let i = 1; i < steps.length; i += 1) expect(steps[i]!.tag).toBeGreaterThan(steps[i - 1]!.tag);
+        for (let i = 1; i < steps.length; i += 1)
+            expect(steps[i]!.tag).toBeGreaterThan(steps[i - 1]!.tag);
         // Idle time is not banked: the third packet jumps to its real arrival.
         expect(steps[2]!.tag).toBeCloseTo(17, 10);
     });
 
     it("a higher reserved rate yields a smaller tag", () => {
         const packet: Packet[] = [{ flow: "X", arrival: 0, length: 10 }];
-        expect(virtualClock(packet, { X: 5 }).steps[0]!.tag).toBeLessThan(virtualClock(packet, { X: 1 }).steps[0]!.tag);
+        expect(virtualClock(packet, { X: 5 }).steps[0]!.tag).toBeLessThan(
+            virtualClock(packet, { X: 1 }).steps[0]!.tag,
+        );
     });
 
     it("terminates cleanly", () => {

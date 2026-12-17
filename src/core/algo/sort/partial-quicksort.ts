@@ -110,7 +110,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     let partitions = 0;
 
-    const emit = (states: Map<number, EntityState>, description: string, line: number, extra: Record<string, number> = {}): VisualFrame => {
+    const emit = (
+        states: Map<number, EntityState>,
+        description: string,
+        line: number,
+        extra: Record<string, number> = {},
+    ): VisualFrame => {
         const frame: VisualFrame = {
             stepNumber: step,
             entities: makeBars(arr, states),
@@ -127,17 +132,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield emit(new Map(), `Start: order the ${k} smallest of ${n} values.`, 0);
 
     if (k >= n) {
-        yield emit(new Map(), "k covers the whole array, so this is an ordinary quicksort.", 1, { full: 1 });
+        yield emit(new Map(), "k covers the whole array, so this is an ordinary quicksort.", 1, {
+            full: 1,
+        });
         const stack: Array<[number, number]> = n > 1 ? [[0, n - 1]] : [];
         while (stack.length > 0) {
             const [lo, hi] = stack.pop() as [number, number];
             if (lo >= hi) continue;
             const p = partition(arr, lo, hi);
             partitions += 1;
-            yield emit(new Map([[p, "pivot"]]), `Partition [${lo}..${hi}] around ${arr[p]}; pivot lands at ${p}.`, 1, { lo, hi, p });
+            yield emit(
+                new Map([[p, "pivot"]]),
+                `Partition [${lo}..${hi}] around ${arr[p]}; pivot lands at ${p}.`,
+                1,
+                { lo, hi, p },
+            );
             stack.push([p + 1, hi], [lo, p - 1]);
         }
-        yield emit(new Map(arr.map((_, index) => [index, "sorted" as EntityState])), "Fully sorted.", 6);
+        yield emit(
+            new Map(arr.map((_, index) => [index, "sorted" as EntityState])),
+            "Fully sorted.",
+            6,
+        );
         return;
     }
 
@@ -153,19 +169,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let i = 0; i < lo; i += 1) rangeStates.set(i, "visited");
         for (let i = hi + 1; i < n; i += 1) rangeStates.set(i, "visited");
         rangeStates.set(p, "pivot");
-        yield emit(rangeStates, `Partition [${lo}..${hi}] around ${arr[p]}; pivot lands at ${p}.`, 2, { lo, hi, p });
+        yield emit(
+            rangeStates,
+            `Partition [${lo}..${hi}] around ${arr[p]}; pivot lands at ${p}.`,
+            2,
+            { lo, hi, p },
+        );
 
         if (p === target) break;
         if (p < target) {
-            yield emit(rangeStates, `Pivot ${p} is left of ${target}: keep the right side.`, 4, { lo, hi, p });
+            yield emit(rangeStates, `Pivot ${p} is left of ${target}: keep the right side.`, 4, {
+                lo,
+                hi,
+                p,
+            });
             lo = p + 1;
         } else {
-            yield emit(rangeStates, `Pivot ${p} is right of ${target}: keep the left side.`, 4, { lo, hi, p });
+            yield emit(rangeStates, `Pivot ${p} is right of ${target}: keep the left side.`, 4, {
+                lo,
+                hi,
+                p,
+            });
             hi = p - 1;
         }
     }
 
-    yield emit(new Map([[target, "comparing"]]), `The k-th smallest sits at index ${target}.`, 3, { target });
+    yield emit(new Map([[target, "comparing"]]), `The k-th smallest sits at index ${target}.`, 3, {
+        target,
+    });
 
     const stack: Array<[number, number]> = k > 1 ? [[0, k - 1]] : [];
     while (stack.length > 0) {
@@ -173,7 +204,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (left >= right) continue;
         const p = partition(arr, left, right);
         partitions += 1;
-        yield emit(new Map([[p, "pivot"]]), `Order the prefix: pivot ${arr[p]} lands at ${p}.`, 5, { lo: left, hi: right, p });
+        yield emit(new Map([[p, "pivot"]]), `Order the prefix: pivot ${arr[p]} lands at ${p}.`, 5, {
+            lo: left,
+            hi: right,
+            p,
+        });
         stack.push([p + 1, right], [left, p - 1]);
     }
 

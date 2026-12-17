@@ -53,8 +53,7 @@ function makeCells(
     const entities: VisualEntity[] = [];
     const n = matrix.length;
     schedule.forEach((operation, index) => {
-        const state: EntityState =
-            index === pair[0] || index === pair[1] ? "comparing" : "idle";
+        const state: EntityState = index === pair[0] || index === pair[1] ? "comparing" : "idle";
         entities.push({
             id: `cell-op-${index}`,
             type: "cell",
@@ -97,16 +96,17 @@ function makeCells(
 /** The conflict serializability generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SerialInput | null) ?? {};
-    const raw = Array.isArray(task.schedule) && task.schedule.length > 0
-        ? task.schedule
-        : [
-              { txn: 1, op: "r" as const, item: "A" },
-              { txn: 2, op: "r" as const, item: "B" },
-              { txn: 1, op: "w" as const, item: "A" },
-              { txn: 2, op: "w" as const, item: "B" },
-              { txn: 3, op: "r" as const, item: "A" },
-              { txn: 3, op: "w" as const, item: "B" },
-          ];
+    const raw =
+        Array.isArray(task.schedule) && task.schedule.length > 0
+            ? task.schedule
+            : [
+                  { txn: 1, op: "r" as const, item: "A" },
+                  { txn: 2, op: "r" as const, item: "B" },
+                  { txn: 1, op: "w" as const, item: "A" },
+                  { txn: 2, op: "w" as const, item: "B" },
+                  { txn: 3, op: "r" as const, item: "A" },
+                  { txn: 3, op: "w" as const, item: "B" },
+              ];
     const schedule: Operation[] = raw.slice(0, 20).map((operation) => ({
         txn: Math.floor(Number(operation?.txn ?? 0)),
         op: operation?.op === "w" ? "w" : "r",
@@ -150,11 +150,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const first = schedule[i]!;
             const second = schedule[j]!;
             if (first.item !== second.item) continue;
-            yield emit(
-                `Operations ${i} and ${j} both touch item ${first.item}.`,
-                1,
-                [i, j],
-            );
+            yield emit(`Operations ${i} and ${j} both touch item ${first.item}.`, 1, [i, j]);
             if (first.txn === second.txn || (first.op === "r" && second.op === "r")) {
                 continue;
             }
@@ -166,7 +162,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const from = indexOf.get(first.txn) ?? 0;
             const to = indexOf.get(second.txn) ?? 0;
             if (matrix[from]?.[to]) {
-                yield emit(`Edge T${first.txn} to T${second.txn} is already present.`, 4, [i, j], [from, to]);
+                yield emit(
+                    `Edge T${first.txn} to T${second.txn} is already present.`,
+                    4,
+                    [i, j],
+                    [from, to],
+                );
             } else {
                 matrix[from]![to] = true;
                 edges.push([first.txn, second.txn]);

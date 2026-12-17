@@ -176,13 +176,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield emit(new Map(), "PESort: maintain a sorted prefix S and an unsorted remainder U.", 0);
 
-    function* pes(lo: number, hi: number, sortedLen: number): Generator<VisualFrame, void, unknown> {
+    function* pes(
+        lo: number,
+        hi: number,
+        sortedLen: number,
+    ): Generator<VisualFrame, void, unknown> {
         const length = hi - lo;
         if (length <= THRESHOLD) {
             comparisons += insertionSort(arr, lo, hi);
             const done = new Map<number, EntityState>();
             for (let i = lo; i < hi; i += 1) done.set(i, "sorted");
-            yield emit(done, `Range [${lo}, ${hi}) is small; insertion sort finishes it.`, 2, { lo, hi });
+            yield emit(done, `Range [${lo}, ${hi}) is small; insertion sort finishes it.`, 2, {
+                lo,
+                hi,
+            });
             return;
         }
 
@@ -219,7 +226,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const rightLen = lo + s - mid;
         if (hi - lo - s < rightLen) {
             comparisons += insertionSort(arr, lo, hi);
-            yield emit(new Map<number, EntityState>([[lo, "sorted"]]), `The remainder is smaller than R; insertion sort finishes [${lo}, ${hi}).`, 2, { lo, hi });
+            yield emit(
+                new Map<number, EntityState>([[lo, "sorted"]]),
+                `The remainder is smaller than R; insertion sort finishes [${lo}, ${hi}).`,
+                2,
+                { lo, hi },
+            );
             return;
         }
         const rightStart = hi - rightLen;
@@ -245,7 +257,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const moved = new Map<number, EntityState>();
         for (let i = mid; i < lo + s; i += 1) moved.set(i, "highlight");
         for (let i = rightStart; i < hi; i += 1) moved.set(i, "highlight");
-        yield emit(moved, `Moved R of length ${rightLen} to [${rightStart}, ${hi}).`, 4, { lo, hi });
+        yield emit(moved, `Moved R of length ${rightLen} to [${rightStart}, ${hi}).`, 4, {
+            lo,
+            hi,
+        });
 
         let i = mid;
         let j = rightStart - 1;

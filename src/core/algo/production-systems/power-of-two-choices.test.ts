@@ -61,7 +61,9 @@ describe("Power of Two Choices Load Balancing", () => {
             const first = expected.steps[i]!.first;
             const second = expected.steps[i]!.second;
             const chosen = expected.steps[i]!.chosen;
-            expect(priorLoads[chosen]!).toBeLessThanOrEqual(priorLoads[chosen === first ? second : first]!);
+            expect(priorLoads[chosen]!).toBeLessThanOrEqual(
+                priorLoads[chosen === first ? second : first]!,
+            );
         }
     });
 

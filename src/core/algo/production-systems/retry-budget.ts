@@ -29,7 +29,12 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 const SLOT_NAMES = ["budget", "retries", "rejected", "successes"];
 
 function makeBars(state: Record<string, number>, active: number): VisualEntity[] {
-    const values = [state["budget"] ?? 0, state["retries"] ?? 0, state["rejected"] ?? 0, state["successes"] ?? 0];
+    const values = [
+        state["budget"] ?? 0,
+        state["retries"] ?? 0,
+        state["rejected"] ?? 0,
+        state["successes"] ?? 0,
+    ];
     return SLOT_NAMES.map((name, index) => {
         const value = values[index] ?? 0;
         const isBudget = index === 0;
@@ -52,9 +57,13 @@ function makeBars(state: Record<string, number>, active: number): VisualEntity[]
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
-        (input as
-            | { outcomes?: boolean[]; budget?: number; retryCost?: number; successCredit?: number; cap?: number }
-            | null) ?? {};
+        (input as {
+            outcomes?: boolean[];
+            budget?: number;
+            retryCost?: number;
+            successCredit?: number;
+            cap?: number;
+        } | null) ?? {};
     const outcomes = Array.isArray(task.outcomes)
         ? task.outcomes.map((value) => value === true)
         : [false, false, false, false, false, true, false, false, true, false];
@@ -123,7 +132,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                       : "No token is available, so no retry is sent.",
                 codeLineNumber: line,
                 layout: "array",
-                meta: { ...state, index, outcome: ok ? "success" : line === 3 ? "retry" : "rejected" },
+                meta: {
+                    ...state,
+                    index,
+                    outcome: ok ? "success" : line === 3 ? "retry" : "rejected",
+                },
             };
             step += 1;
         }
@@ -133,7 +146,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(state, 0),
         edges: [],
-        description: "Only successful traffic refills the budget, so an outage cannot sustain a retry storm.",
+        description:
+            "Only successful traffic refills the budget, so an outage cannot sustain a retry storm.",
         codeLineNumber: 5,
         layout: "array",
         meta: { ...state },
@@ -183,8 +197,26 @@ const module: AlgorithmModule = {
     complexity: { time: "O(requests)", space: "O(1)" },
     defaultInput: {
         outcomes: [
-            false, false, false, false, true, false, false, false, true, false,
-            false, false, true, true, false, false, true, true, true, true,
+            false,
+            false,
+            false,
+            false,
+            true,
+            false,
+            false,
+            false,
+            true,
+            false,
+            false,
+            false,
+            true,
+            true,
+            false,
+            false,
+            true,
+            true,
+            true,
+            true,
         ],
         budget: 3,
         retryCost: 1,

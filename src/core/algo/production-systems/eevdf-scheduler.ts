@@ -92,7 +92,10 @@ export function simulateEevdf(tasks: EevdfTask[], slice: number): EevdfResult {
         const deadlines = tasks.map((_, i) => vruntimes[i]! + quantum / weights[i]!);
         let chosen = eligible[0]!;
         for (const i of eligible) {
-            if (deadlines[i]! < deadlines[chosen]! || (deadlines[i] === deadlines[chosen] && i < chosen)) {
+            if (
+                deadlines[i]! < deadlines[chosen]! ||
+                (deadlines[i] === deadlines[chosen] && i < chosen)
+            ) {
                 chosen = i;
             }
         }
@@ -114,7 +117,12 @@ export function simulateEevdf(tasks: EevdfTask[], slice: number): EevdfResult {
 }
 
 /** Build the service bars for the current state. */
-function makeBars(tasks: EevdfTask[], served: number[], active: string, eligible: Set<string>): VisualEntity[] {
+function makeBars(
+    tasks: EevdfTask[],
+    served: number[],
+    active: string,
+    eligible: Set<string>,
+): VisualEntity[] {
     return tasks.map((task, index) => {
         let state: EntityState = "idle";
         if (task.id === active) state = "active";
@@ -130,7 +138,12 @@ function makeBars(tasks: EevdfTask[], served: number[], active: string, eligible
             y: 0,
             width: 0,
             height: 0,
-            metadata: { id: task.id, weight: task.weight, burst: task.burst, served: served[index] ?? 0 },
+            metadata: {
+                id: task.id,
+                weight: task.weight,
+                burst: task.burst,
+                served: served[index] ?? 0,
+            },
         };
     });
 }
@@ -172,8 +185,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const index = tasks.findIndex((t) => t.id === scheduled.task);
         const remainingBefore = tasks[index]!.burst - served[index]!;
         const run = Math.min(slice, remainingBefore);
-        const weightSum = tasks.reduce((sum, t, i) => (t.burst - served[i]! > 0 ? sum + t.weight : sum), 0);
-        const average = tasks.reduce((sum, _, i) => (tasks[i]!.burst - served[i]! > 0 ? sum + served[i]! : sum), 0) / weightSum;
+        const weightSum = tasks.reduce(
+            (sum, t, i) => (t.burst - served[i]! > 0 ? sum + t.weight : sum),
+            0,
+        );
+        const average =
+            tasks.reduce(
+                (sum, _, i) => (tasks[i]!.burst - served[i]! > 0 ? sum + served[i]! : sum),
+                0,
+            ) / weightSum;
         const lags = served.map((s, i) => s / tasks[i]!.weight - average);
         const eligible = new Set(tasks.filter((_, i) => lags[i]! <= 0).map((t) => t.id));
 
@@ -205,7 +225,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Running ${scheduled.task} for ${run} time unit(s); it has now received ${served[index]} of ${tasks[index]!.burst}.`,
             codeLineNumber: 3,
             layout: "array",
-            meta: { phase: "run", selected: scheduled.task, run, virtualTime: scheduled.virtualTime, served: [...served] },
+            meta: {
+                phase: "run",
+                selected: scheduled.task,
+                run,
+                virtualTime: scheduled.virtualTime,
+                served: [...served],
+            },
         };
         step += 1;
 
@@ -269,11 +295,14 @@ const module: AlgorithmModule = {
     name: "EEVDF Scheduler",
     category: "production-systems",
     complexity: { time: "O(q * t)", space: "O(t)" },
-    defaultInput: { slice: 2, tasks: [
-        { id: "A", weight: 1, burst: 4 },
-        { id: "B", weight: 2, burst: 4 },
-        { id: "C", weight: 1, burst: 2 },
-    ] },
+    defaultInput: {
+        slice: 2,
+        tasks: [
+            { id: "A", weight: 1, burst: 4 },
+            { id: "B", weight: 2, burst: 4 },
+            { id: "C", weight: 1, burst: 2 },
+        ],
+    },
     visualType: "array",
     run,
     pseudocode: [

@@ -31,7 +31,10 @@ interface Resident {
 }
 
 /** Independent LFU reference using objects sorted by frequency then recency. */
-function reference(capacity: number, accesses: number[]): { keys: number[]; decisions: boolean[]; evicted: number[] } {
+function reference(
+    capacity: number,
+    accesses: number[],
+): { keys: number[]; decisions: boolean[]; evicted: number[] } {
     let resident: Resident[] = [];
     let clock = 0;
     const decisions: boolean[] = [];
@@ -46,7 +49,9 @@ function reference(capacity: number, accesses: number[]): { keys: number[]; deci
         } else {
             decisions.push(false);
             if (resident.length >= capacity) {
-                const sorted = [...resident].sort((a, b) => a.frequency - b.frequency || a.recency - b.recency);
+                const sorted = [...resident].sort(
+                    (a, b) => a.frequency - b.frequency || a.recency - b.recency,
+                );
                 const victim = sorted[0]!;
                 evicted.push(victim.key);
                 resident = resident.filter((r) => r !== victim);
@@ -72,7 +77,9 @@ describe("LFU cache replacement", () => {
             expect(meta?.["decisions"]).toEqual(want.decisions.map((d) => (d ? 1 : 0)));
             expect(meta?.["evicted"]).toEqual(want.evicted);
             expect(meta?.["keys"]).toEqual(want.keys);
-            expect(Number(meta?.["hits"]) + Number(meta?.["misses"])).toBe(testCase.accesses.length);
+            expect(Number(meta?.["hits"]) + Number(meta?.["misses"])).toBe(
+                testCase.accesses.length,
+            );
         }
     });
 

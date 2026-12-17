@@ -57,8 +57,7 @@ function makeCells(
     for (let col = 0; col < columns; col += 1) {
         const conn = connections[col];
         const busy = Boolean(conn && conn.busyWith);
-        const connState: EntityState =
-            col === activeConn ? "comparing" : busy ? "sorted" : "idle";
+        const connState: EntityState = col === activeConn ? "comparing" : busy ? "sorted" : "idle";
         cells.push({
             id: `conn-${col}`,
             type: "cell" as const,
@@ -100,15 +99,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } | null) ?? {};
     const maxSize = Math.max(1, Math.min(8, Math.floor(Number(task.maxSize ?? 2)) || 2));
     const timeout = Math.max(0, Math.floor(Number(task.timeout ?? 3)) || 0);
-    const raw = Array.isArray(task.requests) && task.requests.length > 0
-        ? task.requests
-        : [
-              { id: "r0", time: 0, hold: 5 },
-              { id: "r1", time: 0, hold: 2 },
-              { id: "r2", time: 1, hold: 4 },
-              { id: "r3", time: 1, hold: 1 },
-              { id: "r4", time: 2, hold: 1 },
-          ];
+    const raw =
+        Array.isArray(task.requests) && task.requests.length > 0
+            ? task.requests
+            : [
+                  { id: "r0", time: 0, hold: 5 },
+                  { id: "r1", time: 0, hold: 2 },
+                  { id: "r2", time: 1, hold: 4 },
+                  { id: "r3", time: 1, hold: 1 },
+                  { id: "r4", time: 2, hold: 1 },
+              ];
     const requests: Request[] = raw
         .map((request, index) => ({
             id: typeof request?.id === "string" ? request.id : `r${index}`,
@@ -149,7 +149,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             (best, c) => (c.busyWith ? Math.min(best, c.releaseAt) : best),
             Number.POSITIVE_INFINITY,
         );
-        const nextDeadline = waiters.reduce((best, w) => Math.min(best, w.deadline), Number.POSITIVE_INFINITY);
+        const nextDeadline = waiters.reduce(
+            (best, w) => Math.min(best, w.deadline),
+            Number.POSITIVE_INFINITY,
+        );
         const t = Math.min(nextArrival, nextRelease, nextDeadline);
         if (!Number.isFinite(t)) break;
         now = Math.max(now, t);
@@ -166,7 +169,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Tick ${now}: returned ${released.map((c) => `C${c.slot}`).join(", ")}.`,
                 codeLineNumber: 2,
                 layout: "grid",
-                meta: { rows: 2, cols: columns, maxSize, timeout, now, accepted: [...accepted], rejected: [...rejected], peak },
+                meta: {
+                    rows: 2,
+                    cols: columns,
+                    maxSize,
+                    timeout,
+                    now,
+                    accepted: [...accepted],
+                    rejected: [...rejected],
+                    peak,
+                },
             };
             step += 1;
         }
@@ -182,7 +194,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     description: `Tick ${now}: waiter ${waiter.id} passed its deadline ${waiter.deadline} and is rejected.`,
                     codeLineNumber: 6,
                     layout: "grid",
-                    meta: { rows: 2, cols: columns, maxSize, timeout, now, accepted: [...accepted], rejected: [...rejected], peak },
+                    meta: {
+                        rows: 2,
+                        cols: columns,
+                        maxSize,
+                        timeout,
+                        now,
+                        accepted: [...accepted],
+                        rejected: [...rejected],
+                        peak,
+                    },
                 };
             } else {
                 const conn = connections.find((c) => !c.busyWith)!;
@@ -197,7 +218,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     description: `Tick ${now}: connection ${conn.slot} handed to waiter ${waiter.id} until ${conn.releaseAt}.`,
                     codeLineNumber: 3,
                     layout: "grid",
-                    meta: { rows: 2, cols: columns, maxSize, timeout, now, accepted: [...accepted], rejected: [...rejected], peak },
+                    meta: {
+                        rows: 2,
+                        cols: columns,
+                        maxSize,
+                        timeout,
+                        now,
+                        accepted: [...accepted],
+                        rejected: [...rejected],
+                        peak,
+                    },
                 };
             }
             step += 1;
@@ -213,7 +243,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Tick ${now}: waiter ${waiter.id} exceeded the timeout and is rejected.`,
                 codeLineNumber: 6,
                 layout: "grid",
-                meta: { rows: 2, cols: columns, maxSize, timeout, now, accepted: [...accepted], rejected: [...rejected], peak },
+                meta: {
+                    rows: 2,
+                    cols: columns,
+                    maxSize,
+                    timeout,
+                    now,
+                    accepted: [...accepted],
+                    rejected: [...rejected],
+                    peak,
+                },
             };
             step += 1;
         }
@@ -234,7 +273,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     description: `Tick ${now}: request ${request.id} takes connection ${free.slot} until ${free.releaseAt}.`,
                     codeLineNumber: firstArrival ? 1 : 4,
                     layout: "grid",
-                    meta: { rows: 2, cols: columns, maxSize, timeout, now, accepted: [...accepted], rejected: [...rejected], peak },
+                    meta: {
+                        rows: 2,
+                        cols: columns,
+                        maxSize,
+                        timeout,
+                        now,
+                        accepted: [...accepted],
+                        rejected: [...rejected],
+                        peak,
+                    },
                 };
             } else if (timeout <= 0) {
                 rejected.push(request.id);
@@ -245,10 +293,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     description: `Tick ${now}: request ${request.id} finds no connection and no waiting is allowed.`,
                     codeLineNumber: 6,
                     layout: "grid",
-                    meta: { rows: 2, cols: columns, maxSize, timeout, now, accepted: [...accepted], rejected: [...rejected], peak },
+                    meta: {
+                        rows: 2,
+                        cols: columns,
+                        maxSize,
+                        timeout,
+                        now,
+                        accepted: [...accepted],
+                        rejected: [...rejected],
+                        peak,
+                    },
                 };
             } else {
-                waiters.push({ id: request.id, arrival: now, hold: request.hold, deadline: now + timeout });
+                waiters.push({
+                    id: request.id,
+                    arrival: now,
+                    hold: request.hold,
+                    deadline: now + timeout,
+                });
                 yield {
                     stepNumber: step,
                     entities: makeCells(connections, waiters, columns, -1, waiters.length - 1),
@@ -256,7 +318,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     description: `Tick ${now}: request ${request.id} waits until ${now + timeout} for a connection.`,
                     codeLineNumber: 5,
                     layout: "grid",
-                    meta: { rows: 2, cols: columns, maxSize, timeout, now, accepted: [...accepted], rejected: [...rejected], peak },
+                    meta: {
+                        rows: 2,
+                        cols: columns,
+                        maxSize,
+                        timeout,
+                        now,
+                        accepted: [...accepted],
+                        rejected: [...rejected],
+                        peak,
+                    },
                 };
             }
             firstArrival = false;
@@ -271,7 +342,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: ${accepted.length} accepted, ${rejected.length} rejected, peak concurrency ${peak} of ${maxSize}.`,
         codeLineNumber: 7,
         layout: "grid",
-        meta: { rows: 2, cols: columns, maxSize, timeout, now, accepted: [...accepted], rejected: [...rejected], peak, done: true },
+        meta: {
+            rows: 2,
+            cols: columns,
+            maxSize,
+            timeout,
+            now,
+            accepted: [...accepted],
+            rejected: [...rejected],
+            peak,
+            done: true,
+        },
     };
 }
 

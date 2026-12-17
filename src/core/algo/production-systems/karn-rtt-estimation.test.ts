@@ -64,8 +64,16 @@ describe("Karn RTT Estimation", () => {
                 { kind: "ack", rtt: 200, retransmitted: true },
                 { kind: "ack", rtt: 110 },
             ],
-            [{ kind: "ack", rtt: 40 }, { kind: "ack", rtt: 40 }, { kind: "ack", rtt: 40 }],
-            [{ kind: "timeout" }, { kind: "timeout" }, { kind: "ack", rtt: 250, retransmitted: true }],
+            [
+                { kind: "ack", rtt: 40 },
+                { kind: "ack", rtt: 40 },
+                { kind: "ack", rtt: 40 },
+            ],
+            [
+                { kind: "timeout" },
+                { kind: "timeout" },
+                { kind: "ack", rtt: 250, retransmitted: true },
+            ],
             [
                 { kind: "ack", rtt: 500 },
                 { kind: "timeout" },
@@ -102,7 +110,9 @@ describe("Karn RTT Estimation", () => {
         const first = [...mod.run(mod.defaultInput)];
         const second = [...mod.run(mod.defaultInput)];
         checkFrames(first);
-        expect(second.map((frame) => frame.description)).toEqual(first.map((frame) => frame.description));
+        expect(second.map((frame) => frame.description)).toEqual(
+            first.map((frame) => frame.description),
+        );
         const final = first[first.length - 1]?.meta;
         const expected = reference((mod.defaultInput as { events: RttEvent[] }).events);
         expect(Number(final?.["rto"])).toBeCloseTo(expected.rto, 9);

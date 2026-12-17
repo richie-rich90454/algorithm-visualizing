@@ -26,7 +26,10 @@ function solve3(matrix: number[][], rhs: number[]): number[] | null {
     for (let col = 0; col < 3; col += 1) {
         let pivot = col;
         for (let r = col + 1; r < 3; r += 1) {
-            if (Math.abs((A[r] as number[])[col] as number) > Math.abs((A[pivot] as number[])[col] as number)) {
+            if (
+                Math.abs((A[r] as number[])[col] as number) >
+                Math.abs((A[pivot] as number[])[col] as number)
+            ) {
                 pivot = r;
             }
         }
@@ -39,7 +42,9 @@ function solve3(matrix: number[][], rhs: number[]): number[] | null {
         for (let r = col + 1; r < 3; r += 1) {
             const factor = ((A[r] as number[])[col] as number) / pv;
             for (let c = col; c < 3; c += 1) {
-                (A[r] as number[])[c] = ((A[r] as number[])[c] as number) - factor * ((A[col] as number[])[c] as number);
+                (A[r] as number[])[c] =
+                    ((A[r] as number[])[c] as number) -
+                    factor * ((A[col] as number[])[c] as number);
             }
             b[r] = (b[r] as number) - factor * (b[col] as number);
         }
@@ -68,7 +73,9 @@ function remezStep(xs: number[], signs: number[]): { a: number; b: number; E: nu
         rhs.push(f(x));
     }
     const solution = solve3(M, rhs);
-    return solution ? { a: solution[0] as number, b: solution[1] as number, E: solution[2] as number } : null;
+    return solution
+        ? { a: solution[0] as number, b: solution[1] as number, E: solution[2] as number }
+        : null;
 }
 
 function makeBars(errors: number[], coefficients: number[], active: number): VisualEntity[] {
@@ -96,14 +103,16 @@ function makeBars(errors: number[], coefficients: number[], active: number): Vis
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { iterations?: number; tol?: number; initialMiddle?: number } | null) ?? {};
+    const task =
+        (input as { iterations?: number; tol?: number; initialMiddle?: number } | null) ?? {};
     const iterations = Math.max(1, Math.min(20, Math.floor(Number(task.iterations ?? 8)) || 8));
     const tol = Math.max(1e-14, Number(task.tol ?? 1e-12));
     const left = INTERVAL[0];
     const right = INTERVAL[1];
-    let middle = typeof task.initialMiddle === "number"
-        ? Math.min(right - 1e-6, Math.max(left + 1e-6, task.initialMiddle))
-        : 0.5;
+    let middle =
+        typeof task.initialMiddle === "number"
+            ? Math.min(right - 1e-6, Math.max(left + 1e-6, task.initialMiddle))
+            : 0.5;
     const signs = [1, -1, 1];
     let step = 0;
 
@@ -121,7 +130,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let lastA = 0;
     let lastB = 0;
     let lastE = 0;
+    let lastMoved = Number.POSITIVE_INFINITY;
+    yield {
+        stepNumber: step,
+        entities: makeBars([0, 0, 0], [0, 0, 0], -1),
+        edges: [],
+        description: `Reference signs alternate as ${signs.map((s) => (s > 0 ? "+" : "-")).join(" ")} at left, middle, right.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { interval: INTERVAL, signs, middle },
+    };
+    step += 1;
     for (let k = 0; k < iterations; k += 1) {
+        const detailed = k === 0;
         const xs = [left, middle, right];
         const solution = remezStep(xs, signs);
         if (!solution) {
@@ -137,6 +158,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             return;
         }
         const { a, b, E } = solution;
+        if (detailed) {
+            yield {
+                stepNumber: step,
+                entities: makeBars([0, 0, 0], [a, b, E], 2),
+                edges: [],
+                description: `Solved a=${a.toFixed(6)}, b=${b.toFixed(6)}, E=${E.toFixed(8)} so the reference errors alternate.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { a, b, E, reference: xs, iteration: k + 1 },
+            };
+            step += 1;
+        }
         const errors = xs.map((x) => Math.exp(x) - (a * x + b));
         lastA = a;
         lastB = b;
@@ -146,7 +179,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(errors, [a, b, E], 1),
             edges: [],
             description: `Exchange ${k + 1}: line ${a.toFixed(6)}x + ${b.toFixed(6)}, equioscillation height ${E.toFixed(8)} at x=${middle.toFixed(6)}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "array",
             meta: {
                 a,
@@ -165,11 +198,50 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const nextMiddle = a > 0 ? Math.log(a) : middle;
         const clamped = Math.min(right - 1e-9, Math.max(left + 1e-9, nextMiddle));
         const moved = Math.abs(clamped - middle);
+        lastMoved = moved;
+        if (detailed) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(errors, [a, b, E], 4),
+                edges: [],
+                description: `Error derivative vanishes at x=ln(a)=${nextMiddle.toFixed(6)}, the new interior extremum.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: { a, b, E, nextMiddle, moved },
+            };
+            step += 1;
+        }
         middle = clamped;
+        if (detailed) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(errors, [a, b, E], 0),
+                edges: [],
+                description: `Replaced the interior reference point with ${middle.toFixed(6)} (moved ${moved.toExponential(2)}).`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: { a, b, E, middle, moved },
+            };
+            step += 1;
+        }
         if (moved < tol) {
             break;
         }
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeBars([0, 0, 0], [lastA, lastB, lastE], -1),
+        edges: [],
+        description:
+            lastMoved < tol
+                ? `Interior point moved ${lastMoved.toExponential(2)} < tolerance; exchange converged.`
+                : `Iteration limit reached with the interior point still moving ${lastMoved.toExponential(2)}.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: { converged: lastMoved < tol, middle, iteration: iterations },
+    };
+    step += 1;
 
     const xs = [left, middle, right];
     const finalErrors = xs.map((x) => Math.exp(x) - (lastA * x + lastB));

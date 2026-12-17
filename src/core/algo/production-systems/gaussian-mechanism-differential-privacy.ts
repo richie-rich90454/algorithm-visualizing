@@ -80,10 +80,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const sensitivity = typeof task.sensitivity === "number" ? Math.max(0, task.sensitivity) : 0.1;
     const epsilon = typeof task.epsilon === "number" ? Math.max(0.01, task.epsilon) : 1;
     const delta =
-        typeof task.delta === "number"
-            ? Math.max(1e-12, Math.min(0.5, task.delta))
-            : 1e-5;
-    const releases = typeof task.releases === "number" ? Math.max(1, Math.floor(task.releases)) : 40;
+        typeof task.delta === "number" ? Math.max(1e-12, Math.min(0.5, task.delta)) : 1e-5;
+    const releases =
+        typeof task.releases === "number" ? Math.max(1, Math.floor(task.releases)) : 40;
     const rng = makeRng(typeof task.seed === "number" ? Math.floor(task.seed) : 17);
     const sigma = sigmaFor(sensitivity, epsilon, delta);
 
@@ -99,10 +98,53 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 1;
+    yield {
+        stepNumber: step,
+        entities: makeNodes([value]),
+        edges: [],
+        description: `Calibrated sigma ${sigma.toFixed(4)} from sensitivity ${sensitivity}, epsilon ${epsilon}, and delta ${delta}.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { value, sensitivity, epsilon, delta, sigma, releases: 0, noiseMean: 0 },
+    };
+    step += 1;
     let noiseSum = 0;
     for (let i = 0; i < releases; i += 1) {
+        if (i === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeNodes(drawn.length > 0 ? drawn : [value]),
+                edges: [],
+                description: `Starting release 1 of ${releases}.`,
+                codeLineNumber: 2,
+                layout: "point",
+                meta: { value, sensitivity, epsilon, delta, sigma, releases: 0, noiseMean: 0 },
+            };
+            step += 1;
+        }
         const noise = sigma * normal(rng);
         noiseSum += noise;
+        if (i === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeNodes(drawn.length > 0 ? drawn : [value]),
+                edges: [],
+                description: `Drew a standard normal variate and scaled it by sigma to noise ${noise.toFixed(4)}.`,
+                codeLineNumber: 3,
+                layout: "point",
+                meta: {
+                    value,
+                    sensitivity,
+                    epsilon,
+                    delta,
+                    sigma,
+                    releases: 0,
+                    noise,
+                    noiseMean: 0,
+                },
+            };
+            step += 1;
+        }
         const released = value + noise;
         drawn.push(released);
         yield {
@@ -110,7 +152,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(drawn),
             edges: [],
             description: `Release ${i + 1}: added noise ${noise.toFixed(4)} to obtain ${released.toFixed(4)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 4,
             layout: "point",
             meta: {
                 value,
@@ -133,6 +175,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: [],
         description: `${releases} private releases drawn; noise mean ${(noiseSum / releases).toFixed(4)} with standard deviation ${sigma.toFixed(4)}.`,
         codeLineNumber: 5,
+        layout: "point",
+        meta: {
+            value,
+            sensitivity,
+            epsilon,
+            delta,
+            sigma,
+            releases,
+            noiseMean: noiseSum / releases,
+            releasedValues: drawn,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeNodes(drawn),
+        edges: [],
+        description: `Done: ${releases} release(s) centered near ${value.toFixed(3)} reported.`,
+        codeLineNumber: 6,
         layout: "point",
         meta: {
             value,

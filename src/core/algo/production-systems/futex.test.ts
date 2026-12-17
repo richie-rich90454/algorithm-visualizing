@@ -10,7 +10,12 @@ interface Op {
 }
 
 /** Plain mutex with a FIFO wait queue, used as the independent model. */
-function reference(schedule: Op[]): { events: string[]; acquisitions: number; sleeps: number; wakes: number } {
+function reference(schedule: Op[]): {
+    events: string[];
+    acquisitions: number;
+    sleeps: number;
+    wakes: number;
+} {
     let owner: number | null = null;
     const waiters: number[] = [];
     const events: string[] = [];
@@ -81,7 +86,9 @@ describe("futex", () => {
         for (const scheduleLength of [4, 8, 16]) {
             const schedule = Array.from({ length: scheduleLength }, (_, i) => ({
                 thread: i % 3,
-                action: (i % 3 === 0 ? "lock" : i % 2 === 0 ? "unlock" : "lock") as "lock" | "unlock",
+                action: (i % 3 === 0 ? "lock" : i % 2 === 0 ? "unlock" : "lock") as
+                    | "lock"
+                    | "unlock",
             }));
             const frames = [...mod.run({ threads: 3, schedule })];
             for (const frame of frames) {

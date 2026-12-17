@@ -50,14 +50,7 @@ describe("PermutationEnumerationSort", () => {
     });
 
     it("finds a sorted permutation of the input", () => {
-        const cases = [
-            [4, 2, 6, 1, 5, 3],
-            [3, 1, 2],
-            [1, 2, 3],
-            [5, 5, 1],
-            [2],
-            [],
-        ];
+        const cases = [[4, 2, 6, 1, 5, 3], [3, 1, 2], [1, 2, 3], [5, 5, 1], [2], []];
 
         for (const input of cases) {
             const output = finalValues(drain(input));

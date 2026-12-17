@@ -10,7 +10,8 @@ function normalEquations(a: number[][], b: number[]): number[] {
     const m: number[][] = Array.from({ length: n }, () => new Array<number>(n + 1).fill(0));
     for (let i = 0; i < a.length; i += 1) {
         for (let r = 0; r < n; r += 1) {
-            for (let c = 0; c < n; c += 1) m[r]![c] = (m[r]![c] ?? 0) + (a[i]![r] ?? 0) * (a[i]![c] ?? 0);
+            for (let c = 0; c < n; c += 1)
+                m[r]![c] = (m[r]![c] ?? 0) + (a[i]![r] ?? 0) * (a[i]![c] ?? 0);
             m[r]![n] = (m[r]![n] ?? 0) + (a[i]![r] ?? 0) * (b[i] ?? 0);
         }
     }
@@ -25,7 +26,8 @@ function normalEquations(a: number[][], b: number[]): number[] {
         for (let row = 0; row < n; row += 1) {
             if (row === col) continue;
             const factor = m[row]![col] ?? 0;
-            for (let c = col; c <= n; c += 1) m[row]![c] = (m[row]![c] ?? 0) - factor * (m[col]![c] ?? 0);
+            for (let c = col; c <= n; c += 1)
+                m[row]![c] = (m[row]![c] ?? 0) - factor * (m[col]![c] ?? 0);
         }
     }
     return Array.from({ length: n }, (_, i) => m[i]![n] ?? 0);
@@ -62,10 +64,39 @@ function checkFrames(frames: VisualFrame[], columns: number, pseudocodeLength: n
 describe("LSQR", () => {
     it("matches the normal-equation solution", () => {
         const cases: Array<{ a: number[][]; b: number[] }> = [
-            { a: [[1, 1], [1, 2], [1, 3], [1, 4]], b: [2, 3, 5, 4] },
-            { a: [[1, 1], [1, -1]], b: [3, 1] },
-            { a: [[2, 0], [0, 3], [1, 1]], b: [4, 9, 5] },
-            { a: [[1, 2, 0], [0, 1, 1], [1, 0, 2], [2, 1, 1]], b: [1, 2, 3, 4] },
+            {
+                a: [
+                    [1, 1],
+                    [1, 2],
+                    [1, 3],
+                    [1, 4],
+                ],
+                b: [2, 3, 5, 4],
+            },
+            {
+                a: [
+                    [1, 1],
+                    [1, -1],
+                ],
+                b: [3, 1],
+            },
+            {
+                a: [
+                    [2, 0],
+                    [0, 3],
+                    [1, 1],
+                ],
+                b: [4, 9, 5],
+            },
+            {
+                a: [
+                    [1, 2, 0],
+                    [0, 1, 1],
+                    [1, 0, 2],
+                    [2, 1, 1],
+                ],
+                b: [1, 2, 3, 4],
+            },
         ];
         for (const testCase of cases) {
             const expected = normalEquations(testCase.a, testCase.b);
@@ -76,7 +107,12 @@ describe("LSQR", () => {
     });
 
     it("drives the residual estimate down", () => {
-        const a = [[1, 1], [1, 2], [1, 3], [1, 4]];
+        const a = [
+            [1, 1],
+            [1, 2],
+            [1, 3],
+            [1, 4],
+        ];
         const b = [2, 3, 5, 4];
         const result = lsqr(a, b, 6, 1e-12);
         expect(result.iterations.length).toBeGreaterThan(1);

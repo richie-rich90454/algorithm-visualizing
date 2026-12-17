@@ -38,33 +38,46 @@ interface TableInput {
 }
 
 function normalize(input: TableInput) {
-    const raw = Array.isArray(input.data) && input.data.length > 0
-        ? input.data.slice(0, 20)
-        : [
-              [72, 4, 9, 1],
-              [45, 7, 2, 8],
-              [88, 1, 5, 3],
-              [51, 9, 4, 6],
-              [30, 2, 8, 7],
-              [64, 3, 6, 2],
-          ];
+    const raw =
+        Array.isArray(input.data) && input.data.length > 0
+            ? input.data.slice(0, 20)
+            : [
+                  [72, 4, 9, 1],
+                  [45, 7, 2, 8],
+                  [88, 1, 5, 3],
+                  [51, 9, 4, 6],
+                  [30, 2, 8, 7],
+                  [64, 3, 6, 2],
+              ];
     const rows = raw.length;
-    const cols = Math.max(1, Math.min(8, Math.max(...raw.map((row) => (Array.isArray(row) ? row.length : 0)))));
+    const cols = Math.max(
+        1,
+        Math.min(8, Math.max(...raw.map((row) => (Array.isArray(row) ? row.length : 0)))),
+    );
     const data = raw.map((row) =>
         Array.from({ length: cols }, (_, col) => {
             const value = Array.isArray(row) ? row[col] : undefined;
             return typeof value === "number" && Number.isFinite(value) ? value : 0;
         }),
     );
-    const predicateColumn = typeof input.predicateColumn === "number" && Number.isFinite(input.predicateColumn)
-        ? Math.max(0, Math.min(cols - 1, Math.floor(input.predicateColumn)))
-        : 0;
+    const predicateColumn =
+        typeof input.predicateColumn === "number" && Number.isFinite(input.predicateColumn)
+            ? Math.max(0, Math.min(cols - 1, Math.floor(input.predicateColumn)))
+            : 0;
     const requested = Array.isArray(input.selectColumns)
         ? input.selectColumns.filter((col) => Number.isInteger(col) && col >= 0 && col < cols)
         : [];
     const unique = [...new Set(requested)];
-    const selectColumns = unique.length > 0 ? unique : Array.from({ length: cols }, (_, col) => col).filter((col) => col !== predicateColumn);
-    const threshold = typeof input.threshold === "number" && Number.isFinite(input.threshold) ? input.threshold : 50;
+    const selectColumns =
+        unique.length > 0
+            ? unique
+            : Array.from({ length: cols }, (_, col) => col).filter(
+                  (col) => col !== predicateColumn,
+              );
+    const threshold =
+        typeof input.threshold === "number" && Number.isFinite(input.threshold)
+            ? input.threshold
+            : 50;
     return { data, rows, cols, predicateColumn, selectColumns, threshold };
 }
 
@@ -144,7 +157,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
     earlyFetches = fetched.size;
-    yield snap(`Early plan: fetch all ${rows * cols} cells of every column for every row.`, 1, { phase: "early" });
+    yield snap(`Early plan: fetch all ${rows * cols} cells of every column for every row.`, 1, {
+        phase: "early",
+    });
 
     for (let r = 0; r < rows; r += 1) {
         const pass = (data[r]?.[predicateColumn] ?? 0) >= threshold;
@@ -176,12 +191,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let r = 0; r < rows; r += 1) {
         fetched.add(key(r, predicateColumn));
         status.set(key(r, predicateColumn), "comparing");
-        yield snap(`Late scan: read only predicate cell (${r}, ${predicateColumn}) = ${data[r]?.[predicateColumn] ?? 0}.`, 4, { phase: "late", row: r });
+        yield snap(
+            `Late scan: read only predicate cell (${r}, ${predicateColumn}) = ${data[r]?.[predicateColumn] ?? 0}.`,
+            4,
+            { phase: "late", row: r },
+        );
         const pass = (data[r]?.[predicateColumn] ?? 0) >= threshold;
         if (pass) {
             survivors.push(r);
             status.set(key(r, predicateColumn), "sorted");
-            yield snap(`Row ${r} passes; remember its row id and fetch nothing else yet.`, 5, { phase: "late", row: r });
+            yield snap(`Row ${r} passes; remember its row id and fetch nothing else yet.`, 5, {
+                phase: "late",
+                row: r,
+            });
         } else {
             status.set(key(r, predicateColumn), "error");
         }
@@ -201,7 +223,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         lateResult.push(selectColumns.map((col) => data[row]?.[col] ?? 0));
         emitted.push(selectColumns.map((col) => data[row]?.[col] ?? 0));
         for (const col of selectColumns) status.set(key(row, col), "highlight");
-        yield snap(`Emit tuple [${lateResult[lateResult.length - 1]?.join(", ")}] for row ${row}.`, 7, { phase: "late", row });
+        yield snap(
+            `Emit tuple [${lateResult[lateResult.length - 1]?.join(", ")}] for row ${row}.`,
+            7,
+            { phase: "late", row },
+        );
     }
 
     yield snap(

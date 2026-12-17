@@ -71,7 +71,9 @@ describe("Deficit Round Robin", () => {
         const frames = [...mod.run({ flows, quantum: 500 })];
         const final = frames[frames.length - 1]?.meta;
         const sent = final?.["sent"] as string[];
-        const expectedPackets = flows.flatMap((flow) => flow.packets.map((size) => `${flow.id}:${size}`));
+        const expectedPackets = flows.flatMap((flow) =>
+            flow.packets.map((size) => `${flow.id}:${size}`),
+        );
         expect([...sent].sort()).toEqual([...expectedPackets].sort());
         expect(sent.length).toBe(expectedPackets.length);
         for (const frame of frames) {

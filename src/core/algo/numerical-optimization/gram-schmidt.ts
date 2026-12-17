@@ -138,7 +138,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Orthonormal basis complete; maximum deviation from Q^T Q = I is ${orthError.toExponential(2)}.`,
         codeLineNumber: 4,
         layout: "grid",
-        meta: { rows: n, cols: dim, n, q: flatten(q), r: flatten(r), active: -1, orthError, source: flatten(source) },
+        meta: {
+            rows: n,
+            cols: dim,
+            n,
+            q: flatten(q),
+            r: flatten(r),
+            active: -1,
+            orthError,
+            source: flatten(source),
+        },
     };
 }
 

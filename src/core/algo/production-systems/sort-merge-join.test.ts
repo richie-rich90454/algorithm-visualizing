@@ -6,7 +6,10 @@ import { describe, expect, it } from "vitest";
 import mod from "./sort-merge-join";
 import type { VisualFrame } from "@/types";
 
-interface Row { key: number; value: number }
+interface Row {
+    key: number;
+    value: number;
+}
 
 function checkFrames(frames: VisualFrame[]): void {
     expect(frames.length).toBeGreaterThan(2);
@@ -55,21 +58,34 @@ describe("SortMergeJoin", () => {
     });
 
     it("sorts both sides and emits the full group cross product", () => {
-        const left = [{ key: 4, value: 1 }, { key: 2, value: 2 }, { key: 2, value: 3 }, { key: 9, value: 4 }];
-        const right = [{ key: 2, value: 20 }, { key: 2, value: 21 }, { key: 4, value: 40 }];
+        const left = [
+            { key: 4, value: 1 },
+            { key: 2, value: 2 },
+            { key: 2, value: 3 },
+            { key: 9, value: 4 },
+        ];
+        const right = [
+            { key: 2, value: 20 },
+            { key: 2, value: 21 },
+            { key: 4, value: 40 },
+        ];
         const frames = [...mod.run({ left, right })];
         checkFrames(frames);
         const meta = frames[frames.length - 1]?.meta;
         const leftKeys = meta?.["leftKeys"] as number[];
         const rightKeys = meta?.["rightKeys"] as number[];
-        for (let i = 1; i < leftKeys.length; i += 1) expect(leftKeys[i] as number).toBeGreaterThanOrEqual(leftKeys[i - 1] as number);
-        for (let i = 1; i < rightKeys.length; i += 1) expect(rightKeys[i] as number).toBeGreaterThanOrEqual(rightKeys[i - 1] as number);
+        for (let i = 1; i < leftKeys.length; i += 1)
+            expect(leftKeys[i] as number).toBeGreaterThanOrEqual(leftKeys[i - 1] as number);
+        for (let i = 1; i < rightKeys.length; i += 1)
+            expect(rightKeys[i] as number).toBeGreaterThanOrEqual(rightKeys[i - 1] as number);
         expect(matchesFrom(frames)).toEqual(bruteForce(left, right));
         expect(matchesFrom(frames).length).toBe(5);
     });
 
     it("emits no matches for disjoint key sets", () => {
-        const frames = [...mod.run({ left: [{ key: 1, value: 1 }], right: [{ key: 2, value: 2 }] })];
+        const frames = [
+            ...mod.run({ left: [{ key: 1, value: 1 }], right: [{ key: 2, value: 2 }] }),
+        ];
         checkFrames(frames);
         expect(matchesFrom(frames)).toEqual([]);
     });

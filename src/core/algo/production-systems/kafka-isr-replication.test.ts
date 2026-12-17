@@ -49,7 +49,10 @@ function reference(replicas: number, events: IsrEvent[]) {
                 unclean = false;
             } else {
                 const candidates = online.map((up, r) => ({ up, r })).filter((entry) => entry.up);
-                leader = candidates.reduce((best, entry) => (leo[entry.r]! > leo[best.r]! ? entry : best), candidates[0]!).r;
+                leader = candidates.reduce(
+                    (best, entry) => (leo[entry.r]! > leo[best.r]! ? entry : best),
+                    candidates[0]!,
+                ).r;
                 unclean = true;
             }
             epoch += 1;

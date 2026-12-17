@@ -59,7 +59,8 @@ function makeBars(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const deck =
-        Array.isArray(input) && input.every((value) => typeof value === "number" && Number.isFinite(value))
+        Array.isArray(input) &&
+        input.every((value) => typeof value === "number" && Number.isFinite(value))
             ? [...(input as number[])]
             : [...DEFAULT_INPUT];
     const n = deck.length;
@@ -106,7 +107,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const queue: number[] = Array.from({ length: n }, (_, index) => index);
     yield {
         stepNumber: step,
-        entities: makeBars(arrangement, assigned, new Map<number, EntityState>([[queue[0] as number, "pivot"]])),
+        entities: makeBars(
+            arrangement,
+            assigned,
+            new Map<number, EntityState>([[queue[0] as number, "pivot"]]),
+        ),
         edges: [],
         description: `Position queue starts ${queue.join(", ")}.`,
         codeLineNumber: 2,
@@ -118,7 +123,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const card of sorted) {
         yield {
             stepNumber: step,
-            entities: makeBars(arrangement, assigned, new Map<number, EntityState>([[queue[0] as number, "comparing"]])),
+            entities: makeBars(
+                arrangement,
+                assigned,
+                new Map<number, EntityState>([[queue[0] as number, "comparing"]]),
+            ),
             edges: [],
             description: `Next card ${card} goes to position ${queue[0]}.`,
             codeLineNumber: 3,
@@ -132,7 +141,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         assigned[position] = true;
         yield {
             stepNumber: step,
-            entities: makeBars(arrangement, assigned, new Map<number, EntityState>([[position, "sorted"]])),
+            entities: makeBars(
+                arrangement,
+                assigned,
+                new Map<number, EntityState>([[position, "sorted"]]),
+            ),
             edges: [],
             description: `Placed ${card} at position ${position}.`,
             codeLineNumber: 4,
@@ -146,7 +159,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             queue.push(rotated);
             yield {
                 stepNumber: step,
-                entities: makeBars(arrangement, assigned, new Map<number, EntityState>([[rotated, "highlight"]])),
+                entities: makeBars(
+                    arrangement,
+                    assigned,
+                    new Map<number, EntityState>([[rotated, "highlight"]]),
+                ),
                 edges: [],
                 description: `Moved position ${rotated} to the back of the queue.`,
                 codeLineNumber: 5,
@@ -162,7 +179,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(
             arrangement,
             assigned,
-            new Map<number, EntityState>(arrangement.map((_, index) => [index, "sorted"] as [number, EntityState])),
+            new Map<number, EntityState>(
+                arrangement.map((_, index) => [index, "sorted"] as [number, EntityState]),
+            ),
         ),
         edges: [],
         description: `Done: arrangement ${arrangement.join(", ")} reveals the cards in increasing order.`,

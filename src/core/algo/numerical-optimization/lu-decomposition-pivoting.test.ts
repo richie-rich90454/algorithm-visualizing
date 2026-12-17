@@ -100,7 +100,14 @@ describe("LU Decomposition with Partial Pivoting", () => {
     });
 
     it("reports singularity instead of dividing by zero", () => {
-        const frames = [...mod.run({ matrix: [[1, 2], [2, 4]] })];
+        const frames = [
+            ...mod.run({
+                matrix: [
+                    [1, 2],
+                    [2, 4],
+                ],
+            }),
+        ];
         const meta = frames[frames.length - 1]?.meta;
         expect(meta["singular"]).toBe(true);
         expect(meta["l"]).toBeUndefined();

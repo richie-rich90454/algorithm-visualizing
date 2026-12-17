@@ -72,9 +72,9 @@ function check(totalBlocks: number, inodes: Inode[], free: number[]): FsckResult
         orphan,
         missing,
         doubleFree,
-        freeAfterRepair: [...new Set([...free.filter((b) => b >= 0 && b < totalBlocks), ...orphan])].sort(
-            (a, b) => a - b,
-        ),
+        freeAfterRepair: [
+            ...new Set([...free.filter((b) => b >= 0 && b < totalBlocks), ...orphan]),
+        ].sort((a, b) => a - b),
     };
 }
 
@@ -109,7 +109,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const isFree = result.freeAfterRepair.includes(b) && !result.orphan.includes(b);
             let state: EntityState = isFree ? "idle" : count === 1 ? "sorted" : "unvisited";
             if (count > 1) state = "error";
-            if (result.orphan.includes(b)) state = phase === "orphan" || phase === "final" ? "active" : "comparing";
+            if (result.orphan.includes(b))
+                state = phase === "orphan" || phase === "final" ? "active" : "comparing";
             if (result.doubleFree.includes(b)) state = "error";
             if (b === activeBlock && phase === "scan") state = "comparing";
             if (phase === "multiply" && result.multiply.includes(b)) state = "highlight";
@@ -195,7 +196,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Found ${result.orphan.length} orphan block(s): [${result.orphan.join(",")}]; returning them to the free list.`,
         codeLineNumber: 3,
         layout: "grid",
-        meta: { ...commonMeta, phase: "orphan", orphan: result.orphan, freeAfterRepair: result.freeAfterRepair },
+        meta: {
+            ...commonMeta,
+            phase: "orphan",
+            orphan: result.orphan,
+            freeAfterRepair: result.freeAfterRepair,
+        },
     };
     step += 1;
     yield {
@@ -208,7 +214,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { ...commonMeta, phase: "missing", missing: result.missing },
     };
     step += 1;
-    const problemCount = result.multiply.length + result.orphan.length + result.missing.length + result.doubleFree.length;
+    const problemCount =
+        result.multiply.length +
+        result.orphan.length +
+        result.missing.length +
+        result.doubleFree.length;
     yield {
         stepNumber: step,
         entities: cells(-1, "final"),

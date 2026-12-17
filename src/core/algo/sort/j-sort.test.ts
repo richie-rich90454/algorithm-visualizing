@@ -40,9 +40,7 @@ describe("J-Sort", () => {
             const final = frames[frames.length - 1];
             expect(final).toBeDefined();
             const actual = final?.entities.map((e) => Number(e.value)) ?? [];
-            const expected = [...values].sort(
-                (a, b) => String(a).localeCompare(String(b), "en"),
-            );
+            const expected = [...values].sort((a, b) => String(a).localeCompare(String(b), "en"));
             expect(actual).toEqual(expected);
         }
     });

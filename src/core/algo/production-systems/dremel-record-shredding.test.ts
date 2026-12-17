@@ -37,11 +37,26 @@ describe("Dremel record shredding", () => {
         const frames = [...mod.run(mod.defaultInput)];
         checkFrames(frames);
         const final = frames[frames.length - 1]?.meta;
-        expect(final?.["idLevels"]).toEqual([[0, 0], [0, 0], [0, 0]]);
+        expect(final?.["idLevels"]).toEqual([
+            [0, 0],
+            [0, 0],
+            [0, 0],
+        ]);
         expect(final?.["idValues"]).toEqual(["1", "2", "3"]);
-        expect(final?.["langLevels"]).toEqual([[0, 2], [1, 1], [0, 0], [0, 2]]);
+        expect(final?.["langLevels"]).toEqual([
+            [0, 2],
+            [1, 1],
+            [0, 0],
+            [0, 2],
+        ]);
         expect(final?.["langValues"]).toEqual(["en", "null", "null", "fr"]);
-        expect(final?.["codeLevels"]).toEqual([[0, 2], [2, 2], [1, 2], [0, 0], [0, 1]]);
+        expect(final?.["codeLevels"]).toEqual([
+            [0, 2],
+            [2, 2],
+            [1, 2],
+            [0, 0],
+            [0, 1],
+        ]);
         expect(final?.["codeValues"]).toEqual(["a", "b", "c", "null", "null"]);
     });
 
@@ -79,9 +94,18 @@ describe("Dremel record shredding", () => {
         ];
         checkFrames(frames);
         const final = frames[frames.length - 1]?.meta;
-        expect(final?.["idLevels"]).toEqual([[0, 0], [0, 0]]);
-        expect(final?.["langLevels"]).toEqual([[0, 2], [0, 0]]);
-        expect(final?.["codeLevels"]).toEqual([[0, 2], [0, 0]]);
+        expect(final?.["idLevels"]).toEqual([
+            [0, 0],
+            [0, 0],
+        ]);
+        expect(final?.["langLevels"]).toEqual([
+            [0, 2],
+            [0, 0],
+        ]);
+        expect(final?.["codeLevels"]).toEqual([
+            [0, 2],
+            [0, 0],
+        ]);
     });
 
     it("references every pseudocode line on the default input", () => {

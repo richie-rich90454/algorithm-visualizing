@@ -104,19 +104,22 @@ function makeCells(
 
 /** The LSM read-path generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        key?: string;
-        memtable?: Record<string, number | string>;
-        levels?: TableInput[][];
-    } | null) ?? {};
+    const task =
+        (input as {
+            key?: string;
+            memtable?: Record<string, number | string>;
+            levels?: TableInput[][];
+        } | null) ?? {};
     const key = typeof task.key === "string" ? task.key : "k47";
-    const memtable = task.memtable && typeof task.memtable === "object" ? task.memtable : { b: "2" };
-    const levels = Array.isArray(task.levels) && task.levels.length > 0
-        ? task.levels
-        : [
-            [{ id: "s0", minKey: "a", maxKey: "m", keys: { a: "1", c: "3" } }],
-            [{ id: "s1", minKey: "k", maxKey: "z", keys: { k47: "47", z: "26" } }],
-        ];
+    const memtable =
+        task.memtable && typeof task.memtable === "object" ? task.memtable : { b: "2" };
+    const levels =
+        Array.isArray(task.levels) && task.levels.length > 0
+            ? task.levels
+            : [
+                  [{ id: "s0", minKey: "a", maxKey: "m", keys: { a: "1", c: "3" } }],
+                  [{ id: "s1", minKey: "k", maxKey: "z", keys: { k47: "47", z: "26" } }],
+              ];
 
     const labels = [`memtable(${Object.keys(memtable).length})`];
     for (let level = 0; level < levels.length; level += 1) {

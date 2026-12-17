@@ -24,9 +24,11 @@ function reference(config: Config) {
         const longSlice = config.bad.slice(Math.max(0, t - config.longWindow + 1), t + 1);
         const shortSlice = config.bad.slice(Math.max(0, t - config.shortWindow + 1), t + 1);
         const longBurn =
-            longSlice.reduce((a, b) => a + b, 0) / (longSlice.length * config.requestsPerMinute * budget);
+            longSlice.reduce((a, b) => a + b, 0) /
+            (longSlice.length * config.requestsPerMinute * budget);
         const shortBurn =
-            shortSlice.reduce((a, b) => a + b, 0) / (shortSlice.length * config.requestsPerMinute * budget);
+            shortSlice.reduce((a, b) => a + b, 0) /
+            (shortSlice.length * config.requestsPerMinute * budget);
         longBurns.push(longBurn);
         shortBurns.push(shortBurn);
         singles.push(longBurn >= config.threshold);
@@ -73,7 +75,9 @@ describe("Error Budget Burn Rate", () => {
     it("clears the multi-window page before the single-window page", () => {
         const frames = [...mod.run(mod.defaultInput)];
         const final = frames[frames.length - 1]!.meta;
-        expect(Number(final["multiAlertMinutes"])).toBeLessThan(Number(final["singleAlertMinutes"]));
+        expect(Number(final["multiAlertMinutes"])).toBeLessThan(
+            Number(final["singleAlertMinutes"]),
+        );
     });
 
     it("produces identical frames for the same input", () => {

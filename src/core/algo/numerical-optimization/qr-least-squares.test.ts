@@ -41,7 +41,8 @@ function normalEquations(matrix: number[][], rhs: number[]): number[] {
             }
             const factor = augmented[row]![pivot] ?? 0;
             for (let col = pivot; col <= n; col += 1) {
-                augmented[row]![col] = (augmented[row]![col] ?? 0) - factor * (augmented[pivot]![col] ?? 0);
+                augmented[row]![col] =
+                    (augmented[row]![col] ?? 0) - factor * (augmented[pivot]![col] ?? 0);
             }
         }
     }
@@ -89,7 +90,8 @@ describe("QR Least Squares", () => {
                 for (let other = 0; other < n; other += 1) {
                     predicted += (input.matrix[row]?.[other] ?? 0) * (solution[other] as number);
                 }
-                correlation += (input.matrix[row]?.[col] ?? 0) * (predicted - (input.rhs[row] ?? 0));
+                correlation +=
+                    (input.matrix[row]?.[col] ?? 0) * (predicted - (input.rhs[row] ?? 0));
             }
             expect(Math.abs(correlation)).toBeLessThan(1e-8);
         }

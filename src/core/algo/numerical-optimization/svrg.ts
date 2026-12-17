@@ -30,27 +30,32 @@ export function exactRidge(data: Sample[], lambda: number): number[] {
     const rhs = new Array<number>(d).fill(0);
     for (const sample of data) {
         for (let i = 0; i < d; i += 1) {
-            rhs[i] = rhs[i] as number + sample.y * (sample.a[i] as number);
+            rhs[i] = (rhs[i] as number) + sample.y * (sample.a[i] as number);
             for (let j = 0; j < d; j += 1) {
-                (gram[i] as number[])[j] = (gram[i] as number[])[j] as number + (sample.a[i] as number) * (sample.a[j] as number);
+                (gram[i] as number[])[j] =
+                    ((gram[i] as number[])[j] as number) +
+                    (sample.a[i] as number) * (sample.a[j] as number);
             }
         }
     }
     for (let i = 0; i < d; i += 1) {
-        (gram[i] as number[])[i] = (gram[i] as number[])[i] as number + lambda * data.length;
+        (gram[i] as number[])[i] = ((gram[i] as number[])[i] as number) + lambda * data.length;
     }
     const A = gram.map((row, i) => [...row, rhs[i] as number]);
     for (let col = 0; col < d; col += 1) {
         let pivot = col;
         for (let row = col + 1; row < d; row += 1) {
-            if (Math.abs((A[row] as number[])[col] as number) > Math.abs((A[pivot] as number[])[col] as number)) {
+            if (
+                Math.abs((A[row] as number[])[col] as number) >
+                Math.abs((A[pivot] as number[])[col] as number)
+            ) {
                 pivot = row;
             }
         }
         [A[col], A[pivot]] = [A[pivot] as number[], A[col] as number[]];
         const pv = (A[col] as number[])[col] as number;
         for (let j = col; j <= d; j += 1) {
-            (A[col] as number[])[j] = (A[col] as number[])[j] as number / pv;
+            (A[col] as number[])[j] = ((A[col] as number[])[j] as number) / pv;
         }
         for (let row = 0; row < d; row += 1) {
             if (row === col) {
@@ -58,7 +63,9 @@ export function exactRidge(data: Sample[], lambda: number): number[] {
             }
             const factor = (A[row] as number[])[col] as number;
             for (let j = col; j <= d; j += 1) {
-                (A[row] as number[])[j] = (A[row] as number[])[j] as number - factor * ((A[col] as number[])[j] as number);
+                (A[row] as number[])[j] =
+                    ((A[row] as number[])[j] as number) -
+                    factor * ((A[col] as number[])[j] as number);
             }
         }
     }
@@ -78,16 +85,19 @@ function sampleGradient(sample: Sample, w: number[], lambda: number): number[] {
 /** Full gradient as the mean of the per-sample gradients. */
 function fullGradient(data: Sample[], w: number[], lambda: number): number[] {
     const d = w.length;
-    return Array.from({ length: d }, (_, j) =>
-        data.reduce((sum, sample) => {
-            const residual = dot(sample.a, w) - sample.y;
-            return sum + 2 * residual * (sample.a[j] as number) + 2 * lambda * (w[j] as number);
-        }, 0) / data.length,
+    return Array.from(
+        { length: d },
+        (_, j) =>
+            data.reduce((sum, sample) => {
+                const residual = dot(sample.a, w) - sample.y;
+                return sum + 2 * residual * (sample.a[j] as number) + 2 * lambda * (w[j] as number);
+            }, 0) / data.length,
     );
 }
 
 function objective(data: Sample[], w: number[], lambda: number): number {
-    const loss = data.reduce((sum, sample) => sum + (dot(sample.a, w) - sample.y) ** 2, 0) / data.length;
+    const loss =
+        data.reduce((sum, sample) => sum + (dot(sample.a, w) - sample.y) ** 2, 0) / data.length;
     const reg = w.reduce((sum, value) => sum + value * value, 0);
     return loss + lambda * reg;
 }
@@ -112,13 +122,22 @@ function makeBars(w: number[], obj: number, active: number): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { data?: { a: number[]; y: number }[]; lambda?: number; stepSize?: number; epochs?: number } | null) ?? {};
-    const data: Sample[] = Array.isArray(task.data) && task.data.length > 0
-        ? task.data.map((sample) => ({ a: sample.a.map(Number), y: Number(sample.y) }))
-        : [
-            { a: [1, 0], y: 1 }, { a: [0, 1], y: 2 },
-            { a: [1, 1], y: 3 }, { a: [1, -1], y: -1 },
-        ];
+    const task =
+        (input as {
+            data?: { a: number[]; y: number }[];
+            lambda?: number;
+            stepSize?: number;
+            epochs?: number;
+        } | null) ?? {};
+    const data: Sample[] =
+        Array.isArray(task.data) && task.data.length > 0
+            ? task.data.map((sample) => ({ a: sample.a.map(Number), y: Number(sample.y) }))
+            : [
+                  { a: [1, 0], y: 1 },
+                  { a: [0, 1], y: 2 },
+                  { a: [1, 1], y: 3 },
+                  { a: [1, -1], y: -1 },
+              ];
     const lambda = Math.max(0, Number(task.lambda ?? 0.1));
     const eta = Math.max(1e-6, Number(task.stepSize ?? 0.08));
     const epochs = Math.min(80, Math.max(1, Math.floor(Number(task.epochs ?? 14)) || 14));
@@ -135,27 +154,118 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Minimize ridge regression on ${data.length} samples with SVRG for ${epochs} epochs.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { epochs, lambda, stepSize: eta, optimum: [...optimum], objectives: [...history], w: [...w] },
+        meta: {
+            epochs,
+            lambda,
+            stepSize: eta,
+            optimum: [...optimum],
+            objectives: [...history],
+            w: [...w],
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(w, history[0] as number, -1),
+        edges: [],
+        description: `Initialized the ${d} parameter(s) at zero.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            epochs,
+            lambda,
+            stepSize: eta,
+            optimum: [...optimum],
+            objectives: [...history],
+            w: [...w],
+        },
     };
     step += 1;
 
     for (let epoch = 0; epoch < epochs; epoch += 1) {
         const snapshot = w.slice();
         const meanGradient = fullGradient(data, snapshot, lambda);
+        if (epoch === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(w, objective(data, w, lambda), -1),
+                edges: [],
+                description: `Saved snapshot [${snapshot.map((v) => v.toFixed(4)).join(", ")}] for epoch 1.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { epoch: 1, snapshot: [...snapshot], w: [...w] },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeBars(w, objective(data, w, lambda), -1),
+                edges: [],
+                description: `Full gradient at the snapshot: [${meanGradient.map((g) => g.toFixed(4)).join(", ")}].`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    epoch: 1,
+                    snapshot: [...snapshot],
+                    meanGradient: [...meanGradient],
+                    w: [...w],
+                },
+            };
+            step += 1;
+        }
         for (let i = 0; i < data.length; i += 1) {
             const sample = data[i] as Sample;
             const atCurrent = sampleGradient(sample, w, lambda);
             const atSnapshot = sampleGradient(sample, snapshot, lambda);
-            const estimate = atCurrent.map((value, j) => value - (atSnapshot[j] as number) + (meanGradient[j] as number));
+            const estimate = atCurrent.map(
+                (value, j) => value - (atSnapshot[j] as number) + (meanGradient[j] as number),
+            );
+            if (epoch === 0 && i === 0) {
+                yield {
+                    stepNumber: step,
+                    entities: makeBars(w, objective(data, w, lambda), i),
+                    edges: [],
+                    description: `Sample 0 estimate = gradient now - gradient at snapshot + full gradient: [${estimate.map((g) => g.toFixed(4)).join(", ")}].`,
+                    codeLineNumber: 4,
+                    layout: "array",
+                    meta: {
+                        epoch: 1,
+                        sample: 0,
+                        snapshot: [...snapshot],
+                        estimate: [...estimate],
+                        w: [...w],
+                    },
+                };
+                step += 1;
+            }
             w = w.map((value, j) => value - eta * (estimate[j] as number));
             const obj = objective(data, w, lambda);
             history.push(obj);
+            if (epoch === 0 && i === 0) {
+                yield {
+                    stepNumber: step,
+                    entities: makeBars(w, obj, i),
+                    edges: [],
+                    description: `Took a step of size ${eta} against the estimate; objective is now ${obj.toFixed(6)}.`,
+                    codeLineNumber: 5,
+                    layout: "array",
+                    meta: {
+                        epoch: 1,
+                        sample: 0,
+                        snapshot: [...snapshot],
+                        w: [...w],
+                        objectives: [...history],
+                        estimate: [...estimate],
+                    },
+                };
+                step += 1;
+            }
             yield {
                 stepNumber: step,
                 entities: makeBars(w, obj, i),
                 edges: [],
                 description: `Epoch ${epoch + 1}, sample ${i}: variance-reduced step, objective ${obj.toFixed(6)}.`,
-                codeLineNumber: 3,
+                codeLineNumber: 6,
                 layout: "array",
                 meta: {
                     epoch: epoch + 1,
@@ -177,7 +287,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(w, finalObj, -1),
         edges: [],
         description: `Final objective ${finalObj.toFixed(8)} at distance ${distance(w, optimum).toExponential(2)} from the ridge optimum.`,
-        codeLineNumber: 6,
+        codeLineNumber: 7,
         layout: "array",
         meta: {
             w: [...w],
@@ -221,8 +331,10 @@ const module: AlgorithmModule = {
     complexity: { time: "O(epochs * n * d)", space: "O(n + d)" },
     defaultInput: {
         data: [
-            { a: [1, 0], y: 1 }, { a: [0, 1], y: 2 },
-            { a: [1, 1], y: 3 }, { a: [1, -1], y: -1 },
+            { a: [1, 0], y: 1 },
+            { a: [0, 1], y: 2 },
+            { a: [1, 1], y: 3 },
+            { a: [1, -1], y: -1 },
         ],
         lambda: 0.1,
         stepSize: 0.08,

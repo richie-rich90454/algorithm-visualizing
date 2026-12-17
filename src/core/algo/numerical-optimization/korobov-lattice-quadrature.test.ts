@@ -70,7 +70,8 @@ describe("Korobov lattice quadrature", () => {
     it("matches an independent lattice sum and a numerical integral", () => {
         const q = 32;
         const a = 13;
-        const independent = pointsOracle(q, a).reduce((sum, [x, y]) => sum + Math.exp(x + y), 0) / q;
+        const independent =
+            pointsOracle(q, a).reduce((sum, [x, y]) => sum + Math.exp(x + y), 0) / q;
         expect(korobovEstimate("exp-sum", q, a)).toBeCloseTo(independent, 12);
         const numerical = midpointExpSum(400);
         expect(numerical).toBeCloseTo(EXACT_INTEGRALS["exp-sum"], 4);
@@ -95,7 +96,10 @@ describe("Korobov lattice quadrature", () => {
         }
         const final = frames[frames.length - 1]!.meta;
         expect(Number(final["estimate"])).toBeCloseTo(Number(final["sum"]) / 32, 10);
-        expect(Number(final["error"])).toBeCloseTo(Math.abs(Number(final["estimate"]) - Number(final["exact"])), 10);
+        expect(Number(final["error"])).toBeCloseTo(
+            Math.abs(Number(final["estimate"]) - Number(final["exact"])),
+            10,
+        );
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;

@@ -33,9 +33,14 @@ function reference(capacity: number, requests: Req[]) {
             let evicted = false;
             while (used + size > capacity && cache.size > 0) {
                 let victimKey = "";
-                let victim: { size: number; freq: number; prio: number; order: number } | null = null;
+                let victim: { size: number; freq: number; prio: number; order: number } | null =
+                    null;
                 for (const [k, e] of cache) {
-                    if (!victim || e.prio < victim.prio || (e.prio === victim.prio && e.order < victim.order)) {
+                    if (
+                        !victim ||
+                        e.prio < victim.prio ||
+                        (e.prio === victim.prio && e.order < victim.order)
+                    ) {
                         victimKey = k;
                         victim = e;
                     }
@@ -57,7 +62,15 @@ function reference(capacity: number, requests: Req[]) {
         }
         usedHistory.push(used);
     }
-    return { actions, usedHistory, finalKeys: [...cache.keys()].sort(), hits, misses, evictions, used };
+    return {
+        actions,
+        usedHistory,
+        finalKeys: [...cache.keys()].sort(),
+        hits,
+        misses,
+        evictions,
+        used,
+    };
 }
 
 function checkFrames(frames: VisualFrame[], rows: number): void {
@@ -81,15 +94,25 @@ describe("GDSF Cache Replacement", () => {
             {
                 capacity: 10,
                 requests: [
-                    { key: "a", size: 2 }, { key: "b", size: 3 }, { key: "a", size: 2 }, { key: "c", size: 4 },
-                    { key: "b", size: 3 }, { key: "d", size: 5 }, { key: "a", size: 2 }, { key: "c", size: 4 },
+                    { key: "a", size: 2 },
+                    { key: "b", size: 3 },
+                    { key: "a", size: 2 },
+                    { key: "c", size: 4 },
+                    { key: "b", size: 3 },
+                    { key: "d", size: 5 },
+                    { key: "a", size: 2 },
+                    { key: "c", size: 4 },
                 ],
             },
             {
                 capacity: 6,
                 requests: [
-                    { key: "x", size: 2, cost: 2 }, { key: "y", size: 3 }, { key: "x", size: 2, cost: 2 },
-                    { key: "z", size: 4 }, { key: "w", size: 7 }, { key: "y", size: 3 },
+                    { key: "x", size: 2, cost: 2 },
+                    { key: "y", size: 3 },
+                    { key: "x", size: 2, cost: 2 },
+                    { key: "z", size: 4 },
+                    { key: "w", size: 7 },
+                    { key: "y", size: 3 },
                 ],
             },
         ];
@@ -109,7 +132,10 @@ describe("GDSF Cache Replacement", () => {
     });
 
     it("never exceeds capacity", () => {
-        const requests: Req[] = Array.from({ length: 20 }, (_, i) => ({ key: `k${i % 7}`, size: 1 + (i % 4) }));
+        const requests: Req[] = Array.from({ length: 20 }, (_, i) => ({
+            key: `k${i % 7}`,
+            size: 1 + (i % 4),
+        }));
         const final = [...mod.run({ capacity: 8, requests })][0]!.meta;
         (final["usedHistory"] as number[]).forEach((used) => expect(used).toBeLessThanOrEqual(8));
     });

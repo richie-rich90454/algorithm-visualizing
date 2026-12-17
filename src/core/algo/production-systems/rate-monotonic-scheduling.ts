@@ -69,7 +69,11 @@ export function simulate(tasks: RmTask[]): { gantt: string[]; misses: number; ho
         for (let i = 0; i < tasks.length; i += 1) {
             const task = tasks[i];
             if (task && time % task.period === 0) {
-                queues[i]?.push({ remaining: task.execution, deadline: time + task.period, missed: false });
+                queues[i]?.push({
+                    remaining: task.execution,
+                    deadline: time + task.period,
+                    missed: false,
+                });
             }
         }
         for (let i = 0; i < queues.length; i += 1) {
@@ -116,7 +120,12 @@ export function utilization(tasks: RmTask[]): { used: number; bound: number; gua
 }
 
 /** Build one cell per task showing its current remaining work. */
-function makeCells(tasks: RmTask[], remaining: number[], running: number, missed: number): VisualEntity[] {
+function makeCells(
+    tasks: RmTask[],
+    remaining: number[],
+    running: number,
+    missed: number,
+): VisualEntity[] {
     return tasks.map((task, index) => {
         const left = remaining[index] ?? 0;
         let state: EntityState = "idle";
@@ -145,19 +154,20 @@ function makeCells(tasks: RmTask[], remaining: number[], running: number, missed
 /** The rate monotonic generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { tasks?: RmTask[] } | null) ?? {};
-    const tasks: RmTask[] = Array.isArray(task.tasks) && task.tasks.length > 0
-        ? task.tasks
-              .map((value) => ({
-                  id: String(value.id),
-                  period: Math.max(1, Math.floor(value.period)),
-                  execution: Math.max(0, Math.floor(value.execution)),
-              }))
-              .sort((a, b) => a.period - b.period)
-        : [
-              { id: "A", period: 4, execution: 1 },
-              { id: "B", period: 6, execution: 1 },
-              { id: "C", period: 12, execution: 2 },
-          ];
+    const tasks: RmTask[] =
+        Array.isArray(task.tasks) && task.tasks.length > 0
+            ? task.tasks
+                  .map((value) => ({
+                      id: String(value.id),
+                      period: Math.max(1, Math.floor(value.period)),
+                      execution: Math.max(0, Math.floor(value.execution)),
+                  }))
+                  .sort((a, b) => a.period - b.period)
+            : [
+                  { id: "A", period: 4, execution: 1 },
+                  { id: "B", period: 6, execution: 1 },
+                  { id: "C", period: 12, execution: 2 },
+              ];
 
     const metrics = utilization(tasks);
     const result = simulate(tasks);
@@ -185,13 +195,57 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const queues: Job[][] = tasks.map(() => []);
     let step = 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(tasks, remaining, -1, -1),
+        edges: [],
+        description: `Utilization ${metrics.used.toFixed(3)} versus the sufficient bound ${metrics.bound.toFixed(3)}: ${metrics.guaranteed ? "guaranteed schedulable" : "not guaranteed"}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: tasks.length,
+            horizon: result.horizon,
+            utilization: metrics.used,
+            bound: metrics.bound,
+            guaranteed: metrics.guaranteed,
+            gantt: [] as string[],
+            misses: 0,
+        },
+    };
+    step += 1;
+    let firstTime = true;
+    let firstRun = true;
     for (let time = 0; time < result.horizon; time += 1) {
+        if (firstTime) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(tasks, remaining, -1, -1),
+                edges: [],
+                description: `Time ${time}: entering the hyperperiod loop of length ${result.horizon}.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: {
+                    rows: 1,
+                    cols: tasks.length,
+                    time,
+                    gantt: result.gantt.slice(0, time),
+                    misses: missedTask.size,
+                },
+            };
+            step += 1;
+        }
         for (let i = 0; i < tasks.length; i += 1) {
             const value = tasks[i];
             if (value && time % value.period === 0) {
-                queues[i]?.push({ remaining: value.execution, deadline: time + value.period, missed: false });
+                queues[i]?.push({
+                    remaining: value.execution,
+                    deadline: time + value.period,
+                    missed: false,
+                });
             }
         }
+        const missedBefore = missedTask.size;
         for (let i = 0; i < queues.length; i += 1) {
             const pending = queues[i] ?? [];
             for (const job of pending) {
@@ -201,6 +255,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             }
             queues[i] = pending.filter((job) => !job.missed);
+        }
+        if (firstTime) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(tasks, remaining, -1, -1),
+                edges: [],
+                description:
+                    missedTask.size > missedBefore
+                        ? `Flagged ${missedTask.size - missedBefore} job(s) whose deadline passed with work left.`
+                        : `No pending job has passed its deadline at time ${time}.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: {
+                    rows: 1,
+                    cols: tasks.length,
+                    time,
+                    gantt: result.gantt.slice(0, time),
+                    misses: missedTask.size,
+                },
+            };
+            step += 1;
         }
         let running = -1;
         for (let i = 0; i < tasks.length; i += 1) {
@@ -218,12 +293,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             remaining[i] = queues[i]?.[0]?.remaining ?? 0;
         }
         const name = running >= 0 ? (tasks[running]?.id ?? "idle") : "idle";
+        if (firstRun && running >= 0) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(tasks, remaining, running, -1),
+                edges: [],
+                description: `Highest-priority job belongs to ${name} (period ${tasks[running]?.period}); it runs one unit.`,
+                codeLineNumber: 4,
+                layout: "grid",
+                meta: {
+                    rows: 1,
+                    cols: tasks.length,
+                    time,
+                    gantt: result.gantt.slice(0, time + 1),
+                    misses: missedTask.size,
+                },
+            };
+            step += 1;
+            firstRun = false;
+        }
         yield {
             stepNumber: step,
             entities: makeCells(tasks, remaining, running, -1),
             edges: [],
-            description: `Time ${time}: ${name} runs; shortest period has priority.`,
-            codeLineNumber: 2,
+            description: `Time ${time}: ${name} runs; the Gantt log now has ${time + 1} slot(s).`,
+            codeLineNumber: 5,
             layout: "grid",
             meta: {
                 rows: 1,
@@ -234,14 +328,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+        firstTime = false;
     }
 
     yield {
         stepNumber: step,
-        entities: makeCells(tasks, tasks.map(() => 0), -1, -1),
+        entities: makeCells(
+            tasks,
+            tasks.map(() => 0),
+            -1,
+            -1,
+        ),
         edges: [],
         description: `Hyperperiod complete: ${result.misses} deadline miss(es); ${metrics.guaranteed ? "utilization bound satisfied" : "bound not satisfied"}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "grid",
         meta: {
             rows: 1,

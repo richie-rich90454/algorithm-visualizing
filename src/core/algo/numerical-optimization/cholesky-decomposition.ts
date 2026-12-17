@@ -102,7 +102,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Factoring a ${n} by ${n} symmetric matrix; the lower-triangular factor starts empty.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: n, cols: n, n, matrix: flatten(matrix), factor: flatten(l), success: false, maxError: 0 },
+        meta: {
+            rows: n,
+            cols: n,
+            n,
+            matrix: flatten(matrix),
+            factor: flatten(l),
+            success: false,
+            maxError: 0,
+        },
     };
     step += 1;
 
@@ -122,7 +130,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Residual at [${i}][${j}] after subtracting the dot product: ${sum.toExponential(4)}.`,
                 codeLineNumber: 1,
                 layout: "grid",
-                meta: { rows: n, cols: n, n, matrix: flatten(matrix), factor: flatten(l), success: false, maxError: 0 },
+                meta: {
+                    rows: n,
+                    cols: n,
+                    n,
+                    matrix: flatten(matrix),
+                    factor: flatten(l),
+                    success: false,
+                    maxError: 0,
+                },
             };
             step += 1;
             if (i === j) {
@@ -136,7 +152,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         description: failure,
                         codeLineNumber: 3,
                         layout: "grid",
-                        meta: { rows: n, cols: n, n, matrix: flatten(matrix), factor: flatten(l), success: false, maxError: 0 },
+                        meta: {
+                            rows: n,
+                            cols: n,
+                            n,
+                            matrix: flatten(matrix),
+                            factor: flatten(l),
+                            success: false,
+                            maxError: 0,
+                        },
                     };
                     step += 1;
                     break;
@@ -148,7 +172,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     description: `Diagonal residual ${sum.toExponential(4)} is positive; take its square root.`,
                     codeLineNumber: 3,
                     layout: "grid",
-                    meta: { rows: n, cols: n, n, matrix: flatten(matrix), factor: flatten(l), success: false, maxError: 0 },
+                    meta: {
+                        rows: n,
+                        cols: n,
+                        n,
+                        matrix: flatten(matrix),
+                        factor: flatten(l),
+                        success: false,
+                        maxError: 0,
+                    },
                 };
                 step += 1;
                 l[i]![j] = Math.sqrt(sum);
@@ -164,7 +196,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Compute L[${i}][${j}] = ${(l[i]?.[j] ?? 0).toFixed(4)} from the row-column dot product.`,
                 codeLineNumber: 2,
                 layout: "grid",
-                meta: { rows: n, cols: n, n, matrix: flatten(matrix), factor: flatten(l), success: false, maxError: 0 },
+                meta: {
+                    rows: n,
+                    cols: n,
+                    n,
+                    matrix: flatten(matrix),
+                    factor: flatten(l),
+                    success: false,
+                    maxError: 0,
+                },
             };
             step += 1;
         }

@@ -45,7 +45,10 @@ function oracle(a: number[], b: number[]): number {
 }
 
 function winsOf(result: number[], b: number[]): number {
-    return result.reduce((total, value, index) => total + (value > (b[index] as number) ? 1 : 0), 0);
+    return result.reduce(
+        (total, value, index) => total + (value > (b[index] as number) ? 1 : 0),
+        0,
+    );
 }
 
 function seeded(seed: number): () => number {

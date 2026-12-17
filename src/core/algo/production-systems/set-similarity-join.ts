@@ -43,7 +43,10 @@ interface CellOptions {
 /** Deduplicate a record's tokens and sort them by the global rarity order. */
 function orderTokens(record: string[], rank: Map<string, number>): string[] {
     const unique = [...new Set(record)];
-    unique.sort((left, right) => (rank.get(left) ?? 0) - (rank.get(right) ?? 0) || left.localeCompare(right));
+    unique.sort(
+        (left, right) =>
+            (rank.get(left) ?? 0) - (rank.get(right) ?? 0) || left.localeCompare(right),
+    );
     return unique;
 }
 
@@ -54,7 +57,11 @@ function prefixLength(size: number, threshold: number): number {
     return Math.max(1, Math.min(size, size - keep + 1));
 }
 
-function makeCells(records: PreparedRecord[], maxCols: number, options: CellOptions): VisualEntity[] {
+function makeCells(
+    records: PreparedRecord[],
+    maxCols: number,
+    options: CellOptions,
+): VisualEntity[] {
     const cells: VisualEntity[] = [];
     for (let row = 0; row < records.length; row += 1) {
         const record = records[row] as PreparedRecord;
@@ -65,7 +72,10 @@ function makeCells(records: PreparedRecord[], maxCols: number, options: CellOpti
             let state: EntityState = "idle";
             if (!present) {
                 state = "unvisited";
-            } else if (options.currentPair && (row === options.currentPair[0] || row === options.currentPair[1])) {
+            } else if (
+                options.currentPair &&
+                (row === options.currentPair[0] || row === options.currentPair[1])
+            ) {
                 state = options.shared?.has(token) ? "sorted" : "comparing";
             } else if (row === options.activeRow) {
                 state = "comparing";
@@ -120,7 +130,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const rank = new Map<string, number>();
     [...frequency.keys()]
-        .sort((left, right) => (frequency.get(left) ?? 0) - (frequency.get(right) ?? 0) || left.localeCompare(right))
+        .sort(
+            (left, right) =>
+                (frequency.get(left) ?? 0) - (frequency.get(right) ?? 0) ||
+                left.localeCompare(right),
+        )
         .forEach((token, index) => rank.set(token, index));
 
     const prepared: PreparedRecord[] = records.map((record) => {
@@ -154,7 +168,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Token frequencies decide the global order: ${[...rank.keys()].join(" < ")}.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { ...baseMeta, phase: "frequency", frequencies: [...frequency.values()], candidates: 0, pairs: [] as string[] },
+        meta: {
+            ...baseMeta,
+            phase: "frequency",
+            frequencies: [...frequency.values()],
+            candidates: 0,
+            pairs: [] as string[],
+        },
     };
 
     yield {
@@ -200,7 +220,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Record 0 indexes its prefix tokens ${first ? first.tokens.slice(0, first.prefixLength).join(", ") : ""}.`,
         codeLineNumber: 3,
         layout: "grid",
-        meta: { ...baseMeta, phase: "index", indexed: [...index.keys()], candidates: 0, pairs: [] as string[] },
+        meta: {
+            ...baseMeta,
+            phase: "index",
+            indexed: [...index.keys()],
+            candidates: 0,
+            pairs: [] as string[],
+        },
     };
 
     const pairs: string[] = [];
@@ -274,7 +300,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step++,
-        entities: makeCells(prepared, maxCols, { candidateRows: pairs.map((pair) => Number(pair.split("-")[1])) }),
+        entities: makeCells(prepared, maxCols, {
+            candidateRows: pairs.map((pair) => Number(pair.split("-")[1])),
+        }),
         edges: [],
         description: `The join kept ${pairs.length} similar pair(s): ${pairs.length > 0 ? pairs.join(", ") : "none"}.`,
         codeLineNumber: 6,

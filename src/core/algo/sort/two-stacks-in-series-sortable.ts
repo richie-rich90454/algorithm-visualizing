@@ -119,7 +119,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description,
         codeLineNumber,
         layout: "array",
-        meta: { explored, skipped, emitted: state.k, sortable: extra["sortable"] ?? false, ...extra },
+        meta: {
+            explored,
+            skipped,
+            emitted: state.k,
+            sortable: extra["sortable"] ?? false,
+            ...extra,
+        },
     });
 
     const start: MachineState = { i: 0, s1: [], s2: [], k: 0 };
@@ -135,7 +141,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     while (queue.length > 0 && goalKey === null) {
         const current = queue.shift() as MachineState;
         explored += 1;
-        if (current.i === n && current.s1.length === 0 && current.s2.length === 0 && current.k === n) {
+        if (
+            current.i === n &&
+            current.s1.length === 0 &&
+            current.s2.length === 0 &&
+            current.k === n
+        ) {
             goalKey = stateKey(current);
             break;
         }

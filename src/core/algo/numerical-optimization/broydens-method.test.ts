@@ -16,10 +16,7 @@ function residual(x: number, y: number): [number, number] {
 
 function solve2(m: Mat2, rhs: [number, number]): [number, number] {
     const det = m[0] * m[3] - m[1] * m[2];
-    return [
-        (rhs[0] * m[3] - m[1] * rhs[1]) / det,
-        (m[0] * rhs[1] - rhs[0] * m[2]) / det,
-    ];
+    return [(rhs[0] * m[3] - m[1] * rhs[1]) / det, (m[0] * rhs[1] - rhs[0] * m[2]) / det];
 }
 
 /** Independent good-Broyden replay of the same linear system. */

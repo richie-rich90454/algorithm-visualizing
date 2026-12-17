@@ -33,8 +33,8 @@ describe("Gershgorin Disks", () => {
         };
         for (let trial = 0; trial < 50; trial += 1) {
             const matrix = [
-                [rand() % 21 - 10, rand() % 21 - 10],
-                [rand() % 21 - 10, rand() % 21 - 10],
+                [(rand() % 21) - 10, (rand() % 21) - 10],
+                [(rand() % 21) - 10, (rand() % 21) - 10],
             ];
             const frames = [...mod.run({ matrix })];
             checkFrames(frames, 2);
@@ -62,9 +62,23 @@ describe("Gershgorin Disks", () => {
     });
 
     it("flags strict diagonal dominance as excluding zero", () => {
-        const strong = [...mod.run({ matrix: [[5, 1], [2, 6]] })].at(-1)!;
+        const strong = [
+            ...mod.run({
+                matrix: [
+                    [5, 1],
+                    [2, 6],
+                ],
+            }),
+        ].at(-1)!;
         expect(strong.meta["excludesZero"]).toBe(true);
-        const weak = [...mod.run({ matrix: [[1, 3], [2, 4]] })].at(-1)!;
+        const weak = [
+            ...mod.run({
+                matrix: [
+                    [1, 3],
+                    [2, 4],
+                ],
+            }),
+        ].at(-1)!;
         expect(weak.meta["excludesZero"]).toBe(false);
     });
 

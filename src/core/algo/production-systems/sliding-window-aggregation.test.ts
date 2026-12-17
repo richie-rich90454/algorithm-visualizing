@@ -24,7 +24,13 @@ function naive(values: number[], width: number, kind: Aggregate): number[] {
     const out: number[] = [];
     for (let end = width - 1; end < values.length; end += 1) {
         const slice = values.slice(end - width + 1, end + 1);
-        out.push(kind === "sum" ? slice.reduce((a, b) => a + b, 0) : kind === "min" ? Math.min(...slice) : Math.max(...slice));
+        out.push(
+            kind === "sum"
+                ? slice.reduce((a, b) => a + b, 0)
+                : kind === "min"
+                  ? Math.min(...slice)
+                  : Math.max(...slice),
+        );
     }
     return out;
 }

@@ -148,7 +148,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Put ${key}=${value}: append record ${log.length - 1} and point keydir[${key}] at it.`,
                 codeLineNumber: 1,
                 layout: "grid",
-                meta: { ...summarize(log, keydir), phase: "put", key, value, offset: log.length - 1, hits, misses, reclaimed },
+                meta: {
+                    ...summarize(log, keydir),
+                    phase: "put",
+                    key,
+                    value,
+                    offset: log.length - 1,
+                    hits,
+                    misses,
+                    reclaimed,
+                },
             };
         } else if (operation.op === "get") {
             const index = keydir.get(key);

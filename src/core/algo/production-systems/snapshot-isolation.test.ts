@@ -47,7 +47,9 @@ function reference(txns: Transaction[], initial: Record<string, number>): Result
             return (
                 other.commit > txn.start &&
                 other.commit < txn.commit &&
-                Object.keys(txn.writes).some((k) => Object.prototype.hasOwnProperty.call(other.writes, k))
+                Object.keys(txn.writes).some((k) =>
+                    Object.prototype.hasOwnProperty.call(other.writes, k),
+                )
             );
         });
         if (conflict) {

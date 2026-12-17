@@ -32,7 +32,10 @@ function bruteForce(schedule: Schedule): number {
 }
 
 const CASES: Schedule[] = [
-    { arrivals: [900, 940, 950, 1100, 1500, 1800], departures: [910, 1200, 1120, 1130, 1900, 2000] },
+    {
+        arrivals: [900, 940, 950, 1100, 1500, 1800],
+        departures: [910, 1200, 1120, 1130, 1900, 2000],
+    },
     { arrivals: [], departures: [] },
     { arrivals: [5], departures: [10] },
     { arrivals: [1, 2, 3, 4], departures: [10, 9, 8, 7] },

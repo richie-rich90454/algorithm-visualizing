@@ -22,7 +22,8 @@ function solve(matrix: number[][], rhs: number[]): number[] {
         for (let row = 0; row < n; row += 1) {
             if (row === col) continue;
             const factor = m[row]![col] ?? 0;
-            for (let c = col; c <= n; c += 1) m[row]![c] = (m[row]![c] ?? 0) - factor * (m[col]![c] ?? 0);
+            for (let c = col; c <= n; c += 1)
+                m[row]![c] = (m[row]![c] ?? 0) - factor * (m[col]![c] ?? 0);
         }
     }
     return m.map((row) => row[n] ?? 0);
@@ -35,7 +36,8 @@ function batchLeastSquares(inputs: number[], desired: number[], order: number): 
         const phi = Array.from({ length: order }, (_, tap) => inputs[index - tap] ?? 0);
         for (let a = 0; a < order; a += 1) {
             rhs[a] = (rhs[a] ?? 0) + (phi[a] ?? 0) * (desired[index] ?? 0);
-            for (let b = 0; b < order; b += 1) gram[a]![b] = (gram[a]![b] ?? 0) + (phi[a] ?? 0) * (phi[b] ?? 0);
+            for (let b = 0; b < order; b += 1)
+                gram[a]![b] = (gram[a]![b] ?? 0) + (phi[a] ?? 0) * (phi[b] ?? 0);
         }
     }
     return solve(gram, rhs);
@@ -69,7 +71,10 @@ describe("Recursive Least Squares Filter", () => {
         const order = trueWeights.length;
         const desired = inputs.map((_, index) => {
             if (index < order) return 0;
-            return trueWeights.reduce((sum, weight, tap) => sum + weight * (inputs[index - tap] ?? 0), 0);
+            return trueWeights.reduce(
+                (sum, weight, tap) => sum + weight * (inputs[index - tap] ?? 0),
+                0,
+            );
         });
         const frames = [...mod.run({ order, lambda: 1, delta: 1e-4, inputs, desired })];
         checkFrames(frames, order);

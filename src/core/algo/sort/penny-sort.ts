@@ -192,7 +192,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             let i = 0;
             let j = 0;
             while (i < left.length || j < right.length) {
-                const takeLeft = j >= right.length || (i < left.length && (left[i] ?? 0) <= (right[j] ?? 0));
+                const takeLeft =
+                    j >= right.length || (i < left.length && (left[i] ?? 0) <= (right[j] ?? 0));
                 const value = takeLeft ? (left[i++] as number) : (right[j++] as number);
                 merged.push(value);
                 display[write] = value;
@@ -211,9 +212,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Final frame: one sorted run covers the tape.
     const sortedStates = new Map<number, EntityState>(display.map((_, index) => [index, "sorted"]));
-    yield emit(`Sorted ${display.length} values into ${runCount} run(s) and merged them.`, 6, sortedStates, {
-        sorted: true,
-    });
+    yield emit(
+        `Sorted ${display.length} values into ${runCount} run(s) and merged them.`,
+        6,
+        sortedStates,
+        {
+            sorted: true,
+        },
+    );
 }
 
 /** The Penny Sort module, registered with the engine. */

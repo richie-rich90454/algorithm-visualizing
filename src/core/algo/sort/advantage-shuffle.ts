@@ -165,7 +165,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             low += 1;
             yield {
                 stepNumber: step,
-                entities: makeBars(result, assigned, new Map<number, EntityState>([[smallest.index, "sorted"]])),
+                entities: makeBars(
+                    result,
+                    assigned,
+                    new Map<number, EntityState>([[smallest.index, "sorted"]]),
+                ),
                 edges: [],
                 description: `${value} beats B[${smallest.index}] = ${smallest.value}: win ${wins}.`,
                 codeLineNumber: 5,
@@ -180,7 +184,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             high -= 1;
             yield {
                 stepNumber: step,
-                entities: makeBars(result, assigned, new Map<number, EntityState>([[largest.index, "swapped"]])),
+                entities: makeBars(
+                    result,
+                    assigned,
+                    new Map<number, EntityState>([[largest.index, "swapped"]]),
+                ),
                 edges: [],
                 description: `${value} cannot beat ${smallest.value}; sacrifice it to B[${largest.index}] = ${largest.value}.`,
                 codeLineNumber: 6,
@@ -196,7 +204,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(
             result,
             assigned,
-            new Map<number, EntityState>(result.map((_, index) => [index, "sorted"] as [number, EntityState])),
+            new Map<number, EntityState>(
+                result.map((_, index) => [index, "sorted"] as [number, EntityState]),
+            ),
         ),
         edges: [],
         description: `Done: ${wins} winning position${wins === 1 ? "" : "s"} with [${result.join(", ")}].`,

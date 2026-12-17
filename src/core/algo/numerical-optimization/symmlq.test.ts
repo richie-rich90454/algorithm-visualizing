@@ -27,9 +27,30 @@ function checkFrames(frames: VisualFrame[], n: number): void {
 describe("SYMMLQ solver", () => {
     it("reproduces the solution of a symmetric system (Ax close to b)", () => {
         const cases = [
-            { matrix: [[4, 1, 0], [1, 3, 1], [0, 1, 2]], rhs: [1, 2, 3] },
-            { matrix: [[2, -1, 0], [-1, 2, -1], [0, -1, 2]], rhs: [1, 0, 1] },
-            { matrix: [[5, 1, 1], [1, 4, 1], [1, 1, 3]], rhs: [3, 2, 1] },
+            {
+                matrix: [
+                    [4, 1, 0],
+                    [1, 3, 1],
+                    [0, 1, 2],
+                ],
+                rhs: [1, 2, 3],
+            },
+            {
+                matrix: [
+                    [2, -1, 0],
+                    [-1, 2, -1],
+                    [0, -1, 2],
+                ],
+                rhs: [1, 0, 1],
+            },
+            {
+                matrix: [
+                    [5, 1, 1],
+                    [1, 4, 1],
+                    [1, 1, 3],
+                ],
+                rhs: [3, 2, 1],
+            },
         ];
         for (const testCase of cases) {
             const frames = [...mod.run({ ...testCase, steps: testCase.matrix.length })];
@@ -44,7 +65,16 @@ describe("SYMMLQ solver", () => {
     });
 
     it("reports a nonincreasing residual across Lanczos steps on an SPD system", () => {
-        const frames = [...mod.run({ matrix: [[3, 1], [1, 2]], rhs: [1, 1], steps: 2 })];
+        const frames = [
+            ...mod.run({
+                matrix: [
+                    [3, 1],
+                    [1, 2],
+                ],
+                rhs: [1, 1],
+                steps: 2,
+            }),
+        ];
         expect(frames.length).toBeGreaterThan(2);
         const mid = Number(frames[1]?.meta["residualNorm"]);
         const end = Number(frames[frames.length - 1]?.meta["residualNorm"]);
@@ -54,7 +84,9 @@ describe("SYMMLQ solver", () => {
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
-        for (const _frame of generator) { count += 1; }
+        for (const _frame of generator) {
+            count += 1;
+        }
         expect(count).toBeGreaterThan(0);
         expect(generator.next().done).toBe(true);
     });

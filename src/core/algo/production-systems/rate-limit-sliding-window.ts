@@ -65,9 +65,10 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const timestamps = Array.isArray(task.timestamps) && task.timestamps.length > 0
-        ? task.timestamps.map(Number)
-        : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+    const timestamps =
+        Array.isArray(task.timestamps) && task.timestamps.length > 0
+            ? task.timestamps.map(Number)
+            : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
     const window = typeof task.window === "number" && task.window > 0 ? task.window : 4;
     const limit = typeof task.limit === "number" ? Math.max(1, Math.floor(task.limit)) : 3;
 
@@ -75,7 +76,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const counts: number[] = [];
     const decisions: number[] = [];
 
-    const metaBase = { family: "rate-limit-sliding-window", rows: timestamps.length, cols: 3, window, limit };
+    const metaBase = {
+        family: "rate-limit-sliding-window",
+        rows: timestamps.length,
+        cols: 3,
+        window,
+        limit,
+    };
 
     yield {
         stepNumber: 0,
@@ -84,23 +91,107 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Sliding window of ${window} time units allowing ${limit} admitted requests.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { ...metaBase, timestamps: [...timestamps], counts: [], decisions: [], accepted: 0, denied: 0 },
+        meta: {
+            ...metaBase,
+            timestamps: [...timestamps],
+            counts: [],
+            decisions: [],
+            accepted: 0,
+            denied: 0,
+        },
     };
 
     let step = 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(timestamps, counts, decisions, -1, false),
+        edges: [],
+        description: "Starting with an empty log of admitted timestamps.",
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            ...metaBase,
+            timestamps: [...timestamps],
+            counts: [],
+            decisions: [],
+            accepted: 0,
+            denied: 0,
+        },
+    };
+    step += 1;
+
+    let firstAccept = true;
     for (let i = 0; i < timestamps.length; i += 1) {
         const t = timestamps[i] ?? 0;
         const inWindow = admitted.filter((s) => s > t - window && s <= t).length;
-        const accept = inWindow < limit;
-        counts.push(inWindow);
-        decisions.push(accept ? 1 : 0);
-        if (accept) admitted.push(t);
         yield {
             stepNumber: step,
             entities: makeCells(timestamps, counts, decisions, i, false),
             edges: [],
-            description: `t=${t}: ${inWindow} recent admitted request(s); ${accept ? "admitted" : "denied"}.`,
-            codeLineNumber: 3,
+            description: `t=${t}: counted ${inWindow} admitted timestamp(s) in (${t - window}, ${t}].`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                ...metaBase,
+                timestamps: [...timestamps],
+                counts: [...counts],
+                decisions: [...decisions],
+                current: i,
+                inWindow,
+                admitted: [...admitted],
+            },
+        };
+        step += 1;
+        const accept = inWindow < limit;
+        counts.push(inWindow);
+        decisions.push(accept ? 1 : 0);
+        if (accept) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(timestamps, counts, decisions, i, false),
+                edges: [],
+                description: `t=${t}: ${inWindow} < limit ${limit}, so the request is admitted.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: {
+                    ...metaBase,
+                    timestamps: [...timestamps],
+                    counts: [...counts],
+                    decisions: [...decisions],
+                    current: i,
+                },
+            };
+            step += 1;
+            if (firstAccept) {
+                admitted.push(t);
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(timestamps, counts, decisions, i, false),
+                    edges: [],
+                    description: `Appended timestamp ${t}; the admitted log is [${admitted.join(", ")}].`,
+                    codeLineNumber: 4,
+                    layout: "grid",
+                    meta: {
+                        ...metaBase,
+                        timestamps: [...timestamps],
+                        counts: [...counts],
+                        decisions: [...decisions],
+                        current: i,
+                        admitted: [...admitted],
+                    },
+                };
+                step += 1;
+                firstAccept = false;
+            } else {
+                admitted.push(t);
+            }
+        }
+        yield {
+            stepNumber: step,
+            entities: makeCells(timestamps, counts, decisions, i, false),
+            edges: [],
+            description: `t=${t}: recorded count ${inWindow} and decision ${accept ? "admit" : "deny"}.`,
+            codeLineNumber: 5,
             layout: "grid",
             meta: {
                 ...metaBase,

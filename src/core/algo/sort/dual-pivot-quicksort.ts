@@ -82,7 +82,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         swaps += 1;
     };
 
-    yield frame("Dual-pivot quick sort will split each range into three regions.", new Map(), [], 0);
+    yield frame(
+        "Dual-pivot quick sort will split each range into three regions.",
+        new Map(),
+        [],
+        0,
+    );
 
     function* sort(lo: number, hi: number): Generator<VisualFrame, void, unknown> {
         if (lo >= hi) {
@@ -140,7 +145,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield* sort(0, arr.length - 1);
 
-    const sortedStates = new Map<number, EntityState>(arr.map((_, index) => [index, "sorted" as EntityState]));
+    const sortedStates = new Map<number, EntityState>(
+        arr.map((_, index) => [index, "sorted" as EntityState]),
+    );
     yield frame(
         `Array sorted with ${comparisons} comparisons and ${swaps} swaps.`,
         sortedStates,

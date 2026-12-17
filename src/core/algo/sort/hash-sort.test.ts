@@ -44,13 +44,24 @@ describe("Hash Sort", () => {
     });
 
     it("matches an independent sort and preserves the multiset at every frame", () => {
-        const cases: number[][] = [[], [1], [2, 1], [3, 1, 2, 1], [5, 4, 3, 2, 1], [0, -3, 7, -3, 2], [1, 1, 1], [12, -5, 0, 12, 9, 4]];
+        const cases: number[][] = [
+            [],
+            [1],
+            [2, 1],
+            [3, 1, 2, 1],
+            [5, 4, 3, 2, 1],
+            [0, -3, 7, -3, 2],
+            [1, 1, 1],
+            [12, -5, 0, 12, 9, 4],
+        ];
         for (const values of cases) {
             const frames = collect(values);
             checkShape(frames);
             const expected = multiset(values);
             for (const frame of frames) {
-                expect(multiset(frame.entities.map((entity) => entity.value as number))).toEqual(expected);
+                expect(multiset(frame.entities.map((entity) => entity.value as number))).toEqual(
+                    expected,
+                );
             }
             const last = frames[frames.length - 1] as VisualFrame;
             const emitted = last.entities.map((entity) => entity.value as number);

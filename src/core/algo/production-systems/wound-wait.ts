@@ -48,13 +48,16 @@ export interface WoundWaitEvent {
 
 /** Run wound-wait over a request stream and record every decision. */
 export function simulateWoundWait(ops: LockOp[], transactionOrder: string[]): WoundWaitEvent[] {
-    const order = transactionOrder.length > 0 ? transactionOrder : [...new Set(ops.map((op) => op.txn))];
+    const order =
+        transactionOrder.length > 0 ? transactionOrder : [...new Set(ops.map((op) => op.txn))];
     const timestamps = new Map(order.map((txn, index) => [txn, index + 1]));
     const resources = [...new Set(ops.map((op) => op.resource))];
     const owners = new Map<string, string | null>(resources.map((resource) => [resource, null]));
     const waits = new Map<string, string[]>(resources.map((resource) => [resource, []]));
     const held = new Map<string, string[]>(order.map((txn) => [txn, []]));
-    const status = new Map<string, "running" | "waiting" | "aborted">(order.map((txn) => [txn, "running"]));
+    const status = new Map<string, "running" | "waiting" | "aborted">(
+        order.map((txn) => [txn, "running"]),
+    );
     const events: WoundWaitEvent[] = [];
 
     const snapshot = () => ({
@@ -97,9 +100,20 @@ export function simulateWoundWait(ops: LockOp[], transactionOrder: string[]): Wo
         if (op.type === "release") {
             if (owners.get(op.resource) === op.txn) {
                 owners.set(op.resource, null);
-                held.set(op.txn, (held.get(op.txn) ?? []).filter((resource) => resource !== op.resource));
+                held.set(
+                    op.txn,
+                    (held.get(op.txn) ?? []).filter((resource) => resource !== op.resource),
+                );
                 status.set(op.txn, "running");
-                emit(opIndex, 6, "released", op.txn, op.resource, null, grantWaiters([op.resource]));
+                emit(
+                    opIndex,
+                    6,
+                    "released",
+                    op.txn,
+                    op.resource,
+                    null,
+                    grantWaiters([op.resource]),
+                );
             } else {
                 emit(opIndex, 6, "release-ignored", op.txn, op.resource, null, []);
             }
@@ -116,7 +130,15 @@ export function simulateWoundWait(ops: LockOp[], transactionOrder: string[]): Wo
                 held.get(op.txn)?.push(op.resource);
             }
             status.set(op.txn, "running");
-            emit(opIndex, 2, owner === op.txn ? "reentrant" : "granted", op.txn, op.resource, null, []);
+            emit(
+                opIndex,
+                2,
+                owner === op.txn ? "reentrant" : "granted",
+                op.txn,
+                op.resource,
+                null,
+                [],
+            );
             return;
         }
 
@@ -155,21 +177,23 @@ const COLUMNS = ["timestamp", "status", "held"];
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { ops?: LockOp[]; transactions?: string[] } | null) ?? {};
-    const ops: LockOp[] = Array.isArray(task.ops) && task.ops.length > 0
-        ? task.ops
-        : [
-            { type: "lock", txn: "T2", resource: "R" },
-            { type: "lock", txn: "T1", resource: "R" },
-            { type: "lock", txn: "T3", resource: "R" },
-            { type: "lock", txn: "T1", resource: "S" },
-            { type: "release", txn: "T1", resource: "R" },
-            { type: "lock", txn: "T2", resource: "S" },
-            { type: "release", txn: "T1", resource: "S" },
-            { type: "release", txn: "T3", resource: "R" },
-        ];
-    const transactions = Array.isArray(task.transactions) && task.transactions.length > 0
-        ? task.transactions
-        : ["T1", "T2", "T3"];
+    const ops: LockOp[] =
+        Array.isArray(task.ops) && task.ops.length > 0
+            ? task.ops
+            : [
+                  { type: "lock", txn: "T2", resource: "R" },
+                  { type: "lock", txn: "T1", resource: "R" },
+                  { type: "lock", txn: "T3", resource: "R" },
+                  { type: "lock", txn: "T1", resource: "S" },
+                  { type: "release", txn: "T1", resource: "R" },
+                  { type: "lock", txn: "T2", resource: "S" },
+                  { type: "release", txn: "T1", resource: "S" },
+                  { type: "release", txn: "T3", resource: "R" },
+              ];
+    const transactions =
+        Array.isArray(task.transactions) && task.transactions.length > 0
+            ? task.transactions
+            : ["T1", "T2", "T3"];
     const events = simulateWoundWait(ops, transactions);
     const rows = transactions.length;
 
@@ -179,9 +203,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const status = event?.status[txn] ?? "running";
             const locks = event?.held[txn] ?? [];
             const values: Array<[string, string, EntityState]> = [
-                [`ts ${transactions.indexOf(txn) + 1}`, String(transactions.indexOf(txn) + 1), "idle"],
-                [`${status}`, status, status === "aborted" ? "error" : status === "waiting" ? "comparing" : "sorted"],
-                [locks.length > 0 ? locks.join(",") : "-", locks.join(","), locks.length > 0 ? "active" : "idle"],
+                [
+                    `ts ${transactions.indexOf(txn) + 1}`,
+                    String(transactions.indexOf(txn) + 1),
+                    "idle",
+                ],
+                [
+                    `${status}`,
+                    status,
+                    status === "aborted" ? "error" : status === "waiting" ? "comparing" : "sorted",
+                ],
+                [
+                    locks.length > 0 ? locks.join(",") : "-",
+                    locks.join(","),
+                    locks.length > 0 ? "active" : "idle",
+                ],
             ];
             values.forEach(([label, value, state], col) => {
                 out.push({
@@ -222,8 +258,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 txn: event?.txn ?? "",
                 resource: event?.resource ?? "",
                 victim: event?.victim ?? "",
-                owners: event ? Object.entries(event.owners).map(([resource, owner]) => `${resource}:${owner ?? "-"}`).join(" ") : "",
-                waiters: event ? Object.entries(event.waiters).map(([resource, queue]) => `${resource}:${queue.join("/") || "-"}`).join(" ") : "",
+                owners: event
+                    ? Object.entries(event.owners)
+                          .map(([resource, owner]) => `${resource}:${owner ?? "-"}`)
+                          .join(" ")
+                    : "",
+                waiters: event
+                    ? Object.entries(event.waiters)
+                          .map(([resource, queue]) => `${resource}:${queue.join("/") || "-"}`)
+                          .join(" ")
+                    : "",
                 grants: event ? event.grants.map((grant) => `${grant.resource}->${grant.txn}`) : [],
                 ...extra,
             },
@@ -232,7 +276,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield push(0, `Transactions ${transactions.join(", ")} receive fixed timestamps; smaller is older.`, null);
+    yield push(
+        0,
+        `Transactions ${transactions.join(", ")} receive fixed timestamps; smaller is older.`,
+        null,
+    );
     yield push(1, "Process the stream of lock and release requests in order.", null);
 
     const ACTION_TEXT: Record<string, string> = {
@@ -248,16 +296,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (const event of events) {
         const detail = ACTION_TEXT[event.action] ?? event.action;
-        const grants = event.grants.length > 0 ? ` Grants: ${event.grants.map((grant) => `${grant.resource} to ${grant.txn}`).join(", ")}.` : "";
-        yield push(event.codeLine, `${event.txn} requests ${event.resource}, which ${detail}.${grants}`, event, {
-            opIndex: event.opIndex,
-        });
+        const grants =
+            event.grants.length > 0
+                ? ` Grants: ${event.grants.map((grant) => `${grant.resource} to ${grant.txn}`).join(", ")}.`
+                : "";
+        yield push(
+            event.codeLine,
+            `${event.txn} requests ${event.resource}, which ${detail}.${grants}`,
+            event,
+            {
+                opIndex: event.opIndex,
+            },
+        );
     }
 
     const final = events[events.length - 1];
-    yield push(7, "Done: every wait-for edge points from a younger to an older transaction, so no cycle can form.", final ?? null, {
-        done: true,
-    });
+    yield push(
+        7,
+        "Done: every wait-for edge points from a younger to an older transaction, so no cycle can form.",
+        final ?? null,
+        {
+            done: true,
+        },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -277,11 +338,11 @@ const module: AlgorithmModule = {
         uses: [
             "Database lock managers choosing a deadlock-prevention policy",
             "Distributed transactions with globally ordered timestamps",
-            "Teaching prevention versus detection and avoidance"
+            "Teaching prevention versus detection and avoidance",
         ],
         references: [
             "Rosenkrantz, Stearns and Lewis, System Level Concurrency Control for Distributed Database Systems, 1978",
-            "Bernstein and Goodman, Concurrency Control in Distributed Database Systems, 1981"
+            "Bernstein and Goodman, Concurrency Control in Distributed Database Systems, 1981",
         ],
         workedExample:
             "T1 is older than T2. If T2 holds R and T1 asks for it, T1 wounds T2: T2 aborts and T1 takes R. If instead T2 asks for a lock held by T1, T2 waits, because it is younger. The wait edge T2 to T1 increases seniority and cannot be part of a cycle.",

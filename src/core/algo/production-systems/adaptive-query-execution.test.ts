@@ -31,7 +31,9 @@ function checkFrames(frames: VisualFrame[], partitions: number[]): void {
         expect(ids).toContain("scan");
         expect(ids).toContain("join");
         expect(ids).toContain("agg");
-        expect(frame.entities.every((entity) => entity.metadata["parentId"] !== undefined)).toBe(true);
+        expect(frame.entities.every((entity) => entity.metadata["parentId"] !== undefined)).toBe(
+            true,
+        );
     });
 }
 
@@ -90,7 +92,9 @@ describe("AdaptiveQueryExecution", () => {
             input.partitions.reduce((sum, size) => sum + size, 0),
         );
         expect(finalPartitions.length).toBeGreaterThanOrEqual(coalesced.length);
-        expect(Math.max(...finalPartitions)).toBeLessThanOrEqual(Math.max(1.5 * input.targetRows, ...input.partitions));
+        expect(Math.max(...finalPartitions)).toBeLessThanOrEqual(
+            Math.max(1.5 * input.targetRows, ...input.partitions),
+        );
     });
 
     it("is deterministic", () => {

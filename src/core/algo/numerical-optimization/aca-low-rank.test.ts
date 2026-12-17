@@ -60,7 +60,8 @@ describe("Adaptive cross approximation", () => {
             if (String(frame.meta["phase"]) !== "pivot") continue;
             const residual = frame.meta["residual"] as number[][];
             let best = 0;
-            for (const row of residual) for (const value of row) best = Math.max(best, Math.abs(value));
+            for (const row of residual)
+                for (const value of row) best = Math.max(best, Math.abs(value));
             expect(Math.abs(Number(frame.meta["pivotValue"]))).toBeCloseTo(best, 12);
         }
     });
@@ -70,7 +71,10 @@ describe("Adaptive cross approximation", () => {
         for (let index = 0; index + 1 < frames.length; index += 1) {
             const frame = frames[index]!;
             const next = frames[index + 1]!;
-            if (String(frame.meta["phase"]) !== "factors" || String(next.meta["phase"]) !== "update") {
+            if (
+                String(frame.meta["phase"]) !== "factors" ||
+                String(next.meta["phase"]) !== "update"
+            ) {
                 continue;
             }
             const before = frame.meta["residual"] as number[][];

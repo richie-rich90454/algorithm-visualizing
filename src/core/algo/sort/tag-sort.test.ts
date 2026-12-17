@@ -38,7 +38,9 @@ describe("Tag Sort", () => {
             const meta = finalMeta(array);
             expect(meta?.["sorted"]).toEqual([...array].sort((a, b) => a - b));
             const tags = meta?.["tags"] as number[];
-            expect([...tags].sort((a, b) => a - b)).toEqual(Array.from({ length: len }, (_, i) => i));
+            expect([...tags].sort((a, b) => a - b)).toEqual(
+                Array.from({ length: len }, (_, i) => i),
+            );
         }
     });
 

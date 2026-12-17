@@ -70,19 +70,31 @@ describe("Block Range Index (BRIN)", () => {
                 }
                 expect(summary[0]).toBe(min);
                 expect(summary[1]).toBe(max);
-                const hasMatch = Array.from({ length: end - start + 1 }, (_, k) => rows[start + k]?.[query.column] ?? 0).some(
-                    (value) => value >= query.low && value <= query.high,
-                );
+                const hasMatch = Array.from(
+                    { length: end - start + 1 },
+                    (_, k) => rows[start + k]?.[query.column] ?? 0,
+                ).some((value) => value >= query.low && value <= query.high);
                 if (hasMatch) expect(max >= query.low && min <= query.high).toBe(true);
             }
         }
     });
 
     it("handles empty rows and empty queries", () => {
-        const frames = [...mod.run({ rows: [], query: { column: 0, low: 0, high: 10 }, pagesPerRange: 4 })];
+        const frames = [
+            ...mod.run({ rows: [], query: { column: 0, low: 0, high: 10 }, pagesPerRange: 4 }),
+        ];
         checkFrames(frames, 0);
         expect(frames[frames.length - 1]?.meta["resultIds"]).toEqual([]);
-        const none = [...mod.run({ rows: [[1, 2], [3, 4]], query: { column: 0, low: 100, high: 200 }, pagesPerRange: 3 })];
+        const none = [
+            ...mod.run({
+                rows: [
+                    [1, 2],
+                    [3, 4],
+                ],
+                query: { column: 0, low: 100, high: 200 },
+                pagesPerRange: 3,
+            }),
+        ];
         checkFrames(none, 2);
         expect(none[none.length - 1]?.meta["resultIds"]).toEqual([]);
     });

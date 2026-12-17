@@ -56,7 +56,9 @@ describe("Shadow paging", () => {
 
         const abortIndex = ops.findIndex((op) => op.type === "abort");
         const beforeAbort = steps.filter((step) => step.opIndex < abortIndex).pop();
-        const afterAbort = steps.find((step) => step.opIndex === abortIndex && step.phase === "abort");
+        const afterAbort = steps.find(
+            (step) => step.opIndex === abortIndex && step.phase === "abort",
+        );
         expect(afterAbort?.durable).toEqual(beforeAbort?.durable);
         expect(afterAbort?.currentRoot).toBeNull();
     });
@@ -76,7 +78,8 @@ describe("Shadow paging", () => {
                 if (page.kind === "free") expect(referenced.has(page.id)).toBe(false);
                 else expect(referenced.has(page.id)).toBe(true);
             }
-            if (step.phase === "abort") expect(step.pages.every((page) => page.kind !== "shadow")).toBe(true);
+            if (step.phase === "abort")
+                expect(step.pages.every((page) => page.kind !== "shadow")).toBe(true);
         }
         expect(simulateShadowPaging(ops, { logicalPages: 3, physicalPages: 6 })).toEqual(steps);
     });

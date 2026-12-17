@@ -44,7 +44,16 @@ describe("Leftist Heap Sort", () => {
     });
 
     it("matches an independent sort and preserves the multiset at every frame", () => {
-        const cases: number[][] = [[], [1], [2, 1], [3, 1, 2, 1], [5, 4, 3, 2, 1], [0, -3, 7, -3, 2], [1, 1, 1], [8, 3, 8, 1, 9, 2]];
+        const cases: number[][] = [
+            [],
+            [1],
+            [2, 1],
+            [3, 1, 2, 1],
+            [5, 4, 3, 2, 1],
+            [0, -3, 7, -3, 2],
+            [1, 1, 1],
+            [8, 3, 8, 1, 9, 2],
+        ];
         for (const values of cases) {
             const frames = collect(values);
             checkShape(frames);

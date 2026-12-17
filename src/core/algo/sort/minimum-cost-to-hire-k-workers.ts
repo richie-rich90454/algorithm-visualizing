@@ -64,10 +64,12 @@ function readInput(input: unknown): HireInput {
         const candidate = input as Partial<HireInput>;
         if (Array.isArray(candidate.quality) && Array.isArray(candidate.wage)) {
             const quality = candidate.quality.filter(
-                (value): value is number => typeof value === "number" && Number.isFinite(value) && value > 0,
+                (value): value is number =>
+                    typeof value === "number" && Number.isFinite(value) && value > 0,
             );
             const wage = candidate.wage.filter(
-                (value): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0,
+                (value): value is number =>
+                    typeof value === "number" && Number.isFinite(value) && value >= 0,
             );
             const size = Math.min(quality.length, wage.length);
             const k =
@@ -79,7 +81,11 @@ function readInput(input: unknown): HireInput {
             }
         }
     }
-    return { quality: [...DEFAULT_INPUT.quality], wage: [...DEFAULT_INPUT.wage], k: DEFAULT_INPUT.k };
+    return {
+        quality: [...DEFAULT_INPUT.quality],
+        wage: [...DEFAULT_INPUT.wage],
+        k: DEFAULT_INPUT.k,
+    };
 }
 
 function heapPush(heap: number[], value: number): void {
@@ -247,7 +253,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         `Done: the minimum payroll is ${best.toFixed(2)}.`,
         6,
-        new Map<number, EntityState>(sorted.map((_, index) => [index, "sorted"] as [number, EntityState])),
+        new Map<number, EntityState>(
+            sorted.map((_, index) => [index, "sorted"] as [number, EntityState]),
+        ),
         { answer: best },
     );
 }

@@ -4,7 +4,11 @@ import { describe, expect, it } from "vitest";
 import mod from "./cache-2q";
 import type { VisualFrame } from "@/types";
 
-interface TwoQInput { accesses: number[]; kin: number; km: number; }
+interface TwoQInput {
+    accesses: number[];
+    kin: number;
+    km: number;
+}
 
 function reference(accesses: number[], kin: number, km: number) {
     let a1in: number[] = [];
@@ -13,18 +17,27 @@ function reference(accesses: number[], kin: number, km: number) {
     const verdicts: number[] = [];
     for (const item of accesses) {
         const mi = am.indexOf(item);
-        if (mi >= 0) { am.splice(mi, 1); am.unshift(item); verdicts.push(1); continue; }
+        if (mi >= 0) {
+            am.splice(mi, 1);
+            am.unshift(item);
+            verdicts.push(1);
+            continue;
+        }
         const ii = a1in.indexOf(item);
         if (ii >= 0) {
-            a1in.splice(ii, 1); am.unshift(item);
+            a1in.splice(ii, 1);
+            am.unshift(item);
             if (am.length > km) am.pop();
-            verdicts.push(1); continue;
+            verdicts.push(1);
+            continue;
         }
         const oi = a1out.indexOf(item);
         if (oi >= 0) {
-            a1out.splice(oi, 1); am.unshift(item);
+            a1out.splice(oi, 1);
+            am.unshift(item);
             if (am.length > km) am.pop();
-            verdicts.push(1); continue;
+            verdicts.push(1);
+            continue;
         }
         a1in.unshift(item);
         if (a1in.length > kin) {
@@ -68,7 +81,10 @@ describe("2Q Cache Replacement", () => {
 
     it("matches an independent replay on many random traces", () => {
         let state = 12345;
-        const next = () => { state = (Math.imul(1103515245, state) + 12345) >>> 1; return state; };
+        const next = () => {
+            state = (Math.imul(1103515245, state) + 12345) >>> 1;
+            return state;
+        };
         for (let trial = 0; trial < 40; trial += 1) {
             const kin = 1 + (next() % 3);
             const km = 1 + (next() % 3);

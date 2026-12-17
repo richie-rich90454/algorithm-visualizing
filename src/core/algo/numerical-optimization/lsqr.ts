@@ -62,13 +62,19 @@ function matTVec(matrix: number[][], vector: number[]): number[] {
     const result = new Array<number>(columns).fill(0);
     for (let i = 0; i < matrix.length; i += 1) {
         const row = matrix[i] ?? [];
-        for (let j = 0; j < columns; j += 1) result[j] = (result[j] ?? 0) + (row[j] ?? 0) * (vector[i] ?? 0);
+        for (let j = 0; j < columns; j += 1)
+            result[j] = (result[j] ?? 0) + (row[j] ?? 0) * (vector[i] ?? 0);
     }
     return result;
 }
 
 /** Run LSQR on a dense small matrix. */
-export function lsqr(matrix: number[][], rhs: number[], maxIterations: number, tolerance: number): LsqrResult {
+export function lsqr(
+    matrix: number[][],
+    rhs: number[],
+    maxIterations: number,
+    tolerance: number,
+): LsqrResult {
     const m = matrix.length;
     const n = matrix[0]?.length ?? 0;
     let beta = norm(rhs);
@@ -134,7 +140,11 @@ export function lsqr(matrix: number[][], rhs: number[], maxIterations: number, t
 
 function makeBars(values: number[], active: boolean, done: boolean): VisualEntity[] {
     return values.map((value, index) => {
-        const state: EntityState = done ? "sorted" : active && index === values.length - 1 ? "comparing" : "idle";
+        const state: EntityState = done
+            ? "sorted"
+            : active && index === values.length - 1
+              ? "comparing"
+              : "idle";
         return {
             id: `unknown-${index}`,
             type: "bar" as const,
@@ -152,14 +162,31 @@ function makeBars(values: number[], active: boolean, done: boolean): VisualEntit
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
-        (input as { matrix?: number[][]; rhs?: number[]; maxIterations?: number; tolerance?: number } | null) ?? {};
-    const matrix = Array.isArray(task.matrix) && task.matrix.length > 0
-        ? task.matrix.map((row) => (Array.isArray(row) ? row.map((value) => Number(value) || 0) : []))
-        : [[1, 1], [1, 2], [1, 3], [1, 4]];
-    const rhs = Array.isArray(task.rhs) && task.rhs.length === matrix.length
-        ? task.rhs.map((value) => Number(value) || 0)
-        : [2, 3, 5, 4];
-    const maxIterations = Math.min(20, Math.max(1, Math.floor(Number(task.maxIterations ?? 6)) || 6));
+        (input as {
+            matrix?: number[][];
+            rhs?: number[];
+            maxIterations?: number;
+            tolerance?: number;
+        } | null) ?? {};
+    const matrix =
+        Array.isArray(task.matrix) && task.matrix.length > 0
+            ? task.matrix.map((row) =>
+                  Array.isArray(row) ? row.map((value) => Number(value) || 0) : [],
+              )
+            : [
+                  [1, 1],
+                  [1, 2],
+                  [1, 3],
+                  [1, 4],
+              ];
+    const rhs =
+        Array.isArray(task.rhs) && task.rhs.length === matrix.length
+            ? task.rhs.map((value) => Number(value) || 0)
+            : [2, 3, 5, 4];
+    const maxIterations = Math.min(
+        20,
+        Math.max(1, Math.floor(Number(task.maxIterations ?? 6)) || 6),
+    );
     const tolerance = Number(task.tolerance ?? 1e-9) || 1e-9;
     const result = lsqr(matrix, rhs, maxIterations, tolerance);
     const base = {
@@ -296,7 +323,17 @@ const module: AlgorithmModule = {
     name: "LSQR Least Squares",
     category: "numerical-optimization",
     complexity: { time: "O(iterations * m * n)", space: "O(m + n + iterations * n)" },
-    defaultInput: { matrix: [[1, 1], [1, 2], [1, 3], [1, 4]], rhs: [2, 3, 5, 4], maxIterations: 6, tolerance: 1e-9 },
+    defaultInput: {
+        matrix: [
+            [1, 1],
+            [1, 2],
+            [1, 3],
+            [1, 4],
+        ],
+        rhs: [2, 3, 5, 4],
+        maxIterations: 6,
+        tolerance: 1e-9,
+    },
     visualType: "array",
     run,
     pseudocode: [

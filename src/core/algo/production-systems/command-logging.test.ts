@@ -7,12 +7,24 @@ import mod from "./command-logging";
 import type { VisualFrame } from "@/types";
 
 type Value = number | string;
-function apply(state: Record<string, Value>, command: { op: string; key: string; value?: Value }): void {
+function apply(
+    state: Record<string, Value>,
+    command: { op: string; key: string; value?: Value },
+): void {
     switch (command.op) {
-        case "set": state[command.key] = command.value ?? 0; break;
-        case "incr": state[command.key] = Number(state[command.key] ?? 0) + Number(command.value ?? 1); break;
-        case "append": state[command.key] = `${String(state[command.key] ?? "")}${String(command.value ?? "")}`; break;
-        case "del": delete state[command.key]; break;
+        case "set":
+            state[command.key] = command.value ?? 0;
+            break;
+        case "incr":
+            state[command.key] = Number(state[command.key] ?? 0) + Number(command.value ?? 1);
+            break;
+        case "append":
+            state[command.key] =
+                `${String(state[command.key] ?? "")}${String(command.value ?? "")}`;
+            break;
+        case "del":
+            delete state[command.key];
+            break;
     }
 }
 function checkFrames(frames: VisualFrame[]): void {
@@ -51,7 +63,9 @@ describe("Logical command logging", () => {
             const frames = [...mod.run({ commands })];
             checkFrames(frames);
             const expected: Record<string, Value> = {};
-            for (const command of commands) { apply(expected, command); }
+            for (const command of commands) {
+                apply(expected, command);
+            }
             const meta = frames[frames.length - 1]?.meta;
             expect(meta?.["state"]).toEqual(expected);
             expect(meta?.["matches"]).toBe(true);
@@ -61,7 +75,9 @@ describe("Logical command logging", () => {
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
-        for (const _frame of generator) { count += 1; }
+        for (const _frame of generator) {
+            count += 1;
+        }
         expect(count).toBeGreaterThan(0);
         expect(generator.next().done).toBe(true);
     });

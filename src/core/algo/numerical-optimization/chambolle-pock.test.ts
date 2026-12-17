@@ -35,7 +35,9 @@ describe("Chambolle-Pock", () => {
             checkFrames(frames);
             const primal = frames[frames.length - 1]?.meta["primal"] as number[];
             const expected = reference(input.a, input.b, lambda);
-            expected.forEach((value, index) => expect(primal[index] ?? 0).toBeCloseTo(value ?? 0, 3));
+            expected.forEach((value, index) =>
+                expect(primal[index] ?? 0).toBeCloseTo(value ?? 0, 3),
+            );
         }
     });
 
@@ -44,7 +46,9 @@ describe("Chambolle-Pock", () => {
         checkFrames(frames);
         const objectives = frames.map((frame) => Number(frame.meta["objective"]));
         for (let index = 1; index < objectives.length; index += 1) {
-            expect(objectives[index] ?? Infinity).toBeLessThanOrEqual((objectives[index - 1] ?? Infinity) + 1e-6);
+            expect(objectives[index] ?? Infinity).toBeLessThanOrEqual(
+                (objectives[index - 1] ?? Infinity) + 1e-6,
+            );
         }
     });
 

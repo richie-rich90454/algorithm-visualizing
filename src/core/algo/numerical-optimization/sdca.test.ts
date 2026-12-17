@@ -24,7 +24,7 @@ function brutePrimal(data: { a: number[]; y: number }[], lambda: number, center:
     let best = Number.POSITIVE_INFINITY;
     for (let dx = -2; dx <= 2; dx += 0.05) {
         for (let dy = -2; dy <= 2; dy += 0.05) {
-            const w = [center[0] as number + dx, center[1] as number + dy];
+            const w = [(center[0] as number) + dx, (center[1] as number) + dy];
             best = Math.min(best, primal(data, w, lambda));
         }
     }
@@ -39,7 +39,10 @@ describe("SDCA", () => {
         expect(final?.["converged"]).toBe(true);
         const w = final?.["w"] as number[];
         const optimum = final?.["optimum"] as number[];
-        const independent = ridgePrimalOptimum((mod.defaultInput as { data: { a: number[]; y: number }[] }).data, 0.1);
+        const independent = ridgePrimalOptimum(
+            (mod.defaultInput as { data: { a: number[]; y: number }[] }).data,
+            0.1,
+        );
         independent.forEach((value, i) => expect(optimum[i]).toBeCloseTo(value, 10));
         w.forEach((value, i) => expect(value).toBeCloseTo(optimum[i] as number, 3));
     });
@@ -52,14 +55,20 @@ describe("SDCA", () => {
         expect(Number(final?.["finalGap"])).toBeLessThan(1e-6);
         const data = (mod.defaultInput as { data: { a: number[]; y: number }[] }).data;
         const optimum = final?.["optimum"] as number[];
-        expect(Number(final?.["primalValue"])).toBeLessThanOrEqual(brutePrimal(data, 0.1, optimum) + 1e-9);
+        expect(Number(final?.["primalValue"])).toBeLessThanOrEqual(
+            brutePrimal(data, 0.1, optimum) + 1e-9,
+        );
         const alpha = final?.["alpha"] as number[];
         const w = final?.["w"] as number[];
         expect(Number(final?.["dualValue"])).toBeCloseTo(dual(data, alpha, w, 0.1), 10);
     });
 
     it("works on an unbalanced data table", () => {
-        const data = [{ a: [3, 1], y: 2 }, { a: [1, -2], y: -1 }, { a: [0, 1], y: 5 }];
+        const data = [
+            { a: [3, 1], y: 2 },
+            { a: [1, -2], y: -1 },
+            { a: [0, 1], y: 5 },
+        ];
         const frames = [...mod.run({ data, lambda: 0.4, epochs: 60 })];
         const final = frames[frames.length - 1]?.meta;
         const w = final?.["w"] as number[];

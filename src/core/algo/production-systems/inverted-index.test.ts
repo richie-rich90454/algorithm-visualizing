@@ -8,7 +8,10 @@ import mod from "./inverted-index";
 import type { VisualFrame } from "@/types";
 
 function tokens(text: string): string[] {
-    return text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+    return text
+        .toLowerCase()
+        .split(/[^a-z0-9]+/)
+        .filter(Boolean);
 }
 
 /** Brute force: for each term, scan every document and collect matches. */
@@ -26,7 +29,9 @@ function checkFrames(frames: VisualFrame[], terms: number, docs: number): void {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
         expect(frame.entities.length).toBe(terms * docs);
-        expect(frame.entities.every((e) => e.type === "cell" && e.metadata["row"] !== undefined)).toBe(true);
+        expect(
+            frame.entities.every((e) => e.type === "cell" && e.metadata["row"] !== undefined),
+        ).toBe(true);
         expect(Array.isArray(frame.edges)).toBe(true);
         expect(frame.description.length).toBeGreaterThan(10);
         expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);
@@ -36,7 +41,11 @@ function checkFrames(frames: VisualFrame[], terms: number, docs: number): void {
 
 describe("Inverted Index", () => {
     it("matches a brute-force index and query result for AND and OR", () => {
-        const input = mod.defaultInput as { documents: string[]; query: string; operator: "AND" | "OR" };
+        const input = mod.defaultInput as {
+            documents: string[];
+            query: string;
+            operator: "AND" | "OR";
+        };
         const allTerms = [...new Set(input.documents.flatMap(tokens))].sort();
         for (const operator of ["AND", "OR"] as const) {
             const frames = [...mod.run({ ...input, operator })];

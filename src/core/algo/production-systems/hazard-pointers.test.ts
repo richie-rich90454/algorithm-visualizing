@@ -27,7 +27,8 @@ function reference(input: Input): { counts: number[]; reclaimed: number[] } {
         if (thread < 0 || thread >= input.threads) continue;
         if (event.op === "hazard" && object >= 0 && object < input.objects) slots[thread] = object;
         else if (event.op === "clear") slots[thread] = -1;
-        else if (event.op === "retire" && object >= 0 && object < input.objects) retired.push({ id: object, reclaimed: false });
+        else if (event.op === "retire" && object >= 0 && object < input.objects)
+            retired.push({ id: object, reclaimed: false });
         else if (event.op === "scan") {
             for (const item of retired) {
                 if (!item.reclaimed && !slots.includes(item.id)) item.reclaimed = true;
@@ -61,8 +62,13 @@ describe("Hazard Pointer Reclamation", () => {
         checkFrames(frames, input.objects);
         const expected = reference(input);
         expect(frames.map((frame) => frame.meta["reclaimed"])).toEqual(expected.counts);
-        const final = frames[frames.length - 1]?.meta["retired"] as { id: number; reclaimed: boolean }[];
-        expect(final.filter((item) => item.reclaimed).map((item) => item.id)).toEqual(expected.reclaimed);
+        const final = frames[frames.length - 1]?.meta["retired"] as {
+            id: number;
+            reclaimed: boolean;
+        }[];
+        expect(final.filter((item) => item.reclaimed).map((item) => item.id)).toEqual(
+            expected.reclaimed,
+        );
     });
 
     it("never reclaims an object while a hazard slot still protects it", () => {

@@ -43,7 +43,9 @@ function makeBars(arr: number[], states: Map<number, EntityState> = new Map()): 
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = !Array.isArray(input) ? ((input as { array?: number[]; k?: number } | null) ?? {}) : {};
+    const task = !Array.isArray(input)
+        ? ((input as { array?: number[]; k?: number } | null) ?? {})
+        : {};
     const arr = Array.isArray(input)
         ? [...(input as number[])]
         : Array.isArray(task.array)
@@ -138,7 +140,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Distributed the range into ${k + 1} buckets between the pivots.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { n: arr.length, pivots: k, partitions, bucketSizes: buckets.map((b) => b.length) },
+            meta: {
+                n: arr.length,
+                pivots: k,
+                partitions,
+                bucketSizes: buckets.map((b) => b.length),
+            },
         };
         step += 1;
 

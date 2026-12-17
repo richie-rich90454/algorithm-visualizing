@@ -14,7 +14,7 @@ function reference(queues: number[], weights: number[], p: WredParams) {
         avg = (1 - p.wq) * avg + p.wq * q;
         let prob = 0;
         if (avg >= maxEff) prob = p.maxP;
-        else if (avg >= minEff) prob = p.maxP * (avg - minEff) / (maxEff - minEff);
+        else if (avg >= minEff) prob = (p.maxP * (avg - minEff)) / (maxEff - minEff);
         return { avg, minEff, maxEff, prob };
     });
 }
@@ -36,8 +36,11 @@ function checkFrames(frames: VisualFrame[]): void {
 describe("Weighted Random Early Detection", () => {
     it("matches an independently written EWMA and threshold reference", () => {
         for (let trial = 0; trial < 25; trial += 1) {
-            const queues = Array.from({ length: 6 + (trial % 9) }, (_, i) => (trial * i + i * i) % 25);
-            const weights = queues.map((_, i) => ((i + trial) % 10 + 1) / 10);
+            const queues = Array.from(
+                { length: 6 + (trial % 9) },
+                (_, i) => (trial * i + i * i) % 25,
+            );
+            const weights = queues.map((_, i) => (((i + trial) % 10) + 1) / 10);
             const params: WredParams = {
                 wq: 0.01 + (trial % 5) * 0.02,
                 minTh: 3,

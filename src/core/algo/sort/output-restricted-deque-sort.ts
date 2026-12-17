@@ -81,7 +81,9 @@ function stateKey(state: MachineState): string {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const source = Array.isArray(input)
-        ? (input as unknown[]).filter((v): v is number => typeof v === "number" && Number.isFinite(v))
+        ? (input as unknown[]).filter(
+              (v): v is number => typeof v === "number" && Number.isFinite(v),
+          )
         : [2, 1, 3];
     const n = source.length;
     const target = [...source].sort((a, b) => a - b);
@@ -114,7 +116,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     const start: MachineState = { i: 0, d: [], k: 0 };
-    yield frame(0, "Start with an empty deque: input may enter at either end, output leaves the front.", start);
+    yield frame(
+        0,
+        "Start with an empty deque: input may enter at either end, output leaves the front.",
+        start,
+    );
     step += 1;
 
     const root: PathNode = { state: start, prev: null, op: null };
@@ -141,8 +147,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const next: Array<{ state: MachineState; op: Operation; value: number }> = [];
         if (state.i < n) {
             const value = source[state.i] as number;
-            next.push({ state: { ...state, i: state.i + 1, d: [value, ...state.d] }, op: "pushFront", value });
-            next.push({ state: { ...state, i: state.i + 1, d: [...state.d, value] }, op: "pushBack", value });
+            next.push({
+                state: { ...state, i: state.i + 1, d: [value, ...state.d] },
+                op: "pushFront",
+                value,
+            });
+            next.push({
+                state: { ...state, i: state.i + 1, d: [...state.d, value] },
+                op: "pushBack",
+                value,
+            });
         }
         const need = target[state.k];
         if (state.d.length > 0 && state.d[0] === need) {
@@ -173,10 +187,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     if (goal !== null) {
-        yield frame(5, "A goal state was reached: every value has been emitted in order.", goal.state, new Map(), {
-            explored,
-            solved: true,
-        });
+        yield frame(
+            5,
+            "A goal state was reached: every value has been emitted in order.",
+            goal.state,
+            new Map(),
+            {
+                explored,
+                solved: true,
+            },
+        );
         step += 1;
     }
 
@@ -192,11 +212,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     if (goal === null) {
-        yield frame(8, "Done: no sequence of deque operations produces 1, 2, ..., n.", start, new Map(), {
-            explored,
-            solved: false,
-            ops: "",
-        });
+        yield frame(
+            8,
+            "Done: no sequence of deque operations produces 1, 2, ..., n.",
+            start,
+            new Map(),
+            {
+                explored,
+                solved: false,
+                ops: "",
+            },
+        );
         return;
     }
 
@@ -217,22 +243,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (op.type === "pushFront") {
             state = { ...state, i: state.i + 1, d: [op.value, ...state.d] };
             pushes += 1;
-            yield frame(3, `Push ${op.value} at the front of the deque.`, state, new Map([[state.k, "active"]]), {
-                explored,
-            });
+            yield frame(
+                3,
+                `Push ${op.value} at the front of the deque.`,
+                state,
+                new Map([[state.k, "active"]]),
+                {
+                    explored,
+                },
+            );
         } else if (op.type === "pushBack") {
             state = { ...state, i: state.i + 1, d: [...state.d, op.value] };
             pushes += 1;
             const back = state.k + state.d.length - 1;
-            yield frame(3, `Push ${op.value} at the back of the deque.`, state, new Map([[back, "active"]]), {
-                explored,
-            });
+            yield frame(
+                3,
+                `Push ${op.value} at the back of the deque.`,
+                state,
+                new Map([[back, "active"]]),
+                {
+                    explored,
+                },
+            );
         } else {
             state = { ...state, d: state.d.slice(1), k: state.k + 1 };
             pops += 1;
-            yield frame(4, `Pop ${op.value} from the front to the output.`, state, new Map([[state.k - 1, "sorted"]]), {
-                explored,
-            });
+            yield frame(
+                4,
+                `Pop ${op.value} from the front to the output.`,
+                state,
+                new Map([[state.k - 1, "sorted"]]),
+                {
+                    explored,
+                },
+            );
         }
         step += 1;
     }

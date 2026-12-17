@@ -6,8 +6,16 @@ import { describe, expect, it } from "vitest";
 import mod from "./pie-aqm";
 import type { VisualFrame } from "@/types";
 
-interface Sample { delay: number; coin?: number }
-interface Params { alpha: number; beta: number; target: number; idleDecay: number }
+interface Sample {
+    delay: number;
+    coin?: number;
+}
+interface Params {
+    alpha: number;
+    beta: number;
+    target: number;
+    idleDecay: number;
+}
 
 function checkFrames(frames: VisualFrame[]): void {
     expect(frames.length).toBeGreaterThan(2);
@@ -47,7 +55,13 @@ function reference(samples: Sample[], p: Params): number[] {
 }
 
 describe("PieAqm", () => {
-    const defaultInput = mod.defaultInput as { samples: Sample[]; alpha: number; beta: number; target: number; idleDecay: number };
+    const defaultInput = mod.defaultInput as {
+        samples: Sample[];
+        alpha: number;
+        beta: number;
+        target: number;
+        idleDecay: number;
+    };
 
     it("matches an independent PI reference on the default input", () => {
         const frames = [...mod.run(defaultInput)];
@@ -77,7 +91,9 @@ describe("PieAqm", () => {
         const samples = Array.from({ length: 5 }, () => ({ delay: 10 }));
         const frames = [...mod.run({ ...params, samples })];
         checkFrames(frames);
-        expect(frames[frames.length - 1]!.meta["probabilities"]).toEqual(reference(samples, params));
+        expect(frames[frames.length - 1]!.meta["probabilities"]).toEqual(
+            reference(samples, params),
+        );
         expect(frames[frames.length - 1]!.meta["finalProbability"]).toBe(0);
     });
 

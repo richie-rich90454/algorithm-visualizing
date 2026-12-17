@@ -59,11 +59,26 @@ function mergeTables(group: number[][]): number[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const raw = Array.isArray(task.tables) && task.tables.length > 0
-        ? task.tables
-        : [[1], [2], [3], [4], [5, 6], [7, 8], [9, 10], [11, 12], [13, 14, 15], [16, 17, 18], [19, 20, 21], [22, 23, 24]];
+    const raw =
+        Array.isArray(task.tables) && task.tables.length > 0
+            ? task.tables
+            : [
+                  [1],
+                  [2],
+                  [3],
+                  [4],
+                  [5, 6],
+                  [7, 8],
+                  [9, 10],
+                  [11, 12],
+                  [13, 14, 15],
+                  [16, 17, 18],
+                  [19, 20, 21],
+                  [22, 23, 24],
+              ];
     let tables: number[][] = raw.map((keys) => [...keys].map(Number).sort((a, b) => a - b));
-    const threshold = typeof task.threshold === "number" ? Math.max(2, Math.floor(task.threshold)) : 4;
+    const threshold =
+        typeof task.threshold === "number" ? Math.max(2, Math.floor(task.threshold)) : 4;
     let merges = 0;
 
     const allKeys = () => [...new Set(tables.flat())].sort((a, b) => a - b);
@@ -76,11 +91,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Size-tiered compaction over ${tables.length} tables with a merge threshold of ${threshold}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { ...metaBase, sizes: tables.map((t) => t.length), allKeys: allKeys(), tableCount: tables.length, merges: 0 },
+        meta: {
+            ...metaBase,
+            sizes: tables.map((t) => t.length),
+            allKeys: allKeys(),
+            tableCount: tables.length,
+            merges: 0,
+        },
     };
 
     let step = 1;
     let guard = 0;
+    let firstMerge = true;
     while (guard < 100) {
         guard += 1;
         const bySize = new Map<number, number[]>();
@@ -93,6 +115,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             .filter(([, indices]) => indices.length >= threshold)
             .map(([size]) => size)
             .sort((a, b) => a - b);
+        if (firstMerge) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(tables, [], false),
+                edges: [],
+                description: `Grouped ${tables.length} table(s) into ${bySize.size} size tier(s).`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: {
+                    ...metaBase,
+                    sizes: tables.map((t) => t.length),
+                    allKeys: allKeys(),
+                    tableCount: tables.length,
+                    merges,
+                },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeBars(tables, [], false),
+                edges: [],
+                description:
+                    readySizes.length > 0
+                        ? `Smallest ready tier has size ${readySizes[0]} with at least ${threshold} tables.`
+                        : "No size tier has enough tables to merge.",
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    ...metaBase,
+                    sizes: tables.map((t) => t.length),
+                    allKeys: allKeys(),
+                    tableCount: tables.length,
+                    merges,
+                    readySizes,
+                },
+            };
+            step += 1;
+        }
         if (readySizes.length === 0) break;
         const chosenSize = readySizes[0] as number;
         const indices = (bySize.get(chosenSize) ?? []).slice(0, threshold);
@@ -104,7 +164,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(tables, indices, false),
             edges: [],
             description: `Tier of size ${chosenSize} has ${indices.length} tables; merging tables [${indices.join(", ")}] into one ${merged.length}-key table.`,
-            codeLineNumber: 3,
+            codeLineNumber: 4,
             layout: "array",
             meta: {
                 ...metaBase,
@@ -121,14 +181,82 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         tables = tables.filter((_, i) => !removed.has(i));
         tables.push(merged);
         merges += 1;
+        if (firstMerge) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(tables, [], false),
+                edges: [],
+                description: `Removed ${indices.length} table(s) and inserted the merged table; ${tables.length} remain.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: {
+                    ...metaBase,
+                    sizes: tables.map((t) => t.length),
+                    allKeys: allKeys(),
+                    tableCount: tables.length,
+                    merges,
+                },
+            };
+            step += 1;
+            firstMerge = false;
+        }
+        yield {
+            stepNumber: step,
+            entities: makeBars(tables, [], false),
+            edges: [],
+            description: `Merge ${merges} recorded; repeating the tier search.`,
+            codeLineNumber: 6,
+            layout: "array",
+            meta: {
+                ...metaBase,
+                sizes: tables.map((t) => t.length),
+                allKeys: allKeys(),
+                tableCount: tables.length,
+                merges,
+            },
+        };
+        step += 1;
     }
 
     yield {
         stepNumber: step,
         entities: makeBars(tables, [], true),
         edges: [],
-        description: `Compaction complete after ${merges} merge(s); ${tables.length} tables remain.`,
+        description: "No size tier has enough tables; the merge loop stops.",
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            ...metaBase,
+            sizes: tables.map((t) => t.length),
+            allKeys: allKeys(),
+            tableCount: tables.length,
+            merges,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(tables, [], true),
+        edges: [],
+        description: `No further merge to repeat after ${merges} merge(s).`,
         codeLineNumber: 6,
+        layout: "array",
+        meta: {
+            ...metaBase,
+            sizes: tables.map((t) => t.length),
+            allKeys: allKeys(),
+            tableCount: tables.length,
+            merges,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(tables, [], true),
+        edges: [],
+        description: `Compaction complete after ${merges} merge(s); ${tables.length} tables remain.`,
+        codeLineNumber: 7,
         layout: "array",
         meta: {
             ...metaBase,
@@ -171,7 +299,20 @@ const module: AlgorithmModule = {
     category: "production-systems",
     complexity: { time: "O(total keys * levels)", space: "O(total keys)" },
     defaultInput: {
-        tables: [[1], [2], [3], [4], [5, 6], [7, 8], [9, 10], [11, 12], [13, 14, 15], [16, 17, 18], [19, 20, 21], [22, 23, 24]],
+        tables: [
+            [1],
+            [2],
+            [3],
+            [4],
+            [5, 6],
+            [7, 8],
+            [9, 10],
+            [11, 12],
+            [13, 14, 15],
+            [16, 17, 18],
+            [19, 20, 21],
+            [22, 23, 24],
+        ],
         threshold: 4,
     },
     visualType: "array",

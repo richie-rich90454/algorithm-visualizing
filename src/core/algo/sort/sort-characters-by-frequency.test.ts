@@ -32,7 +32,16 @@ function oracle(text: string): string {
 
 describe("Sort Characters by Frequency", () => {
     it("matches the independent oracle on many strings", () => {
-        const cases: string[] = [mod.defaultInput as string, "", "a", "aaaa", "tree", "mississippi", "aabbc", "xyzzyx"];
+        const cases: string[] = [
+            mod.defaultInput as string,
+            "",
+            "a",
+            "aaaa",
+            "tree",
+            "mississippi",
+            "aabbc",
+            "xyzzyx",
+        ];
         for (const text of cases) {
             const frames = collect(text);
             const last = frames[frames.length - 1];

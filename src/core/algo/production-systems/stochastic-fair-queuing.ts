@@ -56,7 +56,13 @@ export function hashFlow(flow: number, buckets: number, seed: number): number {
 
 /** Compute the complete SFQ schedule for the given flow queues. */
 export function schedule(input: SFQInput): ScheduleResult {
-    const flows = (input.flows ?? [[1, 2, 3], [4, 5], [6, 7, 8, 9]]).map((q) => [...q]);
+    const flows = (
+        input.flows ?? [
+            [1, 2, 3],
+            [4, 5],
+            [6, 7, 8, 9],
+        ]
+    ).map((q) => [...q]);
     const buckets = Math.max(1, Math.floor(input.buckets ?? 4));
     const rounds = Math.max(0, Math.floor(input.rounds ?? 3));
     const perturbEvery = Math.max(1, Math.floor(input.perturbEvery ?? 2));
@@ -107,9 +113,16 @@ function makeEntities(result: ScheduleResult, initial: number[][]): VisualEntity
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SFQInput | null) ?? {};
-    const flows = (task.flows ?? [[1, 2, 3], [4, 5], [6, 7, 8, 9]]).map((q) => [...q]);
+    const flows = (
+        task.flows ?? [
+            [1, 2, 3],
+            [4, 5],
+            [6, 7, 8, 9],
+        ]
+    ).map((q) => [...q]);
     const result = schedule(task);
     const buckets = Math.max(1, Math.floor(task.buckets ?? 4));
+    const rounds = Math.max(0, Math.floor(task.rounds ?? 3));
     let step = 0;
 
     yield {
@@ -123,6 +136,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeEntities({ ...result, remaining: flows.map((q) => [...q]) }, flows),
+        edges: [],
+        description: `Hash seed 0 assigns flows [${flows.map((_, flow) => flow).join(", ")}] to buckets [${flows.map((_, flow) => hashFlow(flow, buckets, 0)).join(", ")}].`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { flows: flows.length, buckets, round: 0, served: 0, seed: 0 },
+    };
+    step += 1;
+
+    let firstEvent = true;
     for (const event of result.events) {
         const snapshot: ScheduleResult = {
             served: result.served,
@@ -135,12 +160,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }),
             seed: result.seed,
         };
+        if (firstEvent) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(snapshot, flows),
+                edges: [],
+                description: `Round ${event.round + 1} begins; the hash is perturbed every ${Math.max(1, Math.floor(task.perturbEvery ?? 2))} round(s).`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: { flows: flows.length, buckets, round: event.round + 1, served: 0, seed: 0 },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeEntities(snapshot, flows),
+                edges: [],
+                description: `Round-robin cursor visits bucket ${event.bucket}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    flows: flows.length,
+                    buckets,
+                    round: event.round + 1,
+                    bucket: event.bucket,
+                    served: 0,
+                    seed: 0,
+                },
+            };
+            step += 1;
+        }
         yield {
             stepNumber: step,
             entities: makeEntities(snapshot, flows),
             edges: [],
             description: `Round ${event.round + 1}, bucket ${event.bucket}: flow ${event.flow} sends packet ${event.packet}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 4,
             layout: "array",
             meta: {
                 flows: flows.length,
@@ -153,7 +207,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+        firstEvent = false;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(result, flows),
+        edges: [],
+        description: `All ${rounds} round(s) served; the scheduler stops.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { flows: flows.length, buckets, served: result.events.length, seed: result.seed },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,
@@ -195,7 +261,16 @@ const module: AlgorithmModule = {
     name: "Stochastic Fair Queuing",
     category: "production-systems",
     complexity: { time: "O(rounds * buckets + packets)", space: "O(flows + buckets)" },
-    defaultInput: { flows: [[1, 2, 3], [4, 5], [6, 7, 8, 9]], buckets: 4, rounds: 3, perturbEvery: 2 },
+    defaultInput: {
+        flows: [
+            [1, 2, 3],
+            [4, 5],
+            [6, 7, 8, 9],
+        ],
+        buckets: 4,
+        rounds: 3,
+        perturbEvery: 2,
+    },
     visualType: "array",
     run,
     pseudocode: [

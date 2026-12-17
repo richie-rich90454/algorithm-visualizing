@@ -4,7 +4,11 @@ import { describe, expect, it } from "vitest";
 import mod from "./stride-scheduling";
 import type { VisualFrame } from "@/types";
 
-interface Proc { id: string; weight: number; burst: number; }
+interface Proc {
+    id: string;
+    weight: number;
+    burst: number;
+}
 
 function reference(procs: Proc[], big: number) {
     const strides = procs.map((proc) => Math.max(1, Math.floor(big / proc.weight)));
@@ -56,14 +60,17 @@ describe("Stride Scheduling", () => {
         const input = mod.defaultInput as { processes: Proc[]; big: number };
         const frames = [...mod.run(input)];
         const strides = frames[0]?.meta["strides"] as number[];
+        let before = frames[1]?.meta["passes"] as number[];
         for (let f = 2; f < frames.length - 1; f += 1) {
-            const before = frames[f - 1]?.meta["passes"] as number[];
             const after = frames[f]?.meta["passes"] as number[];
+            // Skip narrative frames that do not advance a pass counter.
+            if (after.every((value, i) => value === before[i])) continue;
             const chosen = Number(frames[f]?.meta["chosen"]);
             for (let i = 0; i < before.length; i += 1) {
                 const delta = (after[i] ?? 0) - (before[i] ?? 0);
                 expect(delta).toBe(i === chosen ? strides[chosen] : 0);
             }
+            before = after;
         }
     });
 

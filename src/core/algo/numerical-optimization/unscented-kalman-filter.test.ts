@@ -74,15 +74,17 @@ describe("UnscentedKalmanFilter", () => {
     });
 
     it("reduces to a noiseless update when the measurement noise is tiny", () => {
-        const frames = [...mod.run({
-            x0: 0,
-            p0: 1,
-            q: 0,
-            r: 1e-9,
-            processQuad: 0,
-            measureQuad: 0,
-            measurements: [5],
-        })];
+        const frames = [
+            ...mod.run({
+                x0: 0,
+                p0: 1,
+                q: 0,
+                r: 1e-9,
+                processQuad: 0,
+                measureQuad: 0,
+                measurements: [5],
+            }),
+        ];
         const corrected = frames.find((frame) => frame.meta["stage"] === "corrected")!;
         expect(Number(corrected.meta["x"])).toBeCloseTo(5, 5);
         expect(Number(corrected.meta["p"])).toBeLessThan(1e-6);

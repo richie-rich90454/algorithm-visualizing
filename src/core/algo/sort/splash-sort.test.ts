@@ -32,7 +32,9 @@ describe("Splash Sort", () => {
             expect(frame.codeLineNumber!).toBeLessThan(mod.pseudocode!.length);
             referenced.add(frame.codeLineNumber!);
         });
-        expect([...referenced].sort((a, b) => a - b)).toEqual(mod.pseudocode!.map((_, index) => index));
+        expect([...referenced].sort((a, b) => a - b)).toEqual(
+            mod.pseudocode!.map((_, index) => index),
+        );
     });
 
     it("terminates", () => {

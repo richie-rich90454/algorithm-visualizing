@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
 import mod, { symMergeRange } from "./symmerge";
 
-function checkFrame(frame: { stepNumber: number; entities: unknown[]; edges: unknown[]; description: string; codeLineNumber?: number; layout: string; meta: object }, lines: number): void {
+function checkFrame(
+    frame: {
+        stepNumber: number;
+        entities: unknown[];
+        edges: unknown[];
+        description: string;
+        codeLineNumber?: number;
+        layout: string;
+        meta: object;
+    },
+    lines: number,
+): void {
     expect(Number.isInteger(frame.stepNumber)).toBe(true);
     expect(frame.entities.length).toBeGreaterThan(0);
     expect(Array.isArray(frame.edges)).toBe(true);
@@ -41,7 +52,10 @@ describe("SymMerge Sort", () => {
     it("the merge step is stable on tagged items", () => {
         for (let t = 0; t < 100; t += 1) {
             const n = 2 + (t % 20);
-            const items = Array.from({ length: n }, (_, seq) => ({ key: Math.floor(Math.random() * 5), seq }));
+            const items = Array.from({ length: n }, (_, seq) => ({
+                key: Math.floor(Math.random() * 5),
+                seq,
+            }));
             const half = Math.floor(n / 2);
             const left = items.slice(0, half).sort((a, b) => a.key - b.key || a.seq - b.seq);
             const right = items.slice(half).sort((a, b) => a.key - b.key || a.seq - b.seq);

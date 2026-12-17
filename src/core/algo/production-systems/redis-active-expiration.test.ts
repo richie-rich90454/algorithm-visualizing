@@ -70,20 +70,22 @@ describe("Redis key expiration", () => {
     });
 
     it("removes untouched keys through active cycles", () => {
-        const frames = [...mod.run({
-            keys: [
-                { key: "a", ttl: 10 },
-                { key: "b", ttl: 20 },
-                { key: "c", ttl: 30 },
-                { key: "d", ttl: 1000 },
-            ],
-            events: [
-                { time: 25, type: "tick" },
-                { time: 40, type: "tick" },
-                { time: 60, type: "tick" },
-            ],
-            sampleSize: 2,
-        })];
+        const frames = [
+            ...mod.run({
+                keys: [
+                    { key: "a", ttl: 10 },
+                    { key: "b", ttl: 20 },
+                    { key: "c", ttl: 30 },
+                    { key: "d", ttl: 1000 },
+                ],
+                events: [
+                    { time: 25, type: "tick" },
+                    { time: 40, type: "tick" },
+                    { time: 60, type: "tick" },
+                ],
+                sampleSize: 2,
+            }),
+        ];
         checkFrames(frames, 4);
         const final = frames[frames.length - 1]!.meta;
         const expires = final["expires"] as Array<[string, number]>;
@@ -94,7 +96,9 @@ describe("Redis key expiration", () => {
     it("stays deterministic for the same input", () => {
         const first = [...mod.run(input)];
         const second = [...mod.run(input)];
-        expect(second.map((frame) => frame.description)).toEqual(first.map((frame) => frame.description));
+        expect(second.map((frame) => frame.description)).toEqual(
+            first.map((frame) => frame.description),
+        );
         expect(second[second.length - 1]!.meta).toEqual(first[first.length - 1]!.meta);
     });
 

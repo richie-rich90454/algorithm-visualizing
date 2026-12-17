@@ -34,7 +34,7 @@ function checkFrames(frames: VisualFrame[]): void {
         const total = Number(frame.meta["total"]);
         expect(total).toBeGreaterThanOrEqual(previousTotal);
         previousTotal = total;
-        const sorted = [...buckets].sort((a, b) => (a[0]! - b[0]!) || (a[1]! - b[1]!));
+        const sorted = [...buckets].sort((a, b) => a[0]! - b[0]! || a[1]! - b[1]!);
         for (let i = 1; i < sorted.length; i += 1) {
             expect(sorted[i - 1]![4]!).toBeLessThan(sorted[i]![3]!);
         }
@@ -67,8 +67,11 @@ describe("HdrHistogram", () => {
             const value = frame.meta["value"];
             const bucket = frame.meta["bucket"];
             const sub = frame.meta["sub"];
-            if (typeof value !== "number" || typeof bucket !== "number" || typeof sub !== "number") continue;
-            const entry = rows(frame.meta, "buckets").find((row) => row[0] === bucket && row[1] === sub);
+            if (typeof value !== "number" || typeof bucket !== "number" || typeof sub !== "number")
+                continue;
+            const entry = rows(frame.meta, "buckets").find(
+                (row) => row[0] === bucket && row[1] === sub,
+            );
             if (!entry) continue;
             expect(value).toBeGreaterThanOrEqual(entry[3]!);
             expect(value).toBeLessThanOrEqual(entry[4]!);

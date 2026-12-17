@@ -53,7 +53,11 @@ describe("Penny Sort", () => {
     });
 
     it("matches the oracle on duplicates and reversed input", () => {
-        for (const input of [[3, 3, 1, 2, 3], [9, 8, 7, 6, 5, 4, 3, 2, 1], [0, 0, 0]]) {
+        for (const input of [
+            [3, 3, 1, 2, 3],
+            [9, 8, 7, 6, 5, 4, 3, 2, 1],
+            [0, 0, 0],
+        ]) {
             const all = [...pennySort.run(input)];
             const last = all[all.length - 1];
             const produced = (last?.entities ?? []).map((entity) => Number(entity.label));

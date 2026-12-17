@@ -177,7 +177,6 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-
         "set placed to zero and read the array length",
 
         "find the smallest value in the unsorted suffix; find the next distinct value larger than it",

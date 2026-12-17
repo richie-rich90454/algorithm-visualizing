@@ -25,7 +25,8 @@ function gaussianSolve(a: number[][], b: number[]): number[] {
     const m = a.map((row, i) => [...row, b[i] ?? 0]);
     for (let col = 0; col < n; col += 1) {
         let p = col;
-        for (let r = col + 1; r < n; r += 1) if (Math.abs(m[r]?.[col] ?? 0) > Math.abs(m[p]?.[col] ?? 0)) p = r;
+        for (let r = col + 1; r < n; r += 1)
+            if (Math.abs(m[r]?.[col] ?? 0) > Math.abs(m[p]?.[col] ?? 0)) p = r;
         const t = m[col] as number[];
         m[col] = m[p] as number[];
         m[p] = t;
@@ -68,8 +69,23 @@ describe("Biconjugate gradient", () => {
 
     it("converges on several diagonally dominant nonsymmetric systems", () => {
         const systems: Array<{ matrix: number[][]; b: number[] }> = [
-            { matrix: [[6, 1, 2], [1, 7, 1], [2, 1, 8]], b: [3, 4, 5] },
-            { matrix: [[5, 2, 0, 1], [1, 6, 2, 0], [0, 1, 7, 2], [1, 0, 1, 8]], b: [1, 2, 3, 4] },
+            {
+                matrix: [
+                    [6, 1, 2],
+                    [1, 7, 1],
+                    [2, 1, 8],
+                ],
+                b: [3, 4, 5],
+            },
+            {
+                matrix: [
+                    [5, 2, 0, 1],
+                    [1, 6, 2, 0],
+                    [0, 1, 7, 2],
+                    [1, 0, 1, 8],
+                ],
+                b: [1, 2, 3, 4],
+            },
         ];
         for (const input of systems) {
             const frames = [...mod.run(input)];

@@ -67,21 +67,24 @@ function makeCells(
 /** The write-ahead log recovery generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { pages?: Record<string, number>; log?: LogRecord[] } | null) ?? {};
-    const initialPages = task.pages && typeof task.pages === "object" ? task.pages : { A: 5, B: 10, C: 0 };
+    const initialPages =
+        task.pages && typeof task.pages === "object" ? task.pages : { A: 5, B: 10, C: 0 };
     const names = Object.keys(initialPages);
     if (names.length === 0) {
         names.push("A");
     }
     const log: LogRecord[] = Array.isArray(task.log)
-        ? task.log.filter((record) => record && typeof record === "object" && typeof record.type === "string")
+        ? task.log.filter(
+              (record) => record && typeof record === "object" && typeof record.type === "string",
+          )
         : [
-            { type: "BEGIN", tx: "T1" },
-            { type: "UPDATE", tx: "T1", page: "A", old: 5, value: 8 },
-            { type: "BEGIN", tx: "T2" },
-            { type: "UPDATE", tx: "T2", page: "B", old: 10, value: 20 },
-            { type: "COMMIT", tx: "T1" },
-            { type: "UPDATE", tx: "T2", page: "C", old: 0, value: 3 },
-        ];
+              { type: "BEGIN", tx: "T1" },
+              { type: "UPDATE", tx: "T1", page: "A", old: 5, value: 8 },
+              { type: "BEGIN", tx: "T2" },
+              { type: "UPDATE", tx: "T2", page: "B", old: 10, value: 20 },
+              { type: "COMMIT", tx: "T1" },
+              { type: "UPDATE", tx: "T2", page: "C", old: 0, value: 3 },
+          ];
     const values = names.map((name) => Number(initialPages[name] ?? 0));
     const indexOf = (name: string): number => Math.max(0, names.indexOf(name));
 
@@ -99,9 +102,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
     const uncommitted = [...began].filter((tx) => !committed.has(tx));
-    const logStrings = log.map((record) => record.type === "UPDATE"
-        ? `${record.type} ${record.tx} ${record.page} ${record.old}->${record.value}`
-        : `${record.type} ${record.tx}`);
+    const logStrings = log.map((record) =>
+        record.type === "UPDATE"
+            ? `${record.type} ${record.tx} ${record.page} ${record.old}->${record.value}`
+            : `${record.type} ${record.tx}`,
+    );
 
     const buildMeta = (phase: string, changedPage: string | null) => ({
         phase,

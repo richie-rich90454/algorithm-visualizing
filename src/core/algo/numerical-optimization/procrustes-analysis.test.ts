@@ -56,7 +56,8 @@ function checkFrames(frames: VisualFrame[], n: number): void {
         expect(frame.description.length).toBeGreaterThan(0);
         expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);
         expect(frame.codeLineNumber).toBeLessThan(mod.pseudocode?.length ?? 0);
-        for (const e of frame.entities) expect(Number.isFinite(e.x) && Number.isFinite(e.y)).toBe(true);
+        for (const e of frame.entities)
+            expect(Number.isFinite(e.x) && Number.isFinite(e.y)).toBe(true);
     });
 }
 

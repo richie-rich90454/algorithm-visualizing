@@ -32,13 +32,21 @@ interface HeapObject {
     weak: number[];
 }
 
-function buildEntities(objects: HeapObject[], marked: Set<number>, current: number): VisualEntity[] {
+function buildEntities(
+    objects: HeapObject[],
+    marked: Set<number>,
+    current: number,
+): VisualEntity[] {
     return objects.map((obj) => ({
         id: `obj-${obj.id}`,
         type: "node" as const,
         label: String(obj.id),
         value: obj.id,
-        state: (obj.id === current ? "active" : marked.has(obj.id) ? "visited" : "idle") as EntityState,
+        state: (obj.id === current
+            ? "active"
+            : marked.has(obj.id)
+              ? "visited"
+              : "idle") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -103,13 +111,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { roots, objectCount: objects.length, phase: "start" },
     };
 
+    let firstMark = true;
     while (stack.length > 0) {
         const id = stack.pop() as number;
         if (marked.has(id)) continue;
+        if (firstMark) {
+            yield {
+                stepNumber: step++,
+                entities: buildEntities(objects, marked, id),
+                edges: buildEdges(objects, new Set()),
+                description: `Popped object ${id} from the worklist.`,
+                codeLineNumber: 1,
+                layout: "graph",
+                meta: { marked: [...marked], current: id, phase: "mark" },
+            };
+        }
         marked.add(id);
         const obj = byId.get(id) as HeapObject;
         for (const target of obj.strong) {
             if (known.has(target) && !marked.has(target)) stack.push(target);
+        }
+        if (firstMark) {
+            yield {
+                stepNumber: step++,
+                entities: buildEntities(objects, marked, id),
+                edges: buildEdges(objects, new Set()),
+                description: `Object ${id} was unmarked, so it is marked and its ${obj.strong.length} strong target(s) are pushed.`,
+                codeLineNumber: 2,
+                layout: "graph",
+                meta: { marked: [...marked], current: id, phase: "mark" },
+            };
         }
         yield {
             stepNumber: step++,
@@ -120,6 +151,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             layout: "graph",
             meta: { marked: [...marked], current: id, phase: "mark" },
         };
+        firstMark = false;
     }
 
     const cleared = new Set<string>();
@@ -134,6 +166,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const garbage = objects.filter((obj) => !marked.has(obj.id)).map((obj) => obj.id);
 
+    yield {
+        stepNumber: step++,
+        entities: buildEntities(objects, marked, -1),
+        edges: buildEdges(objects, cleared),
+        description: `Cleared ${clearedList.length} weak edge(s) whose target was unmarked: [${clearedList.map((e) => `${e.from}->${e.to}`).join(", ")}].`,
+        codeLineNumber: 4,
+        layout: "graph",
+        meta: { roots, reachable: [...marked], clearedWeak: clearedList, phase: "clear" },
+    };
+    yield {
+        stepNumber: step++,
+        entities: buildEntities(objects, marked, -1),
+        edges: buildEdges(objects, cleared),
+        description: `Sweeping ${garbage.length} unmarked object(s): [${garbage.join(", ")}].`,
+        codeLineNumber: 5,
+        layout: "graph",
+        meta: { roots, reachable: [...marked], garbage, clearedWeak: clearedList, phase: "sweep" },
+    };
     yield {
         stepNumber: step++,
         entities: buildEntities(objects, marked, -1),

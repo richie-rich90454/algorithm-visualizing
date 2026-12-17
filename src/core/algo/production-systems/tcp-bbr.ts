@@ -83,7 +83,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BbrInput | null) ?? {};
     const capacity = typeof task.capacity === "number" && task.capacity > 0 ? task.capacity : 10;
     const baseRtt = typeof task.baseRtt === "number" && task.baseRtt > 0 ? task.baseRtt : 4;
-    const rounds = typeof task.rounds === "number" ? Math.min(80, Math.max(1, Math.floor(task.rounds))) : 24;
+    const rounds =
+        typeof task.rounds === "number" ? Math.min(80, Math.max(1, Math.floor(task.rounds))) : 24;
 
     let btlBw = 2;
     let rtprop = Infinity;
@@ -97,6 +98,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const bwWindow: number[] = [];
     const rttWindow: number[] = [];
     const history: RoundRecord[] = [];
+    let frameNumber = 0;
+
+    yield {
+        stepNumber: frameNumber++,
+        entities: makeBars(history, rounds, -1),
+        edges: [],
+        description: `Bottleneck capacity ${capacity} packet(s) per round with base round-trip time ${baseRtt}.`,
+        codeLineNumber: 0,
+        layout: "array",
+        meta: { capacity, baseRtt, rounds },
+    };
+    yield {
+        stepNumber: frameNumber++,
+        entities: makeBars(history, rounds, -1),
+        edges: [],
+        description: `Initial estimates: BtlBw ${btlBw}, RTprop unknown, queue 0, mode STARTUP.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { capacity, baseRtt, rounds, btlBw, rtprop: null, queue, mode },
+    };
 
     for (let round = 0; round < rounds; round += 1) {
         let gain: number;
@@ -108,6 +129,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             cwndCap = 4;
         } else {
             gain = PROBE_GAINS[cycleIndex % PROBE_GAINS.length] as number;
+        }
+        if (round === 0) {
+            yield {
+                stepNumber: frameNumber++,
+                entities: makeBars(history, rounds, round),
+                edges: [],
+                description: `Phase ${mode} chooses pacing gain ${gain.toFixed(3)}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { capacity, baseRtt, rounds, mode, gain },
+            };
         }
         const pacingRate = gain * btlBw;
         const rtForCwnd = Number.isFinite(rtprop) ? rtprop : 1;
@@ -123,7 +155,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (rttWindow.length > 10) rttWindow.shift();
         btlBw = Math.max(...bwWindow);
         rtprop = Math.min(...rttWindow);
+        if (round === 0) {
+            yield {
+                stepNumber: frameNumber++,
+                entities: makeBars(history, rounds, round),
+                edges: [],
+                description: `Bandwidth max filter over the delivery window gives BtlBw ${btlBw.toFixed(2)}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: { capacity, baseRtt, rounds, btlBw, delivered, queue },
+            };
+            yield {
+                stepNumber: frameNumber++,
+                entities: makeBars(history, rounds, round),
+                edges: [],
+                description: `Delay min filter gives RTprop ${rtprop.toFixed(2)} from observed RTT ${observedRtt.toFixed(2)}.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: { capacity, baseRtt, rounds, rtprop, observedRtt, queue },
+            };
+        }
 
+        const previousMode = mode;
         if (mode === "STARTUP") {
             startupPlateau = btlBw <= previousBtlBw * 1.01 ? startupPlateau + 1 : 0;
             if (startupPlateau >= 2) {
@@ -147,15 +200,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (probeRttRounds >= 2 && queue === 0) mode = "PROBE_BW";
         }
         previousBtlBw = btlBw;
+        if (mode !== previousMode) {
+            yield {
+                stepNumber: frameNumber++,
+                entities: makeBars(history, rounds, round),
+                edges: [],
+                description: `Phase advanced from ${previousMode} to ${mode}.`,
+                codeLineNumber: 6,
+                layout: "array",
+                meta: { capacity, baseRtt, rounds, previousMode, mode, btlBw, rtprop, queue },
+            };
+        }
 
-        const record: RoundRecord = { mode, gain, pacingRate, cwnd, offered, delivered, btlBw, rtprop, observedRtt, queue };
+        const record: RoundRecord = {
+            mode,
+            gain,
+            pacingRate,
+            cwnd,
+            offered,
+            delivered,
+            btlBw,
+            rtprop,
+            observedRtt,
+            queue,
+        };
         history.push(record);
         yield {
-            stepNumber: round,
+            stepNumber: frameNumber++,
             entities: makeBars(history, rounds, round),
             edges: [],
             description: `Round ${round}: ${mode}, gain ${gain.toFixed(2)}, pacing ${pacingRate.toFixed(2)}, cwnd ${cwnd.toFixed(2)}, delivered ${delivered.toFixed(2)}, BtlBw ${btlBw.toFixed(2)}, RTprop ${rtprop.toFixed(2)}, queue ${queue.toFixed(2)}.`,
-            codeLineNumber: mode === "STARTUP" ? 2 : mode === "DRAIN" ? 4 : mode === "PROBE_RTT" ? 6 : 5,
+            codeLineNumber: 3,
             layout: "array",
             meta: {
                 capacity,
@@ -176,6 +251,49 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
     }
+
+    yield {
+        stepNumber: frameNumber++,
+        entities: makeBars(history, rounds, -1),
+        edges: [],
+        description: `Final bandwidth estimate from the delivery-rate maximum is ${btlBw.toFixed(2)}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { capacity, baseRtt, rounds, btlBw, mode },
+    };
+    yield {
+        stepNumber: frameNumber++,
+        entities: makeBars(history, rounds, -1),
+        edges: [],
+        description: `Final delay estimate from the round-trip minimum is ${rtprop.toFixed(2)}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { capacity, baseRtt, rounds, rtprop, mode },
+    };
+    yield {
+        stepNumber: frameNumber++,
+        entities: makeBars(history, rounds, -1),
+        edges: [],
+        description: `Done: BtlBw ${btlBw.toFixed(2)}, RTprop ${rtprop.toFixed(2)}, final mode ${mode}.`,
+        codeLineNumber: 7,
+        layout: "array",
+        meta: {
+            capacity,
+            baseRtt,
+            rounds,
+            modes: history.map((r) => r.mode),
+            gains: history.map((r) => r.gain),
+            pacingRates: history.map((r) => r.pacingRate),
+            cwnds: history.map((r) => r.cwnd),
+            delivered: history.map((r) => r.delivered),
+            btlBws: history.map((r) => r.btlBw),
+            rtprops: history.map((r) => r.rtprop),
+            finalBtlBw: btlBw,
+            finalRtprop: rtprop,
+            mode,
+            done: true,
+        },
+    };
 }
 
 /** The TCP BBR module. */

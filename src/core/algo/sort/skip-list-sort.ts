@@ -84,7 +84,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const arr = Array.isArray(input) ? [...(input as number[])] : [5, 1, 4, 2, 6, 3];
     const n = arr.length;
     const maxLevel = Math.max(1, Math.ceil(Math.log2(n + 1)));
-    const head: SkipNode = { value: -Infinity, seq: -1, forward: new Array<SkipNode | null>(maxLevel).fill(null) };
+    const head: SkipNode = {
+        value: -Infinity,
+        seq: -1,
+        forward: new Array<SkipNode | null>(maxLevel).fill(null),
+    };
     const bottomNodes: SkipNode[] = [];
     let step = 0;
     let comparisons = 0;
@@ -116,7 +120,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let seq = 0; seq < arr.length; seq += 1) {
         const value = arr[seq] as number;
         // Line 1: start the search at the top lane.
-        yield frame(1, `Insert ${value}: start at the top level ${maxLevel - 1}.`, new Map(), { value });
+        yield frame(1, `Insert ${value}: start at the top level ${maxLevel - 1}.`, new Map(), {
+            value,
+        });
         let current = head;
         const update: SkipNode[] = new Array<SkipNode>(maxLevel).fill(head);
 
@@ -152,7 +158,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         // Line 4: splice the new node into every lane up to its level.
         const nodeLevel = levelOf(value, seq, maxLevel);
-        const node: SkipNode = { value, seq, forward: new Array<SkipNode | null>(nodeLevel).fill(null) };
+        const node: SkipNode = {
+            value,
+            seq,
+            forward: new Array<SkipNode | null>(nodeLevel).fill(null),
+        };
         for (let level = 0; level < nodeLevel; level += 1) {
             const prev = update[level] as SkipNode;
             node.forward[level] = prev.forward[level] ?? null;

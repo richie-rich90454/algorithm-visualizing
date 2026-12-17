@@ -75,16 +75,32 @@ function makeCells(
 /** The DP-SGD generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const batches: Vec[][] = Array.isArray(task.batches) && task.batches.length > 0
-        ? task.batches
-        : [
-            [[3, 4], [1, 0]],
-            [[0, 2], [1, 1]],
-            [[2, 1], [0, -1]],
-        ];
+    const batches: Vec[][] =
+        Array.isArray(task.batches) && task.batches.length > 0
+            ? task.batches
+            : [
+                  [
+                      [3, 4],
+                      [1, 0],
+                  ],
+                  [
+                      [0, 2],
+                      [1, 1],
+                  ],
+                  [
+                      [2, 1],
+                      [0, -1],
+                  ],
+              ];
     const clipNorm = typeof task.clipNorm === "number" && task.clipNorm > 0 ? task.clipNorm : 2;
     const noiseStd = typeof task.noiseStd === "number" && task.noiseStd >= 0 ? task.noiseStd : 0.1;
-    const noises: Vec[] = Array.isArray(task.noises) ? task.noises : [[0.5, -0.3], [-0.2, 0.4], [0.1, 0.2]];
+    const noises: Vec[] = Array.isArray(task.noises)
+        ? task.noises
+        : [
+              [0.5, -0.3],
+              [-0.2, 0.4],
+              [0.1, 0.2],
+          ];
     const learningRate = typeof task.learningRate === "number" ? task.learningRate : 0.1;
     const initial: Vec = Array.isArray(task.initial) ? task.initial : [1, 1];
 
@@ -118,6 +134,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let b = 0; b < batches.length; b += 1) {
         const batch = batches[b] ?? [];
+        const detailed = b === 0;
+        if (detailed) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(batches, trace, b, false),
+                edges: [],
+                description: `Batch ${b}: ${batch.length} per-example gradient(s) to clip and average.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: summary(),
+            };
+            step += 1;
+        }
         let sumX = 0;
         let sumY = 0;
         for (const gradient of batch) {
@@ -126,22 +155,63 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             sumX += clipped[0];
             sumY += clipped[1];
         }
+        if (detailed) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(batches, trace, b, false),
+                edges: [],
+                description: `Clipped each gradient to norm ${clipNorm}; summed to (${sumX.toFixed(2)}, ${sumY.toFixed(2)}).`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: summary(),
+            };
+            step += 1;
+        }
         const noise = noises[b] ?? [0, 0];
         const noiseX = noise[0] * noiseStd * clipNorm;
         const noiseY = noise[1] * noiseStd * clipNorm;
         const size = Math.max(1, batch.length);
+        if (detailed) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(batches, trace, b, false),
+                edges: [],
+                description: `Added Gaussian noise (${noiseX.toFixed(2)}, ${noiseY.toFixed(2)}) scaled by multiplier ${noiseStd} times threshold ${clipNorm}.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: summary(),
+            };
+            step += 1;
+        }
         const noisyGradient: Vec = [(sumX + noiseX) / size, (sumY + noiseY) / size];
+        if (detailed) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(batches, trace, b, false),
+                edges: [],
+                description: `Divided the noisy sum by batch size ${size}: noisy gradient (${noisyGradient[0].toFixed(2)}, ${noisyGradient[1].toFixed(2)}).`,
+                codeLineNumber: 4,
+                layout: "grid",
+                meta: summary(),
+            };
+            step += 1;
+        }
         parameter = [
             parameter[0] - learningRate * noisyGradient[0],
             parameter[1] - learningRate * noisyGradient[1],
         ];
-        trace.push({ clipped: [sumX, sumY], noise: [noiseX, noiseY], noisyGradient, parameter: [parameter[0], parameter[1]] });
+        trace.push({
+            clipped: [sumX, sumY],
+            noise: [noiseX, noiseY],
+            noisyGradient,
+            parameter: [parameter[0], parameter[1]],
+        });
         yield {
             stepNumber: step,
             entities: makeCells(batches, trace, b, false),
             edges: [],
-            description: `Batch ${b}: clipped sum (${sumX.toFixed(2)}, ${sumY.toFixed(2)}), noisy gradient (${noisyGradient[0].toFixed(2)}, ${noisyGradient[1].toFixed(2)}).`,
-            codeLineNumber: 3,
+            description: `Batch ${b}: subtracted ${learningRate} times the gradient; parameter is now (${parameter[0].toFixed(2)}, ${parameter[1].toFixed(2)}).`,
+            codeLineNumber: 5,
             layout: "grid",
             meta: summary(),
         };
@@ -189,10 +259,27 @@ const module: AlgorithmModule = {
     category: "production-systems",
     complexity: { time: "O(total coordinates)", space: "O(batches)" },
     defaultInput: {
-        batches: [[[3, 4], [1, 0]], [[0, 2], [1, 1]], [[2, 1], [0, -1]]],
+        batches: [
+            [
+                [3, 4],
+                [1, 0],
+            ],
+            [
+                [0, 2],
+                [1, 1],
+            ],
+            [
+                [2, 1],
+                [0, -1],
+            ],
+        ],
         clipNorm: 2,
         noiseStd: 0.1,
-        noises: [[0.5, -0.3], [-0.2, 0.4], [0.1, 0.2]],
+        noises: [
+            [0.5, -0.3],
+            [-0.2, 0.4],
+            [0.1, 0.2],
+        ],
         learningRate: 0.1,
         initial: [1, 1],
     },

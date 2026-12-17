@@ -43,7 +43,12 @@ describe("ISTA", () => {
         expect(last?.["residual"] as number).toBeLessThan(1e-5);
         const x = last?.["solution"] as number[];
         const input = mod.defaultInput as { matrix: number[][]; b: number[]; lambda: number };
-        const atZero = objectiveDirect(input.matrix, input.b, x.map(() => 0), input.lambda);
+        const atZero = objectiveDirect(
+            input.matrix,
+            input.b,
+            x.map(() => 0),
+            input.lambda,
+        );
         expect(objectiveDirect(input.matrix, input.b, x, input.lambda)).toBeLessThanOrEqual(atZero);
     });
 

@@ -90,7 +90,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     if (n <= 1) {
         const done = new Map<number, EntityState>(arr.map((_, index) => [index, "sorted"]));
-        yield frame(arr, 9, "Zero or one value needs no placement.", done, { bufferSize: 0, shift: 0 });
+        yield frame(arr, 9, "Zero or one value needs no placement.", done, {
+            bufferSize: 0,
+            shift: 0,
+        });
         return;
     }
 
@@ -293,7 +296,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let left = 0;
     let right = 0;
     while (left < remaining.length || right < stolen.length) {
-        if (right >= stolen.length || (left < remaining.length && (remaining[left] as number) <= (stolen[right] as number))) {
+        if (
+            right >= stolen.length ||
+            (left < remaining.length && (remaining[left] as number) <= (stolen[right] as number))
+        ) {
             merged.push(remaining[left] as number);
             left += 1;
         } else {

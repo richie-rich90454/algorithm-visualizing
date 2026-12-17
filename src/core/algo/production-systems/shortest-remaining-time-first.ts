@@ -40,7 +40,10 @@ interface Segment {
 }
 
 function normalize(input: unknown): Proc[] {
-    const task = (input as { processes?: Array<{ id?: string; burst?: number; arrival?: number }> } | null) ?? {};
+    const task =
+        (input as {
+            processes?: Array<{ id?: string; burst?: number; arrival?: number }>;
+        } | null) ?? {};
     const specs = Array.isArray(task.processes)
         ? task.processes
         : [
@@ -55,7 +58,11 @@ function normalize(input: unknown): Proc[] {
     }));
 }
 
-function makeCells(processes: Proc[], remaining: Record<string, number>, running: string | null): VisualEntity[] {
+function makeCells(
+    processes: Proc[],
+    remaining: Record<string, number>,
+    running: string | null,
+): VisualEntity[] {
     return processes.map((process, index) => {
         const left = remaining[process.id] ?? 0;
         let state: EntityState = "idle";
@@ -74,7 +81,13 @@ function makeCells(processes: Proc[], remaining: Record<string, number>, running
             y: 0,
             width: 0,
             height: 0,
-            metadata: { row: 0, col: index, id: process.id, remaining: left, arrival: process.arrival },
+            metadata: {
+                row: 0,
+                col: index,
+                id: process.id,
+                remaining: left,
+                arrival: process.arrival,
+            },
         };
     });
 }
@@ -110,10 +123,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     let step = 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(processes, remaining, null),
+        edges: [],
+        description: `Clock set to 0; remaining counters copied from the bursts.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: 1, cols: processes.length, time: 0, gantt: [] as string[] },
+    };
+    step += 1;
+
     let guard = 0;
+    let firstLoop = true;
+    let mergedOnce = false;
     const guardLimit = totalBurst + processes.length + 1;
     while (finishedCount < processes.length && guard < guardLimit) {
         guard += 1;
+        if (firstLoop) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(processes, remaining, null),
+                edges: [],
+                description: `Entering the unit loop with ${totalBurst} unit(s) of remaining work.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: { rows: 1, cols: processes.length, time, gantt: ganttStrings(segments) },
+            };
+            step += 1;
+        }
         let best = -1;
         for (let index = 0; index < processes.length; index += 1) {
             const candidate = processes[index];
@@ -153,17 +191,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             segments.push({ id: "IDLE", start: time, end: nextArrival });
             time = nextArrival;
+            firstLoop = false;
             continue;
         }
         const chosen = processes[best];
         if (!chosen) {
             break;
         }
+        if (firstLoop) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(processes, remaining, chosen.id),
+                edges: [],
+                description: `Picked ${chosen.id}: remaining ${remaining[chosen.id]} is the shortest among arrived processes.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: { rows: 1, cols: processes.length, time, gantt: ganttStrings(segments) },
+            };
+            step += 1;
+        }
+        firstLoop = false;
         remaining[chosen.id] = (remaining[chosen.id] ?? 0) - 1;
         time += 1;
         const last = segments[segments.length - 1];
-        if (last && last.id === chosen.id && last.end === time - 1) {
-            last.end = time;
+        const merged = last !== undefined && last.id === chosen.id && last.end === time - 1;
+        if (merged) {
+            last!.end = time;
         } else {
             segments.push({ id: chosen.id, start: time - 1, end: time });
         }
@@ -176,11 +229,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(processes, remaining, chosen.id),
             edges: [],
             description: `Time ${time - 1} to ${time}: ran ${chosen.id} (${remaining[chosen.id]} unit(s) left) with the shortest remaining burst.`,
-            codeLineNumber: 3,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { rows: 1, cols: processes.length, time, gantt: ganttStrings(segments) },
         };
         step += 1;
+        if (!mergedOnce && merged) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(processes, remaining, chosen.id),
+                edges: [],
+                description: `Merged this unit into the existing ${chosen.id} Gantt segment ending at ${time}.`,
+                codeLineNumber: 5,
+                layout: "grid",
+                meta: { rows: 1, cols: processes.length, time, gantt: ganttStrings(segments) },
+            };
+            step += 1;
+            mergedOnce = true;
+        }
     }
 
     const turnaround: Record<string, number> = {};
@@ -258,9 +324,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read each process with its arrival time and total burst",
         "set the clock to zero and copy each burst into a remaining counter",
-        "while some remaining counter is positive",
+        "while some remaining counter is positive, jumping the clock when none has arrived",
         "among arrived processes pick the one with the smallest remaining counter",
-        "if none has arrived, jump the clock to the next arrival and log idle time",
         "run the chosen process for one time unit and decrement its counter",
         "merge the unit into the last Gantt segment when the process is unchanged",
         "done: report the merged timeline and average waiting time",

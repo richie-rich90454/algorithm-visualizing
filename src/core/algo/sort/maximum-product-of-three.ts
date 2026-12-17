@@ -56,7 +56,9 @@ function safe(value: number): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const values: number[] = Array.isArray(input)
-        ? (input as unknown[]).filter((value): value is number => typeof value === "number" && Number.isFinite(value))
+        ? (input as unknown[]).filter(
+              (value): value is number => typeof value === "number" && Number.isFinite(value),
+          )
         : [...DEFAULT_INPUT];
 
     let step = 0;
@@ -68,7 +70,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let candidateA = 0;
     let candidateB = 0;
 
-    const frame = (description: string, line: number, states: Map<number, EntityState> = new Map()): VisualFrame => ({
+    const frame = (
+        description: string,
+        line: number,
+        states: Map<number, EntityState> = new Map(),
+    ): VisualFrame => ({
         stepNumber: step,
         entities: makeBars(values, states),
         edges: [],
@@ -111,7 +117,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } else if (value > max3) {
             max3 = value;
         }
-        yield frame(`${value} folded into the largest trackers.`, 2, new Map<number, EntityState>([[index, "comparing"]]));
+        yield frame(
+            `${value} folded into the largest trackers.`,
+            2,
+            new Map<number, EntityState>([[index, "comparing"]]),
+        );
         step += 1;
 
         if (value < min1) {
@@ -120,7 +130,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } else if (value < min2) {
             min2 = value;
         }
-        yield frame(`${value} folded into the smallest trackers.`, 3, new Map<number, EntityState>([[index, "highlight"]]));
+        yield frame(
+            `${value} folded into the smallest trackers.`,
+            3,
+            new Map<number, EntityState>([[index, "highlight"]]),
+        );
         step += 1;
     }
 
@@ -136,14 +150,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const answer = Math.max(candidateA, candidateB);
     for (let index = 0; index < values.length; index += 1) {
         const value = values[index] as number;
-        if (value === max1 || value === max2 || value === max3 || value === min1 || value === min2) {
+        if (
+            value === max1 ||
+            value === max2 ||
+            value === max3 ||
+            value === min1 ||
+            value === min2
+        ) {
             winning.add(index);
         }
     }
     yield frame(
         `Done: the maximum product of three is ${answer}.`,
         6,
-        new Map<number, EntityState>([...winning].map((index) => [index, "sorted"] as [number, EntityState])),
+        new Map<number, EntityState>(
+            [...winning].map((index) => [index, "sorted"] as [number, EntityState]),
+        ),
     );
 }
 

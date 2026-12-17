@@ -43,7 +43,9 @@ describe("Powersort", () => {
             checkFrames(frames, arr.length);
             expect(arr).toEqual(before);
             const last = frames[frames.length - 1] as VisualFrame;
-            expect(last.entities.map((e) => Number(e.value))).toEqual([...arr].sort((a, b) => a - b));
+            expect(last.entities.map((e) => Number(e.value))).toEqual(
+                [...arr].sort((a, b) => a - b),
+            );
             expect(last.meta["sorted"]).toBe(true);
         }
     });

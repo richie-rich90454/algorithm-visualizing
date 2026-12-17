@@ -125,7 +125,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const done = isSorted(arr);
-    const finalStates = new Map<number, EntityState>(arr.map((_, i) => [i, done ? "sorted" : "idle"]));
+    const finalStates = new Map<number, EntityState>(
+        arr.map((_, i) => [i, done ? "sorted" : "idle"]),
+    );
     yield {
         stepNumber: step,
         entities: makeBars(arr, finalStates),

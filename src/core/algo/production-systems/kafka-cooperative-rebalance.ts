@@ -39,18 +39,25 @@ interface Input {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const initialMembers = Array.isArray(task.consumers) && task.consumers.length > 0
-        ? task.consumers.map((member) => String(member))
-        : ["c1", "c2", "c3"];
-    const partitionCount = typeof task.partitions === "number" && Number.isInteger(task.partitions) && task.partitions > 0
-        ? task.partitions
-        : 6;
+    const initialMembers =
+        Array.isArray(task.consumers) && task.consumers.length > 0
+            ? task.consumers.map((member) => String(member))
+            : ["c1", "c2", "c3"];
+    const partitionCount =
+        typeof task.partitions === "number" &&
+        Number.isInteger(task.partitions) &&
+        task.partitions > 0
+            ? task.partitions
+            : 6;
     const strategy = task.strategy === "eager" ? "eager" : "cooperative";
     const join = typeof task.join === "string" ? task.join : "";
     const leave = typeof task.leave === "string" ? task.leave : "";
 
     let members = [...initialMembers];
-    const owners: Array<string | null> = Array.from({ length: partitionCount }, (_, partition) => members[partition % members.length] ?? null);
+    const owners: Array<string | null> = Array.from(
+        { length: partitionCount },
+        (_, partition) => members[partition % members.length] ?? null,
+    );
     const previousOwners = [...owners];
     const kept: number[] = [];
     const revoked: number[] = [];
@@ -65,7 +72,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const extra = partitionCount % members.length;
         return members.map((_, index) => base + (index < extra ? 1 : 0));
     };
-    const loads = (): number[] => members.map((member) => owners.filter((owner) => owner === member).length);
+    const loads = (): number[] =>
+        members.map((member) => owners.filter((owner) => owner === member).length);
 
     const cells = (): VisualEntity[] => {
         const entities: VisualEntity[] = [];
@@ -74,7 +82,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const owner = owners[partition];
                 const owns = owner === member;
                 let state: EntityState = owns ? "sorted" : "idle";
-                if (revoked.includes(partition) && previousOwners[partition] === member) state = "swapped";
+                if (revoked.includes(partition) && previousOwners[partition] === member)
+                    state = "swapped";
                 if (assigned.includes(partition) && owns) state = "active";
                 if (kept.includes(partition) && owns) state = "highlight";
                 entities.push({
@@ -127,7 +136,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit(`Generation 0: ${members.length} consumers own ${partitionCount} partitions round-robin.`, 0);
+    yield emit(
+        `Generation 0: ${members.length} consumers own ${partitionCount} partitions round-robin.`,
+        0,
+    );
 
     if (leave && members.includes(leave)) members = members.filter((member) => member !== leave);
     if (join && !members.includes(join)) members = [...members, join];
@@ -135,13 +147,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     owners.forEach((owner, partition) => {
         if (owner !== null && !members.includes(owner)) owners[partition] = null;
     });
-    yield emit(`Membership change: join "${join}" and leave "${leave || "nobody"}"; generation ${generation}.`, 1);
+    yield emit(
+        `Membership change: join "${join}" and leave "${leave || "nobody"}"; generation ${generation}.`,
+        1,
+    );
 
     const targets = target();
-    const eagerAssign = Array.from({ length: partitionCount }, (_, partition) => members[partition % members.length]!);
-    const eagerMovedCount = eagerAssign.filter((owner, partition) => owner !== previousOwners[partition]).length;
+    const eagerAssign = Array.from(
+        { length: partitionCount },
+        (_, partition) => members[partition % members.length]!,
+    );
+    const eagerMovedCount = eagerAssign.filter(
+        (owner, partition) => owner !== previousOwners[partition],
+    ).length;
     eagerMoved = eagerMovedCount;
-    yield emit(`Eager rebalancing would revoke all ${partitionCount} partitions before reassigning them.`, 2);
+    yield emit(
+        `Eager rebalancing would revoke all ${partitionCount} partitions before reassigning them.`,
+        2,
+    );
 
     if (strategy === "eager") {
         owners.fill(null);
@@ -170,7 +193,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
     }
 
-    yield emit(`Target load per consumer: ${members.map((member, index) => `${member}=${targets[index]}`).join(", ")}.`, 4);
+    yield emit(
+        `Target load per consumer: ${members.map((member, index) => `${member}=${targets[index]}`).join(", ")}.`,
+        4,
+    );
 
     yield emit(
         kept.length > 0
@@ -179,7 +205,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         5,
     );
 
-    const unowned = owners.map((owner, partition) => (owner === null ? partition : -1)).filter((partition) => partition >= 0);
+    const unowned = owners
+        .map((owner, partition) => (owner === null ? partition : -1))
+        .filter((partition) => partition >= 0);
     for (const partition of unowned) {
         const load = loads();
         let best = 0;
@@ -193,7 +221,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     moved = owners.filter((owner, partition) => owner !== previousOwners[partition]).length;
     const valid = owners.every((owner) => owner !== null) && owners.length === partitionCount;
-    yield emit(`Validate: every partition has exactly one owner and ${moved} partition(s) moved.`, 7);
+    yield emit(
+        `Validate: every partition has exactly one owner and ${moved} partition(s) moved.`,
+        7,
+    );
 
     const finalLoads = loads();
     yield emit(
@@ -201,7 +232,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         8,
     );
     if (!valid) {
-        yield emit(`Assignment is incomplete; a consumer must rejoin before processing resumes.`, 7);
+        yield emit(
+            `Assignment is incomplete; a consumer must rejoin before processing resumes.`,
+            7,
+        );
     }
 }
 
@@ -235,7 +269,12 @@ const module: AlgorithmModule = {
     name: "Kafka Cooperative Rebalance",
     category: "production-systems",
     complexity: { time: "O(p + c)", space: "O(p + c)" },
-    defaultInput: { consumers: ["c1", "c2", "c3"], partitions: 6, join: "c4", strategy: "cooperative" },
+    defaultInput: {
+        consumers: ["c1", "c2", "c3"],
+        partitions: 6,
+        join: "c4",
+        strategy: "cooperative",
+    },
     visualType: "grid",
     run,
     pseudocode: [

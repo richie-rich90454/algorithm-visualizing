@@ -57,8 +57,10 @@ function normalize(input: unknown): { trips: Trip[]; capacity: number } {
     for (const item of record.trips) {
         if (!Array.isArray(item)) continue;
         const [passengers, start, end] = item;
-        if (typeof passengers !== "number" || typeof start !== "number" || typeof end !== "number") continue;
-        if (!Number.isFinite(passengers) || !Number.isFinite(start) || !Number.isFinite(end)) continue;
+        if (typeof passengers !== "number" || typeof start !== "number" || typeof end !== "number")
+            continue;
+        if (!Number.isFinite(passengers) || !Number.isFinite(start) || !Number.isFinite(end))
+            continue;
         const p = Math.trunc(passengers);
         const s = Math.trunc(start);
         const e = Math.trunc(end);
@@ -90,7 +92,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let load = 0;
     let possible = true;
 
-    const frame = (states: Map<number, EntityState>, description: string, codeLineNumber: number, extra: Record<string, number | boolean> = {}): VisualFrame => ({
+    const frame = (
+        states: Map<number, EntityState>,
+        description: string,
+        codeLineNumber: number,
+        extra: Record<string, number | boolean> = {},
+    ): VisualFrame => ({
         stepNumber: step,
         entities: makeBars(trips, states),
         edges: [],
@@ -138,14 +145,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const change = delta.get(location) ?? 0;
         load += change;
-        yield frame(statesAt(location), `Apply change ${change >= 0 ? "+" : ""}${change}: the load is now ${load}.`, 4, { location, change });
+        yield frame(
+            statesAt(location),
+            `Apply change ${change >= 0 ? "+" : ""}${change}: the load is now ${load}.`,
+            4,
+            { location, change },
+        );
         step += 1;
 
         const fits = load <= capacity;
         if (!fits) possible = false;
         yield frame(
             statesAt(location),
-            fits ? `Load ${load} fits within capacity ${capacity}.` : `Load ${load} exceeds capacity ${capacity}.`,
+            fits
+                ? `Load ${load} fits within capacity ${capacity}.`
+                : `Load ${load} exceeds capacity ${capacity}.`,
             5,
             { location },
         );
@@ -155,8 +169,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield frame(
-        new Map<number, EntityState>(trips.map((_, index) => [index, possible ? "sorted" : "error"] as [number, EntityState])),
-        possible ? `Done: all trips fit with peak load at most ${capacity}.` : `Done: the trips cannot all be served with capacity ${capacity}.`,
+        new Map<number, EntityState>(
+            trips.map(
+                (_, index) => [index, possible ? "sorted" : "error"] as [number, EntityState],
+            ),
+        ),
+        possible
+            ? `Done: all trips fit with peak load at most ${capacity}.`
+            : `Done: the trips cannot all be served with capacity ${capacity}.`,
         6,
     );
 }
@@ -166,7 +186,13 @@ const module: AlgorithmModule = {
     name: "Car Pooling",
     category: "sorting",
     complexity: { time: "O(n log n)", space: "O(n)" },
-    defaultInput: { trips: [[2, 1, 5], [3, 3, 7]], capacity: 5 },
+    defaultInput: {
+        trips: [
+            [2, 1, 5],
+            [3, 3, 7],
+        ],
+        capacity: 5,
+    },
     visualType: "array",
     run,
     pseudocode: [

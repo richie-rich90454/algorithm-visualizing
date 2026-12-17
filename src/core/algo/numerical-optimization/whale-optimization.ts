@@ -68,9 +68,18 @@ function makeBars(best: number[], changed: number): VisualEntity[] {
 /** The whale optimization algorithm generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as WhaleInput | null) ?? {};
-    const dimension = typeof task.dimension === "number" && task.dimension >= 1 ? Math.min(4, Math.floor(task.dimension)) : 2;
-    const populationSize = typeof task.population === "number" && task.population >= 2 ? Math.min(40, Math.floor(task.population)) : 12;
-    const generations = typeof task.generations === "number" && task.generations >= 1 ? Math.min(400, Math.floor(task.generations)) : 80;
+    const dimension =
+        typeof task.dimension === "number" && task.dimension >= 1
+            ? Math.min(4, Math.floor(task.dimension))
+            : 2;
+    const populationSize =
+        typeof task.population === "number" && task.population >= 2
+            ? Math.min(40, Math.floor(task.population))
+            : 12;
+    const generations =
+        typeof task.generations === "number" && task.generations >= 1
+            ? Math.min(400, Math.floor(task.generations))
+            : 80;
     const lower = typeof task.lower === "number" ? task.lower : -5;
     const upper = typeof task.upper === "number" && task.upper > lower ? task.upper : 5;
     const random = makeRandom(typeof task.seed === "number" ? task.seed : 53);
@@ -107,28 +116,89 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: meta(0, -1, false),
     };
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(best, -1),
+        edges: [],
+        description: `Evaluated ${populationSize} whale(s); leader is whale ${bestIndex} with objective ${bestValue.toFixed(6)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: meta(0, bestIndex, false),
+    };
+
+    let firstSpiral = true;
+    let firstSearch = true;
     for (let generation = 0; generation < generations; generation += 1) {
         const previousBest = [...best];
         const coefficient = 2 - (2 * generation) / Math.max(1, generations - 1);
+        if (generation === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(best, -1),
+                edges: [],
+                description: `Coefficient a decreased to ${coefficient.toFixed(4)} for generation 1.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: meta(generation + 1, -1, false),
+            };
+        }
         for (let i = 0; i < populationSize; i += 1) {
             const spiral = random() < 0.5;
             const lValue = random() * 2 - 1;
             const aValue = 2 * coefficient * random() - coefficient;
             const cValue = 2 * random();
             const preyIndex = Math.floor(random() * populationSize);
+            if (generation === 0 && i === 0) {
+                yield {
+                    stepNumber: step++,
+                    entities: makeBars(best, -1),
+                    edges: [],
+                    description: `Whale 0 draws spiral=${spiral}, A=${aValue.toFixed(3)}, C=${cValue.toFixed(3)}, prey ${preyIndex}.`,
+                    codeLineNumber: 3,
+                    layout: "array",
+                    meta: meta(generation + 1, -1, false),
+                };
+            }
             const candidate: number[] = new Array<number>(dimension).fill(0);
             for (let k = 0; k < dimension; k += 1) {
                 if (spiral) {
                     const distance = Math.abs((best[k] ?? 0) - (positions[i]![k] ?? 0));
-                    candidate[k] = distance * Math.exp(Math.cos(2 * Math.PI * lValue)) + (best[k] ?? 0);
+                    candidate[k] =
+                        distance * Math.exp(Math.cos(2 * Math.PI * lValue)) + (best[k] ?? 0);
                 } else if (Math.abs(aValue) < 1) {
                     const distance = Math.abs(cValue * (best[k] ?? 0) - (positions[i]![k] ?? 0));
                     candidate[k] = (best[k] ?? 0) - aValue * distance;
                 } else {
-                    const distance = Math.abs(cValue * (positions[preyIndex]![k] ?? 0) - (positions[i]![k] ?? 0));
+                    const distance = Math.abs(
+                        cValue * (positions[preyIndex]![k] ?? 0) - (positions[i]![k] ?? 0),
+                    );
                     candidate[k] = (positions[preyIndex]![k] ?? 0) - aValue * distance;
                 }
                 candidate[k] = Math.max(lower, Math.min(upper, candidate[k] ?? 0));
+            }
+            if (spiral && firstSpiral) {
+                yield {
+                    stepNumber: step++,
+                    entities: makeBars(best, -1),
+                    edges: [],
+                    description: `Spiral move: updated whale ${i} around the leader with the bubble-net term.`,
+                    codeLineNumber: 4,
+                    layout: "array",
+                    meta: meta(generation + 1, -1, false),
+                };
+                firstSpiral = false;
+            }
+            if (!spiral && firstSearch) {
+                yield {
+                    stepNumber: step++,
+                    entities: makeBars(best, -1),
+                    edges: [],
+                    description: `Whale ${i} ${Math.abs(aValue) < 1 ? "encircles the leader" : "searches near a random whale"}.`,
+                    codeLineNumber: 5,
+                    layout: "array",
+                    meta: meta(generation + 1, -1, false),
+                };
+                firstSearch = false;
             }
             positions[i] = candidate;
             values[i] = objective(candidate);
@@ -137,13 +207,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 best = [...candidate];
             }
         }
-        const changed = best.findIndex((value, k) => Math.abs(value - (previousBest[k] ?? 0)) > 1e-12);
+        const changed = best.findIndex(
+            (value, k) => Math.abs(value - (previousBest[k] ?? 0)) > 1e-12,
+        );
         yield {
             stepNumber: step++,
             entities: makeBars(best, changed),
             edges: [],
-            description: `Generation ${generation + 1}: leading whale objective ${bestValue.toFixed(6)}.`,
-            codeLineNumber: 3,
+            description: `Generation ${generation + 1}: clamped and evaluated every whale; leading whale objective ${bestValue.toFixed(6)}.`,
+            codeLineNumber: 6,
             layout: "array",
             meta: meta(generation + 1, changed, false),
         };

@@ -55,7 +55,11 @@ function parseEvents(input: unknown): RttEvent[] {
                 const e = (event ?? {}) as Partial<RttEvent>;
                 if (e.kind === "timeout") return { kind: "timeout" };
                 if (e.kind === "ack" && typeof e.rtt === "number" && Number.isFinite(e.rtt)) {
-                    return { kind: "ack", rtt: Math.max(1, e.rtt), retransmitted: e.retransmitted === true };
+                    return {
+                        kind: "ack",
+                        rtt: Math.max(1, e.rtt),
+                        retransmitted: e.retransmitted === true,
+                    };
                 }
                 return null;
             })
@@ -104,7 +108,13 @@ export function estimateRtt(events: RttEvent[]): RttResult {
 }
 
 /** Bars for the three estimator values. */
-function makeBars(srtt: number | null, rttvar: number, rto: number, active: string, state: EntityState = "idle"): VisualEntity[] {
+function makeBars(
+    srtt: number | null,
+    rttvar: number,
+    rto: number,
+    active: string,
+    state: EntityState = "idle",
+): VisualEntity[] {
     const values: Array<[string, number]> = [
         ["SRTT", srtt ?? 0],
         ["RTTVAR", rttvar],
@@ -166,27 +176,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let eventIndex = 0;
     for (const event of events) {
         eventIndex += 1;
-        yield frame("", `Event ${eventIndex}: ${event.kind === "timeout" ? "timer expired" : event.retransmitted ? "ack for a retransmitted segment" : `ack after ${event.rtt} ms`}.`, 1, {
-            phase: "event",
-            event: eventIndex,
-            accepted: 0,
-        });
+        yield frame(
+            "",
+            `Event ${eventIndex}: ${event.kind === "timeout" ? "timer expired" : event.retransmitted ? "ack for a retransmitted segment" : `ack after ${event.rtt} ms`}.`,
+            1,
+            {
+                phase: "event",
+                event: eventIndex,
+                accepted: 0,
+            },
+        );
         step += 1;
 
         if (event.kind === "timeout") {
             rto = Math.min(MAX_RTO, rto * 2);
             backoff += 1;
-            yield frame("2", `Timeout: the timeout backs off to ${rto} ms.`, 2, { phase: "timeout", event: eventIndex });
+            yield frame("2", `Timeout: the timeout backs off to ${rto} ms.`, 2, {
+                phase: "timeout",
+                event: eventIndex,
+            });
             step += 1;
             continue;
         }
 
         if (event.retransmitted) {
-            yield frame("0", "The acknowledgment is for a retransmitted segment, so its sample is ambiguous and is discarded.", 3, {
-                phase: "discard",
-                event: eventIndex,
-                accepted: 0,
-            }, "error");
+            yield frame(
+                "0",
+                "The acknowledgment is for a retransmitted segment, so its sample is ambiguous and is discarded.",
+                3,
+                {
+                    phase: "discard",
+                    event: eventIndex,
+                    accepted: 0,
+                },
+                "error",
+            );
             step += 1;
             continue;
         }
@@ -194,12 +218,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const sample = event.rtt ?? 0;
         if (srtt === null) {
             rttvar = sample / 2;
-            yield frame("1", `First sample ${sample} ms: the mean deviation starts at half the sample, ${rttvar} ms.`, 4, {
-                phase: "rttvar",
-                event: eventIndex,
-                sample,
-                accepted: 1,
-            });
+            yield frame(
+                "1",
+                `First sample ${sample} ms: the mean deviation starts at half the sample, ${rttvar} ms.`,
+                4,
+                {
+                    phase: "rttvar",
+                    event: eventIndex,
+                    sample,
+                    accepted: 1,
+                },
+            );
             step += 1;
             srtt = sample;
             yield frame("0", `The smoothed RTT starts at the first sample, ${srtt} ms.`, 5, {
@@ -211,20 +240,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step += 1;
         } else {
             rttvar = 0.75 * rttvar + 0.25 * Math.abs(srtt - sample);
-            yield frame("1", `Sample ${sample} ms: the deviation moves a quarter of the way to ${rttvar.toFixed(2)} ms.`, 4, {
-                phase: "rttvar",
-                event: eventIndex,
-                sample,
-                accepted: 1,
-            });
+            yield frame(
+                "1",
+                `Sample ${sample} ms: the deviation moves a quarter of the way to ${rttvar.toFixed(2)} ms.`,
+                4,
+                {
+                    phase: "rttvar",
+                    event: eventIndex,
+                    sample,
+                    accepted: 1,
+                },
+            );
             step += 1;
             srtt = 0.875 * srtt + 0.125 * sample;
-            yield frame("0", `The smoothed RTT moves an eighth of the way to ${srtt.toFixed(2)} ms.`, 5, {
-                phase: "srtt",
-                event: eventIndex,
-                sample,
-                accepted: 1,
-            });
+            yield frame(
+                "0",
+                `The smoothed RTT moves an eighth of the way to ${srtt.toFixed(2)} ms.`,
+                5,
+                {
+                    phase: "srtt",
+                    event: eventIndex,
+                    sample,
+                    accepted: 1,
+                },
+            );
             step += 1;
         }
         rto = Math.min(MAX_RTO, Math.max(MIN_RTO, srtt + Math.max(1, 4 * rttvar)));
@@ -238,9 +277,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
-    yield frame("2", `Done: SRTT ${srtt === null ? "unset" : srtt.toFixed(2)} ms, RTTVAR ${rttvar.toFixed(2)} ms, RTO ${rto.toFixed(2)} ms.`, 7, {
-        phase: "done",
-    }, "sorted");
+    yield frame(
+        "2",
+        `Done: SRTT ${srtt === null ? "unset" : srtt.toFixed(2)} ms, RTTVAR ${rttvar.toFixed(2)} ms, RTO ${rto.toFixed(2)} ms.`,
+        7,
+        {
+            phase: "done",
+        },
+        "sorted",
+    );
 }
 
 /** The Karn RTT estimation module. */

@@ -85,7 +85,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             1,
             new Map<number, EntityState>([
                 [i, "comparing"],
-                ...(head > 0 ? [[head - 1, "highlight"]] as [number, EntityState][] : []),
+                ...(head > 0 ? ([[head - 1, "highlight"]] as [number, EntityState][]) : []),
             ]),
         );
         if (head === 0 || candidate >= (tail ?? 0)) {
@@ -116,13 +116,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const residueStates = (): Map<number, EntityState> =>
         new Map<number, EntityState>(
-            Array.from({ length: arr.length - head }, (_, k) => [head + k, "highlight"] as [number, EntityState]),
+            Array.from(
+                { length: arr.length - head },
+                (_, k) => [head + k, "highlight"] as [number, EntityState],
+            ),
         );
-    yield frame(`Run of length ${head} isolated; the residue a[${head}..${arr.length - 1}] still needs sorting.`, 4, residueStates());
+    yield frame(
+        `Run of length ${head} isolated; the residue a[${head}..${arr.length - 1}] still needs sorting.`,
+        4,
+        residueStates(),
+    );
     const residue = arr.slice(head).sort((a, b) => a - b);
     for (let k = 0; k < residue.length; k += 1) arr[head + k] = residue[k] ?? 0;
     moves += residue.length;
-    yield frame(`Residue sorted; only the in-order run and this sorted tail remain.`, 4, residueStates());
+    yield frame(
+        `Residue sorted; only the in-order run and this sorted tail remain.`,
+        4,
+        residueStates(),
+    );
 
     const left = arr.slice(0, head);
     const right = arr.slice(head);
@@ -152,13 +163,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         merged.push(left[li] ?? 0);
         li += 1;
         moves += 1;
-        yield frame(`Merge: drain run value ${merged[merged.length - 1]}.`, 5, new Map<number, EntityState>([[merged.length - 1, "highlight"]]));
+        yield frame(
+            `Merge: drain run value ${merged[merged.length - 1]}.`,
+            5,
+            new Map<number, EntityState>([[merged.length - 1, "highlight"]]),
+        );
     }
     while (ri < right.length) {
         merged.push(right[ri] ?? 0);
         ri += 1;
         moves += 1;
-        yield frame(`Merge: drain residue value ${merged[merged.length - 1]}.`, 5, new Map<number, EntityState>([[merged.length - 1, "highlight"]]));
+        yield frame(
+            `Merge: drain residue value ${merged[merged.length - 1]}.`,
+            5,
+            new Map<number, EntityState>([[merged.length - 1, "highlight"]]),
+        );
     }
     for (let k = 0; k < merged.length; k += 1) arr[k] = merged[k] ?? 0;
 

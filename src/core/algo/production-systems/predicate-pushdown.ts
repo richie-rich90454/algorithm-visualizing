@@ -115,13 +115,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const keep: boolean[] = [];
     for (let i = 0; i < right.length; i += 1) {
         const row = right[i]!;
+        if (i === 0) {
+            yield {
+                stepNumber: step,
+                entities: filterCells(right, keep, null),
+                edges: [],
+                description: `The predicate value >= ${threshold} references only the right relation, so it can be pushed below the join.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: { threshold, naivePairs: matchCount(right), pushdownPairs: 0, matches: [] },
+            };
+            step += 1;
+        }
         keep[i] = row[1] >= threshold;
         yield {
             stepNumber: step,
             entities: filterCells(right, keep, i),
             edges: [],
             description: `Pushdown test: right row id${row[0]} value ${row[1]} ${keep[i] ? "passes" : "is discarded before the join"}.`,
-            codeLineNumber: 2,
+            codeLineNumber: keep[i] ? 2 : 3,
             layout: "grid",
             meta: {
                 threshold,
@@ -134,11 +146,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const filtered = right.filter((_, i) => keep[i]);
+    yield {
+        stepNumber: step,
+        entities: filterCells(right, keep, null),
+        edges: [],
+        description: `Joining ${left.length} left row(s) with the ${filtered.length} surviving right row(s).`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            threshold,
+            naivePairs: matchCount(right),
+            pushdownPairs: matchCount(filtered),
+            matches: [],
+        },
+    };
+    step += 1;
+
     const pairs: string[] = [];
     for (const l of left) {
         for (const r of filtered) {
             if (l[0] === r[0]) {
                 pairs.push(`id${l[0]}:cat${l[1]}:v${r[1]}`);
+                yield {
+                    stepNumber: step,
+                    entities: resultCells(pairs, "sorted"),
+                    edges: [],
+                    description: `Emitted pair id${l[0]}:cat${l[1]} with v${r[1]}.`,
+                    codeLineNumber: 5,
+                    layout: "grid",
+                    meta: {
+                        threshold,
+                        naivePairs: matchCount(right),
+                        pushdownPairs: matchCount(filtered),
+                        matches: [...pairs],
+                    },
+                };
+                step += 1;
             }
         }
     }
@@ -148,6 +191,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: [],
         description: `Pushdown joined ${filtered.length} of ${right.length} right rows and returned ${pairs.length} row(s) identical to the naive plan.`,
         codeLineNumber: 6,
+        layout: "grid",
+        meta: {
+            threshold,
+            naivePairs: matchCount(right),
+            pushdownPairs: matchCount(filtered),
+            matches: pairs,
+            duplicateResult: true,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: resultCells(pairs, "sorted"),
+        edges: [],
+        description: `Done: the pushed-down plan returns the same ${pairs.length} row(s) as the naive plan.`,
+        codeLineNumber: 7,
         layout: "grid",
         meta: {
             threshold,

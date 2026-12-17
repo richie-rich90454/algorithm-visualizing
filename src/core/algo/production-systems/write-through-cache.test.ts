@@ -48,10 +48,21 @@ describe("Write-Through Cache", () => {
                         nextSlots[index] = { tag, value: operation.value!, valid: true };
                     }
                 } else if (!expectedHit) {
-                    nextSlots[index] = { tag, value: nextMemory[operation.address] ?? 0, valid: true };
+                    nextSlots[index] = {
+                        tag,
+                        value: nextMemory[operation.address] ?? 0,
+                        valid: true,
+                    };
                 }
                 const expected = { slots: nextSlots, memory: nextMemory };
-                const result = access(state, operation.address, operation.value ?? 0, operation.op === "write", sets, writeAllocate);
+                const result = access(
+                    state,
+                    operation.address,
+                    operation.value ?? 0,
+                    operation.op === "write",
+                    sets,
+                    writeAllocate,
+                );
                 expect(result.hit).toBe(expectedHit);
                 expect(result.state.slots).toEqual(expected.slots);
                 expect(result.state.memory).toEqual(expected.memory);

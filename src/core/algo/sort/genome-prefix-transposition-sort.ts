@@ -100,29 +100,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const windowStates = new Map<number, EntityState>();
         for (let t = 0; t <= end; t += 1) windowStates.set(t, "idle");
         for (let t = end + 1; t < arr.length; t += 1) windowStates.set(t, "sorted");
-        yield emit(windowStates, `Live window [0..${end}]; the suffix after it is fixed.`, 1, { end });
+        yield emit(windowStates, `Live window [0..${end}]; the suffix after it is fixed.`, 1, {
+            end,
+        });
 
         let j = 0;
         for (let t = 1; t <= end; t += 1) {
             if ((arr[t] as number) > (arr[j] as number)) j = t;
         }
-        yield emit(new Map([[j, "comparing"]]), `Largest in the window is ${arr[j]} at index ${j}.`, 2, {
-            end,
-            j,
-        });
-
-        if (j === end) {
-            yield emit(new Map([[end, "sorted"]]), `${arr[end]} is already at the window's end.`, 3, {
+        yield emit(
+            new Map([[j, "comparing"]]),
+            `Largest in the window is ${arr[j]} at index ${j}.`,
+            2,
+            {
                 end,
                 j,
+            },
+        );
+
+        if (j === end) {
+            yield emit(
+                new Map([[end, "sorted"]]),
+                `${arr[end]} is already at the window's end.`,
+                3,
+                {
+                    end,
+                    j,
+                },
+            );
+            yield emit(new Map([[end, "sorted"]]), `Shrink the window to [0..${end - 1}].`, 6, {
+                end,
             });
-            yield emit(new Map([[end, "sorted"]]), `Shrink the window to [0..${end - 1}].`, 6, { end });
             continue;
         }
 
         const prefixStates = new Map<number, EntityState>();
         for (let t = 0; t <= j; t += 1) prefixStates.set(t, "highlight");
-        yield emit(prefixStates, `Choose the prefix [0..${j}] as the block to move.`, 4, { end, j });
+        yield emit(prefixStates, `Choose the prefix [0..${j}] as the block to move.`, 4, {
+            end,
+            j,
+        });
 
         const prefix = arr.slice(0, j + 1);
         const middle = arr.slice(j + 1, end + 1);
@@ -139,9 +156,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             5,
             { end, j },
         );
-        yield emit(new Map([[end, "sorted"]]), `${arr[end]} is fixed; shrink the window to [0..${end - 1}].`, 6, {
-            end,
-        });
+        yield emit(
+            new Map([[end, "sorted"]]),
+            `${arr[end]} is fixed; shrink the window to [0..${end - 1}].`,
+            6,
+            {
+                end,
+            },
+        );
     }
 
     yield emit(

@@ -111,11 +111,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let step = 0;
     const meta = { cooldown, total: tasks.length, maxCount, numMax, slots, answer };
-    const frame = (
-        description: string,
-        line: number,
-        entities: VisualEntity[],
-    ): VisualFrame => ({
+    const frame = (description: string, line: number, entities: VisualEntity[]): VisualFrame => ({
         stepNumber: step,
         entities,
         edges: [],
@@ -147,9 +143,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     const maxStates = new Map<number, EntityState>(
-        sorted.map((entry, index) => [index, entry.count === maxCount ? "highlight" : "idle"] as [number, EntityState]),
+        sorted.map(
+            (entry, index) =>
+                [index, entry.count === maxCount ? "highlight" : "idle"] as [number, EntityState],
+        ),
     );
-    yield frame(`The largest frequency is maxCount = ${maxCount}.`, 3, makeFrequencyBars(sorted, maxStates));
+    yield frame(
+        `The largest frequency is maxCount = ${maxCount}.`,
+        3,
+        makeFrequencyBars(sorted, maxStates),
+    );
     step += 1;
 
     yield frame(
@@ -164,7 +167,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         5,
         makeFrequencyBars(
             sorted,
-            new Map<number, EntityState>(sorted.map((_, index) => [index, "comparing"] as [number, EntityState])),
+            new Map<number, EntityState>(
+                sorted.map((_, index) => [index, "comparing"] as [number, EntityState]),
+            ),
         ),
     );
     step += 1;
@@ -174,7 +179,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         6,
         makeFrequencyBars(
             sorted,
-            new Map<number, EntityState>(sorted.map((_, index) => [index, "sorted"] as [number, EntityState])),
+            new Map<number, EntityState>(
+                sorted.map((_, index) => [index, "sorted"] as [number, EntityState]),
+            ),
         ),
     );
 }

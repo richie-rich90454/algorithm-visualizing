@@ -35,7 +35,15 @@ function gridMinimum(f: (p: number[]) => number, lo: number, hi: number, step: n
 describe("Nelder-Mead", () => {
     it("finds the minimum of a convex quadratic to high precision", () => {
         const f = (p: number[]) => objective("quadratic", p[0] ?? 0, p[1] ?? 0);
-        const result = nelderMead(f, [[0, 0], [1, 0], [0, 1]], 200);
+        const result = nelderMead(
+            f,
+            [
+                [0, 0],
+                [1, 0],
+                [0, 1],
+            ],
+            200,
+        );
         expect(result.best[0]).toBeCloseTo(1, 3);
         expect(result.best[1]).toBeCloseTo(-2, 3);
         expect(result.value).toBeLessThan(1e-6);
@@ -43,14 +51,30 @@ describe("Nelder-Mead", () => {
 
     it("finds the origin of a sphere function", () => {
         const f = (p: number[]) => objective("sphere", p[0] ?? 0, p[1] ?? 0);
-        const result = nelderMead(f, [[2, 3], [3, 3], [2, 4]], 200);
+        const result = nelderMead(
+            f,
+            [
+                [2, 3],
+                [3, 3],
+                [2, 4],
+            ],
+            200,
+        );
         expect(result.value).toBeLessThan(1e-8);
         expect(Math.hypot(result.best[0] ?? 0, result.best[1] ?? 0)).toBeLessThan(1e-3);
     });
 
     it("beats or matches a brute-force grid on Rosenbrock", () => {
         const f = (p: number[]) => objective("rosenbrock", p[0] ?? 0, p[1] ?? 0);
-        const result = nelderMead(f, [[-1.2, 1], [-0.2, 1], [-1.2, 2]], 400);
+        const result = nelderMead(
+            f,
+            [
+                [-1.2, 1],
+                [-0.2, 1],
+                [-1.2, 2],
+            ],
+            400,
+        );
         const gridBest = gridMinimum(f, -2, 2, 0.02);
         expect(result.value).toBeLessThanOrEqual(gridBest + 1e-6);
         expect(result.value).toBeLessThan(0.1);
@@ -58,9 +82,19 @@ describe("Nelder-Mead", () => {
 
     it("best value never increases across iterations", () => {
         const f = (p: number[]) => objective("rosenbrock", p[0] ?? 0, p[1] ?? 0);
-        const result = nelderMead(f, [[-1.2, 1], [-0.2, 1], [-1.2, 2]], 100);
+        const result = nelderMead(
+            f,
+            [
+                [-1.2, 1],
+                [-0.2, 1],
+                [-1.2, 2],
+            ],
+            100,
+        );
         for (let i = 1; i < result.history.length; i += 1) {
-            expect(result.history[i]?.value as number).toBeLessThanOrEqual(result.history[i - 1]?.value as number);
+            expect(result.history[i]?.value as number).toBeLessThanOrEqual(
+                result.history[i - 1]?.value as number,
+            );
         }
     });
 

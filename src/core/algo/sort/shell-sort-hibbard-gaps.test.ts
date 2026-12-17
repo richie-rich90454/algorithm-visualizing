@@ -55,7 +55,9 @@ describe("shellSortHibbardGaps", () => {
         }
         for (const input of cases) {
             const frames = collect(input);
-            const result = frames[frames.length - 1]!.entities.map((entity) => entity.value as number);
+            const result = frames[frames.length - 1]!.entities.map(
+                (entity) => entity.value as number,
+            );
             expect(result).toEqual([...input].sort((a, b) => a - b));
         }
     });

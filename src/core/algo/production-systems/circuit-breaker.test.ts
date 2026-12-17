@@ -85,7 +85,27 @@ describe("Circuit Breaker", () => {
     it("matches an independently written state machine on several sequences", () => {
         const cases: Array<{ outcomes: string[]; t: number; timeout: number; wins: number }> = [
             {
-                outcomes: ["S", "S", "F", "F", "F", "F", "F", "S", "S", "S", "S", "F", "F", "F", "F", "F", "S", "S", "S"],
+                outcomes: [
+                    "S",
+                    "S",
+                    "F",
+                    "F",
+                    "F",
+                    "F",
+                    "F",
+                    "S",
+                    "S",
+                    "S",
+                    "S",
+                    "F",
+                    "F",
+                    "F",
+                    "F",
+                    "F",
+                    "S",
+                    "S",
+                    "S",
+                ],
                 t: 3,
                 timeout: 3,
                 wins: 2,
@@ -95,8 +115,18 @@ describe("Circuit Breaker", () => {
             { outcomes: ["F", "F", "F", "F", "F", "F"], t: 1, timeout: 1, wins: 1 },
         ];
         for (const testCase of cases) {
-            const result = simulateCircuitBreaker(testCase.outcomes, testCase.t, testCase.timeout, testCase.wins);
-            const expected = reference(testCase.outcomes, testCase.t, testCase.timeout, testCase.wins);
+            const result = simulateCircuitBreaker(
+                testCase.outcomes,
+                testCase.t,
+                testCase.timeout,
+                testCase.wins,
+            );
+            const expected = reference(
+                testCase.outcomes,
+                testCase.t,
+                testCase.timeout,
+                testCase.wins,
+            );
             expect(result.calls.map((c) => c.state)).toEqual(expected.states);
             expect(result.calls.map((c) => c.allowed)).toEqual(expected.allowedFlags);
             expect(result.finalState).toBe(expected.finalState);

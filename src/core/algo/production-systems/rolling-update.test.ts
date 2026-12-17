@@ -50,11 +50,21 @@ function reference(total: number, batchSize: number, maxUnavailable: number, hea
 
 describe("RollingUpdate", () => {
     it("matches an independent rollout simulation", () => {
-        const input = mod.defaultInput as { total: number; batchSize: number; maxUnavailable: number; healthy: boolean[] };
+        const input = mod.defaultInput as {
+            total: number;
+            batchSize: number;
+            maxUnavailable: number;
+            healthy: boolean[];
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames, input.total);
         const meta = frames[frames.length - 1]!.meta;
-        const expected = reference(input.total, input.batchSize, input.maxUnavailable, input.healthy);
+        const expected = reference(
+            input.total,
+            input.batchSize,
+            input.maxUnavailable,
+            input.healthy,
+        );
         expect(meta["updated"]).toBe(expected.updated);
         expect(meta["aborted"]).toBe(expected.aborted);
         expect(meta["minAvailable"]).toBe(expected.floor);
@@ -72,7 +82,14 @@ describe("RollingUpdate", () => {
     });
 
     it("rolls back an unhealthy batch and leaves prior instances updated", () => {
-        const meta = [...mod.run({ total: 6, batchSize: 2, maxUnavailable: 2, healthy: [true, true, false, true, true, true] })].pop()!.meta;
+        const meta = [
+            ...mod.run({
+                total: 6,
+                batchSize: 2,
+                maxUnavailable: 2,
+                healthy: [true, true, false, true, true, true],
+            }),
+        ].pop()!.meta;
         expect(meta["aborted"]).toBe(true);
         expect(meta["updated"]).toBe(2);
         const states = meta["states"] as string[];

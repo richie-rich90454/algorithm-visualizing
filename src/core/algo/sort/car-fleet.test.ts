@@ -64,7 +64,9 @@ describe("CarFleet", () => {
             const positions = Array.from({ length: n }, () => Math.floor(rnd() * 21));
             const speeds = Array.from({ length: n }, () => 1 + Math.floor(rnd() * 5));
             const target = 20;
-            expect(finalFleets(collect({ target, positions, speeds }))).toBe(oracle(target, positions, speeds));
+            expect(finalFleets(collect({ target, positions, speeds }))).toBe(
+                oracle(target, positions, speeds),
+            );
         }
     });
 

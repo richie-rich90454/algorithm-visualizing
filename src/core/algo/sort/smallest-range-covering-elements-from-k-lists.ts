@@ -115,7 +115,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description,
         codeLineNumber: line,
         layout: "array",
-        meta: { lo: bestLo, hi: bestHi, width: bestHi - bestLo, max: currentMax, heapSize: heap.length, ...extra },
+        meta: {
+            lo: bestLo,
+            hi: bestHi,
+            width: bestHi - bestLo,
+            max: currentMax,
+            heapSize: heap.length,
+            ...extra,
+        },
     });
 
     const push = (entry: Entry): void => {
@@ -141,8 +148,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const left = 2 * parent + 1;
                 const right = 2 * parent + 2;
                 let smallest = parent;
-                if (left < heap.length && compare(heap[left] as Entry, heap[smallest] as Entry) < 0) smallest = left;
-                if (right < heap.length && compare(heap[right] as Entry, heap[smallest] as Entry) < 0) smallest = right;
+                if (left < heap.length && compare(heap[left] as Entry, heap[smallest] as Entry) < 0)
+                    smallest = left;
+                if (
+                    right < heap.length &&
+                    compare(heap[right] as Entry, heap[smallest] as Entry) < 0
+                )
+                    smallest = right;
                 if (smallest === parent) break;
                 const swap = heap[parent] as Entry;
                 heap[parent] = heap[smallest] as Entry;
@@ -167,7 +179,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     if (lists.length === 0 || lists.some((items) => items.length === 0)) {
-        yield frame(new Map(), "An empty list cannot be covered, so the range is reported as [0, 0].", 6, { resultLo: 0, resultHi: 0 });
+        yield frame(
+            new Map(),
+            "An empty list cannot be covered, so the range is reported as [0, 0].",
+            6,
+            { resultLo: 0, resultHi: 0 },
+        );
         return;
     }
 
@@ -178,13 +195,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     bestLo = heap.length > 0 ? (heap[0] as Entry).value : 0;
     bestHi = currentMax;
-    yield frame(heapStates(), `Heap seeded with the first element of each list; range [${bestLo}, ${bestHi}].`, 1);
+    yield frame(
+        heapStates(),
+        `Heap seeded with the first element of each list; range [${bestLo}, ${bestHi}].`,
+        1,
+    );
     step += 1;
 
     for (;;) {
         const popped = pop();
         const position = positionOf.get(`${popped.list}:${popped.index}`);
-        const poppedStates = heapStates(position === undefined ? new Map() : new Map([[position, "comparing"]]));
+        const poppedStates = heapStates(
+            position === undefined ? new Map() : new Map([[position, "comparing"]]),
+        );
         let maxEntry: Entry | undefined;
         for (const entry of heap) {
             if (!maxEntry || compare(entry, maxEntry) > 0) maxEntry = entry;
@@ -206,15 +229,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             bestHi = currentMax;
             const improved = new Map<number, EntityState>(poppedStates);
             if (position !== undefined) improved.set(position, "sorted");
-            yield frame(improved, `New best range [${bestLo}, ${bestHi}] with width ${bestHi - bestLo}.`, 3, {
-                candidate: bestHi - bestLo,
-            });
+            yield frame(
+                improved,
+                `New best range [${bestLo}, ${bestHi}] with width ${bestHi - bestLo}.`,
+                3,
+                {
+                    candidate: bestHi - bestLo,
+                },
+            );
             step += 1;
         }
 
         const nextIndex = popped.index + 1;
         if (nextIndex >= (lists[popped.list] as number[]).length) {
-            yield frame(heapStates(), `List ${popped.list} is exhausted; no narrower range can exist.`, 4);
+            yield frame(
+                heapStates(),
+                `List ${popped.list} is exhausted; no narrower range can exist.`,
+                4,
+            );
             step += 1;
             break;
         }

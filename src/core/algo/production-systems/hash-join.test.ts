@@ -6,7 +6,10 @@ import { describe, expect, it } from "vitest";
 import mod from "./hash-join";
 import type { VisualFrame } from "@/types";
 
-interface Row { key: number; value: number }
+interface Row {
+    key: number;
+    value: number;
+}
 
 function checkFrames(frames: VisualFrame[]): void {
     expect(frames.length).toBeGreaterThan(2);
@@ -55,8 +58,15 @@ describe("HashJoin", () => {
     });
 
     it("emits only equal-key pairs and preserves all partitioned rows", () => {
-        const build = [{ key: 1, value: 7 }, { key: 5, value: 8 }, { key: 5, value: 9 }];
-        const probe = [{ key: 5, value: 50 }, { key: 2, value: 20 }];
+        const build = [
+            { key: 1, value: 7 },
+            { key: 5, value: 8 },
+            { key: 5, value: 9 },
+        ];
+        const probe = [
+            { key: 5, value: 50 },
+            { key: 2, value: 20 },
+        ];
         const frames = [...mod.run({ build, probe, partitions: 4, capacity: 2 })];
         checkFrames(frames);
         const meta = frames[frames.length - 1]?.meta;
@@ -71,7 +81,10 @@ describe("HashJoin", () => {
 
     it("handles a heavily skewed bucket through recursive repartitioning", () => {
         const build = Array.from({ length: 8 }, (_unused, index) => ({ key: 1, value: index }));
-        const probe = [{ key: 1, value: 100 }, { key: 1, value: 101 }];
+        const probe = [
+            { key: 1, value: 100 },
+            { key: 1, value: 101 },
+        ];
         const frames = [...mod.run({ build, probe, partitions: 2, capacity: 2 })];
         checkFrames(frames);
         expect(matchesFrom(frames)).toEqual(bruteForce(build, probe));

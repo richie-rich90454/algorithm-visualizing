@@ -45,14 +45,24 @@ function makeBars(values: number[], states: Map<number, EntityState> = new Map()
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const raw: number[] = Array.isArray(input)
-        ? (input as unknown[]).filter((value): value is number => typeof value === "number" && Number.isFinite(value)).map((value) => Math.trunc(value)).slice()
+        ? (input as unknown[])
+              .filter(
+                  (value): value is number => typeof value === "number" && Number.isFinite(value),
+              )
+              .map((value) => Math.trunc(value))
+              .slice()
         : [...DEFAULT_INPUT];
     const values = [...raw];
 
     let step = 0;
     let total = 0;
 
-    const frame = (states: Map<number, EntityState>, description: string, codeLineNumber: number, extra: Record<string, number> = {}): VisualFrame => ({
+    const frame = (
+        states: Map<number, EntityState>,
+        description: string,
+        codeLineNumber: number,
+        extra: Record<string, number> = {},
+    ): VisualFrame => ({
         stepNumber: step,
         entities: makeBars(values, states),
         edges: [],
@@ -68,26 +78,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const sorted = [...values].sort((a, b) => a - b);
     for (let i = 0; i < values.length; i += 1) values[i] = sorted[i] as number;
     yield frame(
-        new Map<number, EntityState>(values.map((_, index) => [index, "highlight"] as [number, EntityState])),
+        new Map<number, EntityState>(
+            values.map((_, index) => [index, "highlight"] as [number, EntityState]),
+        ),
         "Sort ascending so equal values sit next to each other.",
         1,
     );
     step += 1;
 
     let floor = -Infinity;
-    yield frame(new Map(), "Smallest allowed value starts at negative infinity.", 2, { floor: floor === -Infinity ? Number.MIN_SAFE_INTEGER : floor });
+    yield frame(new Map(), "Smallest allowed value starts at negative infinity.", 2, {
+        floor: floor === -Infinity ? Number.MIN_SAFE_INTEGER : floor,
+    });
     step += 1;
 
     for (let i = 0; i < values.length; i += 1) {
         const current = values[i] as number;
-        yield frame(new Map<number, EntityState>([[i, "comparing"]]), `Process value ${current} at index ${i}.`, 3, { index: i });
+        yield frame(
+            new Map<number, EntityState>([[i, "comparing"]]),
+            `Process value ${current} at index ${i}.`,
+            3,
+            { index: i },
+        );
         step += 1;
 
         if (current <= floor) {
             const raised = floor + 1;
             total += raised - current;
             values[i] = raised;
-            yield frame(new Map<number, EntityState>([[i, "swapped"]]), `Raise ${current} to ${raised} and add ${raised - current} to the total.`, 4, { index: i, raised });
+            yield frame(
+                new Map<number, EntityState>([[i, "swapped"]]),
+                `Raise ${current} to ${raised} and add ${raised - current} to the total.`,
+                4,
+                { index: i, raised },
+            );
             step += 1;
         }
 
@@ -102,7 +126,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield frame(
-        new Map<number, EntityState>(values.map((_, index) => [index, "sorted"] as [number, EntityState])),
+        new Map<number, EntityState>(
+            values.map((_, index) => [index, "sorted"] as [number, EntityState]),
+        ),
         `Done: all values are distinct after ${total} increments.`,
         6,
     );

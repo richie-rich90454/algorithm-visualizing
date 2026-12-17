@@ -137,7 +137,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit(new Map(), `JSort starts with ${n} value(s); two heap passes prepare a nearly ordered array.`, 0);
+    yield emit(
+        new Map(),
+        `JSort starts with ${n} value(s); two heap passes prepare a nearly ordered array.`,
+        0,
+    );
 
     for (let root = Math.floor(n / 2) - 1; root >= 0; root -= 1) {
         let r = root;
@@ -172,7 +176,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const rr = 2 * r + 2;
             let largest = r;
             if (l < n && (arr[n - 1 - l] as number) > (arr[n - 1 - largest] as number)) largest = l;
-            if (rr < n && (arr[n - 1 - rr] as number) > (arr[n - 1 - largest] as number)) largest = rr;
+            if (rr < n && (arr[n - 1 - rr] as number) > (arr[n - 1 - largest] as number))
+                largest = rr;
             if (largest === r) break;
             const p = n - 1 - r;
             const q = n - 1 - largest;
@@ -210,9 +215,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
             j -= 1;
         }
-        yield emit(new Map<number, EntityState>([[j, "highlight"]]), `Position ${i} settled at ${j}.`, 3, {
-            insertIndex: i,
-        });
+        yield emit(
+            new Map<number, EntityState>([[j, "highlight"]]),
+            `Position ${i} settled at ${j}.`,
+            3,
+            {
+                insertIndex: i,
+            },
+        );
     }
 
     const done = new Map<number, EntityState>();

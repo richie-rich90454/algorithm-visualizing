@@ -90,15 +90,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     function picture(highlight: Set<string>, ranked: boolean): VisualEntity[] {
         const names = ranked
-            ? [...order].sort((a, b) => (inclusive.get(b) ?? 0) - (inclusive.get(a) ?? 0) || a.localeCompare(b))
+            ? [...order].sort(
+                  (a, b) => (inclusive.get(b) ?? 0) - (inclusive.get(a) ?? 0) || a.localeCompare(b),
+              )
             : order;
         return names.map((name, position) => {
             const state: EntityState =
-                ranked && position === 0
-                    ? "sorted"
-                    : highlight.has(name)
-                      ? "comparing"
-                      : "idle";
+                ranked && position === 0 ? "sorted" : highlight.has(name) ? "comparing" : "idle";
             return {
                 id: `fn-${indexOf.get(name) ?? 0}`,
                 type: "cell" as const,
@@ -114,8 +112,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
     }
 
-    const counts = (): Record<string, number> => Object.fromEntries(order.map((name) => [name, inclusive.get(name) ?? 0]));
-    const selfCounts = (): Record<string, number> => Object.fromEntries(order.map((name) => [name, self.get(name) ?? 0]));
+    const counts = (): Record<string, number> =>
+        Object.fromEntries(order.map((name) => [name, inclusive.get(name) ?? 0]));
+    const selfCounts = (): Record<string, number> =>
+        Object.fromEntries(order.map((name) => [name, self.get(name) ?? 0]));
 
     let step = 0;
     const frame = (
@@ -123,7 +123,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: string,
         highlight: Set<string>,
         ranked: boolean,
-        extra: Record<string, number | string | boolean | number[] | string[] | Record<string, number>>,
+        extra: Record<
+            string,
+            number | string | boolean | number[] | string[] | Record<string, number>
+        >,
     ): VisualFrame => ({
         stepNumber: step,
         entities: picture(highlight, ranked),
@@ -140,27 +143,66 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame(0, `Zero self and inclusive counts for ${order.length} functions.`, new Set(), false, { sampleIndex: -1, stack: [] });
+    yield frame(
+        0,
+        `Zero self and inclusive counts for ${order.length} functions.`,
+        new Set(),
+        false,
+        { sampleIndex: -1, stack: [] },
+    );
     step += 1;
 
     for (let index = 0; index < samples.length; index += 1) {
         const stack = samples[index] ?? [];
         const leaf = stack[stack.length - 1] ?? "";
-        yield frame(1, `Sample ${index + 1}: charge one unit of self time to the leaf ${leaf}.`, new Set([leaf]), false, { sampleIndex: index, stack });
+        yield frame(
+            1,
+            `Sample ${index + 1}: charge one unit of self time to the leaf ${leaf}.`,
+            new Set([leaf]),
+            false,
+            { sampleIndex: index, stack },
+        );
         step += 1;
         const { touched } = foldStack(stack, self, inclusive);
-        yield frame(2, `Fold the stack ${stack.join(" > ")} into inclusive time for ${touched.join(", ")}.`, new Set(touched), false, { sampleIndex: index, stack });
+        yield frame(
+            2,
+            `Fold the stack ${stack.join(" > ")} into inclusive time for ${touched.join(", ")}.`,
+            new Set(touched),
+            false,
+            { sampleIndex: index, stack },
+        );
         step += 1;
     }
 
-    yield frame(3, "All samples are folded, so sort the functions by inclusive count.", new Set(), false, { sampleIndex: samples.length, stack: [] });
+    yield frame(
+        3,
+        "All samples are folded, so sort the functions by inclusive count.",
+        new Set(),
+        false,
+        { sampleIndex: samples.length, stack: [] },
+    );
     step += 1;
 
-    const hot = [...order].sort((a, b) => (inclusive.get(b) ?? 0) - (inclusive.get(a) ?? 0) || a.localeCompare(b))[0] ?? "";
-    yield frame(4, `The hottest function is ${hot} with ${inclusive.get(hot) ?? 0} inclusive samples and ${self.get(hot) ?? 0} self samples.`, new Set([hot]), true, { sampleIndex: samples.length, stack: [], hot });
+    const hot =
+        [...order].sort(
+            (a, b) => (inclusive.get(b) ?? 0) - (inclusive.get(a) ?? 0) || a.localeCompare(b),
+        )[0] ?? "";
+    yield frame(
+        4,
+        `The hottest function is ${hot} with ${inclusive.get(hot) ?? 0} inclusive samples and ${self.get(hot) ?? 0} self samples.`,
+        new Set([hot]),
+        true,
+        { sampleIndex: samples.length, stack: [], hot },
+    );
     step += 1;
 
-    yield frame(5, `Done: ${samples.length} samples produced a ranking over ${order.length} functions.`, new Set(), true, { sampleIndex: samples.length, stack: [], hot });
+    yield frame(
+        5,
+        `Done: ${samples.length} samples produced a ranking over ${order.length} functions.`,
+        new Set(),
+        true,
+        { sampleIndex: samples.length, stack: [], hot },
+    );
 }
 
 /** The sampling profiler module. */

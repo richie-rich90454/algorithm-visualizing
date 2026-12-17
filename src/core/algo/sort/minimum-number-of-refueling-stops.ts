@@ -83,7 +83,10 @@ function normalize(input: unknown): RefuelInput {
     };
 }
 
-function makeBars(stations: number[][], states: Map<number, EntityState> = new Map()): VisualEntity[] {
+function makeBars(
+    stations: number[][],
+    states: Map<number, EntityState> = new Map(),
+): VisualEntity[] {
     return stations.map(([position, fuel], index) => ({
         id: `bar-${index}`,
         type: "bar" as const,
@@ -101,7 +104,11 @@ function makeBars(stations: number[][], states: Map<number, EntityState> = new M
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const data = normalize(input);
     const stations = data.stations
-        .map((station, original) => ({ position: station[0] as number, fuel: station[1] as number, original }))
+        .map((station, original) => ({
+            position: station[0] as number,
+            fuel: station[1] as number,
+            original,
+        }))
         .sort((a, b) => a.position - b.position || a.original - b.original);
 
     let step = 0;
@@ -135,8 +142,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const left = 2 * parent + 1;
                 const right = 2 * parent + 2;
                 let largest = parent;
-                if (left < heap.length && fuelOf(heap[left] as number) > fuelOf(heap[largest] as number)) largest = left;
-                if (right < heap.length && fuelOf(heap[right] as number) > fuelOf(heap[largest] as number)) largest = right;
+                if (
+                    left < heap.length &&
+                    fuelOf(heap[left] as number) > fuelOf(heap[largest] as number)
+                )
+                    largest = left;
+                if (
+                    right < heap.length &&
+                    fuelOf(heap[right] as number) > fuelOf(heap[largest] as number)
+                )
+                    largest = right;
                 if (largest === parent) break;
                 const swap = heap[parent] as number;
                 heap[parent] = heap[largest] as number;
@@ -172,52 +187,88 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return states;
     };
 
-    yield frame(new Map(), `Refueling stops: reach ${reach} of ${data.target} with ${stops} stop(s).`, 0);
+    yield frame(
+        new Map(),
+        `Refueling stops: reach ${reach} of ${data.target} with ${stops} stop(s).`,
+        0,
+    );
     step += 1;
 
     const used = new Set<number>();
     let index = 0;
     while (reach < data.target) {
-        yield frame(heapStates(), `Reach ${reach} is short of ${data.target}; scanning stations.`, 1);
+        yield frame(
+            heapStates(),
+            `Reach ${reach} is short of ${data.target}; scanning stations.`,
+            1,
+        );
         step += 1;
 
         while (index < stations.length && (stations[index]?.position ?? Infinity) <= reach) {
             push(index);
             const states = heapStates(new Map([[index, "comparing"]]));
-            yield frame(states, `Station ${index} at ${stations[index]?.position} is within reach; its ${fuelOf(index)} fuel joins the heap.`, 2, {
-                index,
-            });
+            yield frame(
+                states,
+                `Station ${index} at ${stations[index]?.position} is within reach; its ${fuelOf(index)} fuel joins the heap.`,
+                2,
+                {
+                    index,
+                },
+            );
             step += 1;
             index += 1;
         }
 
         if (heap.length === 0) {
-            yield frame(heapStates(), "No reachable station holds fuel; the target cannot be reached.", 3);
+            yield frame(
+                heapStates(),
+                "No reachable station holds fuel; the target cannot be reached.",
+                3,
+            );
             step += 1;
             break;
         }
 
-        yield frame(heapStates(), `Heap holds ${heap.length} reachable station(s); the largest fuel is ${fuelOf(heap[0] as number)}.`, 3);
+        yield frame(
+            heapStates(),
+            `Heap holds ${heap.length} reachable station(s); the largest fuel is ${fuelOf(heap[0] as number)}.`,
+            3,
+        );
         step += 1;
 
         const best = pop();
         used.add(best);
         reach += fuelOf(best);
         stops += 1;
-        yield frame(heapStates(new Map([[best, "sorted"]])), `Refuel with ${fuelOf(best)}; reach grows to ${reach} after ${stops} stop(s).`, 4, {
-            best,
-        });
+        yield frame(
+            heapStates(new Map([[best, "sorted"]])),
+            `Refuel with ${fuelOf(best)}; reach grows to ${reach} after ${stops} stop(s).`,
+            4,
+            {
+                best,
+            },
+        );
         step += 1;
     }
 
     if (reach >= data.target) result = stops;
 
     const finalStates = new Map<number, EntityState>(
-        stations.map((_, stationIndex): [number, EntityState] => [stationIndex, used.has(stationIndex) ? "sorted" : "idle"]),
+        stations.map((_, stationIndex): [number, EntityState] => [
+            stationIndex,
+            used.has(stationIndex) ? "sorted" : "idle",
+        ]),
     );
-    yield frame(finalStates, result >= 0 ? `Done: ${result} refueling stop(s) reach the target.` : "Done: the target is unreachable.", 5, {
-        result,
-    });
+    yield frame(
+        finalStates,
+        result >= 0
+            ? `Done: ${result} refueling stop(s) reach the target.`
+            : "Done: the target is unreachable.",
+        5,
+        {
+            result,
+        },
+    );
 }
 
 const module: AlgorithmModule = {

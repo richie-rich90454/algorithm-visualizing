@@ -73,7 +73,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     let comparisons = 0;
 
-    const hash = (value: number): number => (Math.imul(Math.trunc(value) || 0, 0x9e3779b1) >>> 0) % bucketCount;
+    const hash = (value: number): number =>
+        (Math.imul(Math.trunc(value) || 0, 0x9e3779b1) >>> 0) % bucketCount;
 
     const display = (): number[] => [...output, ...buckets.flat(), ...pending];
 
@@ -125,7 +126,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // Line 2: insertion-sort every bucket.
     for (let bucket = 0; bucket < bucketCount; bucket += 1) {
         const values = buckets[bucket] as number[];
-        yield frame(2, `Sort bucket ${bucket} (${values.length} value(s)) with insertion sort.`, new Map(), { bucket });
+        yield frame(
+            2,
+            `Sort bucket ${bucket} (${values.length} value(s)) with insertion sort.`,
+            new Map(),
+            { bucket },
+        );
         step += 1;
 
         for (let i = 1; i < values.length; i += 1) {
@@ -138,7 +144,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 j -= 1;
             }
             values[j + 1] = key;
-            yield frame(2, `Bucket ${bucket}: place ${key} at index ${j + 1}.`, new Map(), { bucket, key });
+            yield frame(2, `Bucket ${bucket}: place ${key} at index ${j + 1}.`, new Map(), {
+                bucket,
+                key,
+            });
             step += 1;
         }
     }
@@ -155,7 +164,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
 
-        const headIndex = output.length + buckets.slice(0, chosen).reduce((sum, values) => sum + values.length, 0);
+        const headIndex =
+            output.length +
+            buckets.slice(0, chosen).reduce((sum, values) => sum + values.length, 0);
         yield frame(
             3,
             `Smallest head is ${buckets[chosen]?.[0]} in bucket ${chosen}.`,
@@ -169,7 +180,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(
             4,
             `Emit ${value} – output grows to ${output.length}.`,
-            new Map<number, EntityState>(output.map((_, index) => [index, "sorted" as EntityState])),
+            new Map<number, EntityState>(
+                output.map((_, index) => [index, "sorted" as EntityState]),
+            ),
             { bucket: chosen, value },
         );
         step += 1;
@@ -177,8 +190,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const remaining = output.length < n;
         yield frame(
             5,
-            remaining ? "Buckets still hold values – merge again." : "Every bucket is empty – the merge is complete.",
-            new Map<number, EntityState>(output.map((_, index) => [index, "sorted" as EntityState])),
+            remaining
+                ? "Buckets still hold values – merge again."
+                : "Every bucket is empty – the merge is complete.",
+            new Map<number, EntityState>(
+                output.map((_, index) => [index, "sorted" as EntityState]),
+            ),
             { remaining },
         );
         step += 1;

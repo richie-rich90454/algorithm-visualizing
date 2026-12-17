@@ -25,7 +25,10 @@ function replay(input: number[]) {
             const from = Number(frame.meta.from);
             const to = Number(frame.meta.to);
             expect(from).toBeGreaterThanOrEqual(to);
-            const slice = arr.slice(to, from + 1).reverse().map((value) => -value);
+            const slice = arr
+                .slice(to, from + 1)
+                .reverse()
+                .map((value) => -value);
             arr.splice(to, from - to + 1, ...slice);
         } else if (operation === "transposition") {
             const from = Number(frame.meta.from);
@@ -73,13 +76,7 @@ describe("DcjSort", () => {
     });
 
     it("sorts signed permutations and terminates deterministically", () => {
-        const cases: number[][] = [
-            [1, 2, 3],
-            [-1],
-            [2, -1],
-            [4, 3, 2, 1],
-            [-4, 3, -2, 1],
-        ];
+        const cases: number[][] = [[1, 2, 3], [-1], [2, -1], [4, 3, 2, 1], [-4, 3, -2, 1]];
 
         let seed = 0x1234abcd;
         const random = (): number => {

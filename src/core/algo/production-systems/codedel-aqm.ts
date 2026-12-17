@@ -33,7 +33,13 @@ interface Packet {
     service: number;
 }
 
-function makeBars(sojourns: number[], drops: Set<number>, active: number, done: boolean, target: number): VisualEntity[] {
+function makeBars(
+    sojourns: number[],
+    drops: Set<number>,
+    active: number,
+    done: boolean,
+    target: number,
+): VisualEntity[] {
     return sojourns.map((value, index) => {
         let state: EntityState = "idle";
         if (drops.has(index)) {
@@ -63,16 +69,34 @@ function makeBars(sojourns: number[], drops: Set<number>, active: number, done: 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { packets?: Packet[]; target?: number; interval?: number } | null) ?? {};
     const fallback: Packet[] = [
-        { arrival: 0, service: 10 }, { arrival: 0, service: 10 }, { arrival: 0, service: 10 },
-        { arrival: 0, service: 10 }, { arrival: 0, service: 10 }, { arrival: 5, service: 10 },
-        { arrival: 5, service: 10 }, { arrival: 5, service: 10 }, { arrival: 20, service: 10 },
-        { arrival: 20, service: 10 }, { arrival: 20, service: 10 }, { arrival: 30, service: 10 },
-        { arrival: 30, service: 10 }, { arrival: 40, service: 10 }, { arrival: 40, service: 10 },
+        { arrival: 0, service: 10 },
+        { arrival: 0, service: 10 },
+        { arrival: 0, service: 10 },
+        { arrival: 0, service: 10 },
+        { arrival: 0, service: 10 },
+        { arrival: 5, service: 10 },
+        { arrival: 5, service: 10 },
+        { arrival: 5, service: 10 },
+        { arrival: 20, service: 10 },
+        { arrival: 20, service: 10 },
+        { arrival: 20, service: 10 },
+        { arrival: 30, service: 10 },
+        { arrival: 30, service: 10 },
+        { arrival: 40, service: 10 },
+        { arrival: 40, service: 10 },
         { arrival: 50, service: 10 },
     ];
     const packets = (Array.isArray(task.packets) ? task.packets : fallback)
-        .filter((packet) => packet && Number.isFinite(Number(packet.arrival)) && Number.isFinite(Number(packet.service)))
-        .map((packet) => ({ arrival: Number(packet.arrival), service: Math.max(0, Number(packet.service)) }));
+        .filter(
+            (packet) =>
+                packet &&
+                Number.isFinite(Number(packet.arrival)) &&
+                Number.isFinite(Number(packet.service)),
+        )
+        .map((packet) => ({
+            arrival: Number(packet.arrival),
+            service: Math.max(0, Number(packet.service)),
+        }));
     const safePackets = packets.length > 0 ? packets : fallback;
     const target = typeof task.target === "number" && task.target > 0 ? task.target : 10;
     const interval = typeof task.interval === "number" && task.interval > 0 ? task.interval : 50;
@@ -126,7 +150,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             dropNext = now + interval / Math.sqrt(count);
         }
         events.push({ above: sojourn > target, entered, dropped });
-        trace.push(`p${i}|now ${now}|sojourn ${sojourn.toFixed(1)}|firstAbove ${firstAbove ?? "none"}|dropping ${dropping ? "yes" : "no"}|count ${count}|${dropped ? "DROP" : "keep"}`);
+        trace.push(
+            `p${i}|now ${now}|sojourn ${sojourn.toFixed(1)}|firstAbove ${firstAbove ?? "none"}|dropping ${dropping ? "yes" : "no"}|count ${count}|${dropped ? "DROP" : "keep"}`,
+        );
     }
 
     const meanSojourn = sojourns.reduce((sum, value) => sum + value, 0) / sojourns.length;
@@ -241,11 +267,21 @@ const module: AlgorithmModule = {
     complexity: { time: "O(n)", space: "O(n)" },
     defaultInput: {
         packets: [
-            { arrival: 0, service: 10 }, { arrival: 0, service: 10 }, { arrival: 0, service: 10 },
-            { arrival: 0, service: 10 }, { arrival: 0, service: 10 }, { arrival: 5, service: 10 },
-            { arrival: 5, service: 10 }, { arrival: 5, service: 10 }, { arrival: 20, service: 10 },
-            { arrival: 20, service: 10 }, { arrival: 20, service: 10 }, { arrival: 30, service: 10 },
-            { arrival: 30, service: 10 }, { arrival: 40, service: 10 }, { arrival: 40, service: 10 },
+            { arrival: 0, service: 10 },
+            { arrival: 0, service: 10 },
+            { arrival: 0, service: 10 },
+            { arrival: 0, service: 10 },
+            { arrival: 0, service: 10 },
+            { arrival: 5, service: 10 },
+            { arrival: 5, service: 10 },
+            { arrival: 5, service: 10 },
+            { arrival: 20, service: 10 },
+            { arrival: 20, service: 10 },
+            { arrival: 20, service: 10 },
+            { arrival: 30, service: 10 },
+            { arrival: 30, service: 10 },
+            { arrival: 40, service: 10 },
+            { arrival: 40, service: 10 },
             { arrival: 50, service: 10 },
         ],
         target: 10,

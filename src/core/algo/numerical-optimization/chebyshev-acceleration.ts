@@ -141,7 +141,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Step ${k + 1}: residual norm ${residualBefore.toExponential(3)} before relaxation.`,
             codeLineNumber: 1,
             layout: "array",
-            meta: { factors: [...factors], residuals: [...residuals], x: [...x], omega, iteration: k + 1 },
+            meta: {
+                factors: [...factors],
+                residuals: [...residuals],
+                x: [...x],
+                omega,
+                iteration: k + 1,
+            },
         };
         step += 1;
         x = x.map((value, i) => value + omega * (r[i] ?? 0));

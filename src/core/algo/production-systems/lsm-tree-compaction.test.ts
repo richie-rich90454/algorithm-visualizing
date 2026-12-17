@@ -25,11 +25,31 @@ function checkFrames(frames: VisualFrame[]): void {
 describe("LSM Tree Compaction", () => {
     it("keeps the newest value for every key", () => {
         const runs: Pair[][] = [
-            [[1, "a"], [3, "c"], [5, "e"]],
-            [[2, "b"], [4, "d"], [6, "f"]],
-            [[3, "C"], [5, "E"], [7, "g"]],
-            [[1, "A"], [8, "h"], [9, "i"]],
-            [[2, "B"], [4, "D"], [10, "j"]],
+            [
+                [1, "a"],
+                [3, "c"],
+                [5, "e"],
+            ],
+            [
+                [2, "b"],
+                [4, "d"],
+                [6, "f"],
+            ],
+            [
+                [3, "C"],
+                [5, "E"],
+                [7, "g"],
+            ],
+            [
+                [1, "A"],
+                [8, "h"],
+                [9, "i"],
+            ],
+            [
+                [2, "B"],
+                [4, "D"],
+                [10, "j"],
+            ],
         ];
         const frames = [...mod.run({ runs, threshold: 2 })];
         checkFrames(frames);
@@ -66,8 +86,14 @@ describe("LSM Tree Compaction", () => {
 
     it("handles overwrite-heavy runs", () => {
         const runs: Pair[][] = [
-            [[1, "v1"], [2, "v1"]],
-            [[1, "v2"], [2, "v2"]],
+            [
+                [1, "v1"],
+                [2, "v1"],
+            ],
+            [
+                [1, "v2"],
+                [2, "v2"],
+            ],
             [[1, "v3"]],
         ];
         const frames = [...mod.run({ runs, threshold: 2 })];

@@ -40,20 +40,24 @@ function asRow(value: unknown): Row {
 /** The Grace hash join module. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { left?: unknown[]; right?: unknown[]; buckets?: number } | null) ?? {};
-    const left: Row[] = Array.isArray(task.left) ? task.left.map(asRow) : [
-        { key: 1, label: "a" },
-        { key: 2, label: "b" },
-        { key: 3, label: "c" },
-        { key: 4, label: "d" },
-        { key: 5, label: "e" },
-    ];
-    const right: Row[] = Array.isArray(task.right) ? task.right.map(asRow) : [
-        { key: 2, label: "u" },
-        { key: 3, label: "v" },
-        { key: 3, label: "w" },
-        { key: 5, label: "x" },
-        { key: 7, label: "y" },
-    ];
+    const left: Row[] = Array.isArray(task.left)
+        ? task.left.map(asRow)
+        : [
+              { key: 1, label: "a" },
+              { key: 2, label: "b" },
+              { key: 3, label: "c" },
+              { key: 4, label: "d" },
+              { key: 5, label: "e" },
+          ];
+    const right: Row[] = Array.isArray(task.right)
+        ? task.right.map(asRow)
+        : [
+              { key: 2, label: "u" },
+              { key: 3, label: "v" },
+              { key: 3, label: "w" },
+              { key: 5, label: "x" },
+              { key: 7, label: "y" },
+          ];
     const buckets = Math.max(2, Math.floor(task.buckets ?? 4));
 
     const leftBuckets: Row[][] = Array.from({ length: buckets }, () => []);
@@ -153,7 +157,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Joined bucket ${b}: ${leftBuckets[b]?.length} left row(s) probed by ${rightBuckets[b]?.length} right row(s) produced ${produced} pair(s).`,
             codeLineNumber: 3,
             layout: "grid",
-            meta: { rows: buckets, cols: 2, counts: counts(), results: results.slice(), probing: b },
+            meta: {
+                rows: buckets,
+                cols: 2,
+                counts: counts(),
+                results: results.slice(),
+                probing: b,
+            },
         };
         step += 1;
     }

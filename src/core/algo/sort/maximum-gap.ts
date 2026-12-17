@@ -68,7 +68,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     let maxGap = 0;
 
-    const frame = (description: string, line: number, states: Map<number, EntityState>, extra: Record<string, number> = {}): VisualFrame => ({
+    const frame = (
+        description: string,
+        line: number,
+        states: Map<number, EntityState>,
+        extra: Record<string, number> = {},
+    ): VisualFrame => ({
         stepNumber: step,
         entities: makeBars(values, states),
         edges: [],
@@ -84,10 +89,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const n = values.length;
     if (n < 2) {
         if (n === 1) {
-            yield frame(`Only one value (${values[0]}); the range is a single point.`, 1, new Map([[0, "highlight"]]), { min: values[0] as number, max: values[0] as number });
+            yield frame(
+                `Only one value (${values[0]}); the range is a single point.`,
+                1,
+                new Map([[0, "highlight"]]),
+                { min: values[0] as number, max: values[0] as number },
+            );
             step += 1;
         }
-        yield frame("Done: fewer than two values, so the maximum gap is 0.", 6, new Map(), { gapCount: 0 });
+        yield frame("Done: fewer than two values, so the maximum gap is 0.", 6, new Map(), {
+            gapCount: 0,
+        });
         return;
     }
 
@@ -175,7 +187,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         `Done: the maximum gap is ${maxGap}.`,
         6,
-        new Map<number, EntityState>(values.map((_, index) => [index, "highlight"] as [number, EntityState])),
+        new Map<number, EntityState>(
+            values.map((_, index) => [index, "highlight"] as [number, EntityState]),
+        ),
         { buckets: n + 1 },
     );
 }

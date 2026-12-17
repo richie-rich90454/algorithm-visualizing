@@ -100,13 +100,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < arr.length; i += 1) {
         const want = target[i] as number;
         const j = arr.indexOf(want, i);
-        yield emit(new Map([[i, "comparing"]]), `Wanted gene ${want}: scan forward from position ${i}.`, 1, {
-            i,
-            j,
-        });
+        yield emit(
+            new Map([[i, "comparing"]]),
+            `Wanted gene ${want}: scan forward from position ${i}.`,
+            1,
+            {
+                i,
+                j,
+            },
+        );
 
         if (j === i || j < 0) {
-            yield emit(new Map([[i, "sorted"]]), `Gene ${want} already sits at position ${i}.`, 2, { i });
+            yield emit(new Map([[i, "sorted"]]), `Gene ${want} already sits at position ${i}.`, 2, {
+                i,
+            });
             continue;
         }
 

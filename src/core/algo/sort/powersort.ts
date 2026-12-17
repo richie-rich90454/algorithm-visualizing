@@ -88,7 +88,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { merges, mergeCost, runs: 0, ...extra },
     });
 
-    yield emit("Powersort: locate existing runs, assign each boundary a power, then merge the stack in power order.", 0);
+    yield emit(
+        "Powersort: locate existing runs, assign each boundary a power, then merge the stack in power order.",
+        0,
+    );
     step += 1;
 
     if (n === 0) {
@@ -142,7 +145,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let i = left.start;
         let j = right.start;
         for (let k = left.start; k < right.end; k += 1) {
-            const takeLeft = i < left.end && (j >= right.end || (temp[i] as number) <= (temp[j] as number));
+            const takeLeft =
+                i < left.end && (j >= right.end || (temp[i] as number) <= (temp[j] as number));
             const states = new Map<number, EntityState>();
             if (i < left.end) {
                 states.set(i, "highlight");
@@ -154,7 +158,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 `Merging [${left.start}..${left.end - 1}] with [${right.start}..${right.end - 1}]: take ${takeLeft ? "left" : "right"} front.`,
                 4,
                 states,
-                { runs: runs.length, leftRun: `${left.start}-${left.end - 1}`, rightRun: `${right.start}-${right.end - 1}` },
+                {
+                    runs: runs.length,
+                    leftRun: `${left.start}-${left.end - 1}`,
+                    rightRun: `${right.start}-${right.end - 1}`,
+                },
             );
             step += 1;
             if (takeLeft) {
@@ -171,9 +179,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let k = left.start; k < right.end; k += 1) {
             mergedStates.set(k, "sorted");
         }
-        yield emit(`Merged run [${left.start}..${right.end - 1}] into sorted order.`, 5, mergedStates, {
-            runs: runs.length,
-        });
+        yield emit(
+            `Merged run [${left.start}..${right.end - 1}] into sorted order.`,
+            5,
+            mergedStates,
+            {
+                runs: runs.length,
+            },
+        );
         step += 1;
     }
 
@@ -185,7 +198,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield emit(
             `Boundary ${current.end - 1}/${current.end} has power ${power}; stack top has ${stack.length > 0 ? (stack[stack.length - 1] as StackRun).power : "none"}.`,
             2,
-            new Map([[current.end - 1, "comparing"], [current.end, "comparing"]]),
+            new Map([
+                [current.end - 1, "comparing"],
+                [current.end, "comparing"],
+            ]),
             { runs: runs.length, power },
         );
         step += 1;
@@ -200,20 +216,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     while (stack.length > 0) {
         const top = stack.pop() as StackRun;
-        yield emit(`Draining stack: run of power ${top.power} merges with the final run.`, 3, new Map(), {
-            runs: runs.length,
-            power: top.power,
-        });
+        yield emit(
+            `Draining stack: run of power ${top.power} merges with the final run.`,
+            3,
+            new Map(),
+            {
+                runs: runs.length,
+                power: top.power,
+            },
+        );
         step += 1;
         yield* merge(top, current);
         current = { start: top.start, end: current.end };
     }
 
     const finalStates = new Map<number, EntityState>(arr.map((_, i) => [i, "sorted"]));
-    yield emit(`Powersort finished with merge cost ${mergeCost} over ${merges} merge(s).`, 6, finalStates, {
-        runs: runs.length,
-        sorted: true,
-    });
+    yield emit(
+        `Powersort finished with merge cost ${mergeCost} over ${merges} merge(s).`,
+        6,
+        finalStates,
+        {
+            runs: runs.length,
+            sorted: true,
+        },
+    );
 }
 
 const module: AlgorithmModule = {

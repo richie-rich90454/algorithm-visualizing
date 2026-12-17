@@ -56,21 +56,37 @@ function toInterval(entry: unknown): Interval | null {
     if (Array.isArray(entry) && entry.length >= 2) {
         const a = entry[0];
         const b = entry[1];
-        if (typeof a === "number" && typeof b === "number" && Number.isFinite(a) && Number.isFinite(b)) {
+        if (
+            typeof a === "number" &&
+            typeof b === "number" &&
+            Number.isFinite(a) &&
+            Number.isFinite(b)
+        ) {
             return { start: Math.min(a, b), end: Math.max(a, b) };
         }
         return null;
     }
     if (entry && typeof entry === "object") {
         const record = entry as { start?: unknown; end?: unknown };
-        if (typeof record.start === "number" && typeof record.end === "number" && Number.isFinite(record.start) && Number.isFinite(record.end)) {
-            return { start: Math.min(record.start, record.end), end: Math.max(record.start, record.end) };
+        if (
+            typeof record.start === "number" &&
+            typeof record.end === "number" &&
+            Number.isFinite(record.start) &&
+            Number.isFinite(record.end)
+        ) {
+            return {
+                start: Math.min(record.start, record.end),
+                end: Math.max(record.start, record.end),
+            };
         }
     }
     return null;
 }
 
-function makeBars(intervals: Interval[], states: Map<number, EntityState> = new Map()): VisualEntity[] {
+function makeBars(
+    intervals: Interval[],
+    states: Map<number, EntityState> = new Map(),
+): VisualEntity[] {
     return intervals.map((interval, index) => ({
         id: `bar-${index}`,
         type: "bar" as const,
@@ -100,7 +116,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let comparisons = 0;
     let merges = 0;
 
-    const frame = (intervals: Interval[], states: Map<number, EntityState>, description: string, line: number, extra: Record<string, number | string> = {}): VisualFrame => ({
+    const frame = (
+        intervals: Interval[],
+        states: Map<number, EntityState>,
+        description: string,
+        line: number,
+        extra: Record<string, number | string> = {},
+    ): VisualFrame => ({
         stepNumber: step,
         entities: makeBars(intervals, states),
         edges: [],
@@ -224,7 +246,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(
         merged,
-        new Map<number, EntityState>(merged.map((_, index) => [index, "sorted"] as [number, EntityState])),
+        new Map<number, EntityState>(
+            merged.map((_, index) => [index, "sorted"] as [number, EntityState]),
+        ),
         `Merged into ${merged.length} disjoint interval(s).`,
         6,
         { emitted: merged.length },

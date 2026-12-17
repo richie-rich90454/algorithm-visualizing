@@ -136,11 +136,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     // Pass 2: sort the dropped buffer with insertion sort.
-    yield frame(
-        classifyStates(-1),
-        `Buffer holds ${dropped.length} value(s); sort it.`,
-        2,
-    );
+    yield frame(classifyStates(-1), `Buffer holds ${dropped.length} value(s); sort it.`, 2);
     for (let i = 1; i < dropped.length; i += 1) {
         const key = dropped[i] as number;
         let j = i - 1;
@@ -153,11 +149,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         dropped[j + 1] = key;
         moves += 1;
     }
-    yield frame(
-        classifyStates(-1),
-        `Buffer sorted: [${dropped.join(", ")}].`,
-        2,
-    );
+    yield frame(classifyStates(-1), `Buffer sorted: [${dropped.join(", ")}].`, 2);
 
     // Pass 3: merge the kept run and the buffer back into the array.
     let left = 0;

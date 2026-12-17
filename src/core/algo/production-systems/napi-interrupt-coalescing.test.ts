@@ -116,7 +116,9 @@ describe("NAPI interrupt coalescing", () => {
     it("is deterministic and references every pseudocode line", () => {
         const first = [...mod.run(input)];
         const second = [...mod.run(input)];
-        expect(second.map((frame) => frame.description)).toEqual(first.map((frame) => frame.description));
+        expect(second.map((frame) => frame.description)).toEqual(
+            first.map((frame) => frame.description),
+        );
         const referenced = new Set(first.map((frame) => frame.codeLineNumber));
         for (let line = 0; line < (mod.pseudocode?.length ?? 0); line += 1) {
             expect(referenced.has(line)).toBe(true);

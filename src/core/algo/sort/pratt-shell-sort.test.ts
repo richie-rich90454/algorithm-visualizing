@@ -40,7 +40,16 @@ describe("Pratt Shell Sort", () => {
     });
 
     it("matches an independent sort across edge cases", () => {
-        const cases: number[][] = [[], [1], [2, 1], [3, 1, 2, 1], [5, 4, 3, 2, 1], [0, -3, 7, -3, 2], [1, 1, 1], [9, 8, 7, 6, 5, 4, 3, 2, 1]];
+        const cases: number[][] = [
+            [],
+            [1],
+            [2, 1],
+            [3, 1, 2, 1],
+            [5, 4, 3, 2, 1],
+            [0, -3, 7, -3, 2],
+            [1, 1, 1],
+            [9, 8, 7, 6, 5, 4, 3, 2, 1],
+        ];
         for (const values of cases) {
             const frames = collect(values);
             checkShape(frames);
@@ -51,7 +60,9 @@ describe("Pratt Shell Sort", () => {
 
     it("uses a descending 3-smooth gap sequence", () => {
         const frames = collect(mod.defaultInput);
-        const gaps = frames.filter((frame) => frame.codeLineNumber === 1).map((frame) => frame.meta["gap"] as number);
+        const gaps = frames
+            .filter((frame) => frame.codeLineNumber === 1)
+            .map((frame) => frame.meta["gap"] as number);
         expect(gaps.length).toBeGreaterThan(0);
         for (let i = 1; i < gaps.length; i += 1) {
             expect(gaps[i]).toBeLessThan(gaps[i - 1] as number);

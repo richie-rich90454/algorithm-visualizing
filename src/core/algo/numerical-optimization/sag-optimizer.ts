@@ -55,19 +55,28 @@ function makeBars(x: number[], active: number): VisualEntity[] {
 /** The SAG generator over a diagonal quadratic finite sum. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SagInput | null) ?? {};
-    const a: number[] = Array.isArray(task.a) && task.a.length > 0 && task.a.every((v) => typeof v === "number")
-        ? task.a
-        : [2, 3, 1];
-    const b: number[] = Array.isArray(task.b) && task.b.length === a.length && task.b.every((v) => typeof v === "number")
-        ? task.b
-        : [6, 9, 4];
+    const a: number[] =
+        Array.isArray(task.a) && task.a.length > 0 && task.a.every((v) => typeof v === "number")
+            ? task.a
+            : [2, 3, 1];
+    const b: number[] =
+        Array.isArray(task.b) &&
+        task.b.length === a.length &&
+        task.b.every((v) => typeof v === "number")
+            ? task.b
+            : [6, 9, 4];
     const n = a.length;
-    const lambda = typeof task.regularizer === "number" && task.regularizer >= 0 ? task.regularizer : 0.5;
-    const iterations = typeof task.iterations === "number" && task.iterations >= 1 ? Math.floor(task.iterations) : 600;
+    const lambda =
+        typeof task.regularizer === "number" && task.regularizer >= 0 ? task.regularizer : 0.5;
+    const iterations =
+        typeof task.iterations === "number" && task.iterations >= 1
+            ? Math.floor(task.iterations)
+            : 600;
     const maxA2 = Math.max(...a.map((v) => v * v));
-    const stepSize = typeof task.stepSize === "number" && task.stepSize > 0
-        ? task.stepSize
-        : 1 / (2 * (maxA2 / n + lambda));
+    const stepSize =
+        typeof task.stepSize === "number" && task.stepSize > 0
+            ? task.stepSize
+            : 1 / (2 * (maxA2 / n + lambda));
 
     const gradient = (index: number, x: number[]): number[] => {
         const g = Array.from({ length: n }, (_, j) => lambda * (x[j] ?? 0));
@@ -88,7 +97,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let x = Array.from({ length: n }, () => 0);
     const table: number[][] = Array.from({ length: n }, (_, i) => gradient(i, x));
-    const average = Array.from({ length: n }, (_, j) => table.reduce((sum, row) => sum + (row[j] ?? 0), 0) / n);
+    const average = Array.from(
+        { length: n },
+        (_, j) => table.reduce((sum, row) => sum + (row[j] ?? 0), 0) / n,
+    );
     const logEvery = Math.max(1, Math.floor(iterations / 40));
     let step = 0;
 
@@ -114,15 +126,69 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: meta(0, -1, false),
     };
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(x, -1),
+        edges: [],
+        description: `Stored ${n} component gradient(s) and averaged them to [${average.map((g) => g.toFixed(3)).join(", ")}].`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: meta(0, -1, false),
+    };
+
     for (let iteration = 0; iteration < iterations; iteration += 1) {
         const index = iteration % n;
+        if (iteration === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, index),
+                edges: [],
+                description: `Update 1 samples component ${index} in cyclic order.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: meta(iteration, index, false),
+            };
+        }
         const fresh = gradient(index, x);
+        if (iteration === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, index),
+                edges: [],
+                description: `Evaluated component ${index} gradient [${fresh.map((g) => g.toFixed(3)).join(", ")}] at the current iterate.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: meta(iteration, index, false),
+            };
+        }
         for (let j = 0; j < n; j += 1) {
             average[j] = (average[j] ?? 0) + (fresh[j]! - (table[index]![j] ?? 0)) / n;
         }
         table[index] = fresh;
+        if (iteration === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, index),
+                edges: [],
+                description: `Replaced table entry ${index}; the average is now [${average.map((g) => g.toFixed(3)).join(", ")}].`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: meta(iteration, index, false),
+            };
+        }
         for (let j = 0; j < n; j += 1) {
             x[j] = (x[j] ?? 0) - stepSize * (average[j] ?? 0);
+        }
+        if (iteration === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, index),
+                edges: [],
+                description: `Stepped opposite the averaged gradient to [${x.map((v) => v.toFixed(3)).join(", ")}].`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: meta(iteration, index, false),
+            };
         }
         if ((iteration + 1) % logEvery === 0 || iteration + 1 === iterations) {
             yield {
@@ -130,12 +196,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(x, index),
                 edges: [],
                 description: `Update ${iteration + 1}: sampled component ${index}, average gradient norm ${Math.sqrt(average.reduce((sum, g) => sum + g * g, 0)).toFixed(4)}.`,
-                codeLineNumber: 2,
+                codeLineNumber: 6,
                 layout: "array",
                 meta: meta(iteration + 1, index, false),
             };
         }
     }
+
+    yield {
+        stepNumber: step++,
+        entities: makeBars(x, -1),
+        edges: [],
+        description: `Recorded the final objective ${objective(x).toFixed(6)} after ${iterations} updates.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: meta(iterations, -1, false),
+    };
 
     yield {
         stepNumber: step,

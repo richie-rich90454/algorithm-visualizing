@@ -127,7 +127,11 @@ function pairingHeapTrace(values: number[]): PairingEvent[] {
         root = deleteMin(root);
         output.push(minimum);
         extracted += 1;
-        record("pair", 4, `Paired the children left to right, then melded the pairs right to left.`);
+        record(
+            "pair",
+            4,
+            `Paired the children left to right, then melded the pairs right to left.`,
+        );
         record("output", 5, `${minimum} is written to sorted position ${extracted - 1}.`);
     }
     record("done", 6, `All values extracted in order: ${output.join(", ")}.`);
@@ -164,7 +168,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const heapStart = event.output.length;
         if (event.kind === "extract" && event.heap.length > 0) states.set(heapStart, "pivot");
         if (event.kind === "meld" || event.kind === "pair") {
-            for (let i = heapStart; i < heapStart + event.heap.length; i += 1) states.set(i, "comparing");
+            for (let i = heapStart; i < heapStart + event.heap.length; i += 1)
+                states.set(i, "comparing");
         }
         if (event.kind === "output" && event.output.length > 0) {
             states.set(event.output.length - 1, "swapped");

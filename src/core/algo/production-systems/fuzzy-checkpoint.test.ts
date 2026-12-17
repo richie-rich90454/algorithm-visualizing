@@ -54,7 +54,10 @@ function oracle(input: FuzzyInput) {
     return {
         dptPages: pages,
         dptLsn: pages.map((page) => table.get(page) ?? 0),
-        redoStart: pages.length > 0 ? Math.min(...pages.map((page) => table.get(page) ?? 0)) : input.checkpointLsn,
+        redoStart:
+            pages.length > 0
+                ? Math.min(...pages.map((page) => table.get(page) ?? 0))
+                : input.checkpointLsn,
         flushLsns,
     };
 }

@@ -53,14 +53,17 @@ describe("shellSortPapernovStorozhenko", () => {
         }
         for (const input of cases) {
             const frames = collect(input);
-            const result = frames[frames.length - 1]!.entities.map((entity) => entity.value as number);
+            const result = frames[frames.length - 1]!.entities.map(
+                (entity) => entity.value as number,
+            );
             expect(result).toEqual([...input].sort((a, b) => a - b));
         }
     });
 
     it("uses gaps below n in decreasing order ending at 1", () => {
         for (const size of [2, 5, 12, 40, 2000]) {
-            const first = module.run(Array.from({ length: size }, (_, i) => size - i)).next().value as unknown as { meta: { gaps: number[] } };
+            const first = module.run(Array.from({ length: size }, (_, i) => size - i)).next()
+                .value as unknown as { meta: { gaps: number[] } };
             const gaps = first.meta.gaps;
             expect(gaps[gaps.length - 1]).toBe(1);
             for (let i = 1; i < gaps.length; i += 1) {

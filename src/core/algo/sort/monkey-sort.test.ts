@@ -45,7 +45,12 @@ describe("MonkeySort", () => {
     });
 
     it("finishes sorted for inputs small enough to succeed (or reports an honest give-up)", () => {
-        for (const input of [[3, 1, 4, 2], [2, 1], [1, 2], [5, 5, 1]]) {
+        for (const input of [
+            [3, 1, 4, 2],
+            [2, 1],
+            [1, 2],
+            [5, 5, 1],
+        ]) {
             const frames = collect(input);
             const final = frames[frames.length - 1];
             expect(final).toBeDefined();

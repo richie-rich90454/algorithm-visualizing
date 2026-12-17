@@ -160,7 +160,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(
             items,
-            new Map<number, EntityState>(items.map((_, index) => [index, "sorted"] as [number, EntityState])),
+            new Map<number, EntityState>(
+                items.map((_, index) => [index, "sorted"] as [number, EntityState]),
+            ),
         ),
         edges: [],
         description: `Sorted with ${comparisons} comparison(s) and ${shifts} shift(s); equal keys kept their input order.`,

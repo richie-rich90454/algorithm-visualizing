@@ -14,19 +14,26 @@ function reference(tasks: EevdfTask[], slice: number): { order: string[]; servic
     const service = tasks.map(() => 0);
     const order: string[] = [];
     while (left.some((amount) => amount > 0)) {
-        const runnable = left.map((amount, index) => (amount > 0 ? index : -1)).filter((index) => index >= 0);
+        const runnable = left
+            .map((amount, index) => (amount > 0 ? index : -1))
+            .filter((index) => index >= 0);
         const totalWeight = runnable.reduce((sum, index) => sum + weights[index]!, 0);
-        const systemVirtual = runnable.reduce((sum, index) => sum + service[index]!, 0) / totalWeight;
+        const systemVirtual =
+            runnable.reduce((sum, index) => sum + service[index]!, 0) / totalWeight;
         const virtual = service.map((amount, index) => amount / weights[index]!);
         const candidates = runnable
             .filter((index) => virtual[index]! - systemVirtual <= 0)
             .map((index) => ({ index, deadline: virtual[index]! + slice / weights[index]! }))
             .sort((a, b) => a.deadline - b.deadline || a.index - b.index);
-        const pool = candidates.length > 0
-            ? candidates
-            : runnable
-                  .map((index) => ({ index, deadline: virtual[index]! + slice / weights[index]! }))
-                  .sort((a, b) => a.deadline - b.deadline || a.index - b.index);
+        const pool =
+            candidates.length > 0
+                ? candidates
+                : runnable
+                      .map((index) => ({
+                          index,
+                          deadline: virtual[index]! + slice / weights[index]!,
+                      }))
+                      .sort((a, b) => a.deadline - b.deadline || a.index - b.index);
         const chosen = pool[0]!.index;
         const run = Math.min(slice, left[chosen]!);
         left[chosen] = left[chosen]! - run;
@@ -54,10 +61,37 @@ function checkFrames(frames: VisualFrame[], taskCount: number): void {
 describe("EEVDF Scheduler", () => {
     it("matches an independent lag-based simulation", () => {
         const cases: Array<{ tasks: EevdfTask[]; slice: number }> = [
-            { tasks: [{ id: "A", weight: 1, burst: 4 }, { id: "B", weight: 2, burst: 4 }, { id: "C", weight: 1, burst: 2 }], slice: 2 },
-            { tasks: [{ id: "X", weight: 3, burst: 9 }, { id: "Y", weight: 1, burst: 3 }], slice: 1 },
-            { tasks: [{ id: "P", weight: 1, burst: 1 }, { id: "Q", weight: 1, burst: 1 }, { id: "R", weight: 1, burst: 1 }], slice: 2 },
-            { tasks: [{ id: "S", weight: 5, burst: 10 }, { id: "T", weight: 2, burst: 4 }, { id: "U", weight: 1, burst: 1 }], slice: 3 },
+            {
+                tasks: [
+                    { id: "A", weight: 1, burst: 4 },
+                    { id: "B", weight: 2, burst: 4 },
+                    { id: "C", weight: 1, burst: 2 },
+                ],
+                slice: 2,
+            },
+            {
+                tasks: [
+                    { id: "X", weight: 3, burst: 9 },
+                    { id: "Y", weight: 1, burst: 3 },
+                ],
+                slice: 1,
+            },
+            {
+                tasks: [
+                    { id: "P", weight: 1, burst: 1 },
+                    { id: "Q", weight: 1, burst: 1 },
+                    { id: "R", weight: 1, burst: 1 },
+                ],
+                slice: 2,
+            },
+            {
+                tasks: [
+                    { id: "S", weight: 5, burst: 10 },
+                    { id: "T", weight: 2, burst: 4 },
+                    { id: "U", weight: 1, burst: 1 },
+                ],
+                slice: 3,
+            },
         ];
         for (const testCase of cases) {
             const result = simulateEevdf(testCase.tasks, testCase.slice);
@@ -82,7 +116,9 @@ describe("EEVDF Scheduler", () => {
         const first = [...mod.run(mod.defaultInput)];
         const second = [...mod.run(mod.defaultInput)];
         checkFrames(first, 3);
-        expect(second.map((frame) => frame.description)).toEqual(first.map((frame) => frame.description));
+        expect(second.map((frame) => frame.description)).toEqual(
+            first.map((frame) => frame.description),
+        );
         const final = first[first.length - 1]?.meta;
         expect(final?.["served"]).toEqual([4, 4, 2]);
         const defaults = mod.defaultInput as { tasks: EevdfTask[]; slice: number };

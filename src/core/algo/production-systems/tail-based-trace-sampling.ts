@@ -52,10 +52,34 @@ export interface Policy {
 const DEFAULT_POLICY: Policy = { slowThreshold: 100, samplePercent: 50 };
 
 const DEFAULT_TRACES: Trace[] = [
-    { traceId: "t1", spans: [{ service: "api", latency: 12, error: false }, { service: "db", latency: 30, error: false }] },
-    { traceId: "t2", spans: [{ service: "api", latency: 8, error: false }, { service: "db", latency: 5, error: false }] },
-    { traceId: "t3", spans: [{ service: "api", latency: 250, error: false }, { service: "cache", latency: 2, error: false }] },
-    { traceId: "t4", spans: [{ service: "api", latency: 15, error: false }, { service: "db", latency: 40, error: true }] },
+    {
+        traceId: "t1",
+        spans: [
+            { service: "api", latency: 12, error: false },
+            { service: "db", latency: 30, error: false },
+        ],
+    },
+    {
+        traceId: "t2",
+        spans: [
+            { service: "api", latency: 8, error: false },
+            { service: "db", latency: 5, error: false },
+        ],
+    },
+    {
+        traceId: "t3",
+        spans: [
+            { service: "api", latency: 250, error: false },
+            { service: "cache", latency: 2, error: false },
+        ],
+    },
+    {
+        traceId: "t4",
+        spans: [
+            { service: "api", latency: 15, error: false },
+            { service: "db", latency: 40, error: true },
+        ],
+    },
     { traceId: "t5", spans: [{ service: "api", latency: 6, error: false }] },
     { traceId: "t6", spans: [{ service: "api", latency: 400, error: true }] },
 ];
@@ -81,7 +105,10 @@ export function traceErrored(trace: Trace): boolean {
 }
 
 /** The policy that decides a trace, plus its keep decision. */
-export function decide(trace: Trace, policy: Policy): { policy: "error" | "slow" | "probabilistic"; keep: boolean } {
+export function decide(
+    trace: Trace,
+    policy: Policy,
+): { policy: "error" | "slow" | "probabilistic"; keep: boolean } {
     if (traceErrored(trace)) return { policy: "error", keep: true };
     if (traceLatency(trace) > policy.slowThreshold) return { policy: "slow", keep: true };
     const keep = hashTrace(trace.traceId) % 100 < policy.samplePercent;
@@ -100,7 +127,13 @@ interface Row {
 function makeCells(rows: Row[], active: number, done: boolean): VisualEntity[] {
     const entities: VisualEntity[] = [];
     rows.forEach((row, index) => {
-        const values = [row.traceId, row.spans, row.latency, row.error ? "error" : "ok", row.decision];
+        const values = [
+            row.traceId,
+            row.spans,
+            row.latency,
+            row.error ? "error" : "ok",
+            row.decision,
+        ];
         values.forEach((value, col) => {
             const kept = row.decision === "keep";
             const state: EntityState = done
@@ -109,8 +142,8 @@ function makeCells(rows: Row[], active: number, done: boolean): VisualEntity[] {
                   ? "comparing"
                   : col === 4
                     ? kept
-                      ? "sorted"
-                      : "idle"
+                        ? "sorted"
+                        : "idle"
                     : "idle";
             entities.push({
                 id: `cell-${index}-${col}`,
@@ -132,13 +165,27 @@ function makeCells(rows: Row[], active: number, done: boolean): VisualEntity[] {
 /** The tail sampler generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { traces?: Trace[]; policy?: Partial<Policy> } | null) ?? {};
-    const traces = Array.isArray(task.traces) && task.traces.length > 0 ? task.traces : DEFAULT_TRACES;
+    const traces =
+        Array.isArray(task.traces) && task.traces.length > 0 ? task.traces : DEFAULT_TRACES;
     const policy: Policy = {
-        slowThreshold: typeof task.policy?.slowThreshold === "number" ? task.policy.slowThreshold : DEFAULT_POLICY.slowThreshold,
-        samplePercent: typeof task.policy?.samplePercent === "number" ? task.policy.samplePercent : DEFAULT_POLICY.samplePercent,
+        slowThreshold:
+            typeof task.policy?.slowThreshold === "number"
+                ? task.policy.slowThreshold
+                : DEFAULT_POLICY.slowThreshold,
+        samplePercent:
+            typeof task.policy?.samplePercent === "number"
+                ? task.policy.samplePercent
+                : DEFAULT_POLICY.samplePercent,
     };
     const rows: Row[] = [];
-    const counters = { errorSeen: 0, errorKept: 0, slowSeen: 0, slowKept: 0, probSeen: 0, probKept: 0 };
+    const counters = {
+        errorSeen: 0,
+        errorKept: 0,
+        slowSeen: 0,
+        slowKept: 0,
+        probSeen: 0,
+        probKept: 0,
+    };
     let step = 0;
     const buffered = traces.reduce((sum, trace) => sum + trace.spans.length, 0);
 
@@ -181,11 +228,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step++,
             entities: makeCells(rows, -1, false),
             edges: [],
-            description: decision.policy === "error"
-                ? `Trace ${trace.traceId} errored, so the error policy keeps it.`
-                : decision.policy === "slow"
-                  ? `Trace ${trace.traceId} took ${latency} ms, past the ${policy.slowThreshold} ms threshold, so it is kept.`
-                  : `Trace ${trace.traceId} is ordinary: hash ${hashTrace(trace.traceId)} % 100 against ${policy.samplePercent}% gives ${decision.keep ? "keep" : "drop"}.`,
+            description:
+                decision.policy === "error"
+                    ? `Trace ${trace.traceId} errored, so the error policy keeps it.`
+                    : decision.policy === "slow"
+                      ? `Trace ${trace.traceId} took ${latency} ms, past the ${policy.slowThreshold} ms threshold, so it is kept.`
+                      : `Trace ${trace.traceId} is ordinary: hash ${hashTrace(trace.traceId)} % 100 against ${policy.samplePercent}% gives ${decision.keep ? "keep" : "drop"}.`,
             codeLineNumber: branch,
             layout: "grid",
             meta: meta(false),

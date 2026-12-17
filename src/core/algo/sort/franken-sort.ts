@@ -41,7 +41,9 @@ function makeBars(a: number[], states: Map<number, EntityState>): VisualEntity[]
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const a: number[] = Array.isArray(input) ? [...(input as number[])] : [5, 3, 8, 1, 9, 2, 7, 4, 6];
+    const a: number[] = Array.isArray(input)
+        ? [...(input as number[])]
+        : [5, 3, 8, 1, 9, 2, 7, 4, 6];
     let step = 0;
 
     const emit = (
@@ -87,7 +89,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             return;
         }
         const m = Math.ceil(n / 4);
-        yield emit(`Block [${lo}, ${hi}): m = ceil(${n}/4) = ${m}, splitting into halves.`, 1, new Map(), { lo, hi, m });
+        yield emit(
+            `Block [${lo}, ${hi}): m = ceil(${n}/4) = ${m}, splitting into halves.`,
+            1,
+            new Map(),
+            { lo, hi, m },
+        );
         yield* franken(lo, lo + 2 * m);
         yield* franken(lo + 2 * m, hi);
         const swapped = new Map<number, EntityState>();
@@ -102,7 +109,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield* franken(lo, lo + 2 * m);
         yield* franken(lo + 2 * m, hi);
         yield* franken(lo + m, lo + 3 * m);
-        yield emit(`Re-sorted both halves and the middle block of [${lo}, ${hi}).`, 3, new Map(), { lo, hi, m });
+        yield emit(`Re-sorted both halves and the middle block of [${lo}, ${hi}).`, 3, new Map(), {
+            lo,
+            hi,
+            m,
+        });
     }
 
     yield emit("FrankenSort starts: recursively sort, swap the middle, then sort again.", 1);

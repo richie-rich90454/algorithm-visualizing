@@ -81,10 +81,14 @@ function makeBars(vector: number[], state: EntityState): VisualEntity[] {
 /** The SVD power iteration generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { a?: number[][]; iterations?: number } | null) ?? {};
-    const matrix = Array.isArray(task.a) ? task.a.map((row) => [...row]) : [[3, 1], [1, 2]];
-    const iterations = typeof task.iterations === "number"
-        ? Math.max(1, Math.floor(task.iterations))
-        : 30;
+    const matrix = Array.isArray(task.a)
+        ? task.a.map((row) => [...row])
+        : [
+              [3, 1],
+              [1, 2],
+          ];
+    const iterations =
+        typeof task.iterations === "number" ? Math.max(1, Math.floor(task.iterations)) : 30;
     const n = matrix.length;
     const ata = normalMatrix(matrix);
     let vector = normalize(new Array<number>(n).fill(1));
@@ -103,24 +107,81 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     frame += 1;
 
+    yield {
+        stepNumber: frame,
+        entities: makeBars(vector, "unvisited"),
+        edges: [],
+        description: `Starting vector with equal components was normalized to [${vector.map((value) => value.toFixed(5)).join(", ")}].`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { vector: [...vector], singularValue: 0, eigenvalueResidual: 0, iteration: 0 },
+    };
+    frame += 1;
+
     let used = 0;
     for (let iteration = 0; iteration < iterations; iteration += 1) {
-        const next = normalize(multiply(ata, vector));
+        const detailed = iteration === 0;
+        if (detailed) {
+            yield {
+                stepNumber: frame,
+                entities: makeBars(vector, "comparing"),
+                edges: [],
+                description: "Starting iteration 1 of the power method.",
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { vector: [...vector], singularValue, eigenvalueResidual, iteration: used },
+            };
+            frame += 1;
+        }
+        const multiplied = multiply(ata, vector);
+        if (detailed) {
+            yield {
+                stepNumber: frame,
+                entities: makeBars(vector, "comparing"),
+                edges: [],
+                description: `Multiplied A^T A by the vector: [${multiplied.map((value) => value.toFixed(4)).join(", ")}].`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    vector: [...vector],
+                    multiplied: [...multiplied],
+                    singularValue,
+                    eigenvalueResidual,
+                    iteration: used,
+                },
+            };
+            frame += 1;
+        }
+        const next = normalize(multiplied);
         if (next.every((value) => value === 0)) {
             break;
+        }
+        if (detailed) {
+            yield {
+                stepNumber: frame,
+                entities: makeBars(next, "comparing"),
+                edges: [],
+                description: `Normalized to unit length: [${next.map((value) => value.toFixed(5)).join(", ")}].`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: { vector: [...next], singularValue, eigenvalueResidual, iteration: used },
+            };
+            frame += 1;
         }
         vector = next;
         const image = multiply(ata, vector);
         const lambda = vector.reduce((sum, value, i) => sum + value * (image[i] ?? 0), 0);
         singularValue = Math.sqrt(Math.max(0, lambda));
-        eigenvalueResidual = Math.max(...image.map((value, i) => Math.abs(value - lambda * (vector[i] ?? 0))));
+        eigenvalueResidual = Math.max(
+            ...image.map((value, i) => Math.abs(value - lambda * (vector[i] ?? 0))),
+        );
         used = iteration + 1;
         yield {
             stepNumber: frame,
             entities: makeBars(vector, "comparing"),
             edges: [],
             description: `Iteration ${used}: the Rayleigh quotient gives singular value ${singularValue.toFixed(6)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 5,
             layout: "array",
             meta: {
                 vector: [...vector],
@@ -139,8 +200,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: frame,
         entities: makeBars(vector, "sorted"),
         edges: [],
-        description: `Dominant singular value ${singularValue.toFixed(6)} after ${used} iteration(s).`,
+        description:
+            eigenvalueResidual < 1e-14
+                ? `Residual ${eigenvalueResidual.toExponential(2)} is tiny; the iteration stops.`
+                : `Iteration budget reached with residual ${eigenvalueResidual.toExponential(2)}.`,
         codeLineNumber: 6,
+        layout: "array",
+        meta: { vector: [...vector], singularValue, eigenvalueResidual, iteration: used },
+    };
+    frame += 1;
+
+    yield {
+        stepNumber: frame,
+        entities: makeBars(vector, "sorted"),
+        edges: [],
+        description: `Dominant singular value ${singularValue.toFixed(6)} after ${used} iteration(s).`,
+        codeLineNumber: 7,
         layout: "array",
         meta: { vector: [...vector], singularValue, eigenvalueResidual, iteration: used },
     };
@@ -176,7 +251,13 @@ const module: AlgorithmModule = {
     name: "SVD Power Iteration",
     category: "numerical-optimization",
     complexity: { time: "O(iterations * n^2)", space: "O(n^2)" },
-    defaultInput: { a: [[3, 1], [1, 2]], iterations: 30 },
+    defaultInput: {
+        a: [
+            [3, 1],
+            [1, 2],
+        ],
+        iterations: 30,
+    },
     visualType: "array",
     run,
     pseudocode: [

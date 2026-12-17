@@ -31,7 +31,12 @@ function checkFrames(frames: VisualFrame[], rows: number, cols: number): void {
 }
 
 /** Naive row-at-a-time filter and projection. */
-function naive(data: number[][], predicateColumn: number, selectColumns: number[], threshold: number) {
+function naive(
+    data: number[][],
+    predicateColumn: number,
+    selectColumns: number[],
+    threshold: number,
+) {
     const survivors: number[] = [];
     const result: number[][] = [];
     data.forEach((row, index) => {
@@ -77,7 +82,8 @@ describe("Late Materialization", () => {
         ).result;
         const frames = [...mod.run(input)];
         const withResult = frames.filter(
-            (frame) => frame.meta["phase"] !== "late" && (frame.meta["result"] as number[][]).length > 0,
+            (frame) =>
+                frame.meta["phase"] !== "late" && (frame.meta["result"] as number[][]).length > 0,
         );
         expect(withResult.length).toBeGreaterThan(0);
         for (const frame of withResult) {

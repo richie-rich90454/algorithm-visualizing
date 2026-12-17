@@ -32,9 +32,30 @@ function exact2x2(a: number[][], b: number[]): number[] {
 describe("SuccessiveOverRelaxation", () => {
     it("matches Cramer's rule on symmetric positive definite systems", () => {
         const cases = [
-            { a: [[4, 1], [1, 3]], b: [1, 2], omega: 1.5 },
-            { a: [[5, 2], [2, 6]], b: [3, 1], omega: 1.2 },
-            { a: [[10, 1], [1, 8]], b: [4, -2], omega: 1.7 },
+            {
+                a: [
+                    [4, 1],
+                    [1, 3],
+                ],
+                b: [1, 2],
+                omega: 1.5,
+            },
+            {
+                a: [
+                    [5, 2],
+                    [2, 6],
+                ],
+                b: [3, 1],
+                omega: 1.2,
+            },
+            {
+                a: [
+                    [10, 1],
+                    [1, 8],
+                ],
+                b: [4, -2],
+                omega: 1.7,
+            },
         ];
         for (const testCase of cases) {
             const frames = [...mod.run({ ...testCase, iterations: 200 })];

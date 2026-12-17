@@ -61,39 +61,93 @@ function readLine(text: string, start: number): { line: string; next: number } |
     return { line: text.slice(start, end), next: end + 2 };
 }
 
-function parseValue(text: string, start: number, events: Event[]): { value: RespValue; next: number } | null {
+function parseValue(
+    text: string,
+    start: number,
+    events: Event[],
+): { value: RespValue; next: number } | null {
     if (start >= text.length) return null;
     const type = text[start] as string;
-    events.push({ line: 0, description: `Dispatch on '${type}' at offset ${start}.`, start, end: start + 1 });
+    events.push({
+        line: 0,
+        description: `Dispatch on '${type}' at offset ${start}.`,
+        start,
+        end: start + 1,
+    });
     const header = readLine(text, start + 1);
     if (!header) return null;
 
     if (type === "+" || type === "-" || type === ":") {
-        const value = type === ":" ? Number(header.line) : type === "-" ? `(error) ${header.line}` : header.line;
-        events.push({ line: 3, description: `Read the ${header.line.length}-byte header line and CRLF.`, start: start + 1, end: header.next });
-        events.push({ line: 5, description: `Advance cursor to ${header.next}.`, start: header.next, end: header.next });
+        const value =
+            type === ":"
+                ? Number(header.line)
+                : type === "-"
+                  ? `(error) ${header.line}`
+                  : header.line;
+        events.push({
+            line: 3,
+            description: `Read the ${header.line.length}-byte header line and CRLF.`,
+            start: start + 1,
+            end: header.next,
+        });
+        events.push({
+            line: 5,
+            description: `Advance cursor to ${header.next}.`,
+            start: header.next,
+            end: header.next,
+        });
         return { value, next: header.next };
     }
 
     if (type === "$") {
         const length = Number(header.line);
-        events.push({ line: 2, description: `Bulk header declares ${length} byte(s).`, start, end: header.next });
+        events.push({
+            line: 2,
+            description: `Bulk header declares ${length} byte(s).`,
+            start,
+            end: header.next,
+        });
         if (length < 0) {
-            events.push({ line: 5, description: `Null bulk string; advance to ${header.next}.`, start: header.next, end: header.next });
+            events.push({
+                line: 5,
+                description: `Null bulk string; advance to ${header.next}.`,
+                start: header.next,
+                end: header.next,
+            });
             return { value: null, next: header.next };
         }
         const end = header.next + length;
         if (end + 2 > text.length) return null;
-        events.push({ line: 3, description: `Read ${length} byte(s) plus the CRLF terminator.`, start: header.next, end: end + 2 });
-        events.push({ line: 5, description: `Advance cursor to ${end + 2}.`, start: end + 2, end: end + 2 });
+        events.push({
+            line: 3,
+            description: `Read ${length} byte(s) plus the CRLF terminator.`,
+            start: header.next,
+            end: end + 2,
+        });
+        events.push({
+            line: 5,
+            description: `Advance cursor to ${end + 2}.`,
+            start: end + 2,
+            end: end + 2,
+        });
         return { value: text.slice(header.next, end), next: end + 2 };
     }
 
     if (type === "*") {
         const count = Number(header.line);
-        events.push({ line: 1, description: `Array header declares ${count} element(s).`, start, end: header.next });
+        events.push({
+            line: 1,
+            description: `Array header declares ${count} element(s).`,
+            start,
+            end: header.next,
+        });
         if (count < 0) {
-            events.push({ line: 5, description: `Null array; advance to ${header.next}.`, start: header.next, end: header.next });
+            events.push({
+                line: 5,
+                description: `Null array; advance to ${header.next}.`,
+                start: header.next,
+                end: header.next,
+            });
             return { value: null, next: header.next };
         }
         const items: RespValue[] = [];
@@ -103,8 +157,18 @@ function parseValue(text: string, start: number, events: Event[]): { value: Resp
             if (!child) return null;
             items.push(child.value);
             cursor = child.next;
-            events.push({ line: 4, description: `Append element ${i + 1} to the array.`, start: cursor, end: cursor });
-            events.push({ line: 5, description: `Advance cursor to ${cursor}.`, start: cursor, end: cursor });
+            events.push({
+                line: 4,
+                description: `Append element ${i + 1} to the array.`,
+                start: cursor,
+                end: cursor,
+            });
+            events.push({
+                line: 5,
+                description: `Advance cursor to ${cursor}.`,
+                start: cursor,
+                end: cursor,
+            });
         }
         return { value: items, next: cursor };
     }
@@ -135,7 +199,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: event.description,
             codeLineNumber: event.line,
             layout: "text",
-            meta: { offset: event.start, cursor, tree: event === events[events.length - 1] ? (tree as unknown as MetaValue) : null },
+            meta: {
+                offset: event.start,
+                cursor,
+                tree: event === events[events.length - 1] ? (tree as unknown as MetaValue) : null,
+            },
         };
         step += 1;
     }

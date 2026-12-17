@@ -50,7 +50,8 @@ describe("SentinelSort", () => {
             const length = 1 + (rand() % 15);
             const input = Array.from({ length }, () => (rand() % 80) - 40);
             const frames = framesOf(input);
-            const finalValues = frames[frames.length - 1]?.entities.map((e) => e.value as number) ?? [];
+            const finalValues =
+                frames[frames.length - 1]?.entities.map((e) => e.value as number) ?? [];
             expect(finalValues).toEqual([...input].sort((a, b) => a - b));
             for (const frame of frames) {
                 const values = frame.entities.map((e) => e.value as number).sort((a, b) => a - b);
@@ -63,6 +64,10 @@ describe("SentinelSort", () => {
         const frames = framesOf([-3, 5, -1, 0]);
         expect(frames[0]?.meta.sentinel).toBe(-4);
         expect(frames.at(-1)?.entities.map((e) => e.value)).toEqual([-3, -1, 0, 5]);
-        expect(framesOf([2, 2, 2]).at(-1)?.entities.map((e) => e.value)).toEqual([2, 2, 2]);
+        expect(
+            framesOf([2, 2, 2])
+                .at(-1)
+                ?.entities.map((e) => e.value),
+        ).toEqual([2, 2, 2]);
     });
 });

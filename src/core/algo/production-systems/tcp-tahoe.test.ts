@@ -25,7 +25,11 @@ function checkFrames(frames: VisualFrame[]): void {
 }
 
 /** Independent TCP Tahoe window simulation. */
-function reference(ssthresh: number, rounds: number, lossRounds: number[]): { windows: number[]; thresholds: number[]; phases: string[] } {
+function reference(
+    ssthresh: number,
+    rounds: number,
+    lossRounds: number[],
+): { windows: number[]; thresholds: number[]; phases: string[] } {
     let cwnd = 1;
     let threshold = ssthresh;
     const windows: number[] = [];
@@ -51,7 +55,11 @@ function reference(ssthresh: number, rounds: number, lossRounds: number[]): { wi
 
 describe("TcpTahoe", () => {
     it("matches an independent Tahoe simulation on the default input", () => {
-        const input = mod.defaultInput as { ssthresh: number; rounds: number; lossRounds: number[] };
+        const input = mod.defaultInput as {
+            ssthresh: number;
+            rounds: number;
+            lossRounds: number[];
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames);
         const last = frames[frames.length - 1]!.meta;

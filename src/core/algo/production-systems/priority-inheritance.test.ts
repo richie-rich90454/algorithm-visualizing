@@ -29,8 +29,12 @@ describe("Priority inheritance mutex", () => {
     it("lets the high-priority task finish before the medium one", () => {
         const withInheritance = simulatePriorityInheritance(tasks, true);
         const withoutInheritance = simulatePriorityInheritance(tasks, false);
-        expect(withInheritance.completion["H"]).toBeLessThan(withInheritance.completion["M"] ?? Infinity);
-        expect(withoutInheritance.completion["M"]).toBeLessThan(withoutInheritance.completion["H"] ?? Infinity);
+        expect(withInheritance.completion["H"]).toBeLessThan(
+            withInheritance.completion["M"] ?? Infinity,
+        );
+        expect(withoutInheritance.completion["M"]).toBeLessThan(
+            withoutInheritance.completion["H"] ?? Infinity,
+        );
         expect(withInheritance.order).toEqual(["L", "H", "M"]);
         expect(withoutInheritance.order).toEqual(["M", "L", "H"]);
     });

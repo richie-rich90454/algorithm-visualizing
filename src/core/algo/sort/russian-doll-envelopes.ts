@@ -105,7 +105,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     items.sort((a, b) => (a[0] ?? 0) - (b[0] ?? 0) || (b[1] ?? 0) - (a[1] ?? 0));
     yield frame(
-        new Map<number, EntityState>(items.map((_, index): [number, EntityState] => [index, "highlight"])),
+        new Map<number, EntityState>(
+            items.map((_, index): [number, EntityState] => [index, "highlight"]),
+        ),
         "Sorted by width ascending; equal widths now run height descending.",
         1,
     );
@@ -113,9 +115,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let index = 0; index < items.length; index += 1) {
         const height = items[index]?.[1] ?? 0;
-        const ownerStates = new Map<number, EntityState>(owners.map((owner) => [owner, "highlight" as EntityState]));
+        const ownerStates = new Map<number, EntityState>(
+            owners.map((owner) => [owner, "highlight" as EntityState]),
+        );
         ownerStates.set(index, "comparing");
-        yield frame(ownerStates, `Envelope ${index} has height ${height}; searching the tails.`, 2, { index });
+        yield frame(
+            ownerStates,
+            `Envelope ${index} has height ${height}; searching the tails.`,
+            2,
+            { index },
+        );
         step += 1;
 
         let lo = 0;
@@ -140,7 +149,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const extendsChain = lo === tails.length;
         tails[lo] = height;
         owners[lo] = index;
-        const placedStates = new Map<number, EntityState>(owners.map((owner) => [owner, "highlight" as EntityState]));
+        const placedStates = new Map<number, EntityState>(
+            owners.map((owner) => [owner, "highlight" as EntityState]),
+        );
         placedStates.set(index, "sorted");
         yield frame(
             placedStates,
@@ -153,8 +164,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
-    const finalStates = new Map<number, EntityState>(owners.map((owner) => [owner, "sorted" as EntityState]));
-    yield frame(finalStates, `Done: the longest nesting chain has ${tails.length} envelope(s).`, 5, { result: tails.length });
+    const finalStates = new Map<number, EntityState>(
+        owners.map((owner) => [owner, "sorted" as EntityState]),
+    );
+    yield frame(
+        finalStates,
+        `Done: the longest nesting chain has ${tails.length} envelope(s).`,
+        5,
+        { result: tails.length },
+    );
 }
 
 const module: AlgorithmModule = {

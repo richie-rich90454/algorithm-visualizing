@@ -23,7 +23,10 @@ function checkFrames(frames: VisualFrame[], vars: number): void {
 
 function inverse(M: number[][]): number[][] | null {
     const n = M.length;
-    const aug = M.map((row, i) => [...row, ...Array.from({ length: n }, (_, j) => (i === j ? 1 : 0))]);
+    const aug = M.map((row, i) => [
+        ...row,
+        ...Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)),
+    ]);
     for (let col = 0; col < n; col += 1) {
         let pivot = col;
         for (let r = col + 1; r < n; r += 1) {
@@ -48,12 +51,17 @@ function bruteForceOptimum(A: number[][], b: number[], c: number[]): number {
     const n = A[0]!.length;
     const total = n + m;
     const cbar = [...c, ...Array.from({ length: m }, () => 0)];
-    const Abar = A.map((row, i) => [...row, ...Array.from({ length: m }, (_, k) => (k === i ? 1 : 0))]);
+    const Abar = A.map((row, i) => [
+        ...row,
+        ...Array.from({ length: m }, (_, k) => (k === i ? 1 : 0)),
+    ]);
     let best = Number.NEGATIVE_INFINITY;
     const choose = (start: number, picked: number[]) => {
         if (picked.length === m) {
             const cols = picked.map((j) => Abar.map((row) => row[j]!));
-            const B = Array.from({ length: m }, (_, r) => Array.from({ length: m }, (_, c) => cols[c]![r]!));
+            const B = Array.from({ length: m }, (_, r) =>
+                Array.from({ length: m }, (_, c) => cols[c]![r]!),
+            );
             const Binv = inverse(B);
             if (!Binv) return;
             const xB = Binv.map((row) => row.reduce((sum, v, i) => sum + v * b[i]!, 0));
@@ -75,15 +83,49 @@ describe("Revised Simplex", () => {
         checkFrames(frames, input.A[0]!.length + input.A.length);
         const meta = frames[frames.length - 1]!.meta;
         expect(meta["optimal"]).toBe(true);
-        expect(Number(meta["objective"])).toBeCloseTo(bruteForceOptimum(input.A, input.b, input.c), 8);
+        expect(Number(meta["objective"])).toBeCloseTo(
+            bruteForceOptimum(input.A, input.b, input.c),
+            8,
+        );
     });
 
     it("matches brute force on several small bounded LPs", () => {
         const cases: Array<{ A: number[][]; b: number[]; c: number[] }> = [
-            { A: [[1, 1], [2, 1]], b: [6, 8], c: [3, 2] },
-            { A: [[1, 0], [0, 1], [1, 1]], b: [4, 3, 5], c: [2, 3] },
-            { A: [[1, 2], [3, 1], [1, 1]], b: [10, 12, 6], c: [4, 5] },
-            { A: [[2, 1], [1, 2], [1, 1]], b: [8, 8, 5], c: [5, 4] },
+            {
+                A: [
+                    [1, 1],
+                    [2, 1],
+                ],
+                b: [6, 8],
+                c: [3, 2],
+            },
+            {
+                A: [
+                    [1, 0],
+                    [0, 1],
+                    [1, 1],
+                ],
+                b: [4, 3, 5],
+                c: [2, 3],
+            },
+            {
+                A: [
+                    [1, 2],
+                    [3, 1],
+                    [1, 1],
+                ],
+                b: [10, 12, 6],
+                c: [4, 5],
+            },
+            {
+                A: [
+                    [2, 1],
+                    [1, 2],
+                    [1, 1],
+                ],
+                b: [8, 8, 5],
+                c: [5, 4],
+            },
         ];
         for (const lp of cases) {
             const frames = [...mod.run(lp)];

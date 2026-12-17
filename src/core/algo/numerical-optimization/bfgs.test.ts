@@ -60,7 +60,9 @@ describe("BFGS", () => {
             [1, 2],
         ];
         const b = [3, 5];
-        const frames = [...mod.run({ A, b, c: 0, start: [10, -10], iterations: 60, tolerance: 1e-8 })];
+        const frames = [
+            ...mod.run({ A, b, c: 0, start: [10, -10], iterations: 60, tolerance: 1e-8 }),
+        ];
         checkFrames(frames, 2);
         const [x1, x2] = solve2(A, b);
         const metaFrame = finalMeta(frames);

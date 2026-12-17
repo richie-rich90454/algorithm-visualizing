@@ -106,7 +106,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let i = 1; i < arr.length; i += 1) {
         const key = arr[i] as number;
-        yield frame(new Map([[i, "highlight"]]), `Take ${key} as the key and place it in the sorted prefix.`, 1);
+        yield frame(
+            new Map([[i, "highlight"]]),
+            `Take ${key} as the key and place it in the sorted prefix.`,
+            1,
+        );
         step += 1;
 
         let j = i - 1;
@@ -127,7 +131,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step += 1;
 
             if (!keyIsSmaller) {
-                yield frame(new Map([[j, "comparing"]]), `Majority says ${key} is not smaller than ${arr[j]}; stop shifting.`, 3);
+                yield frame(
+                    new Map([[j, "comparing"]]),
+                    `Majority says ${key} is not smaller than ${arr[j]}; stop shifting.`,
+                    3,
+                );
                 step += 1;
                 break;
             }
@@ -151,11 +159,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let p = 0; p <= i; p += 1) {
             prefix.set(p, "sorted");
         }
-        yield frame(prefix, `Write ${key} into slot ${j + 1}; the prefix is sorted.`, 4, { slot: j + 1 });
+        yield frame(prefix, `Write ${key} into slot ${j + 1}; the prefix is sorted.`, 4, {
+            slot: j + 1,
+        });
         step += 1;
     }
 
-    const done = new Map<number, EntityState>(arr.map((_, index) => [index, "sorted"] as [number, EntityState]));
+    const done = new Map<number, EntityState>(
+        arr.map((_, index) => [index, "sorted"] as [number, EntityState]),
+    );
     yield frame(
         done,
         `Sorted with ${rawComparisons} raw answers, of which ${liesUsed} lied (budget ${maxLies}).`,

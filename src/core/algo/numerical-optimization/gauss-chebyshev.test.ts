@@ -57,7 +57,9 @@ describe("Gauss-Chebyshev quadrature", () => {
             }
             expect(Number(final?.["maxExactnessError"])).toBeLessThan(1e-10);
             const samplePower = Number(final?.["samplePower"]);
-            expect(Math.abs(Number(final?.["sampleEstimate"]) - exactMoment(samplePower))).toBeLessThan(1e-10);
+            expect(
+                Math.abs(Number(final?.["sampleEstimate"]) - exactMoment(samplePower)),
+            ).toBeLessThan(1e-10);
         }
     });
 

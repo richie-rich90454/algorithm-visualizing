@@ -14,7 +14,11 @@ interface Process {
     adj: number;
 }
 
-const INPUT = mod.defaultInput as { totalMemory: number; neededMemory: number; processes: Process[] };
+const INPUT = mod.defaultInput as {
+    totalMemory: number;
+    neededMemory: number;
+    processes: Process[];
+};
 
 /** Independent score computation: floor(x + 0.5) instead of round, reversed clamp. */
 function oracleScore(process: Process, total: number): number {
@@ -74,7 +78,9 @@ describe("OOM killer", () => {
         const frames = [...mod.run(INPUT)];
         checkFrames(frames, INPUT.processes.length);
         const final = frames[frames.length - 1]!.meta;
-        expect(final["killed"]).toEqual(oracleVictims(INPUT.processes, INPUT.totalMemory, INPUT.neededMemory));
+        expect(final["killed"]).toEqual(
+            oracleVictims(INPUT.processes, INPUT.totalMemory, INPUT.neededMemory),
+        );
         expect(Number(final["freedMemory"])).toBeGreaterThanOrEqual(INPUT.neededMemory);
         expect(Number(final["remainingNeed"])).toBe(0);
     });

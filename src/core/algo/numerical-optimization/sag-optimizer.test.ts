@@ -23,7 +23,12 @@ function checkFrames(frames: VisualFrame[], n: number): void {
 }
 
 describe("SAG optimizer", () => {
-    const input = mod.defaultInput as { a: number[]; b: number[]; regularizer: number; iterations: number };
+    const input = mod.defaultInput as {
+        a: number[];
+        b: number[];
+        regularizer: number;
+        iterations: number;
+    };
 
     it("reaches the closed-form minimizer", () => {
         const frames = [...mod.run(input)];
@@ -32,7 +37,8 @@ describe("SAG optimizer", () => {
         const x = final?.["x"] as number[];
         const n = input.a.length;
         for (let i = 0; i < n; i += 1) {
-            const expected = (input.a[i]! * input.b[i]!) / (input.a[i]! ** 2 + n * input.regularizer);
+            const expected =
+                (input.a[i]! * input.b[i]!) / (input.a[i]! ** 2 + n * input.regularizer);
             expect(x[i]).toBeCloseTo(expected, 3);
         }
         expect(final?.["done"]).toBe(true);
@@ -48,15 +54,20 @@ describe("SAG optimizer", () => {
             for (let j = 0; j < n; j += 1) {
                 let sum = 0;
                 for (let i = 0; i < n; i += 1) sum += table[i * n + j] ?? 0;
-                expect(Math.abs((average[j] ?? 0) - sum / n)).toBeLessThan(1e-6 + Math.abs(sum / n) * 1e-12);
+                expect(Math.abs((average[j] ?? 0) - sum / n)).toBeLessThan(
+                    1e-6 + Math.abs(sum / n) * 1e-12,
+                );
             }
         }
     });
 
     it("reduces the distance to the optimum over a brute-force comparison", () => {
         const frames = [...mod.run({ ...input, iterations: 1200 })];
-        const optimum = input.a.map((a, i) => (a * input.b[i]!) / (a * a + input.a.length * input.regularizer));
-        const distance = (x: number[]) => Math.sqrt(x.reduce((sum, v, i) => sum + (v - optimum[i]!) ** 2, 0));
+        const optimum = input.a.map(
+            (a, i) => (a * input.b[i]!) / (a * a + input.a.length * input.regularizer),
+        );
+        const distance = (x: number[]) =>
+            Math.sqrt(x.reduce((sum, v, i) => sum + (v - optimum[i]!) ** 2, 0));
         const first = frames[0]!.meta["x"] as number[];
         const final = frames[frames.length - 1]!.meta["x"] as number[];
         expect(distance(final)).toBeLessThan(distance(first));

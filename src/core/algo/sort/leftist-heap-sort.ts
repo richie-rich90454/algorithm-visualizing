@@ -96,7 +96,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const display = (): number[] => [...output, ...levelOrder(root), ...pending];
 
-    const mark = (values: number[], value: number, state: EntityState): Map<number, EntityState> => {
+    const mark = (
+        values: number[],
+        value: number,
+        state: EntityState,
+    ): Map<number, EntityState> => {
         const index = values.indexOf(value);
         return index >= 0 ? new Map<number, EntityState>([[index, state]]) : new Map();
     };
@@ -117,7 +121,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     /** Merge two leftist heaps, yielding one frame per decision. */
-    function* mergeFrames(a: LeftistNode | null, b: LeftistNode | null): Generator<VisualFrame, LeftistNode | null, unknown> {
+    function* mergeFrames(
+        a: LeftistNode | null,
+        b: LeftistNode | null,
+    ): Generator<VisualFrame, LeftistNode | null, unknown> {
         if (!a) return b;
         if (!b) return a;
 
@@ -151,7 +158,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const entry = spine[index] as { parent: LeftistNode; other: LeftistNode };
             const parent = entry.parent;
             parent.right = merged;
-            yield frame(3, `Attach the merged right subtree under ${parent.value}.`, mark(display(), parent.value, "highlight"));
+            yield frame(
+                3,
+                `Attach the merged right subtree under ${parent.value}.`,
+                mark(display(), parent.value, "highlight"),
+            );
             step += 1;
 
             if (rank(parent.left) < rank(parent.right)) {
@@ -161,7 +172,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 swaps += 1;
             }
             parent.rank = rank(parent.right) + 1;
-            yield frame(4, `Fix ${parent.value}: rank becomes ${parent.rank}.`, mark(display(), parent.value, "swapped"));
+            yield frame(
+                4,
+                `Fix ${parent.value}: rank becomes ${parent.rank}.`,
+                mark(display(), parent.value, "swapped"),
+            );
             step += 1;
             merged = parent;
         }
@@ -176,7 +191,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const value of source) {
         root = yield* mergeFrames(root, { value, left: null, right: null, rank: 1 });
         pending.shift();
-        yield frame(1, `Inserted ${value} – the heap holds ${levelOrder(root).length} value(s).`, new Map(), { value });
+        yield frame(
+            1,
+            `Inserted ${value} – the heap holds ${levelOrder(root).length} value(s).`,
+            new Map(),
+            { value },
+        );
         step += 1;
     }
 
@@ -188,7 +208,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(
             5,
             `Extracted the minimum ${minimum} – output grows to ${output.length}.`,
-            new Map<number, EntityState>(output.map((_, index) => [index, "sorted" as EntityState])),
+            new Map<number, EntityState>(
+                output.map((_, index) => [index, "sorted" as EntityState]),
+            ),
         );
         step += 1;
     }

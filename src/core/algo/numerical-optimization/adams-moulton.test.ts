@@ -51,7 +51,9 @@ describe("Two-step Adams-Moulton", () => {
     it("emits well-formed frames and terminates", () => {
         const generator = mod.run(mod.defaultInput);
         const frames: VisualFrame[] = [];
-        for (const frame of generator) { frames.push(frame); }
+        for (const frame of generator) {
+            frames.push(frame);
+        }
         checkFrames(frames);
         expect(frames.length).toBeGreaterThan(20);
         expect(generator.next().done).toBe(true);

@@ -105,15 +105,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { k: data.k, collected: chosen.length, bucket, distinct: distinct.length, ...extra },
     });
 
-    yield frame(new Map(), `Top ${data.k} frequent elements over ${data.nums.length} number(s).`, 0);
+    yield frame(
+        new Map(),
+        `Top ${data.k} frequent elements over ${data.nums.length} number(s).`,
+        0,
+    );
     step += 1;
 
     for (const number of data.nums) {
         const position = positionOf.get(number) ?? 0;
         counts[position] = (counts[position] ?? 0) + 1;
-        yield frame(new Map([[position, "comparing"]]), `Saw ${number}; its count is now ${counts[position]}.`, 1, {
-            number,
-        });
+        yield frame(
+            new Map([[position, "comparing"]]),
+            `Saw ${number}; its count is now ${counts[position]}.`,
+            1,
+            {
+                number,
+            },
+        );
         step += 1;
     }
 
@@ -127,10 +136,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let index = 0; index < distinct.length; index += 1) {
         const value = distinct[index] as number;
         const count = counts[index] as number;
-        yield frame(new Map([[index, "comparing"]]), `Value ${value} occurs ${count} time(s), so it joins bucket ${count}.`, 2, {
-            value,
-            frequency: count,
-        });
+        yield frame(
+            new Map([[index, "comparing"]]),
+            `Value ${value} occurs ${count} time(s), so it joins bucket ${count}.`,
+            2,
+            {
+                value,
+                frequency: count,
+            },
+        );
         step += 1;
     }
 
@@ -144,7 +158,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const position = positionOf.get(value);
             if (position !== undefined) bucketStates.set(position, "highlight");
         }
-        yield frame(bucketStates, `Scanning bucket ${frequency}: ${items.join(", ")}.`, 3, { frequency });
+        yield frame(bucketStates, `Scanning bucket ${frequency}: ${items.join(", ")}.`, 3, {
+            frequency,
+        });
         step += 1;
 
         for (const value of items) {
@@ -156,7 +172,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const position = positionOf.get(value) as number;
             const states = new Map<number, EntityState>(bucketStates);
             states.set(position, "sorted");
-            yield frame(states, `Collected ${value}; ${chosen.length} of ${data.k} chosen.`, 4, { value, frequency });
+            yield frame(states, `Collected ${value}; ${chosen.length} of ${data.k} chosen.`, 4, {
+                value,
+                frequency,
+            });
             step += 1;
         }
     }
@@ -166,10 +185,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const position = positionOf.get(value);
         if (position !== undefined) finalStates.set(position, "sorted");
     }
-    yield frame(finalStates, `Done: the top ${data.k} frequent values are ${chosen.join(", ") || "none"}.`, 5, {
-        resultCount: chosen.length,
-        result: chosen.join(","),
-    });
+    yield frame(
+        finalStates,
+        `Done: the top ${data.k} frequent values are ${chosen.join(", ") || "none"}.`,
+        5,
+        {
+            resultCount: chosen.length,
+            result: chosen.join(","),
+        },
+    );
 }
 
 const module: AlgorithmModule = {

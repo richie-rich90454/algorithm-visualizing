@@ -53,7 +53,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         .slice(0, 10)
         .map((value) => Math.trunc(value));
     const capacity = ringSize(typeof task.capacity === "number" ? task.capacity : 4);
-    const consumerCount = Math.max(1, Math.min(typeof task.consumers === "number" ? task.consumers : 2, 4));
+    const consumerCount = Math.max(
+        1,
+        Math.min(typeof task.consumers === "number" ? task.consumers : 2, 4),
+    );
 
     const slots: Slot[] = Array.from({ length: capacity }, () => ({ seq: -1, event: 0 }));
     const consumerSeq: number[] = Array.from({ length: consumerCount }, () => -1);
@@ -89,7 +92,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     let step = 0;
-    const frame = (line: number, description: string, highlight: number, extra: Record<string, number | string | boolean | number[] | number[][]>): VisualFrame => ({
+    const frame = (
+        line: number,
+        description: string,
+        highlight: number,
+        extra: Record<string, number | string | boolean | number[] | number[][]>,
+    ): VisualFrame => ({
         stepNumber: step,
         entities: picture(highlight),
         edges: [],
@@ -107,19 +115,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame(0, `Allocate a ring of ${capacity} slots, every slot initially empty.`, -1, { eventIndex: -1 });
+    yield frame(0, `Allocate a ring of ${capacity} slots, every slot initially empty.`, -1, {
+        eventIndex: -1,
+    });
     step += 1;
-    yield frame(1, `One producer cursor and ${consumerCount} consumer cursors all start before the first slot.`, -1, { eventIndex: -1 });
+    yield frame(
+        1,
+        `One producer cursor and ${consumerCount} consumer cursors all start before the first slot.`,
+        -1,
+        { eventIndex: -1 },
+    );
     step += 1;
 
     for (let index = 0; index < events.length; index += 1) {
         const event = events[index] ?? 0;
         const next = cursor + 1;
-        yield frame(2, `Producer wants sequence ${next}; the slowest consumer is at ${slowest()}.`, -1, { eventIndex: index });
+        yield frame(
+            2,
+            `Producer wants sequence ${next}; the slowest consumer is at ${slowest()}.`,
+            -1,
+            { eventIndex: index },
+        );
         step += 1;
 
         while (next - slowest() > capacity) {
-            yield frame(3, `Slot ${next % capacity} is still unread, so a consumer must drain it first.`, next % capacity, { eventIndex: index });
+            yield frame(
+                3,
+                `Slot ${next % capacity} is still unread, so a consumer must drain it first.`,
+                next % capacity,
+                { eventIndex: index },
+            );
             step += 1;
             let laggard = 0;
             for (let c = 1; c < consumerCount; c += 1) {
@@ -129,17 +154,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const seq = consumerSeq[laggard] ?? 0;
             const slot = slots[seq % capacity] ?? { seq: -1, event: 0 };
             consumed[laggard]?.push(slot.event);
-            yield frame(6, `Consumer ${laggard + 1} reads slot ${seq % capacity}, event ${slot.event}.`, seq % capacity, { eventIndex: index });
+            yield frame(
+                6,
+                `Consumer ${laggard + 1} reads slot ${seq % capacity}, event ${slot.event}.`,
+                seq % capacity,
+                { eventIndex: index },
+            );
             step += 1;
-            yield frame(7, `Consumer ${laggard + 1} advances its cursor to ${seq}.`, -1, { eventIndex: index });
+            yield frame(7, `Consumer ${laggard + 1} advances its cursor to ${seq}.`, -1, {
+                eventIndex: index,
+            });
             step += 1;
         }
 
         slots[next % capacity] = { seq: next, event };
-        yield frame(4, `Producer writes event ${event} into slot ${next % capacity} and stamps sequence ${next}.`, next % capacity, { eventIndex: index });
+        yield frame(
+            4,
+            `Producer writes event ${event} into slot ${next % capacity} and stamps sequence ${next}.`,
+            next % capacity,
+            { eventIndex: index },
+        );
         step += 1;
         cursor = next;
-        yield frame(5, `Producer publishes cursor ${cursor}; consumers may now read up to it.`, -1, { eventIndex: index });
+        yield frame(
+            5,
+            `Producer publishes cursor ${cursor}; consumers may now read up to it.`,
+            -1,
+            { eventIndex: index },
+        );
         step += 1;
     }
 
@@ -152,13 +194,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const seq = consumerSeq[laggard] ?? 0;
         const slot = slots[seq % capacity] ?? { seq: -1, event: 0 };
         consumed[laggard]?.push(slot.event);
-        yield frame(6, `Draining: consumer ${laggard + 1} reads slot ${seq % capacity}, event ${slot.event}.`, seq % capacity, { eventIndex: events.length });
+        yield frame(
+            6,
+            `Draining: consumer ${laggard + 1} reads slot ${seq % capacity}, event ${slot.event}.`,
+            seq % capacity,
+            { eventIndex: events.length },
+        );
         step += 1;
-        yield frame(7, `Consumer ${laggard + 1} advances its cursor to ${seq}.`, -1, { eventIndex: events.length });
+        yield frame(7, `Consumer ${laggard + 1} advances its cursor to ${seq}.`, -1, {
+            eventIndex: events.length,
+        });
         step += 1;
     }
 
-    yield frame(8, `Done: every consumer read all ${events.length} events and the ring wrapped around.`, -1, { eventIndex: events.length });
+    yield frame(
+        8,
+        `Done: every consumer read all ${events.length} events and the ring wrapped around.`,
+        -1,
+        { eventIndex: events.length },
+    );
 }
 
 /** The Disruptor module. */

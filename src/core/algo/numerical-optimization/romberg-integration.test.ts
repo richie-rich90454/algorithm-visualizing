@@ -53,7 +53,9 @@ describe("Romberg integration", () => {
         const table = rombergTable((x) => Math.sin(x), 0, Math.PI, 6);
         const exact = 2;
         const lastRow = table[5] as number[];
-        expect(Math.abs((lastRow[0] as number) - exact)).toBeGreaterThan(Math.abs((lastRow[5] as number) - exact));
+        expect(Math.abs((lastRow[0] as number) - exact)).toBeGreaterThan(
+            Math.abs((lastRow[5] as number) - exact),
+        );
     });
 
     it("evaluate matches known function values", () => {

@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
 import oscillatingMergeSort from "./oscillating-merge-sort";
 
-const VALID = new Set(["idle", "active", "comparing", "swapped", "sorted", "pivot", "visited", "path", "highlight", "error", "unvisited"]);
+const VALID = new Set([
+    "idle",
+    "active",
+    "comparing",
+    "swapped",
+    "sorted",
+    "pivot",
+    "visited",
+    "path",
+    "highlight",
+    "error",
+    "unvisited",
+]);
 
 describe("OscillatingMergeSort", () => {
     it("yields well-formed array frames and terminates", () => {

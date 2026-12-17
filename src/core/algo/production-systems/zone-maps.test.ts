@@ -15,8 +15,12 @@ function brute(input: Input) {
         const max = Math.max(...z);
         return zoneCanMatch(min, max, input.operator, input.value);
     });
-    const matched = input.zones.map((z, i) => flags[i] ? z.filter((v) => matches(v, input.operator, input.value)).length : 0);
-    const fullScan = input.zones.flat().filter((v) => matches(v, input.operator, input.value)).length;
+    const matched = input.zones.map((z, i) =>
+        flags[i] ? z.filter((v) => matches(v, input.operator, input.value)).length : 0,
+    );
+    const fullScan = input.zones
+        .flat()
+        .filter((v) => matches(v, input.operator, input.value)).length;
     return { flags, matched, total: matched.reduce((a, b) => a + b, 0), fullScan };
 }
 
@@ -40,7 +44,11 @@ describe("Zone Maps", () => {
         const ops: Op[] = [">=", ">", "<=", "<", "=", "!="];
         for (let seed = 1; seed <= 30; seed += 1) {
             const zones = Array.from({ length: 2 + (seed % 5) }, (_unused, z) =>
-                Array.from({ length: 1 + ((seed + z) % 4) }, (_v, i) => ((seed * (i + 1) * (z + 2)) % 17) - 4));
+                Array.from(
+                    { length: 1 + ((seed + z) % 4) },
+                    (_v, i) => ((seed * (i + 1) * (z + 2)) % 17) - 4,
+                ),
+            );
             const op = ops[seed % ops.length]!;
             const value = (seed % 9) - 2;
             const input: Input = { zones, operator: op, value };
@@ -56,7 +64,16 @@ describe("Zone Maps", () => {
     });
 
     it("skipped zones contain no matching rows", () => {
-        const input: Input = { zones: [[1, 3, 5], [7, 9, 11], [2, 4, 6], [12, 15, 18]], operator: ">=", value: 8 };
+        const input: Input = {
+            zones: [
+                [1, 3, 5],
+                [7, 9, 11],
+                [2, 4, 6],
+                [12, 15, 18],
+            ],
+            operator: ">=",
+            value: 8,
+        };
         const final = [...mod.run(input)][0]!.meta;
         const flags = final["scannedFlags"] as number[];
         const zoneMins = final["zoneMins"] as number[];

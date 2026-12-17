@@ -136,18 +136,23 @@ function isAcyclic(nodes: number[], edges: Array<[number, number]>): boolean {
 /** The two-phase locking generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as TwoPLInput | null) ?? {};
-    const operations: LockOp[] = Array.isArray(task.operations) && task.operations.length > 0
-        ? task.operations
-            .filter((op) => op && typeof op.key === "string" && typeof op.tx === "number")
-            .map((op) => ({ tx: op.tx, key: op.key, mode: op.mode === "U" || op.mode === "X" ? op.mode : "S" }))
-        : [
-            { tx: 1, key: "A", mode: "X" },
-            { tx: 2, key: "B", mode: "X" },
-            { tx: 2, key: "A", mode: "X" },
-            { tx: 1, key: "B", mode: "X" },
-            { tx: 1, key: "A", mode: "U" },
-            { tx: 2, key: "B", mode: "U" },
-        ];
+    const operations: LockOp[] =
+        Array.isArray(task.operations) && task.operations.length > 0
+            ? task.operations
+                  .filter((op) => op && typeof op.key === "string" && typeof op.tx === "number")
+                  .map((op) => ({
+                      tx: op.tx,
+                      key: op.key,
+                      mode: op.mode === "U" || op.mode === "X" ? op.mode : "S",
+                  }))
+            : [
+                  { tx: 1, key: "A", mode: "X" },
+                  { tx: 2, key: "B", mode: "X" },
+                  { tx: 2, key: "A", mode: "X" },
+                  { tx: 1, key: "B", mode: "X" },
+                  { tx: 1, key: "A", mode: "U" },
+                  { tx: 2, key: "B", mode: "U" },
+              ];
 
     const keys: string[] = [];
     const txs: number[] = [];
@@ -165,7 +170,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const events: string[] = [];
     let violations = 0;
 
-    const holders = (key: string): Array<[number, Mode]> => Array.from(locks.get(key)?.entries() ?? []);
+    const holders = (key: string): Array<[number, Mode]> =>
+        Array.from(locks.get(key)?.entries() ?? []);
     const compatible = (key: string, tx: number, mode: Mode): boolean => {
         const others = holders(key).filter(([holder]) => holder !== tx);
         if (mode === "S" || mode === "U") return others.every(([, held]) => held === "S");
@@ -196,7 +202,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             progress = false;
             for (let i = 0; i < pending.length; i += 1) {
                 const op = pending[i] as LockOp;
-                if (aborted.has(op.tx) || released.has(op.tx) || !compatible(op.key, op.tx, op.mode)) continue;
+                if (
+                    aborted.has(op.tx) ||
+                    released.has(op.tx) ||
+                    !compatible(op.key, op.tx, op.mode)
+                )
+                    continue;
                 grant(op);
                 pending.splice(i, 1);
                 progress = true;
@@ -207,13 +218,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const snapshot = (): { waits: string[]; cells: string[] } => ({
         waits: pending.map((op) => `t${op.tx}:${op.mode}:${op.key}`),
-        cells: keys.flatMap((key) => txs.map((tx) => {
-            const held = locks.get(key)?.get(tx);
-            if (aborted.has(tx)) return "!";
-            if (held) return held;
-            if (pending.some((op) => op.key === key && op.tx === tx)) return "W";
-            return ".";
-        })),
+        cells: keys.flatMap((key) =>
+            txs.map((tx) => {
+                const held = locks.get(key)?.get(tx);
+                if (aborted.has(tx)) return "!";
+                if (held) return held;
+                if (pending.some((op) => op.key === key && op.tx === tx)) return "W";
+                return ".";
+            }),
+        ),
     });
 
     const start = snapshot();
@@ -224,11 +237,49 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Two-phase locking over ${txs.length} transaction(s) and ${keys.length} key(s); all locks are free.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { keys, txs, cells: start.cells, waits: start.waits, aborts: 0, violations: 0, events: [...events], grantedOps: [], serializable: true, complete: false },
+        meta: {
+            keys,
+            txs,
+            cells: start.cells,
+            waits: start.waits,
+            aborts: 0,
+            violations: 0,
+            events: [...events],
+            grantedOps: [],
+            serializable: true,
+            complete: false,
+        },
     };
     let step = 1;
+    let firstOp = true;
+    let sawWait = false;
+    let sawAbort = false;
 
     for (const op of operations) {
+        if (firstOp) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(keys, txs, locks, pending, aborted),
+                edges: [],
+                description: `Processing operation t${op.tx} ${op.mode} ${op.key}.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: {
+                    keys,
+                    txs,
+                    cells: snapshot().cells,
+                    waits: snapshot().waits,
+                    aborts: aborted.size,
+                    violations,
+                    events: [...events],
+                    grantedOps: granted.map((g) => `${g.tx}:${g.mode}:${g.key}`),
+                    serializable: true,
+                    complete: false,
+                },
+            };
+            step += 1;
+            firstOp = false;
+        }
         if (aborted.has(op.tx)) {
             events.push(`skip:${op.tx}`);
         } else if (op.mode === "U") {
@@ -246,6 +297,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } else {
             pending.push(op);
             events.push(`wait:${op.tx}:${op.key}`);
+            if (!sawWait) {
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(keys, txs, locks, pending, aborted),
+                    edges: [],
+                    description: `t${op.tx} cannot get ${op.mode} on ${op.key}; it waits and adds a wait-for edge.`,
+                    codeLineNumber: 3,
+                    layout: "grid",
+                    meta: {
+                        keys,
+                        txs,
+                        cells: snapshot().cells,
+                        waits: snapshot().waits,
+                        aborts: aborted.size,
+                        violations,
+                        events: [...events],
+                        grantedOps: granted.map((g) => `${g.tx}:${g.mode}:${g.key}`),
+                        serializable: true,
+                        complete: false,
+                    },
+                };
+                step += 1;
+                sawWait = true;
+            }
             const cycle = findCycle(waitEdges(), txs);
             if (cycle && cycle.length > 0) {
                 const victim = Math.max(...cycle);
@@ -256,6 +331,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
                 events.push(`abort:${victim}`);
                 tryPending();
+                if (!sawAbort) {
+                    yield {
+                        stepNumber: step,
+                        entities: makeCells(keys, txs, locks, pending, aborted),
+                        edges: [],
+                        description: `Deadlock cycle [${cycle.join(" -> ")}]; aborted t${victim} and released its locks.`,
+                        codeLineNumber: 5,
+                        layout: "grid",
+                        meta: {
+                            keys,
+                            txs,
+                            cells: snapshot().cells,
+                            waits: snapshot().waits,
+                            aborts: aborted.size,
+                            violations,
+                            events: [...events],
+                            grantedOps: granted.map((g) => `${g.tx}:${g.mode}:${g.key}`),
+                            serializable: true,
+                            complete: false,
+                        },
+                    };
+                    step += 1;
+                    sawAbort = true;
+                }
             }
         }
         const current = snapshot();
@@ -266,7 +365,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Operation t${op.tx} ${op.mode === "U" ? "unlocks" : `${op.mode}-locks`} ${op.key}; ${pending.length} waiting, ${aborted.size} aborted, ${violations} phase violation(s).`,
             codeLineNumber: op.mode === "U" ? 4 : 2,
             layout: "grid",
-            meta: { keys, txs, cells: current.cells, waits: current.waits, aborts: aborted.size, violations, events: [...events], grantedOps: granted.map((g) => `${g.tx}:${g.mode}:${g.key}`), serializable: true, complete: false },
+            meta: {
+                keys,
+                txs,
+                cells: current.cells,
+                waits: current.waits,
+                aborts: aborted.size,
+                violations,
+                events: [...events],
+                grantedOps: granted.map((g) => `${g.tx}:${g.mode}:${g.key}`),
+                serializable: true,
+                complete: false,
+            },
         };
         step += 1;
     }
@@ -296,7 +406,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Two-phase locking finished: ${aborted.size} abort(s), ${violations} phase violation(s), schedule ${serializable ? "conflict serializable" : "not serializable"}.`,
         codeLineNumber: 6,
         layout: "grid",
-        meta: { keys, txs, cells: current.cells, waits: current.waits, aborts: aborted.size, violations, events: [...events], grantedOps: granted.map((g) => `${g.tx}:${g.mode}:${g.key}`), precedenceEdges: precedence.map(([from, to]) => `${from}->${to}`), serializable, complete: true },
+        meta: {
+            keys,
+            txs,
+            cells: current.cells,
+            waits: current.waits,
+            aborts: aborted.size,
+            violations,
+            events: [...events],
+            grantedOps: granted.map((g) => `${g.tx}:${g.mode}:${g.key}`),
+            precedenceEdges: precedence.map(([from, to]) => `${from}->${to}`),
+            serializable,
+            complete: true,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(keys, txs, locks, pending, aborted),
+        edges: [],
+        description: `Done: ${aborted.size} abort(s), ${violations} phase violation(s), ${serializable ? "serializable" : "not serializable"}.`,
+        codeLineNumber: 7,
+        layout: "grid",
+        meta: {
+            keys,
+            txs,
+            cells: current.cells,
+            waits: current.waits,
+            aborts: aborted.size,
+            violations,
+            events: [...events],
+            grantedOps: granted.map((g) => `${g.tx}:${g.mode}:${g.key}`),
+            precedenceEdges: precedence.map(([from, to]) => `${from}->${to}`),
+            serializable,
+            complete: true,
+        },
     };
 }
 

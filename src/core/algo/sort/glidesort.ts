@@ -310,7 +310,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
                 arr[outLo] = value;
                 moves += 1;
-                yield frame(new Map<number, EntityState>([[outLo, "sorted"]]), `Copied leftover ${value} to ${outLo}.`, 6);
+                yield frame(
+                    new Map<number, EntityState>([[outLo, "sorted"]]),
+                    `Copied leftover ${value} to ${outLo}.`,
+                    6,
+                );
                 i += 1;
                 outLo += 1;
             }
@@ -321,7 +325,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
                 arr[outLo] = value;
                 moves += 1;
-                yield frame(new Map<number, EntityState>([[outLo, "sorted"]]), `Copied leftover ${value} to ${outLo}.`, 6);
+                yield frame(
+                    new Map<number, EntityState>([[outLo, "sorted"]]),
+                    `Copied leftover ${value} to ${outLo}.`,
+                    6,
+                );
                 j += 1;
                 outLo += 1;
             }

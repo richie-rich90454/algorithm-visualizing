@@ -125,11 +125,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit(
-        `Tridiagonal Poisson system of ${n} rows: a·x[i-1] + b·x[i] + c·x[i+1] = d[i].`,
-        0,
-        { level: 0, active: Array.from({ length: n }, (_, i) => i) },
-    );
+    yield emit(`Tridiagonal Poisson system of ${n} rows: a·x[i-1] + b·x[i] + c·x[i+1] = d[i].`, 0, {
+        level: 0,
+        active: Array.from({ length: n }, (_, i) => i),
+    });
 
     const levels: Level[] = [];
     let active: Array<{ row: Row; orig: number }> = initial.map((row, orig) => ({
@@ -189,20 +188,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 states.set(e.orig, "active");
             }
         }
-        yield emit(
-            `Even neighbors absorb the eliminated rows; their b and d entries changed.`,
-            3,
-            { level, active: active.filter((_, pos) => pos % 2 === 0).map((e) => e.orig) },
-        );
+        yield emit(`Even neighbors absorb the eliminated rows; their b and d entries changed.`, 3, {
+            level,
+            active: active.filter((_, pos) => pos % 2 === 0).map((e) => e.orig),
+        });
 
         levels.push({ activeOrigs, eliminated });
         active = active.filter((_, pos) => pos % 2 === 0);
         for (const e of active) states.set(e.orig, "idle");
-        yield emit(
-            `Keep the ${active.length} even row(s) as the smaller tridiagonal system.`,
-            4,
-            { level, active: active.map((e) => e.orig) },
-        );
+        yield emit(`Keep the ${active.length} even row(s) as the smaller tridiagonal system.`, 4, {
+            level,
+            active: active.map((e) => e.orig),
+        });
         level += 1;
     }
 

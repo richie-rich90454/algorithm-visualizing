@@ -109,9 +109,12 @@ function makeCells(snapshot: ArqSnapshot): VisualEntity[] {
 /** The selective repeat generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ArqInput | null) ?? {};
-    const window = typeof task.window === "number" ? Math.max(1, Math.min(6, Math.floor(task.window))) : 3;
-    const total = typeof task.total === "number" ? Math.max(1, Math.min(24, Math.floor(task.total))) : 8;
-    const lossEvery = typeof task.lossEvery === "number" ? Math.max(3, Math.floor(task.lossEvery)) : 5;
+    const window =
+        typeof task.window === "number" ? Math.max(1, Math.min(6, Math.floor(task.window))) : 3;
+    const total =
+        typeof task.total === "number" ? Math.max(1, Math.min(24, Math.floor(task.total))) : 8;
+    const lossEvery =
+        typeof task.lossEvery === "number" ? Math.max(3, Math.floor(task.lossEvery)) : 5;
 
     const acked = new Set<number>();
     const buffered = new Set<number>();

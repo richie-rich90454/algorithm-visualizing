@@ -42,7 +42,9 @@ function checkFrames(frames: VisualFrame[], tasks: number): void {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
         expect(frame.entities.length).toBe(tasks);
-        expect(frame.entities.every((e) => e.type === "bar" && Number.isFinite(e.value as number))).toBe(true);
+        expect(
+            frame.entities.every((e) => e.type === "bar" && Number.isFinite(e.value as number)),
+        ).toBe(true);
         expect(Array.isArray(frame.edges)).toBe(true);
         expect(frame.description.length).toBeGreaterThan(10);
         expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);
@@ -90,7 +92,18 @@ describe("Completely Fair Scheduler", () => {
         const frames = [...mod.run({ tasks: specs, ticks: 10, quantum: 2 })];
         checkFrames(frames, specs.length);
         const tickFrames = frames.slice(1, -1);
-        expect(tickFrames.map((f) => f.meta["running"])).toEqual(["a", "b", "a", "b", "a", "b", "a", "b", "a", "b"]);
+        expect(tickFrames.map((f) => f.meta["running"])).toEqual([
+            "a",
+            "b",
+            "a",
+            "b",
+            "a",
+            "b",
+            "a",
+            "b",
+            "a",
+            "b",
+        ]);
         const generator = mod.run(mod.defaultInput);
         [...generator];
         expect(generator.next().done).toBe(true);

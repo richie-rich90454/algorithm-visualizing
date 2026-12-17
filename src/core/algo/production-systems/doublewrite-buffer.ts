@@ -47,14 +47,27 @@ function makeCells(
     const entities: VisualEntity[] = [];
     for (let r = 0; r < data.length; r += 1) {
         const buffered = buffer.get(r);
-        const cells = [`p${r}`, buffered === undefined ? "-" : buffered.toString(16).toUpperCase(), (data[r] ?? 0).toString(16).toUpperCase()];
+        const cells = [
+            `p${r}`,
+            buffered === undefined ? "-" : buffered.toString(16).toUpperCase(),
+            (data[r] ?? 0).toString(16).toUpperCase(),
+        ];
         for (let c = 0; c < 3; c += 1) {
             entities.push({
                 id: `cell-${r}-${c}`,
                 type: "cell",
                 label: cells[c] ?? "",
-                value: c === 0 ? r : c === 1 ? buffered ?? -1 : data[r] ?? 0,
-                state: r === focus ? (torn.has(r) ? "error" : "active") : torn.has(r) ? "error" : buffered !== undefined && c === 1 ? "sorted" : "idle",
+                value: c === 0 ? r : c === 1 ? (buffered ?? -1) : (data[r] ?? 0),
+                state:
+                    r === focus
+                        ? torn.has(r)
+                            ? "error"
+                            : "active"
+                        : torn.has(r)
+                          ? "error"
+                          : buffered !== undefined && c === 1
+                            ? "sorted"
+                            : "idle",
                 x: 0,
                 y: 0,
                 width: 0,
@@ -68,18 +81,23 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as DoublewriteInput | null) ?? {};
-    const data = Array.isArray(task.pages) && task.pages.length > 0
-        ? task.pages.map((v) => v & 0xff)
-        : [0x10, 0x20, 0x30, 0x40];
+    const data =
+        Array.isArray(task.pages) && task.pages.length > 0
+            ? task.pages.map((v) => v & 0xff)
+            : [0x10, 0x20, 0x30, 0x40];
     const pages = data.length;
-    const writes: WriteOp[] = Array.isArray(task.writes) && task.writes.length > 0
-        ? task.writes.map((w) => ({ page: Math.max(0, Math.min(pages - 1, Math.floor(Number(w.page) || 0))), value: Number(w.value) & 0xff }))
-        : [
-              { page: 0, value: 0x2a },
-              { page: 1, value: 0x3b },
-              { page: 2, value: 0x4c },
-              { page: 3, value: 0x5d },
-          ];
+    const writes: WriteOp[] =
+        Array.isArray(task.writes) && task.writes.length > 0
+            ? task.writes.map((w) => ({
+                  page: Math.max(0, Math.min(pages - 1, Math.floor(Number(w.page) || 0))),
+                  value: Number(w.value) & 0xff,
+              }))
+            : [
+                  { page: 0, value: 0x2a },
+                  { page: 1, value: 0x3b },
+                  { page: 2, value: 0x4c },
+                  { page: 3, value: 0x5d },
+              ];
     const crashAfter = Number.isFinite(task.crashAfter) ? Math.floor(Number(task.crashAfter)) : 3;
 
     const buffer = new Map<number, number>();
@@ -87,7 +105,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     let crashed = false;
 
-    const frame = (focus: number, description: string, codeLineNumber: number, extra: Record<string, number | string | boolean> = {}): VisualFrame => ({
+    const frame = (
+        focus: number,
+        description: string,
+        codeLineNumber: number,
+        extra: Record<string, number | string | boolean> = {},
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: makeCells(data, buffer, focus, torn),
         edges: [],
@@ -107,11 +130,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame(-1, `Data pages [${data.map((v) => v.toString(16).toUpperCase()).join(", ")}] with an empty doublewrite buffer.`, 0);
+    yield frame(
+        -1,
+        `Data pages [${data.map((v) => v.toString(16).toUpperCase()).join(", ")}] with an empty doublewrite buffer.`,
+        0,
+    );
 
     for (let w = 0; w < writes.length; w += 1) {
         const { page, value } = writes[w]!;
-        yield frame(page, `Begin update ${w}: write ${value.toString(16).toUpperCase()} to page ${page}.`, 1);
+        yield frame(
+            page,
+            `Begin update ${w}: write ${value.toString(16).toUpperCase()} to page ${page}.`,
+            1,
+        );
         buffer.set(page, value);
         yield frame(page, `Copy the new value into buffer slot ${w % pages} for page ${page}.`, 2);
         yield frame(page, "Flush the buffer to stable storage so the copy survives a crash.", 3);
@@ -120,7 +151,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             data[page] = ((data[page] ?? 0) & 0xf0) | (value & 0x0f);
             torn.add(page);
             crashed = true;
-            yield frame(page, `Crash during the final write: page ${page} is torn to ${(data[page] ?? 0).toString(16).toUpperCase()}.`, 5);
+            yield frame(
+                page,
+                `Crash during the final write: page ${page} is torn to ${(data[page] ?? 0).toString(16).toUpperCase()}.`,
+                5,
+            );
             break;
         }
         data[page] = value;
@@ -133,7 +168,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const buffered = buffer.get(p);
         if (buffered === undefined) continue;
         const matches = data[p] === buffered;
-        yield frame(p, `Compare buffered ${buffered.toString(16).toUpperCase()} with final ${(data[p] ?? 0).toString(16).toUpperCase()} for page ${p}.`, 7);
+        yield frame(
+            p,
+            `Compare buffered ${buffered.toString(16).toUpperCase()} with final ${(data[p] ?? 0).toString(16).toUpperCase()} for page ${p}.`,
+            7,
+        );
         if (!matches) {
             data[p] = buffered;
             torn.delete(p);
@@ -142,7 +181,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    yield frame(-1, `Done: ${recovered} page(s) repaired${crashed ? " after the crash" : ""}; every page is consistent.`, 9, { recovered, consistent: torn.size === 0 });
+    yield frame(
+        -1,
+        `Done: ${recovered} page(s) repaired${crashed ? " after the crash" : ""}; every page is consistent.`,
+        9,
+        { recovered, consistent: torn.size === 0 },
+    );
 }
 
 const module: AlgorithmModule = {

@@ -22,8 +22,12 @@ function checkFrames(frames: VisualFrame[]): void {
 describe("Barnes-Hut Simulation", () => {
     it("matches direct summation exactly when theta is zero", () => {
         const particles = [
-            { x: 0, m: 1 }, { x: 1, m: 2 }, { x: 2, m: 1 },
-            { x: 3, m: 3 }, { x: 4, m: 1 }, { x: 5, m: 2 },
+            { x: 0, m: 1 },
+            { x: 1, m: 2 },
+            { x: 2, m: 1 },
+            { x: 3, m: 3 },
+            { x: 4, m: 1 },
+            { x: 5, m: 2 },
         ];
         const tree = buildTree(particles, 0, particles.length);
         for (let i = 0; i < particles.length; i += 1) {
@@ -36,7 +40,17 @@ describe("Barnes-Hut Simulation", () => {
     it("conserves net force and improves as theta shrinks", () => {
         const frames = [...mod.run(mod.defaultInput)];
         checkFrames(frames);
-        const exactFrame = [...mod.run({ ...(mod.defaultInput as { positions: number[]; masses: number[]; theta: number; softening: number }), theta: 0 })].at(-1)?.meta;
+        const exactFrame = [
+            ...mod.run({
+                ...(mod.defaultInput as {
+                    positions: number[];
+                    masses: number[];
+                    theta: number;
+                    softening: number;
+                }),
+                theta: 0,
+            }),
+        ].at(-1)?.meta;
         expect(exactFrame?.["thetaZeroExact"]).toBe(true);
         expect(Number(exactFrame?.["maxError"])).toBeLessThan(1e-12);
         const final = frames[frames.length - 1]?.meta;

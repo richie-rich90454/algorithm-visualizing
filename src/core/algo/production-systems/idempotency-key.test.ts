@@ -6,7 +6,10 @@ import { describe, expect, it } from "vitest";
 import mod from "./idempotency-key";
 import type { VisualFrame } from "@/types";
 
-interface Request { key: string; value: number }
+interface Request {
+    key: string;
+    value: number;
+}
 
 function reference(requests: Request[]) {
     const cache = new Map<string, number>();
@@ -44,11 +47,22 @@ describe("Idempotency key deduplication", () => {
     it("matches an independent reference for actions and cached results", () => {
         const cases: Request[][] = [
             [
-                { key: "a", value: 1 }, { key: "b", value: 2 }, { key: "a", value: 1 },
-                { key: "c", value: 3 }, { key: "b", value: 2 },
+                { key: "a", value: 1 },
+                { key: "b", value: 2 },
+                { key: "a", value: 1 },
+                { key: "c", value: 3 },
+                { key: "b", value: 2 },
             ],
-            [{ key: "x", value: 10 }, { key: "x", value: 99 }, { key: "x", value: 99 }],
-            [{ key: "one", value: 5 }, { key: "two", value: 6 }, { key: "three", value: 7 }],
+            [
+                { key: "x", value: 10 },
+                { key: "x", value: 99 },
+                { key: "x", value: 99 },
+            ],
+            [
+                { key: "one", value: 5 },
+                { key: "two", value: 6 },
+                { key: "three", value: 7 },
+            ],
         ];
         for (const requests of cases) {
             const frames = [...mod.run({ requests })] as VisualFrame[];
@@ -64,7 +78,10 @@ describe("Idempotency key deduplication", () => {
     });
 
     it("returns the first stored value even when a repeat carries a different value", () => {
-        const requests = [{ key: "k", value: 42 }, { key: "k", value: 999 }];
+        const requests = [
+            { key: "k", value: 42 },
+            { key: "k", value: 999 },
+        ];
         const frames = [...mod.run({ requests })];
         checkFrames(frames, 2);
         const finalMeta = frames[frames.length - 1]?.meta;

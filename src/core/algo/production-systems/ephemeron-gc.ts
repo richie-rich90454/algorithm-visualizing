@@ -76,11 +76,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ? task.edges.map((e) => ({ from: String(e.from), to: String(e.to) }))
         : [{ from: "B", to: "E" }];
 
-    const nodes = [...new Set([
-        ...roots,
-        ...edges.flatMap((e) => [e.from, e.to]),
-        ...ephemerons.flatMap((e) => [e.key, e.value]),
-    ])];
+    const nodes = [
+        ...new Set([
+            ...roots,
+            ...edges.flatMap((e) => [e.from, e.to]),
+            ...ephemerons.flatMap((e) => [e.key, e.value]),
+        ]),
+    ];
     const final = collect(nodes, roots, ephemerons, edges);
     const finalMarked = new Set(final.marked);
 
@@ -103,7 +105,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         })),
     ];
 
-    const entityList = (marked: Set<string>, fresh: Set<string>, phase: "init" | "mark" | "final"): VisualEntity[] =>
+    const entityList = (
+        marked: Set<string>,
+        fresh: Set<string>,
+        phase: "init" | "mark" | "final",
+    ): VisualEntity[] =>
         nodes.map((name) => {
             let state: EntityState = "unvisited";
             if (marked.has(name)) state = phase === "final" ? "sorted" : "idle";
@@ -142,10 +148,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const marked = new Set(roots.filter((r) => nodes.includes(r)));
     let step = 1;
+    let firstPass = true;
     for (;;) {
+        if (firstPass) {
+            yield {
+                stepNumber: step,
+                entities: entityList(marked, new Set(), "mark"),
+                edges: visualEdges,
+                description: `Repeat marking passes starting from ${marked.size} marked root node(s).`,
+                codeLineNumber: 1,
+                layout: "graph",
+                meta: { ...commonMeta, phase: "mark", marked: [...marked] },
+            };
+            step += 1;
+        }
         const before = new Set(marked);
         for (const edge of edges) {
             if (marked.has(edge.from) && nodes.includes(edge.to)) marked.add(edge.to);
+        }
+        const freshStrong = new Set([...marked].filter((n) => !before.has(n)));
+        if (firstPass) {
+            yield {
+                stepNumber: step,
+                entities: entityList(marked, freshStrong, "mark"),
+                edges: visualEdges,
+                description: `Strong edges out of marked nodes added ${freshStrong.size} node(s): ${[...freshStrong].join(",") || "none"}.`,
+                codeLineNumber: 2,
+                layout: "graph",
+                meta: {
+                    ...commonMeta,
+                    phase: "mark",
+                    marked: [...marked],
+                    fresh: [...freshStrong],
+                },
+            };
+            step += 1;
         }
         for (const eph of ephemerons) {
             if (marked.has(eph.key) && nodes.includes(eph.value)) marked.add(eph.value);
@@ -160,7 +197,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 phase === "final"
                     ? `Fixed point reached: ${marked.size} live node(s), ${nodes.length - marked.size} garbage.`
                     : `Marking ${[...fresh].join(",")} from strong edges and reachable ephemeron keys.`,
-            codeLineNumber: phase === "final" ? 6 : 3,
+            codeLineNumber: phase === "final" ? 4 : 3,
             layout: "graph",
             meta: {
                 ...commonMeta,
@@ -171,6 +208,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+        firstPass = false;
         if (phase === "final") break;
     }
     const garbage = nodes.filter((n) => !finalMarked.has(n));
@@ -178,10 +216,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: entityList(finalMarked, new Set(), "final"),
         edges: visualEdges,
+        description: `Collected ${garbage.length} unmarked node(s) as garbage: [${garbage.join(",")}].`,
+        codeLineNumber: 5,
+        layout: "graph",
+        meta: { ...commonMeta, phase: "done", marked: [...finalMarked], garbage },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: entityList(finalMarked, new Set(), "final"),
+        edges: visualEdges,
         description: `Collection complete: ${garbage.length} garbage node(s) [${garbage.join(",")}] reclaimed.`,
         codeLineNumber: 6,
         layout: "graph",
-        meta: { ...commonMeta, phase: "done", marked: [...finalMarked], garbage, iterations: final.iterations },
+        meta: {
+            ...commonMeta,
+            phase: "done",
+            marked: [...finalMarked],
+            garbage,
+            iterations: final.iterations,
+        },
     };
 }
 

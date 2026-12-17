@@ -42,7 +42,9 @@ describe("HistogramSort", () => {
     it("produces well-formed frames on the default input and terminates", () => {
         const frames = collect(mod.defaultInput);
         assertFrameShape(frames);
-        expect(finalValues(frames)).toEqual([...((mod.defaultInput as number[]) ?? [])].sort((a, b) => a - b));
+        expect(finalValues(frames)).toEqual(
+            [...((mod.defaultInput as number[]) ?? [])].sort((a, b) => a - b),
+        );
     });
 
     it("sorts random arrays with duplicates", () => {
@@ -66,7 +68,9 @@ describe("HistogramSort", () => {
     it("is deterministic for the same input", () => {
         const first = collect(mod.defaultInput);
         const second = collect(mod.defaultInput);
-        expect(first.map((frame) => frame.description)).toEqual(second.map((frame) => frame.description));
+        expect(first.map((frame) => frame.description)).toEqual(
+            second.map((frame) => frame.description),
+        );
         expect(first.map((frame) => frame.entities.map((entity) => entity.value))).toEqual(
             second.map((frame) => frame.entities.map((entity) => entity.value)),
         );
@@ -74,7 +78,9 @@ describe("HistogramSort", () => {
 
     it("references every pseudocode line on the default input", () => {
         const used = new Set(collect(mod.defaultInput).map((frame) => frame.codeLineNumber));
-        expect([...used].sort((a, b) => (a as number) - (b as number))).toEqual([0, 1, 2, 3, 4, 5, 6]);
+        expect([...used].sort((a, b) => (a as number) - (b as number))).toEqual([
+            0, 1, 2, 3, 4, 5, 6,
+        ]);
     });
 
     it("handles an empty array and a single element", () => {

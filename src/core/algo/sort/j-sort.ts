@@ -138,7 +138,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Prefix position ${snapshot.depth}: split ${snapshot.highlight.length} keys into ${snapshot.highlight.length} ordered letter groups.`,
             codeLineNumber: 1,
             layout: "array",
-            meta: { keys: values.length, depth: snapshot.depth, groupSize: snapshot.highlight.length },
+            meta: {
+                keys: values.length,
+                depth: snapshot.depth,
+                groupSize: snapshot.highlight.length,
+            },
         };
         step += 1;
         yield {
@@ -174,7 +178,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: prefix grouping produced the order ${order.map((i) => values[i]).join(", ")}.`,
         codeLineNumber: 4,
         layout: "array",
-        meta: { keys: values.length, result: order.map((i) => values[i]), depth: Math.max(1, ...words.map((w) => w.length)) },
+        meta: {
+            keys: values.length,
+            result: order.map((i) => values[i]),
+            depth: Math.max(1, ...words.map((w) => w.length)),
+        },
     };
 }
 

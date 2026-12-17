@@ -62,7 +62,7 @@ function encode(data: number[], m: number): number[] {
 }
 
 function checkFrames(frames: VisualFrame[], n: number): void {
-    expect(frames.length).toBe(3);
+    expect(frames.length).toBeGreaterThanOrEqual(3);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");

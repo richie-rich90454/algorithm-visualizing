@@ -158,12 +158,56 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let iter = 1; iter <= maxIter; iter += 1) {
+        const detailed = iter === 1;
         const [gx, gy] = gradient(x, y, a, b, d);
         if (norm2(gx, gy) < 1e-9) {
             break;
         }
+        if (detailed) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, states, radii, a, b, d).entities,
+                edges: [],
+                description: `Quadratic model at (${x.toFixed(3)}, ${y.toFixed(3)}): gradient (${gx.toFixed(3)}, ${gy.toFixed(3)}).`,
+                codeLineNumber: 1,
+                layout: "point",
+                meta: {
+                    x,
+                    y,
+                    f: f(x, y, a, b, d),
+                    delta,
+                    iteration: iter,
+                    gradientNorm: norm2(gx, gy),
+                },
+            };
+            step += 1;
+        }
         const [nx, ny] = newtonStep(gx, gy, a, b, d);
+        if (detailed) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, states, radii, a, b, d).entities,
+                edges: [],
+                description: `Newton step (${nx.toFixed(3)}, ${ny.toFixed(3)}) and Cauchy point along the gradient.`,
+                codeLineNumber: 2,
+                layout: "point",
+                meta: { x, y, f: f(x, y, a, b, d), delta, iteration: iter, newton: [nx, ny] },
+            };
+            step += 1;
+        }
         const [px, py] = dogleg(gx, gy, nx, ny, a, b, d, delta);
+        if (detailed) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, states, radii, a, b, d).entities,
+                edges: [],
+                description: `Dogleg step (${px.toFixed(3)}, ${py.toFixed(3)}) with norm ${norm2(px, py).toFixed(3)} inside radius ${delta.toFixed(3)}.`,
+                codeLineNumber: 3,
+                layout: "point",
+                meta: { x, y, f: f(x, y, a, b, d), delta, iteration: iter, step: [px, py] },
+            };
+            step += 1;
+        }
         const predicted =
             -(gx * px + gy * py) - 0.5 * (a * px * px + 2 * b * px * py + d * py * py);
         const fx = f(x, y, a, b, d);
@@ -171,6 +215,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const actual = fx - fxNew;
         const ratio = predicted > 0 ? actual / predicted : 0;
         const accepted = ratio > 0.25;
+        if (detailed) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, states, radii, a, b, d).entities,
+                edges: [],
+                description: `Actual reduction ${actual.toFixed(4)} versus predicted ${predicted.toFixed(4)} gives ratio ${ratio.toFixed(4)}.`,
+                codeLineNumber: 4,
+                layout: "point",
+                meta: { x, y, f: fx, delta, iteration: iter, actual, predicted, ratio, accepted },
+            };
+            step += 1;
+        }
 
         if (accepted) {
             x += px;
@@ -191,7 +247,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: built.entities,
             edges: built.edges,
             description: `Iteration ${iter}: ratio ${ratio.toFixed(4)}, step ${accepted ? "accepted" : "rejected"}, radius now ${delta.toFixed(3)}.`,
-            codeLineNumber: accepted ? 3 : 5,
+            codeLineNumber: 5,
             layout: "point",
             meta: {
                 x,
@@ -205,6 +261,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+        if (detailed) {
+            yield {
+                stepNumber: step,
+                entities: built.entities,
+                edges: built.edges,
+                description: `Radius ${ratio > 0.75 && norm2(px, py) >= 0.99 * delta ? "doubled" : ratio < 0.25 ? "halved" : "unchanged"} to ${delta.toFixed(3)} from ratio ${ratio.toFixed(4)}.`,
+                codeLineNumber: 6,
+                layout: "point",
+                meta: { x, y, f: f(x, y, a, b, d), delta, accepted, ratio, iteration: iter },
+            };
+            step += 1;
+        }
 
         if (norm2(gradient(x, y, a, b, d)[0], gradient(x, y, a, b, d)[1]) < 1e-9) {
             break;
@@ -216,8 +284,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: built.entities,
         edges: built.edges,
-        description: `Done: converged near (${x.toFixed(6)}, ${y.toFixed(6)}) with objective ${f(x, y, a, b, d).toExponential(3)}.`,
+        description: `Gradient ${norm2(gradient(x, y, a, b, d)[0], gradient(x, y, a, b, d)[1]).toExponential(2)} is tiny; stopping.`,
         codeLineNumber: 7,
+        layout: "point",
+        meta: { x, y, f: f(x, y, a, b, d), delta, iteration: step },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: built.entities,
+        edges: built.edges,
+        description: `Done: converged near (${x.toFixed(6)}, ${y.toFixed(6)}) with objective ${f(x, y, a, b, d).toExponential(3)}.`,
+        codeLineNumber: 8,
         layout: "point",
         meta: {
             x,

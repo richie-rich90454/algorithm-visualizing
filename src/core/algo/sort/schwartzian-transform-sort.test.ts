@@ -72,8 +72,12 @@ describe("SchwartzianTransformSort", () => {
     it("is deterministic for the same input", () => {
         const first = collect(mod.defaultInput);
         const second = collect(mod.defaultInput);
-        expect(first.map((frame) => frame.description)).toEqual(second.map((frame) => frame.description));
-        expect(first.map((frame) => frame.meta.comparisons)).toEqual(second.map((frame) => frame.meta.comparisons));
+        expect(first.map((frame) => frame.description)).toEqual(
+            second.map((frame) => frame.description),
+        );
+        expect(first.map((frame) => frame.meta.comparisons)).toEqual(
+            second.map((frame) => frame.meta.comparisons),
+        );
     });
 
     it("references every pseudocode line on the default input", () => {

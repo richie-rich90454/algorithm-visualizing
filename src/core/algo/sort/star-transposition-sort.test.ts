@@ -68,7 +68,9 @@ describe("Star Transposition Sort", () => {
         expect(first).toEqual(second);
         expect(first.length).toBeLessThan(1000);
         const last = first[first.length - 1];
-        expect(last?.entities.map((entity) => Number(entity.value))).toEqual(reference(mod.defaultInput as number[]));
+        expect(last?.entities.map((entity) => Number(entity.value))).toEqual(
+            reference(mod.defaultInput as number[]),
+        );
     });
 
     it("handles empty input without throwing", () => {

@@ -79,7 +79,11 @@ function makeCells(
                 y: 0,
                 width: 0,
                 height: 0,
-                metadata: { row, col, name: col === names.length ? "match" : (names[col] as string) },
+                metadata: {
+                    row,
+                    col,
+                    name: col === names.length ? "match" : (names[col] as string),
+                },
             });
         }
     }
@@ -88,15 +92,14 @@ function makeCells(
 
 /** The vectorized query execution generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             columns?: Columns;
             predicate?: Predicate;
             measure?: string;
             aggregate?: "sum" | "count";
             batchSize?: number;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const columns: Columns = task.columns ?? {
         region: ["A", "B", "A", "C", "B", "A", "C", "A"],
         sales: [12, 7, 25, 4, 18, 30, 9, 11],
@@ -106,7 +109,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const predicate: Predicate = task.predicate ?? { column: "region", op: "eq", value: "A" };
     const measure = task.measure ?? (names.includes("sales") ? "sales" : (names[0] as string));
     const aggregate = task.aggregate === "count" ? "count" : "sum";
-    const batchSize = typeof task.batchSize === "number" ? Math.max(1, Math.floor(task.batchSize)) : 4;
+    const batchSize =
+        typeof task.batchSize === "number" ? Math.max(1, Math.floor(task.batchSize)) : 4;
     const matches = new Array<boolean>(rowCount).fill(false);
     const cols = names.length + 1;
 
@@ -138,6 +142,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let start = 0; start < rowCount; start += batchSize) {
         const end = Math.min(start + batchSize, rowCount);
+        const firstBatch = start === 0;
+        if (firstBatch) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(columns, names, matches, -1, -1),
+                edges: [],
+                description: `Starting batch rows ${start} to ${end - 1}.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: meta(start, selected, partial),
+            };
+            step += 1;
+        }
         for (let row = start; row < end; row += 1) {
             const value = columns[predicate.column]?.[row] ?? "";
             const pass = passes(value, predicate);
@@ -147,16 +164,58 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (aggregate === "sum") partial += Number(columns[measure]?.[row] ?? 0);
             }
         }
+        if (firstBatch) {
+            const mask = Array.from(
+                { length: end - start },
+                (_, offset) => matches[start + offset] === true,
+            );
+            yield {
+                stepNumber: step,
+                entities: makeCells(columns, names, matches, start, end),
+                edges: [],
+                description: `Evaluated the predicate on the slice to form mask [${mask.map((m) => (m ? 1 : 0)).join(", ")}].`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: meta(end, selected, partial),
+            };
+            step += 1;
+            const gathered = Array.from(
+                { length: end - start },
+                (_, offset) => start + offset,
+            ).filter((row) => matches[row]);
+            yield {
+                stepNumber: step,
+                entities: makeCells(columns, names, matches, start, end),
+                edges: [],
+                description: `Gathered the ${gathered.length} selected position(s): [${gathered.join(", ")}].`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: meta(end, selected, partial),
+            };
+            step += 1;
+        }
         yield {
             stepNumber: step,
             entities: makeCells(columns, names, matches, start, end),
             edges: [],
             description: `Batch rows ${start} to ${end - 1}: mask built, ${selected} row(s) selected so far, running ${aggregate} ${partial.toFixed(2)}.`,
-            codeLineNumber: 1,
+            codeLineNumber: 4,
             layout: "grid",
             meta: meta(end, selected, partial),
         };
         step += 1;
+        if (end < rowCount) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(columns, names, matches, start, end),
+                edges: [],
+                description: `Advanced to batch starting at row ${end}.`,
+                codeLineNumber: 5,
+                layout: "grid",
+                meta: meta(end, selected, partial),
+            };
+            step += 1;
+        }
     }
 
     yield {
@@ -164,9 +223,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(columns, names, matches, -1, -1),
         edges: [],
         description: `Query complete: ${selected} of ${rowCount} record(s) matched; ${aggregate} of ${measure} = ${(aggregate === "sum" ? partial : selected).toFixed(2)}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 6,
         layout: "grid",
-        meta: { ...meta(rowCount, selected, partial), total: aggregate === "sum" ? partial : selected },
+        meta: {
+            ...meta(rowCount, selected, partial),
+            total: aggregate === "sum" ? partial : selected,
+        },
     };
 }
 

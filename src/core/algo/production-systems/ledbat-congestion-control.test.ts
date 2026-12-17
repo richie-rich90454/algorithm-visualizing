@@ -53,7 +53,9 @@ describe("LEDBAT Congestion Control", () => {
             .filter((frame) => frame.codeLineNumber === 4 && frame.meta["done"] !== true)
             .map((frame) => frame.meta["cwnd"]);
         expect(actual).toEqual(expected);
-        expect(simulate(input.delays, input.target, input.gain, input.maxWindow).cwnd).toEqual(expected);
+        expect(simulate(input.delays, input.target, input.gain, input.maxWindow).cwnd).toEqual(
+            expected,
+        );
     });
 
     it("keeps the base delay monotone, the queue non-negative, and the window bounded", () => {

@@ -34,14 +34,17 @@ interface Proc {
 }
 
 function normalize(input: unknown): Proc[] {
-    const task = (input as { processes?: Array<{ id?: string; weight?: number; burst?: number }> } | null) ?? {};
-    const specs = Array.isArray(task.processes) && task.processes.length > 0
-        ? task.processes
-        : [
-              { id: "P1", weight: 4, burst: 6 },
-              { id: "P2", weight: 2, burst: 4 },
-              { id: "P3", weight: 1, burst: 2 },
-          ];
+    const task =
+        (input as { processes?: Array<{ id?: string; weight?: number; burst?: number }> } | null) ??
+        {};
+    const specs =
+        Array.isArray(task.processes) && task.processes.length > 0
+            ? task.processes
+            : [
+                  { id: "P1", weight: 4, burst: 6 },
+                  { id: "P2", weight: 2, burst: 4 },
+                  { id: "P3", weight: 1, burst: 2 },
+              ];
     return specs.map((spec, index) => ({
         id: String(spec.id ?? `P${index + 1}`),
         weight: Math.max(1, Math.floor(Number(spec.weight) || 1)),
@@ -88,7 +91,10 @@ function makeCells(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { big?: number } | null) ?? {};
     const procs = normalize(input);
-    const big = Math.max(procs.reduce((max, proc) => Math.max(max, proc.weight), 1) * 2, Math.floor(Number(task.big) || 10000));
+    const big = Math.max(
+        procs.reduce((max, proc) => Math.max(max, proc.weight), 1) * 2,
+        Math.floor(Number(task.big) || 10000),
+    );
     const strides = procs.map((proc) => Math.max(1, Math.floor(big / proc.weight)));
     const remaining = procs.map((proc) => proc.burst);
     const passes = procs.map(() => 0);
@@ -113,6 +119,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     let step = 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(procs, remaining, passes, -1),
+        edges: [],
+        description: `Initialized every pass counter to zero; strides are ${strides.join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: procs.length,
+            big,
+            strides,
+            weights: procs.map((proc) => proc.weight),
+            passes: [...passes],
+            runLog: [],
+        },
+    };
+    step += 1;
+
     const maxQuanta = remaining.reduce((sum, value) => sum + value, 0);
     for (let tick = 0; tick < maxQuanta; tick += 1) {
         let choice = -1;
@@ -127,6 +152,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (choice < 0) {
             break;
         }
+        if (tick === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(procs, remaining, passes, choice),
+                edges: [],
+                description: `Selected ${procs[choice]?.id}, the runnable process with the smallest pass ${passes[choice]}.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: {
+                    rows: 1,
+                    cols: procs.length,
+                    big,
+                    strides,
+                    weights: procs.map((proc) => proc.weight),
+                    passes: [...passes],
+                    runLog: [...runLog],
+                    chosen: choice,
+                },
+            };
+            step += 1;
+        }
         remaining[choice] = (remaining[choice] ?? 0) - 1;
         passes[choice] = (passes[choice] ?? 0) + (strides[choice] ?? 1);
         runLog.push(procs[choice]?.id ?? `P${choice}`);
@@ -134,7 +180,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(procs, remaining, passes, choice),
             edges: [],
-            description: `Quantum ${tick + 1}: ${procs[choice]?.id} had the smallest pass and ran; its pass is now ${passes[choice]}.`,
+            description: `Quantum ${tick + 1}: ${procs[choice]?.id} ran and its remaining burst is now ${remaining[choice]}.`,
             codeLineNumber: 3,
             layout: "grid",
             meta: {
@@ -149,7 +195,67 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+        if (tick === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(procs, remaining, passes, choice),
+                edges: [],
+                description: `Increased ${procs[choice]?.id}'s pass by its stride ${strides[choice]} to ${passes[choice]}.`,
+                codeLineNumber: 4,
+                layout: "grid",
+                meta: {
+                    rows: 1,
+                    cols: procs.length,
+                    big,
+                    strides,
+                    weights: procs.map((proc) => proc.weight),
+                    passes: [...passes],
+                    runLog: [...runLog],
+                    chosen: choice,
+                },
+            };
+            step += 1;
+        }
+        if ((remaining[choice] ?? 0) === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(procs, remaining, passes, -1),
+                edges: [],
+                description: `${procs[choice]?.id} finished its burst and leaves the runnable set.`,
+                codeLineNumber: 5,
+                layout: "grid",
+                meta: {
+                    rows: 1,
+                    cols: procs.length,
+                    big,
+                    strides,
+                    weights: procs.map((proc) => proc.weight),
+                    passes: [...passes],
+                    runLog: [...runLog],
+                },
+            };
+            step += 1;
+        }
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(procs, remaining, passes, -1),
+        edges: [],
+        description: `No runnable process remains after ${runLog.length} quantum(s).`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: procs.length,
+            big,
+            strides,
+            weights: procs.map((proc) => proc.weight),
+            passes: [...passes],
+            runLog: [...runLog],
+        },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

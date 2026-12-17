@@ -65,7 +65,13 @@ function makeEntities(
     pages.forEach((page, index) => {
         const recLsn = dirty.get(page) ?? 0;
         const state: EntityState =
-            page === current ? (reDirtied.has(page) ? "comparing" : "active") : reDirtied.has(page) ? "pivot" : "visited";
+            page === current
+                ? reDirtied.has(page)
+                    ? "comparing"
+                    : "active"
+                : reDirtied.has(page)
+                  ? "pivot"
+                  : "visited";
         entities.push({
             id: `page-${page}`,
             type: "cell",
@@ -139,7 +145,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         extra: Record<string, number | string | boolean> = {},
     ): VisualFrame => {
         const pages = [...dirty.keys()].sort((a, b) => a - b);
-        const redoStart = pages.length > 0 ? Math.min(...pages.map((page) => dirty.get(page) ?? 0)) : checkpointLsn;
+        const redoStart =
+            pages.length > 0
+                ? Math.min(...pages.map((page) => dirty.get(page) ?? 0))
+                : checkpointLsn;
         const frame: VisualFrame = {
             stepNumber: step,
             entities: makeEntities(dirty, flushed, active, current, reDirtied),
@@ -208,8 +217,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield emit("Write the end-checkpoint record with the final dirty page table.", 6, null);
     const pages = [...dirty.keys()].sort((a, b) => a - b);
-    const redoStart = pages.length > 0 ? Math.min(...pages.map((page) => dirty.get(page) ?? 0)) : checkpointLsn;
-    yield emit(`Recovery redoes from LSN ${redoStart}, the smallest surviving recovery LSN.`, 7, null);
+    const redoStart =
+        pages.length > 0 ? Math.min(...pages.map((page) => dirty.get(page) ?? 0)) : checkpointLsn;
+    yield emit(
+        `Recovery redoes from LSN ${redoStart}, the smallest surviving recovery LSN.`,
+        7,
+        null,
+    );
     yield emit(
         `Done: redo starts at ${redoStart} with ${dirty.size} page(s) still dirty.`,
         8,

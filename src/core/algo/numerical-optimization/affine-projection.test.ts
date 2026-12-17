@@ -41,8 +41,14 @@ describe("Affine Projection Filter", () => {
         const first = frames[0]?.meta["weights"] as number[];
         const last = frames[frames.length - 1]?.meta["weights"] as number[];
         expect(first.every((value) => value === 0)).toBe(true);
-        const errorBefore = first.reduce((sum, value, index) => sum + Math.abs(value - (input.trueWeights[index] ?? 0)), 0);
-        const errorAfter = last.reduce((sum, value, index) => sum + Math.abs(value - (input.trueWeights[index] ?? 0)), 0);
+        const errorBefore = first.reduce(
+            (sum, value, index) => sum + Math.abs(value - (input.trueWeights[index] ?? 0)),
+            0,
+        );
+        const errorAfter = last.reduce(
+            (sum, value, index) => sum + Math.abs(value - (input.trueWeights[index] ?? 0)),
+            0,
+        );
         expect(errorAfter).toBeLessThan(errorBefore);
     });
 

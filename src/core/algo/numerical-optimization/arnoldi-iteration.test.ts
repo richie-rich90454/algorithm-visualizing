@@ -57,7 +57,11 @@ describe("Arnoldi Iteration", () => {
     });
 
     it("reproduces direct matrix action for a full basis", () => {
-        const a = [[4, 1, 0], [1, 3, 1], [0, 1, 2]];
+        const a = [
+            [4, 1, 0],
+            [1, 3, 1],
+            [0, 1, 2],
+        ];
         const q1 = [1, 0, 0];
         const result = arnoldi(a, q1, 3);
         expect(result.q.length).toBe(3);

@@ -37,9 +37,31 @@ function reference(timers: Timer[], ticks: number): Array<{ id: string; time: nu
 describe("Hierarchical Timing Wheel", () => {
     it("fires every timer exactly at its expiry, matching the naive reference", () => {
         const cases: Array<{ timers: Timer[]; ticks: number }> = [
-            { timers: [{ id: "a", expire: 2 }, { id: "b", expire: 5 }, { id: "c", expire: 9 }, { id: "d", expire: 14 }], ticks: 16 },
-            { timers: [{ id: "x", expire: 0 }, { id: "y", expire: 3 }, { id: "z", expire: 7 }], ticks: 12 },
-            { timers: [{ id: "p", expire: 15 }, { id: "q", expire: 1 }, { id: "r", expire: 8 }], ticks: 20 },
+            {
+                timers: [
+                    { id: "a", expire: 2 },
+                    { id: "b", expire: 5 },
+                    { id: "c", expire: 9 },
+                    { id: "d", expire: 14 },
+                ],
+                ticks: 16,
+            },
+            {
+                timers: [
+                    { id: "x", expire: 0 },
+                    { id: "y", expire: 3 },
+                    { id: "z", expire: 7 },
+                ],
+                ticks: 12,
+            },
+            {
+                timers: [
+                    { id: "p", expire: 15 },
+                    { id: "q", expire: 1 },
+                    { id: "r", expire: 8 },
+                ],
+                ticks: 20,
+            },
         ];
         for (const testCase of cases) {
             const frames = [...mod.run(testCase)];
@@ -50,7 +72,11 @@ describe("Hierarchical Timing Wheel", () => {
     });
 
     it("never reports a timer before its expiry", () => {
-        const timers: Timer[] = [{ id: "a", expire: 6 }, { id: "b", expire: 2 }, { id: "c", expire: 11 }];
+        const timers: Timer[] = [
+            { id: "a", expire: 6 },
+            { id: "b", expire: 2 },
+            { id: "c", expire: 11 },
+        ];
         const frames = [...mod.run({ timers, ticks: 14 })];
         checkFrames(frames);
         const byId = new Map(timers.map((t) => [t.id, t.expire]));

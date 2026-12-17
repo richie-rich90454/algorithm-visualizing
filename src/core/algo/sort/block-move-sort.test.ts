@@ -45,9 +45,11 @@ describe("Genome Block Move Sort", () => {
             const frames = framesFor(input);
             expect(frames.at(-1)?.entities.map((e) => e.value)).toEqual(expected);
             for (const frame of frames) {
-                expect(frame.entities.map((e) => e.value).sort((a, b) => (a as number) - (b as number))).toEqual(
-                    expected,
-                );
+                expect(
+                    frame.entities
+                        .map((e) => e.value)
+                        .sort((a, b) => (a as number) - (b as number)),
+                ).toEqual(expected);
             }
         }
     });

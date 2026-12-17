@@ -23,7 +23,7 @@ describe("Blitsort", () => {
         };
         for (let t = 0; t < 80; t += 1) {
             const len = rand() % 40;
-            const arr = Array.from({ length: len }, () => rand() % 60 - 30);
+            const arr = Array.from({ length: len }, () => (rand() % 60) - 30);
             const expected = [...arr].sort((a, b) => a - b);
             expect(finalValues(arr)).toEqual(expected);
         }
@@ -33,8 +33,12 @@ describe("Blitsort", () => {
         expect(finalValues([])).toEqual([]);
         expect(finalValues([42])).toEqual([42]);
         expect(finalValues([3, 1, 3, 1, 2, 2])).toEqual([1, 1, 2, 2, 3, 3]);
-        expect(finalValues([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-        expect(finalValues([20, 19, 18, 17, 16, 15, 14, 13, 12])).toEqual([12, 13, 14, 15, 16, 17, 18, 19, 20]);
+        expect(finalValues([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])).toEqual([
+            1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
+        ]);
+        expect(finalValues([20, 19, 18, 17, 16, 15, 14, 13, 12])).toEqual([
+            12, 13, 14, 15, 16, 17, 18, 19, 20,
+        ]);
     });
 
     it("emits well-formed frames, references every pseudocode line and terminates", () => {

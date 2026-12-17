@@ -51,7 +51,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { comparisons, moves, merges, ...extra },
     });
 
-    function* merge(lo: number, mid: number, hi: number, line: number): Generator<VisualFrame, void, unknown> {
+    function* merge(
+        lo: number,
+        mid: number,
+        hi: number,
+        line: number,
+    ): Generator<VisualFrame, void, unknown> {
         const left = arr.slice(lo, mid);
         const right = arr.slice(mid, hi);
         let i = 0;
@@ -67,11 +72,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 j += 1;
             }
             moves += 1;
-            yield frame(new Map<number, EntityState>([[k, "swapped"]]), `Merge: write ${arr[k]} at slot ${k}.`, line, {
-                lo,
-                mid,
-                hi,
-            });
+            yield frame(
+                new Map<number, EntityState>([[k, "swapped"]]),
+                `Merge: write ${arr[k]} at slot ${k}.`,
+                line,
+                {
+                    lo,
+                    mid,
+                    hi,
+                },
+            );
             step += 1;
             k += 1;
         }
@@ -79,11 +89,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             arr[k] = left[i] as number;
             i += 1;
             moves += 1;
-            yield frame(new Map<number, EntityState>([[k, "swapped"]]), `Merge: drain left value ${arr[k]} to slot ${k}.`, line, {
-                lo,
-                mid,
-                hi,
-            });
+            yield frame(
+                new Map<number, EntityState>([[k, "swapped"]]),
+                `Merge: drain left value ${arr[k]} to slot ${k}.`,
+                line,
+                {
+                    lo,
+                    mid,
+                    hi,
+                },
+            );
             step += 1;
             k += 1;
         }
@@ -91,11 +106,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             arr[k] = right[j] as number;
             j += 1;
             moves += 1;
-            yield frame(new Map<number, EntityState>([[k, "swapped"]]), `Merge: drain right value ${arr[k]} to slot ${k}.`, line, {
-                lo,
-                mid,
-                hi,
-            });
+            yield frame(
+                new Map<number, EntityState>([[k, "swapped"]]),
+                `Merge: drain right value ${arr[k]} to slot ${k}.`,
+                line,
+                {
+                    lo,
+                    mid,
+                    hi,
+                },
+            );
             step += 1;
             k += 1;
         }
@@ -104,7 +124,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     function* peekSort(lo: number, hi: number): Generator<VisualFrame, void, unknown> {
         if (hi - lo <= 1) {
-            yield frame(new Map(), `Segment [${lo}, ${hi}) has at most one value and is sorted.`, 1, { lo, hi });
+            yield frame(
+                new Map(),
+                `Segment [${lo}, ${hi}) has at most one value and is sorted.`,
+                1,
+                { lo, hi },
+            );
             step += 1;
             return;
         }
@@ -144,7 +169,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         yield frame(
-            new Map<number, EntityState>(Array.from({ length: runHi - runLo }, (_, offset) => [runLo + offset, "highlight"])),
+            new Map<number, EntityState>(
+                Array.from({ length: runHi - runLo }, (_, offset) => [runLo + offset, "highlight"]),
+            ),
             `Peek around midpoint ${mid}: the ${ascending ? "ascending" : "descending"} run spans [${runLo}, ${runHi}).`,
             2,
             { lo, hi, mid, runLo, runHi },
@@ -159,7 +186,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 moves += 2;
             }
             yield frame(
-                new Map<number, EntityState>(Array.from({ length: runHi - runLo }, (_, offset) => [runLo + offset, "swapped"])),
+                new Map<number, EntityState>(
+                    Array.from({ length: runHi - runLo }, (_, offset) => [
+                        runLo + offset,
+                        "swapped",
+                    ]),
+                ),
                 `Reverse the descending run into [${runLo}, ${runHi}).`,
                 3,
                 { lo, hi, mid, runLo, runHi },
@@ -168,26 +200,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         if (runLo > lo) {
-            yield frame(new Map(), `Sort the left part [${lo}, ${runLo}) before merging.`, 4, { lo, hi, runLo });
+            yield frame(new Map(), `Sort the left part [${lo}, ${runLo}) before merging.`, 4, {
+                lo,
+                hi,
+                runLo,
+            });
             step += 1;
             yield* peekSort(lo, runLo);
         }
         if (runHi < hi) {
-            yield frame(new Map(), `Sort the right part [${runHi}, ${hi}) before merging.`, 5, { hi, runHi });
+            yield frame(new Map(), `Sort the right part [${runHi}, ${hi}) before merging.`, 5, {
+                hi,
+                runHi,
+            });
             step += 1;
             yield* peekSort(runHi, hi);
         }
         if (runLo > lo) {
-            yield frame(new Map(), `Merge the left part [${lo}, ${runLo}) with the run [${runLo}, ${runHi}).`, 6, {
-                lo,
-                runLo,
-                runHi,
-            });
+            yield frame(
+                new Map(),
+                `Merge the left part [${lo}, ${runLo}) with the run [${runLo}, ${runHi}).`,
+                6,
+                {
+                    lo,
+                    runLo,
+                    runHi,
+                },
+            );
             step += 1;
             yield* merge(lo, runLo, runHi, 6);
         }
         if (runHi < hi) {
-            yield frame(new Map(), `Merge [${lo}, ${runHi}) with the right part [${runHi}, ${hi}).`, 7, { lo, runHi, hi });
+            yield frame(
+                new Map(),
+                `Merge [${lo}, ${runHi}) with the right part [${runHi}, ${hi}).`,
+                7,
+                { lo, runHi, hi },
+            );
             step += 1;
             yield* merge(lo, runHi, hi, 7);
         }
@@ -196,8 +245,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(new Map(), "Peek sort: start with the whole array as one segment.", 0);
     step += 1;
     yield* peekSort(0, n);
-    const done = new Map<number, EntityState>(arr.map((_, index) => [index, "sorted"] as [number, EntityState]));
-    yield frame(done, `Sorted ${n} values with ${comparisons} comparisons, ${moves} writes, and ${merges} merges.`, 8);
+    const done = new Map<number, EntityState>(
+        arr.map((_, index) => [index, "sorted"] as [number, EntityState]),
+    );
+    yield frame(
+        done,
+        `Sorted ${n} values with ${comparisons} comparisons, ${moves} writes, and ${merges} merges.`,
+        8,
+    );
 }
 
 const module: AlgorithmModule = {

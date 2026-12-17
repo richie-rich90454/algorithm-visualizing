@@ -239,7 +239,6 @@ const module: AlgorithmModule = {
         "after each update recompute the objective and gradient",
         "a zero gradient means Q x equals b",
         "done: report the minimizing vector",
-
     ],
 };
 

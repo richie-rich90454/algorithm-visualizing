@@ -91,7 +91,10 @@ export interface NoisySortTrace {
 /**
  * Pure reference: merge sort driven by a repeated-majority noisy comparator.
  */
-export function noisySortTrace(values: number[], options: Partial<NoisySortOptions> = {}): NoisySortTrace {
+export function noisySortTrace(
+    values: number[],
+    options: Partial<NoisySortOptions> = {},
+): NoisySortTrace {
     let repetitions = Math.max(1, Math.min(21, Math.floor(options.repetitions ?? 9)));
     if (repetitions % 2 === 0) repetitions += 1;
     const epsilon = Math.max(0, Math.min(0.5, options.epsilon ?? 0.05));
@@ -157,7 +160,12 @@ export function noisySortTrace(values: number[], options: Partial<NoisySortOptio
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = Array.isArray(input)
         ? { values: input as number[] }
-        : ((input as { values?: number[]; epsilon?: number; repetitions?: number; seed?: number } | null) ?? {});
+        : ((input as {
+              values?: number[];
+              epsilon?: number;
+              repetitions?: number;
+              seed?: number;
+          } | null) ?? {});
     const values = Array.isArray(task.values) ? [...task.values] : [5, 3, 8, 1, 9, 2, 7, 4];
     let repetitions = Math.max(1, Math.min(21, Math.floor(task.repetitions ?? 9)));
     if (repetitions % 2 === 0) repetitions += 1;
@@ -200,7 +208,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let i = event.lo; i < event.hi; i += 1) states.set(i, "highlight");
             yield emit(states, `Split [${event.lo}..${event.hi}) at ${event.mid}.`, 2, event);
         } else if (event.kind === "merge") {
-            yield emit(new Map(merged), `Merge the sorted halves of [${event.lo}..${event.hi}).`, 3, event);
+            yield emit(
+                new Map(merged),
+                `Merge the sorted halves of [${event.lo}..${event.hi}).`,
+                3,
+                event,
+            );
         } else if (event.kind === "compare") {
             yield emit(
                 new Map<number, EntityState>([
@@ -214,7 +227,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } else {
             arr[event.to] = event.value;
             merged.set(event.to, "highlight");
-            yield emit(new Map([[event.to, "swapped"]]), `Place ${event.value} at index ${event.to}.`, 5, { to: event.to });
+            yield emit(
+                new Map([[event.to, "swapped"]]),
+                `Place ${event.value} at index ${event.to}.`,
+                5,
+                { to: event.to },
+            );
         }
     }
 

@@ -46,7 +46,8 @@ function encode(data: number[], groupCount: number) {
     const globals = [0, 0];
     for (let gi = 0; gi < 2; gi += 1) {
         let parity = 0;
-        for (let i = 0; i < data.length; i += 1) parity ^= mul(data[i] ?? 0, alpha(gi === 0 ? i : 2 * i));
+        for (let i = 0; i < data.length; i += 1)
+            parity ^= mul(data[i] ?? 0, alpha(gi === 0 ? i : 2 * i));
         globals[gi] = parity;
     }
     return { locals, globals };

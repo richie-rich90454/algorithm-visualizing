@@ -92,9 +92,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ): VisualFrame => {
         const keptOffsets = [...keep].sort((a, b) => a - b).map((i) => records[i]!.offset);
         const keys = [...keep].sort((a, b) => a - b).map((i) => records[i]!.key);
-        const values = [...keep]
-            .sort((a, b) => a - b)
-            .map((i) => records[i]!.value ?? 0);
+        const values = [...keep].sort((a, b) => a - b).map((i) => records[i]!.value ?? 0);
         return {
             stepNumber: step,
             entities: makeCells(records, keep, current, finalized),
@@ -126,6 +124,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let i = 0; i < records.length; i += 1) {
         const record = records[i]!;
+        if (i === 0) {
+            yield snapshot(
+                keep,
+                null,
+                false,
+                latest,
+                `Entering the offset-ordered scan of ${records.length} record(s).`,
+                1,
+            );
+            step += 1;
+        }
         if (record.value === null) {
             latest.delete(record.key);
         } else {
@@ -137,10 +146,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             false,
             latest,
             `Offset ${record.offset}: ${record.key} = ${record.value === null ? "tombstone" : record.value}; latest index now has ${latest.size} key(s).`,
-            2,
+            record.value === null ? 2 : 3,
         );
         step += 1;
     }
+
+    yield snapshot(
+        keep,
+        null,
+        false,
+        latest,
+        `Rebuilding survivors: scanning the log again against the ${latest.size}-key index.`,
+        4,
+    );
+    step += 1;
 
     // Emit the surviving record for each key: the last record whose value is
     // not superseded and whose key was not later tombstoned.
@@ -149,8 +168,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (record.value === null) {
             continue;
         }
-        if (latest.get(record.key) === record.value && !records.some((r) => r.offset > record.offset && r.key === record.key)) {
+        if (
+            latest.get(record.key) === record.value &&
+            !records.some((r) => r.offset > record.offset && r.key === record.key)
+        ) {
             keep.add(i);
+            yield snapshot(
+                keep,
+                i,
+                false,
+                latest,
+                `Keeping offset ${record.offset} (${record.key} = ${record.value}), the last value for its key.`,
+                5,
+            );
+            step += 1;
         }
     }
 
@@ -161,6 +192,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         latest,
         `Compaction complete: kept ${keep.size} of ${records.length} record(s); tombstones and superseded values removed.`,
         6,
+    );
+    step += 1;
+    yield snapshot(
+        keep,
+        null,
+        true,
+        latest,
+        `Done: the compacted log holds ${keep.size} record(s) in original offset order.`,
+        7,
     );
 }
 

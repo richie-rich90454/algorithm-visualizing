@@ -15,7 +15,14 @@ function clip(g: Vec, limit: number): Vec {
     return [g[0] * scale, g[1] * scale];
 }
 
-function reference(batches: Vec[][], clipNorm: number, noiseStd: number, noises: Vec[], lr: number, initial: Vec) {
+function reference(
+    batches: Vec[][],
+    clipNorm: number,
+    noiseStd: number,
+    noises: Vec[],
+    lr: number,
+    initial: Vec,
+) {
     let x = initial[0];
     let y = initial[1];
     let maxClippedNorm = 0;
@@ -56,11 +63,23 @@ function checkFrames(frames: VisualFrame[], n: number): void {
 describe("Differentially private SGD", () => {
     it("matches an independent reference for the final parameter", () => {
         const input = mod.defaultInput as {
-            batches: Vec[][]; clipNorm: number; noiseStd: number; noises: Vec[]; learningRate: number; initial: Vec;
+            batches: Vec[][];
+            clipNorm: number;
+            noiseStd: number;
+            noises: Vec[];
+            learningRate: number;
+            initial: Vec;
         };
         const frames = [...mod.run(input)] as VisualFrame[];
         checkFrames(frames, input.batches.length);
-        const expected = reference(input.batches, input.clipNorm, input.noiseStd, input.noises, input.learningRate, input.initial);
+        const expected = reference(
+            input.batches,
+            input.clipNorm,
+            input.noiseStd,
+            input.noises,
+            input.learningRate,
+            input.initial,
+        );
         const finalMeta = frames[frames.length - 1]?.meta;
         expect(Number(finalMeta?.["finalX"])).toBeCloseTo(expected.x, 10);
         expect(Number(finalMeta?.["finalY"])).toBeCloseTo(expected.y, 10);
@@ -74,7 +93,12 @@ describe("Differentially private SGD", () => {
 
     it("reduces to plain SGD when noise is zero", () => {
         const input = {
-            batches: [[[1, 2], [3, 4]]],
+            batches: [
+                [
+                    [1, 2],
+                    [3, 4],
+                ],
+            ],
             clipNorm: 10,
             noiseStd: 0,
             noises: [[0, 0]],

@@ -29,7 +29,10 @@ function exactFixedPoint(A: Matrix, b: number[]): number[] {
     for (let c = 0; c < n; c += 1) {
         let p = c;
         for (let r = c + 1; r < n; r += 1) {
-            if (Math.abs((M[r] as number[])[c] as number) > Math.abs((M[p] as number[])[c] as number)) {
+            if (
+                Math.abs((M[r] as number[])[c] as number) >
+                Math.abs((M[p] as number[])[c] as number)
+            ) {
                 p = r;
             }
         }
@@ -39,7 +42,8 @@ function exactFixedPoint(A: Matrix, b: number[]): number[] {
         for (let r = c + 1; r < n; r += 1) {
             const factor = ((M[r] as number[])[c] as number) / pv;
             for (let k = c; k < n; k += 1) {
-                (M[r] as number[])[k] = ((M[r] as number[])[k] as number) - factor * ((M[c] as number[])[k] as number);
+                (M[r] as number[])[k] =
+                    ((M[r] as number[])[k] as number) - factor * ((M[c] as number[])[k] as number);
             }
             rhs[r] = (rhs[r] as number) - factor * (rhs[c] as number);
         }
@@ -66,8 +70,10 @@ describe("Anderson Acceleration", () => {
         x.forEach((v, i) => expect(v).toBeCloseTo(expected[i] as number, 5));
         expect(Number(final?.["residual"])).toBeLessThan(1e-6);
         // Verify the fixed-point equation directly: g(x) = A x + b must equal x.
-        const gx = input.matrix.map((row, i) =>
-            row.reduce((sum, a, j) => sum + a * (x[j] as number), 0) + (input.offset[i] as number)
+        const gx = input.matrix.map(
+            (row, i) =>
+                row.reduce((sum, a, j) => sum + a * (x[j] as number), 0) +
+                (input.offset[i] as number),
         );
         gx.forEach((v, i) => expect(v).toBeCloseTo(x[i] as number, 5));
     });
@@ -83,7 +89,9 @@ describe("Anderson Acceleration", () => {
             .map((f) => f.meta["residual"])
             .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
         expect(residuals.length).toBeGreaterThan(2);
-        expect(residuals[residuals.length - 1] as number).toBeLessThanOrEqual((residuals[0] as number) + 1e-9);
+        expect(residuals[residuals.length - 1] as number).toBeLessThanOrEqual(
+            (residuals[0] as number) + 1e-9,
+        );
     });
 
     it("terminates cleanly", () => {

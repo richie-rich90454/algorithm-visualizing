@@ -146,7 +146,14 @@ function makeCells(
                 y: 0,
                 width: 0,
                 height: 0,
-                metadata: { row, col, i1: term.i1, i2: term.i2, coefficient: term.coefficient, nodeCount },
+                metadata: {
+                    row,
+                    col,
+                    i1: term.i1,
+                    i2: term.i2,
+                    coefficient: term.coefficient,
+                    nodeCount,
+                },
             });
         });
     });
@@ -274,12 +281,11 @@ const module: AlgorithmModule = {
     education: {
         intuition:
             "A tensor rule in two dimensions evaluates a whole grid of points, most of which add little accuracy. The Smolyak formula says that a clever signed sum of a few small tensor rules reproduces the leading behavior of the full grid. Each term is a product of one-dimensional rules, and the sign alternates so the overlapping contributions cancel except where they improve the polynomial exactness.",
-        invariants:
-            [
-                "Every selected multi-index has i1 + i2 between q minus one and q.",
-                "The sign of a term is positive when q minus the index sum is even.",
-                "Merged nodes carry the algebraic sum of all tensor weights that landed on them.",
-            ],
+        invariants: [
+            "Every selected multi-index has i1 + i2 between q minus one and q.",
+            "The sign of a term is positive when q minus the index sum is even.",
+            "Merged nodes carry the algebraic sum of all tensor weights that landed on them.",
+        ],
         correctness:
             "The one-dimensional trapezoid rule integrates constants exactly, and its weight vector sums to two on [-1,1]. For any term the tensor weights sum to four because the product of two sums of two is four. The coefficients of the Smolyak sum telescope over the selected index set, so the combined weights also sum to four, making the rule exact for the constant function. The alternating coefficients are exactly the finite-difference weights that turn a sum of tensor interpolants into the hierarchical (multilevel) interpolant, which is the standard proof that the combination reproduces the Smolyak operator.",
         complexityRationale:

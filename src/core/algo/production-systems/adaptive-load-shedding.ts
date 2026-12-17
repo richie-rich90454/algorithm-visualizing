@@ -114,10 +114,10 @@ function makeBars(result: ShedResult, revealed: number): VisualEntity[] {
         const state: EntityState = !shown
             ? "idle"
             : index === revealed
-                ? "active"
-                : entry.shed > 0
-                    ? "error"
-                    : "visited";
+              ? "active"
+              : entry.shed > 0
+                ? "error"
+                : "visited";
         return {
             id: `tick-${index}`,
             type: "bar" as const,
@@ -140,11 +140,16 @@ function makeBars(result: ShedResult, revealed: number): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
-        (input as { arrivals?: number[]; capacity?: number; targetQueue?: number; initialLimit?: number } | null) ??
-        {};
-    const arrivals = Array.isArray(task.arrivals) && task.arrivals.length > 0
-        ? task.arrivals.map((value) => Math.max(0, Math.floor(Number(value)) || 0))
-        : [4, 6, 8, 10, 12, 9, 7, 11, 13, 8];
+        (input as {
+            arrivals?: number[];
+            capacity?: number;
+            targetQueue?: number;
+            initialLimit?: number;
+        } | null) ?? {};
+    const arrivals =
+        Array.isArray(task.arrivals) && task.arrivals.length > 0
+            ? task.arrivals.map((value) => Math.max(0, Math.floor(Number(value)) || 0))
+            : [4, 6, 8, 10, 12, 9, 7, 11, 13, 8];
     const capacity = Math.max(1, Math.floor(Number(task.capacity ?? 6)) || 6);
     const targetQueue = Math.max(1, Math.floor(Number(task.targetQueue ?? 6)) || 6);
     const initialLimit = Math.max(1, Math.floor(Number(task.initialLimit ?? 10)) || 10);
@@ -175,7 +180,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const entry of result.ticks) {
         admitted += entry.admitted;
         shed += entry.shed;
-        const partial = { ...base, tick: entry.tick, queue: entry.queue, limit: entry.limit, admitted, shed };
+        const partial = {
+            ...base,
+            tick: entry.tick,
+            queue: entry.queue,
+            limit: entry.limit,
+            admitted,
+            shed,
+        };
         yield {
             stepNumber: step++,
             entities: makeBars(result, entry.tick),
@@ -189,9 +201,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step++,
             entities: makeBars(result, entry.tick),
             edges: [],
-            description: entry.queueAfterServe > targetQueue
-                ? `Queue ${entry.queueAfterServe} is above target ${targetQueue}: shrink the limit to ${entry.limit}.`
-                : `Queue ${entry.queueAfterServe} is at or below target ${targetQueue}: grow the limit to ${entry.limit}.`,
+            description:
+                entry.queueAfterServe > targetQueue
+                    ? `Queue ${entry.queueAfterServe} is above target ${targetQueue}: shrink the limit to ${entry.limit}.`
+                    : `Queue ${entry.queueAfterServe} is at or below target ${targetQueue}: grow the limit to ${entry.limit}.`,
             codeLineNumber: 2,
             layout: "array",
             meta: { ...partial, reason: entry.queueAfterServe > targetQueue ? "shrink" : "grow" },
@@ -203,7 +216,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Free space is ${entry.free}; admit ${entry.admitted} of ${entry.admitted + entry.shed} arrivals and shed ${entry.shed}.`,
             codeLineNumber: 3,
             layout: "array",
-            meta: { ...partial, free: entry.free, tickAdmitted: entry.admitted, tickShed: entry.shed },
+            meta: {
+                ...partial,
+                free: entry.free,
+                tickAdmitted: entry.admitted,
+                tickShed: entry.shed,
+            },
         };
         yield {
             stepNumber: step++,
@@ -256,7 +274,12 @@ const module: AlgorithmModule = {
     name: "Adaptive Load Shedding",
     category: "production-systems",
     complexity: { time: "O(ticks)", space: "O(ticks)" },
-    defaultInput: { arrivals: [4, 6, 8, 10, 12, 9, 7, 11, 13, 8], capacity: 6, targetQueue: 6, initialLimit: 10 },
+    defaultInput: {
+        arrivals: [4, 6, 8, 10, 12, 9, 7, 11, 13, 8],
+        capacity: 6,
+        targetQueue: 6,
+        initialLimit: 10,
+    },
     visualType: "array",
     run,
     pseudocode: [

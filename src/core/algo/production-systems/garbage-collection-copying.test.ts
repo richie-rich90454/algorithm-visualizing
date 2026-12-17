@@ -6,7 +6,10 @@ import { describe, expect, it } from "vitest";
 import mod from "./garbage-collection-copying";
 import type { VisualFrame } from "@/types";
 
-interface Obj { id: number; fields: number[] }
+interface Obj {
+    id: number;
+    fields: number[];
+}
 
 function checkFrames(frames: VisualFrame[], objectCount: number): void {
     expect(frames.length).toBeGreaterThan(0);

@@ -200,7 +200,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: entities(new Set(), new Set(), new Set(Array.from({ length: fds }, (_, fd) => fd))),
+        entities: entities(
+            new Set(),
+            new Set(),
+            new Set(Array.from({ length: fds }, (_, fd) => fd)),
+        ),
         edges: [],
         description: `Done after ${ticks} tick(s): ${deliveredAll.length} event(s) delivered in ${mode}-triggered mode.`,
         codeLineNumber: 7,
