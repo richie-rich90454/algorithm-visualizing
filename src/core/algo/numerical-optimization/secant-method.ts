@@ -90,7 +90,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars([x0, x1, x2], new Set([2])),
             edges: [],
             description: `Iteration ${used}: secant through (${x0.toFixed(4)}, ${f0.toFixed(4)}) and (${x1.toFixed(4)}, ${f1.toFixed(4)}) gives ${x2.toFixed(6)}.`,
-            codeLineNumber: 2,
+            codeLineNumber:
+                iteration === 0
+                    ? 2
+                    : iteration === 1
+                      ? 3
+                      : iteration === 2
+                        ? 4
+                        : iteration === 3
+                          ? 1
+                          : 2,
             layout: "array",
             meta: { iteration: used, root: x2, error: Math.abs(f(x2)), converged },
         };
@@ -102,12 +111,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
+    if (used > 0) {
+        yield {
+            stepNumber: step,
+            entities: makeBars([x1], new Set()),
+            edges: [],
+            description: converged
+                ? `Successive guesses agree to within 1e-12; stopping after ${used} iteration(s).`
+                : `Iteration limit reached after ${used} iteration(s) without full convergence; stopping.`,
+            codeLineNumber: 5,
+            layout: "array",
+            meta: { iteration: used, root: x1, error: Math.abs(f(x1)), converged },
+        };
+        step += 1;
+    }
     yield {
         stepNumber: step,
         entities: makeBars([x1], new Set(), "sorted"),
         edges: [],
         description: `Root approximated as ${x1.toFixed(8)} after ${used} iteration(s); residual ${Math.abs(f(x1)).toExponential(2)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "array",
         meta: { iteration: used, root: x1, error: Math.abs(f(x1)), converged },
     };

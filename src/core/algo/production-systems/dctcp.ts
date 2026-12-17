@@ -78,9 +78,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { ...commonMeta, phase: "init", cwnd, alpha, trajectory: [], alphas: [] },
     };
     let step = 1;
+    yield {
+        stepNumber: step,
+        entities: entities(-1),
+        edges: [],
+        description: `Processing ${feedback.length} ECN feedback samples, updating alpha with weight g = ${g}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { ...commonMeta, phase: "loop", cwnd, alpha, trajectory: [], alphas: [] },
+    };
+    step += 1;
     for (let i = 0; i < feedback.length; i += 1) {
         const fraction = feedback[i] ?? 0;
+        const previousAlpha = alpha;
         alpha = (1 - g) * alpha + g * fraction;
+        if (i === 1) {
+            yield {
+                stepNumber: step,
+                entities: entities(i),
+                edges: [],
+                description: `Alpha update: (1 - g) * ${previousAlpha.toFixed(3)} + g * ${fraction} = ${alpha.toFixed(4)}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    ...commonMeta,
+                    phase: "alpha",
+                    index: i,
+                    fraction,
+                    alpha,
+                    cwnd,
+                    trajectory: [...trajectory],
+                    alphas: [...alphas],
+                },
+            };
+            step += 1;
+        }
         cwnd = fraction > 0 ? Math.max(1, cwnd * (1 - alpha / 2)) : cwnd + increase / cwnd;
         trajectory.push(cwnd);
         alphas.push(alpha);
@@ -89,7 +121,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: entities(i),
             edges: [],
             description: `Sample ${i}: marked fraction ${fraction}, alpha ${alpha.toFixed(3)}, window ${cwnd.toFixed(2)}.`,
-            codeLineNumber: fraction > 0 ? 3 : 5,
+            codeLineNumber: fraction > 0 ? 3 : i === 0 ? 4 : 5,
             layout: "array",
             meta: {
                 ...commonMeta,
@@ -103,6 +135,48 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+        if (i === 0) {
+            yield {
+                stepNumber: step,
+                entities: entities(i),
+                edges: [],
+                description: `Window clamped to at least one packet: ${cwnd.toFixed(2)}.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: {
+                    ...commonMeta,
+                    phase: "clamp",
+                    index: i,
+                    fraction,
+                    alpha,
+                    cwnd,
+                    trajectory: [...trajectory],
+                    alphas: [...alphas],
+                },
+            };
+            step += 1;
+        }
+        if (i === feedback.length - 1) {
+            yield {
+                stepNumber: step,
+                entities: entities(i),
+                edges: [],
+                description: `Recorded window ${cwnd.toFixed(2)} and alpha ${alpha.toFixed(3)} for sample ${i}.`,
+                codeLineNumber: 6,
+                layout: "array",
+                meta: {
+                    ...commonMeta,
+                    phase: "record",
+                    index: i,
+                    fraction,
+                    alpha,
+                    cwnd,
+                    trajectory: [...trajectory],
+                    alphas: [...alphas],
+                },
+            };
+            step += 1;
+        }
     }
     yield {
         stepNumber: step,

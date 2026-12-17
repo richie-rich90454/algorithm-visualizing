@@ -56,7 +56,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let comparisons = 0;
     let merges = 0;
 
-    const frame = (description: string, states: Map<number, EntityState>, codeLineNumber: number): VisualFrame => ({
+    const frame = (
+        description: string,
+        states: Map<number, EntityState>,
+        codeLineNumber: number,
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: makeBars(arr, states),
         edges: [],
@@ -89,14 +93,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         width *= 2;
         forward = !forward;
+        yield frame(
+            `Doubled the run width to ${width}; the next pass sweeps ${forward ? "left to right" : "right to left"}.`,
+            new Map(),
+            5,
+        );
     }
+    yield frame(`Run width ${width} reaches the array length ${n}; merging stops.`, new Map(), 6);
 
-    function* mergeRun(left: number, width: number, direction: string): Generator<VisualFrame, void, unknown> {
+    function* mergeRun(
+        left: number,
+        width: number,
+        direction: string,
+    ): Generator<VisualFrame, void, unknown> {
         const mid = Math.min(left + width, n);
         const right = Math.min(left + 2 * width, n);
         if (mid >= right) {
             return;
         }
+        yield frame(
+            `Allocate destination [${left}..${right - 1}] for runs [${left}..${mid - 1}] and [${mid}..${right - 1}].`,
+            new Map(),
+            2,
+        );
         let i = left;
         let j = mid;
         for (let k = left; k < right; k += 1) {
@@ -120,13 +139,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             states,
             3,
         );
+        yield frame(
+            `Copied the merged run [${left}..${right - 1}] back from the auxiliary buffer.`,
+            states,
+            4,
+        );
     }
 
-    const sortedStates = new Map<number, EntityState>(arr.map((_, index) => [index, "sorted" as EntityState]));
+    const sortedStates = new Map<number, EntityState>(
+        arr.map((_, index) => [index, "sorted" as EntityState]),
+    );
     yield frame(
         `Array sorted in ${merges} merges and ${comparisons} comparisons.`,
         sortedStates,
-        6,
+        7,
     );
 }
 

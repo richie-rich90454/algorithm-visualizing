@@ -145,7 +145,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     if (strings.length === 0) {
-        yield frame(new Map(), "No strings to sort; the trie is empty.", 6, { sorted: [] });
+        yield frame(new Map(), "No strings to sort; the trie is empty.", 4, { sorted: [] });
         return;
     }
 

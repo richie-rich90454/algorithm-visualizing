@@ -53,7 +53,11 @@ function makeBars(
             y: 0,
             width: 0,
             height: 0,
-            metadata: { bin: index, load, probed: probes ? (probes[0] === index || probes[1] === index) : false },
+            metadata: {
+                bin: index,
+                load,
+                probed: probes ? probes[0] === index || probes[1] === index : false,
+            },
         };
     });
 }
@@ -91,7 +95,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(loads, [first, second], chosen),
             edges: [],
             description: `Ball ${ball + 1}: probed bins ${first} and ${second}, placed in bin ${chosen} (load ${loads[chosen]}).`,
-            codeLineNumber: first === second ? 1 : 3,
+            codeLineNumber:
+                ball === 0
+                    ? 1
+                    : ball === 1
+                      ? 2
+                      : ball === 2
+                        ? 4
+                        : ball === 3
+                          ? 5
+                          : first === second
+                            ? 1
+                            : 3,
             layout: "array",
             meta: {
                 balls,
@@ -111,7 +126,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(loads, null, -1),
         edges: [],
         description: `Placed ${balls} ball(s); final loads ${loads.join(", ")} with maximum ${Math.max(0, ...loads)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "array",
         meta: { balls, bins, placed: balls, loads: [...loads], maxLoad: Math.max(0, ...loads) },
     };

@@ -45,7 +45,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let x = Number.isFinite(task.start) ? Number(task.start) : 3;
     const a = Number.isFinite(task.a) ? Number(task.a) : -1;
     const b = Number.isFinite(task.b) ? Number(task.b) : 1;
-    const alpha = Number.isFinite(task.alpha) && Number(task.alpha) > 0 && Number(task.alpha) < 1 ? Number(task.alpha) : 0.25;
+    const alpha =
+        Number.isFinite(task.alpha) && Number(task.alpha) > 0 && Number(task.alpha) < 1
+            ? Number(task.alpha)
+            : 0.25;
     const iterations = Math.min(500, Math.max(1, Math.floor(Number(task.iterations ?? 40)) || 40));
     const lo = Math.min(a, b);
     const hi = Math.max(a, b);
@@ -60,10 +63,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Krasnoselskii-Mann iteration on the interval [${lo}, ${hi}] with alpha ${alpha}, starting at x=${x}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { x, tx: T(x), distance: distance(x), projection: clamp(x), alpha, iteration: 0, lo, hi },
+        meta: {
+            x,
+            tx: T(x),
+            distance: distance(x),
+            projection: clamp(x),
+            alpha,
+            iteration: 0,
+            lo,
+            hi,
+        },
     };
 
     let step = 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(x, T(x), distance(x), clamp(x)),
+        edges: [],
+        description: `Current point set to the start value x=${x}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            x,
+            tx: T(x),
+            distance: distance(x),
+            projection: clamp(x),
+            alpha,
+            iteration: 0,
+            lo,
+            hi,
+        },
+    };
+    step += 1;
     for (; step <= iterations; step += 1) {
         const tx = T(x);
         x = (1 - alpha) * x + alpha * tx;
@@ -72,9 +103,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(x, T(x), distance(x), clamp(x)),
             edges: [],
             description: `Iteration ${step}: x=${x.toFixed(8)}, distance to the fixed set ${distance(x).toExponential(3)}.`,
-            codeLineNumber: step === 1 ? 2 : 3,
+            codeLineNumber: step === 2 ? 2 : step === 3 ? 3 : step === 4 ? 4 : 5,
             layout: "array",
-            meta: { x, tx: T(x), distance: distance(x), projection: clamp(x), alpha, iteration: step, lo, hi },
+            meta: {
+                x,
+                tx: T(x),
+                distance: distance(x),
+                projection: clamp(x),
+                alpha,
+                iteration: step,
+                lo,
+                hi,
+            },
         };
     }
 
@@ -82,10 +122,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(x, T(x), distance(x), clamp(x)),
         edges: [],
-        description: `After ${iterations} iterations x=${x.toFixed(10)} and the distance to the fixed set is ${distance(x).toExponential(3)}.`,
-        codeLineNumber: 5,
+        description: `Reached the iteration limit of ${iterations}; leaving the repeat loop.`,
+        codeLineNumber: 6,
         layout: "array",
-        meta: { x, tx: T(x), distance: distance(x), projection: clamp(x), alpha, iteration: iterations, lo, hi, converged: distance(x) < 1e-6 },
+        meta: {
+            x,
+            tx: T(x),
+            distance: distance(x),
+            projection: clamp(x),
+            alpha,
+            iteration: iterations,
+            lo,
+            hi,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(x, T(x), distance(x), clamp(x)),
+        edges: [],
+        description: `After ${iterations} iterations x=${x.toFixed(10)} and the distance to the fixed set is ${distance(x).toExponential(3)}.`,
+        codeLineNumber: 7,
+        layout: "array",
+        meta: {
+            x,
+            tx: T(x),
+            distance: distance(x),
+            projection: clamp(x),
+            alpha,
+            iteration: iterations,
+            lo,
+            hi,
+            converged: distance(x) < 1e-6,
+        },
     };
 }
 

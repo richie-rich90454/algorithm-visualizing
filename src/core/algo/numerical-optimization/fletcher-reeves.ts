@@ -70,6 +70,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(x, y, true),
+        edges: [],
+        description: `First search direction set to the negative gradient (${dx}, ${dy}).`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { x, y, f: objective(x, y), iteration: 0, beta: 0 },
+    };
+    step += 1;
     for (let iteration = 1; iteration <= iterations; iteration += 1) {
         // Exact line search for f = x^2 + 2y^2 with Hessian diag(2, 4).
         const denominator = 2 * dx * dx + 4 * dy * dy;
@@ -77,12 +87,48 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             break;
         }
         const alpha = -(gx * dx + gy * dy) / denominator;
+        if (iteration === 1) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(x, y, true),
+                edges: [],
+                description: `Exact line search along the current direction gives step length ${alpha.toFixed(5)}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { x, y, f: objective(x, y), iteration, beta: 0 },
+            };
+            step += 1;
+        }
         x += alpha * dx;
         y += alpha * dy;
         const ngx = 2 * x;
         const ngy = 4 * y;
+        if (iteration === 1) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(x, y, true),
+                edges: [],
+                description: `Moved to (${x.toFixed(5)}, ${y.toFixed(5)}); gradient is now (${ngx.toFixed(3)}, ${ngy.toFixed(3)}).`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: { x, y, f: objective(x, y), iteration, beta: 0 },
+            };
+            step += 1;
+        }
         const oldNorm = gx * gx + gy * gy;
         const beta = oldNorm === 0 ? 0 : (ngx * ngx + ngy * ngy) / oldNorm;
+        if (iteration === 1) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(x, y, true),
+                edges: [],
+                description: `Fletcher-Reeves weight beta = ${beta.toFixed(5)} from the squared gradient norms.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: { x, y, f: objective(x, y), iteration, beta },
+            };
+            step += 1;
+        }
         yield {
             stepNumber: step,
             entities: makeBars(x, y, true),
@@ -100,6 +146,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         dx = -ngx + beta * dx;
         dy = -ngy + beta * dy;
+        if (iteration === 1) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(x, y, true),
+                edges: [],
+                description: `Combined the new negative gradient with the old direction times beta: (${dx.toFixed(5)}, ${dy.toFixed(5)}).`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: { x, y, f: objective(x, y), iteration, beta },
+            };
+            step += 1;
+        }
         gx = ngx;
         gy = ngy;
     }

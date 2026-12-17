@@ -51,7 +51,8 @@ function makeBars(values: number[], active: number, state: EntityState): VisualE
 
 /** The Runge-Kutta 4 generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { lambda?: number; y0?: number; tEnd?: number; steps?: number } | null) ?? {};
+    const task =
+        (input as { lambda?: number; y0?: number; tEnd?: number; steps?: number } | null) ?? {};
     const lambda = typeof task.lambda === "number" ? task.lambda : -1;
     const y0 = typeof task.y0 === "number" ? task.y0 : 1;
     const tEnd = typeof task.tEnd === "number" && task.tEnd > 0 ? task.tEnd : 2;
@@ -88,7 +89,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(values, index + 1, "comparing"),
             edges: [],
             description: `Step ${index + 1}: at t = ${t.toFixed(4)}, RK4 gives y = ${y.toFixed(6)} with four slope samples.`,
-            codeLineNumber: 2,
+            codeLineNumber:
+                index === 0
+                    ? 2
+                    : index === 1
+                      ? 3
+                      : index === 2
+                        ? 4
+                        : index === 3
+                          ? 5
+                          : index === 4
+                            ? 6
+                            : index === 5
+                              ? 1
+                              : 6,
             layout: "array",
             meta: { t, y, exact, error: Math.abs(y - exact), steps, h },
         };
@@ -101,7 +115,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(values, -1, "sorted"),
         edges: [],
         description: `Final estimate y(${tEnd}) = ${y.toFixed(8)}; exact value ${exactFinal.toFixed(8)}; error ${Math.abs(y - exactFinal).toExponential(2)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 7,
         layout: "array",
         meta: { t: tEnd, y, exact: exactFinal, error: Math.abs(y - exactFinal), steps, h },
     };

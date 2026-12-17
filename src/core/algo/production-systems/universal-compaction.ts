@@ -30,7 +30,8 @@ function makeCells(levels: number[][][], threshold: number): VisualEntity[] {
         const runs = levels[row] ?? [];
         for (let col = 0; col < threshold; col += 1) {
             const run = runs[col];
-            const state: EntityState = run === undefined ? "idle" : col === runs.length - 1 ? "active" : "sorted";
+            const state: EntityState =
+                run === undefined ? "idle" : col === runs.length - 1 ? "active" : "sorted";
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell",
@@ -53,10 +54,18 @@ function snapshot(levels: number[][][]): number[][][] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { batches?: number[][]; threshold?: number; maxLevel?: number } | null) ?? {};
+    const task =
+        (input as { batches?: number[][]; threshold?: number; maxLevel?: number } | null) ?? {};
     const batches: number[][] = Array.isArray(task.batches)
         ? task.batches
-        : [[3, 1], [5, 2], [7, 4], [9, 6], [8, 0], [10, 11]];
+        : [
+              [3, 1],
+              [5, 2],
+              [7, 4],
+              [9, 6],
+              [8, 0],
+              [10, 11],
+          ];
     const threshold = Math.max(2, typeof task.threshold === "number" ? task.threshold : 3);
     const maxLevel = Math.max(1, typeof task.maxLevel === "number" ? task.maxLevel : 3);
     const levels: number[][][] = Array.from({ length: maxLevel + 1 }, () => []);
@@ -66,7 +75,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 0,
         entities: makeCells(levels, threshold),
         edges: [],
-        description: "Each level holds a bounded number of sorted runs; a full level merges upward.",
+        description:
+            "Each level holds a bounded number of sorted runs; a full level merges upward.",
         codeLineNumber: 0,
         layout: "grid",
         meta: { ...base, phase: "init", levels: snapshot(levels), merges: 0 },
@@ -76,6 +86,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let merges = 0;
     for (let batchIndex = 0; batchIndex < batches.length; batchIndex += 1) {
         const batch = batches[batchIndex] ?? [];
+        if (batchIndex === 0) {
+            yield {
+                stepNumber: frameIndex,
+                entities: makeCells(levels, threshold),
+                edges: [],
+                description: `Read ${batches.length} batch(es); every level starts empty.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: {
+                    ...base,
+                    phase: "batch",
+                    batch: batchIndex,
+                    levels: snapshot(levels),
+                    merges,
+                },
+            };
+            frameIndex += 1;
+        }
         levels[0]?.push([...batch].sort((a, b) => a - b));
         yield {
             stepNumber: frameIndex,
@@ -101,14 +129,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: makeCells(levels, threshold),
                     edges: [],
                     description: `Level ${level} had ${threshold} run(s); merged into a run of ${merged.length} key(s) at level ${level + 1}.`,
-                    codeLineNumber: 4,
+                    codeLineNumber: merges === 1 ? 3 : 4,
                     layout: "grid",
                     meta: { ...base, phase: "merge", level, levels: snapshot(levels), merges },
                 };
                 frameIndex += 1;
+                if (merges === 1) {
+                    yield {
+                        stepNumber: frameIndex,
+                        entities: makeCells(levels, threshold),
+                        edges: [],
+                        description: `Moved the merged run up to level ${level + 1}.`,
+                        codeLineNumber: 5,
+                        layout: "grid",
+                        meta: { ...base, phase: "move", level, levels: snapshot(levels), merges },
+                    };
+                    frameIndex += 1;
+                }
             }
         }
     }
+    yield {
+        stepNumber: frameIndex,
+        entities: makeCells(levels, threshold),
+        edges: [],
+        description: `Every level now holds fewer than ${threshold} run(s); compaction loop finished.`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: { ...base, phase: "settled", levels: snapshot(levels), merges },
+    };
+    frameIndex += 1;
     const allKeys: number[] = [];
     for (const runs of levels) {
         for (const run of runs) {
@@ -120,9 +170,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(levels, threshold),
         edges: [],
         description: `After ${batches.length} batch(es) and ${merges} merge(s), ${allKeys.length} key(s) are stored across ${levels.length} level(s).`,
-        codeLineNumber: 6,
+        codeLineNumber: 7,
         layout: "grid",
-        meta: { ...base, phase: "done", levels: snapshot(levels), merges, keys: allKeys.sort((a, b) => a - b) },
+        meta: {
+            ...base,
+            phase: "done",
+            levels: snapshot(levels),
+            merges,
+            keys: allKeys.sort((a, b) => a - b),
+        },
     };
 }
 
@@ -155,7 +211,18 @@ const module: AlgorithmModule = {
     name: "Universal Compaction",
     category: "production-systems",
     complexity: { time: "O(total keys * levels)", space: "O(total keys)" },
-    defaultInput: { batches: [[3, 1], [5, 2], [7, 4], [9, 6], [8, 0], [10, 11]], threshold: 3, maxLevel: 3 },
+    defaultInput: {
+        batches: [
+            [3, 1],
+            [5, 2],
+            [7, 4],
+            [9, 6],
+            [8, 0],
+            [10, 11],
+        ],
+        threshold: 3,
+        maxLevel: 3,
+    },
     visualType: "grid",
     run,
     pseudocode: [

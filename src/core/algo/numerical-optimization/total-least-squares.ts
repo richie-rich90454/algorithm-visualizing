@@ -180,6 +180,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ? task.points.map((point) => [Number(point[0]), Number(point[1])] as [number, number])
         : DEFAULT_POINTS.map((point) => [point[0], point[1]] as [number, number]);
 
+    if (points.length === 0) {
+        yield {
+            stepNumber: 0,
+            entities: [],
+            edges: [],
+            description: "No points to fit; the total-least-squares line is undefined.",
+            codeLineNumber: 0,
+            layout: "point",
+            meta: { count: 0 },
+        };
+        return;
+    }
+
     const result = fit(points);
     const minX = Math.min(...points.map((point) => point[0]));
     const maxX = Math.max(...points.map((point) => point[0]));
@@ -213,7 +226,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     id: "fit-line",
                     sourceId: "line-start",
                     targetId: "line-end",
-                    label: result.vertical ? "x=c" : `y=${result.slope.toFixed(3)}x+${result.intercept.toFixed(3)}`,
+                    label: result.vertical
+                        ? "x=c"
+                        : `y=${result.slope.toFixed(3)}x+${result.intercept.toFixed(3)}`,
                     state: drawn ? "path" : "unvisited",
                     directed: false,
                 },

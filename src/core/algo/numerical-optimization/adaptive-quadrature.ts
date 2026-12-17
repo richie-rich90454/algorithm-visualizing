@@ -166,7 +166,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             layout: "grid",
             meta: meta(left + right, false),
         };
-        if (error <= localTol || depth >= maxDepth) {
+        if (error <= localTol || depth >= maxDepth || intervals.length >= 600) {
             entry.accepted = true;
             const refined = left + right + (left + right - whole) / 15;
             yield {

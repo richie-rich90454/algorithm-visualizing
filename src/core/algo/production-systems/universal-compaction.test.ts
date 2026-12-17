@@ -6,7 +6,11 @@ import type { VisualFrame } from "@/types";
 
 type Levels = number[][][];
 
-function reference(batches: number[][], threshold: number, maxLevel: number): { levels: Levels; merges: number } {
+function reference(
+    batches: number[][],
+    threshold: number,
+    maxLevel: number,
+): { levels: Levels; merges: number } {
     const levels: Levels = Array.from({ length: maxLevel + 1 }, () => []);
     let merges = 0;
     for (const batch of batches) {
@@ -14,7 +18,10 @@ function reference(batches: number[][], threshold: number, maxLevel: number): { 
         for (let level = 0; level < maxLevel; level += 1) {
             const runs = levels[level] ?? [];
             while (runs.length >= threshold) {
-                const merged = runs.splice(0, runs.length).flat().sort((a, b) => a - b);
+                const merged = runs
+                    .splice(0, runs.length)
+                    .flat()
+                    .sort((a, b) => a - b);
                 (levels[level + 1] ?? []).push(merged);
                 merges += 1;
             }
@@ -39,7 +46,18 @@ function checkFrames(frames: VisualFrame[], threshold: number, maxLevel: number)
 describe("UniversalCompaction", () => {
     it("matches an independent compaction scheduler", () => {
         const cases = [
-            { batches: [[3, 1], [5, 2], [7, 4], [9, 6], [8, 0], [10, 11]], threshold: 3, maxLevel: 3 },
+            {
+                batches: [
+                    [3, 1],
+                    [5, 2],
+                    [7, 4],
+                    [9, 6],
+                    [8, 0],
+                    [10, 11],
+                ],
+                threshold: 3,
+                maxLevel: 3,
+            },
             { batches: [[1], [2], [3], [4], [5]], threshold: 2, maxLevel: 2 },
             { batches: [[9, 8, 7], [6, 5, 4], [3, 2, 1], [0]], threshold: 4, maxLevel: 2 },
         ];
@@ -88,8 +106,10 @@ describe("UniversalCompaction", () => {
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
-        for (const _frame of generator) { count += 1; }
-        expect(count).toBe(10);
+        for (const _frame of generator) {
+            count += 1;
+        }
+        expect(count).toBe(13);
         expect(generator.next().done).toBe(true);
     });
 });

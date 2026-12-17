@@ -61,9 +61,10 @@ function makeBars(iterates: number[], done: boolean): VisualEntity[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SteffensenInput | null) ?? {};
     let x = typeof task.x0 === "number" && Number.isFinite(task.x0) ? task.x0 : 1;
-    const iterations = typeof task.iterations === "number"
-        ? Math.max(1, Math.min(100, Math.floor(task.iterations)))
-        : 12;
+    const iterations =
+        typeof task.iterations === "number"
+            ? Math.max(1, Math.min(100, Math.floor(task.iterations)))
+            : 12;
     const iterates: number[] = [x];
     let step = 0;
 
@@ -98,7 +99,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(iterates, false),
             edges: [],
             description: `Step ${iteration}: f(x) = ${fx.toFixed(6)}, f(x+f(x)) = ${fg.toFixed(6)}; new iterate ${x.toFixed(10)}.`,
-            codeLineNumber: converged ? 6 : 4,
+            codeLineNumber:
+                iteration === 1
+                    ? 1
+                    : iteration === 2
+                      ? 2
+                      : iteration === 3
+                        ? 3
+                        : iteration === 4
+                          ? 5
+                          : converged
+                            ? 6
+                            : 4,
             layout: "array",
             meta: { root: x, residual, iteration, converged, values: iterates.slice() },
         };
@@ -110,12 +122,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: makeBars(iterates, false),
+        edges: [],
+        description: converged
+            ? `Residual ${Math.abs(f(x)).toExponential(2)} is below tolerance; stopping.`
+            : `Iteration limit reached with residual ${Math.abs(f(x)).toExponential(2)}; stopping.`,
+        codeLineNumber: 7,
+        layout: "array",
+        meta: { root: x, residual: Math.abs(f(x)), iteration: iterates.length - 1, converged },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
         entities: makeBars(iterates, true),
         edges: [],
         description: `Root approximated as ${x.toFixed(10)} after ${iterates.length - 1} step(s); residual ${Math.abs(f(x)).toExponential(2)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 8,
         layout: "array",
-        meta: { root: x, residual: Math.abs(f(x)), iteration: iterates.length - 1, converged: true },
+        meta: {
+            root: x,
+            residual: Math.abs(f(x)),
+            iteration: iterates.length - 1,
+            converged: true,
+        },
     };
 }
 

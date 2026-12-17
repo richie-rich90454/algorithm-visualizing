@@ -47,12 +47,15 @@ export interface DrrResult {
 export function simulate(inputFlows: FlowInput[], quantum: number): DrrResult {
     const flows: Flow[] = inputFlows.map((flow) => ({
         id: String(flow.id),
-        queue: Array.isArray(flow.packets) ? flow.packets.map((size) => Math.max(0, Math.floor(size))) : [],
+        queue: Array.isArray(flow.packets)
+            ? flow.packets.map((size) => Math.max(0, Math.floor(size)))
+            : [],
         deficit: 0,
     }));
     const sent: string[] = [];
     let rounds = 0;
-    const guard = flows.reduce((total, flow) => total + flow.queue.length + 1, 1) * Math.max(1, quantum);
+    const guard =
+        flows.reduce((total, flow) => total + flow.queue.length + 1, 1) * Math.max(1, quantum);
     while (flows.some((flow) => flow.queue.length > 0) && rounds < guard) {
         rounds += 1;
         for (const flow of flows) {
@@ -93,7 +96,13 @@ function makeCells(flows: Flow[], active: number): VisualEntity[] {
             y: 0,
             width: 0,
             height: 0,
-            metadata: { row: 0, col: index, head, deficit: flow.deficit, pending: flow.queue.length },
+            metadata: {
+                row: 0,
+                col: index,
+                head,
+                deficit: flow.deficit,
+                pending: flow.queue.length,
+            },
         };
     });
 }
@@ -101,18 +110,25 @@ function makeCells(flows: Flow[], active: number): VisualEntity[] {
 /** The deficit round robin generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { flows?: FlowInput[]; quantum?: number } | null) ?? {};
-    const source: FlowInput[] = Array.isArray(task.flows) && task.flows.length > 0
-        ? task.flows.map((flow) => ({
-              id: String(flow.id),
-              packets: Array.isArray(flow.packets) ? flow.packets.map((size) => Math.max(0, Math.floor(size))) : [],
-          }))
-        : [
-              { id: "A", packets: [500, 1000, 1500] },
-              { id: "B", packets: [1000] },
-              { id: "C", packets: [700, 700] },
-          ];
+    const source: FlowInput[] =
+        Array.isArray(task.flows) && task.flows.length > 0
+            ? task.flows.map((flow) => ({
+                  id: String(flow.id),
+                  packets: Array.isArray(flow.packets)
+                      ? flow.packets.map((size) => Math.max(0, Math.floor(size)))
+                      : [],
+              }))
+            : [
+                  { id: "A", packets: [500, 1000, 1500] },
+                  { id: "B", packets: [1000] },
+                  { id: "C", packets: [700, 700] },
+              ];
     const quantum = Math.max(1, Math.floor(task.quantum ?? 1000));
-    const flows: Flow[] = source.map((flow) => ({ ...flow, queue: flow.packets.slice(), deficit: 0 }));
+    const flows: Flow[] = source.map((flow) => ({
+        ...flow,
+        queue: flow.packets.slice(),
+        deficit: 0,
+    }));
     const result = simulate(source, quantum);
 
     yield {
@@ -122,7 +138,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Deficit round robin with quantum ${quantum} over ${flows.length} flow(s).`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 1, cols: flows.length, quantum, sent: [] as string[], rounds: 0, done: false },
+        meta: {
+            rows: 1,
+            cols: flows.length,
+            quantum,
+            sent: [] as string[],
+            rounds: 0,
+            done: false,
+        },
     };
 
     const sent: string[] = [];
@@ -131,6 +154,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const guard = flows.reduce((total, flow) => total + flow.queue.length + 1, 1) * quantum;
     while (flows.some((flow) => flow.queue.length > 0) && rounds < guard) {
         rounds += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(flows, -1),
+            edges: [],
+            description: `Round ${rounds} begins with ${flows.filter((flow) => flow.queue.length > 0).length} flow(s) still queued.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: {
+                rows: 1,
+                cols: flows.length,
+                quantum,
+                sent: sent.slice(),
+                rounds,
+                deficits: flows.map((flow) => flow.deficit),
+            },
+        };
+        step += 1;
         const activeFlows: number[] = [];
         for (let i = 0; i < flows.length; i += 1) {
             const flow = flows[i];
@@ -139,10 +179,51 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             activeFlows.push(i);
             flow.deficit += quantum;
+            if (rounds === 1 && activeFlows.length === 1) {
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(flows, i),
+                    edges: [],
+                    description: `Flow ${flow.id}: the quantum is added to its deficit, now ${flow.deficit}.`,
+                    codeLineNumber: 3,
+                    layout: "grid",
+                    meta: {
+                        rows: 1,
+                        cols: flows.length,
+                        quantum,
+                        sent: sent.slice(),
+                        rounds,
+                        deficits: flows.map((f) => f.deficit),
+                    },
+                };
+                step += 1;
+            }
             while (flow.queue.length > 0 && flow.deficit >= (flow.queue[0] ?? Infinity)) {
                 const size = flow.queue.shift() ?? 0;
                 flow.deficit -= size;
                 sent.push(`${flow.id}:${size}`);
+            }
+            if (activeFlows.length === 1 && (rounds === 1 || rounds === 2)) {
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(flows, i),
+                    edges: [],
+                    description:
+                        rounds === 1
+                            ? `Flow ${flow.id} keeps sending while its deficit covers the head packet; ${flow.deficit} left.`
+                            : `Each packet size was subtracted from the deficit; flow ${flow.id} has ${flow.deficit} left.`,
+                    codeLineNumber: rounds === 1 ? 4 : 5,
+                    layout: "grid",
+                    meta: {
+                        rows: 1,
+                        cols: flows.length,
+                        quantum,
+                        sent: sent.slice(),
+                        rounds,
+                        deficits: flows.map((f) => f.deficit),
+                    },
+                };
+                step += 1;
             }
             if (flow.queue.length === 0) {
                 flow.deficit = 0;
@@ -171,8 +252,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(flows, -1),
         edges: [],
-        description: `All ${sent.length} packet(s) sent in ${result.rounds} round(s) with quantum ${quantum}.`,
+        description: `Every queue is empty after ${rounds} round(s); leaving the service loop.`,
         codeLineNumber: 6,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: flows.length,
+            quantum,
+            sent: sent.slice(),
+            rounds,
+            deficits: flows.map((flow) => flow.deficit),
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(flows, -1),
+        edges: [],
+        description: `All ${sent.length} packet(s) sent in ${result.rounds} round(s) with quantum ${quantum}.`,
+        codeLineNumber: 7,
         layout: "grid",
         meta: {
             rows: 1,

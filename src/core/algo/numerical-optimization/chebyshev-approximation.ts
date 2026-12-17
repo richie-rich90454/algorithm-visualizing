@@ -61,8 +61,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             samples?: number;
         } | null) ?? {};
     const target = task.targetCoefficients ?? [-1, 0, 2];
-    const degree = Math.max(0, Math.floor(task.degree ?? target.length - 1));
-    const samples = Math.max(degree + 2, Math.floor(task.samples ?? 32));
+    const degree = Math.min(64, Math.max(0, Math.floor(task.degree ?? target.length - 1)));
+    const samples = Math.min(256, Math.max(degree + 2, Math.floor(task.samples ?? 32)));
 
     const nodes: number[] = [];
     const values: number[] = [];
