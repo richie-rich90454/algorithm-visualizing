@@ -201,11 +201,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             seed?: number;
         } | null) ?? {};
     const modes = Math.min(6, Math.max(2, Math.floor(Number(task.modes ?? 4)) || 4));
-    const photons = Math.min(5, Math.max(1, Math.floor(Number(task.photons ?? 2)) || 2));
-    const inputModes: number[] =
-        Array.isArray(task.inputModes) && task.inputModes.length === photons
-            ? [...task.inputModes]
-            : Array.from({ length: photons }, (_, index) => index % modes);
+    const photons = Math.min(
+        modes,
+        Math.min(5, Math.max(1, Math.floor(Number(task.photons ?? 2)) || 2)),
+    );
+    const inputModes: number[] = [];
+    if (Array.isArray(task.inputModes)) {
+        for (const raw of task.inputModes) {
+            const mode = Math.floor(Number(raw));
+            if (
+                Number.isInteger(mode) &&
+                mode >= 0 &&
+                mode < modes &&
+                !inputModes.includes(mode) &&
+                inputModes.length < photons
+            )
+                inputModes.push(mode);
+        }
+    }
+    while (inputModes.length < photons) inputModes.push(inputModes.length);
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 11;
     const unitary = fourierUnitary(modes);
     const outcomes = bosonDistribution(unitary, inputModes, photons);

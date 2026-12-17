@@ -44,7 +44,10 @@ export interface Rotation {
 }
 
 /** Eigenvalues and eigenvectors of a symmetric matrix by Jacobi rotations. */
-export function jacobiEigen(input: number[][], maxSweeps = 40): { values: number[]; vectors: number[][]; rotations: Rotation[] } {
+export function jacobiEigen(
+    input: number[][],
+    maxSweeps = 40,
+): { values: number[]; vectors: number[][]; rotations: Rotation[] } {
     const n = input.length;
     const a = input.map((row) => row.map((value) => value));
     const v: number[][] = Array.from({ length: n }, (_, i) =>
@@ -116,7 +119,8 @@ export function sqrtSymmetric(matrix: number[][]): number[][] {
         const scale = Math.sqrt(Math.max(0, values[i] ?? 0));
         for (let r = 0; r < root.length; r += 1) {
             for (let c = 0; c < (root[r]?.length ?? 0); c += 1) {
-                root[r]![c] = (root[r]![c] ?? 0) + scale * (vectors[r]?.[i] ?? 0) * (vectors[c]?.[i] ?? 0);
+                root[r]![c] =
+                    (root[r]![c] ?? 0) + scale * (vectors[r]?.[i] ?? 0) * (vectors[c]?.[i] ?? 0);
             }
         }
     }
@@ -153,12 +157,18 @@ export function densityFrom(amplitudes: number[]): number[][] {
 }
 
 /** The 4 by 4 cells of one matrix. */
-function makeCells(matrix: number[][], pivot: { p: number; q: number } | null, done: boolean): VisualEntity[] {
+function makeCells(
+    matrix: number[][],
+    pivot: { p: number; q: number } | null,
+    done: boolean,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let row = 0; row < 4; row += 1) {
         for (let col = 0; col < 4; col += 1) {
             const value = matrix[row]?.[col] ?? 0;
-            const isPivot = pivot !== null && ((row === pivot.p && col === pivot.q) || (row === pivot.q && col === pivot.p));
+            const isPivot =
+                pivot !== null &&
+                ((row === pivot.p && col === pivot.q) || (row === pivot.q && col === pivot.p));
             const state: EntityState = done
                 ? row === col
                     ? "sorted"
@@ -188,10 +198,14 @@ function makeCells(matrix: number[][], pivot: { p: number; q: number } | null, d
 /** The concurrence generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { amplitudes?: number[]; rho?: number[][] } | null) ?? {};
-    const amplitudes = Array.isArray(task.amplitudes) && task.amplitudes.length === 4 ? task.amplitudes : [0.8, 0, 0, 0.6];
-    const rho = Array.isArray(task.rho) && task.rho.length === 4
-        ? task.rho.map((row) => [0, 1, 2, 3].map((col) => row[col] ?? 0))
-        : densityFrom(amplitudes);
+    const amplitudes =
+        Array.isArray(task.amplitudes) && task.amplitudes.length === 4
+            ? task.amplitudes
+            : [0.8, 0, 0, 0.6];
+    const rho =
+        Array.isArray(task.rho) && task.rho.length === 4
+            ? task.rho.map((row) => [0, 1, 2, 3].map((col) => row[col] ?? 0))
+            : densityFrom(amplitudes);
     const result = concurrenceOf(rho);
     let step = 0;
 
@@ -264,7 +278,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: meta("rotate", false),
         };
     }
-    const diagonal = result.product.map((row, i) => row.map((value, j) => (i === j ? value : 0)));
+    const diagonal = result.product.map((row, i) =>
+        row.map((_value, j) => (i === j ? Math.max(0, diagonalization.values[i] ?? 0) : 0)),
+    );
     yield {
         stepNumber: step++,
         entities: makeCells(diagonal, null, false),

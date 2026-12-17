@@ -29,7 +29,9 @@ describe("Boson sampling (exact small simulation)", () => {
     });
 
     it("permanent of a matrix of ones equals n factorial", () => {
-        const ones = Array.from({ length: 4 }, () => Array.from({ length: 4 }, () => ({ re: 1, im: 0 })));
+        const ones = Array.from({ length: 4 }, () =>
+            Array.from({ length: 4 }, () => ({ re: 1, im: 0 })),
+        );
         expect(permanent(ones).re).toBeCloseTo(24, 10);
     });
 
@@ -51,7 +53,11 @@ describe("Boson sampling (exact small simulation)", () => {
             { modes: 5, photons: 3, input: [0, 2, 4] },
         ];
         for (const testCase of cases) {
-            const outcomes = bosonDistribution(fourierUnitary(testCase.modes), testCase.input, testCase.photons);
+            const outcomes = bosonDistribution(
+                fourierUnitary(testCase.modes),
+                testCase.input,
+                testCase.photons,
+            );
             const total = outcomes.reduce((sum, outcome) => sum + outcome.probability, 0);
             expect(total).toBeCloseTo(1, 8);
             expect(outcomes.every((outcome) => outcome.probability >= -1e-12)).toBe(true);
@@ -73,6 +79,13 @@ describe("Boson sampling (exact small simulation)", () => {
         expect(Number(final?.["probabilitySum"])).toBeCloseTo(1, 8);
         expect(String(final?.["sampled"])).toMatch(/^\(\d+,\d+,\d+,\d+\)$/);
         expect(Array.isArray(final?.["distribution"])).toBe(true);
+    });
+
+    it("sanitizes input modes to distinct valid modes", () => {
+        const frames = [...mod.run({ modes: 3, photons: 4, inputModes: [0, 9, 0, 1] })];
+        const final = frames[frames.length - 1]?.meta;
+        expect(Number(final?.["probabilitySum"])).toBeCloseTo(1, 8);
+        expect(frames[0]?.description).toContain("[0, 1, 2]");
     });
 
     it("terminates cleanly", () => {

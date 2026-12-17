@@ -5,13 +5,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import mod, {
-    concurrenceOf,
-    densityFrom,
-    jacobiEigen,
-    matMul,
-    sqrtSymmetric,
-} from "./concurrence";
+import mod, { concurrenceOf, densityFrom, jacobiEigen, matMul, sqrtSymmetric } from "./concurrence";
 import type { VisualFrame } from "@/types";
 
 /** Schmidt-based concurrence of a pure two-qubit state. */
@@ -71,7 +65,9 @@ describe("Concurrence", () => {
     });
 
     it("gives the known Bell and Werner values", () => {
-        expect(concurrenceOf(densityFrom([Math.SQRT1_2, 0, 0, Math.SQRT1_2])).concurrence).toBeCloseTo(1, 8);
+        expect(
+            concurrenceOf(densityFrom([Math.SQRT1_2, 0, 0, Math.SQRT1_2])).concurrence,
+        ).toBeCloseTo(1, 8);
         expect(concurrenceOf(densityFrom([1, 0, 0, 0])).concurrence).toBeCloseTo(0, 8);
         for (const p of [0, 0.25, 1 / 3, 0.5, 0.75, 1]) {
             const expected = Math.max(0, (3 * p - 1) / 2);
@@ -100,25 +96,49 @@ describe("Concurrence", () => {
         expect(values.reduce((sum, value) => sum + value, 0)).toBeCloseTo(trace, 9);
         for (let i = 0; i < 4; i += 1) {
             const vector = vectors.map((row) => row[i] ?? 0);
-            const applied = matrix.map((row) => row.reduce((sum, value, j) => sum + value * vector[j]!, 0));
+            const applied = matrix.map((row) =>
+                row.reduce((sum, value, j) => sum + value * vector[j]!, 0),
+            );
             const residual = applied.map((value, j) => value - (values[i] ?? 0) * vector[j]!);
-            expect(Math.sqrt(residual.reduce((sum, value) => sum + value * value, 0))).toBeLessThan(1e-8);
+            expect(Math.sqrt(residual.reduce((sum, value) => sum + value * value, 0))).toBeLessThan(
+                1e-8,
+            );
         }
-        const gram = matMul(vectors.map((row) => [...row]), vectors.map((_, i) => vectors.map((row) => row[i] ?? 0)));
-        gram.forEach((row, i) => row.forEach((value, j) => expect(value).toBeCloseTo(i === j ? 1 : 0, 9)));
+        const gram = matMul(
+            vectors.map((row) => [...row]),
+            vectors.map((_, i) => vectors.map((row) => row[i] ?? 0)),
+        );
+        gram.forEach((row, i) =>
+            row.forEach((value, j) => expect(value).toBeCloseTo(i === j ? 1 : 0, 9)),
+        );
     });
 
     it("takes a square root that squares back to the matrix", () => {
         const matrix = densityFrom([0.8, 0, 0, 0.6]);
         const root = sqrtSymmetric(matrix);
         const squared = matMul(root, root);
-        squared.forEach((row, i) => row.forEach((value, j) => expect(value).toBeCloseTo(matrix[i]?.[j] ?? 0, 9)));
+        squared.forEach((row, i) =>
+            row.forEach((value, j) => expect(value).toBeCloseTo(matrix[i]?.[j] ?? 0, 9)),
+        );
     });
 
     it("produces identical frames on every run", () => {
         const first = [...mod.run(mod.defaultInput)].map((frame) => JSON.stringify(frame));
         const second = [...mod.run(mod.defaultInput)].map((frame) => JSON.stringify(frame));
         expect(first).toEqual(second);
+    });
+
+    it("shows the true eigenvalues on the diagonal frame", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        const diagonalFrame = frames.find((frame) =>
+            frame.description.startsWith("B is diagonal"),
+        )!;
+        const shown = diagonalFrame.entities
+            .filter((entity) => entity.metadata["diagonal"] === true)
+            .map((entity) => entity.value)
+            .sort((a, b) => b - a);
+        const eigenvalues = (diagonalFrame.meta["eigenvalues"] as number[]).sort((a, b) => b - a);
+        shown.forEach((value, index) => expect(value).toBeCloseTo(eigenvalues[index]!, 12));
     });
 
     it("has well-formed frames and terminates", () => {

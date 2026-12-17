@@ -183,7 +183,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: [],
         description:
             after === 0
-                ? `Applied ${type} correction on qubit ${identified}; all checks read zero and the state is restored.`
+                ? identified >= 0
+                    ? `Applied ${type} correction on qubit ${identified}; all checks read zero and the state is restored.`
+                    : "No correction was needed; all checks read zero."
                 : "Correction did not clear the syndrome.",
         codeLineNumber: 4,
         layout: "array",
