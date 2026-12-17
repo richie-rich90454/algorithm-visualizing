@@ -22,4 +22,11 @@ describe("RollingHash2d", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("finds the pattern at every matching position", () => {
+        const list = [...rollingHash2d.run(rollingHash2d.defaultInput)];
+        const final = list[list.length - 1];
+        expect(final?.meta.matches).toBe(1);
+        expect(final?.description).toContain("(0,2)");
+    });
 });

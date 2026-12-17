@@ -22,7 +22,16 @@ describe("RangeEncoding", () => {
     });
 
     it("round-trips every message through a single integer tag", () => {
-        const messages = ["a", "ab", "aab", "abracadabra", "aaaa", "abcabc", "mississippi", "zzzzzyx"];
+        const messages = [
+            "a",
+            "ab",
+            "aab",
+            "abracadabra",
+            "aaaa",
+            "abcabc",
+            "mississippi",
+            "zzzzzyx",
+        ];
         for (const message of messages) {
             const frames = [...module.run({ message })];
             checkFrames(frames);
@@ -43,6 +52,14 @@ describe("RangeEncoding", () => {
         const last = frames[frames.length - 1]!;
         expect(last.meta.length).toBe(32);
         expect(last.meta.decoded).toBe(long.slice(0, 32));
+    });
+
+    it("round-trips 32 distinct symbols without collapsing the interval", () => {
+        const message = "abcdefghijklmnopqrstuvwxyz012345";
+        const frames = [...module.run({ message })];
+        const last = frames[frames.length - 1]!;
+        expect(last.meta.decoded).toBe(message);
+        expect(BigInt(last.meta.high as string)).toBeGreaterThan(BigInt(last.meta.low as string));
     });
 
     it("falls back to a default on empty input", () => {

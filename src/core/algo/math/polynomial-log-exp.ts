@@ -167,12 +167,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    // exp: iterate E ← E + (A − ln(E))·E a few times (naive Newton).
+    // exp: Newton iteration E ← E·(1 + A − ln E) on A − A(0), doubling precision.
+    const shift = coeffs[0] ?? 0;
+    const reduced = [0, ...coeffs.slice(1)];
     let exp = [1];
-    for (let round = 0; round < 3; round += 1) {
-        // Approximate ln(exp) by its first few terms.
-        const lenE = Math.min(exp.length, coeffs.length);
-        const eInv = [1 / (exp[0] ?? 1)];
+    while (exp.length < coeffs.length) {
+        const lenE = Math.min(exp.length * 2, coeffs.length);
+        // Inverse of exp truncated to lenE.
+        let eInv = [1 / (exp[0] ?? 1)];
         let el = 1;
         while (el < lenE) {
             el = Math.min(el * 2, lenE);
@@ -182,16 +184,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             const EB = multiply(exp.slice(0, el), B);
             const twoMinus = [2 - (EB[0] ?? 0), ...EB.slice(1).map((v) => -v)];
-            eInv.length = 0;
-            eInv.push(...multiply(B, twoMinus).slice(0, el));
+            eInv = multiply(B, twoMinus).slice(0, el);
         }
-        const lnE = integral(multiply(derivative(exp.slice(0, lenE)), eInv).slice(0, lenE)).slice(
-            0,
-            lenE,
-        );
-        const diff = coeffs.slice(0, lenE).map((c, i) => c - (lnE[i] ?? 0));
-        exp = multiply(exp, [1, ...diff.slice(1)]).slice(0, lenE);
+        const lnE = integral(multiply(derivative(exp), eInv).slice(0, lenE)).slice(0, lenE);
+        const diff = reduced.slice(0, lenE).map((c, i) => c - (lnE[i] ?? 0));
+        exp = multiply(exp, [1 + (diff[0] ?? 0), ...diff.slice(1)]).slice(0, lenE);
     }
+    const scale = Math.exp(shift);
+    exp = exp.map((value) => value * scale);
 
     const finalStates = new Map<number, EntityState>();
     for (let i = 0; i < exp.length; i += 1) {

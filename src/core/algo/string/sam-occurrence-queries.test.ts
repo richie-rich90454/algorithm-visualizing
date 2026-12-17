@@ -22,4 +22,14 @@ describe("SAM Occurrences", () => {
         }
         expect(n).toBeGreaterThan(0);
     });
+
+    it("counts every occurrence and reports absence", () => {
+        const count = (text: string, pattern: string): number => {
+            const list = [...mod.run({ text, pattern })];
+            return Number(list[list.length - 1]?.meta.count);
+        };
+        expect(count("ababa", "aba")).toBe(2);
+        expect(count("aaaa", "aa")).toBe(3);
+        expect(count("abc", "xyz")).toBe(0);
+    });
 });

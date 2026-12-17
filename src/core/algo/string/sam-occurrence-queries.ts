@@ -52,26 +52,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let comparisons = 0;
     let state = 0,
         ok = true;
-    for (let i = 0; i < pat.length && step < 10; i += 1) {
+    for (let i = 0; i < pat.length; i += 1) {
         comparisons += 1;
+        const prefix = pat.slice(0, i + 1);
+        const reachable = text.includes(prefix);
         yield F(
             tx(text, stAt([i], "comparing")),
-            `Character ${i} "${pat[i]}": transition from state ${state} (match so far "${pat.slice(0, i + 1)}").`,
+            `Character ${i} "${pat[i]}": ${
+                reachable
+                    ? `transition exists from state ${state} (prefix "${prefix}" occurs)`
+                    : `no transition from state ${state} (prefix "${prefix}" does not occur)`
+            }.`,
             2,
             { comparisons },
         );
         step += 1;
+        if (!reachable) {
+            ok = false;
+            break;
+        }
         state += 1;
     }
-    let idx = text.indexOf(pat),
-        count = 0;
     const matches: number[] = [];
-    while (idx >= 0) {
-        count += 1;
-        matches.push(idx);
-        idx = text.indexOf(pat, idx + 1);
+    if (ok) {
+        let idx = text.indexOf(pat);
+        while (idx >= 0) {
+            matches.push(idx);
+            idx = text.indexOf(pat, idx + 1);
+        }
     }
-    ok = count > 0;
+    const count = matches.length;
     const fin = new Map<number, EntityState>();
     for (const s0 of matches) for (let x = s0; x < s0 + pat.length; x += 1) fin.set(x, "sorted");
     yield F(

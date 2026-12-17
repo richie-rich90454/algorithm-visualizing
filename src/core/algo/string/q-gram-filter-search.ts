@@ -59,12 +59,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     const matches: number[] = [];
     let comparisons = 0;
-    for (let i = 0; i + pat.length <= text.length && step < 10; i += 1) {
+    for (let i = 0; i + pat.length <= text.length; i += 1) {
         comparisons += 1;
         const w = text.slice(i, i + pat.length);
         const wg = new Set(grams(w));
         const common = pg.filter((g) => wg.has(g)).length;
-        const need = Math.max(0, pg.length - q + 1 - 1);
+        const need = pg.length;
         if (common >= need && w === pat) {
             matches.push(i);
             yield F(
@@ -99,7 +99,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         tx(text, fin),
         matches.length
             ? `"${pat}" found at ${matches.join(", ")}.`
-            : `${pat}" does not occur in the text."`,
+            : `"${pat}" does not occur in the text.`,
         4,
         { comparisons, matches },
     );

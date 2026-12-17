@@ -37,10 +37,10 @@ interface Model {
     total: bigint;
 }
 
-/** Fixed-point scale: a 64-bit interval keeps long messages exact. */
-const SCALE = 1n << 64n;
+/** Fixed-point scale: 256 bits keep the interval exact for MAX_LENGTH distinct symbols. */
+const SCALE = 1n << 256n;
 
-/** Limit the message so the interval never underflows the 64-bit scale. */
+/** Limit the message so the interval never underflows to zero width. */
 const MAX_LENGTH = 32;
 
 /** Build a frequency model with deterministic symbol ordering. */

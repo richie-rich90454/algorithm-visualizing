@@ -22,4 +22,11 @@ describe("Q-Gram Filter", () => {
         }
         expect(n).toBeGreaterThan(0);
     });
+
+    it("finds every occurrence in a longer text", () => {
+        const text = "abc".repeat(10);
+        const list = [...mod.run({ text, pattern: "abc", q: 2 })];
+        const final = list[list.length - 1];
+        expect(final?.meta.matches).toEqual([0, 3, 6, 9, 12, 15, 18, 21, 24, 27]);
+    });
 });

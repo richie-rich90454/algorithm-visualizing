@@ -22,4 +22,11 @@ describe("RabinKarpDouble", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("reports every match of an overlapping pattern", () => {
+        const list = [...rabinKarpDouble.run({ text: "aaaa", pattern: "aa" })];
+        const final = list[list.length - 1];
+        expect(final?.meta.matches).toBe(3);
+        expect(final?.description).toContain("0, 1, 2");
+    });
 });

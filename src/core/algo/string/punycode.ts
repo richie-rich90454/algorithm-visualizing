@@ -136,15 +136,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
     step += 1;
 
-    if (handled < codePoints.length) {
+    if (basic > 0 && handled < codePoints.length) {
         output.push("-");
-        yield frame(1, `Append the delimiter; ${codePoints.length - handled} code point(s) still to encode.`, {
-            output: output.join(""),
-            handled,
-            n: INITIAL_N,
-            delta: 0,
-            bias: INITIAL_BIAS,
-        });
+        yield frame(
+            1,
+            `Append the delimiter; ${codePoints.length - handled} code point(s) still to encode.`,
+            {
+                output: output.join(""),
+                handled,
+                n: INITIAL_N,
+                delta: 0,
+                bias: INITIAL_BIAS,
+            },
+        );
         step += 1;
     }
 
@@ -217,13 +221,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         delta += 1;
         n += 1;
 
-        yield frame(5, `Advance n to ${n}; ${handled} of ${codePoints.length} code points encoded.`, {
-            output: output.join(""),
-            handled,
-            n,
-            delta,
-            bias,
-        });
+        yield frame(
+            5,
+            `Advance n to ${n}; ${handled} of ${codePoints.length} code points encoded.`,
+            {
+                output: output.join(""),
+                handled,
+                n,
+                delta,
+                bias,
+            },
+        );
         step += 1;
     }
 

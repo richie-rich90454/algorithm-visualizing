@@ -98,4 +98,16 @@ describe("Punycode", () => {
         const defaultFinal = frames()[frames().length - 1];
         expect(defaultFinal?.meta.output).toBe("mnchen-3ya");
     });
+
+    it("matches RFC 3492 reference vectors", () => {
+        const cases: [string, string][] = [
+            ["日本語", "wgv71a119e"],
+            ["bücher", "bcher-kva"],
+            ["mañana", "maana-pta"],
+        ];
+        for (const [text, expected] of cases) {
+            const list = frames({ text });
+            expect(list[list.length - 1]?.meta.output).toBe(expected);
+        }
+    });
 });

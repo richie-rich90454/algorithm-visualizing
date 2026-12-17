@@ -26,12 +26,19 @@ interface Table {
 
 function buildTable(text: string): Table {
     const counts = new Map<string, number>();
-    for (const ch of text) counts.set(ch, (counts.get(ch) ?? 0) + 1);
+    // Index by UTF-16 code unit to match the encode/decode loops.
+    for (let i = 0; i < text.length; i += 1) {
+        const ch = text[i] as string;
+        counts.set(ch, (counts.get(ch) ?? 0) + 1);
+    }
     const symbols = [...counts.keys()].sort();
     const n = text.length;
     const freq = new Map<string, number>();
     for (const symbol of symbols) {
-        freq.set(symbol, n > 0 ? Math.max(1, Math.floor(((counts.get(symbol) ?? 0) * TOTAL) / n)) : 0);
+        freq.set(
+            symbol,
+            n > 0 ? Math.max(1, Math.floor(((counts.get(symbol) ?? 0) * TOTAL) / n)) : 0,
+        );
     }
     let sum = symbols.reduce((acc, symbol) => acc + (freq.get(symbol) ?? 0), 0);
     let index = 0;
@@ -79,7 +86,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             metadata: { row: 0, col: index, symbol },
         }));
 
-    const stateCells = (state: number, symbol: string, emittedCount: number, decoded: string): VisualEntity[] => [
+    const stateCells = (
+        state: number,
+        symbol: string,
+        emittedCount: number,
+        decoded: string,
+    ): VisualEntity[] => [
         {
             id: "state",
             type: "cell" as const,
@@ -162,7 +174,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     if (text.length > 0) {
         yield frame(
-            [...tableCells(text[text.length - 1]), ...stateCells(state, text[text.length - 1], 0, "")],
+            [
+                ...tableCells(text[text.length - 1]),
+                ...stateCells(state, text[text.length - 1], 0, ""),
+            ],
             `Encoding starts at the last character "${text[text.length - 1]}" and walks backward.`,
             2,
         );

@@ -219,7 +219,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: [],
         description:
             matches.length === 0
-                ? `"2x2 pattern" not found in the 4x4 grid.`
+                ? `Pattern not found in the ${rows}×${cols} grid.`
                 : `Pattern found at ${matches.map(([r, c]) => `(${r},${c})`).join(", ")}.`,
         codeLineNumber: 4,
         layout: "grid",
