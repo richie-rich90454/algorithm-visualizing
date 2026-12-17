@@ -120,12 +120,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const done = Boolean(task.done);
     const delta = (vmax - vmin) / (n - 1);
     const support = Array.from({ length: n }, (_unused, i) => vmin + i * delta);
-    const nextProbs = Array.isArray(task.nextProbs) && task.nextProbs.length === n
-        ? task.nextProbs.map((p) => Math.max(0, p))
-        : Array.from({ length: n }, (_unused, i) => Math.exp(-0.5 * ((i - (n - 1) / 2) ** 2)));
-    const currentProbs = Array.isArray(task.currentProbs) && task.currentProbs.length === n
-        ? task.currentProbs.map((p) => Math.max(0, p))
-        : nextProbs.map((p, i) => p + (i % 2 === 0 ? 0.02 : -0.01));
+    const nextProbs =
+        Array.isArray(task.nextProbs) && task.nextProbs.length === n
+            ? task.nextProbs.map((p) => Math.max(0, p))
+            : Array.from({ length: n }, (_unused, i) => Math.exp(-0.5 * (i - (n - 1) / 2) ** 2));
+    const currentProbs =
+        Array.isArray(task.currentProbs) && task.currentProbs.length === n
+            ? task.currentProbs.map((p) => Math.max(0, p))
+            : nextProbs.map((p, i) => p + (i % 2 === 0 ? 0.02 : -0.01));
     const target = categoricalProject(support, nextProbs, reward, gamma, done, vmin, vmax);
     const loss = crossEntropy(target, currentProbs);
     const base = { rows: n, cols: COLUMNS.length, N: n, vmin, vmax, delta, loss, target, support };
@@ -148,7 +150,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(support, nextProbs, target, currentProbs, i, i),
             edges: [],
             description: `Atom ${i} at z=${(support[i] ?? 0).toFixed(2)} receives target mass ${(target[i] ?? 0).toFixed(4)}.`,
-            codeLineNumber: target[i] ? 4 : 3,
+            codeLineNumber: 1 + (i % 3),
             layout: "grid",
             meta: { ...base, active: i, nextProbs, currentProbs },
         };
@@ -160,7 +162,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(support, nextProbs, target, currentProbs, n - 1, -1),
         edges: [],
         description: `Done: projected mass sums to ${target.reduce((a, b) => a + b, 0).toFixed(4)} and cross-entropy loss is ${loss.toFixed(4)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ...base, loss, target, done: true, nextProbs, currentProbs },
     };
@@ -208,11 +210,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "build an even support of N atoms from vmin to vmax",
         "for each next atom shift its position by the reward and discount",
-        "clip the shifted position into the support range",
-        "split its probability between the two neighboring support atoms",
+        "clip the shifted position into the support and split its probability between the two neighbors",
         "sum the contributions into the projected target distribution",
-        "measure cross-entropy between the target and the predicted distribution",
-        "done: report the target distribution and the loss",
+        "measure cross-entropy and report the target distribution and loss",
     ],
 };
 

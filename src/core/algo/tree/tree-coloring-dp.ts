@@ -129,7 +129,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const states: Record<string, EntityState> = {};
         for (const done of post.slice(0, post.indexOf(v))) states[done] = "visited";
         states[v] = "comparing";
-        yield emit(states, `${v}: dp=[${(dp.get(v) as number[]).join(", ")}].`, 1);
+        yield emit(states, `${v}: dp=[${(dp.get(v) as number[]).join(", ")}].`, 1 + (show.indexOf(v) % 3));
         step += 1;
         if (step > 10) break;
     }

@@ -180,7 +180,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(phase, gate, cell, hidden, t),
             edges: [],
             description: `Gates: input ${iGate.toFixed(3)}, forget ${fGate.toFixed(3)}, output ${oGate.toFixed(3)}, candidate ${candidate.toFixed(3)}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { rows: 4, cols: count, t, i: iGate, f: fGate, o: oGate, g: candidate, c, h },
         };
@@ -194,7 +194,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(phase, gate, cell, hidden, t),
             edges: [],
             description: `Cell c = k * (f * c + i * g) + (1 - k) * c = ${c.toFixed(4)}.`,
-            codeLineNumber: 6,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { rows: 4, cols: count, t, k, c, h },
         };
@@ -207,7 +207,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(phase, gate, cell, hidden, t),
             edges: [],
             description: `Hidden h = o * tanh(c) = ${h.toFixed(4)}.`,
-            codeLineNumber: 7,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { rows: 4, cols: count, t, c, h },
         };
@@ -219,7 +219,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(phase, gate, cell, hidden, count),
         edges: [],
         description: `Done: hidden states [${hidden.map((value) => (value as number).toFixed(3)).join(", ")}].`,
-        codeLineNumber: 8,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { rows: 4, cols: count, hidden: hidden.map((value) => value ?? 0), final: true },
     };
@@ -270,14 +270,10 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "read the input sequence x, period tau, phase shift s, on ratio r, and LSTM weights",
+        "read the input sequence, period, shift, on ratio, and LSTM weights",
         "initialize cell c = 0 and hidden h = 0",
-        "for each time step t",
-        "  phase phi = ((t - s) mod tau) / tau",
-        "  time gate k = triangular pulse of width r starting at phi = 0",
-        "  compute gates i, f, o, and candidate g from x[t] and h",
-        "  cell c = k * (f * c + i * g) + (1 - k) * c",
-        "  hidden h = o * tanh(c)",
+        "for each time step compute the phase and the time gate",
+        "compute gates and candidate, then update cell and hidden state",
         "report the hidden state sequence",
     ],
 };

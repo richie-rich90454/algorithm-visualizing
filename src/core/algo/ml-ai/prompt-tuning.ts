@@ -228,7 +228,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(prompt, active),
             edges: [],
             description: `Step ${iter + 1}: gradient step on the soft prompt, loss ${loss.toFixed(4)}.`,
-            codeLineNumber: 1 + (iter % 6),
+            codeLineNumber: 1 + (iter % 4),
             layout: "grid",
             meta: {
                 rows,
@@ -248,7 +248,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(prompt, new Map(Array.from({ length: rows * width }, (_, i) => [i, "sorted"] as [number, EntityState]))),
         edges: [],
         description: `Done: loss ${lossHistory[lossHistory.length - 1]?.toFixed(4)} with ${(accuracy(examples, labels, prompt, weights, bias) * 100).toFixed(0)} percent accuracy; base weights untouched.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows,
@@ -325,12 +325,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "freeze the classifier weights and bias",
         "initialize a short trainable soft prompt",
-        "prepend the prompt to each input and pool the results",
-        "compute the frozen classifier probabilities",
-        "differentiate the cross-entropy loss with respect to the prompt",
-        "move the prompt against its gradient",
-        "repeat for the requested number of steps",
-        "done: report the final loss, accuracy, and unchanged weights",
+        "prepend the prompt, pool, and compute frozen classifier probabilities",
+        "differentiate the cross-entropy loss with respect to the prompt and move it",
+        "repeat for the requested steps; done: report loss, accuracy, and unchanged weights",
     ],
 };
 

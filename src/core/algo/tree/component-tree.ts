@@ -175,7 +175,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             active = leaf.id;
             yield snapshot(
                 `Position ${position} (value ${values[position]}) is a local maximum, so open leaf ${leaf.id}.`,
-                3,
+                4,
                 leaf.id,
                 { position, level: values[position] },
             );
@@ -188,7 +188,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             active = unary.id;
             yield snapshot(
                 `Position ${position} (value ${values[position]}) opens unary component ${unary.id} above ${child}.`,
-                2,
+                3,
                 unary.id,
                 { position, level: values[position] },
             );
@@ -200,7 +200,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             active = merge.id;
             yield snapshot(
                 `Position ${position} (value ${values[position]}) joins ${childIds.length} components into ${merge.id}.`,
-                4,
+                5,
                 merge.id,
                 { position, level: values[position], merged: childIds.length },
             );
@@ -213,7 +213,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         nodeOfRep[position] = active;
         yield snapshot(
             `Union ${roots.size} component(s) under representative ${position} (node ${active}).`,
-            5,
+            2,
             active,
             { position, merged: roots.size },
         );
@@ -342,10 +342,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the signal and sort positions by decreasing value",
         "activate a position and find its active neighbor components",
+        "union the joined components under the new representative",
         "on a slope, open a unary node above the one component",
         "at a local maximum, open a new leaf component",
         "at a saddle, open a merge node above the components it joins",
-        "union the joined components under the new representative",
         "suppress unary chains to keep only maxima, saddles, and the root",
         "done: the component at the minimum value is the root",
     ],

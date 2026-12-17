@@ -147,7 +147,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: cells(current, -1),
             edges: [],
             description: `Total mass ${S.toFixed(4)}: beliefs ${current.belief.map((b) => b.toFixed(4)).join(", ")}, uncertainty ${current.uncertainty.toFixed(4)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "grid",
             meta: metaOf(current, epoch + 1),
         };
@@ -158,7 +158,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: cells(current, targetClass),
             edges: [],
             description: `Evidential loss ${current.loss.toFixed(6)} = uncertainty plus squared belief error for target class ${targetClass}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "grid",
             meta: metaOf(current, epoch + 1),
         };
@@ -189,7 +189,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             })),
             edges: [],
             description: `Gradient ${gradient.map((g) => g.toFixed(4)).join(", ")} applied with learning rate ${lr}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { gradient, lr, ...metaOf(current, epoch + 1) },
         };
@@ -201,7 +201,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: cells(current, targetClass),
             edges: [],
             description: `Recorded epoch ${epoch + 1}: loss ${current.loss.toFixed(6)}, uncertainty ${current.uncertainty.toFixed(4)}, beliefs ${current.belief.map((b) => b.toFixed(4)).join(", ")}.`,
-            codeLineNumber: 6,
+            codeLineNumber: 4,
             layout: "grid",
             meta: metaOf(current, epoch + 1),
         };
@@ -213,7 +213,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(current, targetClass),
         edges: [],
         description: `Done: final beliefs ${current.belief.map((b) => b.toFixed(4)).join(", ")} with uncertainty ${current.uncertainty.toFixed(4)} and loss ${current.loss.toFixed(6)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ...metaOf(current, epochs), epochs, targetClass },
     };
@@ -254,12 +254,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize the class logits to zero",
         "for each epoch",
-        "convert the logits to evidence with the exponential and add one for the Dirichlet parameters",
-        "compute the total evidence, the belief masses, and the uncertainty",
-        "compute the evidential loss against the one-hot target",
-        "compute the gradient of the loss and update the logits",
-        "record the evidence, beliefs, uncertainty, and loss",
-        "done: report the final beliefs and uncertainty",
+        "convert logits to evidence and Dirichlet parameters, then compute beliefs and uncertainty",
+        "compute the evidential loss and update the logits from its gradient",
+        "record evidence, beliefs, uncertainty and loss; done: report final beliefs and uncertainty",
     ],
 };
 

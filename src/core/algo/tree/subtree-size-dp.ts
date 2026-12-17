@@ -45,14 +45,19 @@ function build(
     states: Map<string, EntityState>,
 ): { entities: VisualEntity[]; edges: VisualEdge[] } {
     return {
-        entities: makeTreeNodes(parentMap, ids).map((n) => ({ ...n, state: states.get(n.id) ?? "unvisited" })),
+        entities: makeTreeNodes(parentMap, ids).map((n) => ({
+            ...n,
+            state: states.get(n.id) ?? "unvisited",
+        })),
         edges: makeTreeEdges(parentMap, ids),
     };
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const parentMap = new Map<string, string | null>(Object.entries(task.parentMap ?? DEFAULT_PARENTS));
+    const parentMap = new Map<string, string | null>(
+        Object.entries(task.parentMap ?? DEFAULT_PARENTS),
+    );
     const ids = task.ids ?? Object.keys(DEFAULT_PARENTS);
     const n = ids.length;
     let step = 0;
@@ -73,7 +78,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: [],
             edges: [],
             description: "An empty tree has no subtree sizes to compute.",
-            codeLineNumber: 7,
+            codeLineNumber: 4,
             layout: "tree",
             meta: { nodes: [], sizes: [], nodeCount: 0 },
         };
@@ -90,13 +95,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             children.get(parent)?.push(id);
         }
     }
-    const root = ids.find((id) => {
-        const parent = parentMap.get(id);
-        return parent === null || parent === undefined || !ids.includes(parent);
-    }) ?? ids[0];
+    const root =
+        ids.find((id) => {
+            const parent = parentMap.get(id);
+            return parent === null || parent === undefined || !ids.includes(parent);
+        }) ?? ids[0];
 
     const sizes = new Map<string, number>();
-    const stack: Array<{ node: string; expanded: boolean }> = [{ node: root as string, expanded: false }];
+    const stack: Array<{ node: string; expanded: boolean }> = [
+        { node: root as string, expanded: false },
+    ];
 
     while (stack.length > 0) {
         const frame = stack.pop() as { node: string; expanded: boolean };
@@ -109,7 +117,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 stepNumber: step,
                 ...build(parentMap, ids, new Map([[`node-${frame.node}`, "comparing"]])),
                 description: `Descending into ${frame.node} to visit its ${(children.get(frame.node) ?? []).length} child subtree(s).`,
-                codeLineNumber: 2,
+                codeLineNumber: 1,
                 layout: "tree",
                 meta: { node: frame.node, phase: "descend", nodeCount: n },
             };
@@ -124,7 +132,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 stepNumber: step,
                 ...build(parentMap, ids, new Map([[`node-${frame.node}`, "sorted"]])),
                 description: `Subtree of ${frame.node} has size ${total}, including its children's sizes.`,
-                codeLineNumber: 4,
+                codeLineNumber: 2,
                 layout: "tree",
                 meta: { node: frame.node, subtreeSize: total, phase: "sizes" },
             };
@@ -144,9 +152,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield {
         stepNumber: step,
+        ...build(parentMap, ids, new Map()),
+        description: `Traversal stack is empty: every subtree size is final.`,
+        codeLineNumber: 3,
+        layout: "tree",
+        meta: { nodeCount: n, phase: "complete" },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
         ...build(parentMap, ids, finalStates),
         description: `Done: subtree sizes are [${orderedSizes.join(", ")}].`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "tree",
         meta: { nodes: orderedNodes, sizes: orderedSizes, nodeCount: n, phase: "done" },
     };
@@ -176,7 +193,7 @@ const module: AlgorithmModule = {
             "cp-algorithms.com, LCA and tree dynamic programming articles",
         ],
         workedExample:
-            'With root A and children B and C, where B has children D and E, the leaves D and E get size 1, B becomes 3, C stays 1, and A becomes 5.',
+            "With root A and children B and C, where B has children D and E, the leaves D and E get size 1, B becomes 3, C stays 1, and A becomes 5.",
     },
     id: "subtree-size-dp",
     name: "Subtree Size DP",
@@ -189,14 +206,11 @@ const module: AlgorithmModule = {
     visualType: "tree",
     run,
     pseudocode: [
-        "build child lists from the parent pointers",
-        "find the root with no parent",
-        "push the root onto a traversal stack",
+        "build child lists from the parent pointers and find the root, pushing it on a stack",
         "pop a node and descend into each child",
         "after all children are done set size to one plus child sizes",
         "continue until the stack is empty",
-        "verify that the root size equals the vertex count",
-        "done: report every node with its subtree size",
+        "verify that the root size equals the vertex count; report every node with its subtree size",
     ],
 };
 

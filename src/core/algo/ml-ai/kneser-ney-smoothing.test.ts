@@ -57,7 +57,10 @@ function reference(input: Input): Map<string, number[]> {
             return discounted + lambda * (lower[index] ?? 0);
         });
         const sum = interpolated.reduce((acc, value) => acc + value, 0);
-        result.set(context, interpolated.map((value) => value / sum));
+        result.set(
+            context,
+            interpolated.map((value) => value / sum),
+        );
     }
     return result;
 }
@@ -85,7 +88,10 @@ describe("Kneser-Ney smoothing", () => {
 
         const expected = reference(input);
         const normalized = frames.filter(
-            (frame) => frame.codeLineNumber === 6 && typeof frame.meta["context"] === "string",
+            (frame) =>
+                frame.codeLineNumber === 5 &&
+                typeof frame.meta["context"] === "string" &&
+                typeof frame.meta["sum"] === "number",
         );
         expect(normalized.length).toBe(expected.size);
 
@@ -103,7 +109,9 @@ describe("Kneser-Ney smoothing", () => {
     it("produces normalized nonnegative distributions for every context", () => {
         const frames = [...mod.run({ corpus: ["a", "b", "a", "b", "a"], discount: 0.5 })];
         checkFrames(frames);
-        const normalized = frames.filter((frame) => frame.codeLineNumber === 6);
+        const normalized = frames.filter(
+            (frame) => frame.codeLineNumber === 5 && typeof frame.meta["sum"] === "number",
+        );
         expect(normalized.length).toBeGreaterThan(0);
         for (const frame of normalized) {
             const probabilities = frame.meta["probabilities"] as number[];
@@ -131,6 +139,6 @@ describe("Kneser-Ney smoothing", () => {
         const frames = [...mod.run({ corpus: [], discount: 0.5 })];
         checkFrames(frames);
         const final = frames[frames.length - 1]!;
-        expect(final.codeLineNumber).toBe(7);
+        expect(final.codeLineNumber).toBe(6);
     });
 });

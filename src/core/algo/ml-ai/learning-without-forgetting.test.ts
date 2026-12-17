@@ -138,13 +138,13 @@ describe("LearningWithoutForgetting", () => {
         const input = mod.defaultInput as Input;
         const frames = [...mod.run(input)];
         const oldParams = frames.find((frame) => frame.codeLineNumber === 0)!.meta["oldModel"] as number[];
-        for (const frame of frames.filter((entry) => entry.codeLineNumber === 5)) {
+        for (const frame of frames.filter((entry) => entry.meta["lambda"] !== undefined && entry.meta["ce"] !== undefined)) {
             const params = frame.meta["params"] as number[];
             const expected = losses(params, oldParams, input.newData, input.temperature);
             expect(frame.meta["ce"] as number).toBeCloseTo(expected.ce, 6);
             expect(frame.meta["kd"] as number).toBeCloseTo(expected.kd, 6);
         }
-        const firstTeacherFrame = frames.find((frame) => frame.codeLineNumber === 4)!;
+        const firstTeacherFrame = frames.find((frame) => frame.meta["teacher"] !== undefined)!;
         const expectedTeacher = softmax(logits(oldParams, input.newData[0]!.x).map((value) => value / input.temperature));
         (firstTeacherFrame.meta["teacher"] as number[]).forEach((value, index) => expect(value).toBeCloseTo(expectedTeacher[index]!, 9));
     });

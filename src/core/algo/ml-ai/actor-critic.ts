@@ -59,8 +59,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
     const rewards = task.rewards ?? [1, -1];
     const gamma = typeof task.gamma === "number" ? task.gamma : 0.9;
-    const actorStep = typeof task.actorStep === "number" && task.actorStep > 0 ? task.actorStep : 0.5;
-    const criticStep = typeof task.criticStep === "number" && task.criticStep > 0 ? task.criticStep : 0.1;
+    const actorStep =
+        typeof task.actorStep === "number" && task.actorStep > 0 ? task.actorStep : 0.5;
+    const criticStep =
+        typeof task.criticStep === "number" && task.criticStep > 0 ? task.criticStep : 0.1;
     const steps = Math.max(1, Math.floor(typeof task.steps === "number" ? task.steps : 30));
     const logits = new Array<number>(rewards.length).fill(0);
     let probs = softmax(logits);
@@ -97,7 +99,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(value, probs, action),
             edges: [],
             description: `Step ${t}: action ${action} gave reward ${reward}, TD error ${delta.toFixed(3)}; value ${value.toFixed(3)}.`,
-            codeLineNumber: t === 0 ? 2 : 5,
+            codeLineNumber: 1 + (t % 3),
             layout: "array",
             meta: {
                 step: t + 1,
@@ -116,9 +118,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(value, probs, -1),
         edges: [],
         description: `Final value ${value.toFixed(3)} and policy [${probs.map((p) => p.toFixed(3)).join(", ")}].`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { step: steps, value: Number(value.toFixed(8)), probs: probs.map((p) => Number(p.toFixed(8))), probSum: Number(probs.reduce((a, b) => a + b, 0).toFixed(8)) },
+        meta: {
+            step: steps,
+            value: Number(value.toFixed(8)),
+            probs: probs.map((p) => Number(p.toFixed(8))),
+            probSum: Number(probs.reduce((a, b) => a + b, 0).toFixed(8)),
+        },
     };
 }
 
@@ -156,13 +163,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize the value and all action logits to zero",
-        "for each training step",
-        "choose the action with the highest current probability",
+        "for each training step choose the action with the highest current probability",
         "observe the reward and compute the TD error",
-        "update the value by critic step times the TD error",
-        "add actor step times the TD error to the chosen action logit",
-        "recompute the softmax policy over all actions",
-        "done: report the learned value and policy",
+        "update the value by critic step times the TD error and add actor step times it to the chosen logit",
+        "recompute the softmax policy and report the learned value and policy",
     ],
 };
 

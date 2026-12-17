@@ -93,7 +93,7 @@ describe("Trust Region Policy Optimization", () => {
     it("keeps every accepted update inside the trust region", () => {
         const input = mod.defaultInput as Input;
         const frames = [...mod.run(input)];
-        const accepted = frames.filter((frame) => frame.codeLineNumber === 7);
+        const accepted = frames.filter((frame) => frame.meta["accepted"] === true);
         expect(accepted.length).toBeGreaterThan(0);
         for (const frame of accepted) {
             expect(Number(frame.meta["kl"])).toBeLessThanOrEqual(input.delta + 1e-9);
@@ -104,7 +104,7 @@ describe("Trust Region Policy Optimization", () => {
         const input = mod.defaultInput as Input;
         const frames = [...mod.run(input)];
         const returns = frames
-            .filter((frame) => frame.codeLineNumber === 8)
+            .filter((frame) => frame.meta["improvement"] !== undefined)
             .map((frame) => Number(frame.meta["returnValue"]));
         for (let i = 1; i < returns.length; i += 1) {
             expect(returns[i] ?? -Infinity).toBeGreaterThanOrEqual((returns[i - 1] ?? 0) - 1e-9);

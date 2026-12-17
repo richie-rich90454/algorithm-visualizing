@@ -124,10 +124,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: cells(selected.flat(), selected.flat().map(() => "active")),
+        edges: [],
+        description: `Ranked every key and kept the top ${topK} per query.`,
+        codeLineNumber: 2,
+        layout: "matrix",
+        meta: { n, topK, scores: scoreFlat, selected, output: [] },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: cells(weightFlat, weightFlat.map((v) => v > 0 ? "active" : "idle")),
         edges: [],
         description: `Keep only the top ${topK} keys per query and renormalize their weights.`,
-        codeLineNumber: 2,
+        codeLineNumber: 3,
         layout: "matrix",
         meta: { n, topK, scores: scoreFlat, selected, output: [] },
     };
@@ -138,7 +149,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(output.flat(), output.flat().map(() => "sorted")),
         edges: [],
         description: `Done: each query attends to only its ${topK} most relevant keys.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "matrix",
         meta: { n, topK, scores: scoreFlat, selected, output: output.flat() },
     };

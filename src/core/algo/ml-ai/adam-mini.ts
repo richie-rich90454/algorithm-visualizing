@@ -107,6 +107,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         const correction1 = 1 - Math.pow(beta1, timeStep);
         const correction2 = 1 - Math.pow(beta2, timeStep);
+        yield {
+            stepNumber: step,
+            entities: makeBars(theta, "comparing"),
+            edges: [],
+            description: `Step ${timeStep}: block second moments ${blockV.map((value) => value.toFixed(4)).join(", ")} after bias correction.`,
+            codeLineNumber: 1 + (t % 2),
+            layout: "array",
+            meta: { step, blockV, loss: lossAt(theta) },
+        };
+        step += 1;
         for (let i = 0; i < theta.length; i += 1) {
             const b = Math.floor(i / blockSize);
             const mHat = (m[i] ?? 0) / correction1;
@@ -118,9 +128,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(theta, "active"),
             edges: [],
             description: `Step ${timeStep}: updated all parameters using ${blockCount} shared block second moments.`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "array",
-            meta: { step, blockV, loss: lossAt(theta), parameters: theta.slice() },
+            meta: { step, parameters: theta.slice(), loss: lossAt(theta) },
         };
         step += 1;
     }
@@ -130,7 +140,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(theta, "sorted"),
         edges: [],
         description: `Done: ${gradients.length} Adam-mini steps, final loss ${lossAt(theta).toFixed(6)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "array",
         meta: { step, parameters: theta.slice(), loss: lossAt(theta), blockCount },
     };
@@ -177,14 +187,11 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "split the parameters into contiguous blocks",
-        "initialize a first moment per parameter and one second moment per block",
-        "for each step update the first moments from the gradients",
-        "set each block second moment to the running mean squared gradient in the block",
+        "split the parameters into contiguous blocks and initialize a first moment per parameter and one second moment per block",
+        "for each step update the first moments and each block's mean squared second moment from the gradients",
         "bias-correct both moments for the current step",
         "update each parameter with its momentum over the square root of its block moment",
-        "record the block moments and the loss",
-        "done: report the final parameters",
+        "done: report the final parameters and loss",
     ],
 };
 

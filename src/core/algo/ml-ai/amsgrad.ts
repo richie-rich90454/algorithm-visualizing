@@ -104,7 +104,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(theta, "active"),
             edges: [],
             description: `Step ${timeStep}: divided by the running maximum of the second moment.`,
-            codeLineNumber: 5,
+            codeLineNumber: t + 1,
             layout: "array",
             meta: { step: timeStep, loss: lossAt(theta), vMax: vMax.slice() },
         };
@@ -116,7 +116,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(theta, "sorted"),
         edges: [],
         description: `Finished ${gradients.length} AMSGrad steps; final loss ${lossAt(theta).toFixed(6)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "array",
         meta: { step: gradients.length, loss: lossAt(theta), parameters: theta.slice() },
     };
@@ -164,14 +164,12 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "initialize first moment m and second moment v to zero; vMax = 0",
-        "for each step t with gradient g do",
-        "m = beta1 * m + (1 - beta1) * g",
-        "v = beta2 * v + (1 - beta2) * g^2",
+        "initialize first moment m, second moment v, and running maximum vMax to zero",
+        "for each step t with gradient g: m = beta1*m + (1-beta1)*g and v = beta2*v + (1-beta2)*g^2",
         "vMax = max(vMax, v) taken coordinatewise",
         "mHat = m / (1 - beta1^t)",
         "theta = theta - lr * mHat / (sqrt(vMax) + eps)",
-        "record the parameter vector and vMax; then report the final parameters",
+        "done: record the parameter vector and vMax, then report the final parameters",
     ],
 };
 

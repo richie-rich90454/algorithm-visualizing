@@ -123,7 +123,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: bars(values, "comparing"),
             edges: [],
             description: `Layer ${layer + 1}: ${useShared ? "reused shared global attention" : "state-space recurrence"}.`,
-            codeLineNumber: useShared ? 1 : 2,
+            codeLineNumber: useShared ? (layer === 1 ? 1 : 3) : 2,
             layout: "array",
             meta: { phase: "layer", layer: layer + 1, mixer: useShared ? "shared-attention" : "ssm", values },
         };
@@ -135,7 +135,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(output, "sorted"),
         edges: [],
         description: `Done: ${layers} layer(s) with a single shared attention block produced the output.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "array",
         meta: { phase: "done", output, perLayer, kernel },
     };

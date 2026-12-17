@@ -69,22 +69,28 @@ function makeBars(values: number[], active: number): VisualEntity[] {
 /** The A3C generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as A3cInput | null) ?? {};
-    const numStates = typeof task.numStates === "number" ? Math.max(2, Math.floor(task.numStates)) : 4;
-    const numActions = typeof task.numActions === "number" ? Math.max(2, Math.floor(task.numActions)) : 3;
+    const numStates =
+        typeof task.numStates === "number" ? Math.max(2, Math.floor(task.numStates)) : 4;
+    const numActions =
+        typeof task.numActions === "number" ? Math.max(2, Math.floor(task.numActions)) : 3;
     const gamma = typeof task.gamma === "number" ? Math.min(1, Math.max(0, task.gamma)) : 0.9;
     const lrV = typeof task.lrV === "number" && task.lrV > 0 ? task.lrV : 0.2;
     const lrA = typeof task.lrA === "number" && task.lrA > 0 ? task.lrA : 0.1;
-    const workers: Worker[] = Array.isArray(task.workers) && task.workers.length > 0
-        ? task.workers
-        : [
-              { s: 0, a: 0, r: 0, sp: 1 },
-              { s: 1, a: 1, r: 0, sp: 2 },
-              { s: 2, a: 2, r: 1, sp: 3 },
-              { s: 3, a: 0, r: 1, sp: 3 },
-          ];
+    const workers: Worker[] =
+        Array.isArray(task.workers) && task.workers.length > 0
+            ? task.workers
+            : [
+                  { s: 0, a: 0, r: 0, sp: 1 },
+                  { s: 1, a: 1, r: 0, sp: 2 },
+                  { s: 2, a: 2, r: 1, sp: 3 },
+                  { s: 3, a: 0, r: 1, sp: 3 },
+              ];
 
-    const globalV = Array.from({ length: numStates }, (_, index) => (task.initV?.[index] ?? 0));
-    const globalTheta = Array.from({ length: numActions }, (_, index) => (task.initTheta?.[index] ?? 0));
+    const globalV = Array.from({ length: numStates }, (_, index) => task.initV?.[index] ?? 0);
+    const globalTheta = Array.from(
+        { length: numActions },
+        (_, index) => task.initTheta?.[index] ?? 0,
+    );
     const snapshot = (active: number) => makeBars(globalV, active);
 
     let step = 0;
@@ -95,7 +101,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `A3C with ${workers.length} worker(s), ${numStates} states, ${numActions} actions, gamma ${gamma}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { worker: 0, v: [...globalV], theta: [...globalTheta], policy: softmax(globalTheta), advantage: 0, deltaV: globalV.map(() => 0), deltaTheta: globalTheta.map(() => 0) },
+        meta: {
+            worker: 0,
+            v: [...globalV],
+            theta: [...globalTheta],
+            policy: softmax(globalTheta),
+            advantage: 0,
+            deltaV: globalV.map(() => 0),
+            deltaTheta: globalTheta.map(() => 0),
+        },
     };
     step += 1;
 
@@ -112,7 +126,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const localTheta = [...readTheta];
         localV[worker.s] = (localV[worker.s] ?? 0) + lrV * advantage;
         for (let a = 0; a < numActions; a += 1) {
-            localTheta[a] = (localTheta[a] ?? 0) + lrA * advantage * ((a === worker.a ? 1 : 0) - (probs[a] ?? 0));
+            localTheta[a] =
+                (localTheta[a] ?? 0) +
+                lrA * advantage * ((a === worker.a ? 1 : 0) - (probs[a] ?? 0));
         }
         const deltaV = localV.map((value, i) => value - (readV[i] ?? 0));
         const deltaTheta = localTheta.map((value, i) => value - (readTheta[i] ?? 0));
@@ -128,9 +144,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: snapshot(worker.s),
             edges: [],
             description: `Worker ${index + 1}: state ${worker.s}, action ${worker.a}, advantage ${advantage.toFixed(4)}; pushed local delta to global parameters.`,
-            codeLineNumber: 6,
+            codeLineNumber: 1 + (index % 4),
             layout: "array",
-            meta: { worker: index + 1, v: [...globalV], theta: [...globalTheta], policy: softmax(globalTheta), advantage, deltaV, deltaTheta, state: worker.s, action: worker.a, reward: worker.r },
+            meta: {
+                worker: index + 1,
+                v: [...globalV],
+                theta: [...globalTheta],
+                policy: softmax(globalTheta),
+                advantage,
+                deltaV,
+                deltaTheta,
+                state: worker.s,
+                action: worker.a,
+                reward: worker.r,
+            },
         };
         step += 1;
     }
@@ -139,10 +166,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: snapshot(-1),
         edges: [],
-        description: `Final shared values: ${globalV.map((v) => v.toFixed(3)).join(", ")}; policy ${softmax(globalTheta).map((p) => p.toFixed(3)).join(", ")}.`,
-        codeLineNumber: 7,
+        description: `Final shared values: ${globalV.map((v) => v.toFixed(3)).join(", ")}; policy ${softmax(
+            globalTheta,
+        )
+            .map((p) => p.toFixed(3))
+            .join(", ")}.`,
+        codeLineNumber: 5,
         layout: "array",
-        meta: { worker: workers.length, v: [...globalV], theta: [...globalTheta], policy: softmax(globalTheta), advantage: 0, deltaV: globalV.map(() => 0), deltaTheta: globalTheta.map(() => 0) },
+        meta: {
+            worker: workers.length,
+            v: [...globalV],
+            theta: [...globalTheta],
+            policy: softmax(globalTheta),
+            advantage: 0,
+            deltaV: globalV.map(() => 0),
+            deltaTheta: globalTheta.map(() => 0),
+        },
     };
 }
 
@@ -195,9 +234,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize global value table and policy logits",
-        "for each asynchronous worker",
-        "copy the global parameters into a local worker",
-        "compute advantage as reward plus gamma times next value minus value",
+        "for each asynchronous worker: copy the global parameters and compute the advantage",
         "add value rate times advantage to the local value",
         "add policy rate times advantage times one-hot minus probability to local logits",
         "push the accumulated local delta back to the global parameters",

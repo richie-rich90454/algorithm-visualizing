@@ -102,7 +102,7 @@ describe("Predictive Coding", () => {
         }
         expect(Number(final["energy"])).toBeCloseTo(expected.energy, 8);
 
-        const energyFrames = frames.filter((frame) => frame.codeLineNumber === 7);
+        const energyFrames = frames.filter((frame) => frame.codeLineNumber === 4).slice(0, input.steps);
         expect(energyFrames.length).toBe(input.steps);
         energyFrames.forEach((frame, index) => {
             expect(Number(frame.meta["energy"])).toBeCloseTo(expected.energies[index]!, 8);
@@ -112,7 +112,7 @@ describe("Predictive Coding", () => {
     it("reduces the total prediction error over the run", () => {
         const frames = [...mod.run(mod.defaultInput)];
         const energies = frames
-            .filter((frame) => frame.codeLineNumber === 7)
+            .filter((frame) => frame.codeLineNumber === 4)
             .map((frame) => Number(frame.meta["energy"]));
         expect(energies[energies.length - 1]!).toBeLessThan(energies[0]!);
     });

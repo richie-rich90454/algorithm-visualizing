@@ -201,23 +201,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield emit(2, `Posterior factor mean of the first observation is ${firstMean.toFixed(6)}.`, false, false, { sumFf });
 
-        yield emit(3, `Accumulated second moment of the factor: ${sumFf.toFixed(6)}.`, false, false, { sumFf });
+        yield emit(2, `Accumulated second moment of the factor: ${sumFf.toFixed(6)}.`, false, false, { sumFf });
 
         for (let j = 0; j < d; j += 1) {
             loadings[j] = (sumXf[j] ?? 0) / Math.max(1e-9, sumFf);
         }
-        yield emit(4, "Updated every loading from the cross moment.", true, false);
+        yield emit(3, "Updated every loading from the cross moment.", true, false);
 
         for (let j = 0; j < d; j += 1) {
             uniqueness[j] = Math.max(1e-4, (residual[j] ?? 0) / n);
         }
-        yield emit(5, "Updated every uniqueness from the residual variance.", true, false);
+        yield emit(3, "Updated every uniqueness from the residual variance.", true, false);
 
         logLik = logLikelihood(data, loadings, uniqueness);
-        yield emit(6, `Log-likelihood is now ${logLik.toFixed(6)}.`, false, false);
+        yield emit(4, `Log-likelihood is now ${logLik.toFixed(6)}.`, false, false);
     }
 
-    yield emit(7, `Done: fit one factor with log-likelihood ${logLik.toFixed(6)}.`, false, true);
+    yield emit(4, `Done: fit one factor with log-likelihood ${logLik.toFixed(6)}.`, false, true);
 }
 
 const module: AlgorithmModule = {
@@ -255,12 +255,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize loadings and uniquenesses",
         "for each EM iteration",
-        "compute the posterior factor moments for every observation",
-        "accumulate the expected factor outer products",
-        "update loadings = cross moment / factor second moment",
-        "update uniquenesses from the residual variance",
-        "compute the log-likelihood of the fitted model",
-        "done: report loadings and uniquenesses",
+        "compute posterior factor moments and accumulate their outer products",
+        "update loadings from the cross moment and uniquenesses from the residual variance",
+        "compute the log-likelihood; done: report loadings and uniquenesses",
     ],
 };
 

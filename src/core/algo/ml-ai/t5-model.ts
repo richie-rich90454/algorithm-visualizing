@@ -45,8 +45,11 @@ function transpose(m: Matrix): Matrix {
 }
 
 function multiply(a: Matrix, b: Matrix): Matrix {
-    return a.map((row) =>
-        b[0]?.map((_, col) => row.reduce((sum, value, k) => sum + value * (b[k]?.[col] ?? 0), 0)) ?? [],
+    return a.map(
+        (row) =>
+            b[0]?.map((_, col) =>
+                row.reduce((sum, value, k) => sum + value * (b[k]?.[col] ?? 0), 0),
+            ) ?? [],
     );
 }
 
@@ -114,18 +117,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const d = Math.max(1, encQ[0]?.length ?? 1);
     const scale = Math.sqrt(d);
 
-    const encoderScores = multiply(encQ, transpose(encK)).map((row) => row.map((value) => value / scale));
+    const encoderScores = multiply(encQ, transpose(encK)).map((row) =>
+        row.map((value) => value / scale),
+    );
     const encoderAttention = encoderScores.map(softmaxRow);
     const encoderOutput = multiply(encoderAttention, encV);
 
     const crossKeys = multiply(encoderOutput, Wk);
     const crossValues = multiply(encoderOutput, Wv);
-    const baseScores = multiply(decQ, transpose(crossKeys)).map((row) => row.map((value) => value / scale));
+    const baseScores = multiply(decQ, transpose(crossKeys)).map((row) =>
+        row.map((value) => value / scale),
+    );
 
     const center = Math.floor(relBias.length / 2);
     const crossScores = baseScores.map((row, queryIndex) =>
         row.map((value, keyIndex) => {
-            const bucket = Math.max(0, Math.min(relBias.length - 1, keyIndex - queryIndex + center));
+            const bucket = Math.max(
+                0,
+                Math.min(relBias.length - 1, keyIndex - queryIndex + center),
+            );
             return value + (relBias[bucket] ?? 0);
         }),
     );
@@ -136,14 +146,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const [encOutRows, encOutCols] = shape(encoderOutput);
     const [scoreRows, scoreCols] = shape(crossScores);
     const [ctxRows, ctxCols] = shape(context);
-    const encoderRowSums = encoderAttention.map((row) => row.reduce((sum, value) => sum + value, 0));
+    const encoderRowSums = encoderAttention.map((row) =>
+        row.reduce((sum, value) => sum + value, 0),
+    );
     const decoderRowSums = crossAttention.map((row) => row.reduce((sum, value) => sum + value, 0));
 
     yield {
         stepNumber: 0,
         entities: cells(encoderAttention, "comparing"),
         edges: [],
-        description: "Encoder self-attention weights from scaled dot products over the input tokens.",
+        description:
+            "Encoder self-attention weights from scaled dot products over the input tokens.",
         codeLineNumber: 0,
         layout: "grid",
         meta: {
@@ -174,8 +187,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 2,
         entities: cells(crossScores, "active"),
         edges: [],
-        description: "Decoder queries against encoder-key projections, plus bucketed relative position bias.",
-        codeLineNumber: 3,
+        description:
+            "Decoder queries against encoder-key projections, plus bucketed relative position bias.",
+        codeLineNumber: 2,
         layout: "grid",
         meta: {
             rows: scoreRows,
@@ -192,7 +206,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(crossAttention, "comparing"),
         edges: [],
         description: "A row-wise softmax turns the biased scores into cross-attention weights.",
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "grid",
         meta: {
             rows: scoreRows,
@@ -208,7 +222,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(context, "sorted"),
         edges: [],
         description: "Weighted encoder values form the decoder context for each output position.",
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: ctxRows,
@@ -223,7 +237,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(context, "path"),
         edges: [],
         description: `Encoder output ${encOutRows} x ${encOutCols}, decoder context ${ctxRows} x ${ctxCols}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "grid",
         meta: {
             rows: ctxRows,
@@ -264,7 +278,10 @@ const module: AlgorithmModule = {
     id: "t5-model",
     name: "T5 Encoder-Decoder Cross-Attention",
     category: "ml-ai",
-    complexity: { time: "O(n_enc^2 * d + n_enc * d^2 + n_dec * n_enc * d)", space: "O(n_dec * n_enc)" },
+    complexity: {
+        time: "O(n_enc^2 * d + n_enc * d^2 + n_dec * n_enc * d)",
+        space: "O(n_dec * n_enc)",
+    },
     defaultInput: {
         encQ: [
             [1, 0],
@@ -296,11 +313,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "compute scaled encoder self-attention over the input tokens",
-        "apply softmax and mix value vectors into encoder states",
-        "project encoder states into cross-attention keys and values",
+        "apply softmax and mix value vectors into encoder states; project encoder states into cross-attention keys and values",
         "add bucketed relative position bias to decoder query-key scores",
-        "compute decoder queries against the cross-attention keys",
-        "apply softmax to get cross-attention weights",
+        "compute decoder queries against the cross-attention keys; apply softmax to get cross-attention weights",
         "mix cross-attention values into the decoder context",
         "report the encoder and decoder output shapes",
     ],

@@ -123,10 +123,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: bars(perLayer[perLayer.length - 1] ?? output, "visited"),
+        edges: [],
+        description: `Layer outputs are stored as the input to the next layer.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { phase: "store", tokens, layers, window, decay, write },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: bars(output, "sorted"),
         edges: [],
         description: `Done: ${layers} hybrid layer(s) produced the final token stream.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "array",
         meta: { phase: "done", output, perLayer },
     };

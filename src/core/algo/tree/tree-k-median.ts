@@ -137,11 +137,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     if (n === 0) {
-        yield snapshot([], null, new Set(), "Done: an empty tree has cost 0.", 7, { cost: 0 });
+        yield snapshot([], null, new Set(), "Done: an empty tree has cost 0.", 5, { cost: 0 });
         return;
     }
     if (k === 0) {
-        yield snapshot([], null, new Set(), "Done: with no centers no vertex can be served.", 7, { cost: -1 });
+        yield snapshot([], null, new Set(), "Done: with no centers no vertex can be served.", 5, { cost: -1 });
         return;
     }
 
@@ -153,7 +153,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const centers of combinations(ids, subsetSize)) {
         subsets += 1;
         const centerSet = new Set(centers);
-        yield snapshot(centers, null, new Set(), `Score center set {${centers.join(", ")}}.`, 1, {
+        yield snapshot(centers, null, new Set(), `Score center set {${centers.join(", ")}}.`, 2, {
             subset: subsets,
             bestCost: Number.isFinite(bestCost) ? bestCost : -1,
             bestCenters,
@@ -186,7 +186,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
 
-        yield snapshot(centers, null, assigned, `Center set {${centers.join(", ")}} has total cost ${cost}.`, 3, {
+        yield snapshot(centers, null, assigned, `Center set {${centers.join(", ")}} has total cost ${cost}.`, 2, {
             subset: subsets,
             cost,
             bestCost: Number.isFinite(bestCost) ? bestCost : -1,
@@ -196,7 +196,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (cost < bestCost) {
             bestCost = cost;
             bestCenters = [...centers];
-            yield snapshot(centers, null, assigned, `New best: cost ${cost} with {${centers.join(", ")}}.`, 4, {
+            yield snapshot(centers, null, assigned, `New best: cost ${cost} with {${centers.join(", ")}}.`, 3, {
                 subset: subsets,
                 cost,
                 bestCost,
@@ -204,21 +204,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             });
         }
 
-        yield snapshot(centers, null, assigned, "Advance to the next center set.", 5, {
+        yield snapshot(centers, null, assigned, "Advance to the next center set.", 1, {
             subset: subsets,
             bestCost: Number.isFinite(bestCost) ? bestCost : -1,
             bestCenters,
         });
     }
 
-    yield snapshot(bestCenters, null, new Set(ids), `All ${subsets} center set(s) scored.`, 6, {
+    yield snapshot(bestCenters, null, new Set(ids), `All ${subsets} center set(s) scored.`, 4, {
         subsets,
         bestCost,
         bestCenters,
     });
 
     for (const node of nodeById.values()) node.state = "sorted";
-    yield snapshot(bestCenters, null, new Set(ids), `Done: centers {${bestCenters.join(", ")}} minimize the total distance ${bestCost}.`, 7, {
+    yield snapshot(bestCenters, null, new Set(ids), `Done: centers {${bestCenters.join(", ")}} minimize the total distance ${bestCost}.`, 5, {
         subsets,
         cost: bestCost,
         bestCenters,
@@ -235,11 +235,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "compute all-pairs distances on the tree",
-        "enumerate the first k-vertex subset as centers",
-        "for each vertex, find the distance to its nearest center",
-        "sum those distances to score the subset",
-        "keep the subset when its score beats the best so far",
         "advance to the next k-vertex subset",
+        "score the subset: nearest center for every vertex and the total cost",
+        "keep the subset when its score beats the best so far",
         "repeat until every subset has been scored",
         "done: report the best centers and their total cost",
     ],

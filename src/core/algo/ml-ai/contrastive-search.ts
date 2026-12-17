@@ -95,7 +95,10 @@ function bars(values: number[], states: EntityState[]): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ContrastiveInput | null) ?? {};
-    const context: number[][] = task.context ?? [[1, 0], [0.9, 0.1]];
+    const context: number[][] = task.context ?? [
+        [1, 0],
+        [0.9, 0.1],
+    ];
     const candidates: number[][] = task.candidates ?? [
         [1, 0],
         [0.95, 0.05],
@@ -106,11 +109,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const alpha = typeof task.alpha === "number" ? task.alpha : 0.6;
     const { scores, probs } = contrastiveScores(context, candidates, logits, alpha);
     const chosen = argmax(scores);
+    const sims = candidates.map((candidate) =>
+        context.reduce((best, hidden) => Math.max(best, cosine(hidden, candidate)), 0),
+    );
 
     let step = 0;
     yield {
         stepNumber: step,
-        entities: bars(logits, logits.map(() => "idle")),
+        entities: bars(
+            logits,
+            logits.map(() => "idle"),
+        ),
         edges: [],
         description: `Score ${candidates.length} candidate tokens against ${context.length} context vectors.`,
         codeLineNumber: 0,
@@ -121,7 +130,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(probs, probs.map(() => "comparing")),
+        entities: bars(
+            probs,
+            probs.map(() => "comparing"),
+        ),
         edges: [],
         description: "Convert the model logits into a probability for each candidate.",
         codeLineNumber: 1,
@@ -133,14 +145,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield {
         stepNumber: step,
         entities: bars(
-            scores,
-            scores.map((_, i) => (i === chosen ? "active" : "sorted")),
+            sims,
+            sims.map(() => "comparing"),
         ),
         edges: [],
-        description: `Blend repetition penalty and confidence with alpha ${alpha}.`,
+        description: "Maximum cosine similarity of each candidate to any context vector.",
         codeLineNumber: 2,
         layout: "array",
-        meta: { phase: "score", alpha, scores, probs, chosen: -1 },
+        meta: { phase: "similarity", alpha, similarities: sims, probs, chosen: -1 },
     };
     step += 1;
 
@@ -148,11 +160,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: bars(
             scores,
-            scores.map((_, i) => (i === chosen ? "active" : i === chosen - 1 ? "sorted" : "unvisited")),
+            scores.map((_, i) => (i === chosen ? "active" : "sorted")),
+        ),
+        edges: [],
+        description: `Blend repetition penalty and confidence with alpha ${alpha}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { phase: "score", alpha, scores, probs, chosen },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(
+            scores,
+            scores.map((_, i) => (i === chosen ? "active" : "unvisited")),
         ),
         edges: [],
         description: `Done: candidate ${chosen} has the highest contrastive score ${scores[chosen]?.toFixed(4)}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "array",
         meta: { phase: "done", alpha, scores, probs, chosen, converged: true },
     };
@@ -188,8 +214,16 @@ const module: AlgorithmModule = {
     category: "ml-ai",
     complexity: { time: "O(m * k * d)", space: "O(k)" },
     defaultInput: {
-        context: [[1, 0], [0.9, 0.1]],
-        candidates: [[1, 0], [0.95, 0.05], [0, 1], [-1, 0.2]],
+        context: [
+            [1, 0],
+            [0.9, 0.1],
+        ],
+        candidates: [
+            [1, 0],
+            [0.95, 0.05],
+            [0, 1],
+            [-1, 0.2],
+        ],
         logits: [3, 2.5, 2, 1],
         alpha: 0.6,
     },
@@ -199,8 +233,8 @@ const module: AlgorithmModule = {
         "read context vectors, candidates, logits and alpha",
         "turn the candidate logits into model probabilities",
         "for each candidate compute maximum cosine similarity to the context",
-        "score it as (1-alpha) times similarity plus alpha times probability; then report the selected candidate and all scores",
-        "pick the candidate with the highest score",
+        "score it as (1-alpha) times similarity plus alpha times probability",
+        "pick the candidate with the highest score and report it",
     ],
 };
 

@@ -39,8 +39,28 @@ function makePoints(points: number[][], labels: number[], correct: boolean[]): V
     }));
 }
 
+function ensembleAccuracy(
+    ensemble: Stump[],
+    points: number[][],
+    labels: number[],
+    n: number,
+): number {
+    let hits = 0;
+    for (let k = 0; k < n; k += 1) {
+        let vote = 0;
+        for (const stump of ensemble) {
+            vote += stump.alpha * predict(stump, points[k] ?? []);
+        }
+        if ((vote >= 0 ? 1 : -1) === labels[k]) {
+            hits += 1;
+        }
+    }
+    return hits / Math.max(1, n);
+}
+
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { points?: number[][]; labels?: number[]; rounds?: number } | null) ?? {};
+    const task =
+        (input as { points?: number[][]; labels?: number[]; rounds?: number } | null) ?? {};
     const points: number[][] = task.points ?? [
         [1, 2],
         [2, 1],
@@ -70,19 +90,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let round = 0; round < rounds; round += 1) {
         let best: Stump | null = null;
         for (let feature = 0; feature < 2; feature += 1) {
-            const values = [...new Set(points.slice(0, n).map((p) => p[feature] ?? 0))].sort((a, b) => a - b);
+            const values = [...new Set(points.slice(0, n).map((p) => p[feature] ?? 0))].sort(
+                (a, b) => a - b,
+            );
             for (let i = 0; i + 1 < values.length; i += 1) {
                 const threshold = (values[i] ?? 0) + ((values[i + 1] ?? 0) - (values[i] ?? 0)) / 2;
                 for (const polarity of [1, -1]) {
                     let error = 0;
                     for (let k = 0; k < n; k += 1) {
-                        const prediction = polarity * ((points[k]?.[feature] ?? 0) >= threshold ? 1 : -1);
+                        const prediction =
+                            polarity * ((points[k]?.[feature] ?? 0) >= threshold ? 1 : -1);
                         if (prediction !== labels[k]) {
                             error += weights[k] ?? 0;
                         }
                     }
                     if (!best || error < best.error) {
-                        best = { feature, threshold, polarity, prediction: 0, error, alpha: 0, weightSum: 1, accuracy: 0 };
+                        best = {
+                            feature,
+                            threshold,
+                            polarity,
+                            prediction: 0,
+                            error,
+                            alpha: 0,
+                            weightSum: 1,
+                            accuracy: 0,
+                        };
                     }
                 }
             }
@@ -99,9 +131,48 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         chosen.alpha = alpha;
         ensemble.push(chosen);
 
+        const accuracySoFar = ensembleAccuracy(ensemble, points, labels, n);
+        yield {
+            stepNumber: step,
+            entities: makePoints(points.slice(0, n), labels, new Array(n).fill(false)),
+            edges: [],
+            description: `Round ${round + 1}: stump on feature ${chosen.feature} at ${chosen.threshold.toFixed(2)} has weighted error ${chosen.error.toFixed(3)}.`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: {
+                round: round + 1,
+                weightedError: Number(chosen.error.toFixed(6)),
+                alpha: Number(alpha.toFixed(6)),
+                accuracy: Number(accuracySoFar.toFixed(6)),
+                weightSum: Number(weights.reduce((sum, w) => sum + w, 0).toFixed(6)),
+                feature: chosen.feature,
+                threshold: Number(chosen.threshold.toFixed(6)),
+                polarity: chosen.polarity,
+            },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makePoints(points.slice(0, n), labels, new Array(n).fill(false)),
+            edges: [],
+            description: `Round ${round + 1}: alpha = 0.5 * ln((1 - error) / error) = ${alpha.toFixed(3)} gives this stump its vote.`,
+            codeLineNumber: 2,
+            layout: "point",
+            meta: {
+                round: round + 1,
+                weightedError: Number(chosen.error.toFixed(6)),
+                alpha: Number(alpha.toFixed(6)),
+                accuracy: Number(accuracySoFar.toFixed(6)),
+                weightSum: Number(weights.reduce((sum, w) => sum + w, 0).toFixed(6)),
+            },
+        };
+        step += 1;
+
         let total = 0;
         for (let k = 0; k < n; k += 1) {
-            const h = chosen.polarity * ((points[k]?.[chosen.feature] ?? 0) >= chosen.threshold ? 1 : -1);
+            const h =
+                chosen.polarity * ((points[k]?.[chosen.feature] ?? 0) >= chosen.threshold ? 1 : -1);
             weights[k] = (weights[k] ?? 0) * Math.exp(-alpha * (labels[k] ?? 0) * h);
             total += weights[k] ?? 0;
         }
@@ -120,7 +191,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let k = 0; k < n; k += 1) {
             let vote = 0;
             for (const stump of ensemble) {
-                vote += stump.alpha * (stump.polarity * ((points[k]?.[stump.feature] ?? 0) >= stump.threshold ? 1 : -1));
+                vote +=
+                    stump.alpha *
+                    (stump.polarity *
+                        ((points[k]?.[stump.feature] ?? 0) >= stump.threshold ? 1 : -1));
             }
             const ok = (vote >= 0 ? 1 : -1) === labels[k];
             correct.push(ok);
@@ -134,7 +208,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makePoints(points.slice(0, n), labels, correct),
             edges: [],
             description: `Round ${round + 1}: stump on feature ${chosen.feature} at ${chosen.threshold.toFixed(2)} has weighted error ${chosen.error.toFixed(3)} and alpha ${alpha.toFixed(3)}; accuracy ${(accuracy * 100).toFixed(0)}%.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "point",
             meta: {
                 round: round + 1,
@@ -158,7 +232,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let k = 0; k < n; k += 1) {
         let vote = 0;
         for (const stump of ensemble) {
-            vote += stump.alpha * (stump.polarity * ((points[k]?.[stump.feature] ?? 0) >= stump.threshold ? 1 : -1));
+            vote +=
+                stump.alpha *
+                (stump.polarity * ((points[k]?.[stump.feature] ?? 0) >= stump.threshold ? 1 : -1));
         }
         const ok = (vote >= 0 ? 1 : -1) === labels[k];
         finalCorrect.push(ok);
@@ -171,9 +247,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makePoints(points.slice(0, n), labels, finalCorrect),
         edges: [],
         description: `Final ensemble of ${ensemble.length} stump(s) classifies ${hits} of ${n} points correctly.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "point",
-        meta: { round: ensemble.length, accuracy: Number((hits / Math.max(1, n)).toFixed(6)), learners: ensemble.length },
+        meta: {
+            round: ensemble.length,
+            accuracy: Number((hits / Math.max(1, n)).toFixed(6)),
+            learners: ensemble.length,
+        },
     };
 }
 
@@ -222,11 +302,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize every point weight to one over n",
-        "for each boosting round",
-        "find the stump with the smallest weighted error",
+        "for each boosting round find the stump with the smallest weighted error",
         "set alpha to one half the log of (one minus error) over error",
-        "multiply each wrong point weight by exp of minus alpha times label times prediction",
-        "normalize the weights to sum to one",
+        "multiply each wrong point weight by exp of minus alpha times label times prediction, then normalize",
         "done: predict by the sign of the weighted stump votes",
     ],
 };

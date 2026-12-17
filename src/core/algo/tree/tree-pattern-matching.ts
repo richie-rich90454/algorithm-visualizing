@@ -84,8 +84,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const u of text.ids) {
         for (const id of text.ids) st.set(id, "idle");
         st.set(u, "comparing");
+        yield frame(`Try text node ${u} as pattern root.`, 1, { candidate: u });
+        step += 1;
         const ok = matchAt(u, proot);
-        yield frame(`Try text node ${u} as root – ${ok ? "match ✓" : "mismatch"}.`, 2, {
+        yield frame(`Compare ordered children of ${u} with pattern root ${proot} – ${ok ? "match ✓" : "mismatch"}.`, 2, {
             candidate: u,
             ok,
         });
@@ -99,6 +101,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     for (const id of text.ids) st.set(id, "idle");
     if (found) st.set(found, "sorted");
+    if (found) {
+        yield frame(`Stop at the first fully matching candidate ${found}.`, 3, { match: found });
+        step += 1;
+    }
     yield frame(found ? `Pattern occurs at text node ${found}.` : "Pattern does not occur.", 4, {
         match: found ?? "none",
     });

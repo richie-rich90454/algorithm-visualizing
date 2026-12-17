@@ -208,7 +208,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(users, items, observed, [user, item], predict),
                 edges: [],
                 description: `Error ${error.toFixed(3)} for this rating.`,
-                codeLineNumber: 5,
+                codeLineNumber: 3,
                 layout: "grid",
                 meta: { epoch, user, item, error, prediction, value },
             };
@@ -234,7 +234,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(users, items, observed, [user, item], predict),
                 edges: [],
                 description: `Gradient step: user bias ${bu[user]!.toFixed(3)}, item bias ${bi[item]!.toFixed(3)}.`,
-                codeLineNumber: 6,
+                codeLineNumber: 4,
                 layout: "grid",
                 meta: { epoch, user, item, bu: bu[user], bi: bi[item], rmse: rmse() },
             };
@@ -246,7 +246,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(users, items, observed, null, predict),
             edges: [],
             description: `End of epoch ${epoch + 1}: training RMSE ${rmse().toFixed(4)}.`,
-            codeLineNumber: 7,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { epoch, rmse: rmse() },
         };
@@ -261,7 +261,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(users, items, observed, null, predict),
         edges: [],
         description: `Done: predicted rating matrix ${predictions.map((row) => `[${row.join(", ")}]`).join(" ")}.`,
-        codeLineNumber: 8,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { predictions, rmse: Number(rmse().toFixed(6)), mu },
     };
@@ -315,13 +315,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize the global mean, biases, and latent factors",
-        "for each training epoch",
-        "for each observed rating (user, item, value)",
-        "sum the implicit item factors for this user",
-        "predict the rating from biases and factors",
-        "compute the prediction error",
-        "update biases and factors by gradient descent",
-        "track the running training error",
+        "for each training epoch and observed rating (user, item, value)",
+        "sum the implicit item factors and predict the rating",
+        "compute the prediction error and update biases and factors, tracking the running error",
         "done: report the predicted rating matrix",
     ],
 };

@@ -52,12 +52,20 @@ interface Prediction {
     neighbors: number[];
 }
 
-function predict(point: Point, index: number, points: Point[], labels: number[], labeled: number[]): Prediction {
+function predict(
+    point: Point,
+    index: number,
+    points: Point[],
+    labels: number[],
+    labeled: number[],
+): Prediction {
     const k = Math.min(3, labeled.length);
     const ranked = labeled
         .map((other) => ({
             other,
-            distance: (point[0] - (points[other]?.[0] ?? 0)) ** 2 + (point[1] - (points[other]?.[1] ?? 0)) ** 2,
+            distance:
+                (point[0] - (points[other]?.[0] ?? 0)) ** 2 +
+                (point[1] - (points[other]?.[1] ?? 0)) ** 2,
         }))
         .sort((a, b) => (a.distance !== b.distance ? a.distance - b.distance : a.other - b.other))
         .slice(0, k);
@@ -78,29 +86,34 @@ function predict(point: Point, index: number, points: Point[], labels: number[],
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ActiveInput | null) ?? {};
-    const rawPoints = Array.isArray(task.points) ? task.points : [
-        [-2.0, -1.5],
-        [-1.5, -2.0],
-        [-1.0, -0.8],
-        [-0.6, -1.6],
-        [-0.2, -0.5],
-        [0.2, 0.6],
-        [0.6, 1.4],
-        [1.1, 0.9],
-        [1.6, 2.1],
-        [2.0, 1.4],
-        [1.2, 2.3],
-        [-1.8, 0.4],
-    ];
+    const rawPoints = Array.isArray(task.points)
+        ? task.points
+        : [
+              [-2.0, -1.5],
+              [-1.5, -2.0],
+              [-1.0, -0.8],
+              [-0.6, -1.6],
+              [-0.2, -0.5],
+              [0.2, 0.6],
+              [0.6, 1.4],
+              [1.1, 0.9],
+              [1.6, 2.1],
+              [2.0, 1.4],
+              [1.2, 2.3],
+              [-1.8, 0.4],
+          ];
     const points: Point[] = rawPoints.map((value) => toPoint(value, [0, 0]));
-    const rawLabels = Array.isArray(task.labels) ? task.labels : [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 0];
+    const rawLabels = Array.isArray(task.labels)
+        ? task.labels
+        : [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 0];
     const labels = points.map((_point, index) => (Number(rawLabels[index]) === 1 ? 1 : 0));
     const n = points.length;
     const rounds = Math.max(0, Math.min(n, Math.floor(Number(task.rounds ?? 8)) || 8));
 
-    const initial = Array.isArray(task.initial) && task.initial.length > 0
-        ? task.initial.map((v) => Math.floor(Number(v))).filter((v) => v >= 0 && v < n)
-        : [0];
+    const initial =
+        Array.isArray(task.initial) && task.initial.length > 0
+            ? task.initial.map((v) => Math.floor(Number(v))).filter((v) => v >= 0 && v < n)
+            : [0];
     const labeled: number[] = [];
     for (const index of initial) {
         if (!labeled.includes(index)) {
@@ -112,7 +125,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     let selected = -1;
-    let predictions: Prediction[] = points.map((point, index) => predict(point, index, points, labels, labeled));
+    let predictions: Prediction[] = points.map((point, index) =>
+        predict(point, index, points, labels, labeled),
+    );
 
     const makeEntities = (phase: string): VisualEntity[] =>
         points.map((point, index) => {
@@ -123,7 +138,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             if (index === selected) {
                 state = "pivot";
-            } else if (phase === "entropy" && !isLabeled && predictions[index]?.entropy === Math.max(...points.map((_p, i) => (labeled.includes(i) ? -1 : predictions[i]?.entropy ?? -1)))) {
+            } else if (
+                phase === "entropy" &&
+                !isLabeled &&
+                predictions[index]?.entropy ===
+                    Math.max(
+                        ...points.map((_p, i) =>
+                            labeled.includes(i) ? -1 : (predictions[i]?.entropy ?? -1),
+                        ),
+                    )
+            ) {
                 state = "comparing";
             }
             return {
@@ -138,7 +162,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 height: 0,
                 metadata: {
                     index,
-                    label: isLabeled ? labels[index] ?? 0 : -1,
+                    label: isLabeled ? (labels[index] ?? 0) : -1,
                     labeled: isLabeled,
                     p0: predictions[index]?.p0 ?? 0.5,
                     p1: predictions[index]?.p1 ?? 0.5,
@@ -158,7 +182,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             sourceId: `pool-${selected}`,
             targetId: `pool-${neighbor}`,
             label: Math.sqrt(
-                (point[0] - (points[neighbor]?.[0] ?? 0)) ** 2 + (point[1] - (points[neighbor]?.[1] ?? 0)) ** 2,
+                (point[0] - (points[neighbor]?.[0] ?? 0)) ** 2 +
+                    (point[1] - (points[neighbor]?.[1] ?? 0)) ** 2,
             ).toFixed(2),
             state: "comparing",
             directed: false,
@@ -168,7 +193,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     const emit = (line: number, description: string, phase: string): VisualFrame => {
         const k = Math.min(3, labeled.length);
-        const correct = points.filter((_point, index) => ((predictions[index]?.p0 ?? 0.5) >= (predictions[index]?.p1 ?? 0.5) ? 0 : 1) === labels[index]).length;
+        const correct = points.filter(
+            (_point, index) =>
+                ((predictions[index]?.p0 ?? 0.5) >= (predictions[index]?.p1 ?? 0.5) ? 0 : 1) ===
+                labels[index],
+        ).length;
         const frame: VisualFrame = {
             stepNumber: step,
             entities: makeEntities(phase),
@@ -193,14 +222,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit(0, `Active learning on ${n} pool points starting from ${labeled.length} labeled example(s).`, "setup");
+    yield emit(
+        0,
+        `Active learning on ${n} pool points starting from ${labeled.length} labeled example(s).`,
+        "setup",
+    );
 
     for (let round = 0; round < rounds; round += 1) {
-        yield emit(1, `Round ${round + 1}: ${labeled.length} labels available, ${n - labeled.length} still unknown.`, "round");
+        yield emit(
+            1,
+            `Round ${round + 1}: ${labeled.length} labels available, ${n - labeled.length} still unknown.`,
+            "round",
+        );
         predictions = points.map((point, index) => predict(point, index, points, labels, labeled));
-        yield emit(2, `Trained the ${Math.min(3, labeled.length)}-nearest-neighbor classifier on the labeled set.`, "train");
-        yield emit(3, `Computed the class probabilities of every pool point from its nearest labeled neighbors.`, "probability");
-        yield emit(4, `Scored the unlabeled points by predictive entropy; the largest is ${Math.max(...points.map((_p, i) => (labeled.includes(i) ? -1 : predictions[i]?.entropy ?? -1))).toFixed(4)} bits.`, "entropy");
+        yield emit(
+            1,
+            `Trained the ${Math.min(3, labeled.length)}-nearest-neighbor classifier on the labeled set.`,
+            "train",
+        );
+        yield emit(
+            2,
+            `Computed the class probabilities of every pool point from its nearest labeled neighbors.`,
+            "probability",
+        );
+        yield emit(
+            2,
+            `Scored the unlabeled points by predictive entropy; the largest is ${Math.max(...points.map((_p, i) => (labeled.includes(i) ? -1 : (predictions[i]?.entropy ?? -1)))).toFixed(4)} bits.`,
+            "entropy",
+        );
 
         selected = -1;
         let bestEntropy = -1;
@@ -215,21 +264,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         if (selected < 0) {
-            yield emit(5, "No unlabeled point remains, so the query stops.", "select");
+            yield emit(3, "No unlabeled point remains, so the query stops.", "select");
             break;
         }
-        yield emit(5, `Query point ${selected} with entropy ${bestEntropy.toFixed(4)} bits (ties go to the smaller index).`, "select");
+        yield emit(
+            3,
+            `Query point ${selected} with entropy ${bestEntropy.toFixed(4)} bits (ties go to the smaller index).`,
+            "select",
+        );
 
         labeled.push(selected);
         labeled.sort((a, b) => a - b);
         predictions = points.map((point, index) => predict(point, index, points, labels, labeled));
-        yield emit(6, `Revealed label ${labels[selected]} for point ${selected} and added it to the training set.`, "reveal");
+        yield emit(
+            3,
+            `Revealed label ${labels[selected]} for point ${selected} and added it to the training set.`,
+            "reveal",
+        );
         selected = -1;
     }
 
     yield emit(
-        7,
-        `Done: labeled ${labeled.length} points with pool accuracy ${(points.filter((_point, index) => ((predictions[index]?.p0 ?? 0.5) >= (predictions[index]?.p1 ?? 0.5) ? 0 : 1) === labels[index]).length / Math.max(1, n) * 100).toFixed(1)}%.`,
+        4,
+        `Done: labeled ${labeled.length} points with pool accuracy ${((points.filter((_point, index) => ((predictions[index]?.p0 ?? 0.5) >= (predictions[index]?.p1 ?? 0.5) ? 0 : 1) === labels[index]).length / Math.max(1, n)) * 100).toFixed(1)}%.`,
         "final",
     );
 }
@@ -287,12 +344,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with the initially labeled points",
-        "for each round until the budget is exhausted",
-        "train the nearest-neighbor classifier on the labeled set",
-        "compute the class probabilities for every point",
-        "score each unlabeled point by its predictive entropy",
-        "select the unlabeled point with the highest entropy, breaking ties by index",
-        "reveal its label and add it to the labeled set",
+        "for each round until the budget is exhausted: train the nearest-neighbor classifier on the labeled set",
+        "compute every point's class probabilities and score unlabeled points by entropy",
+        "select the highest-entropy point (ties by index) and reveal its label",
         "done: report the labeled set and the pool accuracy",
     ],
 };

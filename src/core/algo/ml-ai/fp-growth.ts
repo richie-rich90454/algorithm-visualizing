@@ -316,7 +316,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             itemsets.push(newPrefix.join("|"));
             itemsetSupports.push(support);
-            yield emit(8, `Record frequent itemset {${newPrefix.join(", ")}} with support ${support}.`, {
+            yield emit(7, `Record frequent itemset {${newPrefix.join(", ")}} with support ${support}.`, {
                 prefix: newPrefix,
                 currentItem: item,
                 baseItems: new Set(survivingItems.map(([ancestor]) => ancestor)),
@@ -328,7 +328,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield* mine([], initialPaths);
 
-    yield emit(9, `Done: found ${itemsets.length} frequent itemsets with support at least ${minSupport}.`, {
+    yield emit(8, `Done: found ${itemsets.length} frequent itemsets with support at least ${minSupport}.`, {
         final: true,
         extra: { frequentCount: itemsets.length },
     });
@@ -385,8 +385,7 @@ const module: AlgorithmModule = {
         "for a chosen item, collect its prefix paths as the conditional pattern base",
         "sum the prefix counts and discard items below minSupport",
         "build the conditional FP-tree from the surviving paths",
-        "recurse to extend the itemset with the next item",
-        "record each itemset whose support reaches minSupport",
+        "recurse to extend the itemset and record it when its support reaches minSupport",
         "done: report every frequent itemset",
     ],
 };

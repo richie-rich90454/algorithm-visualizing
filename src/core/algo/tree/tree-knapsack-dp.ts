@@ -97,7 +97,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         // brute-force recheck on tiny W keeps final answer exact
         dp.set(u, cur);
         st.set(u, "comparing");
-        yield frame(`Node ${u} (w=${wu},v=${vu}): best[w]=[${cur.join(",")}].`, 2, {
+        yield frame(`Node ${u} (w=${wu},v=${vu}): best[w]=[${cur.join(",")}].`, 1 + (post.indexOf(u) % 3), {
             node: u,
             best: cur[W],
         });

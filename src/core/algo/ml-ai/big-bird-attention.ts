@@ -93,7 +93,11 @@ export function bigBirdAttention(
         weights.push(row);
         output.push(
             Array.from({ length: dv }, (_, c) =>
-                allowed.reduce((sum, j, k) => sum + (total === 0 ? 0 : (exps[k] ?? 0) / total) * (V[j]?.[c] ?? 0), 0),
+                allowed.reduce(
+                    (sum, j, k) =>
+                        sum + (total === 0 ? 0 : (exps[k] ?? 0) / total) * (V[j]?.[c] ?? 0),
+                    0,
+                ),
             ),
         );
     }
@@ -107,7 +111,8 @@ function makeCells(weights: number[][], revealed: number, current: number): Visu
         for (let col = 0; col < cols; col += 1) {
             const shown = row < revealed;
             const value = weights[row]?.[col] ?? 0;
-            const state: EntityState = row === current ? "comparing" : shown && value > 0 ? "sorted" : "idle";
+            const state: EntityState =
+                row === current ? "comparing" : shown && value > 0 ? "sorted" : "idle";
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell" as const,
@@ -137,12 +142,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ];
     const K: number[][] = task.keys ?? Q;
     const V: number[][] = task.values ?? Q;
-    const globals = typeof task.globalTokens === "number" ? Math.max(0, Math.trunc(task.globalTokens)) : 1;
+    const globals =
+        typeof task.globalTokens === "number" ? Math.max(0, Math.trunc(task.globalTokens)) : 1;
     const window = typeof task.window === "number" ? Math.max(0, Math.trunc(task.window)) : 1;
-    const random = typeof task.randomTokens === "number" ? Math.max(0, Math.trunc(task.randomTokens)) : 1;
+    const random =
+        typeof task.randomTokens === "number" ? Math.max(0, Math.trunc(task.randomTokens)) : 1;
     const seed = typeof task.seed === "number" ? Math.trunc(task.seed) : 3;
     const { n, d, dv, weights, output } = bigBirdAttention(Q, K, V, globals, window, random, seed);
-    const flatten = (m: number[][]): number[] => m.reduce<number[]>((acc, row) => acc.concat(row), []);
+    const flatten = (m: number[][]): number[] =>
+        m.reduce<number[]>((acc, row) => acc.concat(row), []);
 
     let step = 0;
     yield {
@@ -163,7 +171,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(weights, i + 1, i),
             edges: [],
             description: `Query ${i} attends to ${allowed.length} keys: global, local window, and seeded random positions.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
             meta: {
                 rows: n,
@@ -186,10 +194,56 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: makeCells(weights, n, -1),
+        edges: [],
+        description: `Softmax over the allowed scores: each row sums to one and every masked entry is zero.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: {
+            rows: n,
+            cols: n,
+            n,
+            d,
+            dv,
+            globals,
+            window,
+            random,
+            seed,
+            phase: "softmax",
+            attention: flatten(weights),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(output, n, -1),
+        edges: [],
+        description: `Mix the allowed value vectors with those weights into ${n} outputs.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            rows: n,
+            cols: dv,
+            n,
+            d,
+            dv,
+            globals,
+            window,
+            random,
+            seed,
+            phase: "mix",
+            output: flatten(output),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: makeCells(output, n, -1),
         edges: [],
         description: `Done: ${n} outputs, each mixing only its sparse set of value vectors.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: n,
@@ -239,9 +293,30 @@ const module: AlgorithmModule = {
     category: "ml-ai",
     complexity: { time: "O(n * (g + w + r) * d)", space: "O(n * (g + w + r))" },
     defaultInput: {
-        queries: [[1, 0], [0, 1], [1, 1], [0, -1], [1, -1], [0.5, 0.5]],
-        keys: [[1, 0], [0, 1], [1, 1], [0, -1], [1, -1], [0.5, 0.5]],
-        values: [[1, 0], [0, 1], [1, 1], [0, -1], [1, -1], [0.5, 0.5]],
+        queries: [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+            [0, -1],
+            [1, -1],
+            [0.5, 0.5],
+        ],
+        keys: [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+            [0, -1],
+            [1, -1],
+            [0.5, 0.5],
+        ],
+        values: [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+            [0, -1],
+            [1, -1],
+            [0.5, 0.5],
+        ],
         globalTokens: 1,
         window: 1,
         randomTokens: 1,
@@ -250,12 +325,11 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "for each query build the set of global token positions",
-        "add the local window positions around the query",
-        "add deterministically seeded random positions",
+        "for each query build the allowed set from global, local window, and seeded random positions",
         "score the query against only the allowed keys",
         "apply softmax over the allowed scores and zero the rest",
-        "mix the allowed values with those weights; then emit all sparse attention outputs",
+        "mix the allowed values with those weights",
+        "done: emit all sparse attention outputs",
     ],
 };
 

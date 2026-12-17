@@ -123,7 +123,7 @@ describe("k-th Smallest on Tree Path", () => {
     it("every frame is well formed and the generator terminates", () => {
         const input = mod.defaultInput as TreeInput;
         const frames = [...mod.run(input)];
-        expect(frames).toHaveLength(input.queries.length + 2);
+        expect(frames).toHaveLength(input.queries.length + 3);
         frames.forEach((frame, index) => {
             expect(frame.stepNumber).toBe(index);
             expect(typeof frame.description).toBe("string");

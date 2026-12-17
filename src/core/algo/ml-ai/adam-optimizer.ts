@@ -48,8 +48,8 @@ function lossAt(w: number, target: number): number {
 
 /** The Adam generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             target?: number;
             start?: number;
             iterations?: number;
@@ -57,8 +57,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             beta1?: number;
             beta2?: number;
             epsilon?: number;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const target = typeof task.target === "number" ? task.target : 3;
     const start = typeof task.start === "number" ? task.start : 0;
     const iterations = typeof task.iterations === "number" ? Math.max(1, task.iterations) : 30;
@@ -97,7 +96,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(history, history.length - 1),
             edges: [],
             description: `Iteration ${iteration}: gradient ${gradient.toFixed(3)}, w -> ${w.toFixed(4)}, loss ${currentLoss.toFixed(5)}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 1 + ((iteration - 1) % 4),
             layout: "point",
             meta: { iteration, w, m, v, mHat, vHat, gradient, loss: currentLoss },
         };
@@ -109,9 +108,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(history, -1),
         edges: [],
         description: `Done: w = ${w.toFixed(5)} after ${iterations} iterations, final loss ${(history[history.length - 1] ?? 0).toFixed(6)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "point",
-        meta: { iteration: iterations, w, m, v, loss: history[history.length - 1] ?? 0, converged: true },
+        meta: {
+            iteration: iterations,
+            w,
+            m,
+            v,
+            loss: history[history.length - 1] ?? 0,
+            converged: true,
+        },
     };
 }
 
@@ -145,17 +151,23 @@ const module: AlgorithmModule = {
     name: "Adam Optimizer",
     category: "ml-ai",
     complexity: { time: "O(iterations)", space: "O(iterations)" },
-    defaultInput: { target: 3, start: 0, iterations: 30, learningRate: 0.3, beta1: 0.9, beta2: 0.999, epsilon: 1e-8 },
+    defaultInput: {
+        target: 3,
+        start: 0,
+        iterations: 30,
+        learningRate: 0.3,
+        beta1: 0.9,
+        beta2: 0.999,
+        epsilon: 1e-8,
+    },
     visualType: "point",
     run,
     pseudocode: [
         "initialize parameter w, first moment m, second moment v to zero",
-        "for each iteration t from one to T",
-        "compute gradient g of the loss at w",
+        "for each iteration t from one to T: compute gradient g of the loss at w",
         "update m to beta1 times m plus (1 - beta1) times g",
         "update v to beta2 times v plus (1 - beta2) times g squared",
-        "form bias-corrected m hat and v hat",
-        "subtract learning rate times m hat over square root of v hat plus epsilon from w",
+        "form bias-corrected m hat and v hat, then subtract learning rate times m hat over square root of v hat plus epsilon from w",
         "done: report the fitted parameter and final loss",
     ],
 };

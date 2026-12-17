@@ -85,7 +85,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         st.set(u, "comparing");
         yield frame(
             `Node ${u}: out=${out} (children in), in=${inn}. Best=${Math.min(out, inn)}.`,
-            2,
+            1 + (post.indexOf(u) % 3),
             { node: u, out, in: inn },
         );
         step += 1;

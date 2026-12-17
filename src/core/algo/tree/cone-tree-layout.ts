@@ -249,13 +249,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
         }
         inside.delete(u);
-        yield emit(`Recurse into the ${kids.length} child/children of ${u}.`, 6, u, {
+        yield emit(`Recurse into the ${kids.length} child/children of ${u}.`, 2, u, {
             vertex: u,
             children: kids.length,
         });
     }
 
-    yield emit(`Done: a cone drawing of ${ids.length} node(s).`, 7, null);
+    yield emit(`Done: a cone drawing of ${ids.length} node(s).`, 6, null);
 }
 
 const module: AlgorithmModule = {
@@ -269,11 +269,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with the root at the origin and the full circle",
         "compute the leaf count of every subtree",
-        "split a node's sector among its children by leaf count",
+        "split a node's sector among its children by leaf count and recurse",
         "place each child on a circle of radius R below the parent",
         "add the depth offset to the vertical coordinate",
         "project the 3D point onto the screen",
-        "recurse until every node is placed",
         "done: a cone drawing of the tree",
     ],
     education: {

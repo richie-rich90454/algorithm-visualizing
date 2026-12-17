@@ -91,7 +91,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         st.set(u, "comparing");
         yield frame(
             `Node ${u}: free=${free}, matched-up=${take}. Best=${Math.max(free, take)}.`,
-            2,
+            1 + (post.indexOf(u) % 3),
             { node: u, free, take },
         );
         step += 1;

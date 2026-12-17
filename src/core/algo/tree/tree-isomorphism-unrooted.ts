@@ -340,12 +340,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "compute the degree of every vertex",
-        "repeat: collect current leaves and delete them until one or two vertices remain",
-        "the remaining vertices are the tree centers",
+        "strip leaves layer by layer until one or two vertices remain: the tree centers",
         "for each center, encode nodes in postorder as parenthesized sorted child codes",
         "take the smallest code over all centers as the canonical form",
-        "compare the canonical forms of the two trees",
-        "done: equal forms mean the free trees are isomorphic",
+        "compare the canonical forms; equal means the free trees are isomorphic",
     ],
 };
 

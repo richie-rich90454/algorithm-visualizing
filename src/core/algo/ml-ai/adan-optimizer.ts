@@ -113,7 +113,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(theta, "active"),
             edges: [],
             description: `Step ${t + 1}: applied adaptive Nesterov update using the gradient-difference lookahead.`,
-            codeLineNumber: 4,
+            codeLineNumber: t + 1,
             layout: "array",
             meta: { step: t + 1, loss: lossAt(theta), lookahead: lookaheadTotal },
         };
@@ -125,7 +125,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(theta, "sorted"),
         edges: [],
         description: `Finished ${gradients.length} Adan steps; final loss ${lossAt(theta).toFixed(6)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "array",
         meta: { step: gradients.length, loss: lossAt(theta), parameters: theta.slice() },
     };
@@ -173,13 +173,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize gradient moments m, v, n to zero and previous gradient to zero",
-        "for each scheduled gradient g do",
-        "diff = g - previous; previous = g",
-        "m = beta1 * m + (1 - beta1) * g; v = beta2 * v + (1 - beta2) * g^2",
-        "n = beta3 * n + (1 - beta3) * diff^2",
+        "for each scheduled gradient g: diff = g - previous; previous = g",
+        "m = beta1 * m + (1 - beta1) * g; v = beta2 * v + (1 - beta2) * g^2; n = beta3 * n + (1 - beta3) * diff^2",
         "theta = theta - lr * (m + beta3 * diff) / (sqrt(v) + eps)",
-        "record the parameter vector and current loss",
-        "done: report the final parameters",
+        "done: record the parameter vector and loss, then report the final parameters",
     ],
 };
 

@@ -301,7 +301,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield emit(best, 1, `Generation ${generation}: evaluate fitness on XOR; best is ${best.fitness.toFixed(3)} with outputs (${scored.outputs.map((o) => o.toFixed(2)).join(", ")}).`, generation);
 
         const species = speciate(population, 0.8);
-        yield emit(best, 2, `Group genomes into ${species.length} species by compatibility distance: sizes (${species.map((s) => s.members.length).join(", ")}).`, generation, {
+        yield emit(best, 1, `Group genomes into ${species.length} species by compatibility distance: sizes (${species.map((s) => s.members.length).join(", ")}).`, generation, {
             speciesCount: species.length,
             speciesSizes: species.map((s) => s.members.length),
         });
@@ -319,7 +319,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             counts[entry.i] = (counts[entry.i] ?? 0) + 1;
             leftover -= 1;
         }
-        yield emit(best, 3, `Allocate ${popSize} offspring slots by adjusted fitness: (${counts.join(", ")}).`, generation, {
+        yield emit(best, 2, `Allocate ${popSize} offspring slots by adjusted fitness: (${counts.join(", ")}).`, generation, {
             speciesCount: species.length,
             offspring: counts,
         });
@@ -327,13 +327,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const weightCopy = cloneGenome(best);
         mutateWeights(weightCopy, rng);
         weightCopy.fitness = evaluate(weightCopy).fitness;
-        yield emit(weightCopy, 4, `Weight mutation perturbs a copy of the champion; its fitness becomes ${weightCopy.fitness.toFixed(3)}.`, generation);
+        yield emit(weightCopy, 3, `Weight mutation perturbs a copy of the champion; its fitness becomes ${weightCopy.fitness.toFixed(3)}.`, generation);
 
         const structureCopy = cloneGenome(weightCopy);
         const addedNode = nextUniform(rng) < 0.5;
         const changed = addedNode ? addNode(structureCopy, rng, next) : addConnection(structureCopy, rng);
         structureCopy.fitness = evaluate(structureCopy).fitness;
-        yield emit(structureCopy, 5, `${changed ? (addedNode ? "Split a connection with a new hidden node" : "Added a new connection") : "Structural mutation found no valid edit"}; fitness ${structureCopy.fitness.toFixed(3)}.`, generation);
+        yield emit(structureCopy, 3, `${changed ? (addedNode ? "Split a connection with a new hidden node" : "Added a new connection") : "Structural mutation found no valid edit"}; fitness ${structureCopy.fitness.toFixed(3)}.`, generation);
 
         const nextPopulation: Genome[] = [];
         for (let i = 0; i < species.length; i += 1) {
@@ -356,7 +356,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         population = nextPopulation.slice(0, popSize).map((g) => ({ ...g, fitness: evaluate(g).fitness }));
         const newBest = bestOf(population);
-        yield emit(newBest, 6, `Keep each species champion and refill: the new best fitness is ${newBest.fitness.toFixed(3)} with ${newBest.nodes.length} nodes.`, generation);
+        yield emit(newBest, 4, `Keep each species champion and refill: the new best fitness is ${newBest.fitness.toFixed(3)} with ${newBest.nodes.length} nodes.`, generation);
     }
 
     const champion = bestOf(population);
@@ -366,7 +366,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(champion),
         edges: makeEdges(champion),
         description: `Done: champion fitness ${champion.fitness.toFixed(3)} with ${champion.nodes.length} nodes and ${champion.conns.length} connections.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "graph",
         meta: {
             generation: generations,
@@ -415,13 +415,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize minimal genomes with random connection weights",
-        "evaluate every genome on the task and record its fitness",
-        "group genomes into species by compatibility distance",
+        "evaluate every genome and group them into species",
         "allocate offspring slots in proportion to adjusted fitness",
-        "perturb the connection weights of a copy",
-        "add a connection or split one with a new hidden node",
-        "keep each species champion and refill the population",
-        "done: report the champion topology and its fitness",
+        "perturb weights and add or split connections",
+        "keep each species champion, refill the population, and report the champion",
     ],
 };
 

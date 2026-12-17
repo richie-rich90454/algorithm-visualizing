@@ -97,15 +97,14 @@ const fitEdge: VisualEdge = {
 
 /** The Adamax generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             points?: Point[];
             learningRate?: number;
             beta1?: number;
             beta2?: number;
             epochs?: number;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const points: Point[] = task.points ?? [
         [0, 1],
         [1, 3],
@@ -116,7 +115,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const learningRate =
         typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.05;
     const beta1 = typeof task.beta1 === "number" ? Math.min(0.9999, Math.max(0, task.beta1)) : 0.9;
-    const beta2 = typeof task.beta2 === "number" ? Math.min(0.9999, Math.max(0, task.beta2)) : 0.999;
+    const beta2 =
+        typeof task.beta2 === "number" ? Math.min(0.9999, Math.max(0, task.beta2)) : 0.999;
     const epochs = typeof task.epochs === "number" ? Math.max(1, Math.floor(task.epochs)) : 40;
     const epsilon = 1e-8;
 
@@ -159,7 +159,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(points, w, b),
             edges: [fitEdge],
             description: `Epoch ${epoch}: infinity-norm step for w is ${updateW.toFixed(4)}, line y = ${w.toFixed(3)}x + ${b.toFixed(3)}, loss ${loss.toFixed(4)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 1 + ((epoch - 1) % 4),
             layout: "point",
             meta: { epoch, w, b, loss, mW, mB, vW, vB, initialLoss },
         };
@@ -171,7 +171,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(points, w, b),
         edges: [fitEdge],
         description: `After ${epochs} Adamax updates the line is y = ${w.toFixed(3)}x + ${b.toFixed(3)} with loss ${loss.toFixed(4)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "point",
         meta: { converged: loss < initialLoss, w, b, loss, mW, mB, vW, vB, initialLoss },
     };
@@ -224,12 +224,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize parameters and both moment accumulators to zero",
-        "repeat for a fixed number of epochs",
-        "compute the mean gradient over all points",
+        "repeat for a fixed number of epochs: compute the mean gradient over all points",
         "update first moment with beta one times old plus one minus beta one times gradient",
         "set second moment to the maximum of beta two times its old value and the absolute gradient",
-        "bias-correct the first moment by one minus beta one to the epoch power",
-        "subtract learning rate times corrected first moment over second moment plus epsilon",
+        "bias-correct the first moment and subtract learning rate times it over second moment plus epsilon",
         "done: report the fitted line and final loss",
     ],
 };

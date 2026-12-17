@@ -145,7 +145,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(h1, h2, e0, [0, 0], "e0"),
             edges: [],
             description: `Bottom error e0 = x - W1 h1 - b1 = [${e0.map((value) => value.toFixed(3)).join(", ")}].`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "matrix",
             meta: { prediction0: prediction0.map((value) => Number(value.toFixed(6))), e0: e0.map((value) => Number(value.toFixed(6))) },
         };
@@ -159,7 +159,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(h1, h2, e0, e1, "e1"),
             edges: [],
             description: `Top error e1 = h1 - W2 h2 - b2 = [${e1.map((value) => value.toFixed(3)).join(", ")}].`,
-            codeLineNumber: 4,
+            codeLineNumber: 2,
             layout: "matrix",
             meta: { prediction1: prediction1.map((value) => Number(value.toFixed(6))), e1: e1.map((value) => Number(value.toFixed(6))) },
         };
@@ -177,7 +177,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(h1, h2, e0, e1, "h1"),
             edges: [],
             description: `Moved hidden activities along the negative error gradient: h1 = [${h1.map((value) => value.toFixed(3)).join(", ")}], h2 = [${h2.map((value) => value.toFixed(3)).join(", ")}].`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "matrix",
             meta: { h1Before, h2Before, h1: [...h1], h2: [...h2], lr },
         };
@@ -201,7 +201,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(h1, h2, e0, e1, "all"),
             edges: [],
             description: `Updated every weight by lr times its local error times the presynaptic activity.`,
-            codeLineNumber: 6,
+            codeLineNumber: 3,
             layout: "matrix",
             meta: {
                 w1: w1.map((row) => row.map((value) => Number(value.toFixed(6)))),
@@ -219,7 +219,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(h1, h2, e0, e1, "all"),
             edges: [],
             description: `Total squared prediction error after step ${t + 1}: ${energy.toFixed(6)}.`,
-            codeLineNumber: 7,
+            codeLineNumber: 4,
             layout: "matrix",
             meta: { energy, step: t + 1 },
         };
@@ -231,7 +231,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(h1, h2, [0, 0], [0, 0], "all"),
         edges: [],
         description: `Finished ${steps} steps with final energy ${energy.toFixed(6)}; h1 = [${h1.map((value) => value.toFixed(3)).join(", ")}].`,
-        codeLineNumber: 8,
+        codeLineNumber: 4,
         layout: "matrix",
         meta: { h1: [...h1], h2: [...h2], energy, steps },
     };
@@ -273,13 +273,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize the weights and the hidden activities",
         "clamp the input vector at the bottom layer",
-        "for each inference step",
-        "compute the bottom prediction and error e0 = x - W1 h1 - b1",
-        "compute the top prediction and error e1 = h1 - W2 h2 - b2",
-        "update h1 and h2 along the negative error gradient",
-        "update each weight locally by learning rate times error times activity",
-        "record the total squared prediction error",
-        "done: report the final activities and errors",
+        "for each inference step compute the bottom and top prediction errors",
+        "update hidden activities and weights along the error gradient",
+        "record the total squared error; done: report final activities and errors",
     ],
 };
 

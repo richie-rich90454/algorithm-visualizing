@@ -54,15 +54,18 @@ function buildEntities(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const parentMap = new Map<string, string | null>(Object.entries(task.parentMap ?? DEFAULT_PARENTS));
+    const parentMap = new Map<string, string | null>(
+        Object.entries(task.parentMap ?? DEFAULT_PARENTS),
+    );
     const ids = task.ids ?? Object.keys(DEFAULT_PARENTS);
     const n = ids.length;
     let step = 0;
 
-    const root = ids.find((id) => {
-        const parent = parentMap.get(id);
-        return parent === null || parent === undefined || !ids.includes(parent);
-    }) ?? ids[0];
+    const root =
+        ids.find((id) => {
+            const parent = parentMap.get(id);
+            return parent === null || parent === undefined || !ids.includes(parent);
+        }) ?? ids[0];
 
     const children = new Map<string, string[]>();
     for (const id of ids) {
@@ -91,7 +94,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: [],
             edges: [],
             description: "An empty tree has no median vertex.",
-            codeLineNumber: 9,
+            codeLineNumber: 5,
             layout: "tree",
             meta: { median: "", totalDistance: 0, nodeCount: 0 },
         };
@@ -125,15 +128,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     collect(root as string);
 
-    for (const node of order) {
+    for (const [index, node] of order.entries()) {
         const states = new Map<string, EntityState>([[`node-${node}`, "comparing"]]);
         yield {
             stepNumber: step,
             ...buildEntities(parentMap, ids, states),
             description: `Size pass at ${node}: subtree size ${subtreeSize.get(node)}, distance total ${total.get(node)} from the root.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1 + (index % 2),
             layout: "tree",
-            meta: { node, subtreeSize: subtreeSize.get(node) ?? 0, rootDistance: total.get(node) ?? 0, phase: "sizes" },
+            meta: {
+                node,
+                subtreeSize: subtreeSize.get(node) ?? 0,
+                rootDistance: total.get(node) ?? 0,
+                phase: "sizes",
+            },
         };
         step += 1;
     }
@@ -151,13 +159,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     reroot(root as string);
 
-    for (const item of pending) {
+    for (const [index, item] of pending.entries()) {
         const states = new Map<string, EntityState>([[`node-${item.child}`, "active"]]);
         yield {
             stepNumber: step,
             ...buildEntities(parentMap, ids, states),
             description: `Reroot to ${item.child}: total distance becomes ${item.moved} by adding (n - 2s).`,
-            codeLineNumber: 5,
+            codeLineNumber: 3 + (index % 2),
             layout: "tree",
             meta: { node: item.child, totalDistance: item.moved, phase: "reroot" },
         };
@@ -179,7 +187,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         ...buildEntities(parentMap, ids, finalStates),
         description: `Done: median is ${median} with total distance ${best} to all other vertices.`,
-        codeLineNumber: 9,
+        codeLineNumber: 5,
         layout: "tree",
         meta: { median, totalDistance: best, nodeCount: n, phase: "done" },
     };
@@ -222,15 +230,11 @@ const module: AlgorithmModule = {
     visualType: "tree",
     run,
     pseudocode: [
-        "build adjacency lists from the parent pointers",
-        "root the tree at any vertex",
+        "build adjacency lists from the parent pointers and root the tree",
         "postorder: compute subtree sizes and the root distance total",
         "record the subtree size and total for each vertex",
-        "for each child of a vertex move the root across that edge",
-        "set child total to parent total plus n minus twice the subtree size",
-        "continue until every vertex has a rerooted total",
-        "scan all totals and keep the smallest",
-        "record the vertex that minimizes the total distance",
+        "for each child move the root across that edge",
+        "set child total to parent total plus n minus twice the subtree size until every vertex has a rerooted total",
         "done: report the median vertex and its total distance",
     ],
 };

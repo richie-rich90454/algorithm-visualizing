@@ -250,7 +250,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(v, h2, v2, 2, packProbabilities([v, h2, pv])),
                 edges: [],
                 description: `Update weights and biases; reconstruction error is ${mismatch.toFixed(4)}.`,
-                codeLineNumber: 6,
+                codeLineNumber: 5,
                 layout: "grid",
                 meta: { rows: 3, cols: Math.max(V, H), epoch, example: e, weights: flattenW(), biasesVisible: [...a], biasesHidden: [...b], reconstructionError: mismatch, updates },
             };
@@ -264,7 +264,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(lastVisible, new Array(H).fill(0), lastVisible, -1, packProbabilities([lastVisible, new Array(H).fill(0), lastVisible])),
         edges: [],
         description: `Finished ${updates} contrastive-divergence updates over ${epochs} epochs.`,
-        codeLineNumber: 7,
+        codeLineNumber: 6,
         layout: "grid",
         meta: { rows: 3, cols: Math.max(V, H), epoch: epochs, example: -1, weights: flattenW(), biasesVisible: [...a], biasesHidden: [...b], reconstructionError: 0, updates, converged: true },
     };
@@ -320,8 +320,7 @@ const module: AlgorithmModule = {
         "for each training example v",
         "sample hidden units h from sigmoid of the visible input",
         "reconstruct visible units v' from h",
-        "sample h' again from the reconstruction",
-        "update weights and biases toward data minus reconstruction",
+        "sample h' again and update weights and biases toward data minus reconstruction",
         "done: report the average reconstruction error",
     ],
 };

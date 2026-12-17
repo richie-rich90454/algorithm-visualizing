@@ -44,7 +44,14 @@ function makeBars(
 ): VisualEntity[] {
     return weights.map((weight, index) => {
         const group = Math.floor(index / groupSize);
-        const state: EntityState = activeGroup < 0 ? "sorted" : group === activeGroup ? "active" : group < activeGroup ? "visited" : "unvisited";
+        const state: EntityState =
+            activeGroup < 0
+                ? "sorted"
+                : group === activeGroup
+                  ? "active"
+                  : group < activeGroup
+                    ? "visited"
+                    : "unvisited";
         return {
             id: `w-${index}`,
             type: "bar" as const,
@@ -67,7 +74,11 @@ function makeBars(
 }
 
 /** Symmetric group quantization: return reconstructed values and codes. */
-function quantize(values: number[], groupSize: number, bits: number): { recon: number[]; codes: number[]; scales: number[] } {
+function quantize(
+    values: number[],
+    groupSize: number,
+    bits: number,
+): { recon: number[]; codes: number[]; scales: number[] } {
     const qmax = Math.pow(2, bits - 1) - 1;
     const qmin = -Math.pow(2, bits - 1);
     const recon = new Array<number>(values.length).fill(0);
@@ -94,10 +105,25 @@ function quantize(values: number[], groupSize: number, bits: number): { recon: n
 /** Demonstrate group quantization with and without activation-aware scaling. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as AwqInput | null) ?? {};
-    const weights: number[] = Array.isArray(task.weights) && task.weights.length > 0 ? task.weights.slice() : [0.6, 0.4, 0.9, 0.1];
-    const activations: number[] = Array.isArray(task.activations) && task.activations.length === weights.length ? task.activations.slice() : [10, 1, 1, 1];
-    const groupSize = Math.max(1, Math.min(typeof task.groupSize === "number" ? Math.trunc(task.groupSize) : 4, weights.length));
-    const bits = Math.max(2, Math.min(typeof task.bits === "number" ? Math.trunc(task.bits) : 2, 8));
+    const weights: number[] =
+        Array.isArray(task.weights) && task.weights.length > 0
+            ? task.weights.slice()
+            : [0.6, 0.4, 0.9, 0.1];
+    const activations: number[] =
+        Array.isArray(task.activations) && task.activations.length === weights.length
+            ? task.activations.slice()
+            : [10, 1, 1, 1];
+    const groupSize = Math.max(
+        1,
+        Math.min(
+            typeof task.groupSize === "number" ? Math.trunc(task.groupSize) : 4,
+            weights.length,
+        ),
+    );
+    const bits = Math.max(
+        2,
+        Math.min(typeof task.bits === "number" ? Math.trunc(task.bits) : 2, 8),
+    );
     const n = weights.length;
 
     const meanActivation = activations.reduce((a, b) => a + b, 0) / n;
@@ -112,7 +138,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const awqRecon = awqScaled.recon.map((value, i) => value / (factors[i] ?? 1));
 
     const errorOf = (recon: number[]) =>
-        Number(weights.reduce((total, w, i) => total + Math.abs(w - (recon[i] ?? 0)) * (activations[i] ?? 0), 0).toFixed(6));
+        Number(
+            weights
+                .reduce(
+                    (total, w, i) => total + Math.abs(w - (recon[i] ?? 0)) * (activations[i] ?? 0),
+                    0,
+                )
+                .toFixed(6),
+        );
     const vanillaError = errorOf(vanilla.recon);
     const awqError = errorOf(awqRecon);
 
@@ -125,7 +158,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `AWQ: ${n} weights, ${bits}-bit symmetric groups of ${groupSize}; activations flag salient channels.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { n, bits, groupSize, weights: weights.slice(), activations: activations.slice(), factors, vanillaError: 0, awqError: 0, improved: false },
+        meta: {
+            n,
+            bits,
+            groupSize,
+            weights: weights.slice(),
+            activations: activations.slice(),
+            factors,
+            vanillaError: 0,
+            awqError: 0,
+            improved: false,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(weights, zeroRecon, zeroRecon, -1, groupSize),
+        edges: [],
+        description: `Salient-channel factors: ${factors.map((factor) => factor.toFixed(2)).join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            n,
+            bits,
+            groupSize,
+            weights: weights.slice(),
+            activations: activations.slice(),
+            factors,
+            vanillaError: 0,
+            awqError: 0,
+            improved: false,
+        },
     };
     step += 1;
 
@@ -136,9 +200,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(weights, vanilla.recon, zeroRecon, group, groupSize),
             edges: [],
             description: `Plain group ${group}: scale ${(vanilla.scales[group] ?? 0).toFixed(4)}, codes ${vanilla.codes.slice(start, Math.min(start + groupSize, n)).join(", ")}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "array",
-            meta: { n, bits, groupSize, weights: weights.slice(), activations: activations.slice(), factors, vanillaError: 0, awqError: 0, improved: false },
+            meta: {
+                n,
+                bits,
+                groupSize,
+                weights: weights.slice(),
+                activations: activations.slice(),
+                factors,
+                vanillaError: 0,
+                awqError: 0,
+                improved: false,
+            },
         };
         step += 1;
     }
@@ -148,9 +222,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(weights, vanilla.recon, awqRecon, -1, groupSize),
         edges: [],
         description: `Activation-aware: salient channels use scale factor up to 2 before rounding, then divide it back out.`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "array",
-        meta: { n, bits, groupSize, weights: weights.slice(), activations: activations.slice(), factors, vanillaError, awqError, improved: awqError <= vanillaError },
+        meta: {
+            n,
+            bits,
+            groupSize,
+            weights: weights.slice(),
+            activations: activations.slice(),
+            factors,
+            vanillaError,
+            awqError,
+            improved: awqError <= vanillaError,
+        },
     };
     step += 1;
 
@@ -159,7 +243,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(weights, vanilla.recon, awqRecon, -1, groupSize),
         edges: [],
         description: `Done: activation-weighted error ${vanillaError} plain versus ${awqError} with AWQ.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             n,
@@ -209,18 +293,20 @@ const module: AlgorithmModule = {
     name: "AWQ Quantization (Activation-Aware Core)",
     category: "ml-ai",
     complexity: { time: "O(n)", space: "O(n)" },
-    defaultInput: { weights: [0.6, 0.4, 0.9, 0.1], activations: [10, 1, 1, 1], groupSize: 4, bits: 2 },
+    defaultInput: {
+        weights: [0.6, 0.4, 0.9, 0.1],
+        activations: [10, 1, 1, 1],
+        groupSize: 4,
+        bits: 2,
+    },
     visualType: "array",
     run,
     pseudocode: [
         "read weights, calibration activations, group size, and bit width",
         "compute each channel's activation scale factor and clamp it",
-        "for every group find the maximum absolute scaled weight",
-        "set the step to that maximum over the signed integer range",
-        "round each weight over the step, clamp, and multiply back",
+        "for every group set the step from the maximum absolute weight and round codes",
         "divide activation-scaled reconstructions by their factors",
-        "compare activation-weighted error with and without AWQ",
-        "done: report codes and reconstructed weights",
+        "compare activation-weighted error and report codes and reconstructed weights",
     ],
 };
 

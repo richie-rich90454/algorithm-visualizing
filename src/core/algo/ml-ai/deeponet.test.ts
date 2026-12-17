@@ -42,7 +42,10 @@ describe("DeepONet", () => {
     });
 
     it("batch evaluation is linear in the branch vector for a fixed trunk", () => {
-        const trunks = [[1, 2], [3, 4]];
+        const trunks = [
+            [1, 2],
+            [3, 4],
+        ];
         const b1 = [1, 1];
         const b2 = [2, 2];
         const bias = 0;
@@ -52,7 +55,10 @@ describe("DeepONet", () => {
     });
 
     it("bias shifts every query and mismatched widths are handled safely", () => {
-        const trunks = [[1, 0], [0, 1]];
+        const trunks = [
+            [1, 0],
+            [0, 1],
+        ];
         expect(close(deepONetBatch([2, 3], trunks, 5)[0]!, 7)).toBe(true);
         expect(close(deepONetBatch([2, 3], trunks, 5)[1]!, 8)).toBe(true);
         expect(deepONet([1, 2], [3], 0)).toBe(3);
@@ -73,7 +79,7 @@ describe("DeepONet", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(4);
+        expect(count).toBe(4 + (mod.defaultInput as Input).trunks.length);
         expect(generator.next().done).toBe(true);
     });
 });

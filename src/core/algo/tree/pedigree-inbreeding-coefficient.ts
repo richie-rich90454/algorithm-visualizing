@@ -171,7 +171,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     if (ids.length === 0) {
-        yield snapshot("The pedigree is empty.", 7, null, { inbreeding: [], kinship: [] });
+        yield snapshot("The pedigree is empty.", 5, null, { inbreeding: [], kinship: [] });
         return;
     }
 
@@ -193,7 +193,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
 
         inbreeding.set(id, parentKinship);
-        yield snapshot(`Inbreeding F(${id}) = ${parentKinship.toFixed(4)}.`, 4, id, {
+        yield snapshot(`Inbreeding F(${id}) = ${parentKinship.toFixed(4)}.`, 3, id, {
             individual: id,
             inbreeding: parentKinship,
         });
@@ -204,14 +204,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const value = 0.5 * ((father ? getPhi(father, other) : 0) + (mother ? getPhi(mother, other) : 0));
             setPhi(id, other, value);
         }
-        yield snapshot(`Compute phi(${id}, j) for the ${rowIndex} earlier individual(s).`, 5, id, {
+        yield snapshot(`Compute phi(${id}, j) for the ${rowIndex} earlier individual(s).`, 4, id, {
             individual: id,
             rowIndex,
         });
         step += 1;
 
         processed.add(id);
-        yield snapshot(`Store the row symmetrically: ${ids.map((other) => `${other}=${getPhi(id, other).toFixed(3)}`).join(", ")}.`, 6, id, {
+        yield snapshot(`Store the row symmetrically: ${ids.map((other) => `${other}=${getPhi(id, other).toFixed(3)}`).join(", ")}.`, 4, id, {
             individual: id,
         });
         step += 1;
@@ -221,7 +221,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const inbreedingList = ids.map((id) => inbreeding.get(id) ?? 0);
     yield snapshot(
         `Done: inbreeding [${ids.map((id) => `${id}=${(inbreeding.get(id) ?? 0).toFixed(3)}`).join(", ")}].`,
-        7,
+        5,
         null,
         { ids: ids.join(","), inbreeding: inbreedingList, kinship },
     );
@@ -264,10 +264,8 @@ const module: AlgorithmModule = {
         "read the individuals and their father and mother links",
         "order the individuals so every parent precedes its child",
         "for each individual i in that order, handle its diagonal entry",
-        "phi(i, i) = 0.5 * (1 + phi(father(i), mother(i)))",
-        "the inbreeding coefficient F(i) is phi(father(i), mother(i))",
-        "for each earlier j, phi(i, j) = 0.5 * (phi(father(i), j) + phi(mother(i), j))",
-        "store the row symmetrically in the kinship matrix",
+        "phi(i, i) = 0.5 * (1 + phi(father(i), mother(i))); F(i) = phi(father(i), mother(i))",
+        "for each earlier j, phi(i, j) = 0.5 * (phi(father(i), j) + phi(mother(i), j)) and store the row symmetrically",
         "done: report the kinship matrix and inbreeding coefficients",
     ],
 };

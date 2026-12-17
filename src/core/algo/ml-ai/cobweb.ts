@@ -265,24 +265,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (index === 0) {
                 yield emit(`Existing-child placement scores ${chosen.kind === "insert" ? chosen.score.toFixed(4) : "are dominated"}.`, 2, { operator: "insert" });
                 step += 1;
-                yield emit(`Creating a new child scores ${chosen.kind === "create" ? chosen.score.toFixed(4) : "are dominated"}.`, 3, { operator: "create" });
+                yield emit(`Creating a new child scores ${chosen.kind === "create" ? chosen.score.toFixed(4) : "are dominated"}.`, 2, { operator: "create" });
                 step += 1;
-                yield emit(`Merging two children scores ${chosen.kind === "merge" ? chosen.score.toFixed(4) : "are dominated"}.`, 4, { operator: "merge" });
+                yield emit(`Merging two children scores ${chosen.kind === "merge" ? chosen.score.toFixed(4) : "are dominated"}.`, 2, { operator: "merge" });
                 step += 1;
-                yield emit(`Splitting a child scores ${chosen.kind === "split" ? chosen.score.toFixed(4) : "are dominated"}.`, 5, { operator: "split" });
+                yield emit(`Splitting a child scores ${chosen.kind === "split" ? chosen.score.toFixed(4) : "are dominated"}.`, 2, { operator: "split" });
                 step += 1;
             }
             node.children = chosen.children;
             activePath.add(chosen.host.id);
-            yield emit(`Applied ${chosen.kind} with category utility ${chosen.score.toFixed(4)}.`, 6, { operator: chosen.kind, categoryUtility: chosen.score });
+            yield emit(`Applied ${chosen.kind} with category utility ${chosen.score.toFixed(4)}.`, 3, { operator: chosen.kind, categoryUtility: chosen.score });
             step += 1;
             node = chosen.host;
-            yield emit(`Descended to depth ${node.depth}.`, 7, { depth: node.depth });
+            yield emit(`Descended to depth ${node.depth}.`, 3, { depth: node.depth });
             step += 1;
         }
     }
 
-    yield emit(`Done: ${nextId} concepts with root category utility ${categoryUtility(root.children.map((child) => child.counts), root.counts).toFixed(4)}.`, 8);
+    yield emit(`Done: ${nextId} concepts with root category utility ${categoryUtility(root.children.map((child) => child.counts), root.counts).toFixed(4)}.`, 4);
 }
 
 const module: AlgorithmModule = {
@@ -296,12 +296,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "given a stream of instances and a depth limit",
         "for each instance, start at the root",
-        "evaluate category utility of adding it to an existing child",
-        "evaluate category utility of creating a new child",
-        "evaluate category utility of merging two children",
-        "evaluate category utility of splitting a child",
-        "apply the operator with the highest category utility",
-        "descend into the child holding the instance and repeat to the depth limit",
+        "evaluate category utility of placing, creating, merging, or splitting",
+        "apply the operator with the highest utility and descend, repeating to the depth limit",
         "report the tree and its root category utility",
     ],
     education: {

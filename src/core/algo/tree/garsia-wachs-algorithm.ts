@@ -69,7 +69,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }],
             edges: [],
             description: "One leaf at depth zero gives cost zero.",
-            codeLineNumber: 6,
+            codeLineNumber: 4,
             layout: "tree",
             meta: { leaves: 1, optimalCost: 0, merges: 0 },
         });
@@ -118,7 +118,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let k = source.length - 1; k >= 0; k -= 1) {
         const x = source[k] as { node: Node; weight: number };
         items = combine(x, items);
-        emitList(items.map((item) => item.weight), `Inserted weight ${x.weight}; working list is now ${items.map((i) => i.weight).join(", ")}.`, 2);
+        emitList(items.map((item) => item.weight), `Inserted weight ${x.weight}; working list is now ${items.map((i) => i.weight).join(", ")}.`, 1 + (k & 1));
     }
 
     const root = items[1]?.node;
@@ -142,6 +142,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     };
     mark(root, 0);
+    emitList(
+        weights.map((_, i) => depths.get(i) ?? 0),
+        `Phase one leaf depths: ${weights.map((_, i) => depths.get(i) ?? 0).join(", ")}.`,
+        3,
+    );
 
     const parentMap = new Map<string, string | null>();
     const ids: string[] = [];
@@ -183,7 +188,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }),
         edges: makeTreeEdges(parentMap, ids),
         description: `Garsia-Wachs produced an order-preserving tree with weighted path cost ${cost}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "tree",
         meta: { leaves: n, merges, optimalCost: cost, leafDepths: Array.from(depths.values()) },
     });
@@ -201,13 +206,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "append an infinity sentinel and list the leaves in order",
-        "insert each weight from right to left into a working list",
-        "while the new weight dominates the second list entry",
-        "merge the two lightest adjacent entries into one node",
-        "reinsert the merged node before the largest lighter prefix",
+        "insert each weight from right to left into the working list",
+        "merge the adjacent pair the new weight dominates and reinsert the sum",
         "record the depth of every leaf in the merged tree",
-        "rebuild a tree with those depths in the original leaf order",
-        "report the weighted path cost",
+        "rebuild a tree with those depths in order and report the cost",
     ],
     education: {
         intuition:

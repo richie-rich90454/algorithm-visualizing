@@ -49,7 +49,12 @@ const dot = (a: Vector, b: Vector): number => {
     return total;
 };
 
-function makeBars(qValues: number[], target: number, phase: string, chosen: number): VisualEntity[] {
+function makeBars(
+    qValues: number[],
+    target: number,
+    phase: string,
+    chosen: number,
+): VisualEntity[] {
     const entities: VisualEntity[] = qValues.map((q, a) => ({
         id: `bar-q-${a}`,
         type: "bar" as const,
@@ -120,7 +125,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(qS, target, "target", action),
         edges: [],
         description: `Chosen action a${action}: Q = ${qTaken.toFixed(4)}. Next-state best Q = ${bestNext.toFixed(4)}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "array",
         meta: { qValues: qS, target, tdError, loss, done, bestNext },
     };
@@ -131,7 +136,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(qS, target, "error", action),
         edges: [],
         description: `Bellman target = ${reward} + ${gamma} * ${bestNext.toFixed(4)} = ${target.toFixed(4)}; TD error = ${tdError.toFixed(4)}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "array",
         meta: { qValues: qS, target, tdError, loss, done },
     };
@@ -149,9 +154,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(qAfter, target, "update", action),
         edges: [],
         description: `Gradient step: Q(a${action}) moved to ${(qAfter[action] ?? 0).toFixed(4)}; squared error ${loss.toFixed(4)} to ${(newTd * newTd).toFixed(4)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 3,
         layout: "array",
-        meta: { qValues: qAfter, target, tdError: newTd, loss: newTd * newTd, done, weight: w.slice() },
+        meta: {
+            qValues: qAfter,
+            target,
+            tdError: newTd,
+            loss: newTd * newTd,
+            done,
+            weight: w.slice(),
+        },
     };
     step += 1;
 
@@ -160,9 +172,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(qAfter, target, "done", action),
         edges: [],
         description: `Done: one replay update moved Q(a${action}) toward the target. Full DQN adds replay, a target network, and a nonlinear Q network.`,
-        codeLineNumber: 8,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { qValues: qAfter, target, tdError: newTd, loss: newTd * newTd, done, weight: w.slice() },
+        meta: {
+            qValues: qAfter,
+            target,
+            tdError: newTd,
+            loss: newTd * newTd,
+            done,
+            weight: w.slice(),
+        },
     };
 }
 
@@ -216,13 +235,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "store a transition with state, action, reward, and next state",
-        "compute Q for the current state under the online weights",
-        "compute the maximum Q for the next state under the target weights",
-        "set the Bellman target to reward plus discounted best next Q",
-        "form the squared temporal-difference error",
-        "take one gradient step on the squared error",
-        "recompute the Q values under the updated weights",
-        "compare the new squared error with the old one",
+        "compute Q for the current state under the online weights; compute the maximum Q for the next state under the target weights; set the Bellman target to reward plus discounted best next Q",
+        "form the squared temporal-difference error; take one gradient step on the squared error",
+        "recompute the Q values under the updated weights; compare the new squared error with the old one",
         "done: report the updated Q values and loss",
     ],
 };

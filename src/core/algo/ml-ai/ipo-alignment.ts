@@ -94,10 +94,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: bars([margin], ["active"]),
+        edges: [],
+        description: `Scale the log-ratio margin by beta: ${margin.toFixed(4)}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { phase: "margin", chosen, rejected, beta, margin, loss: 0 },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: bars([margin, loss], ["sorted", "active"]),
         edges: [],
         description: `Apply the logistic loss -log sigmoid of the margin, giving ${loss.toFixed(4)}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 3,
         layout: "array",
         meta: { phase: "loss", chosen, rejected, beta, margin, loss },
     };
@@ -108,7 +119,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars([margin, loss], ["sorted", "sorted"]),
         edges: [],
         description: `Done: a larger positive margin yields a smaller IPO loss.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "array",
         meta: { phase: "done", chosen, rejected, beta, margin, loss, converged: true },
     };

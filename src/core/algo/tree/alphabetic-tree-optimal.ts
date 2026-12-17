@@ -71,6 +71,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         sum[i][i] = weights[i] ?? 0;
     }
     emitDp(null, `Optimal alphabetic tree on ${n} ordered weights: ${weights.join(", ")}.`, 0);
+    emitDp(null, `Single-leaf intervals cost zero; every longer interval starts empty.`, 1);
 
     for (let length = 2; length <= n; length += 1) {
         for (let i = 0; i + length <= n; i += 1) {
@@ -87,7 +88,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             dp[i][j] = (sum[i]?.[j] ?? 0) + best;
             split[i][j] = bestK;
-            emitDp([i, j], `Interval ${i}..${j}: best split after ${bestK}, cost ${dp[i][j]}.`, 3);
+            emitDp([i, j], `Interval ${i}..${j}: best split after ${bestK}, cost ${dp[i][j]}.`, 2);
         }
     }
 
@@ -109,6 +110,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return id;
     };
     build(0, n - 1, null);
+
+    frames.push({
+        stepNumber: step,
+        entities: makeTreeNodes(parentMap, ids),
+        edges: makeTreeEdges(parentMap, ids),
+        description: `Reconstructed the tree from the stored split points.`,
+        codeLineNumber: 3,
+        layout: "tree",
+        meta: { leaves: n, optimalCost: dp[0]?.[n - 1] ?? 0 },
+    });
+    step += 1;
 
     const depth = new Map<string, number>();
     const walk = (id: string, d: number): void => {
@@ -139,7 +151,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }),
         edges: makeTreeEdges(parentMap, ids),
         description: `Optimal alphabetic tree keeps leaves in input order with weighted path cost ${realizedCost}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "tree",
         meta: {
             leaves: n,
@@ -164,9 +176,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read leaf weights in their fixed left-to-right order",
         "set each single-leaf interval cost to zero",
-        "for every interval length from two to n",
-        "try every split point and store the cheapest one",
-        "set the interval cost to its weight sum plus the best split cost",
+        "for every interval, try each split point and keep the cheapest cost",
         "reconstruct the tree from the stored split points",
         "read leaf depths and report the weighted path cost",
     ],

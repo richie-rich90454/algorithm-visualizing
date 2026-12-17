@@ -83,7 +83,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     };
     walk(root, 0);
-    frames.push(snapshot([], null, `Euler tour has ${tour.length} entries; depths move by one step at a time.`, 2, { tourLength: tour.length }));
+    frames.push(snapshot([], null, `Euler tour has ${tour.length} entries; depths move by one step at a time.`, 1, { tourLength: tour.length }));
     step += 1;
 
     const size = Math.max(2, Math.floor(Math.log2(Math.max(2, tour.length)) / 2));
@@ -126,7 +126,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         sparse.push(current);
     }
-    frames.push(snapshot([], null, `Built ${blockCount} depth blocks of size ${size} and ${levels} sparse-table level(s).`, 4, { blocks: blockCount, blockSize: size }));
+    frames.push(snapshot([], null, `Built ${blockCount} depth blocks of size ${size} and ${levels} sparse-table level(s).`, 2, { blocks: blockCount, blockSize: size }));
     step += 1;
 
     const rangeMin = (a: number, b: number): number => {
@@ -164,20 +164,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const [u, v] of queries) {
         if (!first.has(u) || !first.has(v)) {
             answers.push("?");
-            frames.push(snapshot([u, v], null, `Query (${u}, ${v}) names a vertex outside the tree.`, 6, { answers: [...answers] }));
+            frames.push(snapshot([u, v], null, `Query (${u}, ${v}) names a vertex outside the tree.`, 3, { answers: [...answers] }));
             step += 1;
             continue;
         }
         const k = rangeMin(first.get(u) ?? 0, first.get(v) ?? 0);
         const lca = tour[k] ?? root;
         answers.push(lca);
-        frames.push(snapshot([u, v], lca, `LCA of ${u} and ${v} is ${lca} (tour minimum depth ${tourDepth[k]}).`, 7, {
+        frames.push(snapshot([u, v], lca, `LCA of ${u} and ${v} is ${lca} (tour minimum depth ${tourDepth[k]}).`, 3, {
             answers: [...answers],
             lastLca: lca,
         }));
         step += 1;
     }
-    frames.push(snapshot([], null, `Answered ${queries.length} LCA query(ies): ${answers.join(", ") || "none"}.`, 8, { answers }));
+    frames.push(snapshot([], null, `Answered ${queries.length} LCA query(ies): ${answers.join(", ") || "none"}.`, 4, { answers }));
     yield* frames;
 }
 
@@ -195,14 +195,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "build the child lists and find the tree root",
-        "record the Euler tour and each vertex depth",
-        "store the first visit position of every vertex",
-        "partition the depth sequence into fixed-size blocks",
-        "precompute prefix and suffix minima inside each block",
-        "build a sparse table over whole-block minima",
+        "record the Euler tour, each vertex depth, and first visits",
+        "partition the depth sequence into blocks and precompute prefix and suffix minima",
         "answer a query by the shallowest tour visit in the range",
-        "report each lowest common ancestor",
-        "finish after all queries are answered",
+        "report each lowest common ancestor and finish",
     ],
     education: {
         intuition:

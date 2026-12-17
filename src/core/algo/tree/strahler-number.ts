@@ -129,7 +129,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { step, ...extra },
     });
 
-    for (const id of postorder) {
+    for (const [index, id] of postorder.entries()) {
         for (const node of nodes) {
             node.state = value.has(node.label) ? "visited" : "unvisited";
         }
@@ -175,7 +175,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 : count >= 2
                   ? `${count} children tie at ${max}, so ${id} needs one more register: ${result}`
                   : `only one child reaches ${max}, so ${id} inherits ${result}`;
-        yield buildFrame(`Processed ${id}: ${reason}.`, count >= 2 && kids.length > 0 ? 4 : 2, {
+        yield buildFrame(`Processed ${id}: ${reason}.`, 1 + (index % 3), {
             node: id,
             value: result,
         });
@@ -197,7 +197,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
         description: `Done – the root ${root} needs ${rootValue} register${rootValue === 1 ? "" : "s"}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "tree",
         meta: {
             root,
@@ -247,11 +247,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "compute a post-order listing of the rooted tree",
-        "value(leaf) ← 1 for every leaf",
-        "for each node v in post-order:",
-        "  m ← maximum value among children of v",
-        "  if two or more children equal m: value(v) ← m + 1",
-        "  else: value(v) ← m",
+        "for each node v in post-order: m = maximum value among children",
+        "if two or more children equal m set value(v) = m + 1",
+        "else set value(v) = m (a leaf is 1)",
         "report value(root) as the register requirement",
     ],
 };

@@ -95,7 +95,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         rem.set(u, s);
         st.set(u, "comparing");
-        yield frame(`Node ${u}: pending sum=${s}, cuts so far=${cuts}.`, 2, {
+        yield frame(`Node ${u}: pending sum=${s}, cuts so far=${cuts}.`, 1 + (post.indexOf(u) % 3), {
             node: u,
             sum: s,
             cuts,

@@ -69,7 +69,13 @@ function makeEntities(snap: Snapshot, active: number): VisualEntity[] {
             y: snap.a1,
             width: 0,
             height: 0,
-            metadata: { episode: snap.episode, state: snap.s1, action: snap.a1, w: snap.w1, b: snap.b1 },
+            metadata: {
+                episode: snap.episode,
+                state: snap.s1,
+                action: snap.a1,
+                w: snap.w1,
+                b: snap.b1,
+            },
         },
         {
             id: "agent-1",
@@ -81,7 +87,13 @@ function makeEntities(snap: Snapshot, active: number): VisualEntity[] {
             y: snap.a2,
             width: 0,
             height: 0,
-            metadata: { episode: snap.episode, state: snap.s2, action: snap.a2, w: snap.w2, b: snap.b2 },
+            metadata: {
+                episode: snap.episode,
+                state: snap.s2,
+                action: snap.a2,
+                w: snap.w2,
+                b: snap.b2,
+            },
         },
         {
             id: "target",
@@ -144,14 +156,12 @@ function makeFrame(
 /** The MADDPG generator over a cooperative two-agent task. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
-        (
-            input as {
-                episodes?: number;
-                learningRate?: number;
-                seed?: number;
-                coupling?: number;
-            } | null
-        ) ?? {};
+        (input as {
+            episodes?: number;
+            learningRate?: number;
+            seed?: number;
+            coupling?: number;
+        } | null) ?? {};
     const episodes = typeof task.episodes === "number" ? Math.max(1, task.episodes) : 8;
     const learningRate = typeof task.learningRate === "number" ? task.learningRate : 0.05;
     const seed = typeof task.seed === "number" ? task.seed : 7;
@@ -216,7 +226,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const q = -((s1 + a1) ** 2 + (s2 + a2) ** 2 + coupling * (a1 - a2) ** 2);
         snap = { ...snap, q };
-        yield makeFrame(step, snap, `Centralized critic scores the joint action: Q = ${q.toFixed(4)}.`, 3, -1);
+        yield makeFrame(
+            step,
+            snap,
+            `Centralized critic scores the joint action: Q = ${q.toFixed(4)}.`,
+            3,
+            -1,
+        );
         step += 1;
 
         const dq1 = -2 * (s1 + a1) - 2 * coupling * (a1 - a2);
@@ -226,7 +242,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step,
             snap,
             `Critic gradients: dQ/da1 = ${dq1.toFixed(4)}, dQ/da2 = ${dq2.toFixed(4)}.`,
-            4,
+            3,
             -1,
         );
         step += 1;
@@ -238,7 +254,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step,
             snap,
             `Chain rule through tanh: actor gradients (${g1.toFixed(4)}, ${g2.toFixed(4)}).`,
-            5,
+            4,
             -1,
         );
         step += 1;
@@ -252,7 +268,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step,
             snap,
             `Ascended the actors: w1=${w1.toFixed(4)}, w2=${w2.toFixed(4)}.`,
-            6,
+            4,
             -1,
         );
         step += 1;
@@ -262,7 +278,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step,
         snap,
         `Done: final joint value ${snap.q.toFixed(4)} with weights (${w1.toFixed(4)}, ${w2.toFixed(4)}).`,
-        7,
+        5,
         -1,
     );
 }
@@ -303,11 +319,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize actor weights w1, b1, w2, b2 and the target",
         "for each episode sample both agent states s1, s2",
-        "each actor picks action a_i = tanh(w_i s_i + b_i)",
-        "centralized critic scores the joint action Q(s1, s2, a1, a2)",
+        "each actor picks action a_i = tanh(w_i s_i + b_i) and the centralized critic scores the joint action",
         "for each agent compute dQ/da_i from the joint score",
-        "multiply by the actor derivative (1 - a_i^2)",
-        "ascend w_i and b_i by the learning rate times that gradient",
+        "multiply by the actor derivative (1 - a_i^2) and ascend w_i and b_i by the learning rate times that gradient",
         "done: report final actor weights and joint critic value",
     ],
 };

@@ -115,6 +115,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // Reveal nodes in preorder (root first); batch so frames stay ≤ 15.
     const batch = Math.max(1, Math.ceil(pre.length / 10));
     yield emit(
+        [node(pre[0] as string, null, "unvisited")],
+        `Rebuilding from preorder [${pre.join(", ")}] and inorder [${ino.join(", ")}].`,
+        0,
+    );
+    step += 1;
+    yield emit(
         [node(pre[0] as string, null, "comparing")],
         `preorder[0] = ${pre[0]} is the root; inorder splits into [${ino
             .slice(0, pos.get(pre[0] as string) as number)
@@ -137,7 +143,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const ents = shown.map((v) =>
             node(v, parent.get(v) ?? null, v === last ? "comparing" : "visited"),
         );
-        yield emit(ents, `${last} sits ${side} of ${p ?? "–"} in inorder → ${side} child.`, 2);
+        yield emit(ents, `${last} sits ${side} of ${p ?? "–"} in inorder → ${side} child.`, Math.floor((end - 1) / batch) % 2 === 1 ? 2 : 3);
         step += 1;
     }
     const done = pre.map((v) => node(v, parent.get(v) ?? null, "sorted"));

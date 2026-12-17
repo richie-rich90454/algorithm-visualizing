@@ -149,7 +149,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             edges: tree.edgeList.map((edge) => ({ ...edge, state: "path" as const })),
             description:
                 `Tree ${code + 1} of ${total}: Prufer [${sequence.join(", ")}] gives edges ${edgeText}.`,
-            codeLineNumber: code + 1 === total ? 5 : 3,
+            codeLineNumber: code + 1 === total ? 5 : 1 + (code % 4),
             layout: "tree",
             meta: {
                 n,

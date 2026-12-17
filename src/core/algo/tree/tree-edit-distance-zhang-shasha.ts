@@ -252,7 +252,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             loA,
             loB,
             `Compared subtrees rooted at ${treeA.ids[event.i - 1]} and ${treeB.ids[event.j - 1]}: distance ${event.value}.`,
-            2,
+            cellEvents.indexOf(event) === 0 ? 2 : 3,
             {
                 phase: "cell",
                 cellA: event.i,
@@ -277,7 +277,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         finalA,
         finalB,
         `Tree edit distance = ${distance} (relabel, insert and delete operations).`,
-        3,
+        4,
         { phase: "done", distance, cells: cells.slice(-8) },
     );
 
@@ -333,9 +333,7 @@ const module: AlgorithmModule = {
         "number every node in postorder across each tree",
         "for each node store left, its leftmost leaf descendant index",
         "collect keyroots: nodes whose left value appears for the first time",
-        "for every keyroot pair initialize the forest DP boundary to zero",
-        "fill the minimum of delete, insert and rename plus children distance",
-        "the children distance is the memoized value for the two child forests",
+        "for every keyroot pair initialize the boundary and fill the minima of delete, insert, rename plus children distance",
         "done: the cell for both full roots is the tree edit distance",
     ],
 };

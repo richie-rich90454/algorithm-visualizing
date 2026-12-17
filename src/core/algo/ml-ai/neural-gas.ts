@@ -136,35 +136,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield emit(1, `Iteration ${t + 1}: presenting point ${inputIndex}.`, inputIndex, false);
 
         const distances = prototypes.map((prototype) => euclidean(prototype, x));
-        yield emit(2, `Prototype distances: ${distances.map((value) => value.toFixed(3)).join(", ")}.`, inputIndex, false, { distances });
+        yield emit(1, `Prototype distances: ${distances.map((value) => value.toFixed(3)).join(", ")}.`, inputIndex, false, { distances });
 
         const ranks = distances
             .map((distance, index) => ({ index, distance }))
             .sort((a, b) => (a.distance !== b.distance ? a.distance - b.distance : a.index - b.index))
             .map((entry) => entry.index);
-        yield emit(3, `Ranks from nearest to farthest: ${ranks.join(", ")}.`, inputIndex, false, { ranks });
+        yield emit(1, `Ranks from nearest to farthest: ${ranks.join(", ")}.`, inputIndex, false, { ranks });
 
         const rankOf = new Array<number>(m).fill(0);
         ranks.forEach((prototype, rank) => {
             rankOf[prototype] = rank;
         });
         const factors = rankOf.map((rank) => Math.exp(-rank / lambda));
-        yield emit(4, `Rank factors at lambda ${lambda.toFixed(4)}: ${factors.map((value) => value.toFixed(4)).join(", ")}.`, inputIndex, false, { factors });
+        yield emit(2, `Rank factors at lambda ${lambda.toFixed(4)}: ${factors.map((value) => value.toFixed(4)).join(", ")}.`, inputIndex, false, { factors });
 
         for (let p = 0; p < m; p += 1) {
             const prototype = prototypes[p]!;
             const rate = epsilon * (factors[p] ?? 0);
             prototypes[p] = [prototype[0] + rate * (x[0] - prototype[0]), prototype[1] + rate * (x[1] - prototype[1])];
         }
-        yield emit(5, `Moved every prototype toward point ${inputIndex} by epsilon times its rank factor.`, inputIndex, false);
+        yield emit(2, `Moved every prototype toward point ${inputIndex} by epsilon times its rank factor.`, inputIndex, false);
 
         epsilon *= 0.95;
         lambda *= 0.9;
-        yield emit(6, `Decayed the learning rate to ${epsilon.toFixed(4)} and lambda to ${lambda.toFixed(4)}.`, inputIndex, false);
+        yield emit(3, `Decayed the learning rate to ${epsilon.toFixed(4)} and lambda to ${lambda.toFixed(4)}.`, inputIndex, false);
     }
 
     const quantizationError = points.reduce((total, point) => total + Math.min(...prototypes.map((prototype) => euclidean(point, prototype))), 0);
-    yield emit(7, `Done: ${m} ordered prototypes with total quantization error ${quantizationError.toFixed(4)}.`, -1, true, { quantizationError });
+    yield emit(4, `Done: ${m} ordered prototypes with total quantization error ${quantizationError.toFixed(4)}.`, -1, true, { quantizationError });
 }
 
 const module: AlgorithmModule = {
@@ -202,11 +202,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize prototypes, learning rate epsilon, and rank sharpness lambda",
-        "for each iteration present an input x",
-        "compute the distance from every prototype to x",
-        "rank prototypes from nearest to farthest",
-        "for a prototype at rank r set h = exp(-r / lambda)",
-        "move the prototype: w = w + epsilon * h * (x - w)",
+        "present an input and compute distances, ranks, and rank factors",
+        "move each prototype toward the input by epsilon times its rank factor",
         "decay epsilon and lambda",
         "done: report the ordered prototypes",
     ],

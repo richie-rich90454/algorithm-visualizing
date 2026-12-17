@@ -43,14 +43,23 @@ function oracle(input: Input): { predictions: number[][]; rmse: number } {
     const mu = input.ratings.reduce((sum, entry) => sum + entry[2], 0) / input.ratings.length;
     const bu = new Array<number>(input.users).fill(0);
     const bi = new Array<number>(input.items).fill(0);
-    const p = Array.from({ length: input.users }, () => Array.from({ length: dim }, () => (random() * 2 - 1) * 0.1));
-    const q = Array.from({ length: input.items }, () => Array.from({ length: dim }, () => (random() * 2 - 1) * 0.1));
-    const y = Array.from({ length: input.items }, () => Array.from({ length: dim }, () => (random() * 2 - 1) * 0.1));
+    const p = Array.from({ length: input.users }, () =>
+        Array.from({ length: dim }, () => (random() * 2 - 1) * 0.1),
+    );
+    const q = Array.from({ length: input.items }, () =>
+        Array.from({ length: dim }, () => (random() * 2 - 1) * 0.1),
+    );
+    const y = Array.from({ length: input.items }, () =>
+        Array.from({ length: dim }, () => (random() * 2 - 1) * 0.1),
+    );
 
     const extraOf = (user: number): number[] => {
         const members = implicit[user]!;
         const norm = members.length === 0 ? 0 : 1 / Math.sqrt(members.length);
-        return Array.from({ length: dim }, (_unused, d) => members.reduce((sum, item) => sum + y[item]![d]!, 0) * norm);
+        return Array.from(
+            { length: dim },
+            (_unused, d) => members.reduce((sum, item) => sum + y[item]![d]!, 0) * norm,
+        );
     };
     const predict = (user: number, item: number): number => {
         const extra = extraOf(user);
@@ -67,21 +76,37 @@ function oracle(input: Input): { predictions: number[][]; rmse: number } {
             const qOld = [...q[item]!];
             bu[user] = bu[user]! + input.learningRate * (error - input.regularization * bu[user]!);
             bi[item] = bi[item]! + input.learningRate * (error - input.regularization * bi[item]!);
-            p[user] = pOld.map((entry, d) => entry + input.learningRate * (error * qOld[d]! - input.regularization * entry));
-            q[item] = qOld.map((entry, d) => entry + input.learningRate * (error * (pOld[d]! + extra[d]!) - input.regularization * entry));
+            p[user] = pOld.map(
+                (entry, d) =>
+                    entry + input.learningRate * (error * qOld[d]! - input.regularization * entry),
+            );
+            q[item] = qOld.map(
+                (entry, d) =>
+                    entry +
+                    input.learningRate *
+                        (error * (pOld[d]! + extra[d]!) - input.regularization * entry),
+            );
             const norm = implicit[user]!.length === 0 ? 0 : 1 / Math.sqrt(implicit[user]!.length);
             for (const implicitItem of implicit[user]!) {
                 for (let d = 0; d < dim; d += 1) {
-                    y[implicitItem]![d] = y[implicitItem]![d]! + input.learningRate * (error * norm * qOld[d]! - input.regularization * y[implicitItem]![d]!);
+                    y[implicitItem]![d] =
+                        y[implicitItem]![d]! +
+                        input.learningRate *
+                            (error * norm * qOld[d]! - input.regularization * y[implicitItem]![d]!);
                 }
             }
         }
     }
 
     const predictions = Array.from({ length: input.users }, (_unused, user) =>
-        Array.from({ length: input.items }, (_item, item) => Number(predict(user, item).toFixed(6))),
+        Array.from({ length: input.items }, (_item, item) =>
+            Number(predict(user, item).toFixed(6)),
+        ),
     );
-    const squared = input.ratings.reduce((sum, [user, item, value]) => sum + (value - predict(user, item)) ** 2, 0);
+    const squared = input.ratings.reduce(
+        (sum, [user, item, value]) => sum + (value - predict(user, item)) ** 2,
+        0,
+    );
     return { predictions, rmse: Math.sqrt(squared / input.ratings.length) };
 }
 
@@ -118,7 +143,11 @@ describe("SvdPlusPlus", () => {
     it("reports predictions that are consistent with the stored components", () => {
         const input = mod.defaultInput as Input;
         for (const frame of mod.run(input)) {
-            if (frame.codeLineNumber === 4) {
+            if (
+                frame.codeLineNumber === 4 &&
+                Array.isArray(frame.meta["p"]) &&
+                Array.isArray(frame.meta["q"])
+            ) {
                 const p = frame.meta["p"] as number[];
                 const q = frame.meta["q"] as number[];
                 const extra = frame.meta["implicitPart"] as number[];

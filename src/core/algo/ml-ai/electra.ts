@@ -130,7 +130,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Original sequence of ${tokens.length} tokens before generator corruption.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { stage: "original", tokens: tokens.slice(), values: tokens.slice(), vocabSize, replaceProbability: q },
+        meta: {
+            stage: "original",
+            tokens: tokens.slice(),
+            values: tokens.slice(),
+            vocabSize,
+            replaceProbability: q,
+        },
     };
 
     yield {
@@ -138,7 +144,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(corrupted, new Set(replacedPositions), "sorted"),
         edges: [],
         description: `Generator replaced ${replacedPositions.length} of ${tokens.length} token(s) with plausible alternatives.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "array",
         meta: {
             stage: "corrupted",
@@ -153,7 +159,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(labels, new Set(), "comparing"),
         edges: [],
         description: "Binary labels mark one for a replaced token and zero for an original token.",
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "array",
         meta: { stage: "labels", labels: labels.slice(), values: labels.slice() },
     };
@@ -163,7 +169,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(predictions, new Set(), "active"),
         edges: [],
         description: `Discriminator predicted replaced at ${predictions.reduce((sum, p) => sum + p, 0)} position(s).`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "array",
         meta: {
             stage: "predictions",
@@ -179,7 +185,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(predictions, new Set(replacedPositions), "sorted"),
         edges: [],
         description: `Replaced token detection: accuracy ${accuracy.toFixed(4)}, loss ${loss.toFixed(4)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             stage: "summary",
@@ -222,17 +228,19 @@ const module: AlgorithmModule = {
     name: "ELECTRA Replaced Token Detection",
     category: "ml-ai",
     complexity: { time: "O(n)", space: "O(n)" },
-    defaultInput: { tokens: [5, 7, 3, 8, 4, 9, 6], seed: 42, replaceProbability: 0.3, vocabSize: 16 },
+    defaultInput: {
+        tokens: [5, 7, 3, 8, 4, 9, 6],
+        seed: 42,
+        replaceProbability: 0.3,
+        vocabSize: 16,
+    },
     visualType: "array",
     run,
     pseudocode: [
-        "read the original token ids and the replacement probability",
-        "for each non-marker token draw a pseudo-random number",
+        "read the original token ids and the replacement probability; for each non-marker token draw a pseudo-random number",
         "when drawn below the probability, sample a different replacement token",
-        "record the original as the target and mark the position as replaced",
-        "attach a binary label: one for replaced, zero for original",
-        "score every position with a discriminator over its local window",
-        "predict replaced when the score is nonnegative",
+        "record the original as the target and mark the position as replaced; attach a binary label: one for replaced, zero for original",
+        "score every position with a discriminator over its local window; predict replaced when the score is nonnegative",
         "report detection accuracy and binary cross-entropy loss",
     ],
 };

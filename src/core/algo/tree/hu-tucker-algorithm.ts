@@ -137,7 +137,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         emitList(
             seq.map((item) => item.weight),
             `Combined weights ${left.weight} and ${right.weight} into ${merged.weight}; ${end - start + 1} node(s) remain.`,
-            2,
+            1,
             [insertAt],
         );
     }
@@ -162,7 +162,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     };
     assign(root, 0);
-    emitList(levels, `Phase two leaf levels: ${levels.join(", ")}.`, 4);
+    emitList(levels, `Phase two leaf levels: ${levels.join(", ")}.`, 2);
 
     let nodeId = 0;
     const combined: HNode[] = originalLeaves.map((leaf) => ({ ...leaf, id: leaf.id }));
@@ -196,7 +196,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             workLevels[leftIndex] = (workLevels[leftIndex] ?? 0) - 1;
             stack.push(leftIndex);
             if (stack.length > 1) {
-                emitList(workLevels.slice(0, n), `Recombination joined leaves at level ${(workLevels[leftIndex] ?? 0) + 1}.`, 6, [leftIndex]);
+                emitList(workLevels.slice(0, n), `Recombination joined leaves at level ${(workLevels[leftIndex] ?? 0) + 1}.`, 3, [leftIndex]);
             }
         }
     }
@@ -236,7 +236,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }),
         edges: makeTreeEdges(parentMap, ids),
         description: `Hu-Tucker tree preserves leaf order with weighted path cost ${cost}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "tree",
         meta: { leaves: n, merges, optimalCost: cost, levels },
     });
@@ -254,12 +254,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with a working sequence of terminal leaves",
-        "find the lightest node and its lightest compatible partner",
-        "merge them into an internal node and remove the partner",
-        "repeat until one working node remains",
+        "find the lightest node and merge it with its lightest compatible partner",
         "read the depth level of every leaf in the merged tree",
-        "scan leaves and join adjacent equal maximum levels",
-        "continue joining until one level-zero node remains",
+        "scan leaves and join adjacent equal maximum levels until one remains",
         "report the order-preserving tree and its cost",
     ],
     education: {

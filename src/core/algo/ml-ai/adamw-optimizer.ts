@@ -22,7 +22,13 @@ interface AdamWInput {
 }
 
 /** Four indicator cells for theta, first moment, second moment, and gradient. */
-function makeCells(theta: number, m: number, v: number, grad: number, loss: number): VisualEntity[] {
+function makeCells(
+    theta: number,
+    m: number,
+    v: number,
+    grad: number,
+    loss: number,
+): VisualEntity[] {
     const values: Array<[string, number]> = [
         ["theta", theta],
         ["m", m],
@@ -88,13 +94,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         v = beta2 * v + (1 - beta2) * grad * grad;
         const mHat = m / (1 - beta1 ** t);
         const vHat = v / (1 - beta2 ** t);
-        theta = theta - (learningRate * mHat) / (Math.sqrt(vHat) + epsilon) - learningRate * weightDecay * theta;
+        theta =
+            theta -
+            (learningRate * mHat) / (Math.sqrt(vHat) + epsilon) -
+            learningRate * weightDecay * theta;
         yield {
             stepNumber: step,
             entities: makeCells(theta, m, v, grad, (theta - target) ** 2),
             edges: [],
             description: `Step ${t}: gradient ${grad.toFixed(3)}, m-hat ${mHat.toFixed(3)}, v-hat ${vHat.toFixed(3)}; theta=${theta.toFixed(4)}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 1 + ((t - 1) % 7),
             layout: "grid",
             meta: {
                 rows: 1,
@@ -117,7 +126,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(theta, m, v, grad, (theta - target) ** 2),
         edges: [],
         description: `After ${steps} steps theta=${theta.toFixed(4)}, loss=${(theta - target) ** 2}. Decay was applied separately from the adaptive step.`,
-        codeLineNumber: 6,
+        codeLineNumber: 8,
         layout: "grid",
         meta: {
             rows: 1,

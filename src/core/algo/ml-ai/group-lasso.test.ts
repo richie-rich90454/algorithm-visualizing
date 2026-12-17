@@ -25,10 +25,7 @@ function reference(input: Input): number[] {
         );
         const gradient = new Array<number>(p).fill(0);
         for (let j = 0; j < p; j += 1) {
-            gradient[j] = input.a.reduce(
-                (s, row, i) => s + (row[j] ?? 0) * (residual[i] ?? 0),
-                0,
-            );
+            gradient[j] = input.a.reduce((s, row, i) => s + (row[j] ?? 0) * (residual[i] ?? 0), 0);
         }
         const stepped = x.map((v, j) => v - input.step * (gradient[j] ?? 0));
         for (const group of input.groups) {
@@ -92,10 +89,12 @@ describe("GroupLasso", () => {
             group.every((j) => Math.abs(coefficients[j] ?? 0) < 1e-12),
         );
         expect(zeroGroups.length).toBeGreaterThanOrEqual(1);
-        expect(input.groups.some((group) => group.every((j) => Math.abs(coefficients[j] ?? 0) > 1e-9))).toBe(true);
+        expect(
+            input.groups.some((group) => group.every((j) => Math.abs(coefficients[j] ?? 0) > 1e-9)),
+        ).toBe(true);
 
         const recorded = frames
-            .filter((frame) => typeof frame.meta["objective"] === "number" && frame.codeLineNumber === 6)
+            .filter((frame) => typeof frame.meta["objective"] === "number")
             .map((frame) => Number(frame.meta["objective"]));
         for (let i = 1; i < recorded.length; i += 1) {
             expect(recorded[i]).toBeLessThanOrEqual((recorded[i - 1] ?? Infinity) + 1e-9);

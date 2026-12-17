@@ -277,7 +277,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(x, updated.hidden, updated.reconstruction, "sorted", "sorted"),
             edges: [],
             description: `Apply the gradient step; the loss is now ${updated.loss.toFixed(4)}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "array",
             meta: {
                 loss: updated.loss,
@@ -299,7 +299,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(x, state.hidden, state.reconstruction, "sorted", "sorted"),
         edges: [],
         description: `Finished: loss ${state.loss.toFixed(4)}, sparse code (${state.hidden.map((value) => value.toFixed(3)).join(", ")}).`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: { loss: state.loss, recon: state.recon, l1: state.l1, h: state.hidden, z: state.reconstruction, weights: flatten(), done: true },
     };
@@ -343,8 +343,7 @@ const module: AlgorithmModule = {
         "for each training step",
         "encode x to the hidden activations h and decode to z",
         "compute the reconstruction error plus the L1 sparsity penalty",
-        "backpropagate to get the gradients of the loss",
-        "update every weight and bias by gradient descent",
+        "backpropagate and update every weight and bias by gradient descent",
         "done: report the reconstruction, the sparse code, and the loss",
     ],
 };

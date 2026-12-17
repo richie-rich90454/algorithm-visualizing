@@ -5,7 +5,7 @@ import mod, { axialAttention } from "./axial-attention";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], rows: number, cols: number): void {
-    expect(frames.length).toBe(4);
+    expect(frames.length).toBe(5);
     frames.forEach((frame, i) => {
         expect(frame.stepNumber).toBe(i);
         expect(frame.layout).toBe("grid");
@@ -25,7 +25,7 @@ function attend(values: number[], target: number): number {
     const max = Math.max(...scores);
     const exps = scores.map((s) => Math.exp(s - max));
     const sum = exps.reduce((a, b) => a + b, 0);
-    return values.reduce((acc, v, i) => acc + (exps[i] ?? 0) / sum * v, 0);
+    return values.reduce((acc, v, i) => acc + ((exps[i] ?? 0) / sum) * v, 0);
 }
 
 describe("Axial Attention", () => {
@@ -37,22 +37,28 @@ describe("Axial Attention", () => {
         const cols = grid[0]?.length ?? 0;
         checkFrames(frames, rows, cols);
         const rowPass = grid.map((row) => row.map((_, c) => attend(row, row[c] ?? 0)));
-        const expected = rowPass.map((row, r) => row.map((_, c) => {
-            const column = rowPass.map((rr) => rr[c] ?? 0);
-            return attend(column, column[r] ?? 0);
-        }));
+        const expected = rowPass.map((row, r) =>
+            row.map((_, c) => {
+                const column = rowPass.map((rr) => rr[c] ?? 0);
+                return attend(column, column[r] ?? 0);
+            }),
+        );
         const flat = frames[frames.length - 1]?.meta["output"] as number[];
         const outCols = (frames[frames.length - 1]?.meta["outCols"] as number) ?? cols;
         const got = (r: number, c: number) => flat[r * outCols + c] ?? 0;
         expected.forEach((row, r) => row.forEach((v, c) => expect(got(r, c)).toBeCloseTo(v, 12)));
         const helper = axialAttention(grid);
-        helper.columnAttention.forEach((row, r) => row.forEach((v, c) => expect(got(r, c)).toBeCloseTo(v, 12)));
+        helper.columnAttention.forEach((row, r) =>
+            row.forEach((v, c) => expect(got(r, c)).toBeCloseTo(v, 12)),
+        );
     });
 
     it("keeps each row pass independent of other rows", () => {
         const result = axialAttention(grid);
         const single = axialAttention([grid[0] ?? []]);
-        result.rowAttention[0]?.forEach((v, c) => expect(v).toBeCloseTo(single.rowAttention[0]?.[c] ?? 0, 12));
+        result.rowAttention[0]?.forEach((v, c) =>
+            expect(v).toBeCloseTo(single.rowAttention[0]?.[c] ?? 0, 12),
+        );
     });
 
     it("terminates cleanly", () => {

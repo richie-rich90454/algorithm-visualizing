@@ -278,7 +278,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: entities(points, archetypes, points.map(() => -1)),
             edges,
             description: `Moved the archetypes to their reconstructed positions inside the data hull.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "point",
             meta: {
                 archetypes: archetypes.map((a) => [...a]),
@@ -298,7 +298,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: entities(points, archetypes, dominant),
             edges: [],
             description: `Assigned every point to its best convex combination of the archetypes; point ${dominant[0] ?? 0} is dominated by A${dominant[0] ?? 0}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "point",
             meta: {
                 archetypes: archetypes.map((a) => [...a]),
@@ -318,7 +318,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: entities(points, archetypes, dominant),
             edges: [],
             description: `Recomputed the reconstruction error: residual sum of squares ${rss.toFixed(4)}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "point",
             meta: {
                 archetypes: archetypes.map((a) => [...a]),
@@ -338,7 +338,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Recorded iteration ${iteration + 1}: RSS ${rss.toFixed(4)} with archetypes ${archetypes
                 .map((a) => `(${a[0].toFixed(2)}, ${a[1].toFixed(2)})`)
                 .join(" ")}.`,
-            codeLineNumber: 6,
+            codeLineNumber: 4,
             layout: "point",
             meta: {
                 archetypes: archetypes.map((a) => [...a]),
@@ -357,7 +357,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: entities(points, archetypes, assignments.map((row) => row.indexOf(Math.max(...row)))),
         edges: [],
         description: `Done after ${iterations} iterations: final residual sum of squares ${rss.toFixed(4)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "point",
         meta: {
             archetypes: archetypes.map((a) => [...a]),
@@ -420,12 +420,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "place k initial archetypes at spread-out data points",
         "for each outer iteration",
-        "for each archetype, find the nonnegative weights that best reconstruct it from the data",
-        "move each archetype to its reconstructed position",
-        "for each data point, find the nonnegative weights that best reconstruct it from the archetypes",
-        "recompute the reconstruction error for that point",
-        "record the total residual sum of squares",
-        "done: report the archetypes and the final error",
+        "express each archetype as nonnegative data weights and move it to that position",
+        "assign each point to its best archetype mixture and recompute the error",
+        "record the total residual sum of squares; done: report archetypes and final error",
     ],
 };
 

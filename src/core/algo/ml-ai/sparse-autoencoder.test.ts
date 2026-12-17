@@ -51,11 +51,13 @@ function unflatten(flat: number[], h: number, d: number): Params {
 function loss(flat: number[], input: Input): number {
     const { we, be, wd, bd } = unflatten(flat, input.hidden, input.x.length);
     const hidden = we.map((row, i) => {
-        const a = (be[i] ?? 0) + row.reduce((acc, weight, j) => acc + weight * (input.x[j] ?? 0), 0);
+        const a =
+            (be[i] ?? 0) + row.reduce((acc, weight, j) => acc + weight * (input.x[j] ?? 0), 0);
         return 1 / (1 + Math.exp(-a));
     });
     const z = wd.map((row, i) => {
-        const value = (bd[i] ?? 0) + row.reduce((acc, weight, j) => acc + weight * (hidden[j] ?? 0), 0);
+        const value =
+            (bd[i] ?? 0) + row.reduce((acc, weight, j) => acc + weight * (hidden[j] ?? 0), 0);
         return value;
     });
     const recon = input.x.reduce((acc, value, i) => acc + 0.5 * (value - (z[i] ?? 0)) ** 2, 0);
@@ -84,7 +86,11 @@ describe("Sparse Autoencoder", () => {
         const frames = [...mod.run(input)];
         checkFrames(frames, input.x.length * 2 + input.hidden);
         const start = frames[0]?.meta["weights"] as number[];
-        const updateFrame = frames.find((frame) => frame.codeLineNumber === 5);
+        const updateFrame = frames.find(
+            (frame) =>
+                frame.codeLineNumber === 4 &&
+                (frame.meta["weights"] as number[]).some((value, index) => value !== start[index]),
+        );
         const reportedGrad = updateFrame?.meta["grad"] as number[];
         const updated = updateFrame?.meta["weights"] as number[];
 

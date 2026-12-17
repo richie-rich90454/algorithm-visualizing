@@ -141,7 +141,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const residual = prediction.map((value, i) => value - (b[i] ?? 0));
         yield snap(
             `Residual r = A x - b has squared length ${dot(residual, residual).toFixed(4)}.`,
-            2,
+            1,
             -1,
             { iteration, residual, squaredResidual: dot(residual, residual) },
         );
@@ -151,22 +151,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const stepped = coefficients.map((value, j) => value - eta * (gradient[j] ?? 0));
         yield snap(
             `Gradient step z = x - step * A^T r with gradient norm ${Math.sqrt(dot(gradient, gradient)).toFixed(4)}.`,
-            3,
+            2,
             -1,
             { iteration, gradient, stepped: [...stepped] },
         );
         step += 1;
 
         const norms = groups.map((group) => groupNorm(stepped, group));
-        yield snap(
-            `Group norms of z: ${norms.map((n) => n.toFixed(4)).join(", ")}.`,
-            4,
-            -1,
-            { iteration, groupNorms: norms },
-        );
+        yield snap(`Group norms of z: ${norms.map((n) => n.toFixed(4)).join(", ")}.`, 3, -1, {
+            iteration,
+            groupNorms: norms,
+        });
         step += 1;
 
-        const factors = norms.map((norm) => (norm <= 1e-12 ? 0 : Math.max(0, 1 - (eta * lambda) / norm)));
+        const factors = norms.map((norm) =>
+            norm <= 1e-12 ? 0 : Math.max(0, 1 - (eta * lambda) / norm),
+        );
         groups.forEach((group, g) => {
             const factor = factors[g] ?? 0;
             for (const j of group) {
@@ -175,7 +175,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
         yield snap(
             `Shrink each group by max(0, 1 - step * lambda / norm): ${factors.map((f) => f.toFixed(4)).join(", ")}.`,
-            5,
+            4,
             -1,
             { iteration, factors },
         );
@@ -184,7 +184,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const measured = objective(coefficients);
         yield snap(
             `Objective ${measured.objective.toFixed(5)} = fit ${measured.sse.toFixed(5)} + lambda * penalty ${(lambda * measured.penalty).toFixed(5)}.`,
-            6,
+            4,
             -1,
             {
                 iteration,
@@ -199,7 +199,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield snap(
         `Done: ${coefficients.filter((v) => Math.abs(v) > 1e-12).length} of ${p} coefficients remain nonzero.`,
-        7,
+        5,
         -1,
         { iteration: iterations, ...objective(coefficients), final: true },
     );
@@ -255,12 +255,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize every coefficient to zero and choose the step size",
-        "for each iteration",
-        "compute the residual between the prediction and the target",
+        "for each iteration compute the residual between the prediction and the target",
         "take a gradient step from the residual",
         "compute the norm of each group in the stepped vector",
-        "shrink each group by the factor one minus step times lambda over its norm",
-        "record the objective value",
+        "shrink each group by the factor one minus step times lambda over its norm and record the objective",
         "done: return the sparse coefficients",
     ],
 };

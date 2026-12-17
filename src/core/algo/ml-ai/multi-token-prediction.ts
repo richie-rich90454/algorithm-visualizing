@@ -93,10 +93,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: bars(logitsPerHead.map((row) => row.reduce((a, b) => a + b, 0)), logitsPerHead.map(() => "comparing")),
+        edges: [],
+        description: `The shared trunk turns each context into ${logitsPerHead[0]?.length ?? 0}-way logits per head.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { phase: "trunk", perHead: [], mean: 0, targets },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: bars(perHead, perHead.map(() => "comparing")),
         edges: [],
         description: "Compute softmax cross-entropy for every head at its target token.",
-        codeLineNumber: 1,
+        codeLineNumber: 2,
         layout: "array",
         meta: { phase: "loss", perHead, mean: 0, targets },
     };
@@ -107,7 +118,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(perHead, perHead.map((_, i) => (i === perHead.indexOf(Math.min(...perHead)) ? "active" : "sorted"))),
         edges: [],
         description: `Mean multi-token loss across heads is ${mean.toFixed(4)}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 4,
         layout: "array",
         meta: { phase: "mean", perHead, mean, targets },
     };

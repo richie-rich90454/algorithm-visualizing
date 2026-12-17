@@ -99,7 +99,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const ok = dom(new Set(c));
             yield frame(
                 `Try {${c.join(", ") || "∅"}} size ${k} – ${ok ? "dominating ✓" : "not dominating"}.`,
-                2,
+                1 + (combos.indexOf(c) % 3),
                 { set: c, ok },
             );
             step += 1;

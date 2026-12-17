@@ -112,7 +112,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 dp[i]![j - 1]! + 1,
                 dp[i - 1]![j - 1]! + (A[i - 1] === B[j - 1] ? 0 : 1),
             );
-        yield frame(`Row ${i} (${A[i - 1]}): dp=[${dp[i]!.join(",")}].`, { row: i }, B);
+        yield frame(`Row ${i} (${A[i - 1]}): dp=[${dp[i]!.join(",")}].`, { row: i }, B, i);
         step += 1;
         if (A[i - 1]) st.set(A[i - 1]!, "sorted");
         if (step > 12) break;

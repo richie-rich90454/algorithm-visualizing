@@ -177,28 +177,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         if (operation.op === "link") {
             if (connected(u, v)) {
-                emit(`link(${u},${v}) refused: both vertices already share one Euler tour.`, 2, [u, v], { linked: false });
+                emit(`link(${u},${v}) refused: both vertices already share one Euler tour.`, 1, [u, v], { linked: false });
                 continue;
             }
             adjacency.get(u)?.push(v);
             adjacency.get(v)?.push(u);
             links += 1;
-            emit(`link(${u},${v}) concatenated two Euler tours into one cyclic tour.`, 3, [u, v], { linked: true });
+            emit(`link(${u},${v}) concatenated two Euler tours into one cyclic tour.`, 1, [u, v], { linked: true });
         } else if (operation.op === "cut") {
             const neighbors = adjacency.get(u) ?? [];
             if (!neighbors.includes(v)) {
-                emit(`cut(${u},${v}) refused: the edge does not exist in the represented forest.`, 4, [u, v], { cut: false });
+                emit(`cut(${u},${v}) refused: the edge does not exist in the represented forest.`, 2, [u, v], { cut: false });
                 continue;
             }
             adjacency.set(u, neighbors.filter((x) => x !== v));
             adjacency.set(v, (adjacency.get(v) ?? []).filter((x) => x !== u));
             cuts += 1;
-            emit(`cut(${u},${v}) split one Euler tour into two independent tours.`, 5, [u, v], { cut: true });
+            emit(`cut(${u},${v}) split one Euler tour into two independent tours.`, 2, [u, v], { cut: true });
         } else {
             const answer = connected(u, v);
-            emit(`connected(${u},${v}) is ${answer ? "true" : "false"} by tour membership.`, 6, [u, v], { connected: answer });
+            emit(`connected(${u},${v}) is ${answer ? "true" : "false"} by tour membership.`, 3, [u, v], { connected: answer });
         }
     }
+    emit(`Final Euler tour forest: ${tours().map((tour) => tour.join("-")).join(" | ")}.`, 4);
     yield* frames;
 }
 
@@ -225,12 +226,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with every vertex as a one-vertex Euler tour",
-        "for each requested operation on vertices u and v",
-        "if linking, verify the two tours are different",
-        "join the two tours and add the edge to the forest",
+        "if linking, join the two tours and add the edge to the forest",
         "if cutting, split the tour at the edge u v",
         "if querying, test whether u and v share a tour",
-        "advance to the next operation",
         "report the final Euler tour forest",
     ],
     education: {

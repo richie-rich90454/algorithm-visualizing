@@ -102,14 +102,13 @@ const flatten = (matrix: number[][]): number[] =>
 
 /** The paged-attention generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             queries?: number[][];
             keys?: number[][];
             values?: number[][];
             blockSize?: number;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const queries: number[][] = task.queries ?? [
         [1, 0],
         [0, 1],
@@ -140,7 +139,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const inverse: number[] = [];
     for (let lb = 0; lb < blocks; lb += 1) inverse[table[lb] ?? 0] = lb;
 
-    const result = pagedAttentionCompute(queries, physicalKeys, physicalValues, table, blockSize, n);
+    const result = pagedAttentionCompute(
+        queries,
+        physicalKeys,
+        physicalValues,
+        table,
+        blockSize,
+        n,
+    );
     const nQ = queries.length;
     const nKV = result.keys.length;
 
@@ -156,13 +162,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 id: `slot-${idx}`,
                 type: "cell",
                 label: present ? `L${logicalRow}` : "-",
-                value: present ? physicalKeys[idx] ?? [] : [],
+                value: present ? (physicalKeys[idx] ?? []) : [],
                 state: present && physicalBlock === highlightBlock ? "active" : "idle",
                 x: 0,
                 y: 0,
                 width: 0,
                 height: 0,
-                metadata: { row: physicalBlock, col: offset, physical: idx, logical: present ? logicalRow : -1 },
+                metadata: {
+                    row: physicalBlock,
+                    col: offset,
+                    physical: idx,
+                    logical: present ? logicalRow : -1,
+                },
             });
         }
         return cells;
@@ -175,7 +186,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     id: `w-${r}-${c}`,
                     type: "cell",
                     label: r < revealed ? (result.weights[r]?.[c] ?? 0).toFixed(2) : "?",
-                    value: r < revealed ? result.weights[r]?.[c] ?? 0 : 0,
+                    value: r < revealed ? (result.weights[r]?.[c] ?? 0) : 0,
                     state: r < revealed ? "sorted" : "idle",
                     x: 0,
                     y: 0,
@@ -219,7 +230,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Logical block ${b} resolves through the table to physical block ${physicalBlock}.`,
             codeLineNumber: 1,
             layout: "grid",
-            meta: { ...baseMeta, phase: "gather", currentBlock: b, physicalBlock, gathered: flatten(result.keys) },
+            meta: {
+                ...baseMeta,
+                phase: "gather",
+                currentBlock: b,
+                physicalBlock,
+                gathered: flatten(result.keys),
+            },
         };
         step += 1;
     }
@@ -228,10 +245,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: weightCells(0),
         edges: [],
-        description: "All key rows are gathered; begin scaled dot-product attention over the logical sequence.",
-        codeLineNumber: 3,
+        description:
+            "All key rows are gathered; begin scaled dot-product attention over the logical sequence.",
+        codeLineNumber: 2,
         layout: "grid",
-        meta: { ...baseMeta, rows: nQ, cols: nKV, phase: "weights", weights: flatten(result.weights) },
+        meta: {
+            ...baseMeta,
+            rows: nQ,
+            cols: nKV,
+            phase: "weights",
+            weights: flatten(result.weights),
+        },
     };
     step += 1;
 
@@ -241,7 +265,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: weightCells(i + 1),
             edges: [],
             description: `Query ${i}: weights ${(result.weights[i] ?? []).map((w) => w.toFixed(2)).join(", ")}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "grid",
             meta: {
                 ...baseMeta,
@@ -260,7 +284,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: weightCells(nQ),
         edges: [],
         description: `Done: paged attention output shape ${nQ} by ${result.output[0]?.length ?? 0} matches dense attention.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             ...baseMeta,
@@ -326,12 +350,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "split the logical key/value sequence into fixed-size blocks",
-        "map each logical block to a physical block via the block table",
-        "gather key and value rows in logical order through the table",
+        "map each logical block to a physical block via the block table; gather key and value rows in logical order through the table",
         "compute scaled dot products of every query with every gathered key",
         "softmax each score row into attention weights",
-        "multiply the weights by the gathered values",
-        "done: report the attention output and the block table",
+        "multiply the weights by the gathered values; done: report the attention output and the block table",
     ],
 };
 

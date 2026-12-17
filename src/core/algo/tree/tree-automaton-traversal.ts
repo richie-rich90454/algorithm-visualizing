@@ -84,7 +84,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         frames.push(snapshot(
             id,
             `Node ${id} (${label}) with child states [${childStates.join(", ")}] enters state ${result}.`,
-            rule ? 3 : 4,
+            1 + ((states.size - 1) % 3),
             { state: result },
         ));
         step += 1;
@@ -93,7 +93,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const rootState = evaluate(root);
     const accepted = accepting.includes(rootState);
-    frames.push(snapshot(null, `Root ${root} is in state ${rootState}; the tree is ${accepted ? "accepted" : "rejected"}.`, 5, {
+    frames.push(snapshot(null, `Root ${root} is in state ${rootState}; the tree is ${accepted ? "accepted" : "rejected"}.`, 4, {
         accepted,
         rootState,
     }));
@@ -122,13 +122,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the labeled ordered tree and the transition rules",
-        "visit nodes in postorder so children are evaluated first",
-        "collect the states of the children in left-to-right order",
+        "visit nodes in postorder and collect child states left to right",
         "find the rule matching the node label and child states",
-        "assign the rule's result state to the node",
-        "repeat until the root receives its state",
-        "accept when the root state is in the accepting set",
-        "report the verdict",
+        "assign the rule's result state to the node and repeat until the root",
+        "accept when the root state is in the accepting set and report the verdict",
     ],
     education: {
         intuition:

@@ -109,13 +109,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: bars(schedule, schedule.map((_, t) => (t % cycleLength === 0 ? "active" : "unvisited"))),
+        edges: [],
+        description: `Cycle length is ${cycleLength} steps; the cosine rate restarts at each cycle boundary.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { phase: "schedule", totalSteps, cycles, snapshots, averaged: [], etaMin, etaMax },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: bars(
             schedule,
             schedule.map((_, t) => (snapshotSet.has(t) ? "active" : "comparing")),
         ),
         edges: [],
         description: `Save a model snapshot whenever the learning rate hits its minimum.`,
-        codeLineNumber: 1,
+        codeLineNumber: 2,
         layout: "array",
         meta: { phase: "snapshots", totalSteps, cycles, snapshots, averaged: [], etaMin, etaMax },
     };
@@ -126,7 +137,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(averaged, averaged.map(() => "sorted")),
         edges: [],
         description: `Average the predictions of all ${predictions.length} saved snapshots.`,
-        codeLineNumber: 2,
+        codeLineNumber: 3,
         layout: "array",
         meta: { phase: "average", totalSteps, cycles, snapshots, averaged, etaMin, etaMax },
     };
@@ -137,7 +148,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(averaged, averaged.map(() => "active")),
         edges: [],
         description: `Done: ${snapshots.length} snapshots form the final ensemble prediction.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "array",
         meta: { phase: "done", totalSteps, cycles, snapshots, averaged, etaMin, etaMax, converged: true },
     };

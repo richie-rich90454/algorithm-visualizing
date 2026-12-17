@@ -219,7 +219,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(ce, kd, total, 0),
             edges: [],
             description: `New-task cross-entropy is ${ce.toFixed(4)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "array",
             meta: { params: flatten(model), ce, kd, total },
         };
@@ -230,7 +230,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(ce, kd, total, 1),
             edges: [],
             description: `Frozen teacher for the first example is [${teacherFirst.map((value) => value.toFixed(3)).join(", ")}] at temperature ${temperature}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 2,
             layout: "array",
             meta: { params: flatten(model), teacher: teacherFirst, temperature },
         };
@@ -241,7 +241,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(ce, kd, total, 1),
             edges: [],
             description: `Distillation loss is ${kd.toFixed(4)}; total is ${total.toFixed(4)}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 2,
             layout: "array",
             meta: { params: flatten(model), ce, kd, total, lambda },
         };
@@ -259,7 +259,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(ce, kd, total, 2),
             edges: [],
             description: `Gradient step applied; weights are now ${flatten(model).map((value) => value.toFixed(3)).join(", ")}.`,
-            codeLineNumber: 6,
+            codeLineNumber: 3,
             layout: "array",
             meta: { params: flatten(model), ce, kd, total },
         };
@@ -270,7 +270,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(ce, kd, total, -1),
             edges: [],
             description: `Old-task accuracy ${(accuracy(model, oldData) * 100).toFixed(1)} percent, new-task accuracy ${(accuracy(model, newData) * 100).toFixed(1)} percent.`,
-            codeLineNumber: 7,
+            codeLineNumber: 4,
             layout: "array",
             meta: {
                 params: flatten(model),
@@ -286,7 +286,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(0, 0, 0, -1),
         edges: [],
         description: `Done: old-task accuracy ${(accuracy(model, oldData) * 100).toFixed(1)} percent, new-task accuracy ${(accuracy(model, newData) * 100).toFixed(1)} percent.`,
-        codeLineNumber: 8,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             params: flatten(model),
@@ -346,13 +346,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "train the old-task model and freeze its soft targets",
         "initialize the new-task model from the old weights",
-        "for each new-task training step",
-        "compute the new-task cross-entropy",
-        "compute old-model soft targets at temperature T",
-        "compute the distillation loss to preserve them",
+        "for each training step: compute cross-entropy, teacher targets, and distillation loss",
         "update the weights with the combined gradient",
-        "track old and new task accuracy",
-        "done: report both accuracies",
+        "track old and new accuracy; done: report both",
     ],
 };
 

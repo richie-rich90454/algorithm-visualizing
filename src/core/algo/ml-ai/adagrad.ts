@@ -44,7 +44,10 @@ function loss(w: number[], a: number, b: number, k: number): number {
 }
 
 /** Build the trajectory nodes plus connecting edges. */
-function makeEntities(path: number[][], states: Map<number, EntityState>): {
+function makeEntities(
+    path: number[][],
+    states: Map<number, EntityState>,
+): {
     entities: VisualEntity[];
     edges: VisualEdge[];
 } {
@@ -76,16 +79,15 @@ function makeEntities(path: number[][], states: Map<number, EntityState>): {
 
 /** The AdaGrad generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             start?: number[];
             target?: number[];
             curvature?: number;
             lr?: number;
             eps?: number;
             iterations?: number;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const w: number[] = (task.start ?? [0, 0]).slice();
     const a = task.target?.[0] ?? 3;
     const b = task.target?.[1] ?? -2;
@@ -127,7 +129,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: view.entities,
             edges: view.edges,
             description: `Iteration ${t + 1}: gradient (${(g[0] ?? 0).toFixed(3)}, ${(g[1] ?? 0).toFixed(3)}), accumulator (${(accum[0] ?? 0).toFixed(3)}, ${(accum[1] ?? 0).toFixed(3)}), w = (${(w[0] ?? 0).toFixed(3)}, ${(w[1] ?? 0).toFixed(3)}).`,
-            codeLineNumber: 3,
+            codeLineNumber: 1 + (t % 4),
             layout: "point",
             meta: {
                 w0: w[0],
@@ -149,7 +151,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: final.entities,
         edges: final.edges,
         description: `Finished in ${iterations} steps; final w = (${(w[0] ?? 0).toFixed(4)}, ${(w[1] ?? 0).toFixed(4)}), loss ${loss(w, a, b, k).toFixed(6)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "point",
         meta: {
             w0: w[0],
@@ -193,13 +195,19 @@ const module: AlgorithmModule = {
     name: "AdaGrad",
     category: "ml-ai",
     complexity: { time: "O(iterations * d)", space: "O(d)" },
-    defaultInput: { start: [0, 0], target: [3, -2], curvature: 4, lr: 1, eps: 1e-8, iterations: 12 },
+    defaultInput: {
+        start: [0, 0],
+        target: [3, -2],
+        curvature: 4,
+        lr: 1,
+        eps: 1e-8,
+        iterations: 12,
+    },
     visualType: "point",
     run,
     pseudocode: [
         "initialize parameters w and per-coordinate accumulators to zero",
-        "for each iteration",
-        "compute the gradient g of the loss at w",
+        "for each iteration: compute the gradient g of the loss at w",
         "add the square of each gradient component to its accumulator",
         "update each parameter by minus lr times g over sqrt of accumulator plus epsilon",
         "record the new parameter position",

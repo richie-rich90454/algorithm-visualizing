@@ -205,7 +205,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 negative = (tail + 1) % entityCount;
             }
             context.negative = negative;
-            yield emit(2, `Corrupted the tail to e${negative} for the negative sample.`, context, false);
+            yield emit(1, `Corrupted the tail to e${negative} for the negative sample.`, context, false);
 
             const headVector = embeddings[head]!;
             const relationVector = relations[relation]!;
@@ -213,15 +213,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const negativeVector = embeddings[negative]!;
             const positiveDelta = headVector.map((value, d) => value + (relationVector[d] ?? 0) - (tailVector[d] ?? 0));
             const dPos = norm(positiveDelta);
-            yield emit(3, `Positive distance ||h + r - t|| is ${dPos.toFixed(4)}.`, context, false, { dPos });
+            yield emit(2, `Positive distance ||h + r - t|| is ${dPos.toFixed(4)}.`, context, false, { dPos });
 
             const negativeDelta = headVector.map((value, d) => value + (relationVector[d] ?? 0) - (negativeVector[d] ?? 0));
             const dNeg = norm(negativeDelta);
-            yield emit(4, `Negative distance ||h + r - t'|| is ${dNeg.toFixed(4)}.`, context, false, { dNeg });
+            yield emit(2, `Negative distance ||h + r - t'|| is ${dNeg.toFixed(4)}.`, context, false, { dNeg });
 
             const loss = Math.max(0, margin + dPos - dNeg);
             totalLoss += loss;
-            yield emit(5, `Margin loss is ${loss.toFixed(4)}.`, context, false, { loss });
+            yield emit(3, `Margin loss is ${loss.toFixed(4)}.`, context, false, { loss });
 
             if (loss > 0 && dPos > 0 && dNeg > 0) {
                 const positiveGradient = positiveDelta.map((value) => value / dPos);
@@ -232,19 +232,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     embeddings[tail]![d] = (embeddings[tail]![d] ?? 0) + learningRate * (positiveGradient[d] ?? 0);
                     embeddings[negative]![d] = (embeddings[negative]![d] ?? 0) - learningRate * (negativeGradient[d] ?? 0);
                 }
-                yield emit(6, "Moved the true triple closer and the corrupted tail farther.", context, false, { updated: true });
+                yield emit(3, "Moved the true triple closer and the corrupted tail farther.", context, false, { updated: true });
             } else {
-                yield emit(6, "Loss is zero, so the embeddings are left unchanged.", context, false, { updated: false });
+                yield emit(3, "Loss is zero, so the embeddings are left unchanged.", context, false, { updated: false });
             }
 
             for (let i = 0; i < entityCount; i += 1) {
                 embeddings[i] = normalized(embeddings[i]!);
             }
-            yield emit(7, "Renormalized every entity embedding to unit length.", context, false);
+            yield emit(4, "Renormalized every entity embedding to unit length.", context, false);
         }
     }
 
-    yield emit(8, `Done: mean margin loss ${(totalLoss / Math.max(1, epochs * triples.length)).toFixed(4)}.`, { ...setup, negative: -1 }, true, {
+    yield emit(5, `Done: mean margin loss ${(totalLoss / Math.max(1, epochs * triples.length)).toFixed(4)}.`, { ...setup, negative: -1 }, true, {
         meanLoss: totalLoss / Math.max(1, epochs * triples.length),
     });
 }
@@ -293,12 +293,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize entity and relation embeddings randomly and normalize entities",
-        "for each positive triple (h, r, t)",
-        "sample a corrupted triple (h, r, t')",
-        "positive distance = ||h + r - t||",
-        "negative distance = ||h + r - t'||",
-        "loss = max(0, margin + positive distance - negative distance)",
-        "if loss > 0 update h, r, t, and t' along the gradient",
+        "for each positive triple, sample a corrupted triple",
+        "positive distance = ||h + r - t|| and negative distance = ||h + r - t'||",
+        "loss = max(0, margin + positive - negative), then update along the gradient",
         "normalize every entity embedding to unit length",
         "done: report the embeddings and the mean loss",
     ],

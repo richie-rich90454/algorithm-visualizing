@@ -106,7 +106,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const lambda = (discount * distinctWords) / totalContinuation;
         return (
             Math.max((continuation.get(word) ?? 0) - discount, 0) / totalContinuation +
-            (lambda / Math.max(1, vocabulary.length))
+            lambda / Math.max(1, vocabulary.length)
         );
     });
 
@@ -115,7 +115,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeBars(vocabulary, vocabulary.map(() => 0), -1, "setup"),
+        entities: makeBars(
+            vocabulary,
+            vocabulary.map(() => 0),
+            -1,
+            "setup",
+        ),
         edges: [],
         description: `Tokenized ${corpus.length} corpus words into ${tokens.length} tokens with start and end markers.`,
         codeLineNumber: 0,
@@ -147,7 +152,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const distinct = row.size;
         const lambda = total > 0 ? (discount * distinct) / total : 0;
         const counts = vocabulary.map((word) => row.get(word) ?? 0);
-        const discounted = counts.map((count) => Math.max(count - discount, 0) / Math.max(1, total));
+        const discounted = counts.map(
+            (count) => Math.max(count - discount, 0) / Math.max(1, total),
+        );
         const interpolated = discounted.map(
             (value, index) => value + lambda * (lowerOrder[index] ?? 0),
         );
@@ -157,7 +164,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         yield {
             stepNumber: step,
-            entities: makeBars(vocabulary, counts.map((count) => count / Math.max(1, total)), active, "counts"),
+            entities: makeBars(
+                vocabulary,
+                counts.map((count) => count / Math.max(1, total)),
+                active,
+                "counts",
+            ),
             edges: [],
             description: `Context "${context}" occurs ${total} times and is followed by ${distinct} distinct words.`,
             codeLineNumber: 2,
@@ -168,7 +180,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         yield {
             stepNumber: step,
-            entities: makeBars(vocabulary, counts.map((count) => count / Math.max(1, total)), active, "lambda"),
+            entities: makeBars(
+                vocabulary,
+                counts.map((count) => count / Math.max(1, total)),
+                active,
+                "lambda",
+            ),
             edges: [],
             description: `Interpolation weight lambda = ${discount} * ${distinct} / ${total} = ${lambda.toFixed(4)}.`,
             codeLineNumber: 3,
@@ -184,7 +201,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Discounted mass for "${context}": max(count - ${discount}, 0) divided by ${total}.`,
             codeLineNumber: 4,
             layout: "array",
-            meta: { context, discounted: discounted.map((value) => Number(value.toFixed(6))), vocabulary },
+            meta: {
+                context,
+                discounted: discounted.map((value) => Number(value.toFixed(6))),
+                vocabulary,
+            },
         };
         step += 1;
 
@@ -209,7 +230,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(vocabulary, normalized, active, "normalized"),
             edges: [],
             description: `Normalized distribution for "${context}" sums to ${normalized.reduce((acc, value) => acc + value, 0).toFixed(6)}.`,
-            codeLineNumber: 6,
+            codeLineNumber: 5,
             layout: "array",
             meta: {
                 context,
@@ -226,7 +247,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(vocabulary, lowerOrder, -1, "done"),
         edges: [],
         description: `Finished smoothing ${contexts.length} context distributions over ${vocabulary.length} vocabulary words.`,
-        codeLineNumber: 7,
+        codeLineNumber: 6,
         layout: "array",
         meta: { contexts: contexts.length, vocabulary, discount },
     };
@@ -274,8 +295,7 @@ const module: AlgorithmModule = {
         "for each context seen in the corpus",
         "set lambda = discount times distinct continuations over context total",
         "for each word: discounted = max(count - discount, 0) over context total",
-        "add lambda times the lower-order continuation probability",
-        "normalize the distribution so it sums to one",
+        "add lambda times the lower-order continuation probability and normalize",
         "done: report the smoothed probabilities",
     ],
 };

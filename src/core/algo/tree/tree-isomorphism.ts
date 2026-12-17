@@ -76,12 +76,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    const buildFrame = (message: string): VisualFrame => ({
+    const buildFrame = (message: string, line: number): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
         description: message,
-        codeLineNumber: 2,
+        codeLineNumber: line,
         layout: "tree",
         meta: { step, treeACount: treeA.ids?.length ?? 0, treeBCount: treeB.ids?.length ?? 0 },
     });
@@ -112,11 +112,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const codeA = computeCode(new Map(Object.entries(treeA.parentMap ?? {})), treeA.ids ?? []);
-    yield buildFrame(`Tree A root code: ${codeA}.`);
+    yield buildFrame(`Tree A root code: ${codeA}.`, 1);
     step += 1;
 
     const codeB = computeCode(new Map(Object.entries(treeB.parentMap ?? {})), treeB.ids ?? []);
-    yield buildFrame(`Tree B root code: ${codeB}.`);
+    yield buildFrame(`Tree B root code: ${codeB}.`, 2);
+    step += 1;
+
+    yield buildFrame(
+        `Compare canonical codes: ${codeA === codeB ? "they are equal" : "they differ"}.`,
+        3,
+    );
     step += 1;
 
     // Compare the codes.
@@ -181,9 +187,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set up both rooted trees side by side",
-        "compute canonical code from sorted child codes",
         "hash tree A root into nested parenthesis code",
         "hash tree B root into nested parenthesis code",
+        "compute the canonical code from sorted child codes and compare",
         "return whether root codes match as the answer",
     ],
 };
