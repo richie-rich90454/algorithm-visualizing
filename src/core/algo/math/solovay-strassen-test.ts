@@ -25,15 +25,16 @@ function C(
  * Default n=13 passes bases 2 and 5. Time O(k log^3 n).
  */
 function modPow(b: number, e: number, m: number): number {
-    let r = 1;
-    let x = ((b % m) + m) % m;
-    let k = e;
-    while (k > 0) {
-        if (k % 2 === 1) r = (r * x) % m;
-        x = (x * x) % m;
-        k = Math.trunc(k / 2);
+    const mod = BigInt(m);
+    let r = 1n;
+    let x = BigInt(((b % m) + m) % m);
+    let k = BigInt(e);
+    while (k > 0n) {
+        if (k % 2n === 1n) r = (r * x) % mod;
+        x = (x * x) % mod;
+        k /= 2n;
     }
-    return r;
+    return Number(r);
 }
 function jacobi(a: number, n: number): number {
     let x = ((Math.trunc(a) % n) + n) % n;

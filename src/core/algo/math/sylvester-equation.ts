@@ -33,7 +33,7 @@
  * Properties
  * ---------------------------------------------------------------------------
  *   - A solution is unique exactly when no eigenvalue of A is the negative of
- *     an eigenvalue of -B, that is, when A and -B share no eigenvalue.
+ *     an eigenvalue of B, that is, when A and -B share no eigenvalue.
  *   - The Kronecker form is the bridge from matrix equations to linear algebra.
  */
 
@@ -66,7 +66,12 @@ function add(a: Matrix, b: Matrix): Matrix {
     return a.map((row, i) => row.map((value, j) => value + (b[i]?.[j] ?? 0)));
 }
 
-function cells(prefix: string, matrix: Matrix, rowOffset: number, states: Map<string, EntityState>): VisualEntity[] {
+function cells(
+    prefix: string,
+    matrix: Matrix,
+    rowOffset: number,
+    states: Map<string, EntityState>,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     matrix.forEach((row, r) => {
         row.forEach((value, c) => {
@@ -95,18 +100,24 @@ function cells(prefix: string, matrix: Matrix, rowOffset: number, states: Map<st
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { a?: Matrix; b?: Matrix; c?: Matrix } | null) ?? {};
-    const A: Matrix = Array.isArray(task.a) ? task.a : [
-        [1, 2],
-        [0, 1],
-    ];
-    const B: Matrix = Array.isArray(task.b) ? task.b : [
-        [2, 0],
-        [1, 2],
-    ];
-    const C: Matrix = Array.isArray(task.c) ? task.c : [
-        [1, 0],
-        [0, 1],
-    ];
+    const A: Matrix = Array.isArray(task.a)
+        ? task.a
+        : [
+              [1, 2],
+              [0, 1],
+          ];
+    const B: Matrix = Array.isArray(task.b)
+        ? task.b
+        : [
+              [2, 0],
+              [1, 2],
+          ];
+    const C: Matrix = Array.isArray(task.c)
+        ? task.c
+        : [
+              [1, 0],
+              [0, 1],
+          ];
     const n = A.length;
     const size = n * n;
 
@@ -126,15 +137,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { size, ...extra },
     });
 
-    yield frame(
-        `Solve A·X + X·B = C for ${n}×${n} matrices.`,
-        0,
-        [
-            ...cells("a", A, 0, new Map()),
-            ...cells("b", B, n, new Map()),
-            ...cells("c", C, 2 * n, new Map()),
-        ],
-    );
+    yield frame(`Solve A·X + X·B = C for ${n}×${n} matrices.`, 0, [
+        ...cells("a", A, 0, new Map()),
+        ...cells("b", B, n, new Map()),
+        ...cells("c", C, 2 * n, new Map()),
+    ]);
     step += 1;
 
     // Build the Kronecker system one column at a time.
@@ -150,7 +157,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         const states = new Map<string, EntityState>();
         for (let q = 0; q < size; q += 1) states.set(`k-${q}-${p}`, "comparing");
-        const shown = K.map((r, ri) => [...r.slice(0, p + 1), ...new Array<number>(size - p - 1).fill(0), 0]);
+        const shown = K.map((r, ri) => [
+            ...r.slice(0, p + 1),
+            ...new Array<number>(size - p - 1).fill(0),
+            0,
+        ]);
         yield frame(
             `Basis column ${p}: a 1 at X[${row}][${col}] maps to column ${p} of K.`,
             1,
@@ -164,17 +175,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const augmented: Matrix = K.map((row, index) => [...row, cVec[index] as number]);
     const cStates = new Map<string, EntityState>();
     for (let q = 0; q < size; q += 1) cStates.set(`m-${q}-${size}`, "highlight");
-    yield frame("Stack the columns of C into the right-hand side vector.", 2, cells("m", augmented, 0, cStates));
+    yield frame(
+        "Stack the columns of C into the right-hand side vector.",
+        2,
+        cells("m", augmented, 0, cStates),
+    );
     step += 1;
 
-    yield frame("Solve the n² × n² system with Gaussian elimination.", 3, cells("m", augmented, 0, new Map()));
+    yield frame(
+        "Solve the n² × n² system with Gaussian elimination.",
+        3,
+        cells("m", augmented, 0, new Map()),
+    );
     step += 1;
 
     // Forward elimination with partial pivoting.
     for (let col = 0; col < size; col += 1) {
         let pivot = col;
         for (let r = col; r < size; r += 1) {
-            if (Math.abs(augmented[r]?.[col] ?? 0) > Math.abs(augmented[pivot]?.[col] ?? 0)) pivot = r;
+            if (Math.abs(augmented[r]?.[col] ?? 0) > Math.abs(augmented[pivot]?.[col] ?? 0))
+                pivot = r;
         }
         if (Math.abs(augmented[pivot]?.[col] ?? 0) < 1e-12) continue;
         if (pivot !== col) {
@@ -185,11 +205,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 [`m-${col}-${col}`, "pivot"],
                 [`m-${pivot}-${col}`, "comparing"],
             ]);
-            yield frame(`Swap rows ${col} and ${pivot} to bring a larger pivot into place.`, 4, cells("m", augmented, 0, swapStates));
+            yield frame(
+                `Swap rows ${col} and ${pivot} to bring a larger pivot into place.`,
+                4,
+                cells("m", augmented, 0, swapStates),
+            );
             step += 1;
         }
         const pivotStates = new Map<string, EntityState>([[`m-${col}-${col}`, "pivot"]]);
-        yield frame(`Pivot for column ${col} is ${fmt(augmented[col]?.[col] ?? 0)}.`, 4, cells("m", augmented, 0, pivotStates));
+        yield frame(
+            `Pivot for column ${col} is ${fmt(augmented[col]?.[col] ?? 0)}.`,
+            4,
+            cells("m", augmented, 0, pivotStates),
+        );
         step += 1;
         for (let r = col + 1; r < size; r += 1) {
             const factor = (augmented[r]?.[col] ?? 0) / (augmented[col]?.[col] as number);
@@ -202,7 +230,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 [`m-${r}-${col}`, "comparing"],
                 [`m-${r}-${size}`, "active"],
             ]);
-            yield frame(`Eliminate row ${r} using pivot row ${col} (factor ${fmt(factor)}).`, 4, cells("m", augmented, 0, states));
+            yield frame(
+                `Eliminate row ${r} using pivot row ${col} (factor ${fmt(factor)}).`,
+                4,
+                cells("m", augmented, 0, states),
+            );
             step += 1;
         }
     }
@@ -211,12 +243,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const solution = new Array<number>(size).fill(0);
     for (let r = size - 1; r >= 0; r -= 1) {
         let sum = augmented[r]?.[size] ?? 0;
-        for (let k = r + 1; k < size; k += 1) sum -= (augmented[r]?.[k] ?? 0) * (solution[k] as number);
+        for (let k = r + 1; k < size; k += 1)
+            sum -= (augmented[r]?.[k] ?? 0) * (solution[k] as number);
         const diagonal = augmented[r]?.[r] ?? 1;
         solution[r] = diagonal === 0 ? 0 : sum / diagonal;
         const states = new Map<string, EntityState>();
         for (let k = r; k < size; k += 1) states.set(`m-${r}-${k}`, k === r ? "pivot" : "sorted");
-        yield frame(`Back substitute row ${r}: x[${r}] = ${fmt(solution[r] as number)}.`, 5, cells("m", augmented, 0, states));
+        yield frame(
+            `Back substitute row ${r}: x[${r}] = ${fmt(solution[r] as number)}.`,
+            5,
+            cells("m", augmented, 0, states),
+        );
         step += 1;
     }
 
@@ -227,7 +264,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame("Unstack the solution vector into the matrix X.", 6, cells("x", X, 0, new Map()));
     step += 1;
 
-    const residual = add(add(matmul(A, X), matmul(X, B)), C.map((row) => row.map((value) => -value)));
+    const residual = add(
+        add(matmul(A, X), matmul(X, B)),
+        C.map((row) => row.map((value) => -value)),
+    );
     const finalStates = new Map<string, EntityState>();
     X.forEach((row, r) => row.forEach((_, c) => finalStates.set(`x-${r}-${c}`, "sorted")));
     yield frame(
@@ -292,7 +332,7 @@ const module: AlgorithmModule = {
             "Golub and Van Loan, Matrix Computations, Section 7.6",
         ],
         workedExample:
-            "With A = [[1, 2], [0, 1]], B = [[2, 0], [1, 2]], and C = I, the vectorized system is 4 × 4. Solving it gives X = [[0.2, -0.4], [0.2, 0.4]] up to rounding; substituting back gives A·X + X·B = I, which confirms the solution.",
+            "With A = [[1, 2], [0, 1]], B = [[2, 0], [1, 2]], and C = I, the vectorized system is 4 × 4. Solving it gives X = [[4/9, -2/9], [-1/9, 1/3]] up to rounding; substituting back gives A·X + X·B = I, which confirms the solution.",
     },
 };
 

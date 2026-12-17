@@ -223,10 +223,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const digits: number[] = [];
     let remaining = product;
     const displayBase = 1000n;
-    for (let i = 0; i < 5; i += 1) {
+    do {
         digits.push(Number(remaining % displayBase));
         remaining /= displayBase;
-    }
+    } while (remaining > 0n);
     yield {
         stepNumber: step,
         entities: makeBars(digits, -1),

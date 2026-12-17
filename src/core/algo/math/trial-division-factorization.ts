@@ -70,7 +70,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     const tried: number[] = [];
     let f = -1;
-    const ds: number[] = [2];
+    const ds: number[] = [];
+    if (n >= 4) ds.push(2);
     for (let d = 3; d * d <= n; d += 2) ds.push(d);
     for (const d of ds) {
         tried.push(d);

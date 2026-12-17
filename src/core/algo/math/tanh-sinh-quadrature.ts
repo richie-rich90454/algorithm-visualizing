@@ -97,7 +97,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as TanhSinhInput | null) ?? {};
     const a = typeof task.a === "number" ? task.a : 0;
     const b = typeof task.b === "number" ? task.b : 1;
-    const levels = typeof task.levels === "number" && task.levels > 0 ? Math.trunc(task.levels) : 4;
+    const levels =
+        typeof task.levels === "number" && task.levels > 0
+            ? Math.min(10, Math.trunc(task.levels))
+            : 4;
+    const exact = (b * b * b - a * a * a) / 3;
     const rows: Row[] = [];
 
     for (let level = 0; level < levels; level += 1) {
@@ -118,7 +122,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 h,
                 nodes,
                 estimate,
-                error: Math.abs(estimate - 1 / 3),
+                error: Math.abs(estimate - exact),
             },
         };
     }
@@ -135,7 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             rows: rows.length,
             cols: 4,
             estimate: final?.estimate ?? 0,
-            error: Math.abs((final?.estimate ?? 0) - 1 / 3),
+            error: Math.abs((final?.estimate ?? 0) - exact),
         },
     };
 }

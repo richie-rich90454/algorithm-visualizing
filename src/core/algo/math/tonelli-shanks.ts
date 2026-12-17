@@ -33,17 +33,18 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 
 /** A tiny modular exponentiation helper. */
 function modPow(a: number, e: number, m: number): number {
-    let result = 1;
-    let base = a % m;
-    let exp = e;
-    while (exp > 0) {
-        if (exp % 2 === 1) {
-            result = (result * base) % m;
+    const mod = BigInt(m);
+    let result = 1n;
+    let base = BigInt(((a % m) + m) % m);
+    let exp = BigInt(e);
+    while (exp > 0n) {
+        if (exp % 2n === 1n) {
+            result = (result * base) % mod;
         }
-        base = (base * base) % m;
-        exp = Math.floor(exp / 2);
+        base = (base * base) % mod;
+        exp /= 2n;
     }
-    return result;
+    return Number(result);
 }
 
 /**

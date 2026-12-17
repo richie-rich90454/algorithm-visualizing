@@ -78,7 +78,7 @@ function makeBars(values: number[], highlight: number): VisualEntity[] {
 function factor(
     n: number,
 ): { factor: number; steps: number[]; multiplier: number; squareQ: number } | null {
-    if (n % 2 === 0) {
+    if (n % 2 === 0 && n > 2) {
         return { factor: 2, steps: [], multiplier: 1, squareQ: 0 };
     }
     if (isSquare(n)) {

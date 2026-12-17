@@ -146,8 +146,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
               ];
     const m = matrix.length;
     const n = matrix[0]!.length;
-    const big = matrix.map((row) => row.map((value) => BigInt(Math.trunc(value))));
     const maxK = Math.min(m, n);
+    if (m > 6 || n > 6) {
+        yield {
+            stepNumber: 0,
+            entities: [
+                {
+                    id: "cell-cap",
+                    type: "cell" as const,
+                    label: `${m}x${n} exceeds the 6x6 cap`,
+                    value: 0,
+                    state: "highlight" as EntityState,
+                    x: 0,
+                    y: 0,
+                    width: 0,
+                    height: 0,
+                    metadata: { row: 0, col: 0 },
+                },
+            ],
+            edges: [],
+            description: `Minor enumeration grows exponentially, so inputs are capped at 6x6 (got ${m}x${n}).`,
+            codeLineNumber: 0,
+            layout: "grid",
+            meta: { rows: 0, cols: 3, m, n, shown: 0, capped: true },
+        };
+        return;
+    }
+    const big = matrix.map((row) => row.map((value) => BigInt(Math.trunc(value))));
     const rows: DeltaRow[] = [];
     let previousDelta = 1n;
 

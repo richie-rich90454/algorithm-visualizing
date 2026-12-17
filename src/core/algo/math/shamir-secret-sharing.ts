@@ -24,6 +24,11 @@ function C(
  * Deals f(x) = s + c1 x (+...); any threshold points rebuild s.
  * Default s=7 mod 13, f=7+3x, shares (1,10),(2,0),(3,3).
  */
+function isPrime(n: number): boolean {
+    if (n < 2) return false;
+    for (let d = 2; d * d <= n; d += 1) if (n % d === 0) return false;
+    return true;
+}
 function modInv(a: number, p: number): number {
     const v = ((a % p) + p) % p;
     for (let x = 1; x < p; x += 1) if ((v * x) % p === 1) return x;
@@ -35,12 +40,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const p = typeof t.mod === "number" ? Math.trunc(t.mod) : 13;
     const c1 = 3;
     let step = 0;
-    if (!(p >= 2) || !(s >= 0) || s >= p) {
+    if (!(p >= 2) || !isPrime(p) || !(s >= 0) || s >= p) {
         yield {
             stepNumber: 0,
             entities: [C(0, 0, "bad?", 0, "highlight")],
             edges: [],
-            description: `Degenerate (needs 0 <= secret < mod).`,
+            description: `Degenerate (needs prime mod and 0 <= secret < mod).`,
             codeLineNumber: 0,
             layout: "grid",
             meta: { step },

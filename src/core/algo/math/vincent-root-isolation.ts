@@ -140,7 +140,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         requested[1] - Math.sqrt(3) / 1000,
     ];
     const maxDepth =
-        typeof task.maxDepth === "number" && task.maxDepth >= 1 ? Math.trunc(task.maxDepth) : 32;
+        typeof task.maxDepth === "number" && task.maxDepth >= 1
+            ? Math.min(64, Math.trunc(task.maxDepth))
+            : 32;
     const coeffs = polynomialFromRoots(roots);
     const degree = coeffs.length - 1;
     const [a, b] = interval;

@@ -105,14 +105,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    const preview = Math.min(n - 1, 11);
+    const preview = Math.min(n / 3, 11);
     for (let panel = 0; panel < preview; panel += 1) {
         const node = 3 * panel + 1;
+        const contribution =
+            ((3 * h) / 8) *
+            ((values[node - 1] ?? 0) +
+                3 * (values[node] ?? 0) +
+                3 * (values[node + 1] ?? 0) +
+                (values[node + 2] ?? 0));
         yield {
             stepNumber: step,
             entities: makeEntities(a, h, values, node, false),
             edges: [],
-            description: `Panel ${panel + 1}: weights 3, 3, 2 give contribution ${(((3 * h) / 8) * (3 * (values[node] ?? 0) + 3 * (values[node + 1] ?? 0) + 2 * (values[node + 2] ?? 0))).toFixed(6)}.`,
+            description: `Panel ${panel + 1}: weights 1, 3, 3, 1 give contribution ${contribution.toFixed(6)}.`,
             codeLineNumber: 1,
             layout: "point",
             meta: { rows: 1, cols: n + 1, a, b, n, h, f, panel, nodes: panel * 3 },
