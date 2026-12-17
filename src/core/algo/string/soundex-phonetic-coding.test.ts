@@ -13,6 +13,22 @@ describe("Soundex", () => {
         expect(Array.isArray((f.value as unknown as { entities: unknown }).entities)).toBe(true);
     });
 
+    it("matches hand-computed Soundex codes", () => {
+        const expected: Record<string, string> = {
+            Euler: "E460",
+            Robert: "R163",
+            Rupert: "R163",
+            Ashcraft: "A261",
+            Tymczak: "T522",
+            Pfister: "P236",
+            Honeyman: "H555",
+        };
+        for (const [word, code] of Object.entries(expected)) {
+            const frames = [...mod.run({ word })];
+            expect(frames[frames.length - 1]?.meta["code"]).toBe(code);
+        }
+    });
+
     it("finishes and the generator terminates cleanly", () => {
         const g = mod.run(mod.defaultInput);
         let n = 0;

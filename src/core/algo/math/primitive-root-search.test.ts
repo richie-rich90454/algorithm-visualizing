@@ -1,6 +1,28 @@
 import { describe, expect, it } from "vitest";
 import mod from "./primitive-root-search";
 describe("PrimitiveRootSearch", () => {
+    it("matches brute force for small primes", () => {
+        const order = (g: number, p: number): number => {
+            let v = g % p;
+            let k = 1;
+            while (v !== 1) {
+                v = (v * g) % p;
+                k += 1;
+            }
+            return k;
+        };
+        for (const p of [5, 7, 11, 13, 17, 19, 23, 29, 31]) {
+            let expected = 0;
+            for (let g = 2; g < p; g += 1)
+                if (order(g, p) === p - 1) {
+                    expected = g;
+                    break;
+                }
+            const frames = [...mod.run({ p })];
+            expect(frames[frames.length - 1]?.meta["root"], `p=${p}`).toBe(expected);
+        }
+    });
+
     it("yields at least one frame", () => {
         const generator = mod.run(mod.defaultInput);
         const first = generator.next();

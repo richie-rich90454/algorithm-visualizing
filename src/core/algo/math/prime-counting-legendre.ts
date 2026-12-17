@@ -55,10 +55,12 @@ function makeEntities(limit: number, primes: Set<number>, revealed: number): Vis
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as PrimeCountInput | null) ?? {};
-    const x =
+    const requested =
         typeof task.x === "number" && Number.isFinite(task.x) && task.x >= 2
             ? Math.floor(task.x)
             : 100;
+    // phi() recurses over unoptimized states, so keep x in a range that finishes quickly.
+    const x = Math.min(requested, 10000);
     const root = Math.floor(Math.sqrt(x));
     const smallPrimes = sievePrimes(root);
     const a = smallPrimes.length;

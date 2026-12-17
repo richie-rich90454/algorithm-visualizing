@@ -26,7 +26,8 @@ function C(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { n?: number } | null) ?? {};
-    const n = typeof t.n === "number" ? Math.trunc(t.n) : 30;
+    // The sieve allocates n + 1 flags and phi() recurses, so cap the input.
+    const n = Math.min(100000, typeof t.n === "number" ? Math.trunc(t.n) : 30);
     let step = 0;
     if (!(n >= 2)) {
         yield {
@@ -71,7 +72,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const memo = new Map<string, number>();
     const phi = (x: number, s: number): number => {
         if (s === 0) return x;
-        if (s <= 6 && x < primes[s - 1]!) return 1;
+        if (s <= 6 && x < primes[s - 1]!) return x === 0 ? 0 : 1;
         const key = `${x},${s}`;
         const hit = memo.get(key);
         if (hit !== undefined) return hit;

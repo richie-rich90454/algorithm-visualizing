@@ -58,11 +58,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const lead = dvs[0] as number;
     let round = 0;
     while (rem.length >= dvs.length && rem.length > 0) {
-        const c = Math.trunc((rem[0] as number) / lead);
+        const c = (rem[0] as number) / lead;
         const pos = quot.length;
         quot.push(c);
         for (let i = 0; i < dvs.length; i += 1)
             rem[i] = (rem[i] as number) - c * (dvs[i] as number);
+        // The leading term cancels by construction; drop any floating-point residue.
+        rem[0] = 0;
         while (rem.length > 0 && rem[0] === 0) rem.shift();
         yield {
             stepNumber: step,

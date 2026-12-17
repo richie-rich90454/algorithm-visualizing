@@ -199,7 +199,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield {
         stepNumber: step,
-        entities: makeBars([...exp, ...new Array(coeffs.length - exp.length).fill(0)], finalStates),
+        entities: makeBars(
+            [...exp, ...new Array(Math.max(0, coeffs.length - exp.length)).fill(0)],
+            finalStates,
+        ),
         edges: [],
         description: `exp(A(x)) ≈ ${exp.map((c, i) => `${c.toFixed(2)}x^${i}`).join(" + ")}.`,
         codeLineNumber: 4,

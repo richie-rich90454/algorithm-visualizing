@@ -13,6 +13,12 @@ describe("Smith-Waterman", () => {
         expect(Array.isArray((f.value as unknown as { entities: unknown }).entities)).toBe(true);
     });
 
+    it("matches a hand-checked local alignment", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        const final = frames[frames.length - 1]?.meta;
+        expect(final).toMatchObject({ x: "AT", y: "AT", score: 4 });
+    });
+
     it("finishes and the generator terminates cleanly", () => {
         const g = mod.run(mod.defaultInput);
         let n = 0;

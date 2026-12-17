@@ -51,6 +51,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         return;
     }
+    let prime = true;
+    for (let d = 2; d * d <= p; d += 1)
+        if (p % d === 0) {
+            prime = false;
+            break;
+        }
+    if (!prime) {
+        yield {
+            stepNumber: 0,
+            entities: [C(0, 0, `p=${p}`, p, "highlight")],
+            edges: [],
+            description: `${p} is not prime, so the order test on p-1 does not apply.`,
+            codeLineNumber: 0,
+            layout: "grid",
+            meta: { step: 0 },
+        };
+        return;
+    }
     let phi = p - 1;
     const fac: number[] = [];
     let tmp = phi;
