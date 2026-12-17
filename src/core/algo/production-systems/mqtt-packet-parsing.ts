@@ -245,7 +245,7 @@ const module: AlgorithmModule = {
         ],
         references: ["OASIS, MQTT Version 3.1.1, 2014", "OASIS, MQTT Version 5.0, 2019"],
         workedExample:
-            "For a PUBLISH packet the first byte 30 means type 3 with no flags. If the length bytes are 90 01, the remaining length is 16 times 128 plus 1, which is 145. The next two bytes 00 0C give a topic length of 12, so the topic is sensors/temp and the rest is the payload.",
+            "For a PUBLISH packet the first byte 30 means type 3 with no flags. If the length bytes are 90 01, the remaining length is 16 plus 1 times 128, which is 144. The next two bytes 00 0C give a topic length of 12, so the topic is sensors/temp and the rest is the payload.",
     },
 };
 

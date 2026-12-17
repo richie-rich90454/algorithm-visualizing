@@ -291,11 +291,11 @@ export function verify(program: ToyInstr[], packetLength: number): VerifyResult 
                     }
                 } else if (base.kind === "stack") {
                     const start = base.off + instruction.off;
-                    if (start > -1 || start - instruction.size < -STACK_SLOTS * 8) {
+                    if (start > -1 || start - instruction.size + 1 < -STACK_SLOTS * 8) {
                         fail(`stack load at ${start} is outside the stack`);
                     } else {
                         const first = slotOf(start);
-                        const last = slotOf(start - 1);
+                        const last = slotOf(start - instruction.size + 1);
                         const initialized = Array.from(
                             { length: last - first + 1 },
                             (_, i) => state.stackInit[first + i],
@@ -327,7 +327,7 @@ export function verify(program: ToyInstr[], packetLength: number): VerifyResult 
                     fail("store of an uninitialized register");
                 } else {
                     const start = base.off + instruction.off;
-                    if (start > -1 || start - instruction.size < -STACK_SLOTS * 8) {
+                    if (start > -1 || start - instruction.size + 1 < -STACK_SLOTS * 8) {
                         fail(`stack store at ${start} is outside the stack`);
                     } else {
                         const first = slotOf(start);

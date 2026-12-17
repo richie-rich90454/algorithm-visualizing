@@ -139,7 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         // A job whose deadline has passed with work left is a missed deadline.
         const missedBefore = misses;
         for (const job of jobs) {
-            if (job.deadline < t && job.remaining > 0) {
+            if (job.deadline <= t && job.remaining > 0) {
                 misses += 1;
                 job.remaining = 0;
             }

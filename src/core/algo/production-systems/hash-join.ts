@@ -219,8 +219,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         const subBuild: Row[][] = Array.from({ length: partitions }, () => []);
         const subProbe: Row[][] = Array.from({ length: partitions }, () => []);
-        for (const row of buildRows) (subBuild[bucketOf(row.key, level, mask)] as Row[]).push(row);
-        for (const row of probeRows) (subProbe[bucketOf(row.key, level, mask)] as Row[]).push(row);
+        for (const row of buildRows)
+            (subBuild[bucketOf(row.key, level + 1, mask)] as Row[]).push(row);
+        for (const row of probeRows)
+            (subProbe[bucketOf(row.key, level + 1, mask)] as Row[]).push(row);
         yield {
             stepNumber: step,
             entities: makeBars(

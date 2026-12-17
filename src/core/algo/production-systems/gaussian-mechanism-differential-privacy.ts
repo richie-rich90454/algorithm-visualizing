@@ -82,7 +82,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const delta =
         typeof task.delta === "number" ? Math.max(1e-12, Math.min(0.5, task.delta)) : 1e-5;
     const releases =
-        typeof task.releases === "number" ? Math.max(1, Math.floor(task.releases)) : 40;
+        typeof task.releases === "number"
+            ? Math.max(1, Math.min(200, Math.floor(task.releases)))
+            : 40;
     const rng = makeRng(typeof task.seed === "number" ? Math.floor(task.seed) : 17);
     const sigma = sigmaFor(sensitivity, epsilon, delta);
 

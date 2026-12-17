@@ -314,7 +314,7 @@ const module: AlgorithmModule = {
             "Karn and Partridge, Improving Round-Trip Time Estimates in Reliable Transport Protocols, 1991",
         ],
         workedExample:
-            "Starting from a 1000 ms timeout, a first sample of 100 ms gives SRTT 100 and RTTVAR 50; the computed 300 ms is raised to the one-second floor. A 120 ms sample gives RTTVAR 55 and SRTT 102.5. A timeout then doubles the timeout to 2000 ms, and the acknowledgment of the retransmission that follows is ignored, so the estimate stays backed off until a fresh sample arrives.",
+            "Starting from a 1000 ms timeout, a first sample of 100 ms gives SRTT 100 and RTTVAR 50; the computed 300 ms is raised to the one-second floor. A 120 ms sample gives RTTVAR 42.5 and SRTT 102.5. A timeout then doubles the timeout to 2000 ms, and the acknowledgment of the retransmission that follows is ignored, so the estimate stays backed off until a fresh sample arrives.",
     },
     id: "karn-rtt-estimation",
     name: "Karn RTT Estimation",

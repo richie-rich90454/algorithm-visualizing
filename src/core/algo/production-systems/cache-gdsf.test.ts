@@ -31,7 +31,7 @@ function reference(capacity: number, requests: Req[]) {
         } else {
             misses += 1;
             let evicted = false;
-            while (used + size > capacity && cache.size > 0) {
+            while (size <= capacity && used + size > capacity && cache.size > 0) {
                 let victimKey = "";
                 let victim: { size: number; freq: number; prio: number; order: number } | null =
                     null;

@@ -268,7 +268,7 @@ const module: AlgorithmModule = {
             "The gRPC documentation on deadline propagation",
         ],
         workedExample:
-            "With deadline 100 and hops of work 10, 15, 20, 25 and timeouts 80, 50, 30, 20, the first local deadline is 80 and the second is 60, both tighter than 100. After all four hops the clock reads 70, so 30 units remain. Adding a fifth hop with 40 units of work and a timeout of 20 would finish at 110, past the deadline, so that hop would report timeout and skip anything after it.",
+            "With deadline 100 and hops of work 10, 15, 20, 25 and timeouts 80, 50, 30, 20, the local deadlines are 80, 60, 55, and 65, each tighter than 100. The first three hops finish at times 10, 25, and 45 with budgets 70, 35, and 10. The fourth hop finishes at 70, past its local deadline of 65, so it reports timeout with minus five remaining and skips anything after it.",
     },
     id: "deadline-propagation",
     name: "Deadline Propagation",

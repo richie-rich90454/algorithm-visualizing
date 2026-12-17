@@ -208,7 +208,7 @@ const module: AlgorithmModule = {
             "Misra and Gries, Finding Repeated Elements, 1982",
         ],
         workedExample:
-            "With k=2 and the stream 1, 2, 1, 3, 1, 1, the counters evolve from {1:1} to {1:1, 2:1}, a decrement clears both on the 3, and the remaining ones rebuild {1:3}. Key 1 occurs four times out of six, above the 3-item threshold, and is reported.",
+            "With k=2 and the stream 1, 2, 1, 3, 1, 1, the counters evolve from {1:1} to {1:2, 2:1}. The 3 arrives with the table full, so the minimum one is subtracted from both counters: 2 is cleared and 1 drops to one. The last two 1s rebuild it to {1:3}. Key 1 occurs four times out of six, above the 3-item threshold, and is reported.",
     },
     id: "heavy-keepers",
     name: "Heavy Keepers",

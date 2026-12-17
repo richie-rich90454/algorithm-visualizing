@@ -314,7 +314,7 @@ const module: AlgorithmModule = {
             "Beyer et al., The Site Reliability Workbook, Chapter 2",
         ],
         workedExample:
-            "With 1000 requests per minute and a 99.9 percent SLO the budget is one failure per minute. A minute with 120 failures burns at rate 120. Ten such minutes inside a ten-minute window average to 48, well above the 14.4 threshold, while the three-minute short window stays above it for only a few minutes.",
+            "With 1000 requests per minute and a 99.9 percent SLO the budget is one failure per minute. A minute with 120 failures burns at rate 120. Across the ten-minute long window the default trace peaks near 56, well above the 14.4 threshold, while the three-minute short window falls back within a few minutes of the spike.",
     },
     id: "error-budget-burn-rate",
     name: "Error Budget Burn Rate",

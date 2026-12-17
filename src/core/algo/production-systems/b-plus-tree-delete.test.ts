@@ -102,6 +102,18 @@ describe("B+ Tree Deletion", () => {
         expect(frames[3]?.meta["keys"]).toEqual([1, 3, 4]);
     });
 
+    it("finds and removes every key in a multi-level tree", () => {
+        const keys = Array.from({ length: 20 }, (_, i) => i + 1);
+        const frames = [...mod.run({ order: 3, keys, deletes: [...keys] })];
+        checkFrames(frames);
+        keys.forEach((key, i) => {
+            expect(frames[i + 1]?.meta["found"]).toBe(1);
+        });
+        const final = frames[frames.length - 1]?.meta;
+        expect(final?.["keys"]).toEqual([]);
+        expect(final?.["valid"]).toBe(1);
+    });
+
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;

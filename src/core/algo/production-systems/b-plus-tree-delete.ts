@@ -42,6 +42,17 @@ interface DeleteInput {
     deletes?: number[];
 }
 
+/** Smallest key in a subtree: descend to the leftmost leaf. */
+function subtreeMin(node: BNode): number {
+    let current = node;
+    while (!current.leaf) {
+        const child = current.children[0];
+        if (!child) break;
+        current = child;
+    }
+    return current.keys[0] ?? 0;
+}
+
 /** Bulk-load a B+ tree from sorted keys so deletion can be studied on its own. */
 function bulkLoad(sorted: number[], order: number): BNode {
     const maxKeys = order - 1;
@@ -62,7 +73,7 @@ function bulkLoad(sorted: number[], order: number): BNode {
             const group = level.slice(i, i + order);
             parents.push({
                 leaf: false,
-                keys: group.slice(1).map((child) => child.keys[0] ?? 0),
+                keys: group.slice(1).map((child) => subtreeMin(child)),
                 children: group,
                 next: null,
             });

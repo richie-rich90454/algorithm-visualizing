@@ -374,7 +374,7 @@ const module: AlgorithmModule = {
             "Nagar, Multilevel Feedback Queue Scheduling, ACM SIGOPS, 1970",
         ],
         workedExample:
-            "With quanta 1, 2, 4 and P1 burst 6 at time 0 plus P2 burst 2 at time 1, P1 runs one unit in queue 0 and is demoted; P2 then runs to completion in queue 0; P1 resumes in queue 1 and is demoted to queue 2 before finishing.",
+            "With quanta 1, 2, 4 and P1 burst 6 at time 0 plus P2 burst 2 at time 1, P1 runs one unit in queue 0 and is demoted; P2 runs one unit in queue 0 and is demoted too, then finishes in queue 1; P1 resumes in queue 1 and is demoted to queue 2 before finishing.",
     },
     id: "multilevel-feedback-queue",
     name: "Multilevel Feedback Queue",

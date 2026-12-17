@@ -358,7 +358,7 @@ const module: AlgorithmModule = {
             "Buttazzo, Hard Real-Time Computing Systems, chapter on dynamic scheduling",
         ],
         workedExample:
-            "At time 0, J1 has burst 3 and deadline 5 so laxity 2, while J2 has burst 2 and deadline 4 so laxity 2 as well; the tie goes to J1. After J1 runs one unit its laxity rises to 3, and J2 with laxity 2 becomes the choice, which keeps the job nearest its deadline moving.",
+            "At time 0, J1 has burst 3 and deadline 5 so laxity 2, while J2 has burst 2 and deadline 4 so laxity 2 as well; the tie goes to J1. After one unit J1's laxity is still 2, because both its remaining burst and the clock dropped by one, but J2's is now 1, so J2 runs next, which keeps the job nearest its deadline moving.",
     },
     id: "least-laxity-first",
     name: "Least Laxity First",

@@ -308,7 +308,7 @@ const module: AlgorithmModule = {
             "Peterson and Davie, Computer Networks, Chapter on Quality of Service",
         ],
         workedExample:
-            "With quantum 1000, flow A holding packets of 500, 1000, and 1500 bytes and flow B holding one 1000-byte packet, round one sends A's 500 and 1000 byte packets and B's 1000 byte packet. A's leftover 500 credit then helps send its 1500 byte packet in round two, illustrating how credit carries across rounds.",
+            "With quantum 1000, flow A holding packets of 500, 1000, and 1500 bytes and flow B holding one 1000-byte packet: round one sends A's 500-byte packet and B's 1000-byte packet, leaving A with 500 credit. Round two adds another 1000, so A sends its 1000-byte packet and keeps 500. Round three adds another 1000 and the carried 500 covers the 1500-byte packet, so every queue empties.",
     },
     id: "deficit-round-robin",
     name: "Deficit Round Robin",

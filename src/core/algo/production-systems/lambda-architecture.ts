@@ -176,7 +176,7 @@ const module: AlgorithmModule = {
             "Kleppmann, Designing Data-Intensive Applications, chapter on batch and stream systems",
         ],
         workedExample:
-            "A batch view over two a records and one b record gives a five and b three. A speed view over one a, one c, and one b gives a one, c four, b two. Merging yields a six, b five, c four, so a query for a returns six.",
+            "A batch view over two a records (2 and 5) and one b record gives a seven and b three. A speed view over one a, one c, and one b gives a one, c four, b two. Merging yields a eight, b five, c four, so a query for a returns eight.",
     },
     id: "lambda-architecture",
     name: "Lambda Architecture Batch and Speed Layers",

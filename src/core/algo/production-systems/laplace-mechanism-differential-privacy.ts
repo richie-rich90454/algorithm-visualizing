@@ -88,7 +88,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const seed = typeof raw.seed === "number" ? raw.seed : DEFAULT_INPUT.seed;
     const samples =
         typeof raw.samples === "number"
-            ? Math.max(1, Math.floor(raw.samples))
+            ? Math.max(1, Math.min(200, Math.floor(raw.samples)))
             : DEFAULT_INPUT.samples;
 
     const scale = sensitivity / epsilon;

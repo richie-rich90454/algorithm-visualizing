@@ -221,7 +221,7 @@ const module: AlgorithmModule = {
             "Ziv and Lempel, A Universal Algorithm for Sequential Data Compression, 1977",
         ],
         workedExample:
-            "Compressing abcabcabcabcabcabc, the first four symbols are emitted as literals. At position four the key abca points back four symbols, and the match extends to fourteen symbols, so a single (offset 4, length 14) token replaces the rest, far shorter than storing the repeating text.",
+            "Compressing abcabcabcabcabcabc, the first three symbols are emitted as literals. At position three the key abca points back three symbols, and the match extends fifteen symbols to the end, so a single (offset 3, length 15) token replaces the rest, far shorter than storing the repeating text.",
     },
     id: "lz4-compression",
     name: "LZ4-Style Compression",

@@ -70,7 +70,7 @@ export function gdsfTrace(
         } else {
             misses += 1;
             let evicted = false;
-            while (used + size > capacity && cache.size > 0) {
+            while (size <= capacity && used + size > capacity && cache.size > 0) {
                 let victimKey = "";
                 let victim: Entry | null = null;
                 for (const [key, entry] of cache) {

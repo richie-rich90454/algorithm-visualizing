@@ -75,7 +75,7 @@ function stepStates(
     let bus = "None";
 
     if (action === "read") {
-        bus = "BusRd";
+        bus = mine === "I" ? "BusRd" : "None (local hit)";
         if (mine === "I") {
             next[cache] = hasValidOther ? "S" : "E";
         }

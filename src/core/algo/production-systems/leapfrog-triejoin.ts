@@ -241,7 +241,7 @@ const module: AlgorithmModule = {
             "Ngo, Porat, and Ré, Worst-Case Optimal Join Algorithms, JACM 2018",
         ],
         workedExample:
-            "With lists [1,3,5], [3,5,7], and [2,3,6] the pointers start at 1, 3, 2. The target is 3, so the first pointer seeks to 3 and the third seeks to 3. All agree on 3, which is reported, and the first pointer advances to 5. The target becomes 5, the third list seeks past 5 to 6, and no further value is shared.",
+            "With lists [1,3,5], [3,5,7], and [2,3,6] the pointers start at 1, 3, 2. The target is 3, so the first pointer seeks to 3 and the third seeks to 3. All agree on 3, which is reported, and the first pointer advances to 5. The target becomes 5, the third list seeks past 5 to 6, then the target becomes 6 and the other two seek to 7 while the third seeks to 7 as well, so 7 is also reported.",
     },
     id: "leapfrog-triejoin",
     name: "Leapfrog Triejoin",

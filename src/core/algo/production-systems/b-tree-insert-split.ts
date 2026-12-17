@@ -230,7 +230,7 @@ const module: AlgorithmModule = {
             "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, Chapter 18",
         ],
         workedExample:
-            "In a order-four B-tree a node holds at most three keys. Inserting 10, 20, 5 fills the root; inserting 6 overflows it into [5, 6, 10] and splits around 6, promoting 6 to a new root with children [5] and [10]. All leaves now sit at depth one.",
+            "In an order-four B-tree a node holds at most three keys. Inserting 10, 20, 5 fills the root; inserting 6 overflows it to [5, 6, 10, 20] and splits around the median 10, promoting 10 to a new root with children [5, 6] and [20]. All leaves now sit at depth one.",
     },
     id: "b-tree-insert-split",
     name: "B-Tree Insert and Split",

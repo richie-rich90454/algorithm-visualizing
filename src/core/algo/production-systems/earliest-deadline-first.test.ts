@@ -39,7 +39,7 @@ function referenceSchedule(tasks: TaskDef[], duration: number): number[] {
             if (t % def.period === 0)
                 pending.push({ task: index, deadline: t + def.period, remaining: def.exec });
         });
-        for (const job of pending) if (job.deadline < t) job.remaining = 0;
+        for (const job of pending) if (job.deadline <= t) job.remaining = 0;
         const alive = pending.filter((job) => job.remaining > 0);
         let best = -1;
         for (let i = 0; i < alive.length; i += 1) {

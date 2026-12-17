@@ -166,7 +166,7 @@ const module: AlgorithmModule = {
             "Bleaching, Completely Fair Scheduler design notes, 2007",
         ],
         workedExample:
-            "With three tasks of weights 2048, 1024, and 512 and a quantum of four, the high-weight task's clock advances by two per tick, the middle by four, and the low by eight. The scheduler repeatedly picks whichever clock is lowest, so over many ticks they receive about half, a quarter, and an eighth of the CPU.",
+            "With three tasks of weights 2048, 1024, and 512 and a quantum of four, the high-weight task's clock advances by two per tick, the middle by four, and the low by eight. The scheduler repeatedly picks whichever clock is lowest, so over many ticks the three receive about four sevenths, two sevenths, and one seventh of the CPU.",
     },
     id: "cfs-scheduler",
     name: "Completely Fair Scheduler",

@@ -233,7 +233,7 @@ const module: AlgorithmModule = {
             "Dwork and Roth, The Algorithmic Foundations of Differential Privacy, Chapter 3",
         ],
         workedExample:
-            "With utilities 1, 2, 3, 2, epsilon 1 and sensitivity 1, the shifted exponent differences are -1, -0.5, 0, -0.5, giving weights about 0.368, 0.607, 1, 0.607. These normalize to probabilities near 0.13, 0.22, 0.36, 0.22, and a draw of 0.55 selects the third candidate.",
+            "With utilities 1, 2, 3, 2, epsilon 1 and sensitivity 1, the shifted exponent differences are -1, -0.5, 0, -0.5, giving weights about 0.368, 0.607, 1, 0.607. These normalize to probabilities near 0.14, 0.24, 0.39, 0.24, and a draw of 0.55 selects the third candidate.",
     },
     id: "exponential-mechanism-differential-privacy",
     name: "Exponential Mechanism (Differential Privacy)",
