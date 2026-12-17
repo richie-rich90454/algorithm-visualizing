@@ -102,7 +102,9 @@ function makeEntities(rows: Row[], done: boolean): VisualEntity[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ChudnovskyInput | null) ?? {};
     const terms =
-        typeof task.terms === "number" && task.terms > 0 ? Math.max(1, Math.trunc(task.terms)) : 3;
+        typeof task.terms === "number" && task.terms > 0
+            ? Math.min(12, Math.max(1, Math.trunc(task.terms)))
+            : 3;
     const allRows = compute(terms);
 
     let step = 0;

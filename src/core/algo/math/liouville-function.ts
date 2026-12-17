@@ -76,7 +76,9 @@ function makeCells(
             type: "cell" as const,
             label: lambda === 0 ? `${n}:?` : `${n}:${lambda > 0 ? "+1" : "-1"}`,
             value: lambda,
-            state: states.get(n) ?? (n < current ? "sorted" : n === current ? "comparing" : "unvisited"),
+            state:
+                states.get(n) ??
+                (n < current ? "sorted" : n === current ? "comparing" : "unvisited"),
             x: 0,
             y: 0,
             width: 0,
@@ -94,7 +96,8 @@ function makeCells(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number } | null) ?? {};
-    const limit = typeof task.n === "number" && task.n >= 1 ? Math.floor(task.n) : DEFAULT_N;
+    const limit =
+        typeof task.n === "number" && task.n >= 1 ? Math.min(300, Math.floor(task.n)) : DEFAULT_N;
     const spf = smallestPrimeFactors(limit);
     const values = new Array<number>(limit + 1).fill(0);
 
@@ -133,7 +136,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const prime = spf[remaining] ?? remaining;
             yield {
                 stepNumber: step,
-                entities: makeCells(limit, values, n, new Map<number, EntityState>([[n, "active"]])),
+                entities: makeCells(
+                    limit,
+                    values,
+                    n,
+                    new Map<number, EntityState>([[n, "active"]]),
+                ),
                 edges: [],
                 description: `${remaining} is divisible by ${prime}.`,
                 codeLineNumber: 2,
@@ -147,7 +155,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             yield {
                 stepNumber: step,
-                entities: makeCells(limit, values, n, new Map<number, EntityState>([[n, "active"]])),
+                entities: makeCells(
+                    limit,
+                    values,
+                    n,
+                    new Map<number, EntityState>([[n, "active"]]),
+                ),
                 edges: [],
                 description: `Ω(${n}) is now ${omega}.`,
                 codeLineNumber: 3,

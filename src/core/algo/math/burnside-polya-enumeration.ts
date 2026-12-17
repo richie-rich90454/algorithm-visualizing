@@ -138,8 +138,10 @@ function elementCells(elements: GroupElement[], active: number): VisualEntity[] 
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { beads?: number; colors?: number; reflections?: boolean } | null) ?? {};
-    const n = typeof task.beads === "number" ? Math.max(1, Math.trunc(task.beads)) : 6;
-    const colors = typeof task.colors === "number" ? Math.max(1, Math.trunc(task.colors)) : 3;
+    const n =
+        typeof task.beads === "number" ? Math.min(12, Math.max(1, Math.trunc(task.beads))) : 6;
+    const colors =
+        typeof task.colors === "number" ? Math.min(6, Math.max(1, Math.trunc(task.colors))) : 3;
     const withReflections = task.reflections === true;
     let step = 0;
 

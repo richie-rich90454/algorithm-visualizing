@@ -127,7 +127,7 @@ function readInput(input: unknown): {
         } | null) ?? {};
     const states =
         Number.isInteger(task.states) && (task.states as number) > 0
-            ? (task.states as number)
+            ? Math.min(8, task.states as number)
             : fallback.states;
     const start =
         Number.isInteger(task.start) &&

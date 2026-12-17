@@ -81,7 +81,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BrentSalaminInput | null) ?? {};
     const iterations =
         typeof task.iterations === "number" && task.iterations >= 0
-            ? Math.trunc(task.iterations)
+            ? Math.min(12, Math.trunc(task.iterations))
             : 6;
 
     let a = 1;

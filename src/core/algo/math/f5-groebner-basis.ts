@@ -267,20 +267,29 @@ function makeBasisEntities(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { polynomials?: TermInput[][] } | null) ?? {};
-    const raw = task.polynomials ?? [
-        [
-            [[2, 0, 0], 1],
-            [[0, 1, 1], -1],
-        ],
-        [
-            [[0, 2, 0], 1],
-            [[1, 0, 1], -1],
-        ],
-        [
-            [[0, 0, 2], 1],
-            [[1, 1, 0], -1],
-        ],
-    ];
+    const sourcePolys: TermInput[][] = Array.isArray(task.polynomials)
+        ? task.polynomials
+        : [
+              [
+                  [[2, 0, 0], 1],
+                  [[0, 1, 1], -1],
+              ],
+              [
+                  [[0, 2, 0], 1],
+                  [[1, 0, 1], -1],
+              ],
+              [
+                  [[0, 0, 2], 1],
+                  [[1, 1, 0], -1],
+              ],
+          ];
+    // Exponents must be non-negative: a negative one makes the monomial lattice
+    // grow without bound and the reduction loop never terminates.
+    const raw = sourcePolys.map((poly) =>
+        poly.map(
+            ([mon, coeff]) => [mon.map((e) => Math.max(0, Math.trunc(e))), coeff] as TermInput,
+        ),
+    );
     const basis: Labeled[] = [];
     for (let i = 0; i < raw.length; i += 1) {
         basis.push({ poly: fromTerms(raw[i] ?? []), sig: { mon: zeroMon(), index: i } });
@@ -396,7 +405,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: { basisSize: basis.length, skipped, additions, pair: [pair.a, pair.b] },
         };
         step += 1;
-        if (step > 400) break;
+        if (step > 100) break;
     }
 
     yield {
