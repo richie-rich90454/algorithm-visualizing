@@ -56,7 +56,13 @@ function compareVectors(a: number[], b: number[]): number {
 }
 
 /** Build the three-row vector grid; mark the resolved row when done. */
-function makeCells(a: Version, b: Version, resolved: number[], done: boolean, active: boolean): VisualEntity[] {
+function makeCells(
+    a: Version,
+    b: Version,
+    resolved: number[],
+    done: boolean,
+    active: boolean,
+): VisualEntity[] {
     const rows = [a.vector, b.vector, resolved];
     const labels = ["A", "B", "R"];
     const entities: VisualEntity[] = [];
@@ -68,9 +74,14 @@ function makeCells(a: Version, b: Version, resolved: number[], done: boolean, ac
                 type: "cell" as const,
                 label: String(row[c] ?? 0),
                 value: row[c] ?? 0,
-                state: r === 2
-                    ? (done ? "sorted" : "unvisited")
-                    : (active && r < 2 ? "comparing" : "idle"),
+                state:
+                    r === 2
+                        ? done
+                            ? "sorted"
+                            : "unvisited"
+                        : active && r < 2
+                          ? "comparing"
+                          : "idle",
                 x: 0,
                 y: 0,
                 width: 0,
@@ -84,16 +95,26 @@ function makeCells(a: Version, b: Version, resolved: number[], done: boolean, ac
 
 /** The Dynamo vector-clock reconciliation generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { aVector?: number[]; bVector?: number[]; aValue?: string; bValue?: string; aTime?: number; bTime?: number } | null
-    ) ?? {};
+    const task =
+        (input as {
+            aVector?: number[];
+            bVector?: number[];
+            aValue?: string;
+            bValue?: string;
+            aTime?: number;
+            bTime?: number;
+        } | null) ?? {};
     const a: Version = {
-        vector: Array.isArray(task.aVector) ? task.aVector.map((v) => Math.max(0, Math.trunc(Number(v) || 0))) : [2, 1],
+        vector: Array.isArray(task.aVector)
+            ? task.aVector.map((v) => Math.max(0, Math.trunc(Number(v) || 0)))
+            : [2, 1],
         value: typeof task.aValue === "string" ? task.aValue : "red",
         timestamp: typeof task.aTime === "number" ? task.aTime : 10,
     };
     const b: Version = {
-        vector: Array.isArray(task.bVector) ? task.bVector.map((v) => Math.max(0, Math.trunc(Number(v) || 0))) : [1, 2],
+        vector: Array.isArray(task.bVector)
+            ? task.bVector.map((v) => Math.max(0, Math.trunc(Number(v) || 0)))
+            : [1, 2],
         value: typeof task.bValue === "string" ? task.bValue : "blue",
         timestamp: typeof task.bTime === "number" ? task.bTime : 20,
     };
@@ -140,7 +161,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(a, b, resolved, false, true),
         edges: [],
         description: "Compare the two vector clocks component by component.",
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "grid",
         meta: {
             rows: 3,
@@ -159,7 +180,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(a, b, resolved, false, false),
         edges: [],
         description: `Relationship is ${relationship.replace("-", " ")}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "grid",
         meta: {
             rows: 3,
@@ -178,7 +199,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(a, b, resolved, true, false),
         edges: [],
         description: `Reconciled value is "${winner.value}" (timestamp ${winner.timestamp}).`,
-        codeLineNumber: 6,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            rows: 3,
+            cols: Math.max(1, a.vector.length),
+            aVector: [...a.vector],
+            bVector: [...b.vector],
+            resolvedVector: resolved,
+            relationship,
+            winner: winner.value,
+        },
+    };
+    yield {
+        stepNumber: frame + 1,
+        entities: makeCells(a, b, resolved, true, false),
+        edges: [],
+        description: `Done: "${winner.value}" is stored with resolved clock (${resolved.join(", ")}).`,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: 3,
@@ -234,12 +272,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "load the two version vectors and timestamps",
-        "for each component compare the two entries",
-        "if one vector dominates choose its version",
-        "otherwise mark the writes as concurrent",
-        "break the tie by the larger timestamp",
-        "set the resolved clock to componentwise maxima",
-        "store the winning value with that clock",
+        "compare the vectors component by component",
+        "if one vector dominates choose its version, otherwise mark the writes concurrent",
+        "break the tie by the larger timestamp and set the resolved clock to componentwise maxima",
         "done: report the reconciled version",
     ],
 };

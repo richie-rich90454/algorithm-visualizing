@@ -13,7 +13,7 @@ interface Group {
 }
 
 function checkFrames(frames: VisualFrame[], count: number): void {
-    expect(frames.length).toBe(count + 2);
+    expect(frames.length).toBe(count + 4);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -72,9 +72,20 @@ describe("EmpiricalBayes", () => {
 
     it("keeps shrink factors in range and never over-shrinks when tau is zero", () => {
         for (const groups of [
-            [{ y: 10, variance: 4 }, { y: 12, variance: 4 }, { y: 14, variance: 4 }],
-            [{ y: 1, variance: 100 }, { y: 2, variance: 100 }, { y: 3, variance: 100 }],
-            [{ y: 5, variance: 1 }, { y: 50, variance: 1 }],
+            [
+                { y: 10, variance: 4 },
+                { y: 12, variance: 4 },
+                { y: 14, variance: 4 },
+            ],
+            [
+                { y: 1, variance: 100 },
+                { y: 2, variance: 100 },
+                { y: 3, variance: 100 },
+            ],
+            [
+                { y: 5, variance: 1 },
+                { y: 50, variance: 1 },
+            ],
         ] as Group[][]) {
             const frames = [...mod.run({ groups })];
             const meta = frames[frames.length - 1]!.meta;
@@ -93,7 +104,14 @@ describe("EmpiricalBayes", () => {
     });
 
     it("clamps negative moment estimates of tau squared to zero", () => {
-        const frames = [...mod.run({ groups: [{ y: 5, variance: 1 }, { y: 5, variance: 1 }] })];
+        const frames = [
+            ...mod.run({
+                groups: [
+                    { y: 5, variance: 1 },
+                    { y: 5, variance: 1 },
+                ],
+            }),
+        ];
         const meta = frames[frames.length - 1]!.meta;
         expect(meta["tau2"]).toBe(0);
         expect(meta["shrunk"]).toEqual([5, 5]);
@@ -107,7 +125,7 @@ describe("EmpiricalBayes", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe((mod.defaultInput as { groups: Group[] }).groups.length + 2);
+        expect(count).toBe((mod.defaultInput as { groups: Group[] }).groups.length + 4);
         expect(generator.next().done).toBe(true);
     });
 });

@@ -57,7 +57,8 @@ export function garchFilter(
         const shock = r - mu;
         const variance = omega + alpha * previousShock * previousShock + beta * previousVariance;
         const safeVariance = Math.max(1e-12, variance);
-        logLikelihood += -0.5 * (Math.log(2 * Math.PI * safeVariance) + (shock * shock) / safeVariance);
+        logLikelihood +=
+            -0.5 * (Math.log(2 * Math.PI * safeVariance) + (shock * shock) / safeVariance);
         shocks.push(shock);
         variances.push(variance);
         previousShock = shock;
@@ -116,9 +117,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             alpha?: number;
             beta?: number;
         } | null) ?? {};
-    const returns = Array.isArray(task.returns) && task.returns.length > 0
-        ? task.returns.map((v) => Number(v) || 0)
-        : [0.01, -0.02, 0.015, -0.008, 0.02, -0.012, 0.006, -0.004];
+    const returns =
+        Array.isArray(task.returns) && task.returns.length > 0
+            ? task.returns.map((v) => Number(v) || 0)
+            : [0.01, -0.02, 0.015, -0.008, 0.02, -0.012, 0.006, -0.004];
     const mu = Number(task.mu ?? 0) || 0;
     const alpha = Math.max(0, Number(task.alpha ?? 0.1) || 0.1);
     const beta = Math.max(0, Number(task.beta ?? 0.85) || 0.85);
@@ -152,13 +154,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let previousShock = 0;
     let previousVariance = result.unconditionalVariance;
     let likelihood = 0;
+    yield {
+        stepNumber: 1,
+        entities: makeCells(result, 0, "step"),
+        edges: [],
+        description: `For each return the shock is r minus mu; the first shock is ${((returns[0] ?? 0) - mu).toFixed(5)}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: 2,
+            cols: n,
+            mu,
+            omega,
+            alpha,
+            beta,
+            persistence: result.persistence,
+            unconditionalVariance: result.unconditionalVariance,
+            logLikelihood: 0,
+            variances: [] as number[],
+            shocks: [] as number[],
+            phase: "shock",
+        },
+    };
     for (let t = 0; t < n; t += 1) {
         const shock = (returns[t] ?? 0) - mu;
         const variance = omega + alpha * previousShock * previousShock + beta * previousVariance;
         const safeVariance = Math.max(1e-12, variance);
-        likelihood += -0.5 * (Math.log(2 * Math.PI * safeVariance) + (shock * shock) / safeVariance);
+        likelihood +=
+            -0.5 * (Math.log(2 * Math.PI * safeVariance) + (shock * shock) / safeVariance);
         yield {
-            stepNumber: 1 + t,
+            stepNumber: 2 + t,
             entities: makeCells(result, t, "step"),
             edges: [],
             description: `Step ${t + 1}: shock ${shock.toFixed(5)}, variance = ${omega} + ${alpha} x ${(previousShock * previousShock).toFixed(6)} + ${beta} x ${previousVariance.toFixed(6)} = ${variance.toFixed(6)}.`,
@@ -187,11 +212,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield {
-        stepNumber: 1 + n,
+        stepNumber: 2 + n,
+        entities: makeCells(result, -1, "done"),
+        edges: [],
+        description: `Gaussian log densities accumulated to log likelihood ${result.logLikelihood.toFixed(4)}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            rows: 2,
+            cols: n,
+            mu,
+            omega,
+            alpha,
+            beta,
+            persistence: result.persistence,
+            unconditionalVariance: result.unconditionalVariance,
+            logLikelihood: result.logLikelihood,
+            variances: result.variances,
+            shocks: result.shocks,
+            phase: "likelihood",
+        },
+    };
+
+    yield {
+        stepNumber: 3 + n,
         entities: makeCells(result, -1, "done"),
         edges: [],
         description: `Persistence alpha + beta = ${result.persistence.toFixed(4)}; long-run variance ${result.unconditionalVariance.toFixed(6)}; log likelihood ${result.logLikelihood.toFixed(4)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: 2,
@@ -254,9 +302,8 @@ const module: AlgorithmModule = {
         "set the initial variance to omega divided by one minus alpha minus beta",
         "for each return compute the shock r minus mu",
         "set variance to omega plus alpha times the previous shock squared plus beta times the previous variance",
-        "add the Gaussian log density of the shock under this variance",
-        "advance the previous shock and previous variance",
-        "report persistence, long-run variance, and total log likelihood; then return the full conditional variance path",
+        "add the Gaussian log density of the shock and advance the previous shock and variance",
+        "done: report persistence, long-run variance, and total log likelihood",
     ],
 };
 

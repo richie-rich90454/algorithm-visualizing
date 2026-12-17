@@ -40,7 +40,13 @@ interface FruitChainInput {
     seed?: number;
 }
 
-function makeCells(blocks: number[][], blockMiners: number[], fruitsPerBlock: number, active: number, done: boolean): VisualEntity[] {
+function makeCells(
+    blocks: number[][],
+    blockMiners: number[],
+    fruitsPerBlock: number,
+    active: number,
+    done: boolean,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let block = 0; block < blocks.length; block += 1) {
         for (let slot = 0; slot < fruitsPerBlock; slot += 1) {
@@ -62,7 +68,14 @@ function makeCells(blocks: number[][], blockMiners: number[], fruitsPerBlock: nu
                 y: 0,
                 width: 0,
                 height: 0,
-                metadata: { row: block, col: slot, block, slot, fruit: value, miner: blockMiners[block] ?? 0 },
+                metadata: {
+                    row: block,
+                    col: slot,
+                    block,
+                    slot,
+                    fruit: value,
+                    miner: blockMiners[block] ?? 0,
+                },
             });
         }
     }
@@ -73,7 +86,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as FruitChainInput | null) ?? {};
     const miners = Math.min(8, Math.max(1, Math.floor(Number(task.miners ?? 3)) || 3));
     const fruitCount = Math.min(64, Math.max(1, Math.floor(Number(task.fruits ?? 12)) || 12));
-    const fruitsPerBlock = Math.min(8, Math.max(1, Math.floor(Number(task.fruitsPerBlock ?? 3)) || 3));
+    const fruitsPerBlock = Math.min(
+        8,
+        Math.max(1, Math.floor(Number(task.fruitsPerBlock ?? 3)) || 3),
+    );
     const seed = Math.floor(Number(task.seed ?? 7)) || 7;
     let state = seed >>> 0;
     const nextRandom = () => {
@@ -104,11 +120,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `${fruitCount} fruits assigned to ${miners} miners; packing into ${blockCount} block(s).`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { miners, fruits: fruitCount, fruitsPerBlock, blocks: blockCount, fruitMiners, blockMiners, chain: [], done: false },
+        meta: {
+            miners,
+            fruits: fruitCount,
+            fruitsPerBlock,
+            blocks: blockCount,
+            fruitMiners,
+            blockMiners,
+            chain: [],
+            done: false,
+        },
     };
     step += 1;
 
-    const chain: Array<{ height: number; miner: number; fruits: number[]; parent: number | null }> = [];
+    yield {
+        stepNumber: step++,
+        entities: makeCells(blocks, blockMiners, fruitsPerBlock, -1, false),
+        edges: [],
+        description: `${fruitCount} fruits packed into ${blockCount} consecutive block(s) of at most ${fruitsPerBlock}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            miners,
+            fruits: fruitCount,
+            fruitsPerBlock,
+            blocks: blockCount,
+            fruitMiners,
+            blockMiners,
+            chain: [],
+            done: false,
+        },
+    };
+
+    const chain: Array<{ height: number; miner: number; fruits: number[]; parent: number | null }> =
+        [];
     for (let block = 0; block < blockCount; block += 1) {
         chain.push({
             height: block,
@@ -121,24 +166,68 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(blocks, blockMiners, fruitsPerBlock, block, false),
             edges: [],
             description: `Block ${block} mined by miner ${blockMiners[block]} references ${(blocks[block] ?? []).length} fruit(s) with parent ${block === 0 ? "genesis" : block - 1}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "grid",
-            meta: { miners, fruits: fruitCount, fruitsPerBlock, blocks: blockCount, fruitMiners, blockMiners, chain: [...chain], done: false, block },
+            meta: {
+                miners,
+                fruits: fruitCount,
+                fruitsPerBlock,
+                blocks: blockCount,
+                fruitMiners,
+                blockMiners,
+                chain: [...chain],
+                done: false,
+                block,
+            },
         };
         step += 1;
     }
 
     const allFruits = chain.flatMap((block) => block.fruits);
     const uniqueFruits = new Set(allFruits);
-    const valid = uniqueFruits.size === fruitCount && chain.every((block, index) => block.parent === (index === 0 ? null : index - 1));
+    const valid =
+        uniqueFruits.size === fruitCount &&
+        chain.every((block, index) => block.parent === (index === 0 ? null : index - 1));
+    yield {
+        stepNumber: step++,
+        entities: makeCells(blocks, blockMiners, fruitsPerBlock, -1, valid),
+        edges: [],
+        description: `Collected ${allFruits.length} fruit reference(s) from the chain, ${uniqueFruits.size} of them distinct.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            miners,
+            fruits: fruitCount,
+            fruitsPerBlock,
+            blocks: blockCount,
+            fruitMiners,
+            blockMiners,
+            chain: [...chain],
+            included: allFruits.length,
+            unique: uniqueFruits.size,
+            done: false,
+        },
+    };
     yield {
         stepNumber: step,
         entities: makeCells(blocks, blockMiners, fruitsPerBlock, -1, valid),
         edges: [],
         description: `Chain of ${blockCount} block(s) contains ${uniqueFruits.size} distinct fruit(s); ${valid ? "all fruits are included exactly once" : "chain validation failed"}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
-        meta: { miners, fruits: fruitCount, fruitsPerBlock, blocks: blockCount, fruitMiners, blockMiners, chain, included: allFruits.length, unique: uniqueFruits.size, valid, done: true },
+        meta: {
+            miners,
+            fruits: fruitCount,
+            fruitsPerBlock,
+            blocks: blockCount,
+            fruitMiners,
+            blockMiners,
+            chain,
+            included: allFruits.length,
+            unique: uniqueFruits.size,
+            valid,
+            done: true,
+        },
     };
 }
 
@@ -180,13 +269,10 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "seed a deterministic pseudo-random generator",
-        "assign each fruit to a miner by hashing power share",
-        "assign each block to a miner by hashing power share",
+        "seed a deterministic generator and assign fruits and blocks to miners",
         "pack fruits into consecutive blocks of fixed size",
         "link every block to its predecessor starting at genesis",
-        "collect the fruits referenced by all blocks",
-        "verify every fruit appears exactly once",
+        "collect the fruits referenced by all blocks and verify each appears exactly once",
         "done: report the valid fruit block chain",
     ],
 };

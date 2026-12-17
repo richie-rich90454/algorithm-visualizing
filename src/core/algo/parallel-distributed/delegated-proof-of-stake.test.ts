@@ -24,7 +24,8 @@ function checkFrames(frames: VisualFrame[], candidates: number): void {
 /** Independent top-k election and largest-remainder apportionment. */
 function reference(stakes: number[], delegates: number, rounds: number) {
     const d = Math.min(stakes.length, Math.max(1, Math.floor(delegates)));
-    const elected = stakes.map((_, i) => i)
+    const elected = stakes
+        .map((_, i) => i)
         .sort((a, b) => (stakes[b] ?? 0) - (stakes[a] ?? 0) || a - b)
         .slice(0, d);
     const weights = elected.map((i) => Math.max(0, stakes[i] ?? 0));
@@ -32,14 +33,20 @@ function reference(stakes: number[], delegates: number, rounds: number) {
     const raw = weights.map((w) => (total > 0 ? (w * rounds) / total : rounds / Math.max(1, d)));
     const counts = raw.map(Math.floor);
     let remaining = rounds - counts.reduce((s, c) => s + c, 0);
-    const order = raw.map((_, k) => k)
-        .sort((a, b) => ((raw[b] ?? 0) - (counts[b] ?? 0)) - ((raw[a] ?? 0) - (counts[a] ?? 0)) || a - b);
+    const order = raw
+        .map((_, k) => k)
+        .sort(
+            (a, b) =>
+                (raw[b] ?? 0) - (counts[b] ?? 0) - ((raw[a] ?? 0) - (counts[a] ?? 0)) || a - b,
+        );
     for (let k = 0; k < order.length && remaining > 0; k += 1, remaining -= 1) {
         const idx = order[k] ?? 0;
         counts[idx] = (counts[idx] ?? 0) + 1;
     }
     const schedule: number[] = [];
-    counts.forEach((c, k) => { for (let j = 0; j < c; j += 1) schedule.push(elected[k]); });
+    counts.forEach((c, k) => {
+        for (let j = 0; j < c; j += 1) schedule.push(elected[k]);
+    });
     return { elected, counts, schedule };
 }
 
@@ -49,7 +56,10 @@ describe("Delegated Proof of Stake", () => {
             for (let delegates = 1; delegates <= n + 1; delegates += 1) {
                 for (let rounds = 1; rounds <= 12; rounds += 1) {
                     for (let trial = 0; trial < 15; trial += 1) {
-                        const stakes = Array.from({ length: n }, (_, i) => (trial * 3 + i * 7) % 13);
+                        const stakes = Array.from(
+                            { length: n },
+                            (_, i) => (trial * 3 + i * 7) % 13,
+                        );
                         const expected = reference(stakes, delegates, rounds);
                         const data = simulateDelegatedProofOfStake(stakes, delegates, rounds);
                         expect(data.elected).toEqual(expected.elected);

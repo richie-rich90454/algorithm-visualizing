@@ -84,7 +84,12 @@ function makeCells(
 ): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let row = 0; row < thetas.length; row += 1) {
-        const columns = [thetas[row] ?? 0, summed[row] ?? 0, closed[row] ?? 0, Math.abs((summed[row] ?? 0) - (closed[row] ?? 0))];
+        const columns = [
+            thetas[row] ?? 0,
+            summed[row] ?? 0,
+            closed[row] ?? 0,
+            Math.abs((summed[row] ?? 0) - (closed[row] ?? 0)),
+        ];
         for (let col = 0; col < columns.length; col += 1) {
             let state: EntityState = "idle";
             if (done) state = "sorted";
@@ -109,12 +114,14 @@ function makeCells(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
     const family: Family = task.family === "poisson" ? "poisson" : "bernoulli";
-    const thetas = Array.isArray(task.thetas) && task.thetas.length > 0
-        ? task.thetas.map(Number)
-        : family === "bernoulli"
-            ? [0.2, 0.35, 0.5, 0.65, 0.8]
-            : [0.5, 1, 2, 4, 8];
-    const supportMax = typeof task.supportMax === "number" ? Math.max(20, Math.floor(task.supportMax)) : 400;
+    const thetas =
+        Array.isArray(task.thetas) && task.thetas.length > 0
+            ? task.thetas.map(Number)
+            : family === "bernoulli"
+              ? [0.2, 0.35, 0.5, 0.65, 0.8]
+              : [0.5, 1, 2, 4, 8];
+    const supportMax =
+        typeof task.supportMax === "number" ? Math.max(20, Math.floor(task.supportMax)) : 400;
 
     const summed = thetas.map((theta) => sumInformation(family, theta, supportMax));
     const closed = thetas.map((theta) => closedForm(family, theta));
@@ -123,7 +130,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if ((closed[i] ?? Infinity) < (closed[bestIndex] ?? Infinity)) bestIndex = i;
     }
 
-    const maxError = summed.reduce((worst, value, i) => Math.max(worst, Math.abs(value - (closed[i] ?? 0))), 0);
+    const maxError = summed.reduce(
+        (worst, value, i) => Math.max(worst, Math.abs(value - (closed[i] ?? 0))),
+        0,
+    );
     const metaAll = {
         family,
         rows: thetas.length,
@@ -154,19 +164,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(thetas, summed, closed, i, false),
             edges: [],
             description: `theta=${(thetas[i] ?? 0).toFixed(3)}: summed information ${(summed[i] ?? 0).toFixed(4)}, closed form ${(closed[i] ?? 0).toFixed(4)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
-            meta: { ...metaAll, current: i, currentTheta: thetas[i] ?? 0, currentValue: summed[i] ?? 0 },
+            meta: {
+                ...metaAll,
+                current: i,
+                currentTheta: thetas[i] ?? 0,
+                currentValue: summed[i] ?? 0,
+            },
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step++,
+        entities: makeCells(thetas, summed, closed, -1, false),
+        edges: [],
+        description: `Closed forms compared with the direct sums; largest discrepancy ${maxError.toExponential(2)}.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { ...metaAll, current: -1 },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(thetas, summed, closed, bestIndex, false),
+        edges: [],
+        description: `Least information ${(closed[bestIndex] ?? 0).toFixed(4)} occurs at theta=${(thetas[bestIndex] ?? 0).toFixed(3)}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { ...metaAll, current: bestIndex },
+    };
 
     yield {
         stepNumber: step,
         entities: makeCells(thetas, summed, closed, bestIndex, true),
         edges: [],
         description: `Least information ${(closed[bestIndex] ?? 0).toFixed(4)} occurs at theta=${(thetas[bestIndex] ?? 0).toFixed(3)}; largest discrepancy ${maxError.toExponential(2)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ...metaAll, done: true },
     };
@@ -206,11 +240,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the distribution family and the candidate parameter values",
-        "for each parameter value enumerate the discrete support",
-        "compute the log probability and its derivative at each outcome",
-        "add the probability times the squared derivative to the total",
-        "compare the total with the known closed-form value",
-        "record the parameter with the smallest information; then report all information values and the maximum discrepancy",
+        "for each parameter value enumerate the discrete support and add p times the squared score",
+        "compute the closed-form value for comparison",
+        "record the parameter with the smallest information",
+        "done: report all information values and the maximum discrepancy",
     ],
 };
 

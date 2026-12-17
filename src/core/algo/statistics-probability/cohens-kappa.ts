@@ -59,11 +59,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const ratings: Pair[] = Array.isArray(task.ratings)
         ? task.ratings.map((pair) => [pair[0], pair[1]] as Pair)
         : [
-              [0, 0], [0, 0], [0, 0], [0, 0],
-              [0, 1], [0, 1],
-              [1, 0], [1, 0], [1, 0],
-              [1, 1], [1, 1], [1, 1], [1, 1], [1, 1], [1, 1],
-              [1, 1], [1, 1], [1, 1], [1, 1], [1, 1],
+              [0, 0],
+              [0, 0],
+              [0, 0],
+              [0, 0],
+              [0, 1],
+              [0, 1],
+              [1, 0],
+              [1, 0],
+              [1, 0],
+              [1, 1],
+              [1, 1],
+              [1, 1],
+              [1, 1],
+              [1, 1],
+              [1, 1],
+              [1, 1],
+              [1, 1],
+              [1, 1],
+              [1, 1],
+              [1, 1],
           ];
     const maxRating = ratings.reduce((max, pair) => Math.max(max, pair[0], pair[1]), 0);
     const k = Math.max(1, Math.floor(task.categories ?? maxRating + 1));
@@ -91,7 +106,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(table, [r, c], false),
             edges: [],
             description: `Rating ${i}: rater one chose category ${r}, rater two chose ${c}; cell count is now ${table[r][c]}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { N, k, po: 0, pe: 0, kappa: 0 },
         };
@@ -117,11 +132,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const kappa = N === 0 ? 0 : Math.abs(denom) < 1e-12 ? (po >= 1 ? 1 : 0) : (po - pe) / denom;
 
     yield {
+        stepNumber: step++,
+        entities: makeCells(table, null, true),
+        edges: [],
+        description: `Main diagonal holds ${diagonal} agreement(s), so observed agreement po = ${po.toFixed(4)}.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { N, k, po, pe: 0, kappa: 0, diagonal, rowTotals, colTotals },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(table, null, true),
+        edges: [],
+        description: `Row totals ${rowTotals.join(", ")} and column totals ${colTotals.join(", ")} give chance agreement pe = ${pe.toFixed(4)}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { N, k, po, pe, kappa: 0, diagonal, rowTotals, colTotals },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(table, null, true),
+        edges: [],
+        description: `Kappa = (${po.toFixed(4)} - ${pe.toFixed(4)}) / (1 - ${pe.toFixed(4)}) = ${kappa.toFixed(4)}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { N, k, po, pe, kappa, diagonal },
+    };
+
+    yield {
         stepNumber: step,
         entities: makeCells(table, null, true),
         edges: [],
         description: `Observed agreement ${po.toFixed(4)}, chance agreement ${pe.toFixed(4)}, Cohen's kappa ${kappa.toFixed(4)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "grid",
         meta: { N, k, po, pe, kappa, diagonal },
     };
@@ -159,22 +202,35 @@ const module: AlgorithmModule = {
     complexity: { time: "O(N + k^2)", space: "O(k^2)" },
     defaultInput: {
         ratings: [
-            [0, 0], [0, 0], [0, 0], [0, 0],
-            [0, 1], [0, 1],
-            [1, 0], [1, 0], [1, 0],
-            [1, 1], [1, 1], [1, 1], [1, 1], [1, 1], [1, 1],
-            [1, 1], [1, 1], [1, 1], [1, 1], [1, 1],
+            [0, 0],
+            [0, 0],
+            [0, 0],
+            [0, 0],
+            [0, 1],
+            [0, 1],
+            [1, 0],
+            [1, 0],
+            [1, 0],
+            [1, 1],
+            [1, 1],
+            [1, 1],
+            [1, 1],
+            [1, 1],
+            [1, 1],
+            [1, 1],
+            [1, 1],
+            [1, 1],
+            [1, 1],
+            [1, 1],
         ],
         categories: 2,
     },
     visualType: "grid",
     run,
     pseudocode: [
-        "read the paired ratings and the number of categories",
-        "initialize a square contingency table of zeros",
+        "read the paired ratings and initialize a zero contingency table",
         "for each rating pair increment the corresponding cell",
-        "set po to the diagonal total divided by the case count",
-        "compute each row proportion and each column proportion",
+        "set po to the diagonal total over the case count and compute row and column totals",
         "set pe to the sum of row proportion times column proportion",
         "set kappa to po minus pe over one minus pe",
         "done: report Cohen's kappa",

@@ -65,8 +65,14 @@ function makeBars(values: number[], active: number, done: boolean): VisualEntity
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ESSInput | null) ?? {};
     const raw = Array.isArray(task.series) ? task.series.map(Number).filter(Number.isFinite) : [];
-    const series = raw.length >= 4 ? raw.slice(0, 2000) : Array.from({ length: 120 }, (_, t) =>
-        Math.sin((2 * Math.PI * t) / 17) + 0.35 * Math.sin((2 * Math.PI * t) / 5));
+    const series =
+        raw.length >= 4
+            ? raw.slice(0, 2000)
+            : Array.from(
+                  { length: 120 },
+                  (_, t) =>
+                      Math.sin((2 * Math.PI * t) / 17) + 0.35 * Math.sin((2 * Math.PI * t) / 5),
+              );
     const n = series.length;
     const rhos = autocorrelations(series);
     const pairs = initialPositive(rhos);
@@ -75,7 +81,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: 0,
-        entities: makeBars(rhos.map(() => 0), -1, false),
+        entities: makeBars(
+            rhos.map(() => 0),
+            -1,
+            false,
+        ),
         edges: [],
         description: `Effective sample size of a ${n}-draw chain: estimate autocorrelation at each lag first.`,
         codeLineNumber: 0,
@@ -93,7 +103,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(rhos, lag, false),
             edges: [],
             description: `Lag ${lag + 1} autocorrelation is ${(rhos[lag] ?? 0).toFixed(5)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "array",
             meta: {
                 n,
@@ -105,6 +115,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step++,
+        entities: makeBars(rhos, -1, true),
+        edges: [],
+        description: `Initial positive sequence keeps ${pairs.length} pair(s), summing to ${pairs.reduce((a, b) => a + b, 0).toFixed(4)}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { n, ess: 0, tau: 0, rhos: [...rhos], pairs, done: false },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(rhos, -1, true),
+        edges: [],
+        description: `Integrated autocorrelation time tau = 1 + 2 * ${pairs.reduce((a, b) => a + b, 0).toFixed(4)} = ${tau.toFixed(4)}; effective sample size ${ess.toFixed(2)} of ${n}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { n, ess, tau, rhos: [...rhos], pairs, done: true },
+    };
 
     yield {
         stepNumber: step,
@@ -148,18 +177,20 @@ const module: AlgorithmModule = {
     complexity: { time: "O(n^2)", space: "O(n)" },
     defaultInput: {
         series: Array.from({ length: 120 }, (_, t) =>
-            Number((Math.sin((2 * Math.PI * t) / 17) + 0.35 * Math.sin((2 * Math.PI * t) / 5)).toFixed(6))),
+            Number(
+                (Math.sin((2 * Math.PI * t) / 17) + 0.35 * Math.sin((2 * Math.PI * t) / 5)).toFixed(
+                    6,
+                ),
+            ),
+        ),
     },
     visualType: "array",
     run,
     pseudocode: [
-        "read the chain of simulated draws",
-        "subtract the sample mean from every draw",
+        "read the chain of simulated draws and subtract the sample mean",
         "for each lag compute the normalized sum of lagged products",
-        "pair consecutive autocorrelations into an initial positive sequence",
-        "stop at the first pair whose sum is nonpositive",
-        "set tau to one plus twice the sum of retained pairs",
-        "divide the chain length by tau to obtain the effective sample size",
+        "pair consecutive autocorrelations and stop at the first nonpositive pair",
+        "set tau to one plus twice the sum of retained pairs and divide the chain length by tau",
         "done: report tau and the effective sample size",
     ],
 };

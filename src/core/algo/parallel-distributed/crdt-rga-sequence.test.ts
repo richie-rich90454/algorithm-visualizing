@@ -7,7 +7,12 @@ import { describe, expect, it } from "vitest";
 import mod from "./crdt-rga-sequence";
 import type { VisualFrame } from "@/types";
 
-interface Op { site: number; counter: number; after: number | null; char: string }
+interface Op {
+    site: number;
+    counter: number;
+    after: number | null;
+    char: string;
+}
 
 const canonical: Op[] = [
     { site: 0, counter: 0, after: null, char: "a" },
@@ -96,7 +101,9 @@ describe("CausalRGA", () => {
         let checked = 0;
         for (const order of permutations(canonical.map((_, i) => i))) {
             const position = new Map(order.map((original, index) => [original, index]));
-            const valid = canonical.every((op, i) => op.after === null || position.get(op.after)! < position.get(i)!);
+            const valid = canonical.every(
+                (op, i) => op.after === null || position.get(op.after)! < position.get(i)!,
+            );
             if (!valid) {
                 continue;
             }

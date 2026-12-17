@@ -83,6 +83,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     let step = 1;
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(new Array<number>(values.length).fill(0), -1, false),
+        edges: [],
+        description: `n = ${n} values, each with mass ${mass.toFixed(5)}; theoretical mean ${mean.toFixed(4)} and variance ${variance.toFixed(4)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { lower, upper, n, values, pmf: [], cdf: [], mean, variance, sampleMean: 0, sampleVariance: 0, complete: false },
+    };
+
     for (let i = 0; i < values.length; i += 1) {
         const value = values[i] as number;
         const inside = value >= lower && value <= upper;
@@ -114,11 +124,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const sampleVariance = Math.max(0, sumSq / samples - sampleMean * sampleMean);
 
     yield {
+        stepNumber: step++,
+        entities: makeBars(pmf, values.length, true),
+        edges: [],
+        description: `${samples} inverse-transform draws give sample mean ${sampleMean.toFixed(4)} and variance ${sampleVariance.toFixed(4)}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { lower, upper, n, values, pmf, cdf, mean, variance, sampleMean, sampleVariance, complete: false },
+    };
+
+    yield {
         stepNumber: step,
         entities: makeBars(pmf, values.length, true),
         edges: [],
         description: `Discrete uniform table complete: mean ${mean.toFixed(4)} (sample ${sampleMean.toFixed(4)}), variance ${variance.toFixed(4)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { lower, upper, n, values, pmf, cdf, mean, variance, sampleMean, sampleVariance, complete: true },
     };
@@ -159,10 +179,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read lower and upper integer bounds and the sample count",
         "set n to upper minus lower plus one and mass to one over n",
-        "for each value from lower minus one to upper plus one",
-        "set mass to 1/n inside the range and zero outside",
-        "set cumulative to the count of attained values over n",
-        "draw uniform probabilities and map each to lower plus floor(n u); then report the probability table, moments, and sample check",
+        "for each value from lower minus one to upper plus one set its mass and cumulative probability",
+        "draw uniform probabilities and map each to lower plus floor(n u) for the sample moments",
+        "done: report the probability table, moments, and sample check",
     ],
 };
 

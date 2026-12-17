@@ -38,18 +38,13 @@ function buildMatrix(rates: number[], probs: number[]): { theta: number; matrix:
     const matrix = Array.from({ length: n }, () => new Array<number>(n).fill(0));
     for (let i = 0; i < n; i += 1) {
         matrix[i]![i] = 1 - rates[i]! / theta;
-        if (i + 1 < n) matrix[i]![i + 1] = (probs[i] ?? 0) * rates[i]! / theta;
+        if (i + 1 < n) matrix[i]![i + 1] = ((probs[i] ?? 0) * rates[i]!) / theta;
     }
     return { theta, matrix };
 }
 
 /** Survival probability 1 - F(x) = alpha exp(Tx) 1 via uniformization. */
-function survivalAt(
-    x: number,
-    rates: number[],
-    theta: number,
-    matrix: number[][],
-): number {
+function survivalAt(x: number, rates: number[], theta: number, matrix: number[][]): number {
     if (x <= 0) return 1;
     const n = rates.length;
     let vector = new Array<number>(n).fill(0);
@@ -100,14 +95,18 @@ function makeBars(values: number[], current: number, done: boolean): VisualEntit
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { rates?: number[]; probs?: number[]; points?: number } | null) ?? {};
-    const rates = Array.isArray(task.rates) && task.rates.length > 0
-        ? task.rates.filter((r) => typeof r === "number" && r > 0) : RATES;
+    const rates =
+        Array.isArray(task.rates) && task.rates.length > 0
+            ? task.rates.filter((r) => typeof r === "number" && r > 0)
+            : RATES;
     const cleanRates = rates.length > 0 ? rates : RATES;
     const probs = Array.isArray(task.probs)
-        ? task.probs.slice(0, cleanRates.length - 1).map((p) => Math.max(0, Math.min(1, Number(p) || 0)))
+        ? task.probs
+              .slice(0, cleanRates.length - 1)
+              .map((p) => Math.max(0, Math.min(1, Number(p) || 0)))
         : PROBS.slice(0, cleanRates.length - 1);
-    const points = typeof task.points === "number"
-        ? Math.max(5, Math.min(200, Math.floor(task.points))) : 60;
+    const points =
+        typeof task.points === "number" ? Math.max(5, Math.min(200, Math.floor(task.points))) : 60;
     const { theta, matrix } = buildMatrix(cleanRates, probs);
     const mean = meanAbsorption(cleanRates, probs);
     const xMax = 5 * mean + 8;
@@ -120,21 +119,86 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Building a Coxian cumulative curve with ${cleanRates.length} phase(s).`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { phases: cleanRates.length, rates: cleanRates, probs, theta, points, xs, cdf: [], mean, complete: false },
+        meta: {
+            phases: cleanRates.length,
+            rates: cleanRates,
+            probs,
+            theta,
+            points,
+            xs,
+            cdf: [],
+            mean,
+            complete: false,
+        },
     };
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(new Array<number>(points + 1).fill(0), -1, false),
+        edges: [],
+        description: `theta = ${theta.toFixed(3)}; uniformization matrix P = I + T/theta built for ${cleanRates.length} phase(s).`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            phases: cleanRates.length,
+            rates: cleanRates,
+            probs,
+            theta,
+            points,
+            xs,
+            cdf: [],
+            mean,
+            complete: false,
+        },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(new Array<number>(points + 1).fill(0), -1, false),
+        edges: [],
+        description: `Backward recursion gives mean absorption time ${mean.toFixed(4)}; the curve runs to ${xMax.toFixed(3)}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            phases: cleanRates.length,
+            rates: cleanRates,
+            probs,
+            theta,
+            points,
+            xs,
+            cdf: [],
+            mean,
+            complete: false,
+        },
+    };
     const cdf: number[] = [];
     for (let i = 0; i < xs.length; i += 1) {
-        const value = Math.max(0, Math.min(1, 1 - survivalAt(xs[i] as number, cleanRates, theta, matrix)));
+        const value = Math.max(
+            0,
+            Math.min(1, 1 - survivalAt(xs[i] as number, cleanRates, theta, matrix)),
+        );
         cdf.push(value);
         yield {
             stepNumber: step,
-            entities: makeBars([...cdf, ...new Array<number>(points + 1 - cdf.length).fill(0)], i, false),
+            entities: makeBars(
+                [...cdf, ...new Array<number>(points + 1 - cdf.length).fill(0)],
+                i,
+                false,
+            ),
             edges: [],
             description: `At x = ${(xs[i] as number).toFixed(3)} the cumulative probability is ${value.toFixed(6)}.`,
             codeLineNumber: 3,
             layout: "array",
-            meta: { phases: cleanRates.length, rates: cleanRates, probs, theta, points, xs, cdf: [...cdf], mean, complete: false },
+            meta: {
+                phases: cleanRates.length,
+                rates: cleanRates,
+                probs,
+                theta,
+                points,
+                xs,
+                cdf: [...cdf],
+                mean,
+                complete: false,
+            },
         };
         step += 1;
     }
@@ -144,9 +208,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(cdf, points + 1, true),
         edges: [],
         description: `Curve complete: ${cleanRates.length} phase(s), mean ${mean.toFixed(4)}, upper limit ${cdf[points]?.toFixed(6)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { phases: cleanRates.length, rates: cleanRates, probs, theta, points, xs, cdf, mean, complete: true },
+        meta: {
+            phases: cleanRates.length,
+            rates: cleanRates,
+            probs,
+            theta,
+            points,
+            xs,
+            cdf,
+            mean,
+            complete: true,
+        },
     };
 }
 
@@ -183,13 +257,11 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "read phase rates and continuation probabilities",
-        "set theta to the largest phase rate",
-        "build uniformization matrix P = I + T/theta",
+        "read phase rates, continuation probabilities, and grid points",
+        "set theta to the largest rate and build P = I + T/theta",
         "compute the mean absorption time by backward recursion",
-        "for each grid x set vector alpha and Poisson weight exp(-theta x)",
-        "add weight times sum of vector to the survival total",
-        "multiply vector by P and advance the Poisson weight; then report cumulative probability one minus survival",
+        "for each grid point sum Poisson-weighted vector masses for the survival; report one minus survival",
+        "done: report the mean and the phase count",
     ],
 };
 

@@ -7,7 +7,7 @@ import mod, { garchFilter } from "./garch-model";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], n: number): void {
-    expect(frames.length).toBe(n + 2);
+    expect(frames.length).toBe(n + 4);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -84,13 +84,7 @@ describe("GARCH(1,1) Model", () => {
         };
         const frames = [...mod.run(input)];
         checkFrames(frames, input.returns.length);
-        const expected = garchFilter(
-            input.returns,
-            input.mu,
-            input.omega,
-            input.alpha,
-            input.beta,
-        );
+        const expected = garchFilter(input.returns, input.mu, input.omega, input.alpha, input.beta);
         const final = frames[frames.length - 1]?.meta;
         expect(Number(final?.["persistence"])).toBeCloseTo(expected.persistence, 12);
         expect(Number(final?.["unconditionalVariance"])).toBeCloseTo(

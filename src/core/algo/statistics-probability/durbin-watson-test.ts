@@ -65,6 +65,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     let step = 1;
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(residuals, -1, false),
+        edges: [],
+        description: "Start from zero numerator and zero denominator.",
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { n, numerator: 0, denominator: 0, statistic: 0 },
+    };
+
     let denominator = 0;
     for (let i = 0; i < n; i += 1) {
         const value = residuals[i] ?? 0;
@@ -98,6 +108,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const statistic = denominator > 0 ? numerator / denominator : 0;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(residuals, -1, false),
+        edges: [],
+        description: `Divide the numerator ${numerator.toFixed(4)} by the denominator ${denominator.toFixed(4)}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { n, numerator, denominator, statistic },
+    };
     yield {
         stepNumber: step,
         entities: makeBars(residuals, -1, false),

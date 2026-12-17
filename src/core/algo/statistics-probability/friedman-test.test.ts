@@ -9,7 +9,8 @@ function referenceRanks(values: number[]): number[] {
     let i = 0;
     while (i < order.length) {
         let j = i;
-        while (j < order.length && (order[j] as { v: number }).v === (order[i] as { v: number }).v) j += 1;
+        while (j < order.length && (order[j] as { v: number }).v === (order[i] as { v: number }).v)
+            j += 1;
         const avg = (i + 1 + j) / 2;
         for (let k = i; k < j; k += 1) out[(order[k] as { i: number }).i] = avg;
         i = j;
@@ -24,14 +25,17 @@ function referenceFriedman(data: number[][]): { sums: number[]; q: number; corre
     let tie = 0;
     for (const row of data) {
         const ranks = referenceRanks(row);
-        ranks.forEach((r, j) => { sums[j] = (sums[j] as number) + r; });
+        ranks.forEach((r, j) => {
+            sums[j] = (sums[j] as number) + r;
+        });
         const counts = new Map<number, number>();
         for (const v of row) counts.set(v, (counts.get(v) ?? 0) + 1);
         for (const size of counts.values()) tie += size ** 3 - size;
     }
     const correction = 1 - tie / (n * k * (k * k - 1));
     const raw = sums.reduce((s, v) => s + v * v, 0);
-    const q = ((12 / (n * k * (k + 1))) * raw - 3 * n * (k + 1)) / (correction > 0 ? correction : 1);
+    const q =
+        ((12 / (n * k * (k + 1))) * raw - 3 * n * (k + 1)) / (correction > 0 ? correction : 1);
     return { sums, q, correction };
 }
 
@@ -53,10 +57,29 @@ function checkFrames(frames: VisualFrame[], n: number, k: number): void {
 describe("Friedman Test", () => {
     it("matches brute-force rank sums and Q on several tables, with and without ties", () => {
         const cases: number[][][] = [
-            [[7, 4, 5], [8, 4, 6], [9, 5, 7], [6, 3, 4], [7, 5, 6]],
-            [[1, 2, 3], [1, 2, 3], [1, 2, 3]],
-            [[3, 3, 3], [2, 2, 2], [1, 1, 1]],
-            [[5, 1, 3, 4], [2, 4, 1, 5], [3, 2, 5, 1], [4, 5, 2, 3]],
+            [
+                [7, 4, 5],
+                [8, 4, 6],
+                [9, 5, 7],
+                [6, 3, 4],
+                [7, 5, 6],
+            ],
+            [
+                [1, 2, 3],
+                [1, 2, 3],
+                [1, 2, 3],
+            ],
+            [
+                [3, 3, 3],
+                [2, 2, 2],
+                [1, 1, 1],
+            ],
+            [
+                [5, 1, 3, 4],
+                [2, 4, 1, 5],
+                [3, 2, 5, 1],
+                [4, 5, 2, 3],
+            ],
         ];
         for (const data of cases) {
             const frames = [...mod.run({ data })];
@@ -74,7 +97,15 @@ describe("Friedman Test", () => {
     });
 
     it("gives Q = 0 and correction = 1 for identical treatment columns", () => {
-        const final = [...mod.run({ data: [[1, 2, 3], [2, 3, 1], [3, 1, 2]] })].at(-1)?.meta;
+        const final = [
+            ...mod.run({
+                data: [
+                    [1, 2, 3],
+                    [2, 3, 1],
+                    [3, 1, 2],
+                ],
+            }),
+        ].at(-1)?.meta;
         expect(Number(final?.["q"])).toBeCloseTo(0, 9);
         expect(Number(final?.["correction"])).toBe(1);
     });

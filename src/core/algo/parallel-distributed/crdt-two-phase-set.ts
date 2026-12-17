@@ -110,7 +110,14 @@ function makeCells(values: string[], views: State[]): VisualEntity[] {
                 y: 0,
                 width: 0,
                 height: 0,
-                metadata: { row: r, col: c, view: names[c] ?? String(c), element: v, present, removed },
+                metadata: {
+                    row: r,
+                    col: c,
+                    view: names[c] ?? String(c),
+                    element: v,
+                    present,
+                    removed,
+                },
             });
         }
     }
@@ -152,9 +159,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const r = Math.max(0, Math.min(1, Math.floor(op.replica ?? 0)));
         applyOp(states[r]!, op);
         const value = op.value ?? "x";
-        const description = op.op === "remove"
-            ? `Replica ${r} removes "${value}" by moving it into the remove set.`
-            : `Replica ${r} adds "${value}" (ignored if it was ever removed).`;
+        const description =
+            op.op === "remove"
+                ? `Replica ${r} removes "${value}" by moving it into the remove set.`
+                : `Replica ${r} adds "${value}" (ignored if it was ever removed).`;
         yield {
             stepNumber: step++,
             entities: makeCells(values, [states[0]!, states[1]!, merge(states[0]!, states[1]!)]),
@@ -167,6 +175,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const finalMerge = merge(states[0]!, states[1]!);
+    yield {
+        stepNumber: step++,
+        entities: makeCells(values, [states[0]!, states[1]!, finalMerge]),
+        edges: [],
+        description: "Merging unions the add sets and the remove sets of both replicas.",
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: makeMeta(false, "merged view"),
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(values, [states[0]!, states[1]!, finalMerge]),
+        edges: [],
+        description: `After dropping removed elements, present elements are {${values.filter((v) => visible(finalMerge, v)).join(", ") || "empty"}}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: makeMeta(false, "presence check"),
+    };
     states[0] = cloneState(finalMerge);
     states[1] = cloneState(finalMerge);
     const finalElements = values.filter((v) => visible(finalMerge, v));
@@ -176,7 +202,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(values, [states[0]!, states[1]!, finalMerge]),
         edges: [],
         description: done,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "grid",
         meta: { ...makeMeta(true, done), elements: finalElements },
     };
@@ -218,10 +244,8 @@ const module: AlgorithmModule = {
         "start each replica with empty add and remove sets",
         "on add, record the element only if it was never removed",
         "on remove, move the element from adds into removes",
+        "to merge, union the add sets and the remove sets, then drop removed elements from adds",
         "an element is present exactly when it is in adds",
-        "to merge, union the add sets and union the remove sets",
-        "drop from adds any element present in removes",
-        "repeat merge until all replicas agree",
         "done: report the converged set of elements",
     ],
 };

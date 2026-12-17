@@ -47,13 +47,23 @@ describe("Fast Paxos", () => {
     });
 
     it("shows a recovery frame only when the fast quorum is missed", () => {
-        const fast = [...mod.run({ acceptors: 5, fastQuorum: 4, value: 7, accepts: 4, conflictValues: [9] })];
-        const slow = [...mod.run({ acceptors: 5, fastQuorum: 4, value: 7, accepts: 3, conflictValues: [9, 2] })];
+        const fast = [
+            ...mod.run({ acceptors: 5, fastQuorum: 4, value: 7, accepts: 4, conflictValues: [9] }),
+        ];
+        const slow = [
+            ...mod.run({
+                acceptors: 5,
+                fastQuorum: 4,
+                value: 7,
+                accepts: 3,
+                conflictValues: [9, 2],
+            }),
+        ];
         checkFrames(fast, 5);
-        expect(fast.length).toBe(3);
+        expect(fast.length).toBe(5);
         expect(fast[fast.length - 1]?.meta["finalValue"]).toBe(7);
         checkFrames(slow, 5);
-        expect(slow.length).toBe(4);
+        expect(slow.length).toBe(6);
         expect(slow[slow.length - 1]?.meta["finalValue"]).toBe(9);
     });
 

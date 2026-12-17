@@ -106,9 +106,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Evaluating the generalized extreme value density with shape ${xi}, location ${mu}, and scale ${sigma}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { xi, mu, sigma, maxZ, steps, xs, pdf: [], cdf: [], quantiles, family: Math.abs(xi) < 1e-9 ? "Gumbel" : xi > 0 ? "Frechet" : "reversed Weibull" },
+        meta: {
+            xi,
+            mu,
+            sigma,
+            maxZ,
+            steps,
+            xs,
+            pdf: [],
+            cdf: [],
+            quantiles,
+            family: Math.abs(xi) < 1e-9 ? "Gumbel" : xi > 0 ? "Frechet" : "reversed Weibull",
+        },
     };
     let step = 1;
+
+    yield {
+        stepNumber: step++,
+        entities: makeBars(pending, -1, false),
+        edges: [],
+        description: `Standardized grid runs from z = ${(-maxZ).toFixed(3)} to z = ${maxZ.toFixed(3)} in ${steps + 1} points.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            xi,
+            mu,
+            sigma,
+            maxZ,
+            steps,
+            xs,
+            pdf: [],
+            cdf: [],
+            quantiles,
+            family: Math.abs(xi) < 1e-9 ? "Gumbel" : xi > 0 ? "Frechet" : "reversed Weibull",
+        },
+    };
 
     for (let i = 0; i < gridZ.length; i += 1) {
         const z = gridZ[i] ?? 0;
@@ -124,19 +156,63 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `At z = ${z.toFixed(3)}: density ${density.toFixed(5)}, cumulative ${cumulative.toFixed(5)}.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { xi, mu, sigma, maxZ, steps, xs, pdf: [...pdf], cdf: [...cdf], quantiles, family: Math.abs(xi) < 1e-9 ? "Gumbel" : xi > 0 ? "Frechet" : "reversed Weibull" },
+            meta: {
+                xi,
+                mu,
+                sigma,
+                maxZ,
+                steps,
+                xs,
+                pdf: [...pdf],
+                cdf: [...cdf],
+                quantiles,
+                family: Math.abs(xi) < 1e-9 ? "Gumbel" : xi > 0 ? "Frechet" : "reversed Weibull",
+            },
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step++,
+        entities: makeBars(pdf, steps + 1, false),
+        edges: [],
+        description:
+            "Density values are the derivative of the cumulative curve divided by the scale.",
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            xi,
+            mu,
+            sigma,
+            maxZ,
+            steps,
+            xs,
+            pdf,
+            cdf,
+            quantiles,
+            family: Math.abs(xi) < 1e-9 ? "Gumbel" : xi > 0 ? "Frechet" : "reversed Weibull",
+        },
+    };
 
     yield {
         stepNumber: step,
         entities: makeBars(pdf, steps + 1, true),
         edges: [],
         description: `GEV curve complete: 10, 50, and 90 percent quantiles are ${quantiles.map((q) => q.toFixed(3)).join(", ")}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { xi, mu, sigma, maxZ, steps, xs, pdf, cdf, quantiles, family: Math.abs(xi) < 1e-9 ? "Gumbel" : xi > 0 ? "Frechet" : "reversed Weibull" },
+        meta: {
+            xi,
+            mu,
+            sigma,
+            maxZ,
+            steps,
+            xs,
+            pdf,
+            cdf,
+            quantiles,
+            family: Math.abs(xi) < 1e-9 ? "Gumbel" : xi > 0 ? "Frechet" : "reversed Weibull",
+        },
     };
 }
 
@@ -175,10 +251,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read shape xi, location mu, scale sigma, range maxZ, and step count",
         "build a standardized grid z from minus maxZ to maxZ",
-        "for each z compute t as one plus xi times z",
-        "set cumulative to exp of minus t raised to minus one over xi, or Gumbel when xi is zero",
-        "set density to the derivative of the cumulative divided by sigma",
-        "compute quantiles by inverting the cumulative at 0.1, 0.5, and 0.9; then emit the density, cumulative, and quantiles",
+        "for each z set t to one plus xi times z and the cumulative to exp of minus t to minus one over xi",
+        "set the density to the derivative of the cumulative divided by sigma",
+        "done: compute the quantiles and emit the density, cumulative, and quantiles",
     ],
 };
 

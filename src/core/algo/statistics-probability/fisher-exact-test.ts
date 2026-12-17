@@ -202,12 +202,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let cumulative = 0;
+    yield {
+        stepNumber: 1,
+        entities: makeCells(result, 0, "setup"),
+        edges: [],
+        description: `Feasible top-left counts run from ${result.support[0] ?? 0} to ${result.support[result.support.length - 1] ?? 0}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: 3,
+            cols,
+            table,
+            support: result.support,
+            probabilities: result.probabilities,
+            observedProbability: result.observedProbability,
+            pGreater: 0,
+            pLess: 0,
+            pTwoSided: 0,
+            phase: "support",
+        },
+    };
     for (let i = 0; i < result.support.length; i += 1) {
         const p = result.probabilities[i] ?? 0;
         const x = result.support[i] ?? 0;
         cumulative += p;
         yield {
-            stepNumber: 1 + i,
+            stepNumber: 2 + i,
             entities: makeCells(result, i, "enumerate"),
             edges: [],
             description: `Enumerating a=${x}: hypergeometric probability ${p.toFixed(5)}; cumulative mass ${cumulative.toFixed(5)}.`,
@@ -233,11 +253,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield {
-        stepNumber: 1 + result.support.length,
+        stepNumber: 2 + result.support.length,
+        entities: makeCells(result, 0, "done"),
+        edges: [],
+        description: `Observed table probability ${result.observedProbability.toFixed(5)}; upper tail ${result.pGreater.toFixed(5)}, lower tail ${result.pLess.toFixed(5)}, two-sided ${result.pTwoSided.toFixed(5)}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            rows: 3,
+            cols,
+            table,
+            support: result.support,
+            probabilities: result.probabilities,
+            observedProbability: result.observedProbability,
+            pGreater: result.pGreater,
+            pLess: result.pLess,
+            pTwoSided: result.pTwoSided,
+            phase: "tails",
+        },
+    };
+
+    yield {
+        stepNumber: 3 + result.support.length,
         entities: makeCells(result, 0, "done"),
         edges: [],
         description: `Observed top-left ${result.a} has probability ${result.observedProbability.toFixed(5)}; two-sided p ${result.pTwoSided.toFixed(5)}, upper-tail p ${result.pGreater.toFixed(5)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: 3,
@@ -292,8 +333,7 @@ const module: AlgorithmModule = {
         "read the 2x2 table and fix both row and column margins",
         "find the smallest and largest feasible top-left counts",
         "for each feasible count compute hypergeometric probability C(col1, x) C(n - col1, row1 - x) / C(n, row1)",
-        "record the probability of the observed table",
-        "sum the upper tail, the lower tail, and all probabilities at most the observed one",
+        "record the observed probability and sum the upper tail, lower tail, and all probabilities at most it",
         "done: report the one-sided and two-sided exact p-values",
     ],
 };

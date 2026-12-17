@@ -38,7 +38,12 @@ interface EbInput {
 }
 
 /** Build one bar per group showing its shrunk estimate. */
-function makeBars(groups: EbGroup[], shrunk: number[], current: number, done: boolean): VisualEntity[] {
+function makeBars(
+    groups: EbGroup[],
+    shrunk: number[],
+    current: number,
+    done: boolean,
+): VisualEntity[] {
     return groups.map((group, index) => {
         let state: EntityState = "idle";
         if (done || index < current) {
@@ -111,13 +116,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     let step = 1;
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(groups, shrunk, -1, false),
+        edges: [],
+        description: `Inverse-variance weighted grand mean ${ybarW.toFixed(3)}; weighted spread Q = ${q.toFixed(3)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { mu, tau2, shrunk, bFactors, q, count: j },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(groups, shrunk, -1, false),
+        edges: [],
+        description: `Method-of-moments prior variance tau^2 = ${tau2.toFixed(3)} (clamped at zero); reweighted grand mean ${mu.toFixed(3)}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { mu, tau2, shrunk, bFactors, q, count: j },
+    };
+
     for (let i = 0; i < j; i += 1) {
         yield {
             stepNumber: step,
             entities: makeBars(groups, shrunk, i, false),
             edges: [],
             description: `Group ${i}: observed ${groups[i]!.y.toFixed(3)}, shrink factor ${bFactors[i]!.toFixed(3)}, estimate ${shrunk[i]!.toFixed(3)}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "array",
             meta: { mu, tau2, shrunk, bFactors, q, count: j, revealed: i + 1 },
         };
@@ -129,7 +153,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(groups, shrunk, -1, true),
         edges: [],
         description: `Grand mean ${mu.toFixed(3)}, prior variance ${tau2.toFixed(3)}; all ${j} effects shrunk toward the mean.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { mu, tau2, shrunk, bFactors, q, count: j },
     };
@@ -178,12 +202,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read each group's observed mean and sampling variance",
-        "compute the inverse-variance weighted grand mean",
-        "measure the weighted spread of observations about that mean",
+        "compute the inverse-variance weighted grand mean and the weighted spread",
         "solve for the prior variance and clamp it at zero",
         "shrink each observation toward the reweighted grand mean",
-        "report the prior, shrink factors, and adjusted effects",
-        "done: every group has an empirical-Bayes estimate",
+        "done: report the prior, shrink factors, and adjusted effects",
     ],
 };
 

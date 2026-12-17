@@ -66,7 +66,9 @@ function makeBars(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as F1Input | null) ?? {};
-    const predictions: number[] = Array.isArray(task.predictions) ? task.predictions : [0.9, 0.7, 0.4, 0.2];
+    const predictions: number[] = Array.isArray(task.predictions)
+        ? task.predictions
+        : [0.9, 0.7, 0.4, 0.2];
     const actualRaw: number[] = Array.isArray(task.actual) ? task.actual : [1, 1, 1, 0];
     const n = Math.min(predictions.length, actualRaw.length);
     const actual = actualRaw.map((v) => ((Number(v) || 0) >= 0.5 ? 1 : 0));
@@ -101,7 +103,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const zeroCounts = { tp: 0, fp: 0, fn: 0, tn: 0 };
     const zeroScore = { precision: 0, recall: 0, f1: 0, accuracy: 0 };
-    yield frame(-1, false, zeroCounts, zeroScore, `Scoring ${n} binary predictions with the F1 measure.`, 0);
+    yield frame(
+        -1,
+        false,
+        zeroCounts,
+        zeroScore,
+        `Scoring ${n} binary predictions with the F1 measure.`,
+        0,
+    );
+    step += 1;
+    yield frame(
+        -1,
+        false,
+        zeroCounts,
+        zeroScore,
+        "True positive, false positive, false negative, and true negative counts all start at zero.",
+        1,
+    );
     step += 1;
 
     let tp = 0;
@@ -125,7 +143,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             { tp, fp, fn, tn },
             { precision, recall, f1, accuracy: n === 0 ? 0 : (tp + tn) / n },
             `Item ${i}: predicted ${decided}, true ${truth}; running TP ${tp}, FP ${fp}, FN ${fn}.`,
-            3,
+            2,
         );
         step += 1;
     }
@@ -135,11 +153,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const f1 = precision + recall === 0 ? 0 : (2 * precision * recall) / (precision + recall);
     yield frame(
         n - 1,
+        false,
+        { tp, fp, fn, tn },
+        { precision, recall, f1, accuracy: n === 0 ? 0 : (tp + tn) / n },
+        `Precision ${precision.toFixed(4)} and recall ${recall.toFixed(4)} from the final counts.`,
+        3,
+    );
+    step += 1;
+    yield frame(
+        n - 1,
         true,
         { tp, fp, fn, tn },
         { precision, recall, f1, accuracy: n === 0 ? 0 : (tp + tn) / n },
         `Final: precision ${precision.toFixed(4)}, recall ${recall.toFixed(4)}, F1 ${f1.toFixed(4)}.`,
-        5,
+        4,
     );
 }
 
@@ -178,10 +205,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the predicted probabilities and the true binary labels",
         "set true positive, false positive, false negative, true negative counts to zero",
-        "for each item decide positive when probability is at least one half",
-        "increment the matching confusion count by comparing decision with truth",
-        "set precision to TP over TP plus FP and recall to TP over TP plus FN",
-        "set F1 to twice precision times recall over precision plus recall; then report precision, recall, F1, and accuracy",
+        "for each item decide positive and increment the matching confusion count",
+        "set precision and recall from the counts",
+        "done: report precision, recall, F1, and accuracy",
     ],
 };
 

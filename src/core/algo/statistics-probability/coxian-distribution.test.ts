@@ -31,7 +31,9 @@ describe("Coxian Phase-Type Distribution", () => {
     });
 
     it("is monotone, bounded, and approaches one for multiple phases", () => {
-        const frames = [...mod.run({ rates: [0.8, 1.5, 2.2, 3.0], probs: [0.7, 0.5, 0.35], points: 80 })];
+        const frames = [
+            ...mod.run({ rates: [0.8, 1.5, 2.2, 3.0], probs: [0.7, 0.5, 0.35], points: 80 }),
+        ];
         const final = frames[frames.length - 1]!.meta;
         const cdf = final["cdf"] as number[];
         expect(cdf[0]).toBeCloseTo(0, 6);

@@ -20,10 +20,14 @@ interface Input {
 
 function reference(input: Input): number[] {
     const dim = Math.max(1, Math.min(4, Math.floor(input.dim)));
-    const defaults = [[1, 1], [-1, 2], [3, -2]];
+    const defaults = [
+        [1, 1],
+        [-1, 2],
+        [3, -2],
+    ];
     const counts = input.clients.map((c) => Math.max(1, Math.floor(c.samples ?? 10)));
     const targets = input.clients.map((c, k) => {
-        const t = Array.isArray(c.target) ? c.target : defaults[k % defaults.length] ?? [0, 0];
+        const t = Array.isArray(c.target) ? c.target : (defaults[k % defaults.length] ?? [0, 0]);
         return Array.from({ length: dim }, (_, j) => t[j] ?? 0);
     });
     const total = counts.reduce((s, c) => s + c, 0);
@@ -44,7 +48,7 @@ function reference(input: Input): number[] {
 }
 
 function checkFrames(frames: VisualFrame[], input: Input): void {
-    expect(frames.length).toBe(1 + input.clients.length * input.rounds + input.rounds + 1);
+    expect(frames.length).toBe(2 + input.rounds * (input.clients.length + 3));
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -62,15 +66,38 @@ function checkFrames(frames: VisualFrame[], input: Input): void {
 describe("FederatedAveraging", () => {
     it("matches an independent FedAvg reference across configurations", () => {
         const cases: Input[] = [
-            { dim: 2, rounds: 3, lr: 0.3, localSteps: 2, clients: [
-                { samples: 10, target: [1, 1] }, { samples: 20, target: [-1, 2] }, { samples: 30, target: [3, -2] },
-            ] },
-            { dim: 1, rounds: 5, lr: 0.5, localSteps: 1, clients: [
-                { samples: 5, target: [2] }, { samples: 15, target: [-4] },
-            ] },
-            { dim: 3, rounds: 2, lr: 0.2, localSteps: 3, clients: [
-                { samples: 7, target: [1, 0, -1] }, { samples: 9, target: [2, 3, 4] }, { samples: 4, target: [0, -2, 1] },
-            ] },
+            {
+                dim: 2,
+                rounds: 3,
+                lr: 0.3,
+                localSteps: 2,
+                clients: [
+                    { samples: 10, target: [1, 1] },
+                    { samples: 20, target: [-1, 2] },
+                    { samples: 30, target: [3, -2] },
+                ],
+            },
+            {
+                dim: 1,
+                rounds: 5,
+                lr: 0.5,
+                localSteps: 1,
+                clients: [
+                    { samples: 5, target: [2] },
+                    { samples: 15, target: [-4] },
+                ],
+            },
+            {
+                dim: 3,
+                rounds: 2,
+                lr: 0.2,
+                localSteps: 3,
+                clients: [
+                    { samples: 7, target: [1, 0, -1] },
+                    { samples: 9, target: [2, 3, 4] },
+                    { samples: 4, target: [0, -2, 1] },
+                ],
+            },
         ];
         for (const input of cases) {
             const frames = [...mod.run(input)];
@@ -85,9 +112,16 @@ describe("FederatedAveraging", () => {
     });
 
     it("converges toward the sample-weighted target when local steps are large", () => {
-        const input: Input = { dim: 1, rounds: 1, lr: 1, localSteps: 40, clients: [
-            { samples: 10, target: [1] }, { samples: 30, target: [5] },
-        ] };
+        const input: Input = {
+            dim: 1,
+            rounds: 1,
+            lr: 1,
+            localSteps: 40,
+            clients: [
+                { samples: 10, target: [1] },
+                { samples: 30, target: [5] },
+            ],
+        };
         const final = [...mod.run(input)].pop()?.meta["globalModel"] as number[];
         expect(final[0]).toBeCloseTo((10 * 1 + 30 * 5) / 40, 10);
     });
@@ -107,7 +141,7 @@ describe("FederatedAveraging", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(1 + 3 * 3 + 3 + 1);
+        expect(count).toBe(2 + 3 * (3 + 3));
         expect(generator.next().done).toBe(true);
     });
 });

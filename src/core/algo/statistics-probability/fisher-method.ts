@@ -74,6 +74,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 1;
     let statistic = 0;
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(pValues, -1, false),
+        edges: [],
+        description: "The combined statistic starts at zero.",
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { k, statistic, df: 2 * k },
+    };
+
     for (let i = 0; i < k; i += 1) {
         const contribution = -2 * Math.log(clampP(pValues[i] ?? 1));
         statistic += contribution;
@@ -82,7 +92,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(pValues, i, false),
             edges: [],
             description: `Study ${i + 1} has p = ${(pValues[i] ?? 1).toFixed(4)}, adding ${contribution.toFixed(4)} to the statistic.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "array",
             meta: { k, statistic, df: 2 * k },
         };
@@ -90,11 +100,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield {
+        stepNumber: step++,
+        entities: makeBars(pValues, -1, true),
+        edges: [],
+        description: `With ${k} studies the combined statistic has ${2 * k} degrees of freedom.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { k, statistic, df: 2 * k },
+    };
+
+    yield {
         stepNumber: step,
         entities: makeBars(pValues, -1, true),
         edges: [],
         description: `Fisher's combined statistic is ${statistic.toFixed(4)} on ${2 * k} degrees of freedom.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { k, statistic, df: 2 * k },
     };
@@ -136,10 +156,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the list of independent p values",
         "initialize the combined statistic to zero",
-        "for each study take the natural logarithm of its p value",
-        "add negative two times that logarithm to the statistic",
-        "note the statistic has two times k degrees of freedom",
-        "smaller p values give larger combined statistics",
+        "for each study add negative two times the log of its p value",
+        "the statistic has two times k degrees of freedom",
         "done: report Fisher's combined statistic",
     ],
 };

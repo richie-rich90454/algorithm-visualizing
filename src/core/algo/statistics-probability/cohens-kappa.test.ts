@@ -10,7 +10,7 @@ import type { VisualFrame } from "@/types";
 type Pair = [number, number];
 
 function checkFrames(frames: VisualFrame[], ratings: Pair[], k: number): void {
-    expect(frames.length).toBe(ratings.length + 2);
+    expect(frames.length).toBe(ratings.length + 5);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -47,7 +47,16 @@ function reference(ratings: Pair[], k: number): { po: number; pe: number; kappa:
 describe("CohensKappa", () => {
     it("matches an independent table computation", () => {
         const ratings: Pair[] = [
-            [0, 0], [0, 1], [0, 2], [1, 1], [1, 1], [2, 2], [2, 0], [1, 2], [0, 0], [2, 2],
+            [0, 0],
+            [0, 1],
+            [0, 2],
+            [1, 1],
+            [1, 1],
+            [2, 2],
+            [2, 0],
+            [1, 2],
+            [0, 0],
+            [2, 2],
         ];
         const frames = [...mod.run({ ratings, categories: 3 })];
         checkFrames(frames, ratings, 3);
@@ -70,9 +79,24 @@ describe("CohensKappa", () => {
     });
 
     it("gives one for perfect agreement and is symmetric under rater swap", () => {
-        const perfect: Pair[] = [[0, 0], [1, 1], [2, 2], [0, 0], [2, 2]];
-        expect(Number([...mod.run({ ratings: perfect, categories: 3 })].at(-1)?.meta["kappa"])).toBeCloseTo(1, 10);
-        const mixed: Pair[] = [[0, 1], [1, 2], [2, 0], [1, 0], [0, 2], [2, 1]];
+        const perfect: Pair[] = [
+            [0, 0],
+            [1, 1],
+            [2, 2],
+            [0, 0],
+            [2, 2],
+        ];
+        expect(
+            Number([...mod.run({ ratings: perfect, categories: 3 })].at(-1)?.meta["kappa"]),
+        ).toBeCloseTo(1, 10);
+        const mixed: Pair[] = [
+            [0, 1],
+            [1, 2],
+            [2, 0],
+            [1, 0],
+            [0, 2],
+            [2, 1],
+        ];
         const swapped: Pair[] = mixed.map(([a, b]) => [b, a]);
         const k1 = Number([...mod.run({ ratings: mixed, categories: 3 })].at(-1)?.meta["kappa"]);
         const k2 = Number([...mod.run({ ratings: swapped, categories: 3 })].at(-1)?.meta["kappa"]);
@@ -85,7 +109,7 @@ describe("CohensKappa", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(22);
+        expect(count).toBe(25);
         expect(generator.next().done).toBe(true);
     });
 });

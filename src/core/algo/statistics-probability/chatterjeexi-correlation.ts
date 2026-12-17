@@ -50,10 +50,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const n = Math.min(sourceX.length, sourceY.length);
     const xs = sourceX.slice(0, n).map((v) => Number(v) || 0);
     const ys = sourceY.slice(0, n).map((v) => Number(v) || 0);
-    const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => xs[a]! - xs[b]! || ys[a]! - ys[b]!);
-    const yOrder = Array.from({ length: n }, (_, i) => i).sort((a, b) => ys[a]! - ys[b]! || xs[a]! - xs[b]!);
+    const order = Array.from({ length: n }, (_, i) => i).sort(
+        (a, b) => xs[a]! - xs[b]! || ys[a]! - ys[b]!,
+    );
+    const yOrder = Array.from({ length: n }, (_, i) => i).sort(
+        (a, b) => ys[a]! - ys[b]! || xs[a]! - xs[b]!,
+    );
     const rankOf = new Array<number>(n).fill(0);
-    yOrder.forEach((index, rank) => { rankOf[index] = rank + 1; });
+    yOrder.forEach((index, rank) => {
+        rankOf[index] = rank + 1;
+    });
     const ranks = order.map((index) => rankOf[index] ?? 0);
     const diffs: number[] = [];
     for (let i = 0; i + 1 < n; i += 1) diffs.push(Math.abs((ranks[i + 1] ?? 0) - (ranks[i] ?? 0)));
@@ -76,17 +82,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makePoints(xs, ys, i, false),
             edges: [],
             description: `Consecutive sorted ranks ${ranks[i]} and ${ranks[i + 1]} differ by ${diffs[i]}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "point",
             meta: { n, xi, sumDiffs, diffs, ranks, current: i },
         };
     }
     yield {
+        stepNumber: step++,
+        entities: makePoints(xs, ys, -1, false),
+        edges: [],
+        description: `The absolute rank jumps sum to ${sumDiffs}.`,
+        codeLineNumber: 2,
+        layout: "point",
+        meta: { n, xi, sumDiffs, diffs, ranks },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makePoints(xs, ys, -1, false),
+        edges: [],
+        description: `Normalized rank-jump term ${n >= 3 ? ((3 * sumDiffs) / (n * n - 1)).toFixed(4) : "n/a (n < 3)"}; xi = ${xi.toFixed(4)}.`,
+        codeLineNumber: 3,
+        layout: "point",
+        meta: { n, xi, sumDiffs, diffs, ranks },
+    };
+    yield {
         stepNumber: step,
         entities: makePoints(xs, ys, -1, true),
         edges: [],
         description: `Chatterjee's xi = ${xi.toFixed(4)} from a rank-jump sum of ${sumDiffs}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "point",
         meta: { n, xi, sumDiffs, diffs, ranks },
     };
@@ -125,12 +149,11 @@ const module: AlgorithmModule = {
     visualType: "point",
     run,
     pseudocode: [
-        "sort the pairs by the x value",
-        "assign each y value its rank among all y values",
+        "sort the pairs by x and rank the y values",
         "read the ranks in x-sorted order",
-        "sum absolute differences of consecutive ranks",
-        "multiply the sum by three over n squared minus one",
-        "set xi to one minus that quantity; then report the rank correlation xi",
+        "sum the absolute differences of consecutive ranks",
+        "set xi to one minus three times the sum over n squared minus one",
+        "done: report the rank correlation xi",
     ],
 };
 

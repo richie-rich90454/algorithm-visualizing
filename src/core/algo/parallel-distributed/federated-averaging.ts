@@ -107,19 +107,24 @@ function makeBars(
 /** The federated averaging generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as FedAvgInput | null) ?? {};
-    const clientsRaw: FedClient[] = Array.isArray(task.clients) && task.clients.length > 0
-        ? task.clients
-        : [
-              { samples: 10, target: [1, 1] },
-              { samples: 20, target: [-1, 2] },
-              { samples: 30, target: [3, -2] },
-          ];
+    const clientsRaw: FedClient[] =
+        Array.isArray(task.clients) && task.clients.length > 0
+            ? task.clients
+            : [
+                  { samples: 10, target: [1, 1] },
+                  { samples: 20, target: [-1, 2] },
+                  { samples: 30, target: [3, -2] },
+              ];
     const dim = Math.max(1, Math.min(4, Math.floor(task.dim ?? 2)));
     const rounds = Math.max(1, Math.min(8, Math.floor(task.rounds ?? 3)));
     const lr = typeof task.lr === "number" && task.lr > 0 ? Math.min(1, task.lr) : 0.3;
     const localSteps = Math.max(1, Math.min(10, Math.floor(task.localSteps ?? 2)));
-    const defaults = [[1, 1], [-1, 2], [3, -2]];
-    const counts = clientsRaw.map((c, k) => Math.max(1, Math.floor((c.samples ?? 10))));
+    const defaults = [
+        [1, 1],
+        [-1, 2],
+        [3, -2],
+    ];
+    const counts = clientsRaw.map((c, k) => Math.max(1, Math.floor(c.samples ?? 10)));
     const targets = clientsRaw.map((c, k) => {
         const t = Array.isArray(c.target) ? c.target : (defaults[k % defaults.length] ?? [0, 0]);
         return Array.from({ length: dim }, (_, j) => t[j] ?? 0);
@@ -142,7 +147,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step++,
-        entities: makeBars(dim, global, targets.map(() => Array.from({ length: dim }, () => 0)), -1, false),
+        entities: makeBars(
+            dim,
+            global,
+            targets.map(() => Array.from({ length: dim }, () => 0)),
+            -1,
+            false,
+        ),
         edges: [],
         description: `Server initializes a ${dim}-weight global model; ${clientsRaw.length} clients hold ${totalSamples} local examples.`,
         codeLineNumber: 0,
@@ -151,7 +162,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     for (let round = 1; round <= rounds; round += 1) {
-        const locals: number[][] = targets.map((target) => localTrain(global, target, lr, localSteps));
+        yield {
+            stepNumber: step++,
+            entities: makeBars(
+                dim,
+                global,
+                targets.map(() => [...global]),
+                -1,
+                false,
+            ),
+            edges: [],
+            description: `Round ${round}: server sends the current global model [${global.map((w) => w.toFixed(3)).join(", ")}] to ${targets.length} client(s).`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: makeMeta(round, -1, false),
+        };
+        const locals: number[][] = targets.map((target) =>
+            localTrain(global, target, lr, localSteps),
+        );
         for (let k = 0; k < targets.length; k += 1) {
             yield {
                 stepNumber: step++,
@@ -168,7 +196,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step++,
             entities: makeBars(dim, global, locals, -1, false),
             edges: [],
-            description: `Round ${round}: server averages client models weighted by sample count into the new global model.`,
+            description: `Round ${round}: server averages client models weighted by sample count.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: makeMeta(round, -1, false),
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeBars(dim, global, locals, -1, false),
+            edges: [],
+            description: `Round ${round}: the weighted average [${global.map((w) => w.toFixed(3)).join(", ")}] is installed as the new global model.`,
             codeLineNumber: 4,
             layout: "array",
             meta: makeMeta(round, -1, false),
@@ -177,10 +214,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeBars(dim, global, targets.map(() => [...global]), -1, true),
+        entities: makeBars(
+            dim,
+            global,
+            targets.map(() => [...global]),
+            -1,
+            true,
+        ),
         edges: [],
         description: `After ${rounds} rounds the global model is [${global.map((w) => w.toFixed(3)).join(", ")}].`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: makeMeta(rounds, -1, true),
     };
@@ -231,11 +274,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize the global model at the server",
-        "for each communication round",
-        "send the current global weights to the clients",
-        "each client runs local gradient steps on its own data",
-        "clients return their updated weights and sample counts",
-        "average the weights weighted by each client's sample count",
+        "for each communication round, send the current global weights to the clients",
+        "each client runs local gradient steps on its own data and returns its weights",
+        "average the returned weights weighted by each client's sample count",
         "install the weighted average as the new global model",
         "done: report the final global model",
     ],

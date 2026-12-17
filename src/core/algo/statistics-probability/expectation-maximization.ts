@@ -48,13 +48,26 @@ function makeBars(responsibilities: number[]): VisualEntity[] {
 
 /** The expectation-maximization generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { data?: number[]; iterations?: number; initialMeans?: number[]; variance?: number } | null) ?? {};
-    const data = Array.isArray(task.data) && task.data.length > 0
-        ? [...task.data]
-        : [1.0, 1.2, 1.5, 0.9, 1.1, 5.0, 5.3, 4.8, 5.5, 5.1];
-    const iterations = typeof task.iterations === "number" ? Math.min(50, Math.max(1, Math.floor(task.iterations))) : 8;
+    const task =
+        (input as {
+            data?: number[];
+            iterations?: number;
+            initialMeans?: number[];
+            variance?: number;
+        } | null) ?? {};
+    const data =
+        Array.isArray(task.data) && task.data.length > 0
+            ? [...task.data]
+            : [1.0, 1.2, 1.5, 0.9, 1.1, 5.0, 5.3, 4.8, 5.5, 5.1];
+    const iterations =
+        typeof task.iterations === "number"
+            ? Math.min(50, Math.max(1, Math.floor(task.iterations)))
+            : 8;
     const variance = typeof task.variance === "number" && task.variance > 0 ? task.variance : 1;
-    const initial = Array.isArray(task.initialMeans) && task.initialMeans.length === 2 ? [...task.initialMeans] : [2, 4];
+    const initial =
+        Array.isArray(task.initialMeans) && task.initialMeans.length === 2
+            ? [...task.initialMeans]
+            : [2, 4];
     let mu1 = initial[0] ?? 2;
     let mu2 = initial[1] ?? 4;
     let w1 = 0.5;
@@ -70,7 +83,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Fitting a two-component mixture to ${n} points with initial means ${mu1.toFixed(2)} and ${mu2.toFixed(2)}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { n, iterations, variance, iteration: 0, means: [mu1, mu2], weights: [w1, 1 - w1], responsibilities: [...resp1], resp2: [...resp1], logLikelihood: 0 },
+        meta: {
+            n,
+            iterations,
+            variance,
+            iteration: 0,
+            means: [mu1, mu2],
+            weights: [w1, 1 - w1],
+            responsibilities: [...resp1],
+            resp2: [...resp1],
+            logLikelihood: 0,
+        },
     };
     let step = 1;
 
@@ -95,15 +118,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Iteration ${iteration} E-step: posterior responsibilities computed; log-likelihood ${logLikelihood.toFixed(4)}.`,
             codeLineNumber: 1,
             layout: "array",
-            meta: { n, iterations, variance, iteration, means: [mu1, mu2], weights: [w1, 1 - w1], responsibilities: [...resp1], resp2: [...nextResp2], logLikelihood },
+            meta: {
+                n,
+                iterations,
+                variance,
+                iteration,
+                means: [mu1, mu2],
+                weights: [w1, 1 - w1],
+                responsibilities: [...resp1],
+                resp2: [...nextResp2],
+                logLikelihood,
+            },
         };
         step += 1;
 
         const n1 = resp1.reduce((sum, r) => sum + r, 0);
         const n2 = nextResp2.reduce((sum, r) => sum + r, 0);
         w1 = n1 / n;
-        const newMu1 = n1 === 0 ? mu1 : resp1.reduce((sum, r, i) => sum + r * (data[i] ?? 0), 0) / n1;
-        const newMu2 = n2 === 0 ? mu2 : nextResp2.reduce((sum, r, i) => sum + r * (data[i] ?? 0), 0) / n2;
+        const newMu1 =
+            n1 === 0 ? mu1 : resp1.reduce((sum, r, i) => sum + r * (data[i] ?? 0), 0) / n1;
+        const newMu2 =
+            n2 === 0 ? mu2 : nextResp2.reduce((sum, r, i) => sum + r * (data[i] ?? 0), 0) / n2;
         mu1 = newMu1;
         mu2 = newMu2;
         yield {
@@ -111,21 +146,60 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(resp1),
             edges: [],
             description: `Iteration ${iteration} M-step: means updated to ${mu1.toFixed(4)} and ${mu2.toFixed(4)}, mixing weight ${w1.toFixed(4)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "array",
-            meta: { n, iterations, variance, iteration, means: [mu1, mu2], weights: [w1, 1 - w1], responsibilities: [...resp1], resp2: [...nextResp2], logLikelihood },
+            meta: {
+                n,
+                iterations,
+                variance,
+                iteration,
+                means: [mu1, mu2],
+                weights: [w1, 1 - w1],
+                responsibilities: [...resp1],
+                resp2: [...nextResp2],
+                logLikelihood,
+            },
         };
         step += 1;
     }
 
     yield {
+        stepNumber: step++,
+        entities: makeBars(resp1),
+        edges: [],
+        description: `Repeated the E and M steps for ${iterations} iteration(s).`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            n,
+            iterations,
+            variance,
+            iteration: iterations,
+            means: [mu1, mu2],
+            weights: [w1, 1 - w1],
+            responsibilities: [...resp1],
+            resp2: [...resp1.map((r) => 1 - r)],
+            logLikelihood,
+        },
+    };
+    yield {
         stepNumber: step,
         entities: makeBars(resp1),
         edges: [],
         description: `After ${iterations} iteration(s), means are ${mu1.toFixed(4)} and ${mu2.toFixed(4)} with log-likelihood ${logLikelihood.toFixed(4)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { n, iterations, variance, iteration: iterations, means: [mu1, mu2], weights: [w1, 1 - w1], responsibilities: [...resp1], resp2: [...resp1.map((r) => 1 - r)], logLikelihood },
+        meta: {
+            n,
+            iterations,
+            variance,
+            iteration: iterations,
+            means: [mu1, mu2],
+            weights: [w1, 1 - w1],
+            responsibilities: [...resp1],
+            resp2: [...resp1.map((r) => 1 - r)],
+            logLikelihood,
+        },
     };
 }
 
@@ -159,13 +233,17 @@ const module: AlgorithmModule = {
     name: "Expectation-Maximization (Gaussian Mixture)",
     category: "statistics-probability",
     complexity: { time: "O(iterations * n)", space: "O(n)" },
-    defaultInput: { data: [1.0, 1.2, 1.5, 0.9, 1.1, 5.0, 5.3, 4.8, 5.5, 5.1], iterations: 8, variance: 1, initialMeans: [2, 4] },
+    defaultInput: {
+        data: [1.0, 1.2, 1.5, 0.9, 1.1, 5.0, 5.3, 4.8, 5.5, 5.1],
+        iterations: 8,
+        variance: 1,
+        initialMeans: [2, 4],
+    },
     visualType: "array",
     run,
     pseudocode: [
         "initialize two means and equal mixing weights",
-        "E-step: compute each point's responsibility per component",
-        "accumulate the observed-data log-likelihood",
+        "E-step: compute each point's responsibility per component and accumulate the log-likelihood",
         "M-step: update weights and means from the responsibilities",
         "repeat the E and M steps for the chosen iterations",
         "done: report fitted means, weights, and likelihood",

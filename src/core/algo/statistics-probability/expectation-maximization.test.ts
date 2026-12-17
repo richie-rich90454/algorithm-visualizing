@@ -7,7 +7,7 @@ import mod from "./expectation-maximization";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], n: number, iterations: number): void {
-    expect(frames.length).toBe(2 * iterations + 2);
+    expect(frames.length).toBe(2 * iterations + 3);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -32,7 +32,12 @@ function normalDensity(x: number, mu: number, variance: number): number {
 }
 
 /** Straightforward independent EM reference with fixed variance. */
-function referenceEM(data: number[], iterations: number, initial: number[], variance: number): { means: number[]; weights: number[] } {
+function referenceEM(
+    data: number[],
+    iterations: number,
+    initial: number[],
+    variance: number,
+): { means: number[]; weights: number[] } {
     let mu1 = initial[0]!;
     let mu2 = initial[1]!;
     let w1 = 0.5;
@@ -55,14 +60,29 @@ function referenceEM(data: number[], iterations: number, initial: number[], vari
 describe("Expectation-maximization (Gaussian mixture)", () => {
     it("matches an independent EM implementation", () => {
         const cases = [
-            { data: [1.0, 1.2, 1.5, 0.9, 1.1, 5.0, 5.3, 4.8, 5.5, 5.1], iterations: 8, variance: 1, initialMeans: [2, 4] },
-            { data: [-3, -2.5, -3.2, 2, 2.5, 3], iterations: 12, variance: 0.8, initialMeans: [-1, 1] },
+            {
+                data: [1.0, 1.2, 1.5, 0.9, 1.1, 5.0, 5.3, 4.8, 5.5, 5.1],
+                iterations: 8,
+                variance: 1,
+                initialMeans: [2, 4],
+            },
+            {
+                data: [-3, -2.5, -3.2, 2, 2.5, 3],
+                iterations: 12,
+                variance: 0.8,
+                initialMeans: [-1, 1],
+            },
         ];
         for (const testCase of cases) {
             const frames = [...mod.run(testCase)];
             checkFrames(frames, testCase.data.length, testCase.iterations);
             const meta = frames[frames.length - 1]?.meta;
-            const want = referenceEM(testCase.data, testCase.iterations, testCase.initialMeans, testCase.variance);
+            const want = referenceEM(
+                testCase.data,
+                testCase.iterations,
+                testCase.initialMeans,
+                testCase.variance,
+            );
             const gotMeans = meta?.["means"] as number[];
             const gotWeights = meta?.["weights"] as number[];
             expect(gotMeans[0]).toBeCloseTo(want.means[0]!, 9);
@@ -73,7 +93,14 @@ describe("Expectation-maximization (Gaussian mixture)", () => {
     });
 
     it("never decreases the log-likelihood across E-steps", () => {
-        const frames = [...mod.run({ data: [0, 0.2, 0.4, 4, 4.2, 3.9], iterations: 10, variance: 1, initialMeans: [1, 3] })];
+        const frames = [
+            ...mod.run({
+                data: [0, 0.2, 0.4, 4, 4.2, 3.9],
+                iterations: 10,
+                variance: 1,
+                initialMeans: [1, 3],
+            }),
+        ];
         checkFrames(frames, 6, 10);
         let previous = Number.NEGATIVE_INFINITY;
         for (let index = 1; index <= 19; index += 2) {
@@ -89,7 +116,7 @@ describe("Expectation-maximization (Gaussian mixture)", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(18);
+        expect(count).toBe(19);
         expect(generator.next().done).toBe(true);
     });
 });

@@ -28,14 +28,8 @@ import type { AlgorithmModule, VisualEntity, VisualFrame } from "@/types";
 
 /** Lanczos coefficients for the log-gamma approximation. */
 const LANCZOS = [
-    0.99999999999980993,
-    676.5203681218851,
-    -1259.1392167224028,
-    771.32342877765313,
-    -176.61502916214059,
-    12.507343278686905,
-    -0.13857109526572012,
-    9.9843695780195716e-6,
+    0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313,
+    -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6,
     1.5056327351493116e-7,
 ];
 
@@ -87,18 +81,22 @@ function makeBars(xs: number[], pdfs: number[], active: number): VisualEntity[] 
 
 /** Trace the F density curve over a positive grid. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        d1?: number;
-        d2?: number;
-        minX?: number;
-        maxX?: number;
-        samples?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            d1?: number;
+            d2?: number;
+            minX?: number;
+            maxX?: number;
+            samples?: number;
+        } | null) ?? {};
     const d1 = typeof task.d1 === "number" ? task.d1 : 2;
     const d2 = typeof task.d2 === "number" ? task.d2 : 4;
     const minX = typeof task.minX === "number" && task.minX > 0 ? task.minX : 0.05;
     const maxX = typeof task.maxX === "number" && task.maxX > minX ? task.maxX : 8;
-    const samples = typeof task.samples === "number" ? Math.max(2, Math.min(400, Math.floor(task.samples))) : 32;
+    const samples =
+        typeof task.samples === "number"
+            ? Math.max(2, Math.min(400, Math.floor(task.samples)))
+            : 32;
 
     const xs: number[] = [];
     const pdfs: number[] = [];
@@ -130,7 +128,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(xs, pdfs, i),
             edges: [],
             description: `At x = ${x.toFixed(3)}, the F(${d1}, ${d2}) density is ${pdf.toFixed(5)}.`,
-            codeLineNumber: i < samples - 1 ? 3 : 5,
+            codeLineNumber: 1,
             layout: "array",
             meta: { d1, d2, x, pdf, sample: i, logBeta: lb, curve: table },
         };
@@ -138,11 +136,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield {
+        stepNumber: step++,
+        entities: makeBars(xs, pdfs, -1),
+        edges: [],
+        description: `Exponentiating each log density gives the ${samples} bar heights.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { d1, d2, samples, logBeta: lb, curve: table, minX, maxX },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(xs, pdfs, -1),
+        edges: [],
+        description: `Recorded the sampled F(${d1}, ${d2}) density table with ${table.length} entries.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { d1, d2, samples, logBeta: lb, curve: table, minX, maxX },
+    };
+
+    yield {
         stepNumber: step,
         entities: makeBars(xs, pdfs, -1),
         edges: [],
         description: `Finished the F(${d1}, ${d2}) density curve over ${samples} samples.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { d1, d2, samples, logBeta: lb, curve: table, minX, maxX },
     };
@@ -182,12 +199,10 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "read numerator and denominator degrees of freedom d1 and d2",
-        "compute log beta of d1/2 and d2/2 with log gamma",
-        "for each sample x on a positive grid",
-        "compute the log density from d1, d2, and x",
-        "exponentiate the log density to get the height",
-        "record the sample in the density table",
+        "read d1, d2 and compute log beta of d1/2 and d2/2 with log gamma",
+        "for each sample x on a positive grid compute the log density",
+        "exponentiate the log density to get each height",
+        "record the samples in the density table",
         "done: report the sampled F density curve",
     ],
 };

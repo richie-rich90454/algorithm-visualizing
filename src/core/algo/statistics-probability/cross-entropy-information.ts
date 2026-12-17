@@ -124,7 +124,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(p, q, i, false),
             edges: [],
             description: `Outcome ${i}: p=${(p[i] ?? 0).toFixed(3)}, q=${(q[i] ?? 0).toFixed(3)}, contribution ${(contributions[i] ?? 0).toFixed(3)} bits; running total ${running.toFixed(3)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { ...metaAll, current: i, running: Number(running.toFixed(6)) },
         };
@@ -132,11 +132,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield {
+        stepNumber: step++,
+        entities: makeCells(p, q, -1, false),
+        edges: [],
+        description: `Summing the self terms gives the entropy H(p) = ${hP.toFixed(4)} bits.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { ...metaAll, running: Number(hP.toFixed(6)) },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(p, q, -1, false),
+        edges: [],
+        description: `Divergence H(p,q) - H(p) = ${hCross.toFixed(4)} - ${hP.toFixed(4)} = ${kl.toFixed(4)} bits.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { ...metaAll, running: Number(kl.toFixed(6)) },
+    };
+
+    yield {
         stepNumber: step,
         entities: makeCells(p, q, -1, true),
         edges: [],
         description: `H(p,q)=${hCross.toFixed(4)} bits, H(p)=${hP.toFixed(4)} bits, divergence ${kl.toFixed(4)} bits.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ...metaAll, done: true },
     };
@@ -175,11 +194,9 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "read the true distribution p and the coding distribution q",
-        "normalize both vectors so their entries sum to one",
-        "for each outcome compute minus p times log base two of q",
-        "add every contribution to obtain the cross entropy",
-        "separately add minus p times log base two of p for the entropy",
+        "read the true distribution p and the coding distribution q, and normalize both",
+        "for each outcome compute minus p times log base two of q and add it to the cross entropy",
+        "for each outcome also add minus p times log base two of p to the entropy",
         "subtract the entropy from the cross entropy for the divergence",
         "done: report cross entropy, entropy, and divergence",
     ],

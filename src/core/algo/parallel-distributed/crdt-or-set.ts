@@ -62,10 +62,21 @@ function cloneState(s: ReplicaState): ReplicaState {
 /** Merge states by unioning add tags and tombstone tags. */
 function merge(a: ReplicaState, b: ReplicaState): ReplicaState {
     const result = emptyState();
-    const values = new Set([...a.adds.keys(), ...b.adds.keys(), ...a.tombs.keys(), ...b.tombs.keys()]);
+    const values = new Set([
+        ...a.adds.keys(),
+        ...b.adds.keys(),
+        ...a.tombs.keys(),
+        ...b.tombs.keys(),
+    ]);
     for (const value of values) {
-        result.adds.set(value, new Set([...(a.adds.get(value) ?? []), ...(b.adds.get(value) ?? [])]));
-        result.tombs.set(value, new Set([...(a.tombs.get(value) ?? []), ...(b.tombs.get(value) ?? [])]));
+        result.adds.set(
+            value,
+            new Set([...(a.adds.get(value) ?? []), ...(b.adds.get(value) ?? [])]),
+        );
+        result.tombs.set(
+            value,
+            new Set([...(a.tombs.get(value) ?? []), ...(b.tombs.get(value) ?? [])]),
+        );
     }
     result.counter = Math.max(a.counter, b.counter);
     return result;
@@ -112,7 +123,13 @@ function makeCells(values: string[], views: ReplicaState[]): VisualEntity[] {
                 y: 0,
                 width: 0,
                 height: 0,
-                metadata: { row: r, col: c, view: names[c] ?? String(c), element: values[r]!, present },
+                metadata: {
+                    row: r,
+                    col: c,
+                    view: names[c] ?? String(c),
+                    element: values[r]!,
+                    present,
+                },
             });
         }
     }
@@ -144,8 +161,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             rows: values.length,
             converged,
             elements: values.filter((v) => visible(merged, v)),
-            addTags: states.reduce((s, st) => s + [...st.adds.values()].reduce((t, x) => t + x.size, 0), 0),
-            tombstones: states.reduce((s, st) => s + [...st.tombs.values()].reduce((t, x) => t + x.size, 0), 0),
+            addTags: states.reduce(
+                (s, st) => s + [...st.adds.values()].reduce((t, x) => t + x.size, 0),
+                0,
+            ),
+            tombstones: states.reduce(
+                (s, st) => s + [...st.tombs.values()].reduce((t, x) => t + x.size, 0),
+                0,
+            ),
             last: description,
         };
     };
@@ -167,7 +190,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const st = states[r]!;
         let description: string;
         if (op.op === "remove") {
-            const observed = new Set([...(st.adds.get(value) ?? []).values()].filter((tag) => !(st.tombs.get(value) ?? new Set()).has(tag)));
+            const observed = new Set(
+                [...(st.adds.get(value) ?? []).values()].filter(
+                    (tag) => !(st.tombs.get(value) ?? new Set()).has(tag),
+                ),
+            );
             if (!st.tombs.has(value)) st.tombs.set(value, new Set());
             for (const tag of observed) st.tombs.get(value)!.add(tag);
             description = `Replica ${r} removes "${value}" by tombstoning the ${observed.size} tag(s) it can see.`;
@@ -184,11 +211,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(values, [states[0]!, states[1]!, merged]),
             edges: [],
             description,
-            codeLineNumber: op.op === "remove" ? 3 : 2,
+            codeLineNumber: op.op === "remove" ? 2 : 1,
             layout: "grid",
             meta: makeMeta(false, description),
         };
     }
+
+    const previewMerge = merge(states[0]!, states[1]!);
+    yield {
+        stepNumber: step++,
+        entities: makeCells(values, [states[0]!, states[1]!, previewMerge]),
+        edges: [],
+        description: "Merging unions the add tags and the tombstone tags of both replicas.",
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: makeMeta(false, "merged view"),
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(values, [states[0]!, states[1]!, previewMerge]),
+        edges: [],
+        description: `An element is present when any of its add tags is not tombstoned: {${values.filter((v) => visible(previewMerge, v)).join(", ") || "empty"}}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: makeMeta(false, "visibility check"),
+    };
 
     const finalMerge = merge(states[0]!, states[1]!);
     states[0] = cloneState(finalMerge);
@@ -200,7 +247,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(values, [states[0]!, states[1]!, finalMerge]),
         edges: [],
         description: doneDescription,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "grid",
         meta: { ...makeMeta(true, doneDescription), elements: finalElements },
     };
@@ -253,10 +300,8 @@ const module: AlgorithmModule = {
         "start each replica with empty add and tombstone sets",
         "on add create a fresh unique tag and record it",
         "on remove tombstone every visible tag of the element",
-        "a concurrent add keeps its own unseen fresh tag",
         "to merge union all add tags and all tombstone tags",
-        "an element is present if any tag is not tombstoned",
-        "repeat merge until replicas hold identical state",
+        "an element is present if any add tag is not tombstoned",
         "done: report the converged set of elements",
     ],
 };

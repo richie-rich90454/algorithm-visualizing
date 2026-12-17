@@ -68,15 +68,24 @@ function makeBars(
 
 /** The Redlock rule generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { masters?: number; acquired?: boolean[]; elapsed?: number; validity?: number; drift?: number } | null
-    ) ?? {};
-    const n = typeof task.masters === "number" && task.masters >= 1 && task.masters <= 9
-        ? Math.floor(task.masters)
-        : 5;
-    const grants = Array.isArray(task.acquired) && task.acquired.length === n
-        ? [...task.acquired]
-        : [true, true, true, false, false].slice(0, n).concat(new Array<boolean>(Math.max(0, n - 5)).fill(false));
+    const task =
+        (input as {
+            masters?: number;
+            acquired?: boolean[];
+            elapsed?: number;
+            validity?: number;
+            drift?: number;
+        } | null) ?? {};
+    const n =
+        typeof task.masters === "number" && task.masters >= 1 && task.masters <= 9
+            ? Math.floor(task.masters)
+            : 5;
+    const grants =
+        Array.isArray(task.acquired) && task.acquired.length === n
+            ? [...task.acquired]
+            : [true, true, true, false, false]
+                  .slice(0, n)
+                  .concat(new Array<boolean>(Math.max(0, n - 5)).fill(false));
     const elapsed = typeof task.elapsed === "number" ? task.elapsed : 120;
     const validity = typeof task.validity === "number" && task.validity > 0 ? task.validity : 1000;
     const drift = typeof task.drift === "number" && task.drift >= 0 ? task.drift : 50;
@@ -94,7 +103,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Trying to acquire the lock on ${n} independent instances; a majority of ${quorum} is required.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { n, quorum, acquiredCount: 0, elapsed, validity, drift, majority: false, timeOk, valid: false },
+        meta: {
+            n,
+            quorum,
+            acquiredCount: 0,
+            elapsed,
+            validity,
+            drift,
+            majority: false,
+            timeOk,
+            valid: false,
+        },
     };
     step += 1;
 
@@ -104,9 +123,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(grants, i + 1, 0, "unvisited"),
             edges: [],
             description: `Instance ${i} ${grants[i] ? "granted" : "refused"} the lock; ${grants.slice(0, i + 1).filter(Boolean).length} grant(s) so far.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "array",
-            meta: { n, quorum, acquiredCount: grants.slice(0, i + 1).filter(Boolean).length, elapsed, validity, drift, majority: false, timeOk, valid: false },
+            meta: {
+                n,
+                quorum,
+                acquiredCount: grants.slice(0, i + 1).filter(Boolean).length,
+                elapsed,
+                validity,
+                drift,
+                majority: false,
+                timeOk,
+                valid: false,
+            },
         };
         step += 1;
     }
@@ -118,9 +147,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: majority
             ? `${count} of ${n} instances granted the lock, meeting the quorum of ${quorum}.`
             : `Only ${count} of ${n} instances granted the lock, short of the quorum of ${quorum}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "array",
-        meta: { n, quorum, acquiredCount: count, elapsed, validity, drift, majority, timeOk, valid: false },
+        meta: {
+            n,
+            quorum,
+            acquiredCount: count,
+            elapsed,
+            validity,
+            drift,
+            majority,
+            timeOk,
+            valid: false,
+        },
     };
     step += 1;
 
@@ -131,9 +170,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: timeOk
             ? `Elapsed ${elapsed} plus drift allowance ${drift} is below validity ${validity}; the lock is ${valid ? "valid" : "invalid"}.`
             : `Elapsed ${elapsed} plus drift allowance ${drift} reaches validity ${validity}; the lock expired and is invalid.`,
-        codeLineNumber: 6,
+        codeLineNumber: 3,
         layout: "array",
-        meta: { n, quorum, acquiredCount: count, elapsed, validity, drift, majority, timeOk, valid },
+        meta: {
+            n,
+            quorum,
+            acquiredCount: count,
+            elapsed,
+            validity,
+            drift,
+            majority,
+            timeOk,
+            valid,
+        },
+    };
+    yield {
+        stepNumber: step + 1,
+        entities: makeBars(grants, n, valid ? 1 : 0, valid ? "sorted" : "error"),
+        edges: [],
+        description: `Done: the distributed lock is ${valid ? "held" : "not held"} (majority ${majority}, timing ${timeOk}).`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            n,
+            quorum,
+            acquiredCount: count,
+            elapsed,
+            validity,
+            drift,
+            majority,
+            timeOk,
+            valid,
+        },
     };
 }
 
@@ -167,17 +235,20 @@ const module: AlgorithmModule = {
     name: "Redlock Distributed Lock (Rule Model)",
     category: "parallel-distributed",
     complexity: { time: "O(n)", space: "O(n)" },
-    defaultInput: { masters: 5, acquired: [true, true, true, false, false], elapsed: 120, validity: 1000, drift: 50 },
+    defaultInput: {
+        masters: 5,
+        acquired: [true, true, true, false, false],
+        elapsed: 120,
+        validity: 1000,
+        drift: 50,
+    },
     visualType: "array",
     run,
     pseudocode: [
         "choose n independent lock instances and compute the quorum",
-        "record the start time of the acquisition",
-        "try to acquire the lock on each instance in turn",
-        "count how many instances granted the lock",
-        "accept only if the count reaches the quorum",
-        "add the clock drift allowance to the elapsed time",
-        "accept only if that total is below the lease validity",
+        "try to acquire the lock on each instance in turn, counting the grants",
+        "accept the majority only if the count reaches the quorum",
+        "add the clock drift allowance to the elapsed time and accept only if that total is below the validity",
         "done: report whether the distributed lock is held",
     ],
 };

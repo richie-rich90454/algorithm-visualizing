@@ -5,10 +5,16 @@ import type { VisualFrame } from "@/types";
 
 function xiReference(x: number[], y: number[]): number {
     const n = Math.min(x.length, y.length);
-    const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => x[a]! - x[b]! || y[a]! - y[b]!);
-    const yOrder = Array.from({ length: n }, (_, i) => i).sort((a, b) => y[a]! - y[b]! || x[a]! - x[b]!);
+    const order = Array.from({ length: n }, (_, i) => i).sort(
+        (a, b) => x[a]! - x[b]! || y[a]! - y[b]!,
+    );
+    const yOrder = Array.from({ length: n }, (_, i) => i).sort(
+        (a, b) => y[a]! - y[b]! || x[a]! - x[b]!,
+    );
     const rank = new Array<number>(n).fill(0);
-    yOrder.forEach((idx, r) => { rank[idx] = r + 1; });
+    yOrder.forEach((idx, r) => {
+        rank[idx] = r + 1;
+    });
     const sorted = order.map((idx) => rank[idx]!);
     let total = 0;
     for (let i = 0; i + 1 < n; i += 1) total += Math.abs(sorted[i + 1]! - sorted[i]!);
