@@ -41,10 +41,12 @@ function egcd(a: bigint, b: bigint): { g: bigint; x: bigint; y: bigint } {
     return { g: oldR, x: oldS, y: oldT };
 }
 
-function modInverse(a: bigint, m: bigint): bigint {
-    const { g, x } = egcd(((a % m) + m) % m, m);
-    if (g !== 1n) throw new Error("ciphertext is not invertible");
-    return ((x % m) + m) % m;
+function modInverse(a: bigint, m: bigint): bigint | null {
+    if (m === 0n) return null;
+    const modulus = m < 0n ? -m : m;
+    const { g, x } = egcd(((a % modulus) + modulus) % modulus, modulus);
+    if (g !== 1n) return null;
+    return ((x % modulus) + modulus) % modulus;
 }
 
 function modPow(base: bigint, exponent: bigint, modulus: bigint): bigint {
@@ -61,9 +63,9 @@ function modPow(base: bigint, exponent: bigint, modulus: bigint): bigint {
 }
 
 function power(base: bigint, exponent: bigint, modulus: bigint): bigint {
-    return exponent < 0n
-        ? modPow(modInverse(base, modulus), -exponent, modulus)
-        : modPow(base, exponent, modulus);
+    if (exponent >= 0n) return modPow(base, exponent, modulus);
+    const inverse = modInverse(base, modulus);
+    return inverse === null ? 0n : modPow(inverse, -exponent, modulus);
 }
 
 function bars(
@@ -85,7 +87,8 @@ function bars(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number; e1?: number; e2?: number; message?: number } | null) ?? {};
-    const n = BigInt(task.n ?? 3233);
+    const rawN = BigInt(task.n ?? 3233);
+    const n = rawN > 1n ? rawN : 3233n;
     const e1 = BigInt(task.e1 ?? 3);
     const e2 = BigInt(task.e2 ?? 17);
     const message = BigInt(task.message ?? 42);

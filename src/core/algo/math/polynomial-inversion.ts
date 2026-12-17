@@ -75,7 +75,10 @@ function multiply(a: number[], b: number[]): number[] {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { coeffs?: number[] } | null) ?? {};
-    const coeffs = task.coeffs ?? [1, 1, 0, 1];
+    const rawCoeffs = Array.isArray(task.coeffs)
+        ? task.coeffs.filter((v) => typeof v === "number" && Number.isFinite(v))
+        : [];
+    const coeffs = rawCoeffs.length > 0 ? rawCoeffs : [1, 1, 0, 1];
 
     let step = 0;
 
@@ -92,7 +95,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     // Newton iteration: B starts as 1/A(0).
-    let inv = [1 / (coeffs[0] ?? 1)];
+    const constant = coeffs[0] ?? 1;
+    let inv = [constant !== 0 ? 1 / constant : 1];
     let len = 1;
 
     yield {

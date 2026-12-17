@@ -103,11 +103,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let l = 0;
     let r = 0;
 
+    yield {
+        stepNumber: step,
+        entities: makeText(combined),
+        edges: [],
+        description: `Initialize the Z-box: left = right = 0, so no position is inside a window yet.`,
+        codeLineNumber: 1,
+        layout: "text",
+        meta: { comparisons, matches: matches.length, window: [l, r] },
+    };
+    step += 1;
+
     for (let i = 1; i < n; i += 1) {
         // Initialize Z[i] from the window when i is inside [l, r].
         if (i <= r) {
             z[i] = Math.min(r - i + 1, z[i - l] ?? 0);
         }
+
+        yield {
+            stepNumber: step,
+            entities: makeText(combined, new Map<number, EntityState>([[i, "comparing"]])),
+            edges: [],
+            description: `Z[${i}] starts at ${z[i]}${i <= r ? `, reusing the mirror value from the window [${l}, ${r}]` : " with no window to reuse"}.`,
+            codeLineNumber: 2,
+            layout: "text",
+            meta: { comparisons, matches: matches.length, window: [l, r] },
+        };
+        step += 1;
 
         // Extend Z[i] by direct character comparison.
         while (i + (z[i] ?? 0) < n && combined[z[i] ?? 0] === combined[i + (z[i] ?? 0)]) {
@@ -134,7 +156,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeText(combined, states),
             edges: [],
             description: `Z[${i}] = ${z[i]} ("${combined.slice(i, i + (z[i] ?? 0))}"); window [${l}, ${r}].`,
-            codeLineNumber: 2,
+            codeLineNumber: 3,
             layout: "text",
             meta: { comparisons, matches: matches.length },
         };
@@ -175,25 +197,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Z-Algorithm module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "The Z-algorithm computes, for each position i, the length Z[i] of the longest substring starting at i that matches the string's prefix, in linear time. It maintains a window [l,r] of the rightmost known match so positions inside it can reuse a mirrored Z-value instead of re-comparing.",
-        "invariants": [
+        intuition:
+            "The Z-algorithm computes, for each position i, the length Z[i] of the longest substring starting at i that matches the string's prefix, in linear time. It maintains a window [l,r] of the rightmost known match so positions inside it can reuse a mirrored Z-value instead of re-comparing.",
+        invariants: [
             "[l,r] is the interval of the match reaching furthest right found so far.",
-            "For i inside the window, Z[i] is at least the smaller of the mirror's Z-value and the remaining window length."
+            "For i inside the window, Z[i] is at least the smaller of the mirror's Z-value and the remaining window length.",
         ],
-        "correctness": "Inside the window, symmetry of the prefix match means the substring at i matches the prefix at least as far as the mirrored position does, capped by the window's end. Starting from that bound and extending directly gives the true Z[i], and since r only increases the total comparisons are linear.",
-        "complexityRationale": "Every comparison either increases r or ends a scan, so total work is O(n) for a string of length n; the Z array uses O(n) space, and the pattern-plus-text formulation stays linear in both lengths.",
-        "uses": [
+        correctness:
+            "Inside the window, symmetry of the prefix match means the substring at i matches the prefix at least as far as the mirrored position does, capped by the window's end. Starting from that bound and extending directly gives the true Z[i], and since r only increases the total comparisons are linear.",
+        complexityRationale:
+            "Every comparison either increases r or ends a scan, so total work is O(n) for a string of length n; the Z array uses O(n) space, and the pattern-plus-text formulation stays linear in both lengths.",
+        uses: [
             "Linear-time substring search",
             "Finding periods and repeated prefixes",
-            "Pattern matching with the combined-string formulation"
+            "Pattern matching with the combined-string formulation",
         ],
-        "references": [
+        references: [
             "Main and Lorentz, An O(n) Algorithm for Finding All Repetitions in a String, 1984",
-            "Gusfield, Algorithms on Strings, Trees, and Sequences"
+            "Gusfield, Algorithms on Strings, Trees, and Sequences",
         ],
-        "workedExample": "For the combined string \"ababcab$ababcabababcab\", computing Z-values gives Z[8]=7 at the start of the text part, so a match at index 0 is reported; window reuse keeps the whole scan linear."
+        workedExample:
+            'For the combined string "ababcab$ababcabababcab", computing Z-values gives Z[8]=7 at the start of the text part, so a match at index 0 is reported; window reuse keeps the whole scan linear.',
     },
     id: "z-algorithm",
     name: "Z-Algorithm",
@@ -209,7 +234,7 @@ const module: AlgorithmModule = {
         "reuse mirror Z-value when inside current box",
         "extend match by direct character comparison",
         "update box when match exceeds right edge; report all match positions found; record full pattern length as match found",
-            ],
+    ],
 };
 
 export default module;

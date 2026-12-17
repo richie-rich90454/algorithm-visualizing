@@ -61,18 +61,20 @@ function makeCells(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        source?: string;
-        target?: string;
-        insertCost?: number;
-        deleteCost?: number;
-        replace?: Record<string, number>;
-    } | null) ?? {};
+    const task =
+        (input as {
+            source?: string;
+            target?: string;
+            insertCost?: number;
+            deleteCost?: number;
+            replace?: Record<string, number>;
+        } | null) ?? {};
     const source = typeof task.source === "string" ? task.source : "cat";
     const target = typeof task.target === "string" ? task.target : "cut";
     const insertCost = Math.max(0, Number(task.insertCost) || 0);
     const deleteCost = Math.max(0, Number(task.deleteCost) || 0);
-    const defaultReplace = task.replace && typeof task.replace["*"] === "number" ? task.replace["*"] : 1;
+    const defaultReplace =
+        task.replace && typeof task.replace["*"] === "number" ? task.replace["*"] : 1;
     const replace = (a: string, b: string): number => {
         if (a === b) return 0;
         const pair = task.replace?.[`${a}:${b}`];
@@ -101,24 +103,55 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(null, false, `Aligning "${source}" to "${target}" with weighted edits.`, 0, null);
 
+    yield frame(
+        null,
+        false,
+        `Allocate the ${rows} by ${cols} matrix: one row per source prefix, one column per target prefix.`,
+        1,
+        null,
+    );
+
     for (let i = 1; i < rows; i += 1) dp[i]![0] = (dp[i - 1]![0] ?? 0) + deleteCost;
+    yield frame(
+        null,
+        false,
+        `The first column holds the cumulative deletion costs ${dp.map((row) => row[0]).join(", ")}.`,
+        2,
+        null,
+    );
     for (let j = 1; j < cols; j += 1) dp[0]![j] = (dp[0]![j - 1] ?? 0) + insertCost;
-    yield frame(null, false, "The first row and column are prefix insertion and deletion costs.", 2, null);
+    yield frame(
+        null,
+        false,
+        `The first row holds the cumulative insertion costs ${dp[0]!.join(", ")}.`,
+        3,
+        null,
+    );
 
     for (let i = 1; i < rows; i += 1) {
+        yield frame(
+            [i, 0],
+            false,
+            `Row ${i}: fill each cell from its three predecessors.`,
+            4,
+            null,
+        );
         for (let j = 1; j < cols; j += 1) {
             const del = (dp[i - 1]![j] ?? 0) + deleteCost;
             const ins = (dp[i]![j - 1] ?? 0) + insertCost;
             const sub = (dp[i - 1]![j - 1] ?? 0) + replace(source[i - 1]!, target[j - 1]!);
-            dp[i]![j] = Math.min(del, ins, sub);
+            const best = Math.min(del, ins, sub);
+            dp[i]![j] = best;
+            const line = best === sub ? 7 : best === del ? 5 : 6;
+            const via = best === sub ? "substitute" : best === del ? "delete" : "insert";
+            yield frame(
+                [i, j],
+                false,
+                `dp[${i}][${j}] = min(delete ${del}, insert ${ins}, substitute ${sub}) = ${best} via ${via}.`,
+                line,
+                null,
+            );
         }
-        yield frame(
-            [i, cols - 1],
-            false,
-            `Row ${i}: combine delete, insert, and substitution of ${source[i - 1]}.`,
-            4,
-            null,
-        );
     }
 
     const answer = dp[rows - 1]![cols - 1] ?? 0;
@@ -155,7 +188,13 @@ const module: AlgorithmModule = {
     name: "Weighted Edit Distance",
     category: "string",
     complexity: { time: "O(n * m)", space: "O(n * m)" },
-    defaultInput: { source: "cat", target: "cut", insertCost: 2, deleteCost: 2, replace: { "*": 1 } },
+    defaultInput: {
+        source: "cat",
+        target: "cut",
+        insertCost: 2,
+        deleteCost: 2,
+        replace: { "*": 1 },
+    },
     visualType: "grid",
     run,
     pseudocode: [
@@ -167,7 +206,7 @@ const module: AlgorithmModule = {
         "set delete to dp[i-1][j] plus deleteCost",
         "set insert to dp[i][j-1] plus insertCost",
         "set substitute to dp[i-1][j-1] plus the substitution price; store the minimum of the three as dp[i][j]; report the bottom-right cell as the minimum cost",
-        ],
+    ],
 };
 
 export default module;

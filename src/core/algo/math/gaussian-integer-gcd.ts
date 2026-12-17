@@ -58,6 +58,22 @@ function canonical(a: Gaussian): Gaussian {
     return candidates[0] ?? a;
 }
 
+/** Coerce an input pair to a Gaussian integer, falling back when malformed. */
+function asGaussian(value: unknown, fallback: Gaussian): Gaussian {
+    if (Array.isArray(value) && value.length === 2) {
+        const [re, im] = value;
+        if (
+            typeof re === "number" &&
+            typeof im === "number" &&
+            Number.isFinite(re) &&
+            Number.isFinite(im)
+        ) {
+            return [re, im];
+        }
+    }
+    return fallback;
+}
+
 const format = (z: Gaussian): string => {
     const [a, b] = z;
     if (b === 0) return `${a}`;
@@ -82,8 +98,8 @@ function pt(id: string, z: Gaussian, label: string, state: EntityState): VisualE
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { a?: Gaussian; b?: Gaussian } | null) ?? {};
-    const a: Gaussian = task.a ?? [7, 4];
-    const b: Gaussian = task.b ?? [3, 2];
+    const a = asGaussian(task.a, [7, 4]);
+    const b = asGaussian(task.b, [3, 2]);
     let step = 0;
     let dividend: Gaussian = [a[0], a[1]];
     let divisor: Gaussian = [b[0], b[1]];

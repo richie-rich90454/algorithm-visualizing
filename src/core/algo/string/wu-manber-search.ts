@@ -54,6 +54,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
     hits.sort((a, b) => a.pos - b.pos);
+    yield F(tx(text), `Verify the candidate positions on zero shift: ${hits.length} hit(s).`, 3, {
+        comparisons,
+        hits: hits.map((h) => `${h.pat}@${h.pos}`),
+    });
+    step += 1;
     const shown = hits.slice(0, 4);
     for (const h of shown) {
         comparisons += 1;
@@ -95,25 +100,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Wu-Manber searches many patterns at once using a block of B characters. It builds a shift table keyed on blocks, giving how far the window can move when a block appears in no pattern, and a hash table of patterns; when the shift is zero, only patterns with a matching hash prefix are verified.",
-        "invariants": [
+        intuition:
+            "Wu-Manber searches many patterns at once using a block of B characters. It builds a shift table keyed on blocks, giving how far the window can move when a block appears in no pattern, and a hash table of patterns; when the shift is zero, only patterns with a matching hash prefix are verified.",
+        invariants: [
             "A block absent from all patterns permits a shift of m-B+1, so skipping is safe.",
-            "Patterns are grouped by a hash of their prefix so verification stays small."
+            "Patterns are grouped by a hash of their prefix so verification stays small.",
         ],
-        "correctness": "If the current block occurs in no pattern, no occurrence can start in the skipped positions, so the shift is safe. When it does occur, every pattern occurrence must contain that block, so checking only hash-matching candidates and then verifying characters finds all occurrences without false negatives.",
-        "complexityRationale": "Tables indexed by blocks of sigma letters give O(sigma^B + total pattern length) preprocessing and O(n) average search time, reported as O(n+m) average with O(sigma^2) space for B=2.",
-        "uses": [
+        correctness:
+            "If the current block occurs in no pattern, no occurrence can start in the skipped positions, so the shift is safe. When it does occur, every pattern occurrence must contain that block, so checking only hash-matching candidates and then verifying characters finds all occurrences without false negatives.",
+        complexityRationale:
+            "Tables indexed by blocks of sigma letters give O(sigma^B + total pattern length) preprocessing and O(n) average search time, reported as O(n+m) average with O(sigma^2) space for B=2.",
+        uses: [
             "Network intrusion detection with thousands of signatures such as Snort",
             "Multi-keyword scanning in search engines",
-            "Antivirus signature matching"
+            "Antivirus signature matching",
         ],
-        "references": [
+        references: [
             "Wu and Manber, A Fast Algorithm for Multi-Pattern Searching, 1994",
-            "Navarro and Raffinot, Flexible Pattern Matching in Strings"
+            "Navarro and Raffinot, Flexible Pattern Matching in Strings",
         ],
-        "workedExample": "For patterns \"ab\" and \"bc\" over text \"ababcab\", two-character blocks give zero shift where they match pattern prefixes; verification reports \"ab\" at indices 0 and 5 and \"bc\" at index 3."
+        workedExample:
+            'For patterns "ab" and "bc" over text "ababcab", two-character blocks give zero shift where they match pattern prefixes; verification reports "ab" at indices 0 and 5 and "bc" at index 3.',
     },
     id: "wu-manber-search",
     name: "Wu-Manber",
@@ -128,7 +136,7 @@ const module: AlgorithmModule = {
         "hash current block to obtain shift value",
         "verify candidate patterns on zero shift",
         "record hits for all patterns matching window; shift window by block table distance; report all pattern hits found",
-        ],
+    ],
 };
 
 export default module;

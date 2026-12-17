@@ -105,14 +105,14 @@ function checkColumns(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const cfg = (input as { addends?: string[]; result?: string } | null) ?? {};
-    const rawAddends = Array.isArray(cfg.addends) ? cfg.addends : ["SEND", "MORE"];
+    const rawAddends = Array.isArray(cfg.addends) ? cfg.addends : ["AB", "B"];
     const addends = rawAddends
         .map(normalizeWord)
         .filter((word) => word.length > 0)
         .slice(0, 3);
-    const result = normalizeWord(cfg.result ?? "MONEY");
-    const safeAddends = addends.length > 0 ? addends : ["SEND", "MORE"];
-    const safeResult = result.length > 0 ? result : "MONEY";
+    const result = normalizeWord(cfg.result ?? "BA");
+    const safeAddends = addends.length > 0 ? addends : ["AB", "B"];
+    const safeResult = result.length > 0 ? result : "BA";
 
     const letters = lettersOf(safeAddends, safeResult);
     const order = searchOrder(safeAddends, safeResult);

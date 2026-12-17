@@ -104,7 +104,11 @@ function bars(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { moduli?: number[]; exponent?: number; message?: number } | null) ?? {};
-    const moduli = (task.moduli ?? [101, 103, 107]).map((n) => BigInt(n));
+    const rawModuli = Array.isArray(task.moduli) ? task.moduli : [101, 103, 107];
+    const moduli = [...new Set(rawModuli)]
+        .filter((n) => typeof n === "number" && Number.isFinite(n) && n > 1)
+        .map((n) => BigInt(Math.trunc(n)));
+    if (moduli.length === 0) moduli.push(101n, 103n, 107n);
     const exponent = BigInt(task.exponent ?? 3);
     const message = BigInt(task.message ?? 42);
     const product = moduli.reduce((acc, n) => acc * n, 1n);

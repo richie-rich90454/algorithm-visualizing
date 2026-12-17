@@ -43,8 +43,9 @@ function row(prefix: string, active: number, state: EntityState): VisualEntity[]
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { length?: number; maxResults?: number } | null) ?? {};
+    // The search extends single digits, so the first reachable length is 2.
     const target =
-        typeof task.length === "number" ? Math.max(1, Math.min(30, Math.trunc(task.length))) : 3;
+        typeof task.length === "number" ? Math.max(2, Math.min(30, Math.trunc(task.length))) : 3;
     const limit =
         typeof task.maxResults === "number"
             ? Math.max(1, Math.min(40, Math.trunc(task.maxResults)))

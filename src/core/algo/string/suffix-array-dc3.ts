@@ -162,6 +162,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         b += 1;
     }
 
+    yield {
+        stepNumber: step,
+        entities: makeText(text),
+        edges: [],
+        description: `Merged the mod-0 and mod-1/2 groups into the suffix order [${suffixArray.join(", ")}].`,
+        codeLineNumber: 2,
+        layout: "text",
+        meta: { comparisons: suffixArray.length, shifts: 0, matches: [...suffixArray] },
+    };
+    step += 1;
+
     const sorted = suffixArray.every(
         (v, idx) => idx === 0 || text.slice(suffixArray[idx - 1] as number) <= text.slice(v),
     );

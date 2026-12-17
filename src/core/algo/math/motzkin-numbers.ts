@@ -12,7 +12,13 @@
  */
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
-function table(n: number, values: number[][], row: number, col: number, done: boolean): VisualEntity[] {
+function table(
+    n: number,
+    values: number[][],
+    row: number,
+    col: number,
+    done: boolean,
+): VisualEntity[] {
     const cells: VisualEntity[] = [];
     for (let i = 0; i <= n; i += 1) {
         for (let j = 0; j <= n; j += 1) {
@@ -72,7 +78,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let k = 0; k <= i; k += 1) {
             const fromUp = k > 0 ? t[i - 1]![k - 1]! : 0;
             const fromFlat = t[i - 1]![k]!;
-            const fromDown = t[i - 1]![k + 1]!;
+            const fromDown = t[i - 1]![k + 1] ?? 0;
             t[i]![k] = fromUp + fromFlat + fromDown;
             yield {
                 stepNumber: step,

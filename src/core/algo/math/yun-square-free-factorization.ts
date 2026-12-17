@@ -163,7 +163,13 @@ function numeric(p: Poly): number[] {
 }
 
 /** One drawable coefficient cell. */
-function C(row: number, col: number, name: string, label: string, state: EntityState): VisualEntity {
+function C(
+    row: number,
+    col: number,
+    name: string,
+    label: string,
+    state: EntityState,
+): VisualEntity {
     return {
         id: `cell-${row}-${col}`,
         type: "cell",
@@ -183,8 +189,8 @@ const ORDER = ["f", "f'", "a", "b", "c", "d", "p"];
 /** The Yun generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { coeffs?: number[] } | null) ?? {};
-    const raw = Array.isArray(task.coeffs) ? task.coeffs : [2, -3, 0, 1];
-    const f = trim(raw.map((k) => frac(Math.round(k))));
+    const raw = Array.isArray(task.coeffs) && task.coeffs.length >= 2 ? task.coeffs : [2, -3, 0, 1];
+    const f = trim(raw.map((k) => frac(Math.round(Number.isFinite(k) ? k : 0))));
 
     let step = 0;
     const polys = new Map<string, Poly>();
@@ -236,7 +242,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     polys.set("f", f);
-    yield frame(0, `Normalize ${polyLabel(f)} and compute its derivative ${polyLabel(derivative(f))}.`);
+    yield frame(
+        0,
+        `Normalize ${polyLabel(f)} and compute its derivative ${polyLabel(derivative(f))}.`,
+    );
 
     if (isZeroPoly(f)) {
         yield frame(8, "The zero polynomial has no square-free factorization.", { final: true });
@@ -250,7 +259,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     polys.set("b", b);
     polys.set("c", c);
     highlight = "a";
-    yield frame(1, `a = gcd(f, f') = ${polyLabel(a)}, b = f/a = ${polyLabel(b)}, c = f'/a = ${polyLabel(c)}.`);
+    yield frame(
+        1,
+        `a = gcd(f, f') = ${polyLabel(a)}, b = f/a = ${polyLabel(b)}, c = f'/a = ${polyLabel(c)}.`,
+    );
 
     let d = sub(c, derivative(b));
     polys.set("d", d);

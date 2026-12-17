@@ -46,7 +46,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             typeof task.alphabet === "string" && task.alphabet.length > 0 ? task.alphabet : "01",
         ),
     );
-    const order = typeof task.order === "number" ? Math.max(1, Math.floor(task.order)) : 3;
+    const requestedOrder = typeof task.order === "number" ? Math.max(1, Math.floor(task.order)) : 3;
+    // The graph has alphabet^order edges; clamp the order so a huge size cannot blow up memory.
+    const alphabetSize = Math.max(1, alphabet.length);
+    const maxOrder =
+        alphabetSize <= 1
+            ? 8
+            : Math.max(1, Math.min(8, Math.floor(Math.log(256) / Math.log(alphabetSize))));
+    const order = Math.min(requestedOrder, maxOrder);
 
     // Vertices are strings of length order - 1; edges extend them by one symbol.
     const vertices: string[] = [""];
