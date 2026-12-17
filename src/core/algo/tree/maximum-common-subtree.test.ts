@@ -53,7 +53,10 @@ function subtreeEncodings(spec: Spec): Map<string, number> {
         });
         if (roots.length !== 1) continue;
         const encode = (v: string): string => {
-            const kids = (children.get(v) ?? []).filter((w) => inSet.has(w)).map(encode).sort();
+            const kids = (children.get(v) ?? [])
+                .filter((w) => inSet.has(w))
+                .map(encode)
+                .sort();
             return `${spec.labels[v] ?? v}(${kids.join(",")})`;
         };
         const code = encode(roots[0]);
@@ -91,12 +94,28 @@ describe("Maximum Common Subtree", () => {
         const cases: Array<{ treeA: Spec; treeB: Spec }> = [
             mod.defaultInput as { treeA: Spec; treeB: Spec },
             {
-                treeA: { parentMap: { A2: "A1", A3: "A2", A4: "A3" }, ids: ["A1", "A2", "A3", "A4"], labels: { A1: "X", A2: "X", A3: "X", A4: "X" } },
-                treeB: { parentMap: { B2: "B1", B3: "B2" }, ids: ["B1", "B2", "B3"], labels: { B1: "X", B2: "X", B3: "X" } },
+                treeA: {
+                    parentMap: { A2: "A1", A3: "A2", A4: "A3" },
+                    ids: ["A1", "A2", "A3", "A4"],
+                    labels: { A1: "X", A2: "X", A3: "X", A4: "X" },
+                },
+                treeB: {
+                    parentMap: { B2: "B1", B3: "B2" },
+                    ids: ["B1", "B2", "B3"],
+                    labels: { B1: "X", B2: "X", B3: "X" },
+                },
             },
             {
-                treeA: { parentMap: { A2: "A1", A3: "A1", A4: "A1" }, ids: ["A1", "A2", "A3", "A4"], labels: { A1: "R", A2: "L", A3: "L", A4: "L" } },
-                treeB: { parentMap: { B2: "B1", B3: "B1" }, ids: ["B1", "B2", "B3"], labels: { B1: "R", B2: "L", B3: "L" } },
+                treeA: {
+                    parentMap: { A2: "A1", A3: "A1", A4: "A1" },
+                    ids: ["A1", "A2", "A3", "A4"],
+                    labels: { A1: "R", A2: "L", A3: "L", A4: "L" },
+                },
+                treeB: {
+                    parentMap: { B2: "B1", B3: "B1" },
+                    ids: ["B1", "B2", "B3"],
+                    labels: { B1: "R", B2: "L", B3: "L" },
+                },
             },
             {
                 treeA: { parentMap: {}, ids: ["A1"], labels: { A1: "Q" } },
@@ -107,8 +126,37 @@ describe("Maximum Common Subtree", () => {
                 treeB: { parentMap: { B2: "B1" }, ids: ["B1", "B2"], labels: { B1: "R", B2: "S" } },
             },
             {
-                treeA: { parentMap: { A2: "A1", A3: "A1", A4: "A2", A5: "A2" }, ids: ["A1", "A2", "A3", "A4", "A5"], labels: { A1: "S", A2: "S", A3: "T", A4: "S", A5: "U" } },
-                treeB: { parentMap: { B2: "B1", B3: "B1", B4: "B3" }, ids: ["B1", "B2", "B3", "B4"], labels: { B1: "S", B2: "T", B3: "S", B4: "S" } },
+                treeA: {
+                    parentMap: { A2: "A1", A3: "A1", A4: "A2", A5: "A2" },
+                    ids: ["A1", "A2", "A3", "A4", "A5"],
+                    labels: { A1: "S", A2: "S", A3: "T", A4: "S", A5: "U" },
+                },
+                treeB: {
+                    parentMap: { B2: "B1", B3: "B1", B4: "B3" },
+                    ids: ["B1", "B2", "B3", "B4"],
+                    labels: { B1: "S", B2: "T", B3: "S", B4: "S" },
+                },
+            },
+            // Long enough that the frame cap is hit; the reported best must still be exact.
+            {
+                treeA: {
+                    parentMap: Object.fromEntries(
+                        Array.from({ length: 14 }, (_, i) => [`P${i}`, i > 0 ? `P${i - 1}` : null]),
+                    ),
+                    ids: Array.from({ length: 14 }, (_, i) => `P${i}`),
+                    labels: Object.fromEntries(
+                        Array.from({ length: 14 }, (_, i) => [`P${i}`, "X"]),
+                    ),
+                },
+                treeB: {
+                    parentMap: Object.fromEntries(
+                        Array.from({ length: 14 }, (_, i) => [`Q${i}`, i > 0 ? `Q${i - 1}` : null]),
+                    ),
+                    ids: Array.from({ length: 14 }, (_, i) => `Q${i}`),
+                    labels: Object.fromEntries(
+                        Array.from({ length: 14 }, (_, i) => [`Q${i}`, "X"]),
+                    ),
+                },
             },
         ];
         for (const task of cases) {

@@ -89,7 +89,7 @@ function bars(n: number, checkpoints: number[], active: number[]): VisualEntity[
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as CheckpointInput | null) ?? {};
-    const layers = task.layers ?? 16;
+    const layers = Math.max(0, Math.floor(task.layers ?? 16));
     const segment = task.segment;
     const { checkpoints, k, recompute, segments } = checkpointPlan(layers, segment);
     const maxRecompute = recompute.length === 0 ? 0 : Math.max(...recompute);

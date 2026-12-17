@@ -100,6 +100,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let i = 0; i < queue.length; i += 1) {
             const u = queue[i] as string;
             for (const child of children.get(u) ?? []) {
+                // Guard against cycles in a parent map that is not a tree.
+                if (depth.has(child)) continue;
                 depth.set(child, (depth.get(u) ?? 0) + 1);
                 rootDist.set(child, (rootDist.get(u) ?? 0) + (branchLengths[child] ?? 1));
                 queue.push(child);
@@ -109,15 +111,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const lca = (u: string, v: string): string => {
         let a = u;
         let b = v;
-        while ((depth.get(a) ?? 0) > (depth.get(b) ?? 0)) {
-            a = parentMap.get(a) ?? a;
-        }
-        while ((depth.get(b) ?? 0) > (depth.get(a) ?? 0)) {
-            b = parentMap.get(b) ?? b;
-        }
-        while (a !== b) {
-            a = parentMap.get(a) ?? a;
-            b = parentMap.get(b) ?? b;
+        for (let hops = 0; hops <= 2 * ids.length + 2; hops += 1) {
+            if (a === b) return a;
+            if ((depth.get(a) ?? 0) >= (depth.get(b) ?? 0)) a = parentMap.get(a) ?? a;
+            else b = parentMap.get(b) ?? b;
         }
         return a;
     };
@@ -155,8 +152,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const observedSet = tips.filter((id) => community.has(id));
     const observed = mpd(observedSet);
 
+    // shortcut: the exact null is capped at MAX_SUBSETS; raise the cap (or
+    // switch to a sampled null) when pools get large enough to need it.
+    const MAX_SUBSETS = 4096;
     const subsets: string[][] = [];
     const choose = (start: number, current: string[]): void => {
+        if (subsets.length >= MAX_SUBSETS) return;
         if (current.length === k) {
             subsets.push([...current]);
             return;
@@ -167,7 +168,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             current.pop();
         }
     };
-    if (k >= 2) {
+    if (k >= 2 && k <= tips.length) {
         choose(0, []);
     }
     const nullValues = subsets.map((subset) => mpd(subset));
@@ -238,12 +239,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let j = i + 1; j < tips.length; j += 1) {
             const u = tips[i] as string;
             const v = tips[j] as string;
-            yield snap(
-                `Distance between ${u} and ${v} is ${pairDistance(u, v)}.`,
-                1,
-                [u, v],
-                { pair: `${u}-${v}` },
-            );
+            yield snap(`Distance between ${u} and ${v} is ${pairDistance(u, v)}.`, 1, [u, v], {
+                pair: `${u}-${v}`,
+            });
         }
     }
 

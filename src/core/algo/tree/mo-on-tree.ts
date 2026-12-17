@@ -95,7 +95,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         values.set(id, typeof value === "number" && Number.isFinite(value) ? value : 1);
     }
 
-    const root = typeof task.root === "string" && adjacency.has(task.root) ? task.root : (ids[0] ?? "");
+    const root =
+        typeof task.root === "string" && adjacency.has(task.root) ? task.root : (ids[0] ?? "");
     const parentMap = new Map<string, string | null>(ids.map((id) => [id, null]));
     const depth = new Map<string, number>();
     const entry = new Map<string, number>();
@@ -110,11 +111,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             { vertex: root, parent: null, next: 0 },
         ];
         while (stack.length > 0) {
-            const top = stack[stack.length - 1] as { vertex: string; parent: string | null; next: number };
-            const children = (adjacency.get(top.vertex) ?? []).filter((child) => child !== top.parent);
+            const top = stack[stack.length - 1] as {
+                vertex: string;
+                parent: string | null;
+                next: number;
+            };
+            const children = (adjacency.get(top.vertex) ?? []).filter(
+                (child) => child !== top.parent,
+            );
             if (top.next < children.length) {
                 const child = children[top.next] as string;
                 top.next += 1;
+                // Guard against cycles in a non-tree edge list.
+                if (entry.has(child)) continue;
                 parentMap.set(child, top.vertex);
                 depth.set(child, (depth.get(top.vertex) ?? 0) + 1);
                 entry.set(child, euler.length);
@@ -268,9 +277,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const answers: Array<number | null> = prepared.map(() => null);
     for (const query of prepared) {
-        yield snap(`Slide the window to [${query.left}, ${query.right}] for query ${query.index}.`, 7, {
-            query: query.index,
-        });
+        yield snap(
+            `Slide the window to [${query.left}, ${query.right}] for query ${query.index}.`,
+            7,
+            {
+                query: query.index,
+            },
+        );
         const toggle = function* (position: number): Generator<VisualFrame, void, unknown> {
             const vertex = euler[position] as string;
             focus = vertex;
@@ -304,7 +317,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield* toggle(windowRight);
             windowRight -= 1;
         }
-        const extraValue = query.extra ? values.get(query.extra) ?? 0 : 0;
+        const extraValue = query.extra ? (values.get(query.extra) ?? 0) : 0;
         answers[query.index] = windowTotal + extraValue;
         yield snap(
             `Query ${query.index} (${query.u}, ${query.v}) answers ${answers[query.index]}${query.extra ? ` including ${query.extra}` : ""}.`,

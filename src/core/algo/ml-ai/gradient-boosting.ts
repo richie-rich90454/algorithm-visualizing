@@ -61,7 +61,10 @@ function mse(predictions: number[], y: number[]): number {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BoostInput | null) ?? {};
     const y: number[] = Array.isArray(task.y) && task.y.length > 0 ? task.y.slice() : [2, 4, 6, 8];
-    const rounds = Math.max(1, Math.min(typeof task.rounds === "number" ? task.rounds : 4, 50));
+    const rounds = Math.max(
+        1,
+        Math.min(typeof task.rounds === "number" ? Math.floor(task.rounds) : 4, 50),
+    );
     const lr = typeof task.learningRate === "number" ? task.learningRate : 0.5;
     const mean = y.reduce((sum, value) => sum + value, 0) / y.length;
     const predictions = new Array<number>(y.length).fill(mean);

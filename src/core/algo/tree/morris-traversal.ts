@@ -14,9 +14,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             left?: Record<string, string | null>;
             right?: Record<string, string | null>;
         } | null) ?? {};
-    const pm = new Map<string, string | null>(
-        Object.entries(t.parentMap ?? { B: "A", C: "A", D: "B", E: "C" }),
-    );
     const ids = t.ids ?? ["A", "B", "C", "D", "E"];
     const left: Record<string, string | null> = t.left ?? {
         A: "B",
@@ -32,6 +29,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         D: null,
         E: null,
     };
+    // Without an explicit parent map, derive it from the child maps so the
+    // chosen root and the drawn edges match the tree that is traversed.
+    const pm = new Map<string, string | null>(
+        t.parentMap ? Object.entries(t.parentMap) : ids.map((id) => [id, null]),
+    );
+    if (!t.parentMap) {
+        for (const id of ids) {
+            for (const child of [left[id], right[id]]) {
+                if (child && ids.includes(child)) pm.set(child, id);
+            }
+        }
+    }
     let step = 0;
     const st = new Map<string, EntityState>();
     const snap = (): VisualEntity[] =>
@@ -83,7 +92,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let cur: string | null = root;
     const thread = new Map<string, string | null>();
     let guard = 0;
-    while (cur && guard++ < 50) {
+    // Morris enters each node at most twice, so 4n covers any well-formed tree.
+    while (cur && guard++ < 4 * ids.length + 10) {
         const lc: string | null = L.get(cur) ?? null;
         if (!lc) {
             order.push(cur);
@@ -96,7 +106,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             cur = (thread.get(cur) ?? R.get(cur)) || null;
         } else {
             let p: string = lc;
-            while ((R.get(p) ?? thread.get(p)) && (R.get(p) ?? thread.get(p)) !== cur)
+            let hops = 0;
+            while (
+                (R.get(p) ?? thread.get(p)) &&
+                (R.get(p) ?? thread.get(p)) !== cur &&
+                hops++ < ids.length
+            )
                 p = (R.get(p) ?? thread.get(p))!;
             const link = R.get(p) ?? thread.get(p) ?? null;
             if (!link) {
@@ -118,35 +133,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 cur = (thread.get(cur) ?? R.get(cur)) || null;
             }
         }
-        if (step > 12) break;
     }
     for (const id of ids) st.set(id, "sorted");
     yield frame(
-        `Morris inorder complete [${order.join(",")}]; all ${order.length} nodes visited.`,
+        `Morris inorder complete [${order.join(",")}]; visited ${order.length} of ${ids.length} nodes.`,
         4,
         { inorder: order },
     );
 }
 const module: AlgorithmModule = {
     education: {
-        "intuition": "Morris traversal performs an inorder walk using no stack and no recursion. When a node has a left subtree it temporarily threads the rightmost node of that subtree, which is the predecessor, to point back to the current node; walking that thread later removes it and restores the original tree.",
-        "invariants": [
+        intuition:
+            "Morris traversal performs an inorder walk using no stack and no recursion. When a node has a left subtree it temporarily threads the rightmost node of that subtree, which is the predecessor, to point back to the current node; walking that thread later removes it and restores the original tree.",
+        invariants: [
             "A thread exists only from a predecessor to its successor and only while needed.",
             "Every thread created is removed before the traversal ends.",
-            "A node is visited exactly once, when its left subtree has been exhausted."
+            "A node is visited exactly once, when its left subtree has been exhausted.",
         ],
-        "correctness": "The predecessor of a node with a left child is the rightmost node in that left subtree, so linking its empty right pointer to the current node gives a temporary path back after finishing the subtree. When the traversal reaches that predecessor again and sees the thread, it knows the left subtree is complete, removes the thread, and visits the current node. Restoring all pointers leaves the tree unchanged and yields the same order as a standard inorder traversal.",
-        "complexityRationale": "Each edge is traversed a constant number of times and each node is visited once, so time is O(n). Only a few pointers are used at a time, giving O(1) extra space.",
-        "uses": [
+        correctness:
+            "The predecessor of a node with a left child is the rightmost node in that left subtree, so linking its empty right pointer to the current node gives a temporary path back after finishing the subtree. When the traversal reaches that predecessor again and sees the thread, it knows the left subtree is complete, removes the thread, and visits the current node. Restoring all pointers leaves the tree unchanged and yields the same order as a standard inorder traversal.",
+        complexityRationale:
+            "Each edge is traversed a constant number of times and each node is visited once, so time is O(n). Only a few pointers are used at a time, giving O(1) extra space.",
+        uses: [
             "Inorder traversal under tight memory limits",
             "Iterators for binary search trees without a stack",
-            "Teaching temporary tree threading techniques"
+            "Teaching temporary tree threading techniques",
         ],
-        "references": [
+        references: [
             "Morris, Traversing Binary Trees Simply and Cheaply, Information Processing Letters 9 (1979)",
-            "CLRS, Introduction to Algorithms, Chapter 12"
+            "CLRS, Introduction to Algorithms, Chapter 12",
         ],
-        "workedExample": "For tree A with left child B, right child C, and B having left child D, threads are created from B to A and from D to B. The walk visits D, B, A, C and then removes both threads, restoring the original structure."
+        workedExample:
+            "For tree A with left child B, right child C, and B having left child D, threads are created from B to A and from D to B. The walk visits D, B, A, C and then removes both threads, restoring the original structure.",
     },
 
     id: "morris-traversal",

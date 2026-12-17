@@ -76,31 +76,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const root = ids.find((id) => !pm.get(id)) ?? ids[0]!;
     const tin = new Map<string, number>();
     const euler: string[] = [];
-    const walk = (u: string): void => {
+    // Iterative and cycle-safe: a parent map may describe a graph, not a tree.
+    const stack: string[] = [root];
+    while (stack.length > 0) {
+        const u = stack.pop()!;
+        if (tin.has(u)) continue;
         tin.set(u, euler.length);
         euler.push(u);
-        for (const v of kids.get(u) ?? []) walk(v);
-    };
-    walk(root);
+        const children = kids.get(u) ?? [];
+        for (let i = children.length - 1; i >= 0; i -= 1) stack.push(children[i]!);
+    }
     const depth = new Map<string, number>([[root, 0]]);
-    const order: string[] = [root];
     const q2: string[] = [root];
     while (q2.length > 0) {
         const u = q2.shift()!;
         for (const v of kids.get(u) ?? []) {
+            if (depth.has(v)) continue;
             depth.set(v, (depth.get(u) ?? 0) + 1);
             q2.push(v);
-            order.push(v);
         }
     }
     const lca = (a: string, b: string): string => {
         let x = a,
             y = b;
-        while ((depth.get(x) ?? 0) > (depth.get(y) ?? 0)) x = pm.get(x) ?? root;
-        while ((depth.get(y) ?? 0) > (depth.get(x) ?? 0)) y = pm.get(y) ?? root;
-        while (x !== y) {
-            x = pm.get(x) ?? root;
-            y = pm.get(y) ?? root;
+        for (let hops = 0; hops <= 2 * ids.length + 2; hops += 1) {
+            if (x === y) return x;
+            if ((depth.get(x) ?? 0) >= (depth.get(y) ?? 0)) x = pm.get(x) ?? root;
+            else y = pm.get(y) ?? root;
         }
         return x;
     };
@@ -108,13 +110,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const w = lca(a, b);
         const up: string[] = [];
         let x: string | null = a;
-        while (x && x !== w) {
+        for (let hops = 0; x && x !== w && hops <= ids.length; hops += 1) {
             up.push(x);
             x = pm.get(x) ?? null;
         }
         const down: string[] = [];
         let y: string | null = b;
-        while (y && y !== w) {
+        for (let hops = 0; y && y !== w && hops <= ids.length; hops += 1) {
             down.unshift(y);
             y = pm.get(y) ?? null;
         }
@@ -158,24 +160,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 const module: AlgorithmModule = {
     education: {
-        "intuition": "Mo's algorithm on trees flattens the tree with an Euler tour so a root-to-node path becomes a prefix of an array. Path queries are then sorted in Mo order to minimize how far the two ends of the active interval move, and colors are added or removed as the interval slides.",
-        "invariants": [
+        intuition:
+            "Mo's algorithm on trees flattens the tree with an Euler tour so a root-to-node path becomes a prefix of an array. Path queries are then sorted in Mo order to minimize how far the two ends of the active interval move, and colors are added or removed as the interval slides.",
+        invariants: [
             "The Euler entry and exit times turn each subtree or path into array intervals.",
             "Queries are processed in sorted block order so pointer movement is bounded.",
-            "The current interval always reflects exactly the nodes included in the active path."
+            "The current interval always reflects exactly the nodes included in the active path.",
         ],
-        "correctness": "Flattening preserves ancestry information because ancestors enter before descendants, so marking the path to a node corresponds to a set of prefix intervals whose parity of visits decides inclusion. Maintaining a sliding interval with add and remove operations keeps an exact count of active colors. Mo ordering bounds the total pointer movement at O(n sqrt n), so processing queries in that order computes each query's answer correctly with far fewer updates than arbitrary order.",
-        "complexityRationale": "With n nodes and q queries, Mo ordering gives O((n + q) sqrt n) pointer moves, each an O(1) color update. The flattened array, query list, and counts use O(n + q) space.",
-        "uses": [
+        correctness:
+            "Flattening preserves ancestry information because ancestors enter before descendants, so marking the path to a node corresponds to a set of prefix intervals whose parity of visits decides inclusion. Maintaining a sliding interval with add and remove operations keeps an exact count of active colors. Mo ordering bounds the total pointer movement at O(n sqrt n), so processing queries in that order computes each query's answer correctly with far fewer updates than arbitrary order.",
+        complexityRationale:
+            "With n nodes and q queries, Mo ordering gives O((n + q) sqrt n) pointer moves, each an O(1) color update. The flattened array, query list, and counts use O(n + q) space.",
+        uses: [
             "Answering offline path distinct-count queries",
             "Tree color and frequency statistics",
-            "Competitive programming batch path queries"
+            "Competitive programming batch path queries",
         ],
-        "references": [
+        references: [
             "Mo, USACO tutorial on Mo's algorithm, 2015",
-            "Competitive Programming 3, Hall and Li, tree chapter"
+            "Competitive Programming 3, Hall and Li, tree chapter",
         ],
-        "workedExample": "Flatten a tree by Euler tour entry times and sort queries by the block of their left endpoint. Sliding the interval to a query adds the path nodes to a color counter; moving to the next nearby query only adds or removes a few nodes, and the distinct-color total is read off directly."
+        workedExample:
+            "Flatten a tree by Euler tour entry times and sort queries by the block of their left endpoint. Sliding the interval to a query adds the path nodes to a color counter; moving to the next nearby query only adds or removes a few nodes, and the distinct-color total is read off directly.",
     },
 
     id: "mos-on-trees",

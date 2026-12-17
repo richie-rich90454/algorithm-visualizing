@@ -51,34 +51,41 @@ function bars(values: number[], labels: string[], states: EntityState[]): Visual
 /** The Grad-CAM generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const featureMaps = Array.isArray(task.featureMaps) && task.featureMaps.length > 0
-        ? task.featureMaps.map((map) => map.slice())
-        : [
-            [0.5, 0.8, 0.2, 0.1, 0.9, 0.4, 0.3, 0.6, 0.7],
-            [0.2, 0.1, 0.5, 0.8, 0.4, 0.9, 0.6, 0.3, 0.2],
-        ];
-    const classifierWeights = Array.isArray(task.classifierWeights) && task.classifierWeights.length === featureMaps.length
-        ? task.classifierWeights.map((map) => map.slice())
-        : [
-            [0.5, -0.2, 0.1, 0.3, 0.6, -0.4, 0.2, 0.1, 0.5],
-            [-0.3, 0.4, 0.2, -0.1, 0.5, 0.3, -0.2, 0.6, 0.1],
-        ];
+    const featureMaps =
+        Array.isArray(task.featureMaps) && task.featureMaps.length > 0
+            ? task.featureMaps.map((map) => map.slice())
+            : [
+                  [0.5, 0.8, 0.2, 0.1, 0.9, 0.4, 0.3, 0.6, 0.7],
+                  [0.2, 0.1, 0.5, 0.8, 0.4, 0.9, 0.6, 0.3, 0.2],
+              ];
+    const classifierWeights =
+        Array.isArray(task.classifierWeights) &&
+        task.classifierWeights.length === featureMaps.length
+            ? task.classifierWeights.map((map) => map.slice())
+            : [
+                  [0.5, -0.2, 0.1, 0.3, 0.6, -0.4, 0.2, 0.1, 0.5],
+                  [-0.3, 0.4, 0.2, -0.1, 0.5, 0.3, -0.2, 0.6, 0.1],
+              ];
     const channels = featureMaps.length;
     const positions = Math.min(...featureMaps.map((map) => map.length));
     const rows = typeof task.rows === "number" && task.rows > 0 ? Math.floor(task.rows) : 3;
-    const cols = typeof task.cols === "number" && task.cols > 0 ? Math.floor(task.cols) : Math.max(1, Math.ceil(positions / 3));
+    const cols =
+        typeof task.cols === "number" && task.cols > 0
+            ? Math.floor(task.cols)
+            : Math.max(1, Math.ceil(positions / 3));
 
     const flatFeatures: number[] = [];
     const flatWeights: number[] = [];
     for (let c = 0; c < channels; c += 1) {
         for (let p = 0; p < positions; p += 1) {
             flatFeatures.push(featureMaps[c]![p]!);
-            flatWeights.push(classifierWeights[c]![p]!);
+            flatWeights.push(classifierWeights[c]?.[p] ?? 0);
         }
     }
     const label = (c: number, p: number): string => `c${c} p${p}`;
     const flatLabels = Array.from({ length: channels }, (_v, c) =>
-        Array.from({ length: positions }, (_w, p) => label(c, p))).flat();
+        Array.from({ length: positions }, (_w, p) => label(c, p)),
+    ).flat();
 
     let score = 0;
     for (let i = 0; i < flatFeatures.length; i += 1) score += flatFeatures[i]! * flatWeights[i]!;
@@ -86,7 +93,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const alpha = Array.from({ length: channels }, (_v, c) => {
         let sum = 0;
-        for (let p = 0; p < positions; p += 1) sum += classifierWeights[c]![p]!;
+        for (let p = 0; p < positions; p += 1) sum += classifierWeights[c]?.[p] ?? 0;
         return sum / positions;
     });
 
@@ -102,14 +109,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const heatmap = relu.map((value) => (max - min > 1e-12 ? (value - min) / (max - min) : 0));
 
     const base = {
-        rows, cols, channels, positions, featureMaps: featureMaps.map((map) => map.slice()),
-        classifierWeights: classifierWeights.map((map) => map.slice()), score,
-        alpha: alpha.slice(), weightedSum: weightedSum.slice(), relu: relu.slice(), heatmap: heatmap.slice(),
+        rows,
+        cols,
+        channels,
+        positions,
+        featureMaps: featureMaps.map((map) => map.slice()),
+        classifierWeights: classifierWeights.map((map) => map.slice()),
+        score,
+        alpha: alpha.slice(),
+        weightedSum: weightedSum.slice(),
+        relu: relu.slice(),
+        heatmap: heatmap.slice(),
     };
     let step = 0;
     yield {
         stepNumber: step,
-        entities: bars(flatFeatures, flatLabels, new Array<EntityState>(flatFeatures.length).fill("idle")),
+        entities: bars(
+            flatFeatures,
+            flatLabels,
+            new Array<EntityState>(flatFeatures.length).fill("idle"),
+        ),
         edges: [],
         description: `Read ${channels} feature maps of ${rows} by ${cols} positions and the classifier weights.`,
         codeLineNumber: 0,
@@ -120,7 +139,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(flatWeights, flatLabels, new Array<EntityState>(flatWeights.length).fill("comparing")),
+        entities: bars(
+            flatWeights,
+            flatLabels,
+            new Array<EntityState>(flatWeights.length).fill("comparing"),
+        ),
         edges: [],
         description: "Classifier weights for the chosen class, one entry per channel and position.",
         codeLineNumber: 1,
@@ -131,7 +154,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(contributions, flatLabels, new Array<EntityState>(contributions.length).fill("active")),
+        entities: bars(
+            contributions,
+            flatLabels,
+            new Array<EntityState>(contributions.length).fill("active"),
+        ),
         edges: [],
         description: `Forward pass: the class score is the sum of the contributions, ${score.toFixed(6)}.`,
         codeLineNumber: 1,
@@ -142,9 +169,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(flatWeights, flatLabels, new Array<EntityState>(flatWeights.length).fill("highlight")),
+        entities: bars(
+            flatWeights,
+            flatLabels,
+            new Array<EntityState>(flatWeights.length).fill("highlight"),
+        ),
         edges: [],
-        description: "Backward pass: the gradient of the score with respect to each feature is its classifier weight.",
+        description:
+            "Backward pass: the gradient of the score with respect to each feature is its classifier weight.",
         codeLineNumber: 2,
         layout: "array",
         meta: base,
@@ -153,7 +185,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(alpha, alpha.map((_v, c) => `alpha ${c}`), new Array<EntityState>(channels).fill("pivot")),
+        entities: bars(
+            alpha,
+            alpha.map((_v, c) => `alpha ${c}`),
+            new Array<EntityState>(channels).fill("pivot"),
+        ),
         edges: [],
         description: "Average each channel's gradient over space to get the channel weights.",
         codeLineNumber: 3,
@@ -164,7 +200,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(weightedSum, weightedSum.map((_v, p) => `p${p}`), new Array<EntityState>(positions).fill("active")),
+        entities: bars(
+            weightedSum,
+            weightedSum.map((_v, p) => `p${p}`),
+            new Array<EntityState>(positions).fill("active"),
+        ),
         edges: [],
         description: "Weight every feature map by its channel weight and sum over channels.",
         codeLineNumber: 4,
@@ -175,7 +215,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(relu, relu.map((_v, p) => `relu p${p}`), relu.map((v) => (v > 0 ? "sorted" : "idle") as EntityState)),
+        entities: bars(
+            relu,
+            relu.map((_v, p) => `relu p${p}`),
+            relu.map((v) => (v > 0 ? "sorted" : "idle") as EntityState),
+        ),
         edges: [],
         description: "Apply ReLU so only locations that support the class survive.",
         codeLineNumber: 5,
@@ -186,7 +230,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(heatmap, heatmap.map((_v, p) => `heat p${p}`), new Array<EntityState>(positions).fill("visited")),
+        entities: bars(
+            heatmap,
+            heatmap.map((_v, p) => `heat p${p}`),
+            new Array<EntityState>(positions).fill("visited"),
+        ),
         edges: [],
         description: "Normalize the surviving values to the unit interval to obtain the heatmap.",
         codeLineNumber: 6,
@@ -197,7 +245,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(heatmap, heatmap.map((_v, p) => `cam p${p}`), new Array<EntityState>(positions).fill("sorted")),
+        entities: bars(
+            heatmap,
+            heatmap.map((_v, p) => `cam p${p}`),
+            new Array<EntityState>(positions).fill("sorted"),
+        ),
         edges: [],
         description: `Done: heatmap peak ${max.toFixed(4)} at position ${heatmap.indexOf(1)} with channel weights ${alpha.map((a) => a.toFixed(3)).join(", ")}.`,
         codeLineNumber: 7,

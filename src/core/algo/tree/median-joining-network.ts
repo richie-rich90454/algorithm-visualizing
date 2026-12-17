@@ -134,8 +134,7 @@ function computeMst(sequences: string[]): { edges: Array<[number, number]>; leng
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task =
-        (input as { sequences?: Array<{ id: string; sequence: string }> } | null) ?? {};
+    const task = (input as { sequences?: Array<{ id: string; sequence: string }> } | null) ?? {};
     const raw = task.sequences ?? [
         { id: "S1", sequence: "AAAA" },
         { id: "S2", sequence: "AATT" },
@@ -216,8 +215,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
+    // Each accepted median lowers the MST length by at least one, but that
+    // bound can be huge; cap the node count so the triple search stays finite.
+    const MAX_NODES = 24;
     let improved = true;
-    while (improved) {
+    while (improved && nodes.length < MAX_NODES) {
         improved = false;
         let bestSaving = 0;
         let bestMedian = "";
