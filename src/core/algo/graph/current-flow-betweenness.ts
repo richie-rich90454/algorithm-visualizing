@@ -199,7 +199,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const currentTable: Record<string, number> = {};
         const active = new Set<string>();
         for (const [u, v] of edges) {
-            const value = currents.get(`${u}|${v}`) ?? 0;
+            const value = currents.get(u < v ? `${u}|${v}` : `${v}|${u}`) ?? 0;
             currentTable[`${u}-${v}`] = Number(value.toFixed(6));
             if (Math.abs(value) > 1e-9) {
                 active.add(`edge-${u}-${v}`);
@@ -251,7 +251,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 new Map(),
             );
 
-            const potential = solve(rhs);
+            // No current can flow between distinct components; the grounded solve would invent flow.
+            const potential =
+                component.get(s) === component.get(t)
+                    ? solve(rhs)
+                    : Array.from({ length: n }, () => 0);
             record(
                 3,
                 `Solve the grounded Laplacian system for the potentials.`,

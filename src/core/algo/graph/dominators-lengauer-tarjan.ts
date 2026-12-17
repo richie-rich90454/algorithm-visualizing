@@ -91,7 +91,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     let changed = true;
     let rounds = 0;
-    while (changed && rounds < 10) {
+    while (changed && rounds <= labels.length) {
         changed = false;
         rounds += 1;
         for (const v of labels) {

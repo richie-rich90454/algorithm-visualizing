@@ -124,17 +124,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     yield snap(`Forward {${fmt(found.forward)}} – to an already-finished descendant.`, 2, {});
     step += 1;
-    yield snap(`Back {${fmt(found.back)}}, cross {${fmt(found.cross)}} – none here (DAG).`, 3, {});
+    yield snap(
+        `Back {${fmt(found.back)}}, cross {${fmt(found.cross)}}${found.back.length === 0 ? " – no back edge, so the graph is acyclic" : " – a back edge witnesses a cycle"}.`,
+        3,
+        {},
+    );
     step += 1;
     clr();
     for (const [a, b] of found.tree) setE(a, b, "path");
     for (const [a, b] of found.forward) setE(a, b, "active");
-    yield snap(`Classification done: tree A→B, B→C; forward A→C.`, 4, {
-        tree: found.tree.length,
-        back: found.back.length,
-        forward: found.forward.length,
-        cross: found.cross.length,
-    });
+    for (const [a, b] of found.back) setE(a, b, "swapped");
+    for (const [a, b] of found.cross) setE(a, b, "highlight");
+    yield snap(
+        `Classification done: tree ${fmt(found.tree)}, forward ${fmt(found.forward)}, back ${fmt(found.back)}, cross ${fmt(found.cross)}.`,
+        4,
+        {
+            tree: found.tree.length,
+            back: found.back.length,
+            forward: found.forward.length,
+            cross: found.cross.length,
+        },
+    );
 }
 
 const module: AlgorithmModule = {

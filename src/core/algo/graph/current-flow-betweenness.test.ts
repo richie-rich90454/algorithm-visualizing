@@ -73,6 +73,15 @@ describe("CurrentFlowBetweenness", () => {
         }
     });
 
+    it("reports the current on an edge stored with unsorted endpoints", () => {
+        const all = frames({ vertices: [0, 1, 2], edges: [[1, 0], [1, 2]] });
+        const withPair = all.filter((frame) => frame.meta.pair === "0-2").pop()!;
+        // One unit flows 0 -> 1 -> 2, so edge {0,1} carries -1 as stored 1 -> 0.
+        const currents = withPair.meta.currents as Record<string, number>;
+        expect(currents["1-0"]!).toBeCloseTo(-1, 6);
+        expect(currents["1-2"]!).toBeCloseTo(1, 6);
+    });
+
     it("emits well-formed graph frames with in-range pseudocode lines", () => {
         const lines = currentFlow.pseudocode!.length;
         expect(lines).toBeGreaterThanOrEqual(5);

@@ -48,7 +48,8 @@ const key = (a: number, b: number): string => (a < b ? `${a}-${b}` : `${b}-${a}`
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as GrowthInput | null) ?? {};
-    const steps = Math.max(0, Math.min(18, Math.floor(Number(task.steps ?? 8)) || 8));
+    const requestedSteps = Math.floor(Number(task.steps ?? 8));
+    const steps = Math.max(0, Math.min(18, Number.isFinite(requestedSteps) ? requestedSteps : 8));
     const seed = Math.floor(Number(task.seed ?? 2)) || 2;
     const rng = makeRng(seed);
 
