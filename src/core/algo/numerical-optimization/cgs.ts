@@ -75,10 +75,10 @@ function makeCells(rows: number[][], active: number, finished: boolean): VisualE
             const state: EntityState = finished
                 ? "sorted"
                 : r === active
-                    ? "comparing"
-                    : r < active
-                        ? "sorted"
-                        : "idle";
+                  ? "comparing"
+                  : r < active
+                    ? "sorted"
+                    : "idle";
             entities.push({
                 id: `cell-${r}-${c}`,
                 type: "cell",
@@ -99,12 +99,14 @@ function makeCells(rows: number[][], active: number, finished: boolean): VisualE
 /** Conjugate Gradient Squared generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number; iterations?: number } | null) ?? {};
-    const n = typeof task.n === "number" && Number.isFinite(task.n)
-        ? Math.max(2, Math.min(12, Math.floor(task.n)))
-        : 6;
-    const iterations = typeof task.iterations === "number" && Number.isFinite(task.iterations)
-        ? Math.max(1, Math.min(60, Math.floor(task.iterations)))
-        : 12;
+    const n =
+        typeof task.n === "number" && Number.isFinite(task.n)
+            ? Math.max(2, Math.min(12, Math.floor(task.n)))
+            : 6;
+    const iterations =
+        typeof task.iterations === "number" && Number.isFinite(task.iterations)
+            ? Math.max(1, Math.min(60, Math.floor(task.iterations)))
+            : 12;
 
     const a = makeMatrix(n);
     const b = Array.from({ length: n }, (_, i) => i + 1);
@@ -173,13 +175,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(rows, rows.length - 1, false),
             edges: [],
             description: `Iteration ${i}: rho ${rho.toExponential(3)}, alpha ${alpha.toExponential(3)}, residual norm ${residualNorm().toExponential(3)}.`,
-            codeLineNumber: i === 1 ? 3 : 4,
+            codeLineNumber: i <= 6 ? i : 4,
             layout: "grid",
             meta: meta(step, false),
         };
         step += 1;
         if (residualNorm() < 1e-12) break;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(rows, -1, false),
+        edges: [],
+        description: `Stopped after ${rows.length} iteration(s): residual ${residualNorm().toExponential(3)} is ${residualNorm() < 1e-12 ? "below tolerance" : "above tolerance after the budget"}.`,
+        codeLineNumber: 7,
+        layout: "grid",
+        meta: meta(step, false),
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

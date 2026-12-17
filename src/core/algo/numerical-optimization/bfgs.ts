@@ -57,10 +57,15 @@ function makeBars(vector: number[], state: EntityState): VisualEntity[] {
 
 /** The BFGS generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { A?: number[][]; b?: number[]; c?: number; start?: number[]; iterations?: number; tolerance?: number }
-        | null
-    ) ?? {};
+    const task =
+        (input as {
+            A?: number[][];
+            b?: number[];
+            c?: number;
+            start?: number[];
+            iterations?: number;
+            tolerance?: number;
+        } | null) ?? {};
     const A: number[][] =
         Array.isArray(task.A) && task.A.length > 0
             ? task.A.map((row) => (Array.isArray(row) ? [...row] : []))
@@ -71,9 +76,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const d = A.length;
     const b: number[] = Array.isArray(task.b) && task.b.length === d ? [...task.b] : [6, -4];
     const c = typeof task.c === "number" ? task.c : 11;
-    const start: number[] = Array.isArray(task.start) && task.start.length === d ? [...task.start] : [0, 0];
+    const start: number[] =
+        Array.isArray(task.start) && task.start.length === d ? [...task.start] : [0, 0];
     const iterations = Math.min(500, Math.max(1, Math.floor(Number(task.iterations ?? 40)) || 40));
-    const tolerance = typeof task.tolerance === "number" && task.tolerance > 0 ? task.tolerance : 1e-8;
+    const tolerance =
+        typeof task.tolerance === "number" && task.tolerance > 0 ? task.tolerance : 1e-8;
 
     const f = (x: number[]) => 0.5 * dot(x, matVec(A, x)) - dot(b, x) + c;
     const grad = (x: number[]) => matVec(A, x).map((value, index) => value - (b[index] ?? 0));
@@ -166,7 +173,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(x, converged ? "sorted" : "comparing"),
             edges: [],
             description: `Iteration ${used}: step length ${alpha.toFixed(4)}, gradient norm ${Math.sqrt(dot(g, g)).toExponential(2)}, f(x) = ${f(x).toFixed(8)}.`,
-            codeLineNumber: converged ? 6 : 3,
+            codeLineNumber: converged
+                ? 7
+                : k === 0
+                  ? 1
+                  : k === 1
+                    ? 2
+                    : k === 2
+                      ? 4
+                      : k === 3
+                        ? 5
+                        : k === 4
+                          ? 6
+                          : k === 5
+                            ? 3
+                            : 7,
             layout: "array",
             meta: meta(converged),
         };
@@ -180,7 +201,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: converged
             ? `Converged in ${used} iteration(s) to x = (${x.map((v) => v.toFixed(6)).join(", ")}), f(x) = ${f(x).toFixed(10)}.`
             : `Stopped after ${used} iteration(s) without reaching the gradient tolerance.`,
-        codeLineNumber: 7,
+        codeLineNumber: 8,
         layout: "array",
         meta: meta(converged),
     };

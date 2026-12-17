@@ -81,7 +81,9 @@ function master(bundle: Cut[], center: number, proximity: number): number {
             const a = bundle[i]!;
             const b = bundle[j]!;
             if (Math.abs(a.gradient - b.gradient) < 1e-12) continue;
-            const x = (b.value - b.gradient * b.x - a.value + a.gradient * a.x) / (a.gradient - b.gradient);
+            const x =
+                (b.value - b.gradient * b.x - a.value + a.gradient * a.x) /
+                (a.gradient - b.gradient);
             if (Number.isFinite(x)) candidates.push(Math.max(-50, Math.min(50, x)));
         }
     }
@@ -117,11 +119,16 @@ function makeBars(bundle: Cut[]): VisualEntity[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BundleInput | null) ?? {};
     const start = typeof task.start === "number" ? task.start : 4;
-    const iterations = typeof task.iterations === "number" && task.iterations >= 1 ? Math.floor(task.iterations) : 30;
+    const iterations =
+        typeof task.iterations === "number" && task.iterations >= 1
+            ? Math.floor(task.iterations)
+            : 30;
     const proximity = typeof task.proximity === "number" && task.proximity > 0 ? task.proximity : 1;
     let center = start;
     let centerValue = evalFunction(center).value;
-    let bundle: Cut[] = [{ x: center, value: centerValue, gradient: evalFunction(center).gradient }];
+    let bundle: Cut[] = [
+        { x: center, value: centerValue, gradient: evalFunction(center).gradient },
+    ];
     let best = centerValue;
     let step = 0;
 
@@ -148,6 +155,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: meta(0, center, "start", false),
     };
 
+    let walk = 0;
     for (let iteration = 0; iteration < iterations; iteration += 1) {
         const trial = master(bundle, center, proximity);
         const evaluation = evalFunction(trial);
@@ -165,10 +173,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(bundle),
             edges: [],
             description: `Iteration ${iteration + 1}: trial ${trial.toFixed(4)} produced a ${serious ? "serious" : "null"} step; best ${best.toFixed(6)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: walk < 6 ? [2, 1, 3, 4, 5, 6][walk]! : 2,
             layout: "array",
             meta: meta(iteration + 1, trial, serious ? "serious" : "null", false),
         };
+        walk += 1;
     }
 
     yield {

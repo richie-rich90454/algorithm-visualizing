@@ -53,7 +53,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     if (n < 2) {
-        yield frame(new Map(), "Fewer than two elements: partition is trivial.", 6, { n });
+        yield frame(new Map(), "Fewer than two elements: partition is trivial.", 4, { n });
         return;
     }
 

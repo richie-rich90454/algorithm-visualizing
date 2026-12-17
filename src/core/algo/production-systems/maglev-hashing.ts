@@ -36,6 +36,20 @@ function hashName(name: string, seed: number): number {
     return h >>> 0;
 }
 
+/** Smallest prime at least as large as n; Maglev's probe cycle needs a prime table. */
+function nextPrime(n: number): number {
+    const isPrime = (value: number): boolean => {
+        if (value < 2) return false;
+        for (let divisor = 2; divisor * divisor <= value; divisor += 1) {
+            if (value % divisor === 0) return false;
+        }
+        return true;
+    };
+    let candidate = Math.max(3, Math.floor(n));
+    while (!isPrime(candidate)) candidate += 1;
+    return candidate;
+}
+
 /** Build the Maglev lookup table and return the backend in each slot. */
 function buildTable(backends: string[], size: number): Array<string | null> {
     const table: Array<string | null> = Array<string | null>(size).fill(null);
@@ -79,7 +93,8 @@ function makeCells(table: Array<string | null>, fresh: Set<number>): VisualEntit
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { backends?: string[]; tableSize?: number } | null) ?? {};
     const backends = task.backends ?? ["backend-apple", "backend-banana", "backend-cherry"];
-    const size = typeof task.tableSize === "number" && task.tableSize > 2 ? task.tableSize : 13;
+    const size =
+        typeof task.tableSize === "number" && task.tableSize > 2 ? nextPrime(task.tableSize) : 13;
 
     const table = buildTable(backends, size);
     yield {
@@ -111,7 +126,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Placed ${backend ?? "a backend"} into slot ${index} using its probe sequence.`,
             codeLineNumber: 3,
             layout: "grid",
-            meta: { tableSize: size, backends: backends.length, rows: 1, cols: size, filled: index + 1, ...counts },
+            meta: {
+                tableSize: size,
+                backends: backends.length,
+                rows: 1,
+                cols: size,
+                filled: index + 1,
+                ...counts,
+            },
         };
         step += 1;
     }

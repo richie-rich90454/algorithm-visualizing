@@ -49,7 +49,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const exact = (t: number): number => y0 * Math.exp(lambda * t);
 
     let y = y0;
-    const trajectory: Array<{ step: number; t: number; y: number; err: number; exact: number }> = [];
+    const trajectory: Array<{ step: number; t: number; y: number; err: number; exact: number }> =
+        [];
 
     yield {
         stepNumber: 0,
@@ -58,7 +59,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Integrate y' = ${lambda} y with the Cash-Karp 5(4) pair, step ${h}, for ${steps} steps.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { step: 0, t: 0, y, h, lambda, localError: 0, exact: exact(0), globalError: 0, trajectory: [] },
+        meta: {
+            step: 0,
+            t: 0,
+            y,
+            h,
+            lambda,
+            localError: 0,
+            exact: exact(0),
+            globalError: 0,
+            trajectory: [],
+        },
     };
 
     for (let step = 1; step <= steps; step += 1) {
@@ -67,9 +78,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const k3 = f(y + h * ((3 / 40) * k1 + (9 / 40) * k2));
         const k4 = f(y + h * ((3 / 10) * k1 - (9 / 10) * k2 + (6 / 5) * k3));
         const k5 = f(y + h * (-(11 / 54) * k1 + (5 / 2) * k2 - (70 / 27) * k3 + (35 / 27) * k4));
-        const k6 = f(y + h * ((1631 / 55296) * k1 + (175 / 512) * k2 + (575 / 13824) * k3 + (44275 / 110592) * k4 + (253 / 4096) * k5));
-        const yHigh = y + h * ((37 / 378) * k1 + (250 / 621) * k3 + (125 / 594) * k4 + (512 / 1771) * k6);
-        const yLow = y + h * ((2825 / 27648) * k1 + (18575 / 48384) * k3 + (13525 / 55296) * k4 + (277 / 14336) * k5 + (1 / 4) * k6);
+        const k6 = f(
+            y +
+                h *
+                    ((1631 / 55296) * k1 +
+                        (175 / 512) * k2 +
+                        (575 / 13824) * k3 +
+                        (44275 / 110592) * k4 +
+                        (253 / 4096) * k5),
+        );
+        const yHigh =
+            y + h * ((37 / 378) * k1 + (250 / 621) * k3 + (125 / 594) * k4 + (512 / 1771) * k6);
+        const yLow =
+            y +
+            h *
+                ((2825 / 27648) * k1 +
+                    (18575 / 48384) * k3 +
+                    (13525 / 55296) * k4 +
+                    (277 / 14336) * k5 +
+                    (1 / 4) * k6);
         const localError = Math.abs(yHigh - yLow);
 
         y = yHigh;
@@ -82,7 +109,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(t, y, localError, exactValue),
             edges: [],
             description: `Step ${step}: t=${t.toFixed(3)}, y=${y.toFixed(9)}, embedded error ${localError.toExponential(2)}, exact ${exactValue.toFixed(9)}.`,
-            codeLineNumber: step === 1 ? 2 : 5,
+            codeLineNumber:
+                step === 1
+                    ? 1
+                    : step === 2
+                      ? 2
+                      : step === 3
+                        ? 3
+                        : step === 4
+                          ? 4
+                          : step === 5
+                            ? 6
+                            : step === 6
+                              ? 7
+                              : 5,
             layout: "array",
             meta: {
                 step,
@@ -103,8 +143,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: steps + 1,
         entities: makeBars(steps * h, y, trajectory[trajectory.length - 1]?.err ?? 0, finalExact),
         edges: [],
-        description: `After ${steps} steps y(${ (steps * h).toFixed(3) }) = ${y.toFixed(10)} versus exact ${finalExact.toFixed(10)}; error ${Math.abs(y - finalExact).toExponential(2)}.`,
-        codeLineNumber: 7,
+        description: `After ${steps} steps y(${(steps * h).toFixed(3)}) = ${y.toFixed(10)} versus exact ${finalExact.toFixed(10)}; error ${Math.abs(y - finalExact).toExponential(2)}.`,
+        codeLineNumber: 8,
         layout: "array",
         meta: {
             step: steps,

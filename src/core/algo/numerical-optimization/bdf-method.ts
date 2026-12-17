@@ -36,10 +36,8 @@ function makeBars(values: number[], active: number): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { lambda?: number; h?: number; steps?: number; y0?: number }
-        | null
-    ) ?? {};
+    const task =
+        (input as { lambda?: number; h?: number; steps?: number; y0?: number } | null) ?? {};
     const lambda = Number(task.lambda ?? -1);
     const h = Math.max(1e-6, Number(task.h ?? 0.1));
     const steps = Math.max(1, Math.floor(Number(task.steps ?? 20)) || 20);
@@ -70,7 +68,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(ys, 1),
         edges: [],
         description: `Backward Euler starter at t=${t.toFixed(4)} gives y=${y1.toFixed(6)}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "array",
         meta: { t, y: y1, exact, error: Math.abs(y1 - exact), method: "backward-euler" },
     };
@@ -90,7 +88,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(ys, ys.length - 1),
             edges: [],
             description: `BDF2 step ${n + 1} at t=${t.toFixed(4)}: y=${yNext.toFixed(6)}, exact=${exact.toFixed(6)}.`,
-            codeLineNumber: 4,
+            codeLineNumber: n === 0 ? 2 : n === 1 ? 3 : n === 2 ? 5 : 4,
             layout: "array",
             meta: {
                 t,

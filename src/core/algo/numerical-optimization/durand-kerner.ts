@@ -72,10 +72,11 @@ function makeEntities(roots: Complex[], highlight: number, final: boolean): Visu
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as RootInput | null) ?? {};
-    const raw = Array.isArray(task.coefficients) && task.coefficients.length >= 2
-        ? task.coefficients.map((c) => Number(c) || 0)
-        : [1, -6, 11, -6];
-    const coeff = raw[0] === 0 ? [1, ...raw.slice(1)] : raw;
+    const raw =
+        Array.isArray(task.coefficients) && task.coefficients.length >= 2
+            ? task.coefficients.map((c) => Number(c) || 0)
+            : [1, -6, 11, -6];
+    const coeff = raw[0] === 0 ? [1, ...raw.slice(1)] : raw.map((c) => c / raw[0]!);
     const iterations = Math.min(200, Math.max(1, Math.floor(Number(task.iterations ?? 60)) || 60));
     const n = coeff.length - 1;
 
@@ -119,7 +120,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (cAbs(denom) < 1e-14) return z;
             return cSub(z, cDiv(evaluate(coeff, z), denom));
         });
-        const changed = roots.reduce((m, z, i) => Math.max(m, cAbs(cSub(z, next[i] as Complex))), 0);
+        const changed = roots.reduce(
+            (m, z, i) => Math.max(m, cAbs(cSub(z, next[i] as Complex))),
+            0,
+        );
         roots = next;
         yield {
             stepNumber: step,

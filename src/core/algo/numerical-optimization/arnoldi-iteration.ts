@@ -129,7 +129,13 @@ function makeBars(vector: number[], state: EntityState): VisualEntity[] {
 /** The Arnoldi iteration generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { matrix?: number[][]; q1?: number[]; steps?: number } | null) ?? {};
-    const matrix = Array.isArray(task.matrix) ? task.matrix : [[4, 1, 0], [1, 3, 1], [0, 1, 2]];
+    const matrix = Array.isArray(task.matrix)
+        ? task.matrix
+        : [
+              [4, 1, 0],
+              [1, 3, 1],
+              [0, 1, 2],
+          ];
     const q1 = Array.isArray(task.q1) ? task.q1 : [1, 0, 0];
     const steps = typeof task.steps === "number" ? Math.floor(task.steps) : 3;
     const result = arnoldi(matrix, q1, steps);
@@ -142,6 +148,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: [],
         description: `Building an orthonormal Krylov basis for a ${n} by ${n} matrix (up to ${steps} steps).`,
         codeLineNumber: 0,
+        layout: "array",
+        meta: { n, steps, basisSize: 1, residual: 0, orthError: 0 },
+    };
+
+    yield {
+        stepNumber: step++,
+        entities: makeBars(result.q[0] ?? Array<number>(n).fill(0), "unvisited"),
+        edges: [],
+        description: `Run at most ${steps} Arnoldi step(s), extending the Krylov basis one column at a time.`,
+        codeLineNumber: 1,
         layout: "array",
         meta: { n, steps, basisSize: 1, residual: 0, orthError: 0 },
     };
@@ -161,6 +177,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 basisSize: j + 1,
                 residual: result.residual,
                 orthError: result.orthError,
+            },
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeBars(result.q[j]!, "comparing"),
+            edges: [],
+            description: `Stored ${j} projection coefficient(s) in column ${j - 1} of the Hessenberg matrix.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: { n, steps, step: j, basisSize: j + 1, hessenberg: result.h[j]?.[j - 1] ?? 0 },
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeBars(result.q[j]!, "comparing"),
+            edges: [],
+            description: `Normalized the remainder into q_${j}; the subdiagonal entry is ${(result.h[j + 1]?.[j] ?? 0).toExponential(2)}.`,
+            codeLineNumber: 5,
+            layout: "array",
+            meta: { n, steps, step: j, basisSize: j + 1, remainder: result.h[j + 1]?.[j] ?? 0 },
+        };
+    }
+
+    if (result.breakdown) {
+        yield {
+            stepNumber: step++,
+            entities: makeBars(result.q[result.q.length - 1] ?? [], "sorted"),
+            edges: [],
+            description: `The remainder is effectively zero at step ${result.q.length}; the Krylov subspace is invariant, so stop early.`,
+            codeLineNumber: 6,
+            layout: "array",
+            meta: {
+                n,
+                steps,
+                basisSize: result.q.length,
+                residual: result.residual,
+                orthError: result.orthError,
+                breakdown: true,
             },
         };
     }
@@ -215,7 +268,15 @@ const module: AlgorithmModule = {
     name: "Arnoldi Iteration",
     category: "numerical-optimization",
     complexity: { time: "O(m^2*n)", space: "O(m*n)" },
-    defaultInput: { matrix: [[4, 1, 0], [1, 3, 1], [0, 1, 2]], q1: [1, 0, 0], steps: 3 },
+    defaultInput: {
+        matrix: [
+            [4, 1, 0],
+            [1, 3, 1],
+            [0, 1, 2],
+        ],
+        q1: [1, 0, 0],
+        steps: 3,
+    },
     visualType: "array",
     run,
     pseudocode: [

@@ -102,9 +102,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Starting an empty LFU cache holding up to ${capacity} item(s); LRU breaks frequency ties.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 2, cols, capacity, hits, misses, evictions: 0, keys: [], frequencies: [], decisions: [], evicted: [] },
+        meta: {
+            rows: 2,
+            cols,
+            capacity,
+            hits,
+            misses,
+            evictions: 0,
+            keys: [],
+            frequencies: [],
+            decisions: [],
+            evicted: [],
+        },
     };
     let step = 1;
+    let walk = 0;
 
     for (let i = 0; i < accesses.length; i += 1) {
         const key = accesses[i] ?? 0;
@@ -124,7 +136,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 for (let j = 1; j < keys.length; j += 1) {
                     const frequencyJ = frequencies[j] ?? 0;
                     const frequencyVictim = frequencies[victim] ?? 0;
-                    if (frequencyJ < frequencyVictim || (frequencyJ === frequencyVictim && (recency[j] ?? 0) < (recency[victim] ?? 0))) {
+                    if (
+                        frequencyJ < frequencyVictim ||
+                        (frequencyJ === frequencyVictim &&
+                            (recency[j] ?? 0) < (recency[victim] ?? 0))
+                    ) {
                         victim = j;
                     }
                 }
@@ -143,7 +159,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(accesses, keys, frequencies, capacity, decisions, i),
             edges: [],
             description: `Access ${key}: ${position >= 0 ? "hit" : "miss"}${evictedKey >= 0 ? `, evicted ${evictedKey}` : ""}. Cache: ${keys.map((k, j) => `${k}:${frequencies[j]}`).join(", ") || "empty"}.`,
-            codeLineNumber: position >= 0 ? 3 : 5,
+            codeLineNumber:
+                walk < 5 ? walk + 1 : i === accesses.length - 1 ? 6 : position >= 0 ? 3 : 5,
             layout: "grid",
             meta: {
                 rows: 2,
@@ -159,6 +176,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+        walk += 1;
     }
 }
 

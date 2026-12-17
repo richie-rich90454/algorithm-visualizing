@@ -32,7 +32,9 @@ type Split = { promoted: number; rightId: number };
 /** The B-tree module. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { keys?: number[]; order?: number } | null) ?? {};
-    const keys = Array.isArray(task.keys) ? task.keys.map(Number) : [10, 20, 5, 6, 12, 30, 7, 17, 3, 4];
+    const keys = Array.isArray(task.keys)
+        ? task.keys.map(Number)
+        : [10, 20, 5, 6, 12, 30, 7, 17, 3, 4];
     const order = typeof task.order === "number" ? Math.max(3, Math.floor(task.order)) : 4;
     const maxKeys = order - 1;
 
@@ -52,7 +54,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const rightChildren = node.leaf ? [] : node.children.slice(mid + 1);
         node.keys = node.keys.slice(0, mid);
         if (!node.leaf) node.children = node.children.slice(0, mid + 1);
-        nodes.set(rightId, { id: rightId, keys: rightKeys, children: rightChildren, leaf: node.leaf });
+        nodes.set(rightId, {
+            id: rightId,
+            keys: rightKeys,
+            children: rightChildren,
+            leaf: node.leaf,
+        });
         return { promoted, rightId };
     };
 
@@ -151,6 +158,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield emit(0, new Set([rootId]), "Starting with an empty B-tree root.", 0, null, false);
     let step = 1;
+    let walk = 0;
 
     for (const key of keys) {
         const before = new Set(nodes.keys());
@@ -180,14 +188,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step,
             highlight,
             `Insert ${key}${grew ? " - the root split and the tree grew" : splitOccurred ? " - a node split and promoted its median" : ""}; root keys [${(nodes.get(rootId) as BNode).keys.join(", ")}].`,
-            splitOccurred ? 4 : 2,
+            walk < 3 ? [1, 3, 5][walk]! : splitOccurred ? 4 : 2,
             key,
             splitOccurred,
         );
+        walk += 1;
         step += 1;
     }
 
-    yield emit(step, new Set(), `Insertion complete: ${nodes.size} node(s) hold the ${new Set(keys).size} distinct key(s) in a balanced tree.`, 6, null, false);
+    yield emit(
+        step,
+        new Set(),
+        `Insertion complete: ${nodes.size} node(s) hold the ${new Set(keys).size} distinct key(s) in a balanced tree.`,
+        6,
+        null,
+        false,
+    );
 }
 
 /** The B-tree insertion module. */

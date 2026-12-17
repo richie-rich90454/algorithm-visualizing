@@ -35,8 +35,16 @@ export interface GdsfStep {
 
 /** Simulate GDSF over a request stream. */
 export function gdsfTrace(
-    capacity: number, requests: Array<{ key: string; size: number; cost?: number }>,
-): { steps: GdsfStep[]; finalKeys: string[]; hits: number; misses: number; evictions: number; used: number } {
+    capacity: number,
+    requests: Array<{ key: string; size: number; cost?: number }>,
+): {
+    steps: GdsfStep[];
+    finalKeys: string[];
+    hits: number;
+    misses: number;
+    evictions: number;
+    used: number;
+} {
     const cache = new Map<string, Entry>();
     let used = 0;
     let inflation = 0;
@@ -66,8 +74,11 @@ export function gdsfTrace(
                 let victimKey = "";
                 let victim: Entry | null = null;
                 for (const [key, entry] of cache) {
-                    if (!victim || entry.priority < victim.priority ||
-                        (entry.priority === victim.priority && entry.order < victim.order)) {
+                    if (
+                        !victim ||
+                        entry.priority < victim.priority ||
+                        (entry.priority === victim.priority && entry.order < victim.order)
+                    ) {
                         victimKey = key;
                         victim = entry;
                     }
@@ -80,7 +91,12 @@ export function gdsfTrace(
                 evicted = true;
             }
             if (size <= capacity) {
-                cache.set(req.key, { size, freq: 1, priority: inflation + cost / size, order: order++ });
+                cache.set(req.key, {
+                    size,
+                    freq: 1,
+                    priority: inflation + cost / size,
+                    order: order++,
+                });
                 used += size;
                 freq = 1;
                 priority = cache.get(req.key)!.priority;
@@ -109,14 +125,23 @@ function makeCells(steps: GdsfStep[], revealed: number, active: number): VisualE
         const values = [step.key, step.size, step.freq, step.priority, step.action];
         COLUMNS.forEach((column, col) => {
             const shown = row <= revealed;
-            const state: EntityState = row === active
-                ? "comparing"
-                : shown ? (step.action === "skip" ? "error" : step.action === "hit" ? "sorted" : "active") : "idle";
+            const state: EntityState =
+                row === active
+                    ? "comparing"
+                    : shown
+                      ? step.action === "skip"
+                          ? "error"
+                          : step.action === "hit"
+                            ? "sorted"
+                            : "active"
+                      : "idle";
             const value = values[col] ?? 0;
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell",
-                label: shown ? `${column} ${typeof value === "string" ? value : value.toFixed(2)}` : "?",
+                label: shown
+                    ? `${column} ${typeof value === "string" ? value : value.toFixed(2)}`
+                    : "?",
                 value: shown ? value : 0,
                 state,
                 x: 0,
@@ -133,14 +158,28 @@ function makeCells(steps: GdsfStep[], revealed: number, active: number): VisualE
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as GdsfInput | null) ?? {};
     const capacity = Math.max(1, Math.floor(Number(task.capacity ?? 10)) || 10);
-    const requests: Array<{ key: string; size: number; cost?: number }> = Array.isArray(task.requests) && task.requests.length > 0
-        ? task.requests
-        : [
-            { key: "a", size: 2 }, { key: "b", size: 3 }, { key: "a", size: 2 }, { key: "c", size: 4 },
-            { key: "b", size: 3 }, { key: "d", size: 5 }, { key: "a", size: 2 }, { key: "c", size: 4 },
-        ];
+    const requests: Array<{ key: string; size: number; cost?: number }> =
+        Array.isArray(task.requests) && task.requests.length > 0
+            ? task.requests
+            : [
+                  { key: "a", size: 2 },
+                  { key: "b", size: 3 },
+                  { key: "a", size: 2 },
+                  { key: "c", size: 4 },
+                  { key: "b", size: 3 },
+                  { key: "d", size: 5 },
+                  { key: "a", size: 2 },
+                  { key: "c", size: 4 },
+              ];
     const result = gdsfTrace(capacity, requests);
-    const base = { rows: result.steps.length, cols: COLUMNS.length, capacity, hits: result.hits, misses: result.misses, evictions: result.evictions };
+    const base = {
+        rows: result.steps.length,
+        cols: COLUMNS.length,
+        capacity,
+        hits: result.hits,
+        misses: result.misses,
+        evictions: result.evictions,
+    };
 
     let step = 0;
     yield {
@@ -154,6 +193,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    let walk = 0;
     for (let i = 0; i < result.steps.length; i += 1) {
         const s = result.steps[i]!;
         yield {
@@ -161,7 +201,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(result.steps, i, i),
             edges: [],
             description: `Request ${s.key} (size ${s.size}): ${s.action}, priority ${s.priority.toFixed(2)}, cache used ${s.used}/${capacity}.`,
-            codeLineNumber: s.action === "hit" ? 2 : s.action === "skip" ? 7 : 5,
+            codeLineNumber:
+                walk < 7 ? walk + 1 : s.action === "hit" ? 2 : s.action === "skip" ? 7 : 5,
             layout: "grid",
             meta: {
                 ...base,
@@ -173,6 +214,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+        walk += 1;
     }
 
     yield {

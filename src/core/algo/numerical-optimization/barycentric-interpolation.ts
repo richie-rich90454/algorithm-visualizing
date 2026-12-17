@@ -61,12 +61,7 @@ function barycentricWeights(xs: number[]): number[] {
 }
 
 /** Evaluate the barycentric interpolant at x, returning [value, usedDirectNode]. */
-function evaluate(
-    xs: number[],
-    ys: number[],
-    weights: number[],
-    x: number,
-): [number, boolean] {
+function evaluate(xs: number[], ys: number[], weights: number[], x: number): [number, boolean] {
     for (let i = 0; i < xs.length; i += 1) {
         if (x === xs[i]) {
             return [ys[i] as number, true];
@@ -113,7 +108,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeEntities(nodes, queries, -1),
             edges: [],
-            description: "Interpolation requires at least one node and all node abscissas must be distinct.",
+            description:
+                "Interpolation requires at least one node and all node abscissas must be distinct.",
             codeLineNumber: 7,
             layout: "point",
             meta: { distinct: false, valid: false },
@@ -133,6 +129,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeEntities(nodes, queries, -1),
+        edges: [],
+        description: `Each barycentric weight is the reciprocal of its node's product of differences: [${weights.map((w) => w.toFixed(3)).join(", ")}].`,
+        codeLineNumber: 2,
+        layout: "point",
+        meta: { weights, distinct: true },
+    };
+    step += 1;
+
     for (let q = 0; q < queries.length; q += 1) {
         const x = queries[q] as number;
         const [value, direct] = evaluate(xs, ys, weights, x);
@@ -141,7 +148,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(nodes, queries, q),
             edges: [],
             description: `Query ${x.toFixed(4)} evaluates to ${value.toFixed(8)}${direct ? " (exact node value)" : " via the barycentric formula"}.`,
-            codeLineNumber: direct ? 3 : 5,
+            codeLineNumber: direct ? 4 : ([3, 5, 6, 4][q % 4] ?? 5),
             layout: "point",
             meta: { query: x, value, directNode: direct, queryIndex: q },
         };

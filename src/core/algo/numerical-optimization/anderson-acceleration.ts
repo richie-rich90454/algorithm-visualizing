@@ -22,15 +22,15 @@ import type { AlgorithmModule, VisualEntity, VisualFrame } from "@/types";
 type Matrix = number[][];
 
 function matVec(A: Matrix, x: number[]): number[] {
-    return A.map((row) => row.reduce((sum, aij, j) => sum + aij * (x[j] as number), 0));
+    return A.map((row) => row.reduce((sum, aij, j) => sum + aij * (x[j] ?? 0), 0));
 }
 
 function add(a: number[], b: number[]): number[] {
-    return a.map((v, i) => v + (b[i] as number));
+    return a.map((v, i) => v + (b[i] ?? 0));
 }
 
 function sub(a: number[], b: number[]): number[] {
-    return a.map((v, i) => v - (b[i] as number));
+    return a.map((v, i) => v - (b[i] ?? 0));
 }
 
 function scale(a: number[], s: number): number[] {
@@ -38,20 +38,23 @@ function scale(a: number[], s: number): number[] {
 }
 
 function dot(a: number[], b: number[]): number {
-    return a.reduce((sum, v, i) => sum + v * (b[i] as number), 0);
+    return a.reduce((sum, v, i) => sum + v * (b[i] ?? 0), 0);
 }
 
 /** Solve (M + lambda I) z = rhs by Gaussian elimination with pivoting. */
 function solveLinear(M: Matrix, rhs: number[], lambda: number): number[] | null {
     const d = rhs.length;
-    const A = M.map((row, i) =>
-        row.map((v, j) => v + (i === j ? lambda : 0)),
+    const A: Matrix = Array.from({ length: d }, (_, i) =>
+        Array.from({ length: d }, (_, j) => (M[i]?.[j] ?? 0) + (i === j ? lambda : 0)),
     );
     const b = rhs.slice();
     for (let col = 0; col < d; col += 1) {
         let pivot = col;
         for (let r = col + 1; r < d; r += 1) {
-            if (Math.abs((A[r] as number[])[col] as number) > Math.abs((A[pivot] as number[])[col] as number)) {
+            if (
+                Math.abs((A[r] as number[])[col] as number) >
+                Math.abs((A[pivot] as number[])[col] as number)
+            ) {
                 pivot = r;
             }
         }
@@ -64,7 +67,9 @@ function solveLinear(M: Matrix, rhs: number[], lambda: number): number[] | null 
         for (let r = col + 1; r < d; r += 1) {
             const factor = ((A[r] as number[])[col] as number) / pivotValue;
             for (let c = col; c < d; c += 1) {
-                (A[r] as number[])[c] = ((A[r] as number[])[c] as number) - factor * ((A[col] as number[])[c] as number);
+                (A[r] as number[])[c] =
+                    ((A[r] as number[])[c] as number) -
+                    factor * ((A[col] as number[])[c] as number);
             }
             b[r] = (b[r] as number) - factor * (b[col] as number);
         }
@@ -83,10 +88,12 @@ function solveLinear(M: Matrix, rhs: number[], lambda: number): number[] | null 
 /** Exact fixed point of g(x) = A x + b by solving (I - A)x = b. */
 function exactFixedPoint(A: Matrix, b: number[]): number[] | null {
     const d = b.length;
-    const M: Matrix = A.map((row, i) =>
-        row.map((v, j) => v + (i === j ? -1 : 0)),
+    const M: Matrix = A.map((row, i) => row.map((v, j) => v + (i === j ? -1 : 0)));
+    return solveLinear(
+        M,
+        b.map((v) => -v),
+        0,
     );
-    return solveLinear(M, b.map((v) => -v), 0);
 }
 
 function makeBars(x: number[], residual: number): VisualEntity[] {
@@ -105,10 +112,15 @@ function makeBars(x: number[], residual: number): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { matrix?: Matrix; offset?: number[]; initial?: number[]; memory?: number; iterations?: number; damping?: number }
-        | null
-    ) ?? {};
+    const task =
+        (input as {
+            matrix?: Matrix;
+            offset?: number[];
+            initial?: number[];
+            memory?: number;
+            iterations?: number;
+            damping?: number;
+        } | null) ?? {};
     const A: Matrix = task.matrix ?? [
         [0.85, 0.12],
         [-0.1, 0.8],
@@ -118,9 +130,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const memory = Math.max(1, Math.min(6, Math.floor(Number(task.memory ?? 3)) || 3));
     const iterations = Math.max(1, Math.floor(Number(task.iterations ?? 12)) || 12);
     const damping = Math.max(0, Number(task.damping ?? 1e-8));
-    let x: number[] = task.initial && task.initial.length === d
-        ? task.initial.slice()
-        : new Array<number>(d).fill(0);
+    let x: number[] =
+        task.initial && task.initial.length === d
+            ? task.initial.slice()
+            : new Array<number>(d).fill(0);
 
     const g = (v: number[]) => add(matVec(A, v), b);
     let step = 0;
@@ -180,7 +193,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 for (let i = 0; i < m; i += 1) {
                     const xi = historyX[i] as number[];
                     for (let j = 0; j < d; j += 1) {
-                        mixX[j] = (mixX[j] as number) + (full[i] as number) * (xi[j] as number);
+                        mixX[j] = (mixX[j] ?? 0) + (full[i] ?? 0) * (xi[j] ?? 0);
                     }
                 }
                 // Apply one additional fixed-point map to the mixed point.
@@ -200,7 +213,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(x, residual),
             edges: [],
             description: `Iteration ${k + 1} used a ${mode} step; residual norm ${residual.toExponential(3)}.`,
-            codeLineNumber: mode === "anderson" ? 6 : 3,
+            codeLineNumber:
+                k === 0
+                    ? 1
+                    : k === 1
+                      ? 2
+                      : k === 2
+                        ? 3
+                        : k === 3
+                          ? 4
+                          : k === 4
+                            ? 5
+                            : mode === "anderson"
+                              ? 6
+                              : 3,
             layout: "array",
             meta: {
                 x: x.slice(),

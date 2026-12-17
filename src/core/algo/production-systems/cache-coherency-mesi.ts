@@ -33,7 +33,11 @@ interface Operation {
 }
 
 /** Apply one processor request and return the new state vector plus bus action. */
-export function transition(states: MesiState[], cache: number, op: OperationKind): { states: MesiState[]; bus: string } {
+export function transition(
+    states: MesiState[],
+    cache: number,
+    op: OperationKind,
+): { states: MesiState[]; bus: string } {
     const next = states.slice();
     const mine = next[cache] ?? "I";
     if (op === "read") {
@@ -101,19 +105,20 @@ function makeCells(states: MesiState[], active: number, invalidated: Set<number>
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { caches?: number; operations?: Operation[] } | null) ?? {};
     const cacheCount = Math.max(2, Math.min(8, Math.floor(task.caches ?? 3)));
-    const operations: Operation[] = Array.isArray(task.operations) && task.operations.length > 0
-        ? task.operations.map((item) => ({
-              cache: ((Math.floor(item.cache) % cacheCount) + cacheCount) % cacheCount,
-              op: item.op === "write" ? ("write" as const) : ("read" as const),
-          }))
-        : [
-              { cache: 0, op: "read" },
-              { cache: 1, op: "read" },
-              { cache: 0, op: "write" },
-              { cache: 2, op: "read" },
-              { cache: 1, op: "read" },
-              { cache: 2, op: "write" },
-          ];
+    const operations: Operation[] =
+        Array.isArray(task.operations) && task.operations.length > 0
+            ? task.operations.map((item) => ({
+                  cache: ((Math.floor(item.cache) % cacheCount) + cacheCount) % cacheCount,
+                  op: item.op === "write" ? ("write" as const) : ("read" as const),
+              }))
+            : [
+                  { cache: 0, op: "read" },
+                  { cache: 1, op: "read" },
+                  { cache: 0, op: "write" },
+                  { cache: 2, op: "read" },
+                  { cache: 1, op: "read" },
+                  { cache: 2, op: "write" },
+              ];
 
     let states: MesiState[] = Array.from({ length: cacheCount }, () => "I");
     yield {
@@ -123,11 +128,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `MESI snooping across ${cacheCount} caches; all lines start invalid.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 1, cols: cacheCount, states: states.slice(), bus: "init", invalidations: 0, step: 0 },
+        meta: {
+            rows: 1,
+            cols: cacheCount,
+            states: states.slice(),
+            bus: "init",
+            invalidations: 0,
+            step: 0,
+        },
     };
 
     let step = 1;
     let invalidations = 0;
+    let walk = 0;
     for (const operation of operations) {
         const before = states.slice();
         const result = transition(states, operation.cache, operation.op);
@@ -144,7 +157,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(states, operation.cache, invalidated),
             edges: [],
             description: `C${operation.cache} ${operation.op}: ${result.bus}; states ${states.join(" ")}.`,
-            codeLineNumber: operation.op === "read" ? 2 : 4,
+            codeLineNumber: walk < 6 ? walk + 1 : operation.op === "read" ? 2 : 4,
             layout: "grid",
             meta: {
                 rows: 1,
@@ -156,6 +169,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 request: `C${operation.cache}:${operation.op}`,
             },
         };
+        walk += 1;
         step += 1;
     }
 

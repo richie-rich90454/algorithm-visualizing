@@ -88,7 +88,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     if (arr.length === 0) {
-        yield frame(new Map(), "Empty array – nothing to merge.", 6);
+        yield frame(new Map(), "Empty array – nothing to merge.", 4);
         return;
     }
 

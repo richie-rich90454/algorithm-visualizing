@@ -66,9 +66,13 @@ function gradientNorm(q: number[][], b: number[], x: number[], n: number): numbe
 
 /** Coordinate descent generator for a convex quadratic. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { q?: number[][]; b?: number[]; iterations?: number; tolerance?: number } | null
-    ) ?? {};
+    const task =
+        (input as {
+            q?: number[][];
+            b?: number[];
+            iterations?: number;
+            tolerance?: number;
+        } | null) ?? {};
     const q = Array.isArray(task.q)
         ? task.q.map((row) => [...row])
         : [
@@ -119,6 +123,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     layout: "array",
                     meta: meta(i, updates, false),
                 };
+                step += 1;
                 break outer;
             }
             let sum = b[i] ?? 0;

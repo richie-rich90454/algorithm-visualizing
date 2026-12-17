@@ -117,9 +117,10 @@ function makeRootNodes(roots: Root[]): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BairstowInput | null) ?? {};
-    const raw = Array.isArray(task.coefficients) && task.coefficients.length >= 3
-        ? task.coefficients.map((c) => Number(c) || 0)
-        : [1, -3, 3, -3, 2];
+    const raw =
+        Array.isArray(task.coefficients) && task.coefficients.length >= 3
+            ? task.coefficients.map((c) => Number(c) || 0)
+            : [1, -3, 3, -3, 2];
     let coeff = raw[0] === 0 ? [1, ...raw.slice(1)] : raw;
     const iterations = Math.min(100, Math.max(1, Math.floor(Number(task.iterations ?? 40)) || 40));
     let R = typeof task.r === "number" && Number.isFinite(task.r) ? task.r : 0.1;
@@ -145,6 +146,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let division = divide(coeff, R, S);
         let iteration = 0;
         let residual = Math.abs(division.r1) + Math.abs(division.r0);
+        yield {
+            stepNumber: step,
+            entities: makeBars(R, S, residual, false),
+            edges: [],
+            description: `Reduced degree ${coeff.length - 1} still exceeds two; divide by the candidate quadratic x^2 + R x + S.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { degree: coeff.length - 1, r: R, s: S, residual, iteration: 0, factor: guard },
+        };
+        step += 1;
         for (; iteration < iterations && residual > 1e-12; iteration += 1) {
             const det = division.cN2 * division.cN2 - S * division.cN3 * division.cN3;
             if (Math.abs(det) < 1e-14) {
@@ -161,7 +172,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(R, S, residual, false),
                 edges: [],
                 description: `Factor iteration ${iteration + 1}: R = ${R.toFixed(7)}, S = ${S.toFixed(7)}, remainder ${residual.toExponential(2)}.`,
-                codeLineNumber: iteration === 0 ? 3 : 4,
+                codeLineNumber: iteration === 0 ? 2 : iteration === 1 ? 3 : 4,
                 layout: "array",
                 meta: {
                     degree: coeff.length - 1,
@@ -179,6 +190,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         coeff = division.quotient;
         R = 0;
         S = 0;
+        yield {
+            stepNumber: step,
+            entities: makeBars(R, S, residual, false),
+            edges: [],
+            description: `Recorded the quadratic's two roots and deflated the polynomial to degree ${coeff.length - 1}.`,
+            codeLineNumber: 5,
+            layout: "array",
+            meta: {
+                degree: coeff.length - 1,
+                r: R,
+                s: S,
+                residual,
+                iteration,
+                roots: roots.length,
+            },
+        };
+        step += 1;
     }
 
     if (coeff.length === 3) {
@@ -192,6 +220,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             roots.push({ re: -b / (2 * a), im });
             roots.push({ re: -b / (2 * a), im: -im });
         }
+        yield {
+            stepNumber: step,
+            entities: makeRootNodes(roots),
+            edges: [],
+            description: "Solved the final quadratic directly for its two roots.",
+            codeLineNumber: 6,
+            layout: "point",
+            meta: { roots: roots.map((root) => [root.re, root.im]) },
+        };
+        step += 1;
     }
 
     yield {

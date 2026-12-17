@@ -85,15 +85,22 @@ function norm(v: number[]): number {
 
 /** The ADMM generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { diagonal?: number[]; b?: number[]; lambda?: number; rho?: number; iterations?: number; tol?: number } | null
-    ) ?? {};
+    const task =
+        (input as {
+            diagonal?: number[];
+            b?: number[];
+            lambda?: number;
+            rho?: number;
+            iterations?: number;
+            tol?: number;
+        } | null) ?? {};
     const diagonal = Array.isArray(task.diagonal) ? [...task.diagonal] : [2, 3, 1];
     const b = Array.isArray(task.b) ? [...task.b] : [2, 1, 4];
     const n = Math.min(diagonal.length, b.length);
     const lambda = typeof task.lambda === "number" && task.lambda >= 0 ? task.lambda : 0.5;
     const rho = typeof task.rho === "number" && task.rho > 0 ? task.rho : 1;
-    const iterations = typeof task.iterations === "number" ? Math.max(1, Math.floor(task.iterations)) : 40;
+    const iterations =
+        typeof task.iterations === "number" ? Math.max(1, Math.floor(task.iterations)) : 40;
     const tol = typeof task.tol === "number" && task.tol > 0 ? task.tol : 1e-10;
 
     let x = new Array<number>(n).fill(0);
@@ -109,9 +116,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         codeLineNumber: 0,
         layout: "array",
         meta: {
-            x: [...x], z: [...z], u: [...u], iteration: 0,
+            x: [...x],
+            z: [...z],
+            u: [...u],
+            iteration: 0,
             objective: objective(diagonal, b, x, lambda),
-            primalResidual: 0, dualResidual: 0, converged: false,
+            primalResidual: 0,
+            dualResidual: 0,
+            converged: false,
         },
     };
     step += 1;
@@ -122,7 +134,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const previousZ = [...z];
         x = x.map((_, i) => {
             const scale = diagonal[i] ?? 0;
-            return (scale * scale * (b[i] ?? 0) + rho * ((z[i] ?? 0) - (u[i] ?? 0))) / (scale * scale + rho);
+            return (
+                (scale * scale * (b[i] ?? 0) + rho * ((z[i] ?? 0) - (u[i] ?? 0))) /
+                (scale * scale + rho)
+            );
         });
         z = x.map((value, i) => softThreshold(value + (u[i] ?? 0), threshold));
         used = iteration + 1;
@@ -137,12 +152,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: isLast
                 ? `${converged ? "Converged" : "Stopped"} in ${used} iteration(s) with x = ${x.map((value) => value.toFixed(5)).join(", ")}; primal residual ${primalResidual.toExponential(2)}.`
                 : `Iteration ${used}: objective ${objective(diagonal, b, x, lambda).toFixed(6)}, primal residual ${primalResidual.toExponential(2)}.`,
-            codeLineNumber: isLast ? 7 : 4,
+            codeLineNumber: isLast
+                ? 7
+                : iteration < 4
+                  ? iteration + 1
+                  : iteration === 4
+                    ? 5
+                    : iteration === 5
+                      ? 6
+                      : 4,
             layout: "array",
             meta: {
-                x: [...x], z: [...z], u: [...u], iteration: used,
+                x: [...x],
+                z: [...z],
+                u: [...u],
+                iteration: used,
                 objective: objective(diagonal, b, x, lambda),
-                primalResidual, dualResidual, converged,
+                primalResidual,
+                dualResidual,
+                converged,
             },
         };
         step += 1;
@@ -180,7 +208,14 @@ const module: AlgorithmModule = {
     name: "ADMM for L1 Least Squares",
     category: "numerical-optimization",
     complexity: { time: "O(iterations * n)", space: "O(n)" },
-    defaultInput: { diagonal: [2, 3, 1], b: [2, 1, 4], lambda: 0.5, rho: 1, iterations: 40, tol: 1e-10 },
+    defaultInput: {
+        diagonal: [2, 3, 1],
+        b: [2, 1, 4],
+        lambda: 0.5,
+        rho: 1,
+        iterations: 40,
+        tol: 1e-10,
+    },
     visualType: "array",
     run,
     pseudocode: [

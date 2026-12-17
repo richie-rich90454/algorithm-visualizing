@@ -37,7 +37,12 @@ interface Task {
     changes?: Change[];
 }
 
-function makeCells(changes: Change[], applied: number[], current: number, done: boolean): VisualEntity[] {
+function makeCells(
+    changes: Change[],
+    applied: number[],
+    current: number,
+    done: boolean,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let row = 0; row < changes.length; row += 1) {
         const change = changes[row];
@@ -66,21 +71,22 @@ function makeCells(changes: Change[], applied: number[], current: number, done: 
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const changes: Change[] = Array.isArray(task.changes) && task.changes.length > 0
-        ? task.changes.map((change) => ({
-            table: String(change?.table ?? "orders"),
-            op: ((Math.floor(Number(change?.op)) % 3) + 3) % 3,
-            key: Math.floor(Number(change?.key)),
-            value: Math.floor(Number(change?.value)),
-        }))
-        : [
-            { table: "orders", op: 0, key: 1, value: 10 },
-            { table: "orders", op: 0, key: 2, value: 20 },
-            { table: "orders", op: 1, key: 1, value: 15 },
-            { table: "orders", op: 2, key: 2, value: 0 },
-            { table: "orders", op: 0, key: 3, value: 30 },
-            { table: "orders", op: 1, key: 3, value: 35 },
-        ];
+    const changes: Change[] =
+        Array.isArray(task.changes) && task.changes.length > 0
+            ? task.changes.map((change) => ({
+                  table: String(change?.table ?? "orders"),
+                  op: ((Math.floor(Number(change?.op)) % 3) + 3) % 3,
+                  key: Math.floor(Number(change?.key)),
+                  value: Math.floor(Number(change?.value)),
+              }))
+            : [
+                  { table: "orders", op: 0, key: 1, value: 10 },
+                  { table: "orders", op: 0, key: 2, value: 20 },
+                  { table: "orders", op: 1, key: 1, value: 15 },
+                  { table: "orders", op: 2, key: 2, value: 0 },
+                  { table: "orders", op: 0, key: 3, value: 30 },
+                  { table: "orders", op: 1, key: 3, value: 35 },
+              ];
 
     const state = new Map<string, Map<number, number>>();
     const applied: number[] = [];
@@ -90,12 +96,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const befores: number[] = [];
     const afters: number[] = [];
 
-    const metaBase = { family: "change-data-capture", rows: changes.length, cols: 4, changeCount: changes.length };
+    const metaBase = {
+        family: "change-data-capture",
+        rows: changes.length,
+        cols: 4,
+        changeCount: changes.length,
+    };
     const finalState = () => {
         const allKeys: number[] = [];
         const allValues: number[] = [];
         for (const table of [...state.keys()].sort()) {
-            for (const [key, value] of [...(state.get(table)?.entries() ?? [])].sort((a, b) => a[0] - b[0])) {
+            for (const [key, value] of [...(state.get(table)?.entries() ?? [])].sort(
+                (a, b) => a[0] - b[0],
+            )) {
                 allKeys.push(key);
                 allValues.push(value);
             }
@@ -136,7 +149,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(changes, applied, i, false),
             edges: [],
             description: `Log entry ${i}: ${verb} on ${change.table} key ${change.key}, before ${before}, after ${after}.`,
-            codeLineNumber: 3,
+            codeLineNumber: i < 6 ? i + 1 : 3,
             layout: "grid",
             meta: {
                 ...metaBase,
@@ -159,7 +172,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(changes, applied, -1, true),
         edges: [],
         description: `Replayed ${changes.length} changes; rebuilt state holds ${rebuilt.finalKeys.length} row(s).`,
-        codeLineNumber: 6,
+        codeLineNumber: 7,
         layout: "grid",
         meta: {
             ...metaBase,

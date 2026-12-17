@@ -70,7 +70,13 @@ function nodeForce(target: Particle, mass: number, com: number, softening: numbe
 }
 
 /** Barnes-Hut approximation of the force on one target particle. */
-export function barnesHutForce(particles: Particle[], tree: Node | null, targetIndex: number, theta: number, softening: number): number {
+export function barnesHutForce(
+    particles: Particle[],
+    tree: Node | null,
+    targetIndex: number,
+    theta: number,
+    softening: number,
+): number {
     const target = particles[targetIndex] as Particle;
     let force = 0;
     const stack: Node[] = tree ? [tree] : [];
@@ -126,18 +132,29 @@ function makeNodes(particles: Particle[], active: number): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { positions?: number[]; masses?: number[]; theta?: number; softening?: number } | null) ?? {};
-    const positions = Array.isArray(task.positions) && task.positions.length >= 2
-        ? task.positions.map(Number)
-        : [0, 1, 2, 3, 4, 5, 6, 7];
-    const particles: Particle[] = positions.map((x, i) => ({
-        x,
-        m: Array.isArray(task.masses) ? Number(task.masses[i] ?? 1) : 1,
-    })).sort((a, b) => a.x - b.x);
+    const task =
+        (input as {
+            positions?: number[];
+            masses?: number[];
+            theta?: number;
+            softening?: number;
+        } | null) ?? {};
+    const positions =
+        Array.isArray(task.positions) && task.positions.length >= 2
+            ? task.positions.map(Number)
+            : [0, 1, 2, 3, 4, 5, 6, 7];
+    const particles: Particle[] = positions
+        .map((x, i) => ({
+            x,
+            m: Array.isArray(task.masses) ? Number(task.masses[i] ?? 1) : 1,
+        }))
+        .sort((a, b) => a.x - b.x);
     const theta = Math.max(0, Number(task.theta ?? 0.5));
     const softening = Math.max(1e-6, Number(task.softening ?? 0.1));
     const tree = buildTree(particles, 0, particles.length);
-    const approximate = particles.map((_p, i) => barnesHutForce(particles, tree, i, theta, softening));
+    const approximate = particles.map((_p, i) =>
+        barnesHutForce(particles, tree, i, theta, softening),
+    );
     const exact = particles.map((_p, i) => directForce(particles, i, softening));
     let step = 0;
 
@@ -148,7 +165,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Build a Barnes-Hut tree over ${particles.length} particles with opening angle ${theta}.`,
         codeLineNumber: 0,
         layout: "point",
-        meta: { theta, softening, forces: [...approximate], exact: [...exact], positions: particles.map((p) => p.x) },
+        meta: {
+            theta,
+            softening,
+            forces: [...approximate],
+            exact: [...exact],
+            positions: particles.map((p) => p.x),
+        },
     };
     step += 1;
 
@@ -158,7 +181,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(particles, i),
             edges: [],
             description: `Particle ${i}: tree force ${(approximate[i] as number).toFixed(6)} versus direct ${(exact[i] as number).toFixed(6)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: i < 5 ? i + 1 : 6,
             layout: "point",
             meta: {
                 theta,
@@ -181,7 +204,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(particles, -1),
         edges: [],
         description: `Maximum force error ${maxError.toExponential(3)}; net force ${momentum.toExponential(3)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 7,
         layout: "point",
         meta: {
             theta,
@@ -224,7 +247,12 @@ const module: AlgorithmModule = {
     name: "Barnes-Hut N-Body Simulation",
     category: "numerical-optimization",
     complexity: { time: "O(N log N)", space: "O(N)" },
-    defaultInput: { positions: [0, 1, 2, 3, 4, 5, 6, 7], masses: [1, 1, 1, 1, 1, 1, 1, 1], theta: 0.5, softening: 0.1 },
+    defaultInput: {
+        positions: [0, 1, 2, 3, 4, 5, 6, 7],
+        masses: [1, 1, 1, 1, 1, 1, 1, 1],
+        theta: 0.5,
+        softening: 0.1,
+    },
     visualType: "point",
     run,
     pseudocode: [

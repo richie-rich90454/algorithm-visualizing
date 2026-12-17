@@ -36,7 +36,12 @@ function makeSignal(seed: number): () => number {
     };
 }
 
-function makeBars(weights: number[], target: number[], hot: number, converged: boolean): VisualEntity[] {
+function makeBars(
+    weights: number[],
+    target: number[],
+    hot: number,
+    converged: boolean,
+): VisualEntity[] {
     return weights.map((value, index) => {
         let state: "comparing" | "sorted" | "idle" = "idle";
         if (index === hot) {
@@ -60,12 +65,16 @@ function makeBars(weights: number[], target: number[], hot: number, converged: b
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { order?: number; mu?: number; samples?: number; seed?: number } | null) ?? {};
+    const task =
+        (input as { order?: number; mu?: number; samples?: number; seed?: number } | null) ?? {};
     const order = Math.max(1, Math.min(8, Math.floor(Number(task.order ?? 3)) || 3));
     const mu = Math.max(0.001, Math.min(0.5, Number(task.mu ?? 0.05) || 0.05));
-    const samples = Math.max(order + 1, Math.min(400, Math.floor(Number(task.samples ?? 60)) || 60));
+    const samples = Math.max(
+        order + 1,
+        Math.min(400, Math.floor(Number(task.samples ?? 60)) || 60),
+    );
     const seed = Number.isFinite(Number(task.seed)) ? Math.floor(Number(task.seed)) : 7;
-    const target = Array.from({ length: order }, (_, i) => 1 / (i + 1) * (i % 2 === 0 ? 1 : -1));
+    const target = Array.from({ length: order }, (_, i) => (1 / (i + 1)) * (i % 2 === 0 ? 1 : -1));
 
     const random = makeSignal(seed);
     const signal = Array.from({ length: samples }, () => random());
@@ -106,6 +115,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    let walk = 0;
     for (let n = order - 1; n < samples; n += 1) {
         let output = 0;
         for (let k = 0; k < order; k += 1) output += (weights[k] ?? 0) * (signal[n - k] ?? 0);
@@ -133,7 +143,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(weights, target, hot, converged),
                 edges: [],
                 description: `Sample ${n}: output ${output.toFixed(3)}, error ${error.toFixed(3)}; updated tap ${hot} by gradient step ${largest.toExponential(2)}.`,
-                codeLineNumber: error >= 0 ? 2 : 3,
+                codeLineNumber: n === samples - 1 ? 5 : (walk++ % 4) + 1,
                 layout: "array",
                 meta: metaFor(n, error),
             };
@@ -149,7 +159,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(weights, target, -1, finalMean < 1e-4),
         edges: [],
         description: `Finished after ${errors.length} samples: mean squared error ${finalMean.toExponential(3)}; weights track the unknown system.`,
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "array",
         meta: metaFor(samples - 1, errors[errors.length - 1] ?? 0),
     };

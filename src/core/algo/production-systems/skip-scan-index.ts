@@ -29,11 +29,23 @@ function nextOccupied(slots: number[], from: number): number | null {
     return slots[0] ?? null;
 }
 
-function makeCells(entries: Entry[], maxSlot: number, cursor: number, examined: Set<number>): VisualEntity[] {
+function makeCells(
+    entries: Entry[],
+    maxSlot: number,
+    cursor: number,
+    examined: Set<number>,
+): VisualEntity[] {
     const bySlot = new Map(entries.map((entry) => [entry.slot, entry.value]));
     return Array.from({ length: maxSlot + 1 }, (_, slot) => {
         const value = bySlot.get(slot);
-        const state: EntityState = slot === cursor ? "active" : examined.has(slot) ? "visited" : value === undefined ? "idle" : "sorted";
+        const state: EntityState =
+            slot === cursor
+                ? "active"
+                : examined.has(slot)
+                  ? "visited"
+                  : value === undefined
+                    ? "idle"
+                    : "sorted";
         return {
             id: `cell-0-${slot}`,
             type: "cell" as const,
@@ -50,18 +62,30 @@ function makeCells(entries: Entry[], maxSlot: number, cursor: number, examined: 
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { entries?: Entry[]; cursor?: number; count?: number; prefix?: string; maxSlot?: number } | null) ?? {};
-    const entries = (Array.isArray(task.entries) ? task.entries : [
-        { slot: 1, value: "apple" }, { slot: 4, value: "apricot" }, { slot: 7, value: "banana" },
-        { slot: 9, value: "avocado" }, { slot: 12, value: "cherry" },
-    ]).map((entry) => ({ slot: Number(entry.slot), value: String(entry.value) }));
+    const task =
+        (input as {
+            entries?: Entry[];
+            cursor?: number;
+            count?: number;
+            prefix?: string;
+            maxSlot?: number;
+        } | null) ?? {};
+    const entries = (
+        Array.isArray(task.entries)
+            ? task.entries
+            : [
+                  { slot: 1, value: "apple" },
+                  { slot: 4, value: "apricot" },
+                  { slot: 7, value: "banana" },
+                  { slot: 9, value: "avocado" },
+                  { slot: 12, value: "cherry" },
+              ]
+    ).map((entry) => ({ slot: Number(entry.slot), value: String(entry.value) }));
     const count = Math.max(1, typeof task.count === "number" ? task.count : 3);
     const prefix = typeof task.prefix === "string" ? task.prefix : "";
     const sorted = [...entries].sort((a, b) => a.slot - b.slot);
     const slots = sorted.map((entry) => entry.slot);
-    const maxSlot = typeof task.maxSlot === "number"
-        ? task.maxSlot
-        : Math.max(1, ...slots);
+    const maxSlot = typeof task.maxSlot === "number" ? task.maxSlot : Math.max(1, ...slots);
     let cursor = typeof task.cursor === "number" ? Math.max(0, Math.min(maxSlot, task.cursor)) : 0;
     const bySlot = new Map(sorted.map((entry) => [entry.slot, entry.value]));
     const base = { occupied: sorted.length, count, prefix, maxSlot };
@@ -112,13 +136,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
     yield {
-        stepNumber: count + 1,
+        stepNumber: examined.length + 1,
         entities: makeCells(sorted, maxSlot, cursor, new Set(examined)),
         edges: [],
         description: `Examined ${examined.length} occupied slot(s), matched ${results.length}, next cursor ${cursor}.`,
         codeLineNumber: 6,
         layout: "grid",
-        meta: { ...base, phase: "done", cursor, examined, results: results.map((entry) => `${entry.slot}:${entry.value}`) },
+        meta: {
+            ...base,
+            phase: "done",
+            cursor,
+            examined,
+            results: results.map((entry) => `${entry.slot}:${entry.value}`),
+        },
     };
 }
 
@@ -153,8 +183,11 @@ const module: AlgorithmModule = {
     complexity: { time: "O(count log m)", space: "O(m)" },
     defaultInput: {
         entries: [
-            { slot: 1, value: "apple" }, { slot: 4, value: "apricot" }, { slot: 7, value: "banana" },
-            { slot: 9, value: "avocado" }, { slot: 12, value: "cherry" },
+            { slot: 1, value: "apple" },
+            { slot: 4, value: "apricot" },
+            { slot: 7, value: "banana" },
+            { slot: 9, value: "avocado" },
+            { slot: 12, value: "cherry" },
         ],
         cursor: 0,
         count: 3,

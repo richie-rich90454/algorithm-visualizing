@@ -28,7 +28,11 @@
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
 /** Build the solution time series bars. */
-function makeBars(ys: number[], visible: number, kind: "startup" | "multistep" | "done"): VisualEntity[] {
+function makeBars(
+    ys: number[],
+    visible: number,
+    kind: "startup" | "multistep" | "done",
+): VisualEntity[] {
     return ys.map((value, index) => {
         let state: EntityState = "unvisited";
         if (index <= visible) {
@@ -66,13 +70,13 @@ function rk4(y: number, lambda: number, h: number): number {
 
 /** The Adams-Bashforth generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { lambda?: number; y0?: number; h?: number; steps?: number } | null) ?? {};
+    const task =
+        (input as { lambda?: number; y0?: number; h?: number; steps?: number } | null) ?? {};
     const lambda = typeof task.lambda === "number" ? task.lambda : 1;
     const y0 = typeof task.y0 === "number" ? task.y0 : 1;
     const h = typeof task.h === "number" && task.h > 0 ? task.h : 0.1;
-    const steps = typeof task.steps === "number" && task.steps >= 4
-        ? Math.max(4, Math.floor(task.steps))
-        : 8;
+    const steps =
+        typeof task.steps === "number" && task.steps >= 4 ? Math.max(4, Math.floor(task.steps)) : 8;
 
     const ys = new Array<number>(steps + 1).fill(0);
     ys[0] = y0;
@@ -112,7 +116,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: last
                 ? `Final value ${(ys[i] ?? 0).toFixed(6)} at t = ${time.toFixed(2)}; absolute error ${error.toExponential(2)}.`
                 : `Step ${i}: ${i <= 3 ? "Runge Kutta startup" : "Adams-Bashforth four-step"} gives y = ${(ys[i] ?? 0).toFixed(6)} at t = ${time.toFixed(2)}.`,
-            codeLineNumber: i <= 3 ? 2 : 4,
+            codeLineNumber: i <= 3 ? 1 : last ? 6 : 2 + ((i - 4) % 4),
             layout: "array",
             meta: {
                 step: i,
@@ -169,8 +173,7 @@ const module: AlgorithmModule = {
         "estimate the next value as y plus h over 24 times (55 f3 - 59 f2 + 37 f1 - 9 f0)",
         "store the new value and discard the oldest derivative",
         "repeat until the final time is reached",
-        "compare each value with the exact exponential solution",
-        "done: report the computed time series and its error",
+        "done: report the computed time series and its error against the exact exponential solution",
     ],
 };
 

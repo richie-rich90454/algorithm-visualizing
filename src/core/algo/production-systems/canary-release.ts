@@ -33,7 +33,13 @@ interface CanaryInput {
 }
 
 /** Build one bar per stage showing canary traffic and outcome. */
-function makeBars(stages: number[], rates: number[], threshold: number, current: number, outcome: string): VisualEntity[] {
+function makeBars(
+    stages: number[],
+    rates: number[],
+    threshold: number,
+    current: number,
+    outcome: string,
+): VisualEntity[] {
     return stages.map((traffic, index) => {
         const breached = (rates[index] ?? 0) > threshold;
         let state: EntityState = "idle";
@@ -103,21 +109,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Rolling a canary through ${k} stages with an error threshold of ${threshold.toFixed(3)}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { stages, errorRates, threshold, outcome: "in-progress", finalStage: -1, canaryTraffic: 0, stableVersion: "v1" },
+        meta: {
+            stages,
+            errorRates,
+            threshold,
+            outcome: "in-progress",
+            finalStage: -1,
+            canaryTraffic: 0,
+            stableVersion: "v1",
+        },
     };
     let step = 1;
 
     for (let i = 0; i <= finalStage; i += 1) {
         const breached = (errorRates[i] ?? 0) > threshold;
-        const snapshot = breached ? "rolled-back" : i === finalStage && outcome === "complete" ? "complete" : "in-progress";
+        const snapshot = breached
+            ? "rolled-back"
+            : i === finalStage && outcome === "complete"
+              ? "complete"
+              : "in-progress";
         yield {
             stepNumber: step,
             entities: makeBars(stages, errorRates, threshold, i, snapshot),
             edges: [],
             description: `Stage ${i}: ${stages[i]}% traffic, error rate ${(errorRates[i] ?? 0).toFixed(3)}${breached ? " breaches the threshold - rolling back" : " is healthy - promote"}.`,
-            codeLineNumber: breached ? 5 : 4,
+            codeLineNumber: i === 0 ? 1 : i === 1 ? 2 : 3,
             layout: "array",
-            meta: { stages, errorRates, threshold, outcome: snapshot, finalStage: i, canaryTraffic: breached ? 0 : stages[i], stableVersion: "v1" },
+            meta: {
+                stages,
+                errorRates,
+                threshold,
+                outcome: snapshot,
+                finalStage: i,
+                canaryTraffic: breached ? 0 : stages[i],
+                stableVersion: "v1",
+            },
         };
         step += 1;
     }
@@ -126,10 +152,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(stages, errorRates, threshold, finalStage, outcome),
         edges: [],
-        description: outcome === "rolled-back"
-            ? `Error rate breached the threshold at stage ${finalStage}; all traffic returned to the stable version.`
-            : `All ${k} stages healthy; the canary now serves ${canaryTraffic}% of traffic.`,
-        codeLineNumber: 6,
+        description:
+            outcome === "rolled-back"
+                ? `Error rate breached the threshold at stage ${finalStage}; all traffic returned to the stable version.`
+                : `All ${k} stages healthy; the canary now serves ${canaryTraffic}% of traffic.`,
+        codeLineNumber: 4,
         layout: "array",
         meta: { stages, errorRates, threshold, outcome, finalStage, canaryTraffic, stableVersion },
     };
@@ -174,11 +201,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the traffic stages, error rates, and threshold",
-        "start all traffic on the stable version",
-        "for each stage route its share to the canary",
+        "for each stage route its share from the stable version to the canary",
         "measure the canary error rate at that stage",
-        "if the rate exceeds the threshold then roll back",
-        "otherwise promote to the next stage",
+        "if the rate exceeds the threshold roll back, otherwise promote to the next stage",
         "done: report the final version and traffic split",
     ],
 };

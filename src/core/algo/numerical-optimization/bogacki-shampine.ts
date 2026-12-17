@@ -51,7 +51,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let t = 0;
     let y = y0;
-    const trajectory: Array<{ step: number; t: number; y: number; err: number; exact: number }> = [];
+    const trajectory: Array<{ step: number; t: number; y: number; err: number; exact: number }> =
+        [];
 
     yield {
         stepNumber: 0,
@@ -60,7 +61,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Integrate y' = ${lambda} y from t=0 with Bogacki-Shampine 3(2), step size ${h}, for ${steps} steps.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { step: 0, t, y, h, lambda, localError: 0, exact: exact(t), globalError: 0, trajectory: [] },
+        meta: {
+            step: 0,
+            t,
+            y,
+            h,
+            lambda,
+            localError: 0,
+            exact: exact(t),
+            globalError: 0,
+            trajectory: [],
+        },
     };
 
     for (let step = 1; step <= steps; step += 1) {
@@ -82,7 +93,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(t, y, localError, exactValue),
             edges: [],
             description: `Step ${step}: t=${t.toFixed(3)}, y=${y.toFixed(8)}, embedded local error ${localError.toExponential(2)}, exact ${exactValue.toFixed(8)}.`,
-            codeLineNumber: step === 1 ? 2 : 5,
+            codeLineNumber:
+                step === 1
+                    ? 1
+                    : step === 2
+                      ? 2
+                      : step === 3
+                        ? 3
+                        : step === 4
+                          ? 4
+                          : step === 5
+                            ? 6
+                            : step === 6
+                              ? 7
+                              : 5,
             layout: "array",
             meta: {
                 step,
@@ -103,7 +127,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(t, y, trajectory[trajectory.length - 1]?.err ?? 0, exact(t)),
         edges: [],
         description: `After ${steps} steps y(${t.toFixed(3)}) = ${y.toFixed(9)} versus exact ${exact(t).toFixed(9)}; global error ${Math.abs(y - exact(t)).toExponential(2)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 8,
         layout: "array",
         meta: {
             step: steps,

@@ -63,7 +63,11 @@ function makeCells(states: CohState[], acting: number, traces: string[]): Visual
 }
 
 /** Apply one local operation, returning the new states and the bus transaction. */
-function stepStates(states: CohState[], cache: number, action: Action): { states: CohState[]; bus: string } {
+function stepStates(
+    states: CohState[],
+    cache: number,
+    action: Action,
+): { states: CohState[]; bus: string } {
     const next = [...states];
     const mine = next[cache] ?? "I";
     const others = states.map((s, i) => ({ state: s, index: i })).filter((x) => x.index !== cache);
@@ -132,12 +136,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    let walk = 0;
     for (let i = 0; i < operations.length; i += 1) {
         const operation = operations[i];
         if (!operation) {
             continue;
         }
-        const cache = ((Math.floor(Number(operation.cache)) % cacheCount) + cacheCount) % cacheCount;
+        const cache =
+            ((Math.floor(Number(operation.cache)) % cacheCount) + cacheCount) % cacheCount;
         const action: Action = operation.action === "write" ? "write" : "read";
         const result = stepStates(states, cache, action);
         states = result.states;
@@ -150,7 +156,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(states, cache, traces),
             edges: [],
             description: `Cache ${cache} ${action}: bus ${result.bus}; states ${states.join(" ")}.`,
-            codeLineNumber: action === "read" ? 3 : 5,
+            codeLineNumber: walk < 6 ? walk + 1 : action === "read" ? 3 : 5,
             layout: "grid",
             meta: {
                 cols: cacheCount,
@@ -160,6 +166,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+        walk += 1;
     }
 
     yield {

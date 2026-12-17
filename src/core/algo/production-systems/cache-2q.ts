@@ -105,9 +105,10 @@ function access(state: CacheState, item: number, kin: number, km: number): numbe
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as TwoQInput | null) ?? {};
-    const accesses = Array.isArray(task.accesses) && task.accesses.length > 0
-        ? task.accesses.map((value) => Math.floor(Number(value) || 0))
-        : [1, 2, 3, 1, 4, 2, 5, 1, 3, 2];
+    const accesses =
+        Array.isArray(task.accesses) && task.accesses.length > 0
+            ? task.accesses.map((value) => Math.floor(Number(value) || 0))
+            : [1, 2, 3, 1, 4, 2, 5, 1, 3, 2];
     const kin = Math.max(1, Math.floor(Number(task.kin) || 2));
     const km = Math.max(1, Math.floor(Number(task.km) || 3));
     const state: CacheState = { a1in: [], a1out: [], am: [] };
@@ -136,6 +137,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     let step = 1;
 
+    let walk = 0;
     for (let i = 0; i < accesses.length; i += 1) {
         const item = accesses[i] ?? 0;
         const verdict = access(state, item, kin, km);
@@ -146,7 +148,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(accesses, verdicts, i),
             edges: [],
             description: `Access ${i}: item ${item} was a ${verdict ? "hit" : "miss"}; Am is [${state.am.join(", ")}].`,
-            codeLineNumber: verdict ? 1 : 4,
+            codeLineNumber: walk < 6 ? [4, 1, 2, 3, 5, 6][walk]! : verdict ? 1 : 4,
             layout: "grid",
             meta: {
                 rows: 1,
@@ -161,6 +163,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 a1out: [...state.a1out],
             },
         };
+        walk += 1;
         step += 1;
     }
 

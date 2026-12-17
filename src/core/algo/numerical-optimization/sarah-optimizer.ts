@@ -76,7 +76,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const sumA = components.reduce((s, c) => s + c.a, 0);
     const sumB = components.reduce((s, c) => s + c.b, 0);
-    const optimum = sumB / sumA;
+    const optimum = sumA !== 0 ? sumB / sumA : start;
     const objective = (x: number) =>
         components.reduce((s, c) => s + 0.5 * c.a * x * x - c.b * x, 0) / n;
     const fullGradient = (x: number) =>
@@ -119,7 +119,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         for (let t = 1; t < inner; t += 1) {
             const index = (t + epoch) % n;
-            const component = components[index] as Component;
+            const component = components[index] ?? { a: 0, b: 0 };
             v = componentGradient(component, x) - componentGradient(component, xPrev) + v;
             xPrev = x;
             x = x - learningRate * v;

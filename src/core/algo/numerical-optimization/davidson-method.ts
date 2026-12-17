@@ -173,7 +173,8 @@ function makeBars(vector: number[], highlight: number, done: boolean): VisualEnt
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as DavidsonInput | null) ?? {};
-    const rawMatrix = Array.isArray(task.matrix) && task.matrix.length > 0 ? task.matrix : DEFAULT_MATRIX;
+    const rawMatrix =
+        Array.isArray(task.matrix) && task.matrix.length > 0 ? task.matrix : DEFAULT_MATRIX;
     const n = rawMatrix.length;
     const matrix: number[][] = Array.from({ length: n }, (_, i) =>
         Array.from({ length: n }, (_, j) => {
@@ -242,6 +243,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let iteration = 0;
     for (; iteration < maxIterations; iteration += 1) {
         theta = dot(v, Av) / Math.max(1e-300, dot(v, v));
+        const residual = Av.map((value, i) => value - theta * (v[i] ?? 0));
+        const residualNorm = norm(residual);
         yield {
             stepNumber: step,
             entities: makeBars(v, -1, false),
@@ -249,12 +252,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Iteration ${iteration + 1}: Rayleigh quotient theta = v^T A v = ${shown(theta).toFixed(9)}.`,
             codeLineNumber: 1,
             layout: "array",
-            meta: meta(iteration + 1, theta, NaN, false),
+            meta: meta(iteration + 1, theta, residualNorm, false),
         };
         step += 1;
 
-        const residual = Av.map((value, i) => value - theta * (v[i] ?? 0));
-        const residualNorm = norm(residual);
         yield {
             stepNumber: step,
             entities: makeBars(residual, -1, false),
@@ -352,10 +353,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         const coefficients = Array.from({ length: m }, (_, i) => vectors[i]?.[best] ?? 0);
         v = Array.from({ length: n }, (_, i) =>
-            coefficients.reduce((sum, coeff, k) => sum + coeff * ((basis[k]?.[i] ?? 0) as number), 0),
+            coefficients.reduce(
+                (sum, coeff, k) => sum + coeff * ((basis[k]?.[i] ?? 0) as number),
+                0,
+            ),
         );
         Av = Array.from({ length: n }, (_, i) =>
-            coefficients.reduce((sum, coeff, k) => sum + coeff * ((image[k]?.[i] ?? 0) as number), 0),
+            coefficients.reduce(
+                (sum, coeff, k) => sum + coeff * ((image[k]?.[i] ?? 0) as number),
+                0,
+            ),
         );
         const vNorm = norm(v);
         if (vNorm > 1e-12) {

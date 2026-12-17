@@ -69,7 +69,8 @@ function invert(matrix: number[][]): number[][] | null {
             }
             const factor = augmented[row]![pivot] ?? 0;
             for (let col = 0; col < size * 2; col += 1) {
-                augmented[row]![col] = (augmented[row]![col] ?? 0) - factor * (augmented[pivot]![col] ?? 0);
+                augmented[row]![col] =
+                    (augmented[row]![col] ?? 0) - factor * (augmented[pivot]![col] ?? 0);
             }
         }
     }
@@ -96,12 +97,19 @@ function makeBars(weights: number[], active: number, done: boolean): VisualEntit
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as AffineInput | null) ?? {};
-    const trueWeights: number[] = Array.isArray(task.trueWeights) && task.trueWeights.length > 0
-        ? task.trueWeights.map((value) => Number(value) || 0)
-        : [0.5, -0.3, 0.8];
-    const order = Math.min(8, Math.max(1, Math.floor(Number(task.order ?? trueWeights.length)) || trueWeights.length));
+    const trueWeights: number[] =
+        Array.isArray(task.trueWeights) && task.trueWeights.length > 0
+            ? task.trueWeights.map((value) => Number(value) || 0)
+            : [0.5, -0.3, 0.8];
+    const order = Math.min(
+        8,
+        Math.max(1, Math.floor(Number(task.order ?? trueWeights.length)) || trueWeights.length),
+    );
     const weightsTrue = Array.from({ length: order }, (_, index) => trueWeights[index] ?? 0);
-    const projections = Math.min(order, Math.max(1, Math.floor(Number(task.projections ?? 2)) || 2));
+    const projections = Math.min(
+        order,
+        Math.max(1, Math.floor(Number(task.projections ?? 2)) || 2),
+    );
     const stepSize = Math.max(0.01, Math.min(1, Number(task.stepSize ?? 0.3) || 0.3));
     const regularization = Math.max(1e-6, Number(task.regularization ?? 0.01) || 0.01);
     const iterations = Math.min(400, Math.max(1, Math.floor(Number(task.iterations ?? 80)) || 80));
@@ -138,7 +146,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Identifying a ${order}-tap system with ${projections} affine projections per update.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { order, projections, weights: [...weights], trueWeights: weightsTrue, error: 0, iteration: 0, done: false },
+        meta: {
+            order,
+            projections,
+            weights: [...weights],
+            trueWeights: weightsTrue,
+            error: 0,
+            iteration: 0,
+            done: false,
+        },
     };
     step += 1;
 
@@ -151,7 +167,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             targets.push(desired[sample] ?? 0);
         }
         // X is order by projections; compute X^T X plus delta I and X^T (d - X^T w).
-        const gram: number[][] = Array.from({ length: projections }, () => Array.from({ length: projections }, () => 0));
+        const gram: number[][] = Array.from({ length: projections }, () =>
+            Array.from({ length: projections }, () => 0),
+        );
         const cross: number[] = Array.from({ length: projections }, () => 0);
         for (let p = 0; p < projections; p += 1) {
             for (let q = 0; q < projections; q += 1) {
@@ -173,10 +191,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 stepNumber: step,
                 entities: makeBars(weights, -1, false),
                 edges: [],
-                description: "The regularized correlation matrix is singular, so the update is skipped.",
+                description:
+                    "The regularized correlation matrix is singular, so the update is skipped.",
                 codeLineNumber: 4,
                 layout: "array",
-                meta: { order, projections, weights: [...weights], trueWeights: weightsTrue, error: 0, iteration: iteration + 1, singular: true, done: false },
+                meta: {
+                    order,
+                    projections,
+                    weights: [...weights],
+                    trueWeights: weightsTrue,
+                    error: 0,
+                    iteration: iteration + 1,
+                    singular: true,
+                    done: false,
+                },
             };
             return;
         }
@@ -205,9 +233,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(weights, -1, false),
             edges: [],
             description: `Update ${iteration + 1}: output error ${error.toExponential(2)}; weights [${weights.map((value) => value.toFixed(3)).join(", ")}].`,
-            codeLineNumber: iteration === 0 ? 2 : 6,
+            codeLineNumber: iteration === 0 ? 1 : iteration <= 4 ? iteration + 1 : 6,
             layout: "array",
-            meta: { order, projections, weights: [...weights], trueWeights: weightsTrue, error, iteration: iteration + 1, done: false },
+            meta: {
+                order,
+                projections,
+                weights: [...weights],
+                trueWeights: weightsTrue,
+                error,
+                iteration: iteration + 1,
+                done: false,
+            },
         };
         step += 1;
     }
@@ -220,7 +256,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Learned weights [${weights.map((value) => value.toFixed(4)).join(", ")}] versus true weights [${weightsTrue.map((value) => value.toFixed(4)).join(", ")}].`,
         codeLineNumber: 7,
         layout: "array",
-        meta: { order, projections, weights, trueWeights: weightsTrue, error: finalError, iteration: iterations, done: true },
+        meta: {
+            order,
+            projections,
+            weights,
+            trueWeights: weightsTrue,
+            error: finalError,
+            iteration: iterations,
+            done: true,
+        },
     };
 }
 

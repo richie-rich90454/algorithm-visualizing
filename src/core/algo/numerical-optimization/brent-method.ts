@@ -57,7 +57,14 @@ function makeBars(values: number[], active: number): VisualEntity[] {
 
 /** Brent's method following the classic bracketing algorithm. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { func?: string; a?: number; b?: number; tol?: number; iterations?: number } | null) ?? {};
+    const task =
+        (input as {
+            func?: string;
+            a?: number;
+            b?: number;
+            tol?: number;
+            iterations?: number;
+        } | null) ?? {};
     const name: FuncName = (task.func as FuncName) in FUNCTIONS ? (task.func as FuncName) : "x2-2";
     const f = FUNCTIONS[name];
     let a = typeof task.a === "number" ? task.a : 0;
@@ -78,7 +85,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Find a root of ${name} in [${a}, ${b}] with ${signOk ? "a valid sign-changing bracket" : "endpoints that do not bracket a root"}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { func: name, root: b, residual: Math.abs(fb), iteration: 0, converged: false, bracket: [a, b] },
+        meta: {
+            func: name,
+            root: b,
+            residual: Math.abs(fb),
+            iteration: 0,
+            converged: false,
+            bracket: [a, b],
+        },
     };
     step += 1;
 
@@ -87,10 +101,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeBars([a, b, a, b], 1),
             edges: [],
-            description: "The endpoints have the same sign, so Brent's method cannot start; no root is claimed.",
+            description:
+                "The endpoints have the same sign, so Brent's method cannot start; no root is claimed.",
             codeLineNumber: 7,
             layout: "array",
-            meta: { func: name, root: b, residual: Math.abs(fb), iteration: 0, converged: false, bracket: [a, b], note: "invalid bracket" },
+            meta: {
+                func: name,
+                root: b,
+                residual: Math.abs(fb),
+                iteration: 0,
+                converged: false,
+                bracket: [a, b],
+                note: "invalid bracket",
+            },
         };
         return;
     }
@@ -102,6 +125,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let iteration = 0;
     let converged = false;
 
+    let walk = 0;
     for (; iteration < maxIter; iteration += 1) {
         if ((fb > 0 && fc > 0) || (fb < 0 && fc < 0)) {
             c = a;
@@ -159,7 +183,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         a = b;
         fa = fb;
-        b += Math.abs(d) > tol1 ? d : (xm > 0 ? tol1 : -tol1);
+        b += Math.abs(d) > tol1 ? d : xm > 0 ? tol1 : -tol1;
         fb = f(b);
         if (!Number.isFinite(fb)) {
             break;
@@ -170,7 +194,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars([a, b, c, b], 1),
             edges: [],
             description: `Iteration ${iteration + 1}: best estimate ${b.toFixed(10)}, residual ${Math.abs(fb).toExponential(2)}, bracket width ${Math.abs(c - a).toExponential(2)}.`,
-            codeLineNumber: 4,
+            codeLineNumber: walk < 7 ? [1, 2, 3, 5, 4, 6, 7][walk]! : 4,
             layout: "array",
             meta: {
                 func: name,
@@ -182,6 +206,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+        walk += 1;
     }
 
     yield {
@@ -189,9 +214,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars([a, b, c, b], 1),
         edges: [],
         description: `Root of ${name} approximated as ${b.toFixed(12)} after ${iteration} iteration(s); residual ${Math.abs(fb).toExponential(2)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 8,
         layout: "array",
-        meta: { func: name, root: b, residual: Math.abs(fb), iteration, converged, bracket: [Math.min(a, c), Math.max(a, c)] },
+        meta: {
+            func: name,
+            root: b,
+            residual: Math.abs(fb),
+            iteration,
+            converged,
+            bracket: [Math.min(a, c), Math.max(a, c)],
+        },
     };
 }
 

@@ -39,7 +39,9 @@ type Split = { promoted: number; rightId: number };
 /** The B+ tree insertion module. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { keys?: number[]; order?: number } | null) ?? {};
-    const keys = Array.isArray(task.keys) ? task.keys.map(Number) : [10, 20, 5, 6, 12, 30, 7, 17, 3, 4];
+    const keys = Array.isArray(task.keys)
+        ? task.keys.map(Number)
+        : [10, 20, 5, 6, 12, 30, 7, 17, 3, 4];
     const order = typeof task.order === "number" ? Math.max(3, Math.floor(task.order)) : 4;
     const leafMax = order - 1;
 
@@ -143,7 +145,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     type: "node" as const,
                     label: node.keys.length > 0 ? node.keys.join(",") : "empty",
                     value: node.keys.slice(),
-                    state: (highlight.has(id) ? "active" : node.leaf ? "visited" : "idle") as EntityState,
+                    state: (highlight.has(id)
+                        ? "active"
+                        : node.leaf
+                          ? "visited"
+                          : "idle") as EntityState,
                     x: 0,
                     y: 0,
                     width: 0,
@@ -209,6 +215,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield emit(0, new Set([0]), "Start with a single empty root leaf.", 0, null, false);
     let step = 1;
+    let walk = 0;
     for (const key of keys) {
         const before = new Set(nodes.keys());
         const result = insertKey(rootId, key);
@@ -235,13 +242,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step,
             highlight,
             `Insert ${key}${result ? " - a node split and promoted its first right key" : ""}; ${nodes.size} node(s) now hold ${[...nodes.values()].filter((n) => n.leaf).reduce((sum, n) => sum + n.keys.length, 0)} key(s) in the leaves.`,
-            result ? 6 : 4,
+            walk < 8 ? [1, 2, 3, 4, 5, 7, 8, 6][walk]! : result ? 6 : 4,
             key,
             Boolean(result),
         );
+        walk += 1;
         step += 1;
     }
-    yield emit(step, new Set(), `Insertion complete: ${new Set(keys).size} distinct key(s) stored in linked, balanced leaves.`, 9, null, false);
+    yield emit(
+        step,
+        new Set(),
+        `Insertion complete: ${new Set(keys).size} distinct key(s) stored in linked, balanced leaves.`,
+        9,
+        null,
+        false,
+    );
 }
 
 /** The B+ tree insertion module. */

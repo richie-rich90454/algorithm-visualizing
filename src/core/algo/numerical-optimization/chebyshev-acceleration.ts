@@ -28,36 +28,42 @@ export function chebyshevFactors(a: number, b: number, steps: number): number[] 
 
 /** Matrix-vector product for a dense square matrix. */
 function matVec(matrix: number[][], vector: number[]): number[] {
-    return matrix.map((row) => row.reduce((sum, value, j) => sum + value * (vector[j] as number), 0));
+    return matrix.map((row) => row.reduce((sum, value, j) => sum + value * (vector[j] ?? 0), 0));
 }
 
 /** Exact dense solve used to report the reference residual. */
 export function exactSolve(matrix: number[][], rhs: number[]): number[] {
     const n = rhs.length;
-    const A = matrix.map((row, i) => [...row, rhs[i] as number]);
+    const A = Array.from({ length: n }, (_, i) => [
+        ...Array.from({ length: n }, (_, j) => matrix[i]?.[j] ?? 0),
+        rhs[i] ?? 0,
+    ]);
     for (let col = 0; col < n; col += 1) {
         let pivot = col;
         for (let row = col + 1; row < n; row += 1) {
-            if (Math.abs((A[row] as number[])[col] as number) > Math.abs((A[pivot] as number[])[col] as number)) {
+            if (Math.abs(A[row]![col] ?? 0) > Math.abs(A[pivot]![col] ?? 0)) {
                 pivot = row;
             }
         }
-        [A[col], A[pivot]] = [A[pivot] as number[], A[col] as number[]];
-        const pv = (A[col] as number[])[col] as number;
+        [A[col], A[pivot]] = [A[pivot]!, A[col]!];
+        const pv = A[col]![col] ?? 0;
+        if (Math.abs(pv) < 1e-12) {
+            continue;
+        }
         for (let j = col; j <= n; j += 1) {
-            (A[col] as number[])[j] = (A[col] as number[])[j] as number / pv;
+            A[col]![j] = (A[col]![j] ?? 0) / pv;
         }
         for (let row = 0; row < n; row += 1) {
             if (row === col) {
                 continue;
             }
-            const factor = (A[row] as number[])[col] as number;
+            const factor = A[row]![col] ?? 0;
             for (let j = col; j <= n; j += 1) {
-                (A[row] as number[])[j] = (A[row] as number[])[j] as number - factor * ((A[col] as number[])[j] as number);
+                A[row]![j] = (A[row]![j] ?? 0) - factor * (A[col]![j] ?? 0);
             }
         }
     }
-    return A.map((row) => (row[n] as number));
+    return A.map((row) => row[n] ?? 0);
 }
 
 function norm(values: number[]): number {
@@ -68,7 +74,10 @@ function makeBars(vector: number[], residual: number, active: number): VisualEnt
     return [...vector, residual].map((value, index) => ({
         id: `bar-${index}`,
         type: "bar" as const,
-        label: index < vector.length ? `x${index}=${value.toFixed(5)}` : `residual=${value.toExponential(2)}`,
+        label:
+            index < vector.length
+                ? `x${index}=${value.toFixed(5)}`
+                : `residual=${value.toExponential(2)}`,
         value,
         state: index === active ? "comparing" : "idle",
         x: 0,
@@ -80,19 +89,25 @@ function makeBars(vector: number[], residual: number, active: number): VisualEnt
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        matrix?: number[][];
-        rhs?: number[];
-        lower?: number;
-        upper?: number;
-        steps?: number;
-    } | null) ?? {};
-    const matrix = Array.isArray(task.matrix) && task.matrix.length > 0
-        ? task.matrix.map((row) => row.map(Number))
-        : [[4, 1], [1, 3]];
-    const rhs = Array.isArray(task.rhs) && task.rhs.length === matrix.length
-        ? task.rhs.map(Number)
-        : [1, 2];
+    const task =
+        (input as {
+            matrix?: number[][];
+            rhs?: number[];
+            lower?: number;
+            upper?: number;
+            steps?: number;
+        } | null) ?? {};
+    const matrix =
+        Array.isArray(task.matrix) && task.matrix.length > 0
+            ? task.matrix.map((row) => row.map(Number))
+            : [
+                  [4, 1],
+                  [1, 3],
+              ];
+    const rhs =
+        Array.isArray(task.rhs) && task.rhs.length === matrix.length
+            ? task.rhs.map(Number)
+            : [1, 2];
     const steps = Math.min(40, Math.max(1, Math.floor(Number(task.steps ?? 16)) || 16));
     const reference = exactSolve(matrix, rhs);
     const a = typeof task.lower === "number" ? task.lower : 2;
@@ -116,10 +131,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const residuals: number[] = [norm(rhs)];
     for (let k = 0; k < steps; k += 1) {
         const Ax = matVec(matrix, x);
-        const r = rhs.map((value, i) => value - (Ax[i] as number));
+        const r = rhs.map((value, i) => value - (Ax[i] ?? 0));
         const omega = factors[k] as number;
-        x = x.map((value, i) => value + omega * (r[i] as number));
-        const residual = norm(rhs.map((value, i) => value - (matVec(matrix, x)[i] as number)));
+        x = x.map((value, i) => value + omega * (r[i] ?? 0));
+        const residual = norm(rhs.map((value, i) => value - (matVec(matrix, x)[i] ?? 0)));
         residuals.push(residual);
         yield {
             stepNumber: step,
@@ -134,7 +149,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 x: [...x],
                 omega,
                 iteration: k + 1,
-                errorToExact: norm(x.map((value, i) => value - (reference[i] as number))),
+                errorToExact: norm(x.map((value, i) => value - (reference[i] ?? 0))),
             },
         };
         step += 1;
@@ -145,7 +160,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(x, finalResidual, -1),
         edges: [],
-        description: `After ${steps} steps the residual is ${finalResidual.toExponential(3)} versus ${(norm(rhs)).toExponential(3)} initially.`,
+        description: `After ${steps} steps the residual is ${finalResidual.toExponential(3)} versus ${norm(rhs).toExponential(3)} initially.`,
         codeLineNumber: 5,
         layout: "array",
         meta: {
@@ -189,7 +204,16 @@ const module: AlgorithmModule = {
     name: "Chebyshev Acceleration",
     category: "numerical-optimization",
     complexity: { time: "O(steps * n^2)", space: "O(n + steps)" },
-    defaultInput: { matrix: [[4, 1], [1, 3]], rhs: [1, 2], lower: 2, upper: 5, steps: 16 },
+    defaultInput: {
+        matrix: [
+            [4, 1],
+            [1, 3],
+        ],
+        rhs: [1, 2],
+        lower: 2,
+        upper: 5,
+        steps: 16,
+    },
     visualType: "array",
     run,
     pseudocode: [

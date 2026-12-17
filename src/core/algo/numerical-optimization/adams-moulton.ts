@@ -105,7 +105,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makePoints({ t: result.t.slice(0, i + 1), y: result.y.slice(0, i + 1) }),
             edges: [],
             description: `Step ${i}: at t=${(result.t[i] ?? 0).toFixed(3)} the predictor-corrector gives y=${(result.y[i] ?? 0).toFixed(8)}.`,
-            codeLineNumber: i === 1 ? 1 : 4,
+            codeLineNumber: i === 1 ? 1 : i === 2 ? 2 : 3 + ((i - 3) % 4),
             layout: "point",
             meta: { equation: label, h, steps, step: i, t: result.t[i] ?? 0, y: result.y[i] ?? 0 },
         };
@@ -118,7 +118,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makePoints(result),
         edges: [],
         description: `Finished at t=${finalT.toFixed(3)} with y=${finalY.toFixed(8)}; the method is third order accurate.`,
-        codeLineNumber: 6,
+        codeLineNumber: 7,
         layout: "point",
         meta: { equation: label, h, steps, step: steps, t: finalT, y: finalY },
     };

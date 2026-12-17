@@ -44,14 +44,34 @@ function nonlinearity(y: number, forcing: number, mode: Mode): number {
     return forcing * y * y * y;
 }
 
+/** Keep the displayed trajectory finite when the ODE blows up in finite time. */
+const STATE_LIMIT = 1e6;
+function clampState(value: number): number {
+    if (!Number.isFinite(value)) return value > 0 ? STATE_LIMIT : value < 0 ? -STATE_LIMIT : 0;
+    return Math.max(-STATE_LIMIT, Math.min(STATE_LIMIT, value));
+}
+
 /** One exponential Euler step. */
-export function exponentialStep(y: number, lambda: number, h: number, forcing: number, mode: Mode): number {
+export function exponentialStep(
+    y: number,
+    lambda: number,
+    h: number,
+    forcing: number,
+    mode: Mode,
+): number {
     const { exponential, phi1 } = expPhi(lambda * h);
-    return exponential * y + h * phi1 * nonlinearity(y, forcing, mode);
+    return clampState(exponential * y + h * phi1 * nonlinearity(y, forcing, mode));
 }
 
 /** Independent fine-step classical RK4 reference for the whole trajectory. */
-export function rk4Reference(lambda: number, h: number, steps: number, y0: number, forcing: number, mode: Mode): number[] {
+export function rk4Reference(
+    lambda: number,
+    h: number,
+    steps: number,
+    y0: number,
+    forcing: number,
+    mode: Mode,
+): number[] {
     const substeps = 40;
     const dt = h / substeps;
     let y = y0;
@@ -64,6 +84,7 @@ export function rk4Reference(lambda: number, h: number, steps: number, y0: numbe
             const k3 = f(y + (dt / 2) * k2);
             const k4 = f(y + dt * k3);
             y += (dt / 6) * (k1 + 2 * k2 + 2 * k3 + k4);
+            y = clampState(y);
         }
         values.push(y);
     }
@@ -86,10 +107,15 @@ function makeBars(values: number[], active: number): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        lambda?: number; h?: number; steps?: number; y0?: number;
-        forcing?: number; mode?: Mode;
-    } | null) ?? {};
+    const task =
+        (input as {
+            lambda?: number;
+            h?: number;
+            steps?: number;
+            y0?: number;
+            forcing?: number;
+            mode?: Mode;
+        } | null) ?? {};
     const lambda = Number(task.lambda ?? -2);
     const h = Math.max(1e-6, Number(task.h ?? 0.05));
     const steps = Math.min(200, Math.max(1, Math.floor(Number(task.steps ?? 30)) || 30));
@@ -124,7 +150,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             codeLineNumber: 3,
             layout: "array",
             meta: {
-                lambda, h, mode, active: i,
+                lambda,
+                h,
+                mode,
+                active: i,
                 values: [...values],
                 reference: [...reference],
                 current: y,
@@ -144,7 +173,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         codeLineNumber: 5,
         layout: "array",
         meta: {
-            lambda, h, steps, mode,
+            lambda,
+            h,
+            steps,
+            mode,
             values: [...values],
             reference: [...reference],
             finalValue: values[steps] as number,

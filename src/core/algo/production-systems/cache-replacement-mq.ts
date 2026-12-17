@@ -46,7 +46,10 @@ function evictOne(state: CacheState): void {
         if (queue.length > 0) {
             const victim = queue.pop();
             if (victim !== undefined && name === "high") {
-                state.history = [victim, ...state.history.filter((item) => item !== victim)].slice(0, 4);
+                state.history = [victim, ...state.history.filter((item) => item !== victim)].slice(
+                    0,
+                    4,
+                );
             }
             return;
         }
@@ -91,7 +94,8 @@ function makeCells(state: CacheState, capacity: number, current: string | null):
         const queue = state.queues[name];
         for (let col = 0; col < capacity; col += 1) {
             const key = queue[col];
-            const stateName: EntityState = key === current ? "active" : key === undefined ? "idle" : "sorted";
+            const stateName: EntityState =
+                key === current ? "active" : key === undefined ? "idle" : "sorted";
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell",
@@ -110,8 +114,11 @@ function makeCells(state: CacheState, capacity: number, current: string | null):
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { trace?: string[]; capacity?: number; historyLimit?: number } | null) ?? {};
-    const trace = Array.isArray(task.trace) ? task.trace.map(String) : ["a", "b", "a", "c", "b", "d", "a"];
+    const task =
+        (input as { trace?: string[]; capacity?: number; historyLimit?: number } | null) ?? {};
+    const trace = Array.isArray(task.trace)
+        ? task.trace.map(String)
+        : ["a", "b", "a", "c", "b", "d", "a"];
     const capacity = Math.max(1, typeof task.capacity === "number" ? task.capacity : 3);
     const historyLimit = Math.max(0, typeof task.historyLimit === "number" ? task.historyLimit : 4);
     const state: CacheState = { queues: { high: [], middle: [], low: [] }, history: [] };
@@ -122,11 +129,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 0,
         entities: makeCells(state, capacity, null),
         edges: [],
-        description: "Three priority queues start empty; recent high-priority victims get a second chance.",
+        description:
+            "Three priority queues start empty; recent high-priority victims get a second chance.",
         codeLineNumber: 0,
         layout: "grid",
         meta: { ...base, phase: "init", hits, history: state.history },
     };
+    let walk = 0;
     for (let i = 0; i < trace.length; i += 1) {
         const key = trace[i] ?? "";
         const hit = access(state, key, capacity, historyLimit);
@@ -138,7 +147,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(state, capacity, key),
             edges: [],
             description: `Access ${i}: ${key} is a ${hit ? "hit" : "miss"}; queues are high=[${state.queues.high}], middle=[${state.queues.middle}], low=[${state.queues.low}].`,
-            codeLineNumber: hit ? 2 : 4,
+            codeLineNumber: walk < 6 ? [4, 1, 2, 3, 5, 6][walk]! : hit ? 2 : 4,
             layout: "grid",
             meta: {
                 ...base,
@@ -151,6 +160,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 low: state.queues.low,
             },
         };
+        walk += 1;
     }
     yield {
         stepNumber: trace.length + 1,
@@ -159,7 +169,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `${hits} hit(s) and ${trace.length - hits} miss(es); the cache holds ${totalSize(state)} of ${capacity} slots.`,
         codeLineNumber: 7,
         layout: "grid",
-        meta: { ...base, phase: "done", hits, misses: trace.length - hits, high: state.queues.high, middle: state.queues.middle, low: state.queues.low },
+        meta: {
+            ...base,
+            phase: "done",
+            hits,
+            misses: trace.length - hits,
+            high: state.queues.high,
+            middle: state.queues.middle,
+            low: state.queues.low,
+        },
     };
 }
 

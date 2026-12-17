@@ -115,7 +115,7 @@ export function activeSetQP(problem: QPProblem, x0: number[], maxIterations = 30
         const size = n + W.length;
         const kkt = Array.from({ length: size }, () => Array<number>(size).fill(0));
         for (let i = 0; i < n; i += 1) {
-            for (let j = 0; j < n; j += 1) kkt[i]![j] = problem.G[i]![j] ?? 0;
+            for (let j = 0; j < n; j += 1) kkt[i]![j] = problem.G[i]?.[j] ?? 0;
         }
         W.forEach((index, k) => {
             const row = problem.A[index] ?? [];

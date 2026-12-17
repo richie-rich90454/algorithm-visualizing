@@ -50,12 +50,7 @@ function thomas(a: number[], b: number[], c: number[], d: number[]): number[] {
 }
 
 /** Evaluate a natural cubic spline at t using knots and second derivatives. */
-function evaluate(
-    xs: number[],
-    ys: number[],
-    m: number[],
-    t: number,
-): number {
+function evaluate(xs: number[], ys: number[], m: number[], t: number): number {
     const n = xs.length;
     let i = 0;
     while (i < n - 2 && (xs[i + 1] ?? 0) < t) {
@@ -71,10 +66,10 @@ function evaluate(
     const a = (xi1 - t) / h;
     const b = (t - xi) / h;
     return (
-        mi * a * a * a * h * h / 6 +
-        mi1 * b * b * b * h * h / 6 +
-        (yi - mi * h * h / 6) * a +
-        (yi1 - mi1 * h * h / 6) * b
+        (mi * a * a * a * h * h) / 6 +
+        (mi1 * b * b * b * h * h) / 6 +
+        (yi - (mi * h * h) / 6) * a +
+        (yi1 - (mi1 * h * h) / 6) * b
     );
 }
 
@@ -85,7 +80,11 @@ function makeBars(values: number[], filled: number): VisualEntity[] {
         type: "bar" as const,
         label: index < filled ? value.toFixed(4) : "",
         value: index < filled ? value : 0,
-        state: (index < filled ? "sorted" : index === filled ? "comparing" : "unvisited") as EntityState,
+        state: (index < filled
+            ? "sorted"
+            : index === filled
+              ? "comparing"
+              : "unvisited") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -96,9 +95,7 @@ function makeBars(values: number[], filled: number): VisualEntity[] {
 
 /** The natural cubic spline generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { points?: Array<[number, number]>; samples?: number } | null
-    ) ?? {};
+    const task = (input as { points?: Array<[number, number]>; samples?: number } | null) ?? {};
     const raw = Array.isArray(task.points) ? task.points : [];
     const points: Array<[number, number]> =
         raw.length >= 2
@@ -116,7 +113,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const h: number[] = [];
     for (let i = 0; i < n - 1; i += 1) {
-        h.push((xs[i + 1] ?? 0) - (xs[i] ?? 0));
+        h.push((xs[i + 1] ?? 0) - (xs[i] ?? 0) || 1);
     }
 
     const m = Array.from({ length: n }, () => 0);
@@ -185,7 +182,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(sampleValues, sampleValues.length),
         edges: [],
-        description: "The finished spline passes through every knot with matching first and second derivatives and zero curvature at the ends.",
+        description:
+            "The finished spline passes through every knot with matching first and second derivatives and zero curvature at the ends.",
         codeLineNumber: 6,
         layout: "array",
         meta: {
