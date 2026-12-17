@@ -13,7 +13,10 @@ function erf(x: number): number {
     const sign = x < 0 ? -1 : 1;
     const ax = Math.abs(x);
     const t = 1 / (1 + 0.3275911 * ax);
-    const poly = ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t;
+    const poly =
+        ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t +
+            0.254829592) *
+        t;
     return sign * (1 - poly * Math.exp(-ax * ax));
 }
 
@@ -23,11 +26,13 @@ function normalCdf(x: number, mu: number, sigma: number): number {
 
 function kuiperTail(lambda: number): number {
     if (lambda <= 0) return 1;
+    // Kuiper's asymptotic tail: 2 sum (4 k^2 lambda^2 - 1) exp(-2 k^2 lambda^2).
     let total = 0;
     for (let k = 1; k <= 100; k += 1) {
-        const term = Math.exp(-2 * k * k * lambda * lambda);
-        total += (k % 2 === 1 ? 1 : -1) * term;
-        if (term < 1e-15) break;
+        const squared = 2 * k * k * lambda * lambda;
+        const term = (2 * squared - 1) * Math.exp(-squared);
+        total += term;
+        if (Math.abs(term) < 1e-15) break;
     }
     return Math.min(1, Math.max(0, 2 * total));
 }
@@ -60,14 +65,18 @@ function makeBars(sorted: number[], highlight: number, done: boolean): VisualEnt
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { data?: number[]; distribution?: string; mu?: number; sigma?: number } | null) ?? {};
+    const task =
+        (input as { data?: number[]; distribution?: string; mu?: number; sigma?: number } | null) ??
+        {};
     const data = cleanData(task.data);
     const distribution = task.distribution === "normal" ? "normal" : "uniform";
     const mu = Number(task.mu ?? 0) || 0;
     const sigma = Math.max(1e-6, Number(task.sigma ?? 1) || 1);
     const sorted = [...data].sort((a, b) => a - b);
     const n = sorted.length;
-    const cdf = sorted.map((value) => (distribution === "normal" ? normalCdf(value, mu, sigma) : Math.min(1, Math.max(0, value))));
+    const cdf = sorted.map((value) =>
+        distribution === "normal" ? normalCdf(value, mu, sigma) : Math.min(1, Math.max(0, value)),
+    );
     const ecdf = sorted.map((_, i) => (i + 1) / n);
     let dPlus = 0;
     let dMinus = 0;
@@ -90,7 +99,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const pValue = kuiperTail(lambda);
     let step = 0;
 
-    const emit = (highlight: number, line: number, phase: string, description: string, extra: Record<string, number | string | boolean | number[]>, done = false): VisualFrame => {
+    const emit = (
+        highlight: number,
+        line: number,
+        phase: string,
+        description: string,
+        extra: Record<string, number | string | boolean | number[]>,
+        done = false,
+    ): VisualFrame => {
         const frame: VisualFrame = {
             stepNumber: step,
             entities: makeBars(sorted, highlight, done),
@@ -121,22 +137,53 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit(-1, 0, "sort", `Sort the ${n} sample values and fix the hypothesized ${distribution} distribution.`, {});
+    yield emit(
+        -1,
+        0,
+        "sort",
+        `Sort the ${n} sample values and fix the hypothesized ${distribution} distribution.`,
+        {},
+    );
 
     let runningPlus = 0;
     let runningMinus = 0;
     for (let i = 0; i < n; i += 1) {
         runningPlus = Math.max(runningPlus, (i + 1) / n - (cdf[i] ?? 0));
         runningMinus = Math.max(runningMinus, (cdf[i] ?? 0) - i / n);
-        yield emit(i, 1, "ecdf", `Value ${sorted[i]?.toFixed(3)}: empirical ${((i + 1) / n).toFixed(3)} versus hypothesized ${(cdf[i] ?? 0).toFixed(3)}.`, { runningPlus, runningMinus });
+        yield emit(
+            i,
+            1,
+            "ecdf",
+            `Value ${sorted[i]?.toFixed(3)}: empirical ${((i + 1) / n).toFixed(3)} versus hypothesized ${(cdf[i] ?? 0).toFixed(3)}.`,
+            { runningPlus, runningMinus },
+        );
     }
 
-    yield emit(dPlusIndex, 2, "d-plus", `Largest positive gap D+ is ${dPlus.toFixed(4)} at index ${dPlusIndex}.`, {});
-    yield emit(dMinusIndex, 3, "d-minus", `Largest negative gap D- is ${dMinus.toFixed(4)} at index ${dMinusIndex}.`, {});
+    yield emit(
+        dPlusIndex,
+        2,
+        "d-plus",
+        `Largest positive gap D+ is ${dPlus.toFixed(4)} at index ${dPlusIndex}.`,
+        {},
+    );
+    yield emit(
+        dMinusIndex,
+        3,
+        "d-minus",
+        `Largest negative gap D- is ${dMinus.toFixed(4)} at index ${dMinusIndex}.`,
+        {},
+    );
     yield emit(-1, 4, "statistic", `Kuiper statistic V = D+ + D- = ${v.toFixed(4)}.`, {});
     yield emit(-1, 5, "lambda", `Small-sample correction gives lambda = ${lambda.toFixed(4)}.`, {});
     yield emit(-1, 6, "p-value", `Asymptotic tail series gives p-value ${pValue.toFixed(6)}.`, {});
-    yield emit(-1, 7, "done", `Done: V ${v.toFixed(4)} with p-value ${pValue.toFixed(6)}.`, {}, true);
+    yield emit(
+        -1,
+        7,
+        "done",
+        `Done: V ${v.toFixed(4)} with p-value ${pValue.toFixed(6)}.`,
+        {},
+        true,
+    );
 }
 
 const module: AlgorithmModule = {

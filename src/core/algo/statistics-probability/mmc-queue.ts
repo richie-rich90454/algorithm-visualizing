@@ -144,7 +144,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const arrivals = typeof task.arrivals === "number" && task.arrivals > 0 ? task.arrivals : 2;
     const service = typeof task.service === "number" && task.service > 0 ? task.service : 1.5;
     const servers =
-        typeof task.servers === "number" && task.servers >= 1 ? Math.floor(task.servers) : 3;
+        typeof task.servers === "number" && task.servers >= 1
+            ? Math.min(20, Math.floor(task.servers))
+            : 3;
 
     const offered = arrivals / service;
     const rho = offered / servers;

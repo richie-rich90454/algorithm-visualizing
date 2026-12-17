@@ -80,7 +80,14 @@ function makeCells(snapshot: Snapshot): VisualEntity[] {
     const entities: VisualEntity[] = [];
     const N = snapshot.pooled.length;
     const width = Math.max(N, snapshot.observedSpans.length, 4);
-    const cell = (row: number, col: number, label: string, value: number, state: EntityState, metadata: Record<string, number | string>): void => {
+    const cell = (
+        row: number,
+        col: number,
+        label: string,
+        value: number,
+        state: EntityState,
+        metadata: Record<string, number | string>,
+    ): void => {
         entities.push({
             id: `cell-${row}-${col}`,
             type: "cell",
@@ -98,38 +105,87 @@ function makeCells(snapshot: Snapshot): VisualEntity[] {
     for (let col = 0; col < width; col += 1) {
         if (col < N) {
             const group = snapshot.groups[col] ?? "x";
-            cell(0, col, `${(snapshot.pooled[col] ?? 0).toFixed(1)}`, snapshot.pooled[col] ?? 0, group === "x" ? "active" : "visited", { kind: "pooled", group });
-            cell(1, col, `r${(snapshot.ranks[col] ?? 0).toFixed(1)}`, snapshot.ranks[col] ?? 0, snapshot.mask[col] ? "comparing" : "idle", { kind: "mask" });
+            cell(
+                0,
+                col,
+                `${(snapshot.pooled[col] ?? 0).toFixed(1)}`,
+                snapshot.pooled[col] ?? 0,
+                group === "x" ? "active" : "visited",
+                { kind: "pooled", group },
+            );
+            cell(
+                1,
+                col,
+                `r${(snapshot.ranks[col] ?? 0).toFixed(1)}`,
+                snapshot.ranks[col] ?? 0,
+                snapshot.mask[col] ? "comparing" : "idle",
+                { kind: "mask" },
+            );
         } else {
             cell(0, col, "-", 0, "idle", { kind: "pooled" });
             cell(1, col, "-", 0, "idle", { kind: "mask" });
         }
         if (col < snapshot.observedSpans.length) {
-            cell(2, col, `s=${(snapshot.observedSpans[col] ?? 0).toFixed(1)}`, snapshot.observedSpans[col] ?? 0, "highlight", { kind: "span", index: col });
+            cell(
+                2,
+                col,
+                `s=${(snapshot.observedSpans[col] ?? 0).toFixed(1)}`,
+                snapshot.observedSpans[col] ?? 0,
+                "highlight",
+                { kind: "span", index: col },
+            );
         } else {
             cell(2, col, "-", 0, "idle", { kind: "span" });
         }
     }
 
     const summary = [
-        { label: `S=${snapshot.observedStatistic.toFixed(1)}`, value: snapshot.observedStatistic, state: "sorted" as EntityState },
-        { label: `S*=${snapshot.nullStatistic.toFixed(1)}`, value: snapshot.nullStatistic, state: "comparing" as EntityState },
-        { label: `count=${snapshot.count}`, value: snapshot.count, state: "highlight" as EntityState },
-        { label: `p=${snapshot.pValue.toFixed(4)}`, value: snapshot.pValue, state: snapshot.summaryReady ? "sorted" as EntityState : "idle" as EntityState },
+        {
+            label: `S=${snapshot.observedStatistic.toFixed(1)}`,
+            value: snapshot.observedStatistic,
+            state: "sorted" as EntityState,
+        },
+        {
+            label: `S*=${snapshot.nullStatistic.toFixed(1)}`,
+            value: snapshot.nullStatistic,
+            state: "comparing" as EntityState,
+        },
+        {
+            label: `count=${snapshot.count}`,
+            value: snapshot.count,
+            state: "highlight" as EntityState,
+        },
+        {
+            label: `p=${snapshot.pValue.toFixed(4)}`,
+            value: snapshot.pValue,
+            state: snapshot.summaryReady ? ("sorted" as EntityState) : ("idle" as EntityState),
+        },
     ];
-    summary.forEach((entry, col) => cell(3, col, entry.label, entry.value, entry.state, { kind: "summary", index: col }));
+    summary.forEach((entry, col) =>
+        cell(3, col, entry.label, entry.value, entry.state, { kind: "summary", index: col }),
+    );
     return entities;
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { x?: number[]; y?: number[] } | null) ?? {};
-    const x = Array.isArray(task.x) && task.x.length > 1 ? task.x.map(Number) : [1.2, 1.5, 2, 2.2, 2.6];
-    const y = Array.isArray(task.y) && task.y.length > 1 ? task.y.map(Number) : [0.5, 3, 4.2, 5.5, 6.1];
+    // shortcut: exact enumeration is exponential in N, so cap each sample at 6 (N <= 12)
+    const x =
+        Array.isArray(task.x) && task.x.length > 1
+            ? task.x.map(Number).slice(0, 6)
+            : [1.2, 1.5, 2, 2.2, 2.6];
+    const y =
+        Array.isArray(task.y) && task.y.length > 1
+            ? task.y.map(Number).slice(0, 6)
+            : [0.5, 3, 4.2, 5.5, 6.1];
     const n = x.length;
     const m = y.length;
     const N = n + m;
 
-    const pooledItems = [...x.map((value) => ({ value, group: "x" })), ...y.map((value) => ({ value, group: "y" }))].sort((a, b) => a.value - b.value);
+    const pooledItems = [
+        ...x.map((value) => ({ value, group: "x" })),
+        ...y.map((value) => ({ value, group: "y" })),
+    ].sort((a, b) => a.value - b.value);
     const pooled = pooledItems.map((item) => item.value);
     const groups = pooledItems.map((item) => item.group);
     const ranks = new Array<number>(N).fill(0);
@@ -141,7 +197,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let t = index; t < end; t += 1) ranks[t] = average;
         index = end;
     }
-    const ranksX = groups.map((group, position) => ({ group, rank: ranks[position] ?? 0 })).filter((item) => item.group === "x").map((item) => item.rank);
+    const ranksX = groups
+        .map((group, position) => ({ group, rank: ranks[position] ?? 0 }))
+        .filter((item) => item.group === "x")
+        .map((item) => item.rank);
 
     const h = Math.min(n, Math.max(2, n - 2));
     const observedSubsets = combinations(n, h);
@@ -180,7 +239,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const frame = (description: string, codeLineNumber: number): VisualFrame => ({
         stepNumber: step,
-        entities: makeCells({ pooled, groups, ranks, mask, observedSpans, observedStatistic, nullStatistic, count, pValue, assignments: assignments.length, summaryReady }),
+        entities: makeCells({
+            pooled,
+            groups,
+            ranks,
+            mask,
+            observedSpans,
+            observedStatistic,
+            nullStatistic,
+            count,
+            pValue,
+            assignments: assignments.length,
+            summaryReady,
+        }),
         edges: [],
         description,
         codeLineNumber,
@@ -191,16 +262,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(`Pool ${n} and ${m} observations for ${N} values and prepare ranks.`, 0);
     step += 1;
 
-    yield frame(`Ranks run from 1 to ${N}; the first sample owns ranks [${ranksX.map((r) => r.toFixed(1)).join(", ")}].`, 1);
+    yield frame(
+        `Ranks run from 1 to ${N}; the first sample owns ranks [${ranksX.map((r) => r.toFixed(1)).join(", ")}].`,
+        1,
+    );
     step += 1;
 
     for (let subset = 0; subset < observedSubsets.length; subset += 1) {
         runningSpan += observedSpans[subset] ?? 0;
-        yield frame(`Subset ${subset} has span ${(observedSpans[subset] ?? 0).toFixed(1)}; running sum ${runningSpan.toFixed(1)}.`, 2);
+        yield frame(
+            `Subset ${subset} has span ${(observedSpans[subset] ?? 0).toFixed(1)}; running sum ${runningSpan.toFixed(1)}.`,
+            2,
+        );
         step += 1;
     }
 
-    yield frame(`Observed span sum is ${observedStatistic.toFixed(1)} over ${observedSubsets.length} subsets.`, 3);
+    yield frame(
+        `Observed span sum is ${observedStatistic.toFixed(1)} over ${observedSubsets.length} subsets.`,
+        3,
+    );
     step += 1;
 
     yield frame(`Enumerate all ${assignments.length} ways to give the first sample ${n} ranks.`, 4);
@@ -212,18 +292,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const position of choice) mask[position] = true;
         nullStatistic = nullStatistics[assignment] ?? 0;
         if (nullStatistic <= observedStatistic + 1e-12) count += 1;
-        yield frame(`Assignment ${assignment + 1}: span sum ${nullStatistic.toFixed(1)}; ${count} at most observed.`, 5);
+        yield frame(
+            `Assignment ${assignment + 1}: span sum ${nullStatistic.toFixed(1)}; ${count} at most observed.`,
+            5,
+        );
         step += 1;
     }
 
     summaryReady = true;
-    yield frame(`${count} of ${assignments.length} assignments are at most the observed statistic.`, 6);
+    yield frame(
+        `${count} of ${assignments.length} assignments are at most the observed statistic.`,
+        6,
+    );
     step += 1;
 
     yield frame(`Exact lower-tail p-value is ${pValue.toFixed(4)}.`, 7);
     step += 1;
 
-    yield frame(`Done: Moses span sum ${observedStatistic.toFixed(1)} with p = ${pValue.toFixed(4)}.`, 8);
+    yield frame(
+        `Done: Moses span sum ${observedStatistic.toFixed(1)} with p = ${pValue.toFixed(4)}.`,
+        8,
+    );
 }
 
 const module: AlgorithmModule = {

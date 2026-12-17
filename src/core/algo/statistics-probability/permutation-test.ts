@@ -77,10 +77,15 @@ function makeBars(
 /** The exact permutation test generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as TestInput | null) ?? {};
+    // shortcut: exact enumeration is 2^m, so cap each group at 7 (m <= 14)
     const groupA =
-        Array.isArray(task.groupA) && task.groupA.length > 0 ? [...task.groupA] : [1, 2, 3, 4];
+        Array.isArray(task.groupA) && task.groupA.length > 0
+            ? task.groupA.slice(0, 7)
+            : [1, 2, 3, 4];
     const groupB =
-        Array.isArray(task.groupB) && task.groupB.length > 0 ? [...task.groupB] : [5, 6, 7, 8];
+        Array.isArray(task.groupB) && task.groupB.length > 0
+            ? task.groupB.slice(0, 7)
+            : [5, 6, 7, 8];
     const n1 = groupA.length;
     const n2 = groupB.length;
     const pooled = [...groupA, ...groupB];

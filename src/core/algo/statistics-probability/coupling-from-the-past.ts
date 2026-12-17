@@ -75,9 +75,8 @@ function makeBars(chains: number[], coalesced: boolean): VisualEntity[] {
 
 /** Propp-Wilson coupling from the past with window doubling. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { transition?: number[][]; seed?: number; maxDepth?: number } | null
-    ) ?? {};
+    const task =
+        (input as { transition?: number[][]; seed?: number; maxDepth?: number } | null) ?? {};
     const transition: number[][] = task.transition ?? [
         [0.9, 0.1],
         [0.1, 0.9],
@@ -90,6 +89,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let chains = [...allStates];
     let depth = 1;
+    let draws: number[] = [];
     let steps = 0;
     let coalesced = false;
     let stepNumber = 0;
@@ -105,6 +105,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     while (depth <= maxDepth) {
+        // Nested windows: keep the draws already used for the last depth steps and
+        // prepend fresh ones, so every window is an extension of the previous map.
+        draws = [...Array.from({ length: depth - draws.length }, () => random()), ...draws];
         yield {
             stepNumber: stepNumber++,
             entities: makeBars(chains, false),
@@ -127,7 +130,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
 
         for (let t = 0; t < depth; t += 1) {
-            const uniform = random();
+            const uniform = draws[t] ?? 0;
             chains = chains.map((state) => nextState(transition[state] ?? [], uniform));
             steps += 1;
             yield {
@@ -137,7 +140,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Step ${t + 1} of ${depth} with shared draw ${uniform.toFixed(4)}: [${chains.join(", ")}].`,
                 codeLineNumber: 3,
                 layout: "array",
-                meta: { depth, offset: t + 1, uniform: Number(uniform.toFixed(6)), chains: [...chains] },
+                meta: {
+                    depth,
+                    offset: t + 1,
+                    uniform: Number(uniform.toFixed(6)),
+                    chains: [...chains],
+                },
             };
         }
 
