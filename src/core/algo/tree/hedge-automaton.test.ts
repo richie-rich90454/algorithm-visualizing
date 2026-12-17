@@ -41,10 +41,7 @@ function runNfa(auto: Auto, word: number[]): number[] {
  * Independent oracle stated as explicit predicates over child-state words,
  * not by reusing the module's bottom-up state computation.
  */
-function oracle(
-    node: Node,
-    language: (label: string, word: number[]) => number[],
-): number[] {
+function oracle(node: Node, language: (label: string, word: number[]) => number[]): number[] {
     const childStates = (node.children ?? []).map((child) => oracle(child, language));
     const words = childStates.reduce<number[][]>(
         (acc, set) => acc.flatMap((prefix) => set.map((state) => [...prefix, state])),
@@ -122,6 +119,25 @@ describe("HedgeAutomatonMembership", () => {
         // The supplied NFA and the predicate agree on these words.
         expect(runNfa(automata["x"]!, [0, 2])).toEqual([1]);
         expect(runNfa(automata["x"]!, [0, 0])).toEqual([]);
+    });
+
+    it("keeps per-node states separate when sibling labels repeat", () => {
+        const automata: Record<string, Auto> = {
+            b: { start: 0, accept: [0], transitions: [] },
+        };
+        const tree: Node = {
+            id: "root",
+            label: "b",
+            children: [
+                { id: "leaf1", label: "b" },
+                { id: "inner", label: "b", children: [{ id: "leaf2", label: "b" }] },
+            ],
+        };
+        const last = collect({ tree, automata, finalStates: [0] }).at(-1)!;
+        const state = (id: string): unknown =>
+            last.entities.find((entity) => entity.id === `node-${id}`)?.state;
+        expect(state("leaf1")).toBe("sorted");
+        expect(state("inner")).toBe("error");
     });
 
     it("emits well-formed tree frames covering every pseudocode line", () => {

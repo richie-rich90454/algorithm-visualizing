@@ -123,7 +123,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [0, 3],
         [1, 1],
     ];
-    const theta = Math.PI / 2 / Math.max(1, K.length);
+    const theta = Math.PI / 2 / Math.max(1, K.length, Q.length);
     const { S, z, output } = cosformerFast(Q, K, V, theta);
     const d = S.length;
     const dv = S[0]?.length ?? 0;

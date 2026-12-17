@@ -39,8 +39,16 @@ describe("Hu-Tucker Algorithm", () => {
             checkFrames(frames);
             expect(frames[frames.length - 1]?.meta["optimalCost"]).toBe(optimalCost(weights));
         }
+        let seed = 12345;
+        const random = (): number => {
+            seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+            return seed / 0x100000000;
+        };
         for (let trial = 0; trial < 12; trial += 1) {
-            const weights = Array.from({ length: 2 + (trial % 5) }, () => 1 + Math.floor(Math.random() * 12));
+            const weights = Array.from(
+                { length: 2 + (trial % 5) },
+                () => 1 + Math.floor(random() * 12),
+            );
             const frames = [...mod.run({ weights })];
             expect(frames[frames.length - 1]?.meta["optimalCost"]).toBe(optimalCost(weights));
         }

@@ -214,7 +214,7 @@ const module: AlgorithmModule = {
             "Rombach et al., High-Resolution Image Synthesis with Latent Diffusion Models, CVPR 2022",
         ],
         workedExample:
-            "For a base feature [0.2, -0.1, 0.4], a control signal [0.4, -0.2], weights mapping it to [0.36, -0.30, 0.28], and scale 1.5, the added residual is [0.54, -0.45, 0.42], so the combined output is [0.74, -0.55, 0.82]. If the weights were zero, the output would stay [0.2, -0.1, 0.4].",
+            "For a base feature [0.2, -0.1, 0.4], a control signal [0.4, -0.2], weights mapping it to [0.28, -0.30, 0.28], and scale 1.5, the added residual is [0.42, -0.45, 0.42], so the combined output is [0.62, -0.55, 0.82]. If the weights were zero, the output would stay [0.2, -0.1, 0.4].",
     },
     id: "controlnet",
     name: "ControlNet Zero-Initialized Conditioning",
