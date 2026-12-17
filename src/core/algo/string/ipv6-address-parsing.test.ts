@@ -18,7 +18,8 @@ function checkFrames(frames: VisualFrame[], coverage = true): void {
         frame.entities.forEach((entity) => expect(entity.id).toBeTruthy());
         lines.add(frame.codeLineNumber as number);
     });
-    if (coverage) for (let i = 0; i < (mod.pseudocode?.length ?? 0); i += 1) expect(lines.has(i)).toBe(true);
+    if (coverage)
+        for (let i = 0; i < (mod.pseudocode?.length ?? 0); i += 1) expect(lines.has(i)).toBe(true);
 }
 
 /** Expand an address to a 128-bit integer using a deliberately different route. */
@@ -26,7 +27,10 @@ function referenceValue(address: string): bigint {
     let text = address.split("%")[0] ?? "";
     if (text.includes(".")) {
         const cut = text.lastIndexOf(":");
-        const octets = (text.slice(cut + 1).split(".")).map(Number);
+        const octets = text
+            .slice(cut + 1)
+            .split(".")
+            .map(Number);
         const high = ((octets[0] ?? 0) << 8) | (octets[1] ?? 0);
         const low = ((octets[2] ?? 0) << 8) | (octets[3] ?? 0);
         text = `${text.slice(0, cut)}:${high.toString(16)}:${low.toString(16)}`;
@@ -36,7 +40,11 @@ function referenceValue(address: string): bigint {
     if (halves.length === 2) {
         const left = (halves[0] ?? "").length > 0 ? (halves[0] ?? "").split(":") : [];
         const right = (halves[1] ?? "").length > 0 ? (halves[1] ?? "").split(":") : [];
-        groups = [...left, ...new Array<string>(8 - left.length - right.length).fill("0"), ...right];
+        groups = [
+            ...left,
+            ...new Array<string>(8 - left.length - right.length).fill("0"),
+            ...right,
+        ];
     } else {
         groups = text.split(":");
     }
@@ -67,7 +75,15 @@ describe("IPv6 Address Parsing", () => {
     }
 
     it("rejects malformed addresses without throwing", () => {
-        const bad = ["2001:db8::1::2", "1:2:3", "gggg::1", ":::", "2001:db8:0:0:0:0:0:0:0", ""];
+        const bad = [
+            "2001:db8::1::2",
+            "1:2:3",
+            "gggg::1",
+            ":::",
+            "2001:db8:0:0:0:0:0:0:0",
+            "::1.2.3.4e",
+            "",
+        ];
         for (const address of bad) {
             const frames = [...mod.run({ address })];
             expect(frames.length).toBeGreaterThan(0);
@@ -80,7 +96,9 @@ describe("IPv6 Address Parsing", () => {
     it("is deterministic", () => {
         const first = [...mod.run(mod.defaultInput)];
         const second = [...mod.run(mod.defaultInput)];
-        expect(second.map((frame) => frame.description)).toEqual(first.map((frame) => frame.description));
+        expect(second.map((frame) => frame.description)).toEqual(
+            first.map((frame) => frame.description),
+        );
         expect(second[second.length - 1]?.meta).toEqual(first[first.length - 1]?.meta);
     });
 

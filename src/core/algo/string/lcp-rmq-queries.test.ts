@@ -13,6 +13,27 @@ describe("LCP RMQ Queries", () => {
         expect(Array.isArray((f.value as unknown as { entities: unknown }).entities)).toBe(true);
     });
 
+    it("matches a direct common-prefix count", () => {
+        const text = "banana";
+        for (const [a, b] of [
+            [1, 3],
+            [0, 0],
+            [2, 5],
+            [0, 5],
+        ]) {
+            const frames = [...mod.run({ text, a, b })];
+            let expected = 0;
+            while (
+                a + expected < text.length &&
+                b + expected < text.length &&
+                text[a + expected] === text[b + expected]
+            ) {
+                expected += 1;
+            }
+            expect(frames[frames.length - 1]!.meta["lcpValue"]).toBe(expected);
+        }
+    });
+
     it("finishes and the generator terminates cleanly", () => {
         const g = mod.run(mod.defaultInput);
         let n = 0;

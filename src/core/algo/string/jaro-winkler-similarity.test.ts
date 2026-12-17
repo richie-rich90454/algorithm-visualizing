@@ -13,6 +13,13 @@ describe("Jaro-Winkler", () => {
         expect(Array.isArray((f.value as unknown as { entities: unknown }).entities)).toBe(true);
     });
 
+    it("matches the known MARTHA/MARHTA scores", () => {
+        const frames = [...mod.run({ a: "MARTHA", b: "MARHTA" })];
+        const final = frames[frames.length - 1]!.meta;
+        expect(final["jaro"]).toBeCloseTo(17 / 18, 10);
+        expect(final["winkler"]).toBeCloseTo(173 / 180, 10);
+    });
+
     it("finishes and the generator terminates cleanly", () => {
         const g = mod.run(mod.defaultInput);
         let n = 0;

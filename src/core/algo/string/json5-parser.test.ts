@@ -27,9 +27,12 @@ describe("JSON5 Parser", () => {
         ["'single quoted'", '"single quoted"'],
         ["// comment\n42", "42"],
         ["[1, 2, 3,]", "[1,2,3]"],
-        ["{unquoted: \"value\", hex: 0x10, plus: +5, half: .5,}", '{"unquoted":"value","hex":16,"plus":5,"half":0.5}'],
+        [
+            '{unquoted: "value", hex: 0x10, plus: +5, half: .5,}',
+            '{"unquoted":"value","hex":16,"plus":5,"half":0.5}',
+        ],
         ["{nested: {x: [true, false, null,]}}", '{"nested":{"x":[true,false,null]}}'],
-        ["\"escape\\n\\t\\u0041\\x42\"", '"escape\\n\\tAB"'],
+        ['"escape\\n\\t\\u0041\\x42"', '"escape\\n\\tAB"'],
         ["/* block */ {k: -1.5e2}", '{"k":-150}'],
     ];
 
@@ -46,10 +49,16 @@ describe("JSON5 Parser", () => {
     });
 
     it("reports an error instead of throwing", () => {
-        for (const source of ["{a: }", "[1, 2", "{,}", "tru"]) {
+        for (const source of ["{a: }", "[1, 2", "{,}", "tru", "'abc"]) {
             const meta = finalMeta(source);
             expect(meta["ok"]).toBe(false);
         }
+    });
+
+    it("keeps __proto__ as a plain member", () => {
+        const meta = finalMeta("{__proto__: 1}");
+        expect(meta["ok"]).toBe(true);
+        expect(meta["value"]).toBe('{"__proto__":1}');
     });
 
     it("keeps frames well shaped and references every pseudocode line", () => {

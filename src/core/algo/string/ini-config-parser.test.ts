@@ -21,7 +21,11 @@ function reference(text: string): Record<string, Record<string, string>> {
         const key = line.slice(0, equals).trim();
         let value = line.slice(equals + 1).trim();
         value = value.replace(/\s[;#].*$/, "").trim();
-        if (value.length >= 2 && (value[0] === '"' || value[0] === "'") && value[0] === value[value.length - 1]) {
+        if (
+            value.length >= 2 &&
+            (value[0] === '"' || value[0] === "'") &&
+            value[0] === value[value.length - 1]
+        ) {
             value = value.slice(1, -1);
         }
         out[section] = out[section] ?? {};
@@ -59,7 +63,7 @@ describe("INI Configuration Parser", () => {
         (mod.defaultInput as { text: string }).text,
         "[a]\r\nk=1\r\nk=2",
         "; only a comment",
-        "[s]\nquoted = \"hello world\"\ninline = value ; trailing\n# hash\nempty =",
+        '[s]\nquoted = "hello world"\ninline = value ; trailing\n# hash\nempty =',
         "top = 1\n[s]\nx = 'y'",
     ];
 
@@ -74,8 +78,22 @@ describe("INI Configuration Parser", () => {
 
     it("replaces duplicate keys with the last value", () => {
         const list = frames({ text: "[a]\nk=1\nk=2" });
-        const config = list[list.length - 1]?.meta["config"] as Record<string, Record<string, string>>;
+        const config = list[list.length - 1]?.meta["config"] as Record<
+            string,
+            Record<string, string>
+        >;
         expect(config["a"]?.["k"]).toBe("2");
+    });
+
+    it("does not pollute object prototypes from section names", () => {
+        const list = frames({ text: "[constructor]\nx = 1\n[__proto__]\ny = 2" });
+        const config = list[list.length - 1]?.meta["config"] as Record<
+            string,
+            Record<string, string>
+        >;
+        expect(config["constructor"]?.["x"]).toBe("1");
+        expect(Object.prototype.hasOwnProperty.call(config, "__proto__")).toBe(true);
+        expect(({} as Record<string, unknown>)["y"]).toBeUndefined();
     });
 
     it("reports malformed lines", () => {
@@ -90,6 +108,8 @@ describe("INI Configuration Parser", () => {
         for (const _frame of generator) count += 1;
         expect(count).toBeGreaterThan(1);
         expect(generator.next().done).toBe(true);
-        expect(JSON.stringify(frames(mod.defaultInput))).toBe(JSON.stringify(frames(mod.defaultInput)));
+        expect(JSON.stringify(frames(mod.defaultInput))).toBe(
+            JSON.stringify(frames(mod.defaultInput)),
+        );
     });
 });

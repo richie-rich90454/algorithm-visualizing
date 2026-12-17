@@ -67,7 +67,7 @@ function parse(text: string): Outcome {
         events.push({ pos, codeLine, description });
     };
     const ensureSection = (name: string): Record<string, string> => {
-        if (!config[name]) {
+        if (!Object.prototype.hasOwnProperty.call(config, name)) {
             Object.defineProperty(config, name, {
                 value: {},
                 enumerable: true,
@@ -110,14 +110,22 @@ function parse(text: string): Outcome {
 
         const key = line.slice(0, equals).trim();
         const value = unquote(stripInlineComment(line.slice(equals + 1).trim()));
-        record(lineStart, 5, `Split into key ${JSON.stringify(key)} and value ${JSON.stringify(value)}.`);
+        record(
+            lineStart,
+            5,
+            `Split into key ${JSON.stringify(key)} and value ${JSON.stringify(value)}.`,
+        );
 
         ensureSection(section)[key] = value;
         entries += 1;
         record(lineStart, 6, `Store ${key} = ${value} in "${section}".`);
     });
 
-    record(text.length, 7, `Done: ${entries} entr${entries === 1 ? "y" : "ies"} in ${Object.keys(config).length} section(s).`);
+    record(
+        text.length,
+        7,
+        `Done: ${entries} entr${entries === 1 ? "y" : "ies"} in ${Object.keys(config).length} section(s).`,
+    );
     return { events, config, entries, invalidLines };
 }
 

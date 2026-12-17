@@ -92,7 +92,7 @@ function parseLine(line: string, component: string): Property {
     const colon = valueColon(line);
     const head = colon >= 0 ? line.slice(0, colon) : line;
     const value = colon >= 0 ? line.slice(colon + 1) : "";
-    const [name = "", ...rawParams] = head.split(";");
+    const [name = "", ...rawParams] = splitOutsideQuotes(head, ";");
     const params: Record<string, string> = {};
     for (const raw of rawParams) {
         const equals = raw.indexOf("=");
