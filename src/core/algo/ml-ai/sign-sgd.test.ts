@@ -69,12 +69,26 @@ describe("SignSGD", () => {
     it("moves each parameter by exactly one learning-rate step", () => {
         const input = mod.defaultInput as { points: Point[]; learningRate: number; epochs: number };
         const frames = [...mod.run({ ...input, epochs: 3 })];
-        for (let i = 2; i < frames.length - 1; i += 1) {
-            const prev = frames[i - 1];
-            const cur = frames[i];
-            if (prev && cur && Number(cur.meta["signW"]) !== 0) {
-                const delta = Math.abs(Number(cur.meta["w"]) - Number(prev.meta["w"]));
-                expect(delta).toBeCloseTo(input.learningRate, 12);
+        // Compare the end of each epoch with the end of the previous one: the
+        // run emits several sub-step frames per epoch, so adjacent frames are
+        // not always an update pair.
+        const lastOfEpoch = new Map<number, { w: number; signW: number }>();
+        for (const frame of frames) {
+            const epoch = Number(frame.meta["epoch"]);
+            if (Number.isFinite(epoch)) {
+                lastOfEpoch.set(epoch, {
+                    w: Number(frame.meta["w"]),
+                    signW: Number(frame.meta["signW"]),
+                });
+            }
+        }
+        const epochs = [...lastOfEpoch.keys()].sort((a, b) => a - b);
+        expect(epochs.length).toBeGreaterThan(1);
+        for (let i = 1; i < epochs.length; i += 1) {
+            const prev = lastOfEpoch.get(epochs[i - 1]!);
+            const cur = lastOfEpoch.get(epochs[i]!);
+            if (prev && cur && cur.signW !== 0) {
+                expect(Math.abs(cur.w - prev.w)).toBeCloseTo(input.learningRate, 12);
             }
         }
     });
