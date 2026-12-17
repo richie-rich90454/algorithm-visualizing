@@ -80,12 +80,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const meanC = controls.reduce((s, x) => s + x, 0) / Math.max(1, controls.length);
         let covariance = 0;
         let controlVariance = 0;
-        for (let i = 0; i < rows.length; i += 1) {
+        for (let i = 0; i < view.length; i += 1) {
             covariance += ((targets[i] ?? 0) - meanT) * ((controls[i] ?? 0) - meanC);
             controlVariance += ((controls[i] ?? 0) - meanC) ** 2;
         }
-        covariance /= Math.max(1, rows.length);
-        controlVariance /= Math.max(1, rows.length);
+        covariance /= Math.max(1, view.length);
+        controlVariance /= Math.max(1, view.length);
         const coefficient = controlVariance === 0 ? 0 : covariance / controlVariance;
         const estimate = meanT - coefficient * (meanC - controlMean);
         return {

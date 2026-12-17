@@ -90,7 +90,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const mu = typeof task.mu === "number" ? task.mu : 0;
     const sigma = typeof task.sigma === "number" && task.sigma > 0 ? task.sigma : 1;
     const maxZ = typeof task.maxZ === "number" && task.maxZ > 0 ? task.maxZ : 6;
-    const steps = typeof task.steps === "number" ? Math.max(1, Math.floor(task.steps)) : 12;
+    const steps =
+        typeof task.steps === "number" ? Math.min(500, Math.max(1, Math.floor(task.steps))) : 12;
     const gridZ = Array.from({ length: steps + 1 }, (_, i) => -maxZ + (i * 2 * maxZ) / steps);
     const xs = gridZ.map((z) => mu + sigma * z);
 

@@ -51,7 +51,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { lambda?: number; maxX?: number; steps?: number } | null) ?? {};
     const lambda = typeof task.lambda === "number" && task.lambda > 0 ? task.lambda : 1;
     const maxX = typeof task.maxX === "number" && task.maxX > 0 ? task.maxX : 6;
-    const steps = typeof task.steps === "number" ? Math.max(1, Math.floor(task.steps)) : 12;
+    const steps =
+        typeof task.steps === "number" ? Math.min(500, Math.max(1, Math.floor(task.steps))) : 12;
     const xs = Array.from({ length: steps + 1 }, (_, i) => (i * maxX) / steps);
     const mean = 1 / lambda;
     const variance = 1 / (lambda * lambda);

@@ -51,7 +51,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const xi = typeof task.xi === "number" ? task.xi : 0.2;
     const sigma = typeof task.sigma === "number" && task.sigma > 0 ? task.sigma : 1;
     const mu = typeof task.mu === "number" ? task.mu : 0;
-    const steps = typeof task.steps === "number" ? Math.max(2, Math.floor(task.steps)) : 16;
+    const steps =
+        typeof task.steps === "number" ? Math.min(500, Math.max(2, Math.floor(task.steps))) : 16;
     const maxX = typeof task.maxX === "number" && task.maxX > mu ? task.maxX : mu + 8 * sigma;
     const xs = Array.from({ length: steps + 1 }, (_, i) => mu + ((maxX - mu) * i) / steps);
     const upper = xi < 0 ? mu - sigma / xi : Infinity;
