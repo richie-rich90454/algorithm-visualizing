@@ -121,14 +121,62 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let i = 0; i < weights.length; i += 1) {
+        const x = weights[i] ?? 0;
+        const scaled = x / scale + zeroPoint;
         yield {
             stepNumber: step,
             entities: makeCells(weights, dequant, levels, i, i),
             edges: [],
-            description: `Weight ${i}: ${(weights[i] ?? 0).toFixed(4)} maps to integer ${levels[i]}, dequantizes to ${(dequant[i] ?? 0).toFixed(4)}.`,
-            codeLineNumber: levels[i] === qmin || levels[i] === qmax ? 3 : 2,
+            description: `Weight ${i}: ${x.toFixed(4)} / ${scale.toFixed(4)} + ${zeroPoint} = ${scaled.toFixed(4)}.`,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { ...base, active: i, ...(weightsAfter ? { weightsAfter } : {}) },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeCells(weights, dequant, levels, i, i),
+            edges: [],
+            description: `Weight ${i}: rounded to integer level ${levels[i]}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { ...base, active: i, ...(weightsAfter ? { weightsAfter } : {}) },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeCells(weights, dequant, levels, i, i),
+            edges: [],
+            description: `Weight ${i}: level ${levels[i]} clamped into [${qmin}, ${qmax}].`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { ...base, active: i, ...(weightsAfter ? { weightsAfter } : {}) },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeCells(weights, dequant, levels, i, i),
+            edges: [],
+            description: `Weight ${i}: dequantizes to ${(dequant[i] ?? 0).toFixed(4)}, squared error ${((x - (dequant[i] ?? 0)) ** 2).toFixed(6)}.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: { ...base, active: i, ...(weightsAfter ? { weightsAfter } : {}) },
+        };
+        step += 1;
+    }
+
+    if (gradients) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(weights, dequant, levels, weights.length - 1, -1),
+            edges: [],
+            description: `Straight-through estimator: pass gradient [${gradients.map((g) => g.toFixed(2)).join(", ")}] through the rounding unchanged.`,
+            codeLineNumber: 5,
+            layout: "grid",
+            meta: { ...base, ...(weightsAfter ? { weightsAfter } : {}) },
         };
         step += 1;
     }

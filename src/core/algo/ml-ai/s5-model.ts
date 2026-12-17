@@ -43,8 +43,15 @@ export function s5Discrete(a: number, b: number, dt: number): { aBar: number; bB
 }
 
 /** One recurrence step: advance the state, then read out the output. */
-export function s5Step(state: number[], aBar: number[], bBar: number[], u: number, C: number[], D: number): { state: number[]; output: number } {
-    const next = state.map((s, i) => (s * (aBar[i] ?? 1)) + (bBar[i] ?? 0) * u);
+export function s5Step(
+    state: number[],
+    aBar: number[],
+    bBar: number[],
+    u: number,
+    C: number[],
+    D: number,
+): { state: number[]; output: number } {
+    const next = state.map((s, i) => s * (aBar[i] ?? 1) + (bBar[i] ?? 0) * u);
     let output = D * u;
     for (let i = 0; i < next.length; i += 1) {
         output += (C[i] ?? 0) * (next[i] ?? 0);
@@ -68,7 +75,14 @@ export function s5Scan(input: S5Input): { states: number[][]; outputs: number[];
     for (const u of sequence) {
         const currentDt = Math.max(0.01, dt + dtSlope * u);
         const disc = diagA.map((a, i) => s5Discrete(a, B[i] ?? 1, currentDt));
-        const result = s5Step(state, disc.map((d) => d.aBar), disc.map((d) => d.bBar), u, C, D);
+        const result = s5Step(
+            state,
+            disc.map((d) => d.aBar),
+            disc.map((d) => d.bBar),
+            u,
+            C,
+            D,
+        );
         state = result.state;
         states.push([...state]);
         outputs.push(result.output);
@@ -77,7 +91,13 @@ export function s5Scan(input: S5Input): { states: number[][]; outputs: number[];
     return { states, outputs, steps };
 }
 
-function makeCells(states: number[][], diagA: number[], d: number, T: number, t: number): VisualEntity[] {
+function makeCells(
+    states: number[][],
+    diagA: number[],
+    d: number,
+    T: number,
+    t: number,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let row = 0; row < d; row += 1) {
         for (let col = 0; col < T; col += 1) {
@@ -101,12 +121,14 @@ function makeCells(states: number[][], diagA: number[], d: number, T: number, t:
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as S5Input | null) ?? {};
-    const sequence = Array.isArray(task.sequence) && task.sequence.length > 0
-        ? task.sequence.map(Number)
-        : [1, -0.5, 2, -1.5, 0.5, 0.8];
-    const diagA = Array.isArray(task.diagA) && task.diagA.length > 0
-        ? task.diagA.map(Number)
-        : [-1, -2, -3, -4];
+    const sequence =
+        Array.isArray(task.sequence) && task.sequence.length > 0
+            ? task.sequence.map(Number)
+            : [1, -0.5, 2, -1.5, 0.5, 0.8];
+    const diagA =
+        Array.isArray(task.diagA) && task.diagA.length > 0
+            ? task.diagA.map(Number)
+            : [-1, -2, -3, -4];
     const d = diagA.length;
     const T = sequence.length;
     const result = s5Scan({ ...task, sequence, diagA });
@@ -119,29 +141,83 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `S5 scan over ${T} steps with ${d} diagonal state channels; all states are zero.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: d, cols: T, d, T, t: -1, states: result.states, outputs: result.outputs, rates: diagA },
+        meta: {
+            rows: d,
+            cols: T,
+            d,
+            T,
+            t: -1,
+            states: result.states,
+            outputs: result.outputs,
+            rates: diagA,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells([], diagA, d, T, -1),
+        edges: [],
+        description: `Hidden state initialized to zero in each of the ${d} channel(s).`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: d, cols: T, d, T, t: -1, states: [], outputs: [], rates: diagA },
     };
     step += 1;
 
     for (let t = 0; t < T; t += 1) {
+        const frameMeta = {
+            rows: d,
+            cols: T,
+            d,
+            T,
+            t,
+            steps: result.steps,
+            states: result.states,
+            outputs: result.outputs,
+            rates: diagA,
+        };
         yield {
             stepNumber: step,
             entities: makeCells(result.states, diagA, d, T, t),
             edges: [],
-            description: `Step ${t}: u=${sequence[t]?.toFixed(2)}, dt=${(result.steps[t] ?? 0).toFixed(3)}, output=${(result.outputs[t] ?? 0).toFixed(3)}.`,
-            codeLineNumber: t === 0 ? 2 : 4,
+            description: `Step ${t}: process input u=${(sequence[t] ?? 0).toFixed(2)}.`,
+            codeLineNumber: 2,
             layout: "grid",
-            meta: {
-                rows: d,
-                cols: T,
-                d,
-                T,
-                t,
-                steps: result.steps,
-                states: result.states,
-                outputs: result.outputs,
-                rates: diagA,
-            },
+            meta: frameMeta,
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeCells(result.states, diagA, d, T, t),
+            edges: [],
+            description: `Step ${t}: liquid step size dt=${(result.steps[t] ?? 0).toFixed(3)} derived from the sample.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: frameMeta,
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeCells(result.states, diagA, d, T, t),
+            edges: [],
+            description: `Step ${t}: each channel discretized as Abar = exp(a dt), Bbar = (Abar - 1) / a times b.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: frameMeta,
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeCells(result.states, diagA, d, T, t),
+            edges: [],
+            description: `Step ${t}: state advanced per channel; output=${(result.outputs[t] ?? 0).toFixed(3)}.`,
+            codeLineNumber: 5,
+            layout: "grid",
+            meta: frameMeta,
         };
         step += 1;
     }
@@ -153,7 +229,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Completed the scan; final readout y=${(result.outputs[T - 1] ?? 0).toFixed(3)}.`,
         codeLineNumber: 6,
         layout: "grid",
-        meta: { rows: d, cols: T, d, T, t: T - 1, states: result.states, outputs: result.outputs, rates: diagA },
+        meta: {
+            rows: d,
+            cols: T,
+            d,
+            T,
+            t: T - 1,
+            states: result.states,
+            outputs: result.outputs,
+            rates: diagA,
+        },
     };
 }
 

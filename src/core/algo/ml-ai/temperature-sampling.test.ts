@@ -57,8 +57,12 @@ describe("Temperature Sampling", () => {
             checkFrames(frames, input.logits.length);
             const expected = reference(input);
             const meta = frames[frames.length - 1]?.meta;
-            (meta?.["scaled"] as number[]).forEach((value, i) => expect(value).toBeCloseTo(expected.scaled[i] ?? 0, 8));
-            (meta?.["probability"] as number[]).forEach((value, i) => expect(value).toBeCloseTo(expected.probability[i] ?? 0, 8));
+            (meta?.["scaled"] as number[]).forEach((value, i) =>
+                expect(value).toBeCloseTo(expected.scaled[i] ?? 0, 8),
+            );
+            (meta?.["probability"] as number[]).forEach((value, i) =>
+                expect(value).toBeCloseTo(expected.probability[i] ?? 0, 8),
+            );
             expect(Number(meta?.["draw"])).toBeCloseTo(expected.draw, 12);
             expect(meta?.["drawn"]).toBe(expected.drawn);
         }
@@ -67,10 +71,14 @@ describe("Temperature Sampling", () => {
     it("keeps a valid distribution and flattens as temperature grows", () => {
         const input: Input = { logits: [3, 1, -1], temperature: 1, seed: 7 };
         const cold = [...mod.run(input)].at(-1)?.meta?.["probability"] as number[];
-        const hot = [...mod.run({ ...input, temperature: 1e6 })].at(-1)?.meta?.["probability"] as number[];
+        const hot = [...mod.run({ ...input, temperature: 1e6 })].at(-1)?.meta?.[
+            "probability"
+        ] as number[];
         expect(cold.reduce((sum, value) => sum + value, 0)).toBeCloseTo(1, 8);
         expect(hot.reduce((sum, value) => sum + value, 0)).toBeCloseTo(1, 8);
-        expect(Math.max(...hot) - Math.min(...hot)).toBeLessThan(Math.max(...cold) - Math.min(...cold));
+        expect(Math.max(...hot) - Math.min(...hot)).toBeLessThan(
+            Math.max(...cold) - Math.min(...cold),
+        );
         expect(hot[0]).toBeCloseTo(1 / 3, 3);
     });
 

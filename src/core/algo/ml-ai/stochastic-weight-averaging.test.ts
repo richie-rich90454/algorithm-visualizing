@@ -22,7 +22,8 @@ function reference(input: Input) {
     const snapshots: number[][] = [];
     for (let t = 1; t <= input.steps; t += 1) {
         const phase = ((t - 1) % input.cycle) / input.cycle;
-        const lr = input.lrLow + 0.5 * (input.lrHigh - input.lrLow) * (1 + Math.cos(Math.PI * phase));
+        const lr =
+            input.lrLow + 0.5 * (input.lrHigh - input.lrLow) * (1 + Math.cos(Math.PI * phase));
         for (let i = 0; i < theta.length; i += 1) {
             const grad = (theta[i] ?? 0) - (input.target[i] ?? 0);
             const jitter = input.noise * Math.sin((t + 1) * (i + 1) * 0.7);
@@ -30,7 +31,9 @@ function reference(input: Input) {
         }
         if (t % input.cycle === 0) snapshots.push(theta.slice());
     }
-    const avg = input.target.map((_v, i) => snapshots.reduce((s, snap) => s + (snap[i] ?? 0), 0) / snapshots.length);
+    const avg = input.target.map(
+        (_v, i) => snapshots.reduce((s, snap) => s + (snap[i] ?? 0), 0) / snapshots.length,
+    );
     return { theta, snapshots, avg, objective: objective(avg, input.target) };
 }
 
@@ -40,7 +43,9 @@ function checkFrames(frames: VisualFrame[], dim: number): void {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
         expect(frame.entities.length).toBe(3 * dim);
-        expect(frame.entities.every((e) => e.id.length > 0 && Number.isFinite(e.value as number))).toBe(true);
+        expect(
+            frame.entities.every((e) => e.id.length > 0 && Number.isFinite(e.value as number)),
+        ).toBe(true);
         expect(Array.isArray(frame.edges)).toBe(true);
         expect(frame.description.length).toBeGreaterThanOrEqual(10);
         expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);

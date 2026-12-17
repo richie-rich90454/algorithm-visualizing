@@ -28,7 +28,7 @@ function gradient(weights: number[], target: number[]): number[] {
 
 function makeBars(values: number[], labelPrefix: string, active: number): VisualEntity[] {
     return values.map((value, i) => {
-        const state: EntityState = i === active ? "comparing" : (value < 0 ? "active" : "sorted");
+        const state: EntityState = i === active ? "comparing" : value < 0 ? "active" : "sorted";
         return {
             id: `bar-${i}`,
             type: "bar" as const,
@@ -46,19 +46,20 @@ function makeBars(values: number[], labelPrefix: string, active: number): Visual
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<SamInput> | null) ?? {};
-    const weights: number[] = Array.isArray(task.weights) && task.weights.length > 0
-        ? task.weights.slice()
-        : [0, 0, 0];
-    const target: number[] = Array.isArray(task.target) && task.target.length === weights.length
-        ? task.target.slice()
-        : [1, 2, 3];
+    const weights: number[] =
+        Array.isArray(task.weights) && task.weights.length > 0 ? task.weights.slice() : [0, 0, 0];
+    const target: number[] =
+        Array.isArray(task.target) && task.target.length === weights.length
+            ? task.target.slice()
+            : [1, 2, 3];
     const rho = Math.max(0, task.rho ?? 0.5);
     const lr = Math.max(0, task.lr ?? 0.1);
     const d = weights.length;
 
     const grad = gradient(weights, target);
     const gradNorm = Math.sqrt(grad.reduce((sum, g) => sum + g * g, 0));
-    const perturbation = gradNorm > 0 ? grad.map((g) => (rho * g) / gradNorm) : Array(d).fill(0) as number[];
+    const perturbation =
+        gradNorm > 0 ? grad.map((g) => (rho * g) / gradNorm) : (Array(d).fill(0) as number[]);
     const perturbed = weights.map((w, i) => w + perturbation[i]!);
     const gradAtPerturbed = gradient(perturbed, target);
     const nextWeights = weights.map((w, i) => w - lr * gradAtPerturbed[i]!);
@@ -66,7 +67,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const lossAtPerturbed = quadraticLoss(perturbed, target);
     const lossAfter = quadraticLoss(nextWeights, target);
     const ascentGain = grad.reduce((sum, g, i) => sum + g * perturbation[i]!, 0);
-    const base = { d, rho, lr, rows: 1, cols: d, gradNorm, ascentGain, lossBefore, lossAtPerturbed, lossAfter };
+    const base = {
+        d,
+        rho,
+        lr,
+        rows: 1,
+        cols: d,
+        gradNorm,
+        ascentGain,
+        lossBefore,
+        lossAtPerturbed,
+        lossAfter,
+    };
 
     let step = 0;
     yield {
@@ -85,7 +97,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(grad, "g", -1),
         edges: [],
         description: `Computed the gradient and its norm ${gradNorm.toFixed(4)} for the ascent direction.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "array",
         meta: { ...base, weights: weights.slice(), gradient: grad, perturbation, nextWeights },
     };
@@ -95,10 +107,55 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(perturbation, "delta", -1),
         edges: [],
-        description: `Worst-case perturbation has radius ${rho} and raises the loss to ${lossAtPerturbed.toFixed(4)}.`,
-        codeLineNumber: 4,
+        description: `Normalize the gradient to radius ${rho}: perturbation [${perturbation.map((p) => p.toFixed(3)).join(", ")}].`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { ...base, weights: weights.slice(), gradient: grad, perturbation, nextWeights },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(perturbed, "w'", -1),
+        edges: [],
+        description: `Worst-case weights w + delta have loss ${lossAtPerturbed.toFixed(4)}.`,
+        codeLineNumber: 3,
         layout: "array",
         meta: { ...base, weights: perturbed.slice(), gradient: grad, perturbation, nextWeights },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(gradAtPerturbed, "g'", -1),
+        edges: [],
+        description: `Gradient evaluated at the perturbed weights: [${gradAtPerturbed.map((g) => g.toFixed(3)).join(", ")}].`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            ...base,
+            weights: perturbed.slice(),
+            gradient: gradAtPerturbed,
+            perturbation,
+            nextWeights,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(nextWeights, "w", -1),
+        edges: [],
+        description: `Descent step w - lr * g' gives [${nextWeights.map((w) => w.toFixed(3)).join(", ")}] with loss ${lossAfter.toFixed(4)}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            ...base,
+            weights: nextWeights.slice(),
+            gradient: gradAtPerturbed,
+            perturbation,
+            nextWeights,
+        },
     };
     step += 1;
 
@@ -109,7 +166,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: descent from the perturbed point lowers the loss to ${lossAfter.toFixed(4)}.`,
         codeLineNumber: 6,
         layout: "array",
-        meta: { ...base, weights: nextWeights.slice(), gradient: gradAtPerturbed, perturbation, nextWeights },
+        meta: {
+            ...base,
+            weights: nextWeights.slice(),
+            gradient: gradAtPerturbed,
+            perturbation,
+            nextWeights,
+        },
     };
 }
 

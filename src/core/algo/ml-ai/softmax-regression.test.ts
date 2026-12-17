@@ -54,7 +54,8 @@ describe("SoftmaxRegression", () => {
         ];
         const frames = [...mod.run({ samples, learningRate: 0.5, epochs: 1, classCount: 2 })];
         checkFrames(frames, samples.length);
-        const probs = frames[1]?.meta["probabilities"] as number[];
+        const update = frames.find((frame) => frame.codeLineNumber === 5)!;
+        const probs = update.meta["probabilities"] as number[];
         expect(probs[0]).toBeGreaterThan(probs[1]!);
         expect(probs[0]! + probs[1]!).toBeCloseTo(1, 5);
         const finalAccuracy = frames[frames.length - 1]?.entities.filter(

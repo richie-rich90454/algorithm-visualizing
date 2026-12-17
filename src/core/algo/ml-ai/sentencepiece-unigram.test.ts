@@ -77,7 +77,10 @@ describe("SentencePiece Unigram", () => {
     });
 
     it("uses the unknown fallback when no piece matches", () => {
-        const pieces: Piece[] = [{ token: "a", score: -1 }, { token: "<unk>", score: -8 }];
+        const pieces: Piece[] = [
+            { token: "a", score: -1 },
+            { token: "<unk>", score: -8 },
+        ];
         const r = unigramSegment("az", pieces);
         expect(r.tokens).toEqual(["a", "<unk>"]);
         expect(r.score).toBeCloseTo(-9, 9);

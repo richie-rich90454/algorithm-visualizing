@@ -99,7 +99,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     yield {
         stepNumber: step,
-        entities: cells(assignments.flat().map(() => 0), assignments.flat().map(() => "unvisited")),
+        entities: cells(
+            assignments.flat().map(() => 0),
+            assignments.flat().map(() => "unvisited"),
+        ),
         edges: [],
         description: `Route ${n} tokens to ${e} experts with top-${topK} choices and capacity ${capacity}.`,
         codeLineNumber: 0,
@@ -109,10 +112,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     const choiceFlat = Array.from({ length: n }, (_v, token) =>
-        Array.from({ length: e }, (_w, expert) => (choices[token] ?? []).includes(expert) ? 1 : 0)).flat();
+        Array.from({ length: e }, (_w, expert) =>
+            (choices[token] ?? []).includes(expert) ? 1 : 0,
+        ),
+    ).flat();
     yield {
         stepNumber: step,
-        entities: cells(choiceFlat, choiceFlat.map((v) => v ? "comparing" : "idle")),
+        entities: cells(
+            choiceFlat,
+            choiceFlat.map((v) => (v ? "comparing" : "idle")),
+        ),
         edges: [],
         description: `Each token ranks experts by router logit and marks its top ${topK} choices.`,
         codeLineNumber: 1,
@@ -124,7 +133,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const flat = assignments.flat();
     yield {
         stepNumber: step,
-        entities: cells(flat, flat.map((v) => v ? "active" : "idle")),
+        entities: cells(
+            flat,
+            flat.map((v) => (v ? "active" : "idle")),
+        ),
         edges: [],
         description: `Enforce capacity: a full expert drops additional tokens.`,
         codeLineNumber: 2,
@@ -135,7 +147,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: cells(flat, flat.map((v) => v ? "sorted" : "idle")),
+        entities: cells(
+            flat,
+            flat.map((v) => (v ? "sorted" : "idle")),
+        ),
+        edges: [],
+        description: `Increment the load of each assigned expert: loads ${counts.join(", ")}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { n, e, topK, capacity, counts, dropped, assignments },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: cells(
+            flat,
+            flat.map((v, i) => (dropped[Math.floor(i / e)] ? "error" : v ? "sorted" : "idle")),
+        ),
+        edges: [],
+        description: `Mark ${dropped.filter(Boolean).length} token(s) dropped because none of their choices had room.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { n, e, topK, capacity, counts, dropped, assignments },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: cells(
+            flat,
+            flat.map((v) => (v ? "sorted" : "idle")),
+        ),
         edges: [],
         description: `Done: expert loads ${counts.join(", ")}; ${dropped.filter(Boolean).length} token(s) dropped.`,
         codeLineNumber: 3,

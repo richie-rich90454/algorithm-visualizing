@@ -7,17 +7,23 @@ import mod, { fakeQuantize } from "./quantization-aware-training";
 import type { VisualFrame } from "@/types";
 
 type Input = {
-    weights: number[]; bits: number; scale: number; zeroPoint: number;
-    gradients: number[]; learningRate: number;
+    weights: number[];
+    bits: number;
+    scale: number;
+    zeroPoint: number;
+    gradients: number[];
+    learningRate: number;
 };
 
 function reference(input: Input) {
     const qmin = -(2 ** (input.bits - 1));
     const qmax = 2 ** (input.bits - 1) - 1;
     const levels = input.weights.map((x) =>
-        Math.min(qmax, Math.max(qmin, Math.round(x / input.scale) + input.zeroPoint)));
+        Math.min(qmax, Math.max(qmin, Math.round(x / input.scale) + input.zeroPoint)),
+    );
     const dequant = levels.map((q) => (q - input.zeroPoint) * input.scale);
-    const mse = input.weights.reduce((s, x, i) => s + (x - dequant[i]!) ** 2, 0) / input.weights.length;
+    const mse =
+        input.weights.reduce((s, x, i) => s + (x - dequant[i]!) ** 2, 0) / input.weights.length;
     const weightsAfter = input.weights.map((x, i) => x - input.learningRate * input.gradients[i]!);
     return { qmin, qmax, levels, dequant, mse, weightsAfter };
 }
@@ -39,7 +45,10 @@ function checkFrames(frames: VisualFrame[], rows: number, cols: number): void {
 
 describe("Quantization-Aware Training", () => {
     const makeInput = (seed: number): Input => {
-        const weights = Array.from({ length: 3 + (seed % 6) }, (_, i) => ((seed * (i + 2)) % 21) / 6 - 1.7);
+        const weights = Array.from(
+            { length: 3 + (seed % 6) },
+            (_, i) => ((seed * (i + 2)) % 21) / 6 - 1.7,
+        );
         const bits = 2 + (seed % 5);
         const qmax = 2 ** (bits - 1) - 1;
         return {
@@ -63,7 +72,9 @@ describe("Quantization-Aware Training", () => {
             expect(final["qmin"]).toBe(expected.qmin);
             expect(final["qmax"]).toBe(expected.qmax);
             (final["levels"] as number[]).forEach((v, i) => expect(v).toBe(expected.levels[i]));
-            (final["dequant"] as number[]).forEach((v, i) => expect(v).toBeCloseTo(expected.dequant[i]!, 10));
+            (final["dequant"] as number[]).forEach((v, i) =>
+                expect(v).toBeCloseTo(expected.dequant[i]!, 10),
+            );
             expect(Number(final["mse"])).toBeCloseTo(expected.mse, 10);
             const after = final["weightsAfter"] as number[];
             after.forEach((v, i) => expect(v).toBeCloseTo(expected.weightsAfter[i]!, 10));

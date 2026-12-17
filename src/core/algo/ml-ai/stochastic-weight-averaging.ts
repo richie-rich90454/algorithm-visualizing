@@ -96,7 +96,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Initialize weights at zero with a cosine cycle of length ${cycle} and learning rate from ${lrLow} to ${lrHigh}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { step: 0, lr, snapshots, objectiveCurrent: objective(theta, target), objectiveAvg: objective(avg, target), current: theta.slice(), average: avg.slice(), target: target.slice() },
+        meta: {
+            step: 0,
+            lr,
+            snapshots,
+            objectiveCurrent: objective(theta, target),
+            objectiveAvg: objective(avg, target),
+            current: theta.slice(),
+            average: avg.slice(),
+            target: target.slice(),
+        },
     };
     step += 1;
 
@@ -114,25 +123,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 avg[i] = (avg[i] ?? 0) + ((theta[i] ?? 0) - (avg[i] ?? 0)) / snapshots;
             }
         }
-        yield {
-            stepNumber: step,
-            entities: makeBars(theta, avg, target),
-            edges: [],
-            description: `Step ${t}: learning rate ${lr.toFixed(3)}, snapshots ${snapshots}, current error ${objective(theta, target).toFixed(4)}, averaged error ${objective(avg, target).toFixed(4)}.`,
-            codeLineNumber: t === steps ? 6 : 3,
-            layout: "array",
-            meta: {
-                step: t,
-                lr,
-                snapshots,
-                objectiveCurrent: objective(theta, target),
-                objectiveAvg: objective(avg, target),
-                current: theta.slice(),
-                average: avg.slice(),
-                target: target.slice(),
-            },
+        const meta = {
+            step: t,
+            lr,
+            snapshots,
+            objectiveCurrent: objective(theta, target),
+            objectiveAvg: objective(avg, target),
+            current: theta.slice(),
+            average: avg.slice(),
+            target: target.slice(),
         };
-        step += 1;
+        const lines: Array<[number, string]> = [
+            [1, `Step ${t}: cosine cycle sets learning rate ${lr.toFixed(3)}.`],
+            [2, `Step ${t}: weights moved by the gradient plus deterministic jitter.`],
+        ];
+        if (t % cycle === 0) {
+            lines.push([
+                3,
+                `Step ${t}: end of a cycle, fold the weights into snapshot ${snapshots}.`,
+            ]);
+        }
+        lines.push([
+            4,
+            `Step ${t}: current error ${objective(theta, target).toFixed(4)}, averaged error ${objective(avg, target).toFixed(4)}.`,
+        ]);
+        for (const [line, description] of lines) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, avg, target),
+                edges: [],
+                description,
+                codeLineNumber: line,
+                layout: "array",
+                meta,
+            };
+            step += 1;
+        }
     }
 
     yield {
@@ -140,9 +166,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(theta, avg, target),
         edges: [],
         description: `Done: averaged ${snapshots} snapshots; averaged error ${objective(avg, target).toFixed(4)} versus current error ${objective(theta, target).toFixed(4)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
-        meta: { step, lr, snapshots, objectiveCurrent: objective(theta, target), objectiveAvg: objective(avg, target), current: theta.slice(), average: avg.slice(), target: target.slice(), done: true },
+        meta: {
+            step,
+            lr,
+            snapshots,
+            objectiveCurrent: objective(theta, target),
+            objectiveAvg: objective(avg, target),
+            current: theta.slice(),
+            average: avg.slice(),
+            target: target.slice(),
+            done: true,
+        },
     };
 }
 
@@ -175,13 +211,19 @@ const module: AlgorithmModule = {
     name: "Stochastic Weight Averaging",
     category: "ml-ai",
     complexity: { time: "O(steps * d)", space: "O(d)" },
-    defaultInput: { target: [1, -2, 0.5, 3], steps: 24, cycle: 6, lrHigh: 0.3, lrLow: 0.02, noise: 0.4 },
+    defaultInput: {
+        target: [1, -2, 0.5, 3],
+        steps: 24,
+        cycle: 6,
+        lrHigh: 0.3,
+        lrLow: 0.02,
+        noise: 0.4,
+    },
     visualType: "array",
     run,
     pseudocode: [
         "initialize weights and an empty running average",
-        "repeat for each training step",
-        "compute the learning rate from the cosine cycle",
+        "repeat steps and compute the learning rate from the cosine cycle",
         "update weights with gradient plus deterministic noise",
         "at the end of a cycle fold the weights into the average",
         "record current and averaged errors",

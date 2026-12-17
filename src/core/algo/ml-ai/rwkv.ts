@@ -27,11 +27,7 @@ function makeCells(matrix: Cell[][], revealedCols: number, current: number): Vis
         for (let col = 0; col < cells.length; col += 1) {
             const value = cells[col] ?? null;
             const hidden = col >= revealedCols || value === null;
-            const state: EntityState = hidden
-                ? "unvisited"
-                : col === current
-                  ? "active"
-                  : "sorted";
+            const state: EntityState = hidden ? "unvisited" : col === current ? "active" : "sorted";
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell",
@@ -67,15 +63,9 @@ function recurrent(keys: number[], values: number[], decay: number) {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { keys?: number[]; values?: number[]; decay?: number } | null
-    ) ?? {};
-    const keys = task.keys?.length
-        ? task.keys
-        : [0.5, -0.3, 0.8, 0.1, -0.6, 0.4];
-    const values = task.values?.length
-        ? task.values
-        : [1, 0.2, 0.7, -0.4, 0.5, 0.9];
+    const task = (input as { keys?: number[]; values?: number[]; decay?: number } | null) ?? {};
+    const keys = task.keys?.length ? task.keys : [0.5, -0.3, 0.8, 0.1, -0.6, 0.4];
+    const values = task.values?.length ? task.values : [1, 0.2, 0.7, -0.4, 0.5, 0.9];
     const decay = typeof task.decay === "number" ? Math.min(0, task.decay) : -0.5;
     const n = Math.min(keys.length, values.length);
     const k = keys.slice(0, n);
@@ -93,24 +83,50 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "grid",
         meta: { ...base, phase: "init", outputs: result.output.map(fmt) },
     };
+    let stepNumber = 1;
     for (let t = 0; t < n; t += 1) {
         yield {
-            stepNumber: t + 1,
+            stepNumber: stepNumber++,
+            entities: makeCells(matrix, t, -1),
+            edges: [],
+            description: `Timestep ${t}: process key ${fmt(k[t] ?? 0)} and value ${fmt(v[t] ?? 0)}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { ...base, phase: "timestep", timestep: t, outputs: result.output.map(fmt) },
+        };
+
+        yield {
+            stepNumber: stepNumber++,
             entities: makeCells(matrix, t + 1, t),
             edges: [],
-            description: `Step ${t}: num = exp(w) * num + exp(k) * v = ${fmt(result.numerator[t] ?? 0)}, den = ${fmt(result.denominator[t] ?? 0)}, so wkv = ${fmt(result.output[t] ?? 0)}.`,
+            description: `Timestep ${t}: multiply the state by the decay exp(${decay}) = ${fmt(Math.exp(decay))}.`,
             codeLineNumber: 2,
             layout: "grid",
-            meta: {
-                ...base,
-                phase: "recurrence",
-                timestep: t,
-                outputs: result.output.map(fmt),
-            },
+            meta: { ...base, phase: "decay", timestep: t, outputs: result.output.map(fmt) },
+        };
+
+        yield {
+            stepNumber: stepNumber++,
+            entities: makeCells(matrix, t + 1, t),
+            edges: [],
+            description: `Timestep ${t}: num = ${fmt(result.numerator[t] ?? 0)}, den = ${fmt(result.denominator[t] ?? 0)} after adding exp(k) * v and exp(k).`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { ...base, phase: "accumulate", timestep: t, outputs: result.output.map(fmt) },
+        };
+
+        yield {
+            stepNumber: stepNumber++,
+            entities: makeCells(matrix, t + 1, t),
+            edges: [],
+            description: `Timestep ${t}: emit wkv = num / den = ${fmt(result.output[t] ?? 0)}.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: { ...base, phase: "emit", timestep: t, outputs: result.output.map(fmt) },
         };
     }
     yield {
-        stepNumber: n + 1,
+        stepNumber: stepNumber,
         entities: makeCells(matrix, n, -1),
         edges: [],
         description: `Final WKV outputs: [${result.output.map(fmt).join(", ")}].`,

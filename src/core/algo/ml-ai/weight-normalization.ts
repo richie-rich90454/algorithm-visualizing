@@ -47,11 +47,13 @@ function makeBars(values: number[], state: EntityState): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const weights = (task.weights ?? [
-        [3, 4],
-        [1, 1],
-        [-2, 2],
-    ]).map((row) => row.slice());
+    const weights = (
+        task.weights ?? [
+            [3, 4],
+            [1, 1],
+            [-2, 2],
+        ]
+    ).map((row) => row.slice());
     const rows = weights.length;
 
     let step = 0;
@@ -62,7 +64,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Reparameterize ${rows} weight vectors into a magnitude and a unit direction.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { rows, cols: (weights[0]?.length ?? 0), row: 0, norm: 0, maxError: 0 },
+        meta: { rows, cols: weights[0]?.length ?? 0, row: 0, norm: 0, maxError: 0 },
     };
     step += 1;
 
@@ -71,7 +73,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const norm = Math.sqrt(row.reduce((a, v) => a + v * v, 0));
         const direction = row.map((v) => (norm > 0 ? v / norm : 0));
         const reconstructed = direction.map((v) => norm * v);
-        const maxError = row.reduce((max, v, i) => Math.max(max, Math.abs(v - (reconstructed[i] ?? 0))), 0);
+        const maxError = row.reduce(
+            (max, v, i) => Math.max(max, Math.abs(v - (reconstructed[i] ?? 0))),
+            0,
+        );
 
         yield {
             stepNumber: step,
@@ -86,10 +91,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         yield {
             stepNumber: step,
+            entities: makeBars(direction, "comparing"),
+            edges: [],
+            description: `Row ${r}: direction v = w / g = [${direction.map((v) => v.toFixed(3)).join(", ")}].`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { rows, row: r, norm, direction, reconstructed, maxError },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeBars([norm], "active"),
+            edges: [],
+            description: `Row ${r}: keep g = ${norm.toFixed(4)} as the learned magnitude parameter.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { rows, row: r, norm, direction, reconstructed, maxError },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
             entities: makeBars(reconstructed, "sorted"),
             edges: [],
             description: `Row ${r}: direction has unit length; magnitude times direction reconstructs the weight (max error ${maxError.toExponential(1)}).`,
             codeLineNumber: 4,
+            layout: "array",
+            meta: { rows, row: r, norm, direction, reconstructed, maxError },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeBars(reconstructed, "sorted"),
+            edges: [],
+            description: `Row ${r}: store the reconstructed weight for this row.`,
+            codeLineNumber: 5,
             layout: "array",
             meta: { rows, row: r, norm, direction, reconstructed, maxError },
         };

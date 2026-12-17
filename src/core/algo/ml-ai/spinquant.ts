@@ -37,7 +37,9 @@ export function hadamardMatrix(n: number): number[][] {
     let H = [[1]];
     while (H.length < n) {
         const size = H.length;
-        const next: number[][] = Array.from({ length: size * 2 }, () => new Array<number>(size * 2).fill(0));
+        const next: number[][] = Array.from({ length: size * 2 }, () =>
+            new Array<number>(size * 2).fill(0),
+        );
         for (let i = 0; i < size; i += 1) {
             for (let j = 0; j < size; j += 1) {
                 const h = H[i]?.[j] ?? 0;
@@ -69,7 +71,10 @@ export function fwht(vector: number[]): number[] {
 }
 
 /** Symmetric uniform affine quantization with one scale per row. */
-export function quantizeRow(row: number[], bits: number): { codes: number[]; dequant: number[]; scale: number } {
+export function quantizeRow(
+    row: number[],
+    bits: number,
+): { codes: number[]; dequant: number[]; scale: number } {
     const limit = 2 ** (bits - 1) - 1;
     const maxAbs = row.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
     const scale = maxAbs / limit;
@@ -103,7 +108,13 @@ export function spinQuant(
     weights: number[][],
     bits: number,
     candidates: string[],
-): { matrix: number[][]; codes: number[][]; errors: number[]; chosen: string; chosenIndex: number } {
+): {
+    matrix: number[][];
+    codes: number[][];
+    errors: number[];
+    chosen: string;
+    chosenIndex: number;
+} {
     const n = weights[0]?.length ?? 1;
     const H = hadamardMatrix(2 ** Math.ceil(Math.log2(Math.max(2, n))));
     const errors: number[] = [];
@@ -162,16 +173,19 @@ function makeCells(matrix: number[][], codes: number[][]): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SpinQuantInput | null) ?? {};
-    const weights = (task.weights ?? [
-        [0.12, -0.45, 0.88, 0.03],
-        [-0.30, 0.77, 0.14, -0.62],
-        [0.55, 0.21, -0.09, 0.93],
-        [0.41, -0.18, 0.36, -0.71],
-    ]).map((row) => [...row]);
+    const weights = (
+        task.weights ?? [
+            [0.12, -0.45, 0.88, 0.03],
+            [-0.3, 0.77, 0.14, -0.62],
+            [0.55, 0.21, -0.09, 0.93],
+            [0.41, -0.18, 0.36, -0.71],
+        ]
+    ).map((row) => [...row]);
     const bits = Math.max(2, Math.min(8, Math.floor(task.bits ?? 4)));
-    const candidates = Array.isArray(task.candidates) && task.candidates.length > 0
-        ? task.candidates
-        : ["identity", "hadamard", "hadamard-sign"];
+    const candidates =
+        Array.isArray(task.candidates) && task.candidates.length > 0
+            ? task.candidates
+            : ["identity", "hadamard", "hadamard-sign"];
     const result = spinQuant(weights, bits, candidates);
     const rows = weights.length;
     const cols = weights[0]?.length ?? 0;
@@ -179,12 +193,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeCells(weights, weights.map((row) => row.map(() => 0))),
+        entities: makeCells(
+            weights,
+            weights.map((row) => row.map(() => 0)),
+        ),
         edges: [],
         description: `Original ${rows} by ${cols} weight matrix; trying ${candidates.length} rotations at ${bits} bits.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows, cols, bits, candidates, errors: result.errors, stage: "original", matrix: weights },
+        meta: {
+            rows,
+            cols,
+            bits,
+            candidates,
+            errors: result.errors,
+            stage: "original",
+            matrix: weights,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(
+            weights,
+            weights.map((row) => row.map(() => 0)),
+        ),
+        edges: [],
+        description: `Initialize the best error to infinity before scoring ${candidates.length} rotation(s).`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows,
+            cols,
+            bits,
+            candidates,
+            errors: result.errors,
+            stage: "init",
+            matrix: weights,
+        },
     };
     step += 1;
 
@@ -194,21 +241,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const H = hadamardMatrix(2 ** Math.ceil(Math.log2(Math.max(2, cols))));
         const codes: number[][] = [];
         const matrix: number[][] = [];
+        const scales: number[] = [];
         for (const row of weights) {
             const q = quantizeRow(rotationVector(name, row, H), bits);
             codes.push(q.codes);
+            scales.push(Number(q.scale.toFixed(6)));
             matrix.push(inverseRotation(name, q.dequant, H));
         }
-        yield {
-            stepNumber: step,
-            entities: makeCells(matrix, codes),
-            edges: [],
-            description: `Rotation ${name}: reconstruction error ${(result.errors[index] ?? 0).toExponential(2)}.`,
-            codeLineNumber: index === 0 ? 2 : 4,
-            layout: "grid",
-            meta: { rows, cols, bits, candidates, errors: result.errors, stage: name, matrix, codes },
+        const meta = {
+            rows,
+            cols,
+            bits,
+            candidates,
+            errors: result.errors,
+            stage: name,
+            matrix,
+            codes,
         };
-        step += 1;
+        const lines: Array<[number, string]> = [
+            [2, `Candidate ${name}: begin scoring this rotation.`],
+            [3, `Candidate ${name}: rotate each row and set its scale: [${scales.join(", ")}].`],
+            [4, `Candidate ${name}: round and clamp entries to integer codes.`],
+            [
+                5,
+                `Candidate ${name}: rotate the dequantized row back and measure error ${(result.errors[index] ?? 0).toExponential(2)}.`,
+            ],
+        ];
+        for (const [line, description] of lines) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(matrix, codes),
+                edges: [],
+                description,
+                codeLineNumber: line,
+                layout: "grid",
+                meta,
+            };
+            step += 1;
+        }
     }
 
     yield {
@@ -218,7 +288,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Chose ${result.chosen} with mean squared error ${(result.errors[result.chosenIndex] ?? 0).toExponential(2)}.`,
         codeLineNumber: 6,
         layout: "grid",
-        meta: { rows, cols, bits, candidates, errors: result.errors, chosen: result.chosen, matrix: result.matrix },
+        meta: {
+            rows,
+            cols,
+            bits,
+            candidates,
+            errors: result.errors,
+            chosen: result.chosen,
+            matrix: result.matrix,
+        },
     };
 }
 
@@ -254,7 +332,7 @@ const module: AlgorithmModule = {
     defaultInput: {
         weights: [
             [0.12, -0.45, 0.88, 0.03],
-            [-0.30, 0.77, 0.14, -0.62],
+            [-0.3, 0.77, 0.14, -0.62],
             [0.55, 0.21, -0.09, 0.93],
             [0.41, -0.18, 0.36, -0.71],
         ],

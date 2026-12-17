@@ -75,8 +75,12 @@ describe("Rainbow DQN", () => {
         const meta = frames[frames.length - 1]!.meta;
         const expected = reference(input);
         expect(meta["selectedAction"]).toBe(expected.action);
-        (meta["qOnline"] as number[]).forEach((v, i) => expect(v).toBeCloseTo(expected.qOnline[i]!, 8));
-        (meta["projected"] as number[]).forEach((v, i) => expect(v).toBeCloseTo(expected.projected[i]!, 8));
+        (meta["qOnline"] as number[]).forEach((v, i) =>
+            expect(v).toBeCloseTo(expected.qOnline[i]!, 8),
+        );
+        (meta["projected"] as number[]).forEach((v, i) =>
+            expect(v).toBeCloseTo(expected.projected[i]!, 8),
+        );
         expect(Number(meta["loss"])).toBeCloseTo(expected.loss, 8);
     });
 

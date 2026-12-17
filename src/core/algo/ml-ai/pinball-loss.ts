@@ -30,7 +30,12 @@ function makeCells(results: PinballResult[], revealed: number, current: number):
     const entities: VisualEntity[] = [];
     const columns = ["residual", "tau", "slope", "loss"];
     results.forEach((result, row) => {
-        const values = [result.residual, result.tau, result.above ? result.tau : result.tau - 1, result.loss];
+        const values = [
+            result.residual,
+            result.tau,
+            result.above ? result.tau : result.tau - 1,
+            result.loss,
+        ];
         columns.forEach((column, col) => {
             const shown = row <= revealed;
             const state: EntityState = row === current ? "comparing" : shown ? "sorted" : "idle";
@@ -52,13 +57,16 @@ function makeCells(results: PinballResult[], revealed: number, current: number):
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { predictions?: number[]; targets?: number[]; tau?: number } | null) ?? {};
-    const predictions: number[] = Array.isArray(task.predictions) && task.predictions.length > 0
-        ? task.predictions
-        : [0.4, 1.2, -0.5, 2.1, 0, -1.3];
-    const targets: number[] = Array.isArray(task.targets) && task.targets.length === predictions.length
-        ? task.targets
-        : [1, 1, 0, 2, 0, -1];
+    const task =
+        (input as { predictions?: number[]; targets?: number[]; tau?: number } | null) ?? {};
+    const predictions: number[] =
+        Array.isArray(task.predictions) && task.predictions.length > 0
+            ? task.predictions
+            : [0.4, 1.2, -0.5, 2.1, 0, -1.3];
+    const targets: number[] =
+        Array.isArray(task.targets) && task.targets.length === predictions.length
+            ? task.targets
+            : [1, 1, 0, 2, 0, -1];
     const tau = typeof task.tau === "number" && task.tau > 0 && task.tau < 1 ? task.tau : 0.5;
     const residuals = predictions.map((prediction, i) => (targets[i] ?? 0) - prediction);
     const results = residuals.map((r) => pinballFor(r, tau));
@@ -71,8 +79,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(results, -1, -1),
         edges: [],
-        description: `Pinball loss on ${results.length} residuals at quantile tau=${tau}: asymmetric slopes above and below the target.`,
+        description: `Residuals target minus prediction for ${results.length} examples.`,
         codeLineNumber: 0,
+        layout: "grid",
+        meta: { ...metaBase, losses },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(results, -1, -1),
+        edges: [],
+        description: `Quantile level tau=${tau}: asymmetric slopes above and below the target.`,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { ...metaBase, losses },
     };
@@ -91,6 +110,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(results, results.length - 1, -1),
+        edges: [],
+        description: `Per-example pinball losses: ${losses.map((loss) => loss.toFixed(3)).join(", ")}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { ...metaBase, losses },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

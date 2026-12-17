@@ -25,7 +25,11 @@ function checkFrames(frames: VisualFrame[]): void {
 
 describe("RotaryPositionEmbedding", () => {
     it("preserves the norm of every rotated vector", () => {
-        const vectors = [[1, 0, 1, 0], [0.3, -1.2, 2, 0.5], [-1, 1, -1, 1]];
+        const vectors = [
+            [1, 0, 1, 0],
+            [0.3, -1.2, 2, 0.5],
+            [-1, 1, -1, 1],
+        ];
         for (const vec of vectors) {
             for (const position of [-3, 0, 1, 7, 100]) {
                 expect(norm(ropeRotate(vec, position))).toBeCloseTo(norm(vec), 9);
@@ -58,7 +62,12 @@ describe("RotaryPositionEmbedding", () => {
         const input = mod.defaultInput as Input;
         const frames = [...mod.run(input)];
         checkFrames(frames);
-        const expected = ropeScores(input.vectors, input.vectors, input.startPosition, input.base).flat();
+        const expected = ropeScores(
+            input.vectors,
+            input.vectors,
+            input.startPosition,
+            input.base,
+        ).flat();
         const metaScores = frames[frames.length - 1]?.meta["scores"] as number[];
         expect(metaScores).toHaveLength(expected.length);
         expected.forEach((v, i) => expect(metaScores[i] ?? 0).toBeCloseTo(v, 9));

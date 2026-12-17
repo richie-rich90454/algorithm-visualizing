@@ -98,6 +98,67 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const surprise = magnitude(gradient);
         surprises.push(surprise);
 
+        yield {
+            stepNumber: step,
+            entities: makeBars(memory, "comparing"),
+            edges: [],
+            description: `Token ${t}: process [${token.map((v) => v.toFixed(2)).join(", ")}].`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: {
+                step,
+                token: t,
+                prediction,
+                error,
+                surprise: 0,
+                loss: 0,
+                memory: memory.slice(),
+                surprises: surprises.slice(),
+            },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeBars(memory, "comparing"),
+            edges: [],
+            description: `Token ${t}: prediction memory dot token = ${prediction.toFixed(4)}, target ${(targets[t] ?? 0).toFixed(4)}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                step,
+                token: t,
+                prediction,
+                error,
+                surprise: 0,
+                loss: 0.5 * error * error,
+                memory: memory.slice(),
+                surprises: surprises.slice(),
+            },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeBars(gradient, "active", "g"),
+            edges: [],
+            description: `Token ${t}: surprise gradient [${gradient.map((g) => g.toFixed(3)).join(", ")}] has magnitude ${surprise.toFixed(4)}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                step,
+                token: t,
+                prediction,
+                error,
+                surprise,
+                loss: 0.5 * error * error,
+                gradient: gradient.slice(),
+                memory: memory.slice(),
+                surprises: surprises.slice(),
+            },
+        };
+        step += 1;
+
         for (let i = 0; i < memory.length; i += 1) {
             velocity[i] = momentum * (velocity[i] ?? 0) + learningRate * (gradient[i] ?? 0);
             memory[i] = (1 - decay) * (memory[i] ?? 0) - (velocity[i] ?? 0);
@@ -107,8 +168,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeBars(memory, "active"),
             edges: [],
-            description: `Token ${t}: prediction ${prediction.toFixed(4)} versus target ${(targets[t] ?? 0).toFixed(4)} produced surprise ${surprise.toFixed(4)} and moved the memory.`,
+            description: `Token ${t}: velocity [${velocity.map((v) => v.toFixed(3)).join(", ")}] applied with decay ${decay} to give memory [${memory.map((m) => m.toFixed(3)).join(", ")}].`,
             codeLineNumber: 4,
+            layout: "array",
+            meta: {
+                step,
+                token: t,
+                prediction,
+                error,
+                surprise,
+                loss: 0.5 * error * error,
+                memory: memory.slice(),
+                surprises: surprises.slice(),
+            },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeBars(memory, "active"),
+            edges: [],
+            description: `Token ${t}: recorded surprise ${surprise.toFixed(4)}.`,
+            codeLineNumber: 5,
             layout: "array",
             meta: {
                 step,
@@ -131,7 +212,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: processed ${tokens.length} tokens; latest memory vector is [${memory.map((m) => m.toFixed(4)).join(", ")}].`,
         codeLineNumber: 6,
         layout: "array",
-        meta: { step, memory: memory.slice(), surprises, totalSurprise: surprises.reduce((a, v) => a + v, 0) },
+        meta: {
+            step,
+            memory: memory.slice(),
+            surprises,
+            totalSurprise: surprises.reduce((a, v) => a + v, 0),
+        },
     };
 }
 

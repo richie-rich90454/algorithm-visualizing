@@ -69,19 +69,13 @@ export function softMoeForward(
 
     const expertOutputs = slots.map((slot, j) =>
         Array.from({ length: dout }, (_, o) =>
-            (expertMatrices[j]?.[o] ?? []).reduce(
-                (s, weight, i) => s + weight * (slot[i] ?? 0),
-                0,
-            ),
+            (expertMatrices[j]?.[o] ?? []).reduce((s, weight, i) => s + weight * (slot[i] ?? 0), 0),
         ),
     );
 
     const result = tokens.map((_token, t) =>
         Array.from({ length: dout }, (_, o) =>
-            combine[t]!.reduce(
-                (s, weight, j) => s + weight * (expertOutputs[j]?.[o] ?? 0),
-                0,
-            ),
+            combine[t]!.reduce((s, weight, j) => s + weight * (expertOutputs[j]?.[o] ?? 0), 0),
         ),
     );
     return { combine, dispatch, slots, expertOutputs, result };
@@ -112,13 +106,12 @@ function makeCells(combine: number[][], revealed: number): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             tokens?: number[][];
             routerVectors?: number[][];
             expertMatrices?: number[][][];
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const tokens: number[][] = task.tokens ?? [
         [1, 0],
         [0, 1],
@@ -154,13 +147,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(result.combine, tokens.length - 1),
+        edges: [],
+        description: "Combine weights: softmax over experts for every token.",
+        codeLineNumber: 1,
+        layout: "matrix",
+        meta: { ...metaBase, combine: JSON.stringify(result.combine) },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(result.dispatch, tokens.length - 1),
+        edges: [],
+        description: "Dispatch weights: softmax over tokens for every expert.",
+        codeLineNumber: 2,
+        layout: "matrix",
+        meta: { ...metaBase, dispatch: JSON.stringify(result.dispatch) },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(result.dispatch, tokens.length - 1),
+        edges: [],
+        description: `Expert slots are dispatch-weighted token means: [${result.slots.map((slot) => `(${slot.map((v) => v.toFixed(2)).join(", ")})`).join(", ")}].`,
+        codeLineNumber: 3,
+        layout: "matrix",
+        meta: { ...metaBase, slots: JSON.stringify(result.slots) },
+    };
+    step += 1;
+
     for (let t = 0; t < tokens.length; t += 1) {
         yield {
             stepNumber: step,
             entities: makeCells(result.combine, t),
             edges: [],
-            description: `Token ${t} uses combine weights [${result.combine[t]!.map((w) => w.toFixed(3)).join(", ")}] and produces output [${result.result[t]!.map((v) => v.toFixed(3)).join(", ")}].`,
-            codeLineNumber: t % 2 === 0 ? 1 : 3,
+            description: `Token ${t} blends expert outputs by combine weights [${result.combine[t]!.map((w) => w.toFixed(3)).join(", ")}] into [${result.result[t]!.map((v) => v.toFixed(3)).join(", ")}].`,
+            codeLineNumber: 4,
             layout: "matrix",
             meta: { ...metaBase, current: t, combine: JSON.stringify(result.combine) },
         };
@@ -174,7 +200,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: all experts blended softly into ${result.result.length} output vectors, with dispatch weights summing to one per expert.`,
         codeLineNumber: 5,
         layout: "matrix",
-        meta: { ...metaBase, converged: true, result: JSON.stringify(result.result), combine: JSON.stringify(result.combine) },
+        meta: {
+            ...metaBase,
+            converged: true,
+            result: JSON.stringify(result.result),
+            combine: JSON.stringify(result.combine),
+        },
     };
 }
 

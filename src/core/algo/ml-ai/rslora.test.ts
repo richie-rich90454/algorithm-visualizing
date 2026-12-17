@@ -24,7 +24,9 @@ function checkFrames(frames: VisualFrame[]): void {
 
 function bruteForceDelta(B: number[][], A: number[][], scale: number): number[][] {
     return B.map((row) =>
-        (A[0] ?? []).map((_, j) => row.reduce((sum, value, t) => sum + value * (A[t]?.[j] ?? 0), 0) * scale),
+        (A[0] ?? []).map(
+            (_, j) => row.reduce((sum, value, t) => sum + value * (A[t]?.[j] ?? 0), 0) * scale,
+        ),
     );
 }
 
@@ -39,14 +41,26 @@ describe("Rank-Stabilized LoRA", () => {
         const expectedDelta = bruteForceDelta(input.B, input.A, scale);
         const delta = final?.["delta"] as number[];
         let index = 0;
-        expectedDelta.forEach((row) => row.forEach((value) => {
-            expect(delta[index]).toBeCloseTo(value, 5);
-            index += 1;
-        }));
+        expectedDelta.forEach((row) =>
+            row.forEach((value) => {
+                expect(delta[index]).toBeCloseTo(value, 5);
+                index += 1;
+            }),
+        );
     });
 
     it("scale grows with the square root of rank, not linearly", () => {
-        const base = { alpha: 8, A: [[1, 0], [0, 1]], B: [[1, 0], [0, 1]] };
+        const base = {
+            alpha: 8,
+            A: [
+                [1, 0],
+                [0, 1],
+            ],
+            B: [
+                [1, 0],
+                [0, 1],
+            ],
+        };
         const r2 = [...mod.run({ ...base, rank: 2 })][0]?.meta["scale"] as number;
         const r8 = [...mod.run({ ...base, rank: 8 })][0]?.meta["scale"] as number;
         expect(r8).toBeCloseTo(r2 / 2, 6);

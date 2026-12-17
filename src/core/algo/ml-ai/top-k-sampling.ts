@@ -90,7 +90,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     yield {
         stepNumber: step,
-        entities: bars(logits, logits.map(() => "idle")),
+        entities: bars(
+            logits,
+            logits.map(() => "idle"),
+        ),
         edges: [],
         description: `Keep only the ${limit} largest of ${logits.length} logits before sampling.`,
         codeLineNumber: 0,
@@ -103,22 +106,55 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: bars(
             logits,
-            logits.map((_, i) => (kept.has(i) ? "sorted" : "error")),
+            logits.map((_, i) => (kept.has(i) ? "comparing" : "idle")),
         ),
         edges: [],
-        description: "Discard every logit outside the top k by assigning it zero probability.",
+        description: `Rank the ${logits.length} logits from largest to smallest: kept indices [${[...kept].join(", ")}].`,
         codeLineNumber: 1,
         layout: "array",
-        meta: { phase: "truncate", k: limit, seed, logits, kept: [...kept], probability: [] },
+        meta: { phase: "rank", k: limit, seed, logits, kept: [...kept], probability: [] },
     };
     step += 1;
 
     yield {
         stepNumber: step,
-        entities: bars(probability, probability.map((_, i) => (kept.has(i) ? "comparing" : "error"))),
+        entities: bars(
+            logits,
+            logits.map((_, i) => (kept.has(i) ? "sorted" : "error")),
+        ),
         edges: [],
-        description: "Apply a softmax over the surviving logits to obtain a valid distribution.",
+        description: "Mark the top k tokens as the only survivors and discard the rest.",
         codeLineNumber: 2,
+        layout: "array",
+        meta: { phase: "truncate", k: limit, seed, logits, kept: [...kept], probability: [] },
+    };
+    step += 1;
+
+    const keptMax = Math.max(...[...kept].map((i) => logits[i] ?? Number.NEGATIVE_INFINITY));
+    const exps = logits.map((v, i) => (kept.has(i) ? Math.exp(v - keptMax) : 0));
+    yield {
+        stepNumber: step,
+        entities: bars(
+            exps,
+            exps.map((_, i) => (kept.has(i) ? "comparing" : "error")),
+        ),
+        edges: [],
+        description: `Subtract the largest surviving logit ${keptMax.toFixed(3)} and exponentiate.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { phase: "exp", k: limit, seed, logits, kept: [...kept], exps, probability: [] },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(
+            probability,
+            probability.map((_, i) => (kept.has(i) ? "comparing" : "error")),
+        ),
+        edges: [],
+        description: "Divide by the total to get the sampling distribution.",
+        codeLineNumber: 4,
         layout: "array",
         meta: { phase: "softmax", k: limit, seed, logits, kept: [...kept], probability },
     };
@@ -126,12 +162,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(probability, probability.map((_, i) => (i === drawn ? "active" : kept.has(i) ? "sorted" : "error"))),
+        entities: bars(
+            probability,
+            probability.map((_, i) => (i === drawn ? "active" : kept.has(i) ? "sorted" : "error")),
+        ),
+        edges: [],
+        description: `Draw a seeded uniform and walk the cumulative distribution to token ${drawn}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { phase: "draw", k: limit, seed, logits, kept: [...kept], probability, drawn },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(
+            probability,
+            probability.map((_, i) => (i === drawn ? "active" : kept.has(i) ? "sorted" : "error")),
+        ),
         edges: [],
         description: `Done: the seeded draw selected token ${drawn} from the top-${limit} distribution.`,
         codeLineNumber: 4,
         layout: "array",
-        meta: { phase: "done", k: limit, seed, logits, kept: [...kept], probability, drawn, converged: true },
+        meta: {
+            phase: "done",
+            k: limit,
+            seed,
+            logits,
+            kept: [...kept],
+            probability,
+            drawn,
+            converged: true,
+        },
     };
 }
 

@@ -31,12 +31,18 @@ interface ShuffleInput {
 
 function permutation(channels: number, groups: number): number[] {
     const perGroup = channels / groups;
-    return Array.from({ length: channels }, (_, c) => (c % perGroup) * groups + Math.floor(c / perGroup));
+    return Array.from(
+        { length: channels },
+        (_, c) => (c % perGroup) * groups + Math.floor(c / perGroup),
+    );
 }
 
 function inversePermutation(channels: number, groups: number): number[] {
     const perGroup = channels / groups;
-    return Array.from({ length: channels }, (_, c) => (c % groups) * perGroup + Math.floor(c / groups));
+    return Array.from(
+        { length: channels },
+        (_, c) => (c % groups) * perGroup + Math.floor(c / groups),
+    );
 }
 
 function cells(channels: number, groups: number, values: number[]): VisualEntity[] {
@@ -60,7 +66,10 @@ function cells(channels: number, groups: number, values: number[]): VisualEntity
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ShuffleInput | null) ?? {};
-    const channels = typeof task.channels === "number" && task.channels > 0 ? Math.max(2, Math.floor(task.channels)) : 8;
+    const channels =
+        typeof task.channels === "number" && task.channels > 0
+            ? Math.max(2, Math.floor(task.channels))
+            : 8;
     let groups = typeof task.groups === "number" && task.groups > 0 ? Math.floor(task.groups) : 2;
     groups = Math.max(1, Math.min(channels, groups));
     if (channels % groups !== 0) groups = 1;
@@ -73,12 +82,51 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     yield {
         stepNumber: step,
-        entities: cells(channels, groups, Array.from({ length: channels }, (_, c) => c)),
+        entities: cells(
+            channels,
+            groups,
+            Array.from({ length: channels }, (_, c) => c),
+        ),
         edges: [],
-        description: `Arrange ${channels} channels into ${groups} groups of ${perGroup}.`,
+        description: `Read ${channels} channels to split into ${groups} group(s).`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { phase: "groups", channels, groups, perGroup, rows: groups, cols: perGroup, permutation: [], inverse: [], identity: [] },
+        meta: {
+            phase: "read",
+            channels,
+            groups,
+            perGroup,
+            rows: groups,
+            cols: perGroup,
+            permutation: [],
+            inverse: [],
+            identity: [],
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: cells(
+            channels,
+            groups,
+            Array.from({ length: channels }, (_, c) => c),
+        ),
+        edges: [],
+        description: `Arrange ${channels} channels into ${groups} groups of ${perGroup}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            phase: "groups",
+            channels,
+            groups,
+            perGroup,
+            rows: groups,
+            cols: perGroup,
+            permutation: [],
+            inverse: [],
+            identity: [],
+        },
     };
     step += 1;
 
@@ -86,10 +134,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: cells(channels, groups, forward),
         edges: [],
-        description: "Reshape to groups, transpose, and flatten to reorder the channels.",
+        description: "Reshape to groups and transpose the group and position indices.",
         codeLineNumber: 2,
         layout: "grid",
-        meta: { phase: "shuffle", channels, groups, perGroup, rows: groups, cols: perGroup, permutation: forward, inverse: [], identity: [] },
+        meta: {
+            phase: "shuffle",
+            channels,
+            groups,
+            perGroup,
+            rows: groups,
+            cols: perGroup,
+            permutation: forward,
+            inverse: [],
+            identity: [],
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: cells(channels, groups, forward),
+        edges: [],
+        description: `Flatten to the destination of each channel: [${forward.join(", ")}].`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            phase: "flatten",
+            channels,
+            groups,
+            perGroup,
+            rows: groups,
+            cols: perGroup,
+            permutation: forward,
+            inverse: [],
+            identity: [],
+        },
     };
     step += 1;
 
@@ -98,9 +177,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(channels, groups, forward),
         edges: [],
         description: "Derive the inverse map that restores each channel to its original place.",
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "grid",
-        meta: { phase: "inverse", channels, groups, perGroup, rows: groups, cols: perGroup, permutation: forward, inverse, identity: [] },
+        meta: {
+            phase: "inverse",
+            channels,
+            groups,
+            perGroup,
+            rows: groups,
+            cols: perGroup,
+            permutation: forward,
+            inverse,
+            identity: [],
+        },
     };
     step += 1;
 
@@ -112,7 +201,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: shuffle is a bijection: ${bijective ? "yes" : "no"}.`,
         codeLineNumber: 5,
         layout: "grid",
-        meta: { phase: "done", channels, groups, perGroup, rows: groups, cols: perGroup, permutation: forward, inverse, identity, bijective },
+        meta: {
+            phase: "done",
+            channels,
+            groups,
+            perGroup,
+            rows: groups,
+            cols: perGroup,
+            permutation: forward,
+            inverse,
+            identity,
+            bijective,
+        },
     };
 }
 

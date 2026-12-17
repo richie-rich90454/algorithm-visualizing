@@ -59,21 +59,26 @@ function makeBars(priorities: number[], active: number): VisualEntity[] {
 /** The prioritized experience replay generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as PerInput | null) ?? {};
-    const initial = Array.isArray(task.priorities) && task.priorities.length > 0 ? [...task.priorities] : [4, 1, 3, 0.5, 2];
+    const initial =
+        Array.isArray(task.priorities) && task.priorities.length > 0
+            ? [...task.priorities]
+            : [4, 1, 3, 0.5, 2];
     const alpha = typeof task.alpha === "number" && task.alpha >= 0 ? task.alpha : 0.6;
     const beta = typeof task.beta === "number" && task.beta >= 0 ? task.beta : 0.4;
     const epsilon = typeof task.epsilon === "number" && task.epsilon > 0 ? task.epsilon : 0.01;
-    const batch: number[] = Array.isArray(task.batch) && task.batch.length > 0
-        ? task.batch.filter((index) => index >= 0 && index < initial.length)
-        : [0, 2];
-    const newPriorities: number[] = Array.isArray(task.newPriorities) && task.newPriorities.length === batch.length
-        ? [...task.newPriorities]
-        : batch.map(() => 1);
+    const batch: number[] =
+        Array.isArray(task.batch) && task.batch.length > 0
+            ? task.batch.filter((index) => index >= 0 && index < initial.length)
+            : [0, 2];
+    const newPriorities: number[] =
+        Array.isArray(task.newPriorities) && task.newPriorities.length === batch.length
+            ? [...task.newPriorities]
+            : batch.map(() => 1);
 
     const n = initial.length;
     const priorities = initial.map((p) => Math.max(epsilon, p));
     const initialProbs = probabilities(priorities, alpha);
-    const rawWeights = batch.map((index) => Math.pow((1 / n) / (initialProbs[index] ?? (1 / n)), beta));
+    const rawWeights = batch.map((index) => Math.pow(1 / n / (initialProbs[index] ?? 1 / n), beta));
     const maxWeight = Math.max(...rawWeights, 1e-12);
     const isWeights = rawWeights.map((w) => w / maxWeight);
 
@@ -85,7 +90,53 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Prioritized replay over ${n} transitions with alpha ${alpha} and beta ${beta}; batch of ${batch.length}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { item: -1, batchIndex: -1, priorities: [...priorities], probs: initialProbs, isWeights, batch: [...batch], epsilon },
+        meta: {
+            item: -1,
+            batchIndex: -1,
+            priorities: [...priorities],
+            probs: initialProbs,
+            isWeights,
+            batch: [...batch],
+            epsilon,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(priorities, -1),
+        edges: [],
+        description: `Sampling probabilities from priorities raised to alpha ${alpha}: ${initialProbs.map((p) => p.toFixed(3)).join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            item: -1,
+            batchIndex: -1,
+            priorities: [...priorities],
+            probs: initialProbs,
+            isWeights,
+            batch: [...batch],
+            epsilon,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(priorities, -1),
+        edges: [],
+        description: `Selected batch of transition indices [${batch.join(", ")}].`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            item: -1,
+            batchIndex: -1,
+            priorities: [...priorities],
+            probs: initialProbs,
+            isWeights,
+            batch: [...batch],
+            epsilon,
+        },
     };
     step += 1;
 
@@ -94,16 +145,67 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (index === undefined) {
             continue;
         }
+        const rawWeight = Math.pow(1 / n / (initialProbs[index] ?? 1 / n), beta);
         yield {
             stepNumber: step,
             entities: makeBars(priorities, index),
             edges: [],
-            description: `Replay ${k + 1}: item ${index} has probability ${(initialProbs[index] ?? 0).toFixed(3)} and importance weight ${(isWeights[k] ?? 0).toFixed(3)}.`,
+            description: `Replay ${k + 1}: item ${index} has probability ${(initialProbs[index] ?? 0).toFixed(3)}, raw importance weight (1/n / p)^${beta} = ${rawWeight.toFixed(3)}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                item: index,
+                batchIndex: k,
+                priorities: [...priorities],
+                probs: initialProbs,
+                isWeights,
+                batch: [...batch],
+                epsilon,
+                sampledProb: initialProbs[index] ?? 0,
+                sampledWeight: rawWeight,
+            },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeBars(priorities, index),
+            edges: [],
+            description: `Replay ${k + 1}: normalized importance weight ${(isWeights[k] ?? 0).toFixed(3)} after dividing by the batch maximum.`,
             codeLineNumber: 4,
             layout: "array",
-            meta: { item: index, batchIndex: k, priorities: [...priorities], probs: initialProbs, isWeights, batch: [...batch], epsilon, sampledProb: initialProbs[index] ?? 0, sampledWeight: isWeights[k] ?? 0 },
+            meta: {
+                item: index,
+                batchIndex: k,
+                priorities: [...priorities],
+                probs: initialProbs,
+                isWeights,
+                batch: [...batch],
+                epsilon,
+                sampledProb: initialProbs[index] ?? 0,
+                sampledWeight: isWeights[k] ?? 0,
+            },
         };
+        step += 1;
+
         priorities[index] = Math.max(epsilon, newPriorities[k] ?? epsilon);
+        yield {
+            stepNumber: step,
+            entities: makeBars(priorities, index),
+            edges: [],
+            description: `Applied the weighted update to item ${index}; its priority is now ${priorities[index]!.toFixed(3)}.`,
+            codeLineNumber: 5,
+            layout: "array",
+            meta: {
+                item: index,
+                batchIndex: k,
+                priorities: [...priorities],
+                probs: probabilities(priorities, alpha),
+                isWeights,
+                batch: [...batch],
+                epsilon,
+            },
+        };
         step += 1;
     }
 
@@ -111,10 +213,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(priorities, -1),
         edges: [],
-        description: `Final priorities after ${batch.length} replay update(s); probabilities ${probabilities(priorities, alpha).map((p) => p.toFixed(3)).join(", ")}.`,
+        description: `Final priorities after ${batch.length} replay update(s); probabilities ${probabilities(
+            priorities,
+            alpha,
+        )
+            .map((p) => p.toFixed(3))
+            .join(", ")}.`,
         codeLineNumber: 6,
         layout: "array",
-        meta: { item: -1, batchIndex: -1, priorities: [...priorities], probs: probabilities(priorities, alpha), isWeights, batch: [...batch], epsilon },
+        meta: {
+            item: -1,
+            batchIndex: -1,
+            priorities: [...priorities],
+            probs: probabilities(priorities, alpha),
+            isWeights,
+            batch: [...batch],
+            epsilon,
+        },
     };
 }
 
@@ -148,7 +263,14 @@ const module: AlgorithmModule = {
     name: "Prioritized Experience Replay",
     category: "ml-ai",
     complexity: { time: "O(n + batch)", space: "O(n + batch)" },
-    defaultInput: { priorities: [4, 1, 3, 0.5, 2], alpha: 0.6, beta: 0.4, epsilon: 0.01, batch: [0, 2], newPriorities: [1.5, 2.5] },
+    defaultInput: {
+        priorities: [4, 1, 3, 0.5, 2],
+        alpha: 0.6,
+        beta: 0.4,
+        epsilon: 0.01,
+        batch: [0, 2],
+        newPriorities: [1.5, 2.5],
+    },
     visualType: "array",
     run,
     pseudocode: [

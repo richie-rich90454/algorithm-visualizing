@@ -66,7 +66,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         Array.isArray(task.logits) && task.logits.length > 0
             ? task.logits
             : [2, 1, 0.5, 0.1, -1, -2];
-    const temperature = typeof task.temperature === "number" && task.temperature > 0 ? task.temperature : 1;
+    const temperature =
+        typeof task.temperature === "number" && task.temperature > 0 ? task.temperature : 1;
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 7;
 
     const scaled = logits.map((value) => value / temperature);
@@ -85,7 +86,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     yield {
         stepNumber: step,
-        entities: bars(logits, logits.map(() => "idle")),
+        entities: bars(
+            logits,
+            logits.map(() => "idle"),
+        ),
         edges: [],
         description: `Read ${logits.length} logits with temperature ${temperature}.`,
         codeLineNumber: 0,
@@ -96,7 +100,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(scaled, scaled.map(() => "comparing")),
+        entities: bars(
+            scaled,
+            scaled.map(() => "comparing"),
+        ),
         edges: [],
         description: `Divide every logit by ${temperature} to rescale the logits.`,
         codeLineNumber: 1,
@@ -105,11 +112,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    const maxScaled = scaled.length > 0 ? Math.max(...scaled) : 0;
+    const exps = scaled.map((value) => Math.exp(value - maxScaled));
     yield {
         stepNumber: step,
-        entities: bars(probability, probability.map(() => "sorted")),
+        entities: bars(
+            exps,
+            exps.map(() => "comparing"),
+        ),
         edges: [],
-        description: "Exponentiate after subtracting the maximum and normalize to a distribution.",
+        description: `Subtract the largest scaled logit ${maxScaled.toFixed(3)} and exponentiate.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { phase: "exp", logits, temperature, seed, scaled, exps, probability: [] },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(
+            probability,
+            probability.map(() => "sorted"),
+        ),
+        edges: [],
+        description: "Divide by the total to form a probability distribution.",
         codeLineNumber: 3,
         layout: "array",
         meta: { phase: "softmax", logits, temperature, seed, scaled, probability },
@@ -118,7 +144,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(probability, probability.map((_, i) => (i === drawn ? "active" : "sorted"))),
+        entities: bars(
+            probability,
+            probability.map(() => "sorted"),
+        ),
+        edges: [],
+        description: `Draw uniform ${draw.toFixed(4)} and walk the cumulative distribution.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { phase: "draw", logits, temperature, seed, scaled, probability, draw },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(
+            probability,
+            probability.map((_, i) => (i === drawn ? "active" : "sorted")),
+        ),
+        edges: [],
+        description: `The draw falls in the interval of token ${drawn}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { phase: "select", logits, temperature, seed, scaled, probability, draw, drawn },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(
+            probability,
+            probability.map((_, i) => (i === drawn ? "active" : "sorted")),
+        ),
         edges: [],
         description: `Done: seeded draw ${draw.toFixed(4)} selected token ${drawn}.`,
         codeLineNumber: 6,

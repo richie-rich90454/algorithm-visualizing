@@ -45,7 +45,11 @@ describe("VeRA", () => {
         zero.forEach((row) => row.forEach((v) => expect(v).toBe(1)));
 
         const lambda = [0.3, 0.7];
-        const scaled = veraDelta(A, B, lambda.map((l) => 2 * l));
+        const scaled = veraDelta(
+            A,
+            B,
+            lambda.map((l) => 2 * l),
+        );
         const plain = veraDelta(A, B, lambda);
         scaled.forEach((row, i) =>
             row.forEach((v, o) => expect(v).toBeCloseTo(2 * plain[i]![o]!, 10)),

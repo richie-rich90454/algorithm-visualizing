@@ -74,20 +74,44 @@ function makeCells(results: TripletResult[], revealed: number, current: number):
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { anchors?: number[][]; positives?: number[][]; negatives?: number[][]; margin?: number } | null
-    ) ?? {};
-    const anchors: number[][] = Array.isArray(task.anchors) && task.anchors.length > 0
-        ? task.anchors
-        : [[0, 0], [1, 1], [2, 0], [0, 3]];
-    const positives: number[][] = Array.isArray(task.positives) && task.positives.length === anchors.length
-        ? task.positives
-        : [[0.2, 0.1], [1.1, 0.9], [2.2, 0.1], [0.1, 2.8]];
-    const negatives: number[][] = Array.isArray(task.negatives) && task.negatives.length === anchors.length
-        ? task.negatives
-        : [[3, 0], [3, 3], [0, 0], [3, 3]];
+    const task =
+        (input as {
+            anchors?: number[][];
+            positives?: number[][];
+            negatives?: number[][];
+            margin?: number;
+        } | null) ?? {};
+    const anchors: number[][] =
+        Array.isArray(task.anchors) && task.anchors.length > 0
+            ? task.anchors
+            : [
+                  [0, 0],
+                  [1, 1],
+                  [2, 0],
+                  [0, 3],
+              ];
+    const positives: number[][] =
+        Array.isArray(task.positives) && task.positives.length === anchors.length
+            ? task.positives
+            : [
+                  [0.2, 0.1],
+                  [1.1, 0.9],
+                  [2.2, 0.1],
+                  [0.1, 2.8],
+              ];
+    const negatives: number[][] =
+        Array.isArray(task.negatives) && task.negatives.length === anchors.length
+            ? task.negatives
+            : [
+                  [3, 0],
+                  [3, 3],
+                  [0, 0],
+                  [3, 3],
+              ];
     const margin = typeof task.margin === "number" && task.margin >= 0 ? task.margin : 0.5;
-    const results = anchors.map((a, i) => tripletFor(a, positives[i] ?? [], negatives[i] ?? [], margin));
+    const results = anchors.map((a, i) =>
+        tripletFor(a, positives[i] ?? [], negatives[i] ?? [], margin),
+    );
     const losses = results.map((r) => r.loss);
     const mean = losses.reduce((a, b) => a + b, 0) / (losses.length || 1);
     const active = results.filter((r) => r.active).length;
@@ -107,16 +131,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let i = 0; i < results.length; i += 1) {
         const r = results[i];
-        yield {
-            stepNumber: step,
-            entities: makeCells(results, i, i),
-            edges: [],
-            description: `Triplet ${i}: d(a,p)=${(r?.positiveDistance ?? 0).toFixed(3)}, d(a,n)=${(r?.negativeDistance ?? 0).toFixed(3)}, gap ${(r?.gap ?? 0).toFixed(3)}, loss ${(r?.loss ?? 0).toFixed(4)}${r?.active ? " - constraint violated" : " - satisfied"}.`,
-            codeLineNumber: r?.active ? 4 : 3,
-            layout: "grid",
-            meta: { ...metaBase, current: i, losses },
-        };
-        step += 1;
+        const meta = { ...metaBase, current: i, losses };
+        const lines: Array<[number, string]> = [
+            [1, `Triplet ${i}: anchor with one positive and one negative example.`],
+            [
+                2,
+                `Triplet ${i}: squared distance to the positive is ${(r?.positiveDistance ?? 0).toFixed(3)}.`,
+            ],
+            [
+                3,
+                `Triplet ${i}: squared distance to the negative is ${(r?.negativeDistance ?? 0).toFixed(3)}.`,
+            ],
+            [4, `Triplet ${i}: gap = d(a,p) - d(a,n) = ${(r?.gap ?? 0).toFixed(3)}.`],
+            [
+                5,
+                `Triplet ${i}: max(0, gap + margin) = ${(r?.loss ?? 0).toFixed(4)}${r?.active ? " - constraint violated" : " - satisfied"}.`,
+            ],
+        ];
+        for (const [line, description] of lines) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(results, i, i),
+                edges: [],
+                description,
+                codeLineNumber: line,
+                layout: "grid",
+                meta,
+            };
+            step += 1;
+        }
     }
 
     yield {
@@ -160,9 +203,24 @@ const module: AlgorithmModule = {
     category: "ml-ai",
     complexity: { time: "O(k * d)", space: "O(1)" },
     defaultInput: {
-        anchors: [[0, 0], [1, 1], [2, 0], [0, 3]],
-        positives: [[0.2, 0.1], [1.1, 0.9], [2.2, 0.1], [0.1, 2.8]],
-        negatives: [[3, 0], [3, 3], [0, 0], [3, 3]],
+        anchors: [
+            [0, 0],
+            [1, 1],
+            [2, 0],
+            [0, 3],
+        ],
+        positives: [
+            [0.2, 0.1],
+            [1.1, 0.9],
+            [2.2, 0.1],
+            [0.1, 2.8],
+        ],
+        negatives: [
+            [3, 0],
+            [3, 3],
+            [0, 0],
+            [3, 3],
+        ],
         margin: 0.5,
     },
     visualType: "grid",

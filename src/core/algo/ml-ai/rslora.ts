@@ -77,14 +77,18 @@ function makeCells(matrix: number[][], state: EntityState): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const A = (task.A ?? [
-        [1, 0],
-        [0, 1],
-    ]).map((row) => row.slice());
-    const B = (task.B ?? [
-        [2, 1],
-        [1, 3],
-    ]).map((row) => row.slice());
+    const A = (
+        task.A ?? [
+            [1, 0],
+            [0, 1],
+        ]
+    ).map((row) => row.slice());
+    const B = (
+        task.B ?? [
+            [2, 1],
+            [1, 3],
+        ]
+    ).map((row) => row.slice());
     const rank = typeof task.rank === "number" && task.rank > 0 ? Math.floor(task.rank) : 2;
     const alpha = typeof task.alpha === "number" ? task.alpha : 2;
     const scale = alpha / Math.sqrt(rank);
@@ -99,7 +103,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Multiply the low-rank factors B and A with rank ${rank} and alpha ${alpha}.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: product.length, cols: (product[0]?.length ?? 0), rank, alpha, scale: Number(scale.toFixed(6)) },
+        meta: {
+            rows: product.length,
+            cols: product[0]?.length ?? 0,
+            rank,
+            alpha,
+            scale: Number(scale.toFixed(6)),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(product, "comparing"),
+        edges: [],
+        description: `Matrix product B times A has shape ${product.length} by ${product[0]?.length ?? 0}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: product.length,
+            cols: product[0]?.length ?? 0,
+            rank,
+            alpha,
+            scale: Number(scale.toFixed(6)),
+        },
     };
     step += 1;
 
@@ -110,7 +137,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Rank-stabilized scale is alpha over the square root of rank: ${scale.toFixed(4)}.`,
         codeLineNumber: 2,
         layout: "grid",
-        meta: { rows: product.length, cols: (product[0]?.length ?? 0), rank, alpha, scale: Number(scale.toFixed(6)) },
+        meta: {
+            rows: product.length,
+            cols: product[0]?.length ?? 0,
+            rank,
+            alpha,
+            scale: Number(scale.toFixed(6)),
+        },
     };
     step += 1;
 
@@ -121,7 +154,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Scale every entry of the product by ${scale.toFixed(4)} to form the adapter update.`,
         codeLineNumber: 3,
         layout: "grid",
-        meta: { rows: delta.length, cols: (delta[0]?.length ?? 0), rank, alpha, scale: Number(scale.toFixed(6)), delta: delta.flat().map((v) => Number(v.toFixed(6))) },
+        meta: {
+            rows: delta.length,
+            cols: delta[0]?.length ?? 0,
+            rank,
+            alpha,
+            scale: Number(scale.toFixed(6)),
+            delta: delta.flat().map((v) => Number(v.toFixed(6))),
+        },
     };
     step += 1;
 
@@ -129,10 +169,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(delta, "sorted"),
         edges: [],
-        description: `Done: rank ${rank} update has scale ${scale.toFixed(4)}, independent of the old alpha-over-r blowup.`,
-        codeLineNumber: 5,
+        description: `Done: rank ${rank} update has scale ${scale.toFixed(4)}, independent of the old alpha-over-r blowup; it is added to the frozen base weight.`,
+        codeLineNumber: 4,
         layout: "grid",
-        meta: { rows: delta.length, cols: (delta[0]?.length ?? 0), rank, alpha, scale: Number(scale.toFixed(6)), delta: delta.flat().map((v) => Number(v.toFixed(6))) },
+        meta: {
+            rows: delta.length,
+            cols: delta[0]?.length ?? 0,
+            rank,
+            alpha,
+            scale: Number(scale.toFixed(6)),
+            delta: delta.flat().map((v) => Number(v.toFixed(6))),
+        },
     };
 }
 
@@ -184,8 +231,7 @@ const module: AlgorithmModule = {
         "compute the matrix product B times A",
         "set scale to alpha divided by the square root of r",
         "multiply every entry of the product by the scale",
-        "add the result to the frozen base weight",
-        "done: return the rank-stabilized adapter update",
+        "add the result to the frozen base weight; done",
     ],
 };
 

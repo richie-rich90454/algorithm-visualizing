@@ -25,7 +25,9 @@ function checkFrames(frames: VisualFrame[], expectedNodes: number): void {
         expect(frame.layout).toBe("graph");
         expect(frame.entities.length).toBe(expectedNodes);
         expect(frame.entities.every((e) => e.type === "node")).toBe(true);
-        expect(frame.entities.every((e) => Number.isFinite(e.x) && Number.isFinite(e.y))).toBe(true);
+        expect(frame.entities.every((e) => Number.isFinite(e.x) && Number.isFinite(e.y))).toBe(
+            true,
+        );
         expect(Array.isArray(frame.edges)).toBe(true);
         expect(frame.description.length).toBeGreaterThanOrEqual(10);
         expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);
@@ -93,7 +95,10 @@ describe("Spectral graph convolution", () => {
             0,
         );
         for (let i = 0; i < input.signal.length; i += 1) {
-            expect(Number((last?.meta["output"] as number[])?.[i])).toBeCloseTo(result.output[i] ?? 0, 8);
+            expect(Number((last?.meta["output"] as number[])?.[i])).toBeCloseTo(
+                result.output[i] ?? 0,
+                8,
+            );
         }
         expect(generator.next().done).toBe(true);
     });

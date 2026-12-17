@@ -71,7 +71,11 @@ export function simpoBatch(input: Required<SimpoInput>) {
         ),
     );
     const losses = examples.map((e) => e.loss);
-    return { examples, losses, mean: losses.reduce((a, b) => a + b, 0) / Math.max(1, losses.length) };
+    return {
+        examples,
+        losses,
+        mean: losses.reduce((a, b) => a + b, 0) / Math.max(1, losses.length),
+    };
 }
 
 function bars(values: number[], states: string[]): VisualEntity[] {
@@ -109,34 +113,71 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     yield {
         stepNumber: step,
-        entities: bars(chosen, chosen.map(() => "idle")),
+        entities: bars(
+            chosen,
+            chosen.map(() => "idle"),
+        ),
         edges: [],
         description: `Score ${chosen.length} preference pairs with reference-free SimPO.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { phase: "input", beta, gamma, chosen, rejected, chosenLengths, rejectedLengths, loss: [] },
+        meta: {
+            phase: "input",
+            beta,
+            gamma,
+            chosen,
+            rejected,
+            chosenLengths,
+            rejectedLengths,
+            loss: [],
+        },
     };
     step += 1;
 
     for (let i = 0; i < examples.length; i += 1) {
-        yield {
-            stepNumber: step,
-            entities: bars(losses, examples.map((_, k) => (k === i ? "comparing" : "unvisited"))),
-            edges: [],
-            description: `Pair ${i}: length-normalized margin ${examples[i]!.margin.toFixed(3)} gives loss ${examples[i]!.loss.toFixed(3)}.`,
-            codeLineNumber: 1,
-            layout: "array",
-            meta: { phase: "pair", beta, gamma, index: i, examples, loss: losses },
-        };
-        step += 1;
+        const example = examples[i]!;
+        const meta = { phase: "pair", beta, gamma, index: i, examples, loss: losses };
+        const lines: Array<[number, string]> = [
+            [
+                1,
+                `Pair ${i}: divide log probabilities by lengths ${chosenLengths[i] ?? 1} and ${rejectedLengths[i] ?? 1}.`,
+            ],
+            [
+                2,
+                `Pair ${i}: scale by beta ${beta} to get rewards ${example.chosenReward.toFixed(3)} and ${example.rejectedReward.toFixed(3)}.`,
+            ],
+            [
+                3,
+                `Pair ${i}: chosen minus rejected reward is ${(example.chosenReward - example.rejectedReward).toFixed(3)}.`,
+            ],
+            [
+                4,
+                `Pair ${i}: subtract the target margin ${gamma}, margin ${example.margin.toFixed(3)}.`,
+            ],
+        ];
+        for (const [line, description] of lines) {
+            yield {
+                stepNumber: step,
+                entities: bars(
+                    losses,
+                    examples.map((_, k) => (k === i ? "comparing" : "unvisited")),
+                ),
+                edges: [],
+                description,
+                codeLineNumber: line,
+                layout: "array",
+                meta,
+            };
+            step += 1;
+        }
     }
 
     yield {
         stepNumber: step,
         entities: bars([...losses, mean], examples.map(() => "sorted").concat("active")),
         edges: [],
-        description: `Done: mean SimPO loss ${mean.toFixed(4)} with target margin ${gamma}.`,
-        codeLineNumber: 4,
+        description: `Done: negative log sigmoid of each margin gives mean SimPO loss ${mean.toFixed(4)} with target margin ${gamma}.`,
+        codeLineNumber: 5,
         layout: "array",
         meta: { phase: "done", beta, gamma, examples, loss: losses, mean, converged: true },
     };

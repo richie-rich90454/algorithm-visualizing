@@ -102,13 +102,58 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { rows: T, cols, returns: steps.map((s) => s.ret) },
     };
     step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(steps, T + 1),
+        edges: [],
+        description: `Behavior-to-target ratios pi/mu: ${steps.map((s) => s.ratio.toFixed(3)).join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: T, cols, ratios: steps.map((s) => s.ratio) },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(steps, T + 1),
+        edges: [],
+        description: `Trace coefficients c = lambda * min(1, pi/mu): ${steps.map((s) => s.c.toFixed(3)).join(", ")}.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { rows: T, cols, coefficients: steps.map((s) => s.c) },
+    };
+    step += 1;
+
     for (let r = T - 1; r >= 0; r -= 1) {
         yield {
             stepNumber: step,
             entities: makeCells(steps, r),
             edges: [],
-            description: `Step ${r}: c=${(steps[r]?.c ?? 0).toFixed(3)}, reward=${steps[r]?.reward ?? 0}, bootstrapped return=${(steps[r]?.ret ?? 0).toFixed(3)}.`,
-            codeLineNumber: r === T - 1 ? 2 : 4,
+            description: `Step ${r}: walk backward from the horizon, current return ${(steps[r]?.ret ?? 0).toFixed(3)}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { rows: T, cols, current: r, returns: steps.map((s) => s.ret) },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeCells(steps, r),
+            edges: [],
+            description: `Step ${r}: reward ${(steps[r]?.reward ?? 0).toFixed(3)} plus gamma times next value ${(steps[r]?.nextValue ?? 0).toFixed(3)}.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: { rows: T, cols, current: r, returns: steps.map((s) => s.ret) },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeCells(steps, r),
+            edges: [],
+            description: `Step ${r}: add gamma times c ${(steps[r]?.c ?? 0).toFixed(3)} times the bootstrapped correction, giving ${(steps[r]?.ret ?? 0).toFixed(3)}.`,
+            codeLineNumber: 5,
             layout: "grid",
             meta: { rows: T, cols, current: r, returns: steps.map((s) => s.ret) },
         };

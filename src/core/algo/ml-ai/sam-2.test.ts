@@ -58,7 +58,12 @@ function checkFrames(frames: VisualFrame[], cells: number): void {
 
 describe("SAM 2 mask propagation core", () => {
     it("matches an independent propagation reference and keeps seeds fixed", () => {
-        const input = mod.defaultInput as { rows: number; cols: number; prompt: Seed[]; iterations: number };
+        const input = mod.defaultInput as {
+            rows: number;
+            cols: number;
+            prompt: Seed[];
+            iterations: number;
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames, input.rows * input.cols);
         const final = frames[frames.length - 1]?.meta["maskFlat"] as number[];
@@ -69,7 +74,16 @@ describe("SAM 2 mask propagation core", () => {
     });
 
     it("agrees with the reference on a different grid and prompt", () => {
-        const input = { rows: 3, cols: 5, prompt: [[1, 1, 1], [1, 2, 1], [2, 4, 0]] as Seed[], iterations: 2 };
+        const input = {
+            rows: 3,
+            cols: 5,
+            prompt: [
+                [1, 1, 1],
+                [1, 2, 1],
+                [2, 4, 0],
+            ] as Seed[],
+            iterations: 2,
+        };
         const frames = [...mod.run(input)];
         const final = frames[frames.length - 1]?.meta["maskFlat"] as number[];
         expect(final).toEqual(reference(input.rows, input.cols, input.prompt, input.iterations));

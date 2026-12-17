@@ -69,8 +69,13 @@ export function smoothQuant(weights: number[][], x: number[], alpha: number) {
         deqWeights.push(wq.dequantized.slice(i * x.length, (i + 1) * x.length));
     }
     const exact = weights.map((row) => row.reduce((sum, value, j) => sum + value * (x[j] ?? 0), 0));
-    const approx = deqWeights.map((row) => row.reduce((sum, value, j) => sum + value * (xq.dequantized[j] ?? 0), 0));
-    const maxError = exact.reduce((m, value, i) => Math.max(m, Math.abs(value - (approx[i] ?? 0))), 0);
+    const approx = deqWeights.map((row) =>
+        row.reduce((sum, value, j) => sum + value * (xq.dequantized[j] ?? 0), 0),
+    );
+    const maxError = exact.reduce(
+        (m, value, i) => Math.max(m, Math.abs(value - (approx[i] ?? 0))),
+        0,
+    );
     return { scales, smoothedWeights, smoothedX, wq, xq, exact, approx, maxError };
 }
 
@@ -124,10 +129,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: bars(r.smoothedWeights.flat(), "comparing"),
+        edges: [],
+        description: "Multiply each weight channel by its migration scale.",
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { x, alpha, scales: r.scales, phase: "smooth-weight" },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(r.smoothedX, "comparing"),
+        edges: [],
+        description:
+            "Divide each activation channel by the same scale, leaving the product unchanged.",
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { x, alpha, scales: r.scales, phase: "smooth-activation" },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: bars(r.xq.q, "active"),
         edges: [],
-        description: `Quantize the smoothed activation to int8 codes ${r.xq.q.join(", ")}.`,
-        codeLineNumber: 2,
+        description: `Quantize both smoothed operands to int8: activation codes ${r.xq.q.join(", ")}, weight codes ${r.wq.q.slice(0, 6).join(", ")}...`,
+        codeLineNumber: 4,
         layout: "array",
         meta: { x, alpha, scales: r.scales, qx: r.xq.q, qw: r.wq.q, phase: "quantize" },
     };
@@ -137,8 +165,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: bars(r.approx, "sorted"),
         edges: [],
-        description: `Dequantized product differs from the exact result by at most ${r.maxError.toFixed(4)}.`,
-        codeLineNumber: 3,
+        description: `Dequantize and multiply: the product differs from the exact result by at most ${r.maxError.toFixed(4)}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            x,
+            alpha,
+            scales: r.scales,
+            qx: r.xq.q,
+            qw: r.wq.q,
+            exact: r.exact,
+            approx: r.approx,
+            maxError: Number(r.maxError.toFixed(8)),
+            phase: "check",
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(r.approx, "sorted"),
+        edges: [],
+        description: `Done: maximum product error ${r.maxError.toFixed(4)} with int8 codes.`,
+        codeLineNumber: 6,
         layout: "array",
         meta: {
             x,

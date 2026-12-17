@@ -28,7 +28,8 @@ describe("U-Net", () => {
         expect(records[0]).toMatchObject({ size: 16, inChannels: 4, outChannels: 4 });
         expect(records[1]).toMatchObject({ size: 8, inChannels: 8, outChannels: 8 });
         expect(records[2]).toMatchObject({ size: 16, inChannels: 12, outChannels: 4 });
-        const expectedParams = 2 * convParams(4, 4) + 2 * convParams(8, 8) + 2 * convParams(12, 4) + convParams(4, 2);
+        const expectedParams =
+            2 * convParams(4, 4) + 2 * convParams(8, 8) + 2 * convParams(12, 4) + convParams(4, 2);
         expect(result.totalParams).toBe(expectedParams);
         expect(result.outputSize).toBe(16);
     });

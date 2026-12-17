@@ -42,7 +42,10 @@ export function unigramSegment(word: string, pieces: UnigramPiece[]) {
     const prev = new Array<number>(n + 1).fill(-1);
     const prevToken = new Array<string>(n + 1).fill("");
     best[0] = 0;
-    const unknown = pieces.find((piece) => piece.token === "<unk>") ?? { token: "<unk>", score: -10 };
+    const unknown = pieces.find((piece) => piece.token === "<unk>") ?? {
+        token: "<unk>",
+        score: -10,
+    };
     const known = pieces.filter((piece) => piece.token !== "<unk>" && piece.token.length > 0);
 
     for (let i = 0; i < n; i += 1) {
@@ -109,44 +112,91 @@ function tokenBars(tokens: string[]): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as UnigramInput | null) ?? {};
-    const word: string = typeof task.word === "string" && task.word.length > 0 ? task.word : "unhappiness";
-    const pieces: UnigramPiece[] = Array.isArray(task.pieces) && task.pieces.length > 0
-        ? task.pieces
-        : [
-              { token: "un", score: -1 },
-              { token: "happy", score: -2 },
-              { token: "happiness", score: -4 },
-              { token: "ness", score: -1 },
-              { token: "unhappy", score: -3 },
-              { token: "hap", score: -2 },
-              { token: "py", score: -1.5 },
-              { token: "i", score: -1 },
-              { token: "a", score: -1 },
-              { token: "n", score: -1 },
-              { token: "s", score: -1 },
-              { token: "p", score: -1 },
-              { token: "y", score: -1 },
-              { token: "h", score: -1 },
-              { token: "e", score: -1 },
-              { token: "<unk>", score: -10 },
-          ];
+    const word: string =
+        typeof task.word === "string" && task.word.length > 0 ? task.word : "unhappiness";
+    const pieces: UnigramPiece[] =
+        Array.isArray(task.pieces) && task.pieces.length > 0
+            ? task.pieces
+            : [
+                  { token: "un", score: -1 },
+                  { token: "happy", score: -2 },
+                  { token: "happiness", score: -4 },
+                  { token: "ness", score: -1 },
+                  { token: "unhappy", score: -3 },
+                  { token: "hap", score: -2 },
+                  { token: "py", score: -1.5 },
+                  { token: "i", score: -1 },
+                  { token: "a", score: -1 },
+                  { token: "n", score: -1 },
+                  { token: "s", score: -1 },
+                  { token: "p", score: -1 },
+                  { token: "y", score: -1 },
+                  { token: "h", score: -1 },
+                  { token: "e", score: -1 },
+                  { token: "<unk>", score: -10 },
+              ];
     const r = unigramSegment(word, pieces);
     const n = word.length;
-    const finiteBest = r.best.map((value) => (Number.isFinite(value) ? Number(value.toFixed(8)) : 0));
+    const finiteBest = r.best.map((value) =>
+        Number.isFinite(value) ? Number(value.toFixed(8)) : 0,
+    );
 
     let step = 0;
+    yield {
+        stepNumber: step,
+        entities: scoreBars(r.best, 0),
+        edges: [],
+        description: "best[0] = 0: the empty prefix scores zero.",
+        codeLineNumber: 0,
+        layout: "array",
+        meta: { word, best: finiteBest, phase: "init", current: 0 },
+    };
+    step += 1;
+
+    const known = pieces.filter((piece) => piece.token !== "<unk>" && piece.token.length > 0);
     for (let i = 0; i < n; i += 1) {
-        yield {
-            stepNumber: step,
-            entities: scoreBars(r.best, i + 1),
-            edges: [],
-            description: `Boundary ${i + 1}: best cumulative log probability is ${Number.isFinite(r.best[i + 1]) ? (r.best[i + 1] ?? 0).toFixed(2) : "unreachable"}.`,
-            codeLineNumber: i === 0 ? 1 : 3,
-            layout: "array",
-            meta: { word, best: finiteBest, phase: "viterbi", current: i + 1 },
-        };
-        step += 1;
+        const matching = known.filter(
+            (piece) => i + piece.token.length <= n && word.startsWith(piece.token, i),
+        );
+        const lines: Array<[number, string]> = [
+            [
+                1,
+                `Boundary ${i}: reachable score ${Number.isFinite(r.best[i]) ? (r.best[i] ?? 0).toFixed(2) : "unreachable"}.`,
+            ],
+            [2, `Boundary ${i}: ${matching.length} matching piece(s) extend the path.`],
+            [
+                3,
+                `Boundary ${i + 1}: best cumulative log probability ${Number.isFinite(r.best[i + 1]) ? (r.best[i + 1] ?? 0).toFixed(2) : "unreachable"}.`,
+            ],
+            [
+                4,
+                `Boundary ${i}: single-character unknown fallback scores ${((r.best[i] ?? 0) + (pieces.find((piece) => piece.token === "<unk>")?.score ?? -10)).toFixed(2)}.`,
+            ],
+        ];
+        for (const [line, description] of lines) {
+            yield {
+                stepNumber: step,
+                entities: scoreBars(r.best, i + 1),
+                edges: [],
+                description,
+                codeLineNumber: line,
+                layout: "array",
+                meta: { word, best: finiteBest, phase: "viterbi", current: i + 1 },
+            };
+            step += 1;
+        }
     }
+
+    yield {
+        stepNumber: step,
+        entities: tokenBars(r.tokens),
+        edges: [],
+        description: `Backtrack from the final boundary: ${r.tokens.join(" | ")}.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: { word, tokens: r.tokens, best: finiteBest, phase: "backtrack" },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

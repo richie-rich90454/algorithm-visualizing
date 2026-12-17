@@ -59,12 +59,14 @@ function makeBars(values: number[], current: number, winner: number): VisualEnti
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const codebook = (task.codebook ?? [
-        [0, 0],
-        [2, 2],
-        [4, 1],
-        [1, 4],
-    ]).map((row) => row.slice());
+    const codebook = (
+        task.codebook ?? [
+            [0, 0],
+            [2, 2],
+            [4, 1],
+            [1, 4],
+        ]
+    ).map((row) => row.slice());
     const latent = (task.latent ?? [1.9, 2.1]).slice();
     const beta = typeof task.beta === "number" ? task.beta : 0.25;
 
@@ -92,7 +94,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Code ${i} has squared distance ${(distances[i] ?? 0).toFixed(4)} from the latent.`,
             codeLineNumber: 1,
             layout: "array",
-            meta: { rows: 1, cols: distances.length, code: i, distance: Number((distances[i] ?? 0).toFixed(6)), beta },
+            meta: {
+                rows: 1,
+                cols: distances.length,
+                code: i,
+                distance: Number((distances[i] ?? 0).toFixed(6)),
+                beta,
+            },
         };
         step += 1;
     }
@@ -107,6 +115,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const codebookLoss = distances[winner] ?? 0;
     const commitmentLoss = beta * codebookLoss;
     const loss = codebookLoss + commitmentLoss;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(distances, distances.length, winner),
+        edges: [],
+        description: `Code ${winner} has the smallest squared distance ${codebookLoss.toFixed(4)}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            rows: 1,
+            cols: distances.length,
+            winner,
+            distances: distances.map((d) => Number(d.toFixed(6))),
+            beta,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(quantized, -1, -1),
+        edges: [],
+        description: `Copy code ${winner} as the quantized vector (${quantized.map((v) => v.toFixed(2)).join(", ")}).`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { rows: 1, cols: quantized.length, winner, quantized, beta },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

@@ -69,9 +69,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const q = sequence(task.q, [1, 0.5, 2]);
     const k = sequence(task.k, [2, 1, 3]);
     const v = sequence(task.v, [1, 2, 0.5]);
-    const gamma = typeof task.gamma === "number" && task.gamma > 0 && task.gamma <= 1
-        ? task.gamma
-        : 0.5;
+    const gamma =
+        typeof task.gamma === "number" && task.gamma > 0 && task.gamma <= 1 ? task.gamma : 0.5;
     const n = Math.min(q.length, k.length, v.length);
 
     const outputs: number[] = new Array(n).fill(0);
@@ -89,16 +88,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { gamma, state, n, outputs: [...outputs] },
     });
 
-    yield frame(`Retention with decay ${gamma} over ${n} position(s); recurrent and parallel forms agree.`, 0);
+    yield frame(
+        `Retention with decay ${gamma} over ${n} position(s); recurrent and parallel forms agree.`,
+        0,
+    );
 
     for (let t = 0; t < n; t += 1) {
+        yield frame(`Position ${t}: carry the decayed state ${state} into this step.`, 1);
+
         state = gamma * state + (k[t] ?? 0) * (v[t] ?? 0);
+        yield frame(`Position ${t}: state = ${gamma} * previous + k*v = ${state}.`, 2);
+
         outputs[t] = (q[t] ?? 0) * state;
+        yield frame(`Position ${t}: output = q*state = ${outputs[t]}.`, 3);
+
         count = t + 1;
-        yield frame(
-            `Position ${t}: state = ${gamma} * previous + k*v = ${state}, output = q*state = ${outputs[t]}.`,
-            2,
-        );
+        yield frame(`Position ${t}: store the output and advance to position ${t + 1}.`, 4);
     }
 
     yield frame(`All ${n} retention outputs computed with a single decaying state.`, 5);

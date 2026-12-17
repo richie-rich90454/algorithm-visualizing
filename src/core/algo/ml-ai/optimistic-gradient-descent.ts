@@ -97,9 +97,8 @@ const fitEdge: VisualEdge = {
 
 /** The optimistic-gradient-descent generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { points?: Point[]; learningRate?: number; epochs?: number } | null
-    ) ?? {};
+    const task =
+        (input as { points?: Point[]; learningRate?: number; epochs?: number } | null) ?? {};
     const points: Point[] = task.points ?? [
         [0, 1],
         [1, 3],
@@ -136,19 +135,49 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const updateB = learningRate * (2 * grad.db - prevDb);
         w -= updateW;
         b -= updateB;
+        loss = gradient(points, w, b).loss;
+        const meta = {
+            epoch,
+            w,
+            b,
+            loss,
+            prevDw,
+            prevDb,
+            gradDw: grad.dw,
+            gradDb: grad.db,
+            updateW,
+            updateB,
+            initialLoss,
+        };
+        const lines: Array<[number, string]> = [
+            [
+                1,
+                `Epoch ${epoch}: mean gradient dw=${grad.dw.toFixed(3)}, db=${grad.db.toFixed(3)}.`,
+            ],
+            [
+                2,
+                `Epoch ${epoch}: optimistic direction 2*g - g_prev = (${(2 * grad.dw - prevDw).toFixed(4)}, ${(2 * grad.db - prevDb).toFixed(4)}).`,
+            ],
+            [
+                3,
+                `Epoch ${epoch}: subtract lr times the direction, w=${w.toFixed(3)}, b=${b.toFixed(3)}, loss ${loss.toFixed(4)}.`,
+            ],
+        ];
+        for (const [line, description] of lines) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, w, b),
+                edges: [fitEdge],
+                description,
+                codeLineNumber: line,
+                layout: "point",
+                meta,
+            };
+            step += 1;
+        }
+
         prevDw = grad.dw;
         prevDb = grad.db;
-        loss = gradient(points, w, b).loss;
-        yield {
-            stepNumber: step,
-            entities: makeEntities(points, w, b),
-            edges: [fitEdge],
-            description: `Epoch ${epoch}: optimistic step for w is ${updateW.toFixed(4)} using previous gradient ${prevDw.toFixed(3)}, loss ${loss.toFixed(4)}.`,
-            codeLineNumber: 3,
-            layout: "point",
-            meta: { epoch, w, b, loss, prevDw, prevDb, gradDw: grad.dw, gradDb: grad.db, initialLoss },
-        };
-        step += 1;
     }
 
     yield {
@@ -156,7 +185,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(points, w, b),
         edges: [fitEdge],
         description: `After ${epochs} optimistic updates the line is y = ${w.toFixed(3)}x + ${b.toFixed(3)} with loss ${loss.toFixed(4)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "point",
         meta: { converged: loss < initialLoss, w, b, loss, prevDw, prevDb, initialLoss },
     };
@@ -207,11 +236,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize parameters and previous gradient to zero",
-        "repeat for a fixed number of epochs",
-        "compute the mean gradient over all points",
+        "repeat for a fixed number of epochs and compute the mean gradient over all points",
         "form the optimistic direction as twice the current gradient minus the previous gradient",
-        "subtract learning rate times that direction from each parameter",
-        "store the current gradient as the previous gradient",
+        "subtract learning rate times that direction and store the current gradient",
         "done: report the fitted line and final loss",
     ],
 };

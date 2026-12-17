@@ -113,6 +113,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(logits, false),
+        edges: [],
+        description: `Scaled dot products plus bias form the ${n} by ${n} logit matrix.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { step, rows: n, cols: n, bias, scale, loss: 0, logits: logits.flat() },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(logits, false),
+        edges: [],
+        description: `Label the diagonal pairs +1 and every off-diagonal pair -1.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: {
+            step,
+            rows: n,
+            cols: n,
+            bias,
+            scale,
+            loss: 0,
+            labels: logits.map((row, i) => row.map((_, j) => (i === j ? 1 : -1))),
+        },
+    };
+    step += 1;
+
     for (let i = 0; i < n; i += 1) {
         const matchLoss = pairLosses[i]?.[i] ?? 0;
         yield {
@@ -129,11 +159,49 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 row: i,
                 matchLogit: logits[i]?.[i] ?? 0,
                 matchLoss,
-                meanNegLoss: (pairLosses[i] ?? []).reduce((a, v, j) => a + (j === i ? 0 : v), 0) / Math.max(1, n - 1),
+                meanNegLoss:
+                    (pairLosses[i] ?? []).reduce((a, v, j) => a + (j === i ? 0 : v), 0) /
+                    Math.max(1, n - 1),
             },
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(logits, false),
+        edges: [],
+        description: `Average all ${n * n} pair losses: mean sigmoid loss ${loss.toFixed(6)}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            step,
+            rows: n,
+            cols: n,
+            loss,
+            logits: logits.flat(),
+            pairLosses: pairLosses.flat(),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(logits, true),
+        edges: [],
+        description: `Matching logits on the diagonal: ${logits.map((row, i) => (row[i] ?? 0).toFixed(3)).join(", ")}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            step,
+            rows: n,
+            cols: n,
+            loss,
+            logits: logits.flat(),
+            pairLosses: pairLosses.flat(),
+        },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,
@@ -142,7 +210,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: mean sigmoid loss ${loss.toFixed(6)} over ${n * n} image-text pairs.`,
         codeLineNumber: 6,
         layout: "grid",
-        meta: { step, rows: n, cols: n, loss, logits: logits.flat(), pairLosses: pairLosses.flat() },
+        meta: {
+            step,
+            rows: n,
+            cols: n,
+            loss,
+            logits: logits.flat(),
+            pairLosses: pairLosses.flat(),
+        },
     };
 }
 

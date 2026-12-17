@@ -73,9 +73,9 @@ function makeCells(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { masks?: number[][]; predictedIoU?: number[]; reference?: number[] } | null
-    ) ?? {};
+    const task =
+        (input as { masks?: number[][]; predictedIoU?: number[]; reference?: number[] } | null) ??
+        {};
     const masks = task.masks?.length
         ? task.masks
         : [
@@ -84,12 +84,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
               [0, 1, 1, 1, 1, 1, 0, 0, 0],
               [1, 1, 1, 1, 1, 1, 0, 0, 0],
           ];
-    const predicted = task.predictedIoU?.length
-        ? task.predictedIoU
-        : [0.2, 0.85, 0.7, 0.55];
-    const reference = task.reference?.length
-        ? task.reference
-        : [0, 1, 1, 0, 1, 1, 0, 0, 0];
+    const predicted = task.predictedIoU?.length ? task.predictedIoU : [0.2, 0.85, 0.7, 0.55];
+    const reference = task.reference?.length ? task.reference : [0, 1, 1, 0, 1, 1, 0, 0, 0];
     const width = Math.max(1, ...masks.map((mask) => mask.length));
     const grid = masks.map((mask) => Array.from({ length: width }, (_, i) => mask[i] ?? 0));
     const ref = Array.from({ length: width }, (_, i) => reference[i] ?? 0);
@@ -117,26 +113,50 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "grid",
         meta: { ...base, phase: "prompt", winner: -1 },
     };
+    let leader = 0;
+    let frameNo = 1;
     for (let i = 0; i < grid.length; i += 1) {
+        if ((scores[i] ?? 0) > (scores[leader] ?? 0)) {
+            leader = i;
+        }
+        const meta = {
+            ...base,
+            phase: "score",
+            candidate: i,
+            ious: ious.map(fmt),
+            scores: scores.map(fmt),
+            winner: -1,
+        };
         yield {
-            stepNumber: i + 1,
+            stepNumber: frameNo++,
             entities: makeCells(grid, i + 1, i, -1),
             edges: [],
-            description: `Candidate ${i}: predicted quality ${fmt(predicted[i] ?? 0)}, measured overlap ${fmt(ious[i] ?? 0)}, score ${fmt(scores[i] ?? 0)}.`,
+            description: `Candidate ${i}: overlap with the prompted region is ${fmt(ious[i] ?? 0)}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta,
+        };
+        yield {
+            stepNumber: frameNo++,
+            entities: makeCells(grid, i + 1, i, -1),
+            edges: [],
+            description: `Candidate ${i}: predicted quality ${fmt(predicted[i] ?? 0)} times overlap gives score ${fmt(scores[i] ?? 0)}.`,
             codeLineNumber: 2,
             layout: "grid",
-            meta: {
-                ...base,
-                phase: "score",
-                candidate: i,
-                ious: ious.map(fmt),
-                scores: scores.map(fmt),
-                winner: -1,
-            },
+            meta,
+        };
+        yield {
+            stepNumber: frameNo++,
+            entities: makeCells(grid, i + 1, i, -1),
+            edges: [],
+            description: `Candidate ${i}: the highest score seen so far is ${fmt(scores[leader] ?? 0)} at candidate ${leader}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta,
         };
     }
     yield {
-        stepNumber: grid.length + 1,
+        stepNumber: frameNo,
         entities: makeCells(grid, grid.length, -1, winner),
         edges: [],
         description: `Selected candidate ${winner} with score ${fmt(scores[winner] ?? 0)}.`,

@@ -61,7 +61,10 @@ describe("ShuffleNet Channel Shuffle", () => {
     });
 
     it("produces a bijective permutation", () => {
-        for (const input of [{ channels: 6, groups: 2 }, { channels: 10, groups: 5 }]) {
+        for (const input of [
+            { channels: 6, groups: 2 },
+            { channels: 10, groups: 5 },
+        ]) {
             const meta = [...mod.run(input)].at(-1)?.meta;
             const permutation = meta?.["permutation"] as number[];
             expect(new Set(permutation).size).toBe(input.channels);

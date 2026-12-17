@@ -77,8 +77,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const theta = (task.initial?.length ? task.initial.slice() : target.map(() => 0)).slice(0, dim);
     while (theta.length < dim) theta.push(0);
     const steps = typeof task.steps === "number" ? Math.max(1, Math.floor(task.steps)) : 25;
-    const lr = typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.2;
-    const beta1 = typeof task.beta1 === "number" && task.beta1 >= 0 && task.beta1 < 1 ? task.beta1 : 0.9;
+    const lr =
+        typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.2;
+    const beta1 =
+        typeof task.beta1 === "number" && task.beta1 >= 0 && task.beta1 < 1 ? task.beta1 : 0.9;
     const momentum = theta.map(() => 0);
     const epsilon = 1e-8;
 
@@ -90,7 +92,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Initialize ${dim} weights; diagonal curvature is (${hessian.join(", ")}).`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { step: 0, objective: objective(theta, target, hessian), hessian: hessian.slice(), momentum: momentum.slice(), update: theta.map(() => 0) },
+        meta: {
+            step: 0,
+            objective: objective(theta, target, hessian),
+            hessian: hessian.slice(),
+            momentum: momentum.slice(),
+            update: theta.map(() => 0),
+        },
     };
     step += 1;
 
@@ -100,27 +108,49 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let i = 0; i < dim; i += 1) {
             const grad = (hessian[i] ?? 1) * ((theta[i] ?? 0) - (target[i] ?? 0));
             momentum[i] = beta1 * (momentum[i] ?? 0) + (1 - beta1) * grad;
-            const preconditioned = (momentum[i] ?? 0) / biasCorrection / ((hessian[i] ?? 1) + epsilon);
+            const preconditioned =
+                (momentum[i] ?? 0) / biasCorrection / ((hessian[i] ?? 1) + epsilon);
             const stepValue = clip(preconditioned);
             update.push(stepValue);
             theta[i] = (theta[i] ?? 0) - lr * stepValue;
         }
-        yield {
-            stepNumber: step,
-            entities: makeBars(theta, target),
-            edges: [],
-            description: `Step ${t}: preconditioned update (${update.map((v) => v.toFixed(2)).join(", ")}), objective ${objective(theta, target, hessian).toFixed(4)}.`,
-            codeLineNumber: t === steps ? 5 : 2,
-            layout: "array",
-            meta: {
-                step: t,
-                objective: objective(theta, target, hessian),
-                hessian: hessian.slice(),
-                momentum: momentum.slice(),
-                update,
-            },
+        const meta = {
+            step: t,
+            objective: objective(theta, target, hessian),
+            hessian: hessian.slice(),
+            momentum: momentum.slice(),
+            update,
         };
-        step += 1;
+        const lines: Array<[number, string]> = [
+            [
+                1,
+                `Step ${t}: gradient = curvature times displacement = [${theta.map((v, i) => ((hessian[i] ?? 1) * (v - (target[i] ?? 0))).toFixed(2)).join(", ")}].`,
+            ],
+            [
+                2,
+                `Step ${t}: momentum = beta old + (1 - beta) gradient = [${momentum.map((v) => v.toFixed(2)).join(", ")}].`,
+            ],
+            [
+                3,
+                `Step ${t}: bias-corrected momentum over curvature, clipped = [${update.map((v) => v.toFixed(2)).join(", ")}].`,
+            ],
+            [
+                4,
+                `Step ${t}: weights moved; objective ${objective(theta, target, hessian).toFixed(4)}.`,
+            ],
+        ];
+        for (const [line, description] of lines) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, target),
+                edges: [],
+                description,
+                codeLineNumber: line,
+                layout: "array",
+                meta,
+            };
+            step += 1;
+        }
     }
 
     yield {
@@ -128,9 +158,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(theta, target),
         edges: [],
         description: `Done after ${steps} steps: objective ${objective(theta, target, hessian).toFixed(6)} with clipped second-order steps.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
-        meta: { step, objective: objective(theta, target, hessian), hessian: hessian.slice(), momentum: momentum.slice(), weights: theta.slice(), done: true },
+        meta: {
+            step,
+            objective: objective(theta, target, hessian),
+            hessian: hessian.slice(),
+            momentum: momentum.slice(),
+            weights: theta.slice(),
+            done: true,
+        },
     };
 }
 
@@ -163,13 +200,19 @@ const module: AlgorithmModule = {
     name: "Sophia Optimizer",
     category: "ml-ai",
     complexity: { time: "O(steps * d)", space: "O(d)" },
-    defaultInput: { target: [1, -2, 0.5, 3], curvature: [2, 5, 1, 3], initial: [0, 0, 0, 0], steps: 100, learningRate: 0.2, beta1: 0.9 },
+    defaultInput: {
+        target: [1, -2, 0.5, 3],
+        curvature: [2, 5, 1, 3],
+        initial: [0, 0, 0, 0],
+        steps: 100,
+        learningRate: 0.2,
+        beta1: 0.9,
+    },
     visualType: "array",
     run,
     pseudocode: [
         "initialize weights and momentum, read the diagonal curvature",
-        "repeat for the chosen number of steps",
-        "compute gradient as curvature times displacement from target",
+        "repeat steps and compute gradient as curvature times displacement from target",
         "update momentum as beta times old plus one minus beta times gradient",
         "divide bias-corrected momentum by curvature and clip to the range",
         "subtract learning rate times the clipped update",

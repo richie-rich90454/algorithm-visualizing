@@ -79,7 +79,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(modelMse, state("idle"), modelMse.map((v) => v.toFixed(4))),
+        entities: bars(
+            modelMse,
+            state("idle"),
+            modelMse.map((v) => v.toFixed(4)),
+        ),
         edges: [],
         description: `Stacking ${k} base models on ${m} validation rows using fixed meta weights.`,
         codeLineNumber: 0,
@@ -90,7 +94,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(modelMse, state("comparing"), modelMse.map((v) => v.toFixed(4))),
+        entities: bars(
+            modelMse,
+            state("comparing"),
+            modelMse.map((v) => v.toFixed(4)),
+        ),
         edges: [],
         description: "Measure each base model's mean squared error on the validation rows.",
         codeLineNumber: 1,
@@ -101,7 +109,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(combined, state("active"), combined.map((v) => v.toFixed(3))),
+        entities: bars(
+            combined,
+            state("active"),
+            combined.map((v) => v.toFixed(3)),
+        ),
         edges: [],
         description: "Form each meta prediction as the weighted sum of the base predictions.",
         codeLineNumber: 2,
@@ -112,10 +124,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(combined, state("sorted"), combined.map((v) => v.toFixed(3))),
+        entities: bars(
+            combined,
+            state("sorted"),
+            combined.map((v) => v.toFixed(3)),
+        ),
         edges: [],
-        description: `Meta learner error ${combinedMse.toFixed(4)} compared with base errors ${modelMse.map((v) => v.toFixed(4)).join(", ")}.`,
+        description: `Meta learner error ${combinedMse.toFixed(4)} measured on the validation rows.`,
         codeLineNumber: 3,
+        layout: "array",
+        meta: { k, m, weights, modelMse, combined, combinedMse },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars([...modelMse, combinedMse], state("comparing"), [
+            ...modelMse.map((v) => `base ${v.toFixed(4)}`),
+            `meta ${combinedMse.toFixed(4)}`,
+        ]),
+        edges: [],
+        description: `Meta error ${combinedMse.toFixed(4)} compared with base errors ${modelMse.map((v) => v.toFixed(4)).join(", ")}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { k, m, weights, modelMse, combined, combinedMse },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(
+            combined,
+            state("sorted"),
+            combined.map((v) => v.toFixed(3)),
+        ),
+        edges: [],
+        description: `Done: meta predictions [${combined.map((v) => v.toFixed(3)).join(", ")}] with error ${combinedMse.toFixed(4)}.`,
+        codeLineNumber: 5,
         layout: "array",
         meta: { k, m, weights, modelMse, combined, combinedMse, converged: true },
     };

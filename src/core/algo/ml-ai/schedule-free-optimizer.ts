@@ -74,7 +74,10 @@ export function scheduleFreeRun(input: FreeInput): FreeStep[] {
         state = scheduleFreeStep(state, input);
         const y = before.z.map((v, i) => (1 - input.beta) * v + input.beta * (before.x[i] ?? 0));
         const g = y.map((v, i) => v - (input.target[i] ?? 0));
-        const loss = state.x.reduce((acc, v, i) => acc + 0.5 * Math.pow(v - (input.target[i] ?? 0), 2), 0);
+        const loss = state.x.reduce(
+            (acc, v, i) => acc + 0.5 * Math.pow(v - (input.target[i] ?? 0), 2),
+            0,
+        );
         log.push({ t, y, grad: g, z: [...state.z], x: [...state.x], loss });
     }
     return log;
@@ -126,23 +129,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     for (let i = 0; i < log.length; i += 1) {
-        yield {
-            stepNumber: step,
-            entities: makeCells(log, i, d),
-            edges: [],
-            description: `Step ${log[i]?.t}: interpolate y, take an AdamW step on z, loss at x = ${(log[i]?.loss ?? 0).toFixed(4)}.`,
-            codeLineNumber: i === 0 ? 2 : 5,
-            layout: "grid",
-            meta: { rows: log.length, cols: d, current: i, x: log[i]?.x ?? x0, loss: log[i]?.loss ?? 0 },
-        };
-        step += 1;
+        const entry = log[i]!;
+        const base = { rows: log.length, cols: d, current: i, x: entry.x, loss: entry.loss };
+        const lines: Array<[number, string]> = [
+            [
+                1,
+                `Step ${entry.t}: y = (1 - beta) z + beta x = [${entry.y.map((v) => v.toFixed(3)).join(", ")}].`,
+            ],
+            [
+                2,
+                `Step ${entry.t}: gradient at y = [${entry.grad.map((v) => v.toFixed(3)).join(", ")}]; Adam moments updated.`,
+            ],
+            [
+                3,
+                `Step ${entry.t}: move z by the Adam step plus weight decay and interpolate x toward z; loss ${entry.loss.toFixed(4)}.`,
+            ],
+        ];
+        for (const [line, description] of lines) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(log, i, d),
+                edges: [],
+                description,
+                codeLineNumber: line,
+                layout: "grid",
+                meta: base,
+            };
+            step += 1;
+        }
     }
     yield {
         stepNumber: step,
         entities: makeCells(log, 0, d),
         edges: [],
         description: `Done: averaged iterate [${(log[log.length - 1]?.x ?? []).map((v) => v.toFixed(3)).join(", ")}].`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { rows: log.length, cols: d, x: log[log.length - 1]?.x ?? x0, done: true },
     };
@@ -191,11 +212,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize fast iterate z and averaged iterate x to the start point",
-        "for each step t",
-        "set y to one minus beta times z plus beta times x",
+        "for each step set y to one minus beta times z plus beta times x",
         "evaluate the gradient at y and update Adam moments",
-        "move z by the bias-corrected Adam step plus decoupled weight decay",
-        "interpolate x toward z with weight one over t",
+        "move z by the bias-corrected Adam step plus weight decay and interpolate x toward z",
         "done: report the averaged iterate x",
     ],
 };

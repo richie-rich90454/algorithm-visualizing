@@ -78,11 +78,14 @@ function makeBars(values: number[], current: number): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const matrix = (task.matrix ?? [
-        [3, 1],
-        [1, 2],
-    ]).map((row) => row.slice());
-    const iterations = typeof task.iterations === "number" ? Math.max(1, Math.floor(task.iterations)) : 12;
+    const matrix = (
+        task.matrix ?? [
+            [3, 1],
+            [1, 2],
+        ]
+    ).map((row) => row.slice());
+    const iterations =
+        typeof task.iterations === "number" ? Math.max(1, Math.floor(task.iterations)) : 12;
     const transposed = transpose(matrix);
     const rightDim = matrix.length > 0 ? (matrix[0]?.length ?? 0) : 0;
 
@@ -107,16 +110,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         v = unit(matVec(transposed, u));
         sigma = Math.abs(dot(u, matVec(matrix, v)));
         estimates.push(Number(sigma.toFixed(6)));
-        yield {
-            stepNumber: step,
-            entities: makeBars(estimates, estimates.length - 1),
-            edges: [],
-            description: `Iteration ${k + 1}: Rayleigh-quotient estimate of the spectral norm is ${sigma.toFixed(4)}.`,
-            codeLineNumber: 3,
-            layout: "array",
-            meta: { rows: 1, cols: estimates.length, iteration: k + 1, sigma, estimate: Number(sigma.toFixed(6)) },
+        const meta = {
+            rows: 1,
+            cols: estimates.length,
+            iteration: k + 1,
+            sigma,
+            estimate: Number(sigma.toFixed(6)),
         };
-        step += 1;
+        const lines: Array<[number, string]> = [
+            [1, `Iteration ${k + 1}: begin the power step.`],
+            [
+                2,
+                `Iteration ${k + 1}: u = W v normalized = [${u.map((value) => value.toFixed(4)).join(", ")}].`,
+            ],
+            [
+                3,
+                `Iteration ${k + 1}: v = transpose(W) u normalized = [${v.map((value) => value.toFixed(4)).join(", ")}].`,
+            ],
+            [
+                4,
+                `Iteration ${k + 1}: Rayleigh-quotient estimate of the spectral norm is ${sigma.toFixed(4)}.`,
+            ],
+        ];
+        for (const [line, description] of lines) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(estimates, estimates.length - 1),
+                edges: [],
+                description,
+                codeLineNumber: line,
+                layout: "array",
+                meta,
+            };
+            step += 1;
+        }
     }
 
     const safeSigma = sigma > 0 ? sigma : 1;
@@ -128,6 +155,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         checkV = unit(matVec(transpose(normalized), u));
         checkSigma = Math.abs(dot(u, matVec(normalized, checkV)));
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(estimates, estimates.length - 1),
+        edges: [],
+        description: `Divide every weight by sigma ${sigma.toFixed(4)} to bound the layer norm.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            rows: 1,
+            cols: estimates.length,
+            sigma: Number(sigma.toFixed(6)),
+            normalized: normalized.flat().map((value) => Number(value.toFixed(6))),
+            normalizedSpectralNorm: Number(checkSigma.toFixed(6)),
+        },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

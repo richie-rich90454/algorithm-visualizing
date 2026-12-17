@@ -56,7 +56,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (dim % 2 !== 0) dim += 1;
     const base = typeof task.base === "number" && task.base > 1 ? task.base : 10000;
     const scale = typeof task.scale === "number" && task.scale > 0 ? task.scale : 4;
-    const origMaxPos = typeof task.origMaxPos === "number" && task.origMaxPos > 0 ? task.origMaxPos : 2048;
+    const origMaxPos =
+        typeof task.origMaxPos === "number" && task.origMaxPos > 0 ? task.origMaxPos : 2048;
     const alpha = typeof task.alpha === "number" ? task.alpha : 1;
     const beta = typeof task.beta === "number" && task.beta > alpha ? task.beta : alpha + 3;
 
@@ -69,8 +70,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const gamma: number[] = [];
     const invFreqYaRN: number[] = [];
     for (let i = 0; i < half; i += 1) {
-        const orig = base ** (-2 * i / dim);
-        const scaled = basePrime ** (-2 * i / dim);
+        const orig = base ** ((-2 * i) / dim);
+        const scaled = basePrime ** ((-2 * i) / dim);
         const lambdaValue = (2 * Math.PI) / orig;
         const r = origMaxPos / lambdaValue;
         const g = Math.min(1, Math.max(0, (r - alpha) / (beta - alpha)));
@@ -117,19 +118,52 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     yield {
         stepNumber: 2,
+        entities: bars(invFreqOrig),
+        edges: [],
+        description: `Original inverse frequency per pair: ${invFreqOrig.map((f) => f.toExponential(2)).join(", ")}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { ...meta, phase: "original-freq", invFreqYaRN: [] },
+    };
+    yield {
+        stepNumber: 3,
+        entities: bars(rotations),
+        edges: [],
+        description: `Training rotations per pair: ${rotations.map((r) => r.toFixed(1)).join(", ")}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { ...meta, phase: "rotations", invFreqYaRN: [] },
+    };
+    yield {
+        stepNumber: 4,
         entities: bars(gamma),
         edges: [],
         description: `Interpolation ramp: ${gamma.map((g) => g.toFixed(2)).join(", ")}; high-frequency pairs use the rescaled value.`,
-        codeLineNumber: 2,
+        codeLineNumber: 4,
         layout: "array",
         meta: { ...meta, phase: "ramp", invFreqYaRN: [] },
     };
     yield {
-        stepNumber: 3,
+        stepNumber: 5,
+        entities: bars(
+            invFreqYaRN.map(
+                (f, i) =>
+                    (1 - (gamma[i] ?? 0)) * (invFreqOrig[i] ?? 0) +
+                    (gamma[i] ?? 0) * (invFreqScaled[i] ?? 0),
+            ),
+        ),
+        edges: [],
+        description: `Blend original and rescaled inverse frequencies with the ramp.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { ...meta, phase: "blend", invFreqYaRN: [] },
+    };
+    yield {
+        stepNumber: 6,
         entities: bars(invFreqYaRN),
         edges: [],
-        description: `Final YaRN inverse frequencies divide the ramp-interpolated value by the scale ${scale}.`,
-        codeLineNumber: 3,
+        description: `Final YaRN inverse frequencies divide the blend by the scale ${scale}.`,
+        codeLineNumber: 6,
         layout: "array",
         meta: { ...meta, phase: "yarn", invFreqYaRN },
     };

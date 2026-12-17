@@ -54,7 +54,8 @@ describe("ZeroQuant", () => {
             const scale = result.scales[Math.floor(i / groupSize)];
             expect(Math.abs(v - weights[i])).toBeLessThanOrEqual(scale / 2 + 1e-9);
         });
-        const expectedMse = weights.reduce((s, w, i) => s + (w - expectedDequant[i]) ** 2, 0) / weights.length;
+        const expectedMse =
+            weights.reduce((s, w, i) => s + (w - expectedDequant[i]) ** 2, 0) / weights.length;
         expect(result.meanSquaredError).toBeCloseTo(expectedMse, 10);
     });
 

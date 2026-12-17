@@ -26,7 +26,11 @@ export function squaredHingeFor(label: number, score: number): SquaredHingeResul
     return { label, score, margin, hinge, loss: hinge * hinge };
 }
 
-function makeCells(results: SquaredHingeResult[], revealed: number, current: number): VisualEntity[] {
+function makeCells(
+    results: SquaredHingeResult[],
+    revealed: number,
+    current: number,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     const columns = ["margin", "hinge", "loss", "y*s"];
     results.forEach((result, row) => {
@@ -53,12 +57,14 @@ function makeCells(results: SquaredHingeResult[], revealed: number, current: num
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { scores?: number[]; labels?: number[] } | null) ?? {};
-    const scores: number[] = Array.isArray(task.scores) && task.scores.length > 0
-        ? task.scores
-        : [1.4, 0.2, -0.6, 2.1, -1.2, 0.4];
-    const labels: number[] = Array.isArray(task.labels) && task.labels.length === scores.length
-        ? task.labels
-        : scores.map((_s, i) => (i % 2 === 0 ? 1 : -1));
+    const scores: number[] =
+        Array.isArray(task.scores) && task.scores.length > 0
+            ? task.scores
+            : [1.4, 0.2, -0.6, 2.1, -1.2, 0.4];
+    const labels: number[] =
+        Array.isArray(task.labels) && task.labels.length === scores.length
+            ? task.labels
+            : scores.map((_s, i) => (i % 2 === 0 ? 1 : -1));
     const results = scores.map((score, i) => squaredHingeFor(labels[i] ?? 1, score));
     const losses = results.map((r) => r.loss);
     const mean = losses.reduce((a, b) => a + b, 0) / (losses.length || 1);
@@ -78,16 +84,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let i = 0; i < results.length; i += 1) {
         const r = results[i];
-        yield {
-            stepNumber: step,
-            entities: makeCells(results, i, i),
-            edges: [],
-            description: `Example ${i}: margin ${(r?.margin ?? 0).toFixed(3)}, hinge ${(r?.hinge ?? 0).toFixed(3)}, squared loss ${(r?.loss ?? 0).toFixed(4)}.`,
-            codeLineNumber: r && r.hinge > 0 ? 3 : 2,
-            layout: "grid",
-            meta: { ...metaBase, current: i, losses },
-        };
-        step += 1;
+        const margin = r?.margin ?? 0;
+        const hinge = r?.hinge ?? 0;
+        const lines: Array<[number, string]> = [
+            [
+                1,
+                `Example ${i}: label ${r?.label ?? 1} with raw score ${(r?.score ?? 0).toFixed(3)}.`,
+            ],
+            [
+                2,
+                `Example ${i}: signed margin y*s = ${margin.toFixed(3)}; ${margin >= 1 ? "at least one, so the loss is zero" : "below one, so the hinge is positive"}.`,
+            ],
+            [3, `Example ${i}: hinge = max(0, 1 - margin) = ${hinge.toFixed(3)}.`],
+            [4, `Example ${i}: squared loss = ${(r?.loss ?? 0).toFixed(4)}.`],
+        ];
+        for (const [line, description] of lines) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(results, i, i),
+                edges: [],
+                description,
+                codeLineNumber: line,
+                layout: "grid",
+                meta: { ...metaBase, current: i, losses },
+            };
+            step += 1;
+        }
     }
 
     yield {

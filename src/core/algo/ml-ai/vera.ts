@@ -13,17 +13,18 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 import { mulberry32 } from "./random-search-hyperparameter";
 
 /** Build frozen random matrices A (d by r) and B (r by dout). */
-export function veraRandomMatrices(d: number, r: number, dout: number, seed: number): {
+export function veraRandomMatrices(
+    d: number,
+    r: number,
+    dout: number,
+    seed: number,
+): {
     A: number[][];
     B: number[][];
 } {
     const rand = mulberry32(seed);
-    const A = Array.from({ length: d }, () =>
-        Array.from({ length: r }, () => rand() * 2 - 1),
-    );
-    const B = Array.from({ length: r }, () =>
-        Array.from({ length: dout }, () => rand() * 2 - 1),
-    );
+    const A = Array.from({ length: d }, () => Array.from({ length: r }, () => rand() * 2 - 1));
+    const B = Array.from({ length: r }, () => Array.from({ length: dout }, () => rand() * 2 - 1));
     return { A, B };
 }
 
@@ -79,9 +80,14 @@ function makeCells(delta: number[][], revealed: number): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { dim?: number; rank?: number; dout?: number; seed?: number; lambda?: number[] } | null
-    ) ?? {};
+    const task =
+        (input as {
+            dim?: number;
+            rank?: number;
+            dout?: number;
+            seed?: number;
+            lambda?: number[];
+        } | null) ?? {};
     const dim = typeof task.dim === "number" ? Math.max(1, Math.floor(task.dim)) : 5;
     const rank = typeof task.rank === "number" ? Math.max(1, Math.floor(task.rank)) : 2;
     const dout = typeof task.dout === "number" ? Math.max(1, Math.floor(task.dout)) : 4;
@@ -106,18 +112,52 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(delta, -1),
+        edges: [],
+        description: `Initialize the trainable scaling vector to [${lambda.map((v) => v.toFixed(2)).join(", ")}].`,
+        codeLineNumber: 1,
+        layout: "matrix",
+        meta: { ...metaBase, lambda },
+    };
+    step += 1;
+
     for (let i = 0; i < dim; i += 1) {
+        const meta = { ...metaBase, current: i, lambda };
         yield {
             stepNumber: step,
             entities: makeCells(delta, i),
             edges: [],
-            description: `Row ${i}: effective update is the sum over ${rank} terms of B[k] times lambda[k] times A[i][k].`,
-            codeLineNumber: i % 2 === 0 ? 2 : 3,
+            description: `Row ${i}: fill each entry of this row of the update.`,
+            codeLineNumber: 2,
             layout: "matrix",
-            meta: { ...metaBase, current: i, lambda },
+            meta,
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeCells(delta, i),
+            edges: [],
+            description: `Row ${i}: sum over ${rank} direction(s) of B[k] times lambda[k] times A[i][k].`,
+            codeLineNumber: 3,
+            layout: "matrix",
+            meta,
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(delta, dim - 1),
+        edges: [],
+        description: `Add the resulting delta to the frozen base weight, elementwise.`,
+        codeLineNumber: 4,
+        layout: "matrix",
+        meta: { ...metaBase, lambda, delta: JSON.stringify(delta) },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

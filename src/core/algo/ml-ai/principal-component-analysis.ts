@@ -56,12 +56,21 @@ function centerAndScatter(points: Point[]): { centered: Point[]; mean: Point; C:
         b += x * y;
         c += y * y;
     }
-    return { centered, mean, C: [[a, b], [b, c]] };
+    return {
+        centered,
+        mean,
+        C: [
+            [a, b],
+            [b, c],
+        ],
+    };
 }
 
 /** One power-iteration step: multiply by a matrix and normalize the result. */
 function powerStep(matrix: number[][], vector: number[]): number[] {
-    const next = matrix.map((row) => row.reduce((sum, value, k) => sum + value * (vector[k] ?? 0), 0));
+    const next = matrix.map((row) =>
+        row.reduce((sum, value, k) => sum + value * (vector[k] ?? 0), 0),
+    );
     const norm = Math.hypot(next[0] ?? 0, next[1] ?? 0);
     if (norm < 1e-12) {
         return vector.slice();
@@ -71,7 +80,9 @@ function powerStep(matrix: number[][], vector: number[]): number[] {
 
 /** Rayleigh quotient for a unit vector. */
 function rayleigh(matrix: number[][], vector: number[]): number {
-    const Av = matrix.map((row) => row.reduce((sum, value, k) => sum + value * (vector[k] ?? 0), 0));
+    const Av = matrix.map((row) =>
+        row.reduce((sum, value, k) => sum + value * (vector[k] ?? 0), 0),
+    );
     return vector.reduce((sum, value, k) => sum + value * (Av[k] ?? 0), 0);
 }
 
@@ -92,7 +103,11 @@ function makeEntities(
             type: "node",
             label: projection >= 0 ? "+" : "-",
             value: [point[0], point[1]],
-            state: (Math.abs(projection) < 1e-9 ? "unvisited" : projection >= 0 ? "sorted" : "highlight") as EntityState,
+            state: (Math.abs(projection) < 1e-9
+                ? "unvisited"
+                : projection >= 0
+                  ? "sorted"
+                  : "highlight") as EntityState,
             x: point[0] ?? 0,
             y: point[1] ?? 0,
             width: 0,
@@ -110,7 +125,10 @@ function makeEntities(
             id: `component-end-${sign}`,
             type: "node",
             label: sign > 0 ? "PC+" : "PC-",
-            value: [mean[0] + sign * scale * (vector[0] ?? 0), mean[1] + sign * scale * (vector[1] ?? 0)],
+            value: [
+                mean[0] + sign * scale * (vector[0] ?? 0),
+                mean[1] + sign * scale * (vector[1] ?? 0),
+            ],
             state: "active" as EntityState,
             x: mean[0] + sign * scale * (vector[0] ?? 0),
             y: mean[1] + sign * scale * (vector[1] ?? 0),
@@ -135,7 +153,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
               [4, 3.1],
               [1, 2.2],
           ];
-    const iterations = Math.max(1, Math.min(100, typeof task.iterations === "number" ? Math.trunc(task.iterations) : 12));
+    const iterations = Math.max(
+        1,
+        Math.min(100, typeof task.iterations === "number" ? Math.trunc(task.iterations) : 12),
+    );
     const { centered, mean, C } = centerAndScatter(points);
     const trace = (C[0]?.[0] ?? 0) + (C[1]?.[1] ?? 0);
 
@@ -152,8 +173,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeEntities(points, centered, mean, v, 0),
         edges: [],
-        description: `Centered ${points.length} points; scatter matrix trace ${trace.toFixed(3)}. Starting power iteration from [1, 0].`,
+        description: `Centered ${points.length} points on their mean.`,
         codeLineNumber: 0,
+        layout: "point",
+        meta: { ...baseMeta, iteration: 0, vector: v, eigenvalue: 0, variance: 0 },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(points, centered, mean, v, 0),
+        edges: [],
+        description: `Scatter matrix X transposed times X = [[${C[0]?.[0]?.toFixed(3)}, ${C[0]?.[1]?.toFixed(3)}], [${C[1]?.[0]?.toFixed(3)}, ${C[1]?.[1]?.toFixed(3)}]].`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { ...baseMeta, iteration: 0, vector: v, eigenvalue: 0, variance: 0 },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(points, centered, mean, v, 0),
+        edges: [],
+        description: `Start the power iteration from the first axis [1, 0].`,
+        codeLineNumber: 2,
         layout: "point",
         meta: { ...baseMeta, iteration: 0, vector: v, eigenvalue: 0, variance: 0 },
     };
@@ -166,8 +209,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeEntities(points, centered, mean, v, iteration),
             edges: [],
-            description: `Iteration ${iteration}: direction [${v.map((x) => x.toFixed(4)).join(", ")}], captured variance ${trace > 0 ? ((eigenvalue / trace) * 100).toFixed(1) : "0.0"}.`,
-            codeLineNumber: iteration === iterations ? 5 : 3,
+            description: `Iteration ${iteration}: multiplied the direction by the scatter matrix.`,
+            codeLineNumber: 3,
+            layout: "point",
+            meta: {
+                ...baseMeta,
+                iteration,
+                vector: v,
+                eigenvalue,
+                variance: trace > 0 ? eigenvalue / trace : 0,
+            },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeEntities(points, centered, mean, v, iteration),
+            edges: [],
+            description: `Iteration ${iteration}: normalized to [${v.map((x) => x.toFixed(4)).join(", ")}], Rayleigh quotient ${eigenvalue.toFixed(4)}.`,
+            codeLineNumber: iteration === iterations ? 5 : 4,
             layout: "point",
             meta: {
                 ...baseMeta,
@@ -182,9 +242,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const lambda1 = rayleigh(C, v);
     const deflated: number[][] = [
-        [(C[0]?.[0] ?? 0) - lambda1 * (v[0] ?? 0) * (v[0] ?? 0), (C[0]?.[1] ?? 0) - lambda1 * (v[0] ?? 0) * (v[1] ?? 0)],
-        [(C[1]?.[0] ?? 0) - lambda1 * (v[1] ?? 0) * (v[0] ?? 0), (C[1]?.[1] ?? 0) - lambda1 * (v[1] ?? 0) * (v[1] ?? 0)],
+        [
+            (C[0]?.[0] ?? 0) - lambda1 * (v[0] ?? 0) * (v[0] ?? 0),
+            (C[0]?.[1] ?? 0) - lambda1 * (v[0] ?? 0) * (v[1] ?? 0),
+        ],
+        [
+            (C[1]?.[0] ?? 0) - lambda1 * (v[1] ?? 0) * (v[0] ?? 0),
+            (C[1]?.[1] ?? 0) - lambda1 * (v[1] ?? 0) * (v[1] ?? 0),
+        ],
     ];
+    yield {
+        stepNumber: step,
+        entities: makeEntities(points, centered, mean, v, iterations),
+        edges: [],
+        description: `Deflate by lambda1=${lambda1.toFixed(4)} times v v transposed and iterate again for the second component.`,
+        codeLineNumber: 6,
+        layout: "point",
+        meta: {
+            ...baseMeta,
+            iteration: iterations,
+            vector: v,
+            eigenvalue: lambda1,
+            variance: trace > 0 ? lambda1 / trace : 0,
+            deflated,
+        },
+    };
+    step += 1;
+
     let v2 = [1, 0];
     for (let iteration = 0; iteration < iterations; iteration += 1) {
         v2 = powerStep(deflated, v2);

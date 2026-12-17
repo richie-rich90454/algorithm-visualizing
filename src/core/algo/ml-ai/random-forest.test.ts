@@ -46,7 +46,13 @@ function vote(labels: number[], idx: number[]): number {
 }
 
 /** Reference CART builder: brute-force all midpoints at every node. */
-function grow(xs: number[], labels: number[], idx: number[], depth: number, maxDepth: number): Node {
+function grow(
+    xs: number[],
+    labels: number[],
+    idx: number[],
+    depth: number,
+    maxDepth: number,
+): Node {
     if (idx.length <= 1 || depth >= maxDepth || impurity(labels, idx) === 0) {
         return { label: vote(labels, idx) };
     }
@@ -58,7 +64,9 @@ function grow(xs: number[], labels: number[], idx: number[], depth: number, maxD
         const t = (uniq[k] + uniq[k + 1]) / 2;
         const L = idx.filter((i) => xs[i] <= t);
         const R = idx.filter((i) => xs[i] > t);
-        const score = (L.length / idx.length) * impurity(labels, L) + (R.length / idx.length) * impurity(labels, R);
+        const score =
+            (L.length / idx.length) * impurity(labels, L) +
+            (R.length / idx.length) * impurity(labels, R);
         if (score < bestScore) {
             bestScore = score;
             best = t;
@@ -66,8 +74,20 @@ function grow(xs: number[], labels: number[], idx: number[], depth: number, maxD
     }
     return {
         threshold: best,
-        left: grow(xs, labels, idx.filter((i) => xs[i] <= best), depth + 1, maxDepth),
-        right: grow(xs, labels, idx.filter((i) => xs[i] > best), depth + 1, maxDepth),
+        left: grow(
+            xs,
+            labels,
+            idx.filter((i) => xs[i] <= best),
+            depth + 1,
+            maxDepth,
+        ),
+        right: grow(
+            xs,
+            labels,
+            idx.filter((i) => xs[i] > best),
+            depth + 1,
+            maxDepth,
+        ),
     };
 }
 
@@ -141,17 +161,22 @@ describe("RandomForest", () => {
         const labels = [0, 0, 1, 0, 1, 1, 1, 0, 1, 1];
         for (const seed of [0, 1, 7, 42, 999]) {
             for (const numTrees of [1, 2, 5]) {
-                const frames = [...mod.run({ xs, labels, numTrees, maxDepth: 3, seed, sampleRatio: 0.8 })];
+                const frames = [
+                    ...mod.run({ xs, labels, numTrees, maxDepth: 3, seed, sampleRatio: 0.8 }),
+                ];
                 checkFrames(frames, xs.length, numTrees + 1);
                 const final = frames[frames.length - 1]?.meta;
                 const expected = referenceForest(xs, labels, numTrees, 3, seed, 0.8);
                 expect(final?.["predictions"]).toEqual(expected.predictions);
                 const votes = final?.["votes"] as number[];
                 for (let i = 0; i < xs.length; i += 1) {
-                    const ones = Array.from({ length: numTrees }, (_, t) => votes[t * xs.length + i]).filter(
-                        (v) => v === 1,
-                    ).length;
-                    expect((final?.["predictions"] as number[])[i]).toBe(ones * 2 > numTrees ? 1 : 0);
+                    const ones = Array.from(
+                        { length: numTrees },
+                        (_, t) => votes[t * xs.length + i],
+                    ).filter((v) => v === 1).length;
+                    expect((final?.["predictions"] as number[])[i]).toBe(
+                        ones * 2 > numTrees ? 1 : 0,
+                    );
                 }
             }
         }

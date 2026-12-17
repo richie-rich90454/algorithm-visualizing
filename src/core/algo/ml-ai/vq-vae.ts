@@ -53,12 +53,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     while (zE.length < 2) {
         zE.push(0);
     }
-    const codebook = (task.codebook ?? [
-        [0, 0],
-        [1, 0],
-        [0, 1],
-        [1, 1],
-    ]).map((code) => code.slice(0, 2));
+    const codebook = (
+        task.codebook ?? [
+            [0, 0],
+            [1, 0],
+            [0, 1],
+            [1, 1],
+        ]
+    ).map((code) => code.slice(0, 2));
     const beta = typeof task.beta === "number" ? task.beta : 0.25;
 
     const distances = codebook.map((code) => {
@@ -113,7 +115,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 3,
         entities: bars(zQ, ["sorted", "sorted"]),
         edges: [],
-        description: `Quantized vector (${zQ[0]?.toFixed(3)}, ${zQ[1]?.toFixed(3)}); commitment loss ${commitmentLoss.toFixed(4)}.`,
+        description: `Quantized vector is code ${nearest}: (${zQ[0]?.toFixed(3)}, ${zQ[1]?.toFixed(3)}).`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { zE: zE.slice(), distances: distances.slice(), nearest, zQ: zQ.slice() },
+    };
+
+    yield {
+        stepNumber: 4,
+        entities: bars([distances[nearest] ?? 0], ["comparing"]),
+        edges: [],
+        description: `Encoder commitment term beta times distance = ${(beta * (distances[nearest] ?? 0)).toFixed(4)}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { zE: zE.slice(), distances: distances.slice(), nearest, zQ: zQ.slice(), beta },
+    };
+
+    yield {
+        stepNumber: 5,
+        entities: bars(zQ, ["sorted", "sorted"]),
+        edges: [],
+        description: `Quantized vector (${zQ[0]?.toFixed(3)}, ${zQ[1]?.toFixed(3)}); codebook plus commitment loss ${commitmentLoss.toFixed(4)}.`,
         codeLineNumber: 5,
         layout: "array",
         meta: {

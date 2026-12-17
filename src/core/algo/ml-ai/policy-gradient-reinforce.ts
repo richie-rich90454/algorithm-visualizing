@@ -82,11 +82,52 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let e = 0; e < draws.length; e += 1) {
         const probs = softmax(thetaVec);
         const chosen = chooseAction(probs, draws[e] ?? 0);
+        yield {
+            stepNumber: step,
+            entities: makeBars(probs, chosen),
+            edges: [],
+            description: `Episode ${e + 1}: draw ${(draws[e] ?? 0).toFixed(3)} selects action ${chosen} with probability ${(probs[chosen] ?? 0).toFixed(3)}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { episode: e + 1, theta: [...thetaVec], probs, chosen, return: 0 },
+        };
+        step += 1;
+
         const baseline =
             useBaseline && rewardVec.length > 0
                 ? rewardVec.reduce((a, b) => a + b, 0) / rewardVec.length
                 : 0;
+        yield {
+            stepNumber: step,
+            entities: makeBars(probs, chosen),
+            edges: [],
+            description: `Action ${chosen} earns reward ${rewardVec[chosen]}; the mean baseline is ${baseline.toFixed(3)}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                episode: e + 1,
+                theta: [...thetaVec],
+                probs,
+                chosen,
+                reward: rewardVec[chosen],
+                baseline,
+                return: 0,
+            },
+        };
+        step += 1;
+
         const G = (rewardVec[chosen] ?? 0) - baseline;
+        yield {
+            stepNumber: step,
+            entities: makeBars(probs, chosen),
+            edges: [],
+            description: `Return G = reward - baseline = ${G.toFixed(3)}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { episode: e + 1, theta: [...thetaVec], probs, chosen, baseline, return: G },
+        };
+        step += 1;
+
         for (let a = 0; a < actions; a += 1) {
             thetaVec[a] =
                 (thetaVec[a] ?? 0) + learningRate * G * ((a === chosen ? 1 : 0) - (probs[a] ?? 0));
@@ -105,6 +146,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 chosen,
                 reward: rewardVec[chosen],
                 baseline,
+                return: G,
+            },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeBars(softmax(thetaVec), chosen),
+            edges: [],
+            description: `Recorded policy after episode ${e + 1}: logits [${thetaVec.map((t) => t.toFixed(3)).join(", ")}].`,
+            codeLineNumber: 5,
+            layout: "array",
+            meta: {
+                episode: e + 1,
+                theta: [...thetaVec],
+                probs: softmax(thetaVec),
+                chosen,
                 return: G,
             },
         };

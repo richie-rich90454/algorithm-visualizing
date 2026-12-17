@@ -24,7 +24,10 @@ function checkFrames(frames: VisualFrame[]): void {
 
 describe("SmoothQuant", () => {
     it("computes the migration scale from activation over weight magnitude", () => {
-        const W = [[0.5, 2], [-0.25, 1]];
+        const W = [
+            [0.5, 2],
+            [-0.25, 1],
+        ];
         const x = [3, -4];
         const s = smoothQuantScales(W, x, 0.5);
         expect(s[0]).toBeCloseTo(Math.pow(3, 0.5) / Math.pow(0.5, 0.5), 9);
@@ -44,7 +47,9 @@ describe("SmoothQuant", () => {
     it("preserves the product up to a small quantization error", () => {
         const input = mod.defaultInput as Input;
         const r = smoothQuant(input.weights, input.x, input.alpha);
-        const exactProduct = input.weights.map((row) => row.reduce((s, w, j) => s + w * (input.x[j] ?? 0), 0));
+        const exactProduct = input.weights.map((row) =>
+            row.reduce((s, w, j) => s + w * (input.x[j] ?? 0), 0),
+        );
         r.exact.forEach((v, i) => expect(v).toBeCloseTo(exactProduct[i] ?? 0, 9));
         expect(r.maxError).toBeLessThan(0.05);
         r.approx.forEach((v, i) => expect(v).toBeCloseTo(r.exact[i] ?? 0, 1));

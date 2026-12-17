@@ -175,18 +175,22 @@ function makePoints(Y: number[][]): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as TsneInput | null) ?? {};
-    const points = Array.isArray(task.points) && task.points.length >= 2
-        ? task.points.map((row) => [...row])
-        : [
-              [0, 0],
-              [0.1, 0.2],
-              [0.2, -0.1],
-              [5, 5],
-              [5.1, 4.8],
-              [4.9, 5.2],
-          ];
+    const points =
+        Array.isArray(task.points) && task.points.length >= 2
+            ? task.points.map((row) => [...row])
+            : [
+                  [0, 0],
+                  [0.1, 0.2],
+                  [0.2, -0.1],
+                  [5, 5],
+                  [5.1, 4.8],
+                  [4.9, 5.2],
+              ];
     const n = points.length;
-    const perplexity = Math.max(1, Math.min(Math.trunc(task.perplexity ?? 2), Math.floor(n / 2) || 1));
+    const perplexity = Math.max(
+        1,
+        Math.min(Math.trunc(task.perplexity ?? 2), Math.floor(n / 2) || 1),
+    );
     const iterations = Math.max(1, Math.min(Math.trunc(task.iterations ?? 4), 12));
     const seed = typeof task.seed === "number" ? Math.trunc(task.seed) : 3;
     const next = jitterStream(seed);
@@ -217,10 +221,74 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makePoints(Y),
+        edges: [],
+        description: `Initialize low-dimensional coordinates Y from the seeded jitter stream.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: {
+            n,
+            perplexity,
+            points: points.flat(),
+            Y: Y.flat(),
+            P: P.flat(),
+            grad: [],
+            KL: kl(P, initialQ.q),
+            iteration: 0,
+        },
+    };
+    step += 1;
+
     for (let iteration = 0; iteration < iterations; iteration += 1) {
         const { q, numerators } = computeQ(Y);
         const currentKL = kl(P, q);
+        const meta = {
+            n,
+            perplexity,
+            points: points.flat(),
+            Y: Y.flat(),
+            P: P.flat(),
+            grad: [] as number[],
+            KL: currentKL,
+            iteration: iteration + 1,
+        };
+        const preLines: Array<[number, string]> = [
+            [2, `Iteration ${iteration + 1}: compute Student-t affinities Q from Y.`],
+            [
+                3,
+                `Iteration ${iteration + 1}: KL divergence between P and Q is ${currentKL.toFixed(5)}.`,
+            ],
+        ];
+        for (const [line, description] of preLines) {
+            yield {
+                stepNumber: step,
+                entities: makePoints(Y),
+                edges: [],
+                description,
+                codeLineNumber: line,
+                layout: "point",
+                meta,
+            };
+            step += 1;
+        }
+
         const grad = gradient(P, Y, numerators);
+        yield {
+            stepNumber: step,
+            entities: makePoints(Y),
+            edges: [],
+            description: `Iteration ${iteration + 1}: analytic KL gradient [${grad
+                .flat()
+                .map((g) => g.toFixed(3))
+                .join(", ")}].`,
+            codeLineNumber: 4,
+            layout: "point",
+            meta: { ...meta, grad: grad.flat() },
+        };
+        step += 1;
+
         for (let i = 0; i < n; i += 1) {
             Y[i][0] = (Y[i][0] ?? 0) - learningRate * (grad[i]?.[0] ?? 0);
             Y[i][1] = (Y[i][1] ?? 0) - learningRate * (grad[i]?.[1] ?? 0);
@@ -229,19 +297,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makePoints(Y),
             edges: [],
-            description: `Iteration ${iteration + 1}: KL gradient step applied; KL before step = ${currentKL.toFixed(5)}.`,
-            codeLineNumber: iteration + 1 === iterations ? 6 : 4,
+            description: `Iteration ${iteration + 1}: moved Y down the gradient; KL before step = ${currentKL.toFixed(5)}.`,
+            codeLineNumber: iteration + 1 === iterations ? 6 : 5,
             layout: "point",
-            meta: {
-                n,
-                perplexity,
-                points: points.flat(),
-                Y: Y.flat(),
-                P: P.flat(),
-                grad: grad.flat(),
-                KL: currentKL,
-                iteration: iteration + 1,
-            },
+            meta: { ...meta, grad: grad.flat() },
         };
         step += 1;
     }

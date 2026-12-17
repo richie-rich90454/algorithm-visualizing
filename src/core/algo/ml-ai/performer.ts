@@ -179,6 +179,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         edges: [],
         description: `Compute the exact softmax attention output for comparison.`,
+        codeLineNumber: 0,
+        layout: "matrix",
+        meta: { features, seed, exact, approx: [], error: 0 },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: cells(
+            approx.map(() => 0),
+            exact.map(() => "idle"),
+        ),
+        edges: [],
+        description: `Sample ${features} random frequencies and phases from seed ${seed}.`,
         codeLineNumber: 1,
         layout: "matrix",
         meta: { features, seed, exact, approx: [], error: 0 },
@@ -192,8 +206,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             approx.map(() => "active"),
         ),
         edges: [],
-        description: `Project queries and keys into ${features} random Fourier features and combine linearly.`,
+        description: `Project each query and key into the ${features}-dimensional random feature map.`,
         codeLineNumber: 2,
+        layout: "matrix",
+        meta: { features, seed, exact, approx, error },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: cells(
+            approx,
+            approx.map(() => "comparing"),
+        ),
+        edges: [],
+        description: `Normalize each query's weights by its projected denominator.`,
+        codeLineNumber: 4,
+        layout: "matrix",
+        meta: { features, seed, exact, approx, error },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: cells(
+            approx,
+            approx.map(() => "active"),
+        ),
+        edges: [],
+        description: `Combine the values with the normalized weights to form the approximate output.`,
+        codeLineNumber: 5,
         layout: "matrix",
         meta: { features, seed, exact, approx, error },
     };

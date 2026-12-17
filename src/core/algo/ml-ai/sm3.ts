@@ -61,17 +61,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const rows = Math.max(2, Math.floor(task.rows ?? 3));
     const cols = Math.max(2, Math.floor(task.cols ?? 4));
     const steps = typeof task.steps === "number" ? Math.max(1, Math.floor(task.steps)) : 20;
-    const lr = typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.1;
+    const lr =
+        typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.1;
     const beta = typeof task.beta === "number" && task.beta >= 0 && task.beta < 1 ? task.beta : 0.9;
     const epsilon = 1e-8;
 
     const target: Matrix = Array.from({ length: rows }, (_unused, i) =>
-        Array.from({ length: cols }, (_unused2, j) => 0.8 * Math.cos((i + 1) * 0.6 + (j + 1) * 0.4)),
+        Array.from(
+            { length: cols },
+            (_unused2, j) => 0.8 * Math.cos((i + 1) * 0.6 + (j + 1) * 0.4),
+        ),
     );
     const theta: Matrix = Array.from({ length: rows }, () => Array.from({ length: cols }, () => 0));
     const vRow = Array.from({ length: rows }, () => 0);
     const vCol = Array.from({ length: cols }, () => 0);
-    const base = { rows, cols, rowsMeta: rows, colsMeta: cols, memoryUsed: rows + cols, fullMemory: rows * cols };
+    const base = {
+        rows,
+        cols,
+        rowsMeta: rows,
+        colsMeta: cols,
+        memoryUsed: rows + cols,
+        fullMemory: rows * cols,
+    };
     let step = 0;
 
     yield {
@@ -81,7 +92,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Initialize a ${rows} by ${cols} matrix; SM3 stores ${rows + cols} moment values instead of ${rows * cols}.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { ...base, step: 0, objective: objective(theta, target), vRow: vRow.slice(), vCol: vCol.slice() },
+        meta: {
+            ...base,
+            step: 0,
+            objective: objective(theta, target),
+            vRow: vRow.slice(),
+            vCol: vCol.slice(),
+        },
     };
     step += 1;
 
@@ -110,22 +127,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 theta[i]![j] = (theta[i]?.[j] ?? 0) - (lr * grad) / denom;
             }
         }
-        yield {
-            stepNumber: step,
-            entities: makeCells(theta, rows, cols),
-            edges: [],
-            description: `Step ${t}: row moments (${vRow.map((v) => v.toFixed(3)).join(", ")}), objective ${objective(theta, target).toFixed(4)}.`,
-            codeLineNumber: t === steps ? 5 : 3,
-            layout: "grid",
-            meta: {
-                ...base,
-                step: t,
-                objective: objective(theta, target),
-                vRow: vRow.slice(),
-                vCol: vCol.slice(),
-            },
-        };
-        step += 1;
+        const lines: Array<[number, string]> = [
+            [
+                1,
+                `Step ${t}: row squared-gradient sums [${rowSq.map((v) => v.toFixed(3)).join(", ")}], column sums [${colSq.map((v) => v.toFixed(3)).join(", ")}].`,
+            ],
+            [
+                2,
+                `Step ${t}: row moments [${vRow.map((v) => v.toFixed(3)).join(", ")}], column moments [${vCol.map((v) => v.toFixed(3)).join(", ")}].`,
+            ],
+            [
+                3,
+                `Step ${t}: divide each gradient by the root of the larger of its row and column moment.`,
+            ],
+            [
+                4,
+                `Step ${t}: subtract the rescaled step from the weights; objective ${objective(theta, target).toFixed(4)}.`,
+            ],
+        ];
+        for (const [line, description] of lines) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(theta, rows, cols),
+                edges: [],
+                description,
+                codeLineNumber: line,
+                layout: "grid",
+                meta: {
+                    ...base,
+                    step: t,
+                    objective: objective(theta, target),
+                    vRow: vRow.slice(),
+                    vCol: vCol.slice(),
+                },
+            };
+            step += 1;
+        }
     }
 
     yield {
@@ -133,9 +170,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(theta, rows, cols),
         edges: [],
         description: `Done after ${steps} steps: objective ${objective(theta, target).toFixed(6)} using ${rows + cols} shared moment values.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "grid",
-        meta: { ...base, step, objective: objective(theta, target), vRow: vRow.slice(), vCol: vCol.slice(), done: true },
+        meta: {
+            ...base,
+            step,
+            objective: objective(theta, target),
+            vRow: vRow.slice(),
+            vCol: vCol.slice(),
+            done: true,
+        },
     };
 }
 
@@ -173,8 +217,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize the weight matrix and zero the row and column moments",
-        "repeat for the chosen number of steps",
-        "accumulate squared gradients for each row and column",
+        "repeat steps and accumulate squared gradients for each row and column",
         "update each moment to the max of old and an averaged new estimate",
         "divide each gradient by the root of its larger moment",
         "subtract the rescaled step from the weight",

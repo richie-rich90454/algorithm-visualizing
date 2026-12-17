@@ -65,15 +65,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const reward = typeof task.reward === "number" ? task.reward : 2;
     const gamma = typeof task.gamma === "number" ? Math.min(1, Math.max(0, task.gamma)) : 0.9;
     const done = task.done === true;
-    const nextProbsByAction: number[][] = Array.isArray(task.nextProbsByAction) && task.nextProbsByAction.length > 0
-        ? task.nextProbsByAction.map((row) => [...row])
-        : [
-              [0.05, 0.1, 0.6, 0.2, 0.05],
-              [0.2, 0.3, 0.3, 0.15, 0.05],
-          ];
-    const onlineNextProbsByAction: number[][] = Array.isArray(task.onlineNextProbsByAction) && task.onlineNextProbsByAction.length > 0
-        ? task.onlineNextProbsByAction.map((row) => [...row])
-        : nextProbsByAction.map((row) => [...row]);
+    const nextProbsByAction: number[][] =
+        Array.isArray(task.nextProbsByAction) && task.nextProbsByAction.length > 0
+            ? task.nextProbsByAction.map((row) => [...row])
+            : [
+                  [0.05, 0.1, 0.6, 0.2, 0.05],
+                  [0.2, 0.3, 0.3, 0.15, 0.05],
+              ];
+    const onlineNextProbsByAction: number[][] =
+        Array.isArray(task.onlineNextProbsByAction) && task.onlineNextProbsByAction.length > 0
+            ? task.onlineNextProbsByAction.map((row) => [...row])
+            : nextProbsByAction.map((row) => [...row]);
     const predProbs = (task.predProbs ?? [0.1, 0.15, 0.4, 0.25, 0.1]).slice(0, N);
     const A = nextProbsByAction.length;
 
@@ -106,7 +108,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             projected[upper] = (projected[upper] ?? 0) + p * (b - lower);
         }
     }
-    const loss = -projected.reduce((sum, p, j) => sum + p * Math.log((predProbs[j] ?? 0) + 1e-8), 0);
+    const loss = -projected.reduce(
+        (sum, p, j) => sum + p * Math.log((predProbs[j] ?? 0) + 1e-8),
+        0,
+    );
     const expectedQ = expectation(predProbs, atoms);
 
     const commonMeta = {
@@ -139,12 +144,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: stepNo,
-        entities: bars(projected, "comparing", "proj"),
+        entities: bars(qOnline, "comparing", "q"),
+        edges: [],
+        description: `Double Q selects action ${selectedAction} with expected return ${(qOnline[selectedAction] ?? 0).toFixed(4)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { ...commonMeta, t: 0 },
+    };
+    stepNo += 1;
+
+    yield {
+        stepNumber: stepNo,
+        entities: bars(targetDist, "idle", "target"),
+        edges: [],
+        description: `Target network distribution for action ${selectedAction}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { ...commonMeta, t: 0 },
+    };
+    stepNo += 1;
+
+    const shifted = atoms.map((atom) => (done ? reward : reward + gamma * atom));
+    yield {
+        stepNumber: stepNo,
+        entities: bars(shifted, "comparing", "shift"),
         edges: [],
         description: done
-            ? `Terminal target collapses to reward ${reward} and is projected onto the support.`
-            : `Bellman-shifted atoms projected back onto the support with mass splitting.`,
-        codeLineNumber: 1,
+            ? `Terminal target collapses to reward ${reward}.`
+            : `Bellman-shifted atoms: reward ${reward} plus ${gamma} times each atom.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { ...commonMeta, shifted, t: 0 },
+    };
+    stepNo += 1;
+
+    yield {
+        stepNumber: stepNo,
+        entities: bars(projected, "comparing", "proj"),
+        edges: [],
+        description: `Shifted mass clipped to the support and split between the two nearest atoms.`,
+        codeLineNumber: 4,
         layout: "array",
         meta: { ...commonMeta, t: 0 },
     };
@@ -154,8 +193,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: stepNo,
         entities: bars(predProbs, "active", "pred"),
         edges: [],
-        description: `Online prediction over the same support; expected Q value ${expectedQ.toFixed(4)}.`,
-        codeLineNumber: 2,
+        description: `Online prediction over the same support; expected Q value ${expectedQ.toFixed(4)}, cross-entropy ${loss.toFixed(6)}.`,
+        codeLineNumber: 5,
         layout: "array",
         meta: { ...commonMeta, t: 1 },
     };
@@ -166,7 +205,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(projected, "sorted", "proj"),
         edges: [],
         description: `Done: cross-entropy between projected target and prediction is ${loss.toFixed(6)}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 5,
         layout: "array",
         meta: { ...commonMeta, t: 2, converged: true },
     };

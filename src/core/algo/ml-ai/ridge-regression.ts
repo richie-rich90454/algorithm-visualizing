@@ -58,6 +58,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let i = 0; i < samples.length; i += 1) {
+        yield {
+            stepNumber: step,
+            entities: makePoints(samples, i, i),
+            edges: [],
+            description: `Visit training point ${i}: (${samples[i]?.x ?? 0}, ${samples[i]?.y ?? 0}).`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: {
+                processed: i,
+                sumXY: Number(sumXY.toFixed(6)),
+                sumX2: Number(sumX2.toFixed(6)),
+                slope: 0,
+                objective: 0,
+            },
+        };
+        step += 1;
+
         const sample = samples[i];
         if (sample) {
             sumXY += sample.x * sample.y;
@@ -82,10 +99,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const slope = sumX2 + lambda > 0 ? sumXY / (sumX2 + lambda) : 0;
+    yield {
+        stepNumber: step,
+        entities: makePoints(samples, samples.length, -1),
+        edges: [],
+        description: `Slope w = ${sumXY.toFixed(3)} / (${sumX2.toFixed(3)} + ${lambda}) = ${slope.toFixed(4)}.`,
+        codeLineNumber: 3,
+        layout: "point",
+        meta: {
+            processed: samples.length,
+            sumXY: Number(sumXY.toFixed(6)),
+            sumX2: Number(sumX2.toFixed(6)),
+            slope: Number(slope.toFixed(6)),
+            objective: 0,
+        },
+    };
+    step += 1;
+
     let objective = lambda * slope * slope;
     for (const sample of samples) {
         objective += (sample.y - slope * sample.x) ** 2;
     }
+    yield {
+        stepNumber: step,
+        entities: makePoints(samples, samples.length, -1),
+        edges: [],
+        description: `Ridge objective = RSS + lambda * w^2 = ${(objective - lambda * slope * slope).toFixed(4)} + ${(lambda * slope * slope).toFixed(4)} = ${objective.toFixed(4)}.`,
+        codeLineNumber: 4,
+        layout: "point",
+        meta: {
+            processed: samples.length,
+            sumXY: Number(sumXY.toFixed(6)),
+            sumX2: Number(sumX2.toFixed(6)),
+            slope: Number(slope.toFixed(6)),
+            objective: Number(objective.toFixed(6)),
+        },
+    };
+    step += 1;
 
     const xs = samples.map((sample) => sample.x);
     const minX = xs.length > 0 ? Math.min(...xs) : 0;

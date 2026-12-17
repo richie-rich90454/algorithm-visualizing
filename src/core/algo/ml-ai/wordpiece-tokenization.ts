@@ -72,40 +72,75 @@ function tokenBars(tokens: string[], revealed: number): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as WordPieceInput | null) ?? {};
-    const words: string[] = Array.isArray(task.words) && task.words.length > 0
-        ? task.words.map((word) => String(word).toLowerCase())
-        : ["playing", "player", "unhappy", "hugging"];
-    const baseVocab: string[] = Array.isArray(task.vocab) && task.vocab.length > 0
-        ? task.vocab.map((token) => String(token))
-        : [
-              "play", "un", "hug", "happy", "##ing", "##er", "##y", "##p", "##n", "##g",
-              "##a", "##e", "##i", "##h", "##u", "##l", "##o", "##r", "##s", "##t",
-              ..."abcdefghijklmnopqrstuvwxyz".split(""),
-              "[UNK]",
-          ];
+    const words: string[] =
+        Array.isArray(task.words) && task.words.length > 0
+            ? task.words.map((word) => String(word).toLowerCase())
+            : ["playing", "player", "unhappy", "hugging"];
+    const baseVocab: string[] =
+        Array.isArray(task.vocab) && task.vocab.length > 0
+            ? task.vocab.map((token) => String(token))
+            : [
+                  "play",
+                  "un",
+                  "hug",
+                  "happy",
+                  "##ing",
+                  "##er",
+                  "##y",
+                  "##p",
+                  "##n",
+                  "##g",
+                  "##a",
+                  "##e",
+                  "##i",
+                  "##h",
+                  "##u",
+                  "##l",
+                  "##o",
+                  "##r",
+                  "##s",
+                  "##t",
+                  ..."abcdefghijklmnopqrstuvwxyz".split(""),
+                  "[UNK]",
+              ];
     const vocab = new Set(baseVocab);
     const allTokens: string[] = [];
 
     let step = 0;
+    yield {
+        stepNumber: step,
+        entities: tokenBars([], 0),
+        edges: [],
+        description: `Build a hash set from the ${vocab.size} subword vocabulary entries.`,
+        codeLineNumber: 0,
+        layout: "array",
+        meta: { tokens: [], vocabSize: vocab.size, phase: "vocab" },
+    };
+    step += 1;
+
     for (const word of words) {
         const tokens = wordPieceTokenize(word, vocab);
         for (let k = 1; k <= tokens.length; k += 1) {
             const shown = tokens.slice(0, k);
-            yield {
-                stepNumber: step,
-                entities: tokenBars(shown, k),
-                edges: [],
-                description: `Word "${word}": emitted ${k} of ${tokens.length} subword pieces; last piece "${tokens[k - 1]}".`,
-                codeLineNumber: k === 1 ? 1 : 3,
-                layout: "array",
-                meta: {
-                    word,
-                    tokens: shown,
-                    vocabSize: vocab.size,
-                    phase: "tokenizing",
-                },
-            };
-            step += 1;
+            const meta = { word, tokens: shown, vocabSize: vocab.size, phase: "tokenizing" };
+            const lines: Array<[number, string]> = [
+                [1, `Word "${word}": start at the first character position.`],
+                [2, `Word "${word}": try the longest piece that matches at this position.`],
+                [3, `Word "${word}": use the continuation form past the first character.`],
+                [4, `Word "${word}": emit "${tokens[k - 1]}" and advance past it.`],
+            ];
+            for (const [line, description] of lines) {
+                yield {
+                    stepNumber: step,
+                    entities: tokenBars(shown, k),
+                    edges: [],
+                    description,
+                    codeLineNumber: line,
+                    layout: "array",
+                    meta,
+                };
+                step += 1;
+            }
         }
         allTokens.push(...tokens);
     }

@@ -111,16 +111,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const cos2 = cosine(pred2, view1);
         const loss = -0.5 * (cos1 + cos2);
 
-        yield {
-            stepNumber: step,
-            entities: makeBars(pred1, "comparing", "pred"),
-            edges: [],
-            description: `Step ${t}: cosine similarities ${cos1.toFixed(4)} and ${cos2.toFixed(4)} give symmetric loss ${loss.toFixed(6)}.`,
-            codeLineNumber: 3,
-            layout: "array",
-            meta: { step, iteration: t, cosine1: cos1, cosine2: cos2, loss, predictor: predictor.slice() },
-        };
-        step += 1;
+        const lines: Array<[number, string]> = [
+            [1, `Step ${t}: begin the siamese update.`],
+            [2, `Step ${t}: encode both views with the shared encoder.`],
+            [3, `Step ${t}: predict one view with the predictor and detach the other.`],
+            [
+                4,
+                `Step ${t}: negative cosine similarities ${(-cos1).toFixed(4)} and ${(-cos2).toFixed(4)} in both directions.`,
+            ],
+            [5, `Step ${t}: average them into the symmetric loss ${loss.toFixed(6)}.`],
+        ];
+        for (const [line, description] of lines) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(pred1, "comparing", "pred"),
+                edges: [],
+                description,
+                codeLineNumber: line,
+                layout: "array",
+                meta: {
+                    step,
+                    iteration: t,
+                    cosine1: cos1,
+                    cosine2: cos2,
+                    loss,
+                    predictor: predictor.slice(),
+                },
+            };
+            step += 1;
+        }
 
         const g1 = dNegativeCosine(pred1, view2);
         const g2 = dNegativeCosine(pred2, view1);
@@ -141,7 +160,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: final negative cosine loss ${(-0.5 * (cos1 + cos2)).toFixed(6)} after ${steps} steps.`,
         codeLineNumber: 6,
         layout: "array",
-        meta: { step, predictor: predictor.slice(), cosine1: cos1, cosine2: cos2, loss: -0.5 * (cos1 + cos2) },
+        meta: {
+            step,
+            predictor: predictor.slice(),
+            cosine1: cos1,
+            cosine2: cos2,
+            loss: -0.5 * (cos1 + cos2),
+        },
     };
 }
 

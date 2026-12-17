@@ -134,23 +134,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             });
         }
         totalPairs += pairs.length;
-        yield {
-            stepNumber: step,
-            entities: makeNodes(vocab, position, contextPositions, states),
-            edges,
-            description: `Center "${centerWord}" at position ${position} predicts ${pairs.length} context word(s) within the window.`,
-            codeLineNumber: 4,
-            layout: "graph",
-            meta: {
-                window,
-                center: position,
-                centerWord,
-                pairs,
-                scores,
-                totalPairs,
-            },
-        };
-        step += 1;
+        const meta = { window, center: position, centerWord, pairs, scores, totalPairs };
+        const lines: Array<[number, string]> = [
+            [1, `Center position ${position}: "${centerWord}".`],
+            [
+                2,
+                `Examine offsets 1 to ${window}; in-range context positions [${contextPositions.join(", ")}].`,
+            ],
+            [
+                3,
+                `Pairs ${pairs.join(", ")} with dot-product scores [${scores.map((s) => s.toFixed(3)).join(", ")}].`,
+            ],
+            [4, `Advance to the next center position.`],
+        ];
+        for (const [line, description] of lines) {
+            yield {
+                stepNumber: step,
+                entities: makeNodes(vocab, position, contextPositions, states),
+                edges,
+                description,
+                codeLineNumber: line,
+                layout: "graph",
+                meta,
+            };
+            step += 1;
+        }
     }
 
     yield {
@@ -158,7 +166,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(vocab, -1, [], new Map()),
         edges: [],
         description: `Extracted ${totalPairs} center and context training pairs in total.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "graph",
         meta: { window, center: -1, pairs: [], scores: [], totalPairs },
     };
@@ -203,8 +211,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "build a vocabulary from the token sequence",
         "for each center position in the sequence",
-        "for each offset from one to the window size",
-        "collect in-range words to the left and right",
+        "for each offset collect in-range words to the left and right",
         "emit each center and context pair with a dot product score",
         "advance to the next center position",
         "done: report all extracted training pairs",

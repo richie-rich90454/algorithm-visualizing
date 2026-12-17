@@ -39,11 +39,17 @@ describe("SpinQuant", () => {
         const row = [0.31, -0.82, 0.07, 0.45];
         const { codes, dequant, scale } = quantizeRow(row, 4);
         codes.forEach((q) => expect(Math.abs(q)).toBeLessThanOrEqual(7));
-        row.forEach((v, i) => expect(Math.abs((dequant[i] ?? 0) - v)).toBeLessThanOrEqual(scale / 2 + 1e-12));
+        row.forEach((v, i) =>
+            expect(Math.abs((dequant[i] ?? 0) - v)).toBeLessThanOrEqual(scale / 2 + 1e-12),
+        );
     });
 
     it("selects the rotation with the smallest measured error", () => {
-        const input = mod.defaultInput as { weights: number[][]; bits: number; candidates: string[] };
+        const input = mod.defaultInput as {
+            weights: number[][];
+            bits: number;
+            candidates: string[];
+        };
         const result = spinQuant(input.weights, input.bits, input.candidates);
         const min = Math.min(...result.errors);
         expect(result.errors[result.chosenIndex]).toBeCloseTo(min, 12);

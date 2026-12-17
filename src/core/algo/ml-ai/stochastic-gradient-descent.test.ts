@@ -78,7 +78,9 @@ describe("Stochastic Gradient Descent", () => {
     });
 
     it("handles a constant target and terminates cleanly", () => {
-        const frames = [...mod.run({ points: [0, 0, 0], targets: [5, 5, 5], epochs: 20, learningRate: 0.1 })];
+        const frames = [
+            ...mod.run({ points: [0, 0, 0], targets: [5, 5, 5], epochs: 20, learningRate: 0.1 }),
+        ];
         checkFrames(frames, 3);
         const final = frames[frames.length - 1]?.meta;
         expect(Number(final?.["b"])).toBeCloseTo(5, 1);

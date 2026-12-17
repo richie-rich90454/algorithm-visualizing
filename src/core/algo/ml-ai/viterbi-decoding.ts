@@ -84,6 +84,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { rows: S, cols: T, filledCols: 0, bestProb: 0, bestPath: [] },
     };
 
+    let frameNo = 1;
     for (let t = 0; t < T; t += 1) {
         for (let s = 0; s < S; s += 1) {
             const emission = cfg.emit[s]?.[t] ?? 0;
@@ -103,15 +104,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 psi[t]![s] = bestPrev;
             }
         }
-        yield {
-            stepNumber: t + 1,
-            entities: makeCells(cfg, delta, t + 1, t, [], false),
-            edges: [],
-            description: `Time ${t}, observation "${cfg.observations[t]}": computed the best probability for every state.`,
-            codeLineNumber: t === 0 ? 2 : 4,
-            layout: "grid",
-            meta: { rows: S, cols: T, filledCols: t + 1, bestProb: 0, bestPath: [] },
-        };
+        const meta = { rows: S, cols: T, filledCols: t + 1, bestProb: 0, bestPath: [] };
+        const lines: Array<[number, string]> =
+            t === 0
+                ? [
+                      [3, `Time 0: multiply the initial distribution by the first emission.`],
+                      [4, `Time 0: record the first column of probabilities.`],
+                  ]
+                : [
+                      [
+                          1,
+                          `Time ${t}, observation "${cfg.observations[t]}": advance to the next column.`,
+                      ],
+                      [
+                          2,
+                          `Time ${t}: for each state find the best previous state times its transition.`,
+                      ],
+                      [3, `Time ${t}: multiply the best incoming value by the current emission.`],
+                      [
+                          4,
+                          `Time ${t}: record each value and its chosen previous state in the backpointers.`,
+                      ],
+                  ];
+        for (const [line, description] of lines) {
+            yield {
+                stepNumber: frameNo++,
+                entities: makeCells(cfg, delta, t + 1, t, [], false),
+                edges: [],
+                description,
+                codeLineNumber: line,
+                layout: "grid",
+                meta,
+            };
+        }
     }
 
     let bestLast = 0;
@@ -129,7 +154,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const names = path.map((s) => cfg.states[s] ?? "");
 
     yield {
-        stepNumber: T + 1,
+        stepNumber: frameNo++,
+        entities: makeCells(cfg, delta, T, -1, path, true),
+        edges: [],
+        description: `Pick the best final state ${bestLast} and follow the backpointers to recover the path.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            rows: S,
+            cols: T,
+            filledCols: T,
+            bestProb: Number(bestProb.toFixed(8)),
+            bestPath: path,
+        },
+    };
+
+    yield {
+        stepNumber: frameNo,
         entities: makeCells(cfg, delta, T, -1, path, true),
         edges: [],
         description: `Most likely path: ${names.join(" -> ")} with probability ${bestProb.toFixed(5)}.`,

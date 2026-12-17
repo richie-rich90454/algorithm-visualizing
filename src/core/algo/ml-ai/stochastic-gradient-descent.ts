@@ -97,9 +97,13 @@ function totalLoss(xs: number[], ys: number[], w: number, b: number): number {
 
 /** The SGD generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { points?: number[]; targets?: number[]; epochs?: number; learningRate?: number } | null
-    ) ?? {};
+    const task =
+        (input as {
+            points?: number[];
+            targets?: number[];
+            epochs?: number;
+            learningRate?: number;
+        } | null) ?? {};
     const xs: number[] = task.points ?? [0, 1, 2, 3, 4];
     const ys: number[] = task.targets ?? [1, 3, 5, 7, 9];
     const epochs = typeof task.epochs === "number" ? Math.max(1, task.epochs) : 8;
@@ -127,14 +131,49 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const error = w * x + b - target;
             const gradW = error * x;
             const gradB = error;
+            const lines: Array<[number, string]> = [
+                [1, `Epoch ${epoch + 1}, example ${i}: x ${x}, target ${target}.`],
+                [2, `Error w x + b - y = ${error.toFixed(3)}.`],
+            ];
+            for (const [line, description] of lines) {
+                yield {
+                    stepNumber: step,
+                    entities: makeEntities(xs, ys, w, b, i),
+                    edges: [fitEdge],
+                    description,
+                    codeLineNumber: line,
+                    layout: "point",
+                    meta: {
+                        epoch: epoch + 1,
+                        w,
+                        b,
+                        loss: totalLoss(xs, ys, w, b),
+                        updates,
+                        sample: i,
+                    },
+                };
+                step += 1;
+            }
+
             w -= rate * gradW;
+            yield {
+                stepNumber: step,
+                entities: makeEntities(xs, ys, w, b, i),
+                edges: [fitEdge],
+                description: `Subtract rate times error times x: w -> ${w.toFixed(3)}.`,
+                codeLineNumber: 3,
+                layout: "point",
+                meta: { epoch: epoch + 1, w, b, loss: totalLoss(xs, ys, w, b), updates, sample: i },
+            };
+            step += 1;
+
             b -= rate * gradB;
             updates += 1;
             yield {
                 stepNumber: step,
                 entities: makeEntities(xs, ys, w, b, i),
                 edges: [fitEdge],
-                description: `Epoch ${epoch + 1}, example ${i}: x ${x}, target ${target}, error ${error.toFixed(3)}; w -> ${w.toFixed(3)}, b -> ${b.toFixed(3)}.`,
+                description: `Subtract rate times error: b -> ${b.toFixed(3)}.`,
                 codeLineNumber: 4,
                 layout: "point",
                 meta: { epoch: epoch + 1, w, b, loss: totalLoss(xs, ys, w, b), updates, sample: i },
@@ -148,7 +187,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(xs, ys, w, b, -1),
         edges: [fitEdge],
         description: `Done: fitted line y = ${w.toFixed(3)}*x + ${b.toFixed(3)} with loss ${totalLoss(xs, ys, w, b).toFixed(4)} after ${updates} updates.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "point",
         meta: { epoch: epochs, w, b, loss: totalLoss(xs, ys, w, b), updates, converged: true },
     };
@@ -184,13 +223,17 @@ const module: AlgorithmModule = {
     name: "Stochastic Gradient Descent",
     category: "ml-ai",
     complexity: { time: "O(epochs * n)", space: "O(n)" },
-    defaultInput: { points: [0, 1, 2, 3, 4], targets: [1, 3, 5, 7, 9], epochs: 8, learningRate: 0.05 },
+    defaultInput: {
+        points: [0, 1, 2, 3, 4],
+        targets: [1, 3, 5, 7, 9],
+        epochs: 8,
+        learningRate: 0.05,
+    },
     visualType: "point",
     run,
     pseudocode: [
         "initialize weight w and bias b to zero",
-        "repeat for a fixed number of epochs",
-        "for each training example x with target y",
+        "repeat epochs and visit each training example x with target y",
         "compute error equal to w times x plus b minus y",
         "subtract learning rate times error times x from w",
         "subtract learning rate times error from b",

@@ -39,11 +39,18 @@ function makeCells(results: TukeyResult[], revealed: number, current: number): V
         columns.forEach((column, col) => {
             const shown = row <= revealed;
             const state: EntityState = row === current ? "comparing" : shown ? "sorted" : "idle";
-            const text = column === "status"
-                ? (shown ? (result.rejected ? "rejected" : "kept") : "?")
-                : col < 3
-                    ? (shown ? `${column} ${(values[col] ?? 0).toFixed(4)}` : "?")
-                    : "?";
+            const text =
+                column === "status"
+                    ? shown
+                        ? result.rejected
+                            ? "rejected"
+                            : "kept"
+                        : "?"
+                    : col < 3
+                      ? shown
+                          ? `${column} ${(values[col] ?? 0).toFixed(4)}`
+                          : "?"
+                      : "?";
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell",
@@ -62,13 +69,16 @@ function makeCells(results: TukeyResult[], revealed: number, current: number): V
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { predictions?: number[]; targets?: number[]; cutoff?: number } | null) ?? {};
-    const predictions: number[] = Array.isArray(task.predictions) && task.predictions.length > 0
-        ? task.predictions
-        : [0.2, 1.4, -0.3, 3.2, 0.1, -5];
-    const targets: number[] = Array.isArray(task.targets) && task.targets.length === predictions.length
-        ? task.targets
-        : [0, 1, 0, 1, 0, 0];
+    const task =
+        (input as { predictions?: number[]; targets?: number[]; cutoff?: number } | null) ?? {};
+    const predictions: number[] =
+        Array.isArray(task.predictions) && task.predictions.length > 0
+            ? task.predictions
+            : [0.2, 1.4, -0.3, 3.2, 0.1, -5];
+    const targets: number[] =
+        Array.isArray(task.targets) && task.targets.length === predictions.length
+            ? task.targets
+            : [0, 1, 0, 1, 0, 0];
     const cutoff = typeof task.cutoff === "number" && task.cutoff > 0 ? task.cutoff : 2;
     const residuals = predictions.map((prediction, i) => prediction - (targets[i] ?? 0));
     const results = residuals.map((r) => tukeyFor(r, cutoff));
@@ -91,16 +101,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let i = 0; i < results.length; i += 1) {
         const r = results[i];
-        yield {
-            stepNumber: step,
-            entities: makeCells(results, i, i),
-            edges: [],
-            description: `Example ${i}: residual ${(r?.residual ?? 0).toFixed(3)} has weight ${(r?.weight ?? 0).toFixed(3)} and loss ${(r?.loss ?? 0).toFixed(4)}${r?.rejected ? " - rejected as an outlier" : ""}.`,
-            codeLineNumber: r?.rejected ? 2 : 3,
-            layout: "grid",
-            meta: { ...metaBase, current: i, losses },
-        };
-        step += 1;
+        const ratio = (r?.residual ?? 0) / (r?.cutoff ?? 1);
+        const lines: Array<[number, string]> = [
+            [1, `Example ${i}: u = residual / c = ${ratio.toFixed(3)}.`],
+            [
+                2,
+                `Example ${i}: |u| ${Math.abs(ratio) <= 1 ? "is within one" : "exceeds one, so the loss is capped at c^2/6"}.`,
+            ],
+            [3, `Example ${i}: weight = (1 - u^2)^2 = ${(r?.weight ?? 0).toFixed(3)}.`],
+            [
+                4,
+                `Example ${i}: loss = c^2/6 * (1 - weight^3) = ${(r?.loss ?? 0).toFixed(4)}${r?.rejected ? " - rejected as an outlier" : ""}.`,
+            ],
+        ];
+        for (const [line, description] of lines) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(results, i, i),
+                edges: [],
+                description,
+                codeLineNumber: line,
+                layout: "grid",
+                meta: { ...metaBase, current: i, losses },
+            };
+            step += 1;
+        }
     }
 
     yield {

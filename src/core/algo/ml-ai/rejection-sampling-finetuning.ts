@@ -75,7 +75,11 @@ export function selectRftSamples(
 }
 
 /** One supervised cross-entropy gradient step on a softmax classifier. */
-export function sftStep(logits: number[], targets: number[], learningRate: number): { next: number[]; loss: number } {
+export function sftStep(
+    logits: number[],
+    targets: number[],
+    learningRate: number,
+): { next: number[]; loss: number } {
     const max = Math.max(...logits);
     const exps = logits.map((v) => Math.exp(v - max));
     const sum = exps.reduce((a, b) => a + b, 0);
@@ -96,13 +100,22 @@ export function sftStep(logits: number[], targets: number[], learningRate: numbe
 
 /** Plain records for frame meta. */
 function metaCandidates(list: Candidate[]): Array<Record<string, number | number[]>> {
-    return list.map((candidate) => ({ id: candidate.id, tokens: [...candidate.tokens], reward: candidate.reward }));
+    return list.map((candidate) => ({
+        id: candidate.id,
+        tokens: [...candidate.tokens],
+        reward: candidate.reward,
+    }));
 }
 
-function makeCells(candidates: Candidate[], reasons: Record<number, string>, active: number): VisualEntity[] {
+function makeCells(
+    candidates: Candidate[],
+    reasons: Record<number, string>,
+    active: number,
+): VisualEntity[] {
     return candidates.map((c, col) => {
         const reason = reasons[c.id] ?? "pending";
-        const state: EntityState = reason === "kept" ? "sorted" : reason === "pending" ? "idle" : "error";
+        const state: EntityState =
+            reason === "kept" ? "sorted" : reason === "pending" ? "idle" : "error";
         return {
             id: `candidate-${col}`,
             type: "cell" as const,
@@ -120,14 +133,16 @@ function makeCells(candidates: Candidate[], reasons: Record<number, string>, act
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as RftInput | null) ?? {};
-    const candidates: Candidate[] = (task.candidates ?? [
-        { id: 0, tokens: [2, 5, 1], reward: 0.92 },
-        { id: 1, tokens: [3, 1, 4], reward: 0.61 },
-        { id: 2, tokens: [2, 5, 1], reward: 0.88 },
-        { id: 3, tokens: [7, 2, 0], reward: 0.79 },
-        { id: 4, tokens: [1, 4, 6], reward: 0.74 },
-        { id: 5, tokens: [0, 3, 2], reward: 0.45 },
-    ]).map((c) => ({ id: c.id, tokens: [...c.tokens], reward: c.reward }));
+    const candidates: Candidate[] = (
+        task.candidates ?? [
+            { id: 0, tokens: [2, 5, 1], reward: 0.92 },
+            { id: 1, tokens: [3, 1, 4], reward: 0.61 },
+            { id: 2, tokens: [2, 5, 1], reward: 0.88 },
+            { id: 3, tokens: [7, 2, 0], reward: 0.79 },
+            { id: 4, tokens: [1, 4, 6], reward: 0.74 },
+            { id: 5, tokens: [0, 3, 2], reward: 0.45 },
+        ]
+    ).map((c) => ({ id: c.id, tokens: [...c.tokens], reward: c.reward }));
     const threshold = typeof task.threshold === "number" ? task.threshold : 0.7;
     const maxKeep = Math.max(1, Math.floor(task.maxKeep ?? 3));
     const logits = (task.logits ?? [1, 0, 0, 0]).map(Number);
@@ -145,7 +160,58 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Sampled ${candidates.length} completions; keep those with reward at least ${threshold}.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 1, cols: candidates.length, candidates: metaCandidates(candidates), threshold, maxKeep, reasons: [], logits, nextLogits: logits, loss: 0 },
+        meta: {
+            rows: 1,
+            cols: candidates.length,
+            candidates: metaCandidates(candidates),
+            threshold,
+            maxKeep,
+            reasons: [],
+            logits,
+            nextLogits: logits,
+            loss: 0,
+        },
+    };
+    step += 1;
+
+    const eligible = candidates.filter((c) => c.reward >= threshold);
+    yield {
+        stepNumber: step,
+        entities: makeCells(candidates, {}, -1),
+        edges: [],
+        description: `Discard rewards below ${threshold}: candidates ${eligible.map((c) => c.id).join(", ")} stay eligible.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: candidates.length,
+            candidates: metaCandidates(candidates),
+            threshold,
+            maxKeep,
+            eligible: eligible.map((c) => c.id),
+        },
+    };
+    step += 1;
+
+    const ranked = candidates
+        .map((c, index) => ({ c, index }))
+        .filter((entry) => entry.c.reward >= threshold)
+        .sort((a, b) => b.c.reward - a.c.reward || a.index - b.index);
+    yield {
+        stepNumber: step,
+        entities: makeCells(candidates, {}, -1),
+        edges: [],
+        description: `Rank survivors by descending reward, index breaking ties: ${ranked.map((entry) => entry.c.id).join(", ")}.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: candidates.length,
+            candidates: metaCandidates(candidates),
+            threshold,
+            maxKeep,
+            ranked: ranked.map((entry) => entry.c.id),
+        },
     };
     step += 1;
 
@@ -154,18 +220,67 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const reason = reasons[candidate.id] ?? "pending";
         yield {
             stepNumber: step,
-            entities: makeCells(candidates, candidates.slice(0, i + 1).reduce<Record<number, string>>((acc, c) => {
-                acc[c.id] = reasons[c.id] ?? "pending";
-                return acc;
-            }, {}), i),
+            entities: makeCells(
+                candidates,
+                candidates.slice(0, i + 1).reduce<Record<number, string>>((acc, c) => {
+                    acc[c.id] = reasons[c.id] ?? "pending";
+                    return acc;
+                }, {}),
+                i,
+            ),
             edges: [],
             description: `Candidate ${candidate.id} reward ${candidate.reward.toFixed(2)}: ${reason}.`,
-            codeLineNumber: i === 0 ? 2 : 4,
+            codeLineNumber: 3,
             layout: "grid",
-            meta: { rows: 1, cols: candidates.length, candidates: metaCandidates(candidates), threshold, maxKeep, selected: targetIds, reason },
+            meta: {
+                rows: 1,
+                cols: candidates.length,
+                candidates: metaCandidates(candidates),
+                threshold,
+                maxKeep,
+                selected: targetIds,
+                reason,
+            },
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(candidates, reasons, -1),
+        edges: [],
+        description: `Stop at the configured maximum of ${maxKeep}: ${selected.length} completion(s) kept.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: candidates.length,
+            candidates: metaCandidates(candidates),
+            threshold,
+            maxKeep,
+            selected: targetIds,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(candidates, reasons, -1),
+        edges: [],
+        description: `Build the empirical target distribution from ${selected.length} survivor(s) over ${targets.length} targets.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: candidates.length,
+            candidates: metaCandidates(candidates),
+            threshold,
+            maxKeep,
+            selected: targetIds,
+            targets,
+        },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

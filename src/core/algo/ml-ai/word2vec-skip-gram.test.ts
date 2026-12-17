@@ -51,7 +51,10 @@ function checkFrames(frames: VisualFrame[]): void {
 describe("Word2vec skip-gram", () => {
     it("extracts exactly the brute-force pair set", () => {
         const cases: Array<{ tokens: string[]; window: number }> = [
-            { tokens: ["the", "quick", "brown", "fox", "jumps", "over", "the", "lazy", "dog"], window: 2 },
+            {
+                tokens: ["the", "quick", "brown", "fox", "jumps", "over", "the", "lazy", "dog"],
+                window: 2,
+            },
             { tokens: ["a", "b", "c", "d"], window: 1 },
             { tokens: ["x", "y", "z", "w", "v"], window: 3 },
         ];
@@ -60,10 +63,12 @@ describe("Word2vec skip-gram", () => {
             checkFrames(frames);
             const expected = reference(testCase.tokens, testCase.window);
             const collected: string[] = [];
-            for (const frame of frames.slice(1, -1)) {
+            for (const frame of frames.filter((f) => f.codeLineNumber === 4)) {
                 collected.push(...(frame.meta["pairs"] as string[]));
             }
-            const expectedStrings = expected.map(([center, context]) => `${testCase.tokens[center]}|${testCase.tokens[context]}`);
+            const expectedStrings = expected.map(
+                ([center, context]) => `${testCase.tokens[center]}|${testCase.tokens[context]}`,
+            );
             expect(collected.sort()).toEqual(expectedStrings.sort());
             const lastMeta = frames[frames.length - 1]?.meta;
             expect(Number(lastMeta?.["totalPairs"])).toBe(expected.length);

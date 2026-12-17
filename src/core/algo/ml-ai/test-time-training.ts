@@ -68,18 +68,20 @@ function matVec(matrix: number[][], vector: number[]): number[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as TttInput | null) ?? {};
-    const tokens = Array.isArray(task.tokens) && task.tokens.length > 0
-        ? task.tokens.map((row) => [...row])
-        : [
-              [1, 0],
-              [0, 1],
-              [1, 1],
-          ];
+    const tokens =
+        Array.isArray(task.tokens) && task.tokens.length > 0
+            ? task.tokens.map((row) => [...row])
+            : [
+                  [1, 0],
+                  [0, 1],
+                  [1, 1],
+              ];
     const d = tokens[0]?.length ?? 2;
     const eta = typeof task.eta === "number" && task.eta > 0 ? task.eta : 0.05;
     const seed = typeof task.seed === "number" ? Math.trunc(task.seed) : 3;
     const next = weightStream(seed);
-    const makeMatrix = (): number[][] => Array.from({ length: d }, () => Array.from({ length: d }, next));
+    const makeMatrix = (): number[][] =>
+        Array.from({ length: d }, () => Array.from({ length: d }, next));
     const Wk = makeMatrix();
     const Wq = makeMatrix();
     const Wv = makeMatrix();
@@ -99,26 +101,102 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 1;
+    yield {
+        stepNumber: step,
+        entities: cells(Wk),
+        edges: [],
+        description: `Fixed key, query, and value projections initialized from seed ${seed}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { ...base, phase: "projections", tokenIndex: -1, lossBefore: 0, lossAfter: 0 },
+    };
+    step += 1;
+
     for (let i = 0; i < tokens.length; i += 1) {
         const x = tokens[i] ?? [];
         const z = matVec(Wk, x);
         const target = matVec(Wv, x);
+        yield {
+            stepNumber: step,
+            entities: cells(W),
+            edges: [],
+            description: `Token ${i}: key z = [${z.map((v) => v.toFixed(3)).join(", ")}] and value target = [${target.map((v) => v.toFixed(3)).join(", ")}].`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                ...base,
+                phase: "project",
+                tokenIndex: i,
+                z,
+                target,
+                lossBefore: 0,
+                lossAfter: 0,
+            },
+        };
+        step += 1;
+
         const predBefore = matVec(W, z);
         const lossBefore = predBefore.reduce((s, v, k) => s + (v - (target[k] ?? 0)) ** 2, 0);
-        W = W.map((row, r) => row.map((value, k) => value - eta * ((predBefore[r] ?? 0) - (target[r] ?? 0)) * (z[k] ?? 0)));
+        yield {
+            stepNumber: step,
+            entities: cells(W),
+            edges: [],
+            description: `Token ${i}: predict [${predBefore.map((v) => v.toFixed(3)).join(", ")}] from the hidden state, loss ${lossBefore.toFixed(4)}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: {
+                ...base,
+                phase: "predict",
+                tokenIndex: i,
+                z,
+                target,
+                predBefore,
+                lossBefore,
+                lossAfter: lossBefore,
+            },
+        };
+        step += 1;
+
+        W = W.map((row, r) =>
+            row.map(
+                (value, k) => value - eta * ((predBefore[r] ?? 0) - (target[r] ?? 0)) * (z[k] ?? 0),
+            ),
+        );
         const predAfter = matVec(W, z);
         const lossAfter = predAfter.reduce((s, v, k) => s + (v - (target[k] ?? 0)) ** 2, 0);
+        yield {
+            stepNumber: step,
+            entities: cells(W),
+            edges: [],
+            description: `Token ${i}: one gradient step lowers the loss from ${lossBefore.toFixed(4)} to ${lossAfter.toFixed(4)}.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: {
+                ...base,
+                phase: "update",
+                tokenIndex: i,
+                z,
+                target,
+                predBefore,
+                predAfter,
+                lossBefore,
+                lossAfter,
+                W: W.flat(),
+            },
+        };
+        step += 1;
+
         const output = matVec(Wq, predAfter);
         yield {
             stepNumber: step,
             entities: cells(W),
             edges: [],
-            description: `Token ${i}: reconstruction loss falls from ${lossBefore.toFixed(4)} to ${lossAfter.toFixed(4)} after one gradient step.`,
-            codeLineNumber: i === tokens.length - 1 ? 6 : 4,
+            description: `Token ${i}: output [${output.map((v) => v.toFixed(3)).join(", ")}] from the updated hidden state.`,
+            codeLineNumber: 5,
             layout: "grid",
             meta: {
                 ...base,
-                phase: "update",
+                phase: "output",
                 tokenIndex: i,
                 z,
                 target,
@@ -132,6 +210,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: cells(W),
+        edges: [],
+        description: `Done: ${tokens.length} self-supervised updates applied to the hidden weight matrix.`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: { ...base, phase: "done", tokenIndex: tokens.length - 1, W: W.flat(), done: true },
+    };
 }
 
 const module: AlgorithmModule = {

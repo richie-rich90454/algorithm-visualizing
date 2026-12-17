@@ -72,7 +72,10 @@ export function matchAnchors(anchors: Box[], targets: Box[], threshold: number):
 }
 
 /** Class-wise greedy non-maximum suppression, highest score first. */
-export function nms(detections: Detection[], threshold: number): { kept: number[]; suppressed: number[] } {
+export function nms(
+    detections: Detection[],
+    threshold: number,
+): { kept: number[]; suppressed: number[] } {
     const order = detections
         .map((d, index) => ({ index, score: d.score, classId: d.classId }))
         .sort((a, b) => b.score - a.score || a.index - b.index);
@@ -82,7 +85,10 @@ export function nms(detections: Detection[], threshold: number): { kept: number[
         let overlaps = false;
         for (const keptIndex of kept) {
             const other = detections[keptIndex];
-            if (other?.classId === candidate.classId && iou(other.box, detections[candidate.index]?.box ?? [0, 0, 0, 0]) > threshold) {
+            if (
+                other?.classId === candidate.classId &&
+                iou(other.box, detections[candidate.index]?.box ?? [0, 0, 0, 0]) > threshold
+            ) {
                 overlaps = true;
                 break;
             }
@@ -102,15 +108,20 @@ function metaDetections(detections: Detection[]): Array<Record<string, number | 
     }));
 }
 
-function makeCells(detections: Detection[], kept: number[], suppressed: number[], active: number): VisualEntity[] {
+function makeCells(
+    detections: Detection[],
+    kept: number[],
+    suppressed: number[],
+    active: number,
+): VisualEntity[] {
     return detections.map((d, index) => {
         const state: EntityState = kept.includes(index)
             ? "sorted"
             : suppressed.includes(index)
-                ? "error"
-                : index === active
-                    ? "comparing"
-                    : "idle";
+              ? "error"
+              : index === active
+                ? "comparing"
+                : "idle";
         return {
             id: `detection-${index}`,
             type: "cell" as const,
@@ -121,27 +132,36 @@ function makeCells(detections: Detection[], kept: number[], suppressed: number[]
             y: 0,
             width: 0,
             height: 0,
-            metadata: { row: index, col: 0, classId: d.classId, ...d.box.reduce<Record<string, number>>((acc, v, i) => {
-                acc[`box${i}`] = v;
-                return acc;
-            }, {}) },
+            metadata: {
+                row: index,
+                col: 0,
+                classId: d.classId,
+                ...d.box.reduce<Record<string, number>>((acc, v, i) => {
+                    acc[`box${i}`] = v;
+                    return acc;
+                }, {}),
+            },
         };
     });
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as YoloInput | null) ?? {};
-    const detections: Detection[] = (task.detections ?? [
-        { box: [0, 0, 4, 4], score: 0.95, classId: 0 },
-        { box: [0.2, 0.2, 4.1, 4.2], score: 0.88, classId: 0 },
-        { box: [6, 6, 9, 9], score: 0.72, classId: 0 },
-        { box: [6.1, 6.2, 9.2, 9.1], score: 0.61, classId: 0 },
-        { box: [0, 0, 4, 4], score: 0.80, classId: 1 },
-    ]).map((d) => ({ box: [...d.box], score: d.score, classId: d.classId }));
-    const anchors: Box[] = (task.anchors ?? [
-        [0, 0, 4, 4],
-        [6, 6, 9, 9],
-    ]).map((a) => [...a]);
+    const detections: Detection[] = (
+        task.detections ?? [
+            { box: [0, 0, 4, 4], score: 0.95, classId: 0 },
+            { box: [0.2, 0.2, 4.1, 4.2], score: 0.88, classId: 0 },
+            { box: [6, 6, 9, 9], score: 0.72, classId: 0 },
+            { box: [6.1, 6.2, 9.2, 9.1], score: 0.61, classId: 0 },
+            { box: [0, 0, 4, 4], score: 0.8, classId: 1 },
+        ]
+    ).map((d) => ({ box: [...d.box], score: d.score, classId: d.classId }));
+    const anchors: Box[] = (
+        task.anchors ?? [
+            [0, 0, 4, 4],
+            [6, 6, 9, 9],
+        ]
+    ).map((a) => [...a]);
     const iouThreshold = typeof task.iouThreshold === "number" ? task.iouThreshold : 0.5;
     const nmsThreshold = typeof task.nmsThreshold === "number" ? task.nmsThreshold : 0.4;
     const assignments = matchAnchors(anchors, anchors, iouThreshold);
@@ -155,7 +175,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `${detections.length} detections over ${anchors.length} anchors; IoU threshold ${iouThreshold}, NMS threshold ${nmsThreshold}.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: detections.length, cols: 1, detections: metaDetections(detections), anchors, assignments, kept: [], suppressed: [] },
+        meta: {
+            rows: detections.length,
+            cols: 1,
+            detections: metaDetections(detections),
+            anchors,
+            assignments,
+            kept: [],
+            suppressed: [],
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(detections, [], [], -1),
+        edges: [],
+        description: `Collect ${detections.length} predicted boxes with scores and classes.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: detections.length,
+            cols: 1,
+            detections: metaDetections(detections),
+            anchors,
+            assignments,
+            kept: [],
+            suppressed: [],
+        },
     };
     step += 1;
 
@@ -164,7 +211,64 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const ranked = detections
         .map((d, index) => ({ d, index }))
         .sort((a, b) => b.d.score - a.d.score || a.index - b.index);
+    yield {
+        stepNumber: step,
+        entities: makeCells(detections, [], [], -1),
+        edges: [],
+        description: `Sort by descending score: ${ranked.map((entry) => entry.index).join(", ")}.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: {
+            rows: detections.length,
+            cols: 1,
+            detections: metaDetections(detections),
+            anchors,
+            assignments,
+            kept,
+            suppressed,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(detections, [], [], -1),
+        edges: [],
+        description: `Initialize the kept and suppressed lists as empty.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            rows: detections.length,
+            cols: 1,
+            detections: metaDetections(detections),
+            anchors,
+            assignments,
+            kept,
+            suppressed,
+        },
+    };
+    step += 1;
+
     for (const { index, d } of ranked) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(detections, kept, suppressed, index),
+            edges: [],
+            description: `Consider detection ${index} (score ${d.score.toFixed(2)}).`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: {
+                rows: detections.length,
+                cols: 1,
+                detections: metaDetections(detections),
+                anchors,
+                assignments,
+                kept,
+                suppressed,
+            },
+        };
+        step += 1;
+
         const overlaps = result.suppressed.includes(index);
         if (overlaps) suppressed = [...suppressed, index];
         else kept = [...kept, index];
@@ -173,9 +277,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(detections, kept, suppressed, index),
             edges: [],
             description: `Detection ${index} score ${d.score.toFixed(2)} class ${d.classId}: ${overlaps ? "suppressed" : "kept"}.`,
-            codeLineNumber: step === 1 ? 2 : 4,
+            codeLineNumber: 5,
             layout: "grid",
-            meta: { rows: detections.length, cols: 1, detections: metaDetections(detections), anchors, assignments, kept, suppressed },
+            meta: {
+                rows: detections.length,
+                cols: 1,
+                detections: metaDetections(detections),
+                anchors,
+                assignments,
+                kept,
+                suppressed,
+            },
         };
         step += 1;
     }
@@ -187,7 +299,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Non-maximum suppression kept ${result.kept.length} box(es): ${result.kept.join(",")}.`,
         codeLineNumber: 6,
         layout: "grid",
-        meta: { rows: detections.length, cols: 1, detections: metaDetections(detections), anchors, assignments, kept: result.kept, suppressed: result.suppressed },
+        meta: {
+            rows: detections.length,
+            cols: 1,
+            detections: metaDetections(detections),
+            anchors,
+            assignments,
+            kept: result.kept,
+            suppressed: result.suppressed,
+        },
     };
 }
 
@@ -226,9 +346,12 @@ const module: AlgorithmModule = {
             { box: [0.2, 0.2, 4.1, 4.2], score: 0.88, classId: 0 },
             { box: [6, 6, 9, 9], score: 0.72, classId: 0 },
             { box: [6.1, 6.2, 9.2, 9.1], score: 0.61, classId: 0 },
-            { box: [0, 0, 4, 4], score: 0.80, classId: 1 },
+            { box: [0, 0, 4, 4], score: 0.8, classId: 1 },
         ],
-        anchors: [[0, 0, 4, 4], [6, 6, 9, 9]],
+        anchors: [
+            [0, 0, 4, 4],
+            [6, 6, 9, 9],
+        ],
         iouThreshold: 0.5,
         nmsThreshold: 0.4,
     },

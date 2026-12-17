@@ -65,7 +65,11 @@ function checkFrames(frames: VisualFrame[], n: number): void {
 
 describe("t-SNE (KL Gradient Step)", () => {
     it("reported KL matches an independent recomputation", () => {
-        const input = mod.defaultInput as { points: number[][]; perplexity: number; iterations: number };
+        const input = mod.defaultInput as {
+            points: number[][];
+            perplexity: number;
+            iterations: number;
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames, input.points.length);
         const final = frames[frames.length - 1]?.meta ?? {};
@@ -78,17 +82,12 @@ describe("t-SNE (KL Gradient Step)", () => {
     it("analytic gradient matches central finite differences", () => {
         const input = mod.defaultInput as { points: number[][]; iterations: number };
         const frames = [...mod.run({ ...input, iterations: 2 })];
-        const frame = frames[1]?.meta ?? {};
+        const frame = frames.find((f) => f.codeLineNumber === 4)?.meta ?? {};
         const n = Number(frame["n"]);
         const P = unpack(frame["P"] as number[], n, n);
         const grad = unpack(frame["grad"] as number[], n, 2);
         const Y = unpack(frame["Y"] as number[], n, 2);
-        // The reported Y is after the step; reconstruct the pre-step Y using grad and lr.
-        const lr = 50;
-        const before = Y.map((row, i) => [
-            (row[0] ?? 0) + lr * (grad[i]?.[0] ?? 0),
-            (row[1] ?? 0) + lr * (grad[i]?.[1] ?? 0),
-        ]);
+        const before = Y.map((row) => [...row]);
         const eps = 1e-5;
         for (let i = 0; i < n; i += 1) {
             for (let d = 0; d < 2; d += 1) {

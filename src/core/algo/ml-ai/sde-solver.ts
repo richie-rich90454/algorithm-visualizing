@@ -113,18 +113,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    const noise = standardNormals(steps * initial.length, seed);
     for (let k = 0; k < steps; k += 1) {
+        const previous = trajectory[k] ?? [];
         const sample = trajectory[k + 1] ?? [];
-        yield {
-            stepNumber: step,
-            entities: bars(sample, "comparing"),
-            edges: [],
-            description: `Step ${k + 1}: apply drift and a seeded diffusion kick.`,
-            codeLineNumber: 1,
-            layout: "array",
-            meta: { phase: "step", iteration: k + 1, sample, theta, diffusion, dt },
-        };
-        step += 1;
+        const drift = previous.map((value) => -theta * value);
+        const lines: Array<[number, string]> = [
+            [
+                1,
+                `Step ${k + 1}: seeded normals [${noise
+                    .slice(k * initial.length, (k + 1) * initial.length)
+                    .map((z) => z.toFixed(3))
+                    .join(", ")}].`,
+            ],
+            [
+                2,
+                `Step ${k + 1}: drift -theta x = [${drift.map((value) => value.toFixed(3)).join(", ")}].`,
+            ],
+            [
+                3,
+                `Step ${k + 1}: x + drift dt + diffusion sqrt(dt) z = [${sample.map((value) => value.toFixed(3)).join(", ")}].`,
+            ],
+            [4, `Step ${k + 1}: store the updated sample in the trajectory.`],
+        ];
+        for (const [line, description] of lines) {
+            yield {
+                stepNumber: step,
+                entities: bars(sample, "comparing"),
+                edges: [],
+                description,
+                codeLineNumber: line,
+                layout: "array",
+                meta: { phase: "step", iteration: k + 1, sample, theta, diffusion, dt },
+            };
+            step += 1;
+        }
     }
 
     const final = trajectory[steps] ?? [];

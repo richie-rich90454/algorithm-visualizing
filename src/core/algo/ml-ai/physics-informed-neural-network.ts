@@ -91,12 +91,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const bcLeft = typeof task.bcLeft === "number" ? task.bcLeft : 0;
     const bcRight = typeof task.bcRight === "number" ? task.bcRight : 1;
     const residualWeight = typeof task.residualWeight === "number" ? task.residualWeight : 1;
-    const { residual, dataLoss, residualLoss, total } = pinnLoss(u, f, h, bcLeft, bcRight, residualWeight);
+    const { residual, dataLoss, residualLoss, total } = pinnLoss(
+        u,
+        f,
+        h,
+        bcLeft,
+        bcRight,
+        residualWeight,
+    );
+    const second = u.map((_, i) =>
+        i > 0 && i < u.length - 1 && h !== 0
+            ? ((u[i + 1] ?? 0) - 2 * (u[i] ?? 0) + (u[i - 1] ?? 0)) / (h * h)
+            : 0,
+    );
 
     let step = 0;
     yield {
         stepNumber: step,
-        entities: bars(u, u.map(() => "idle")),
+        entities: bars(
+            u,
+            u.map(() => "idle"),
+        ),
         edges: [],
         description: `Network predicts ${u.length} solution values on the grid.`,
         codeLineNumber: 0,
@@ -108,23 +123,55 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield {
         stepNumber: step,
         entities: bars(
-            residual,
-            residual.map((_, i) => (i === 0 || i === residual.length - 1 ? "idle" : "comparing")),
+            second,
+            second.map((_, i) => (i === 0 || i === second.length - 1 ? "idle" : "comparing")),
         ),
         edges: [],
         description: "Approximate the second derivative with central finite differences.",
         codeLineNumber: 1,
         layout: "array",
-        meta: { phase: "residual", h, dataLoss, residualLoss, total: 0, residual },
+        meta: { phase: "second-derivative", h, dataLoss, residualLoss, total: 0, residual },
     };
     step += 1;
 
     yield {
         stepNumber: step,
-        entities: bars(residual, residual.map(() => "sorted")),
+        entities: bars(
+            residual,
+            residual.map((_, i) => (i === 0 || i === residual.length - 1 ? "idle" : "comparing")),
+        ),
         edges: [],
-        description: `Boundary error ${dataLoss.toFixed(6)}, mean residual ${residualLoss.toFixed(6)}.`,
+        description: `Subtract the forcing f: mean interior residual ${residualLoss.toFixed(6)}.`,
         codeLineNumber: 2,
+        layout: "array",
+        meta: { phase: "residual", h, dataLoss, residualLoss, total: 0, residual },
+    };
+    step += 1;
+
+    const boundaryErrors = [((u[0] ?? 0) - bcLeft) ** 2, ((u[u.length - 1] ?? 0) - bcRight) ** 2];
+    yield {
+        stepNumber: step,
+        entities: bars(
+            boundaryErrors,
+            boundaryErrors.map(() => "comparing"),
+        ),
+        edges: [],
+        description: `Squared boundary errors ${boundaryErrors[0]!.toFixed(6)} and ${boundaryErrors[1]!.toFixed(6)} sum to ${dataLoss.toFixed(6)}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { phase: "boundary", h, dataLoss, residualLoss, total: 0, residual },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(
+            residual,
+            residual.map(() => "sorted"),
+        ),
+        edges: [],
+        description: `Combine data loss ${dataLoss.toFixed(6)} with weighted residual loss ${(residualWeight * residualLoss).toFixed(6)}: total ${total.toFixed(6)}.`,
+        codeLineNumber: 5,
         layout: "array",
         meta: { phase: "loss", h, dataLoss, residualLoss, total, residual },
     };
@@ -132,7 +179,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(u, u.map(() => "sorted")),
+        entities: bars(
+            u,
+            u.map(() => "sorted"),
+        ),
         edges: [],
         description: `Done: total physics-informed loss is ${total.toFixed(6)}.`,
         codeLineNumber: 3,

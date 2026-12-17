@@ -62,7 +62,8 @@ function gaussian(random: () => number): number {
     return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
 
-const qValue = (w: number[], action: number, state: number) => (w[0] ?? 0) * action + (w[1] ?? 0) * state;
+const qValue = (w: number[], action: number, state: number) =>
+    (w[0] ?? 0) * action + (w[1] ?? 0) * state;
 const clamp = (value: number, limit: number) => Math.min(limit, Math.max(-limit, value));
 
 function makeBars(values: number[], labels: string[], active: number): VisualEntity[] {
@@ -87,18 +88,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const nextState = typeof task.nextState === "number" ? task.nextState : 0.8;
     const reward = typeof task.reward === "number" ? task.reward : 1;
     const gamma = typeof task.gamma === "number" ? Math.min(1, Math.max(0, task.gamma)) : 0.99;
-    const criticRate = typeof task.criticRate === "number" && task.criticRate > 0 ? task.criticRate : 0.1;
-    const actorRate = typeof task.actorRate === "number" && task.actorRate > 0 ? task.actorRate : 0.1;
+    const criticRate =
+        typeof task.criticRate === "number" && task.criticRate > 0 ? task.criticRate : 0.1;
+    const actorRate =
+        typeof task.actorRate === "number" && task.actorRate > 0 ? task.actorRate : 0.1;
     const tau = typeof task.tau === "number" ? Math.min(1, Math.max(0, task.tau)) : 0.05;
-    const policyDelay = typeof task.policyDelay === "number" ? Math.max(1, Math.floor(task.policyDelay)) : 2;
+    const policyDelay =
+        typeof task.policyDelay === "number" ? Math.max(1, Math.floor(task.policyDelay)) : 2;
     const noiseStd = typeof task.noiseStd === "number" && task.noiseStd > 0 ? task.noiseStd : 0.2;
     const steps = typeof task.steps === "number" ? Math.max(0, Math.floor(task.steps)) : 8;
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 11;
     const clip = 0.5;
     const random = mulberry32(seed);
 
-    const w1 = Array.isArray(task.w1) && task.w1.length >= 2 ? [task.w1[0] ?? 0, task.w1[1] ?? 0] : [0.5, 0.2];
-    const w2 = Array.isArray(task.w2) && task.w2.length >= 2 ? [task.w2[0] ?? 0, task.w2[1] ?? 0] : [0.4, 0.3];
+    const w1 =
+        Array.isArray(task.w1) && task.w1.length >= 2
+            ? [task.w1[0] ?? 0, task.w1[1] ?? 0]
+            : [0.5, 0.2];
+    const w2 =
+        Array.isArray(task.w2) && task.w2.length >= 2
+            ? [task.w2[0] ?? 0, task.w2[1] ?? 0]
+            : [0.4, 0.3];
     const w1Target = [...w1];
     const w2Target = [...w2];
     let theta = typeof task.theta === "number" ? task.theta : 0.3;
@@ -111,12 +121,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     yield {
         stepNumber: step,
-        entities: snapshot(-1, qValue(w1, theta * state, state), qValue(w2, theta * state, state), 0, 0),
+        entities: snapshot(
+            -1,
+            qValue(w1, theta * state, state),
+            qValue(w2, theta * state, state),
+            0,
+            0,
+        ),
         edges: [],
         description: `TD3 setup with ${steps} step(s), two critics, policy delay ${policyDelay}, and clipped target noise.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { step: 0, w1: [...w1], w2: [...w2], w1Target: [...w1Target], w2Target: [...w2Target], theta, thetaTarget, noise: 0, q1: 0, q2: 0, y: 0 },
+        meta: {
+            step: 0,
+            w1: [...w1],
+            w2: [...w2],
+            w1Target: [...w1Target],
+            w2Target: [...w2Target],
+            theta,
+            thetaTarget,
+            noise: 0,
+            q1: 0,
+            q2: 0,
+            y: 0,
+        },
     };
     step += 1;
 
@@ -126,10 +154,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const q2 = qValue(w2, action, state);
         const noise = clamp(gaussian(random) * noiseStd, clip);
         const targetAction = thetaTarget * nextState + noise;
-        const y = reward + gamma * Math.min(
-            qValue(w1Target, targetAction, nextState),
-            qValue(w2Target, targetAction, nextState),
-        );
+        const y =
+            reward +
+            gamma *
+                Math.min(
+                    qValue(w1Target, targetAction, nextState),
+                    qValue(w2Target, targetAction, nextState),
+                );
 
         w1[0] = (w1[0] ?? 0) + criticRate * (y - q1) * action;
         w1[1] = (w1[1] ?? 0) + criticRate * (y - q1) * state;
@@ -147,26 +178,92 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             delayed = true;
         }
 
-        yield {
-            stepNumber: step,
-            entities: snapshot(2, q1, q2, noise, y),
-            edges: [],
-            description: `Step ${iteration}: Q1 ${q1.toFixed(3)}, Q2 ${q2.toFixed(3)}, min target ${y.toFixed(3)}, noise ${noise.toFixed(3)}${delayed ? "; delayed actor and target update applied" : ""}.`,
-            codeLineNumber: delayed ? 6 : 5,
-            layout: "array",
-            meta: { step: iteration, w1: [...w1], w2: [...w2], w1Target: [...w1Target], w2Target: [...w2Target], theta, thetaTarget, noise, q1, q2, y, delayed },
+        const meta = {
+            step: iteration,
+            w1: [...w1],
+            w2: [...w2],
+            w1Target: [...w1Target],
+            w2Target: [...w2Target],
+            theta,
+            thetaTarget,
+            noise,
+            q1,
+            q2,
+            y,
+            delayed,
         };
-        step += 1;
+        const preLines: Array<[number, string]> = [
+            [1, `Step ${iteration}: begin the replayed update.`],
+            [2, `Step ${iteration}: clipped Gaussian smoothing noise ${noise.toFixed(3)}.`],
+            [3, `Step ${iteration}: target y = reward + gamma min(Q1', Q2') = ${y.toFixed(3)}.`],
+            [
+                4,
+                `Step ${iteration}: critics Q1 ${q1.toFixed(3)} and Q2 ${q2.toFixed(3)} stepped toward y.`,
+            ],
+        ];
+        for (const [line, description] of preLines) {
+            yield {
+                stepNumber: step,
+                entities: snapshot(2, q1, q2, noise, y),
+                edges: [],
+                description,
+                codeLineNumber: line,
+                layout: "array",
+                meta,
+            };
+            step += 1;
+        }
+        if (delayed) {
+            yield {
+                stepNumber: step,
+                entities: snapshot(2, q1, q2, noise, y),
+                edges: [],
+                description: `Step ${iteration}: multiple of the policy delay, so the actor and targets update.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta,
+            };
+            step += 1;
+
+            yield {
+                stepNumber: step,
+                entities: snapshot(2, q1, q2, noise, y),
+                edges: [],
+                description: `Step ${iteration}: target parameters drift toward the online ones by tau ${tau}.`,
+                codeLineNumber: 6,
+                layout: "array",
+                meta,
+            };
+            step += 1;
+        }
     }
 
     yield {
         stepNumber: step,
-        entities: snapshot(4, qValue(w1, theta * state, state), qValue(w2, theta * state, state), 0, 0),
+        entities: snapshot(
+            4,
+            qValue(w1, theta * state, state),
+            qValue(w2, theta * state, state),
+            0,
+            0,
+        ),
         edges: [],
         description: `Final actor parameter ${theta.toFixed(4)} with twin critics Q1 ${(w1[0] ?? 0).toFixed(3)} and Q2 ${(w2[0] ?? 0).toFixed(3)}.`,
         codeLineNumber: 7,
         layout: "array",
-        meta: { step: steps, w1: [...w1], w2: [...w2], w1Target: [...w1Target], w2Target: [...w2Target], theta, thetaTarget, noise: 0, q1: qValue(w1, theta * state, state), q2: qValue(w2, theta * state, state), y: 0 },
+        meta: {
+            step: steps,
+            w1: [...w1],
+            w2: [...w2],
+            w1Target: [...w1Target],
+            w2Target: [...w2Target],
+            theta,
+            thetaTarget,
+            noise: 0,
+            q1: qValue(w1, theta * state, state),
+            q2: qValue(w2, theta * state, state),
+            y: 0,
+        },
     };
 }
 
@@ -200,7 +297,22 @@ const module: AlgorithmModule = {
     name: "Twin Delayed Deep Deterministic Policy Gradient",
     category: "ml-ai",
     complexity: { time: "O(steps * features)", space: "O(features)" },
-    defaultInput: { state: 1, nextState: 0.8, reward: 1, gamma: 0.99, criticRate: 0.1, actorRate: 0.1, tau: 0.05, policyDelay: 2, noiseStd: 0.2, steps: 8, w1: [0.5, 0.2], w2: [0.4, 0.3], theta: 0.3, seed: 11 },
+    defaultInput: {
+        state: 1,
+        nextState: 0.8,
+        reward: 1,
+        gamma: 0.99,
+        criticRate: 0.1,
+        actorRate: 0.1,
+        tau: 0.05,
+        policyDelay: 2,
+        noiseStd: 0.2,
+        steps: 8,
+        w1: [0.5, 0.2],
+        w2: [0.4, 0.3],
+        theta: 0.3,
+        seed: 11,
+    },
     visualType: "array",
     run,
     pseudocode: [
