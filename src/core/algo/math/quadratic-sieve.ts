@@ -62,8 +62,12 @@ function cells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number; B?: number } | null) ?? {};
-    const n = typeof task.n === "number" ? Math.max(15, Math.trunc(task.n)) : 8051;
-    const B = typeof task.B === "number" ? Math.max(5, Math.trunc(task.B)) : 20;
+    // shortcut: n and B are capped so the number arithmetic stays exact and the sieve stays small
+    const n =
+        typeof task.n === "number"
+            ? Math.max(15, Math.min(1_000_000_000, Math.trunc(task.n)))
+            : 8051;
+    const B = typeof task.B === "number" ? Math.max(5, Math.min(1000, Math.trunc(task.B))) : 20;
     const base = [-1, ...primesUpTo(B).filter((p) => p > 1 && isResidue(n, p))];
     const startX = Math.ceil(Math.sqrt(n));
     const relations: Array<{ x: number; q: number; vec: number[]; exp: number[] }> = [];

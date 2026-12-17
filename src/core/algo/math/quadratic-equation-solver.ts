@@ -70,8 +70,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const a = typeof task.a === "number" && Number.isFinite(task.a) ? task.a : 1;
     const b = typeof task.b === "number" && Number.isFinite(task.b) ? task.b : -3;
     const c = typeof task.c === "number" && Number.isFinite(task.c) ? task.c : 2;
+    // shortcut: samples capped at 400 plotted points; raise it only if the renderer can handle more
     const count =
-        typeof task.samples === "number" && task.samples >= 4 ? Math.trunc(task.samples) : 24;
+        typeof task.samples === "number" && task.samples >= 4
+            ? Math.min(400, Math.trunc(task.samples))
+            : 24;
     const points = parabolaPoints(a, b, c, count);
     const vertexX = a === 0 ? 0 : -b / (2 * a);
     const vertexY = a * vertexX * vertexX + b * vertexX + c;

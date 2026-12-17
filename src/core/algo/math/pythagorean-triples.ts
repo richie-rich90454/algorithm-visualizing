@@ -87,7 +87,11 @@ function makeEntities(rows: Row[], done: boolean): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as PythagoreanInput | null) ?? {};
-    const limit = typeof task.limit === "number" && task.limit > 0 ? Math.trunc(task.limit) : 100;
+    // shortcut: the limit is capped at 1e6 (about 500k candidate pairs); raise it only with a faster generator
+    const limit =
+        typeof task.limit === "number" && task.limit > 0
+            ? Math.min(1_000_000, Math.trunc(task.limit))
+            : 100;
     const rows: Row[] = [];
     let accepted = 0;
 

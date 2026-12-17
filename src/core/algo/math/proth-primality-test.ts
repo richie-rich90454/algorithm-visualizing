@@ -114,7 +114,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const value = BigInt(computedN);
     const applicable = k > 0 && k % 2 === 1 && BigInt(k) < 1n << BigInt(m);
     const exponent = (value - 1n) / 2n;
-    const maxBases = Math.max(1, Math.min(Math.floor(task.maxBases ?? 64), computedN - 1));
+    // shortcut: the base search is capped at 1024 bases; a larger certificate search belongs in a library
+    const maxBases = Math.max(1, Math.min(Math.floor(task.maxBases ?? 64), computedN - 1, 1024));
 
     const residues: number[] = [];
     let witness = 0;
