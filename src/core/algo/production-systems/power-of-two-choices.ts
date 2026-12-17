@@ -139,7 +139,7 @@ const module: AlgorithmModule = {
         invariants: [
             "Every ball is placed into one of the two bins it probed.",
             "When the two probed loads differ, the chosen bin is the smaller one.",
-            "Ties are broken toward the lower bin index, so the run is deterministic.",
+            "Ties are broken toward the first probed bin, so the run is deterministic.",
         ],
         correctness:
             "At each placement the algorithm reads the two probe loads and picks a minimum, which is exactly the greedy choice for that pair of bins. Because the random probes come from a seeded generator, replaying the same seed yields the identical placement sequence, so the visualization faithfully reproduces the algorithm rather than approximating it.",

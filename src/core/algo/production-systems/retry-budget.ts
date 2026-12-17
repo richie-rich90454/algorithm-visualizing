@@ -71,7 +71,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const successCredit = Math.max(0, task.successCredit ?? 0.5);
     const cap = Math.max(retryCost, task.cap ?? 5);
     const state: Record<string, number> = {
-        budget: Math.max(0, task.budget ?? 3),
+        budget: Math.min(cap, Math.max(0, task.budget ?? 3)),
         retries: 0,
         rejected: 0,
         successes: 0,

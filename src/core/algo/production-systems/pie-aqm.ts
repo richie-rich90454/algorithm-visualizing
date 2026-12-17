@@ -37,10 +37,11 @@ function makeBars(
     delays: number[],
     drops: number[],
     current: number,
+    target: number,
 ): VisualEntity[] {
     return probabilities.map((probability, index) => {
         let state: EntityState = "idle";
-        if ((delays[index] ?? 0) > 15) {
+        if ((delays[index] ?? 0) > target) {
             state = "comparing";
         }
         if (drops[index] === 1) {
@@ -143,7 +144,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         yield {
             stepNumber: step,
-            entities: makeBars(probabilities, delays, drops, probabilities.length - 1),
+            entities: makeBars(probabilities, delays, drops, probabilities.length - 1, target),
             edges: [],
             description: `Sample ${t}: delay ${delay} ms (target ${target}), p=${probability.toFixed(3)}, packet ${dropped ? "dropped" : "forwarded"}.`,
             codeLineNumber: delay > target ? 1 : delay === 0 ? 2 : 3,
@@ -161,7 +162,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeBars(probabilities, delays, drops, -1),
+        entities: makeBars(probabilities, delays, drops, -1, target),
         edges: [],
         description: `PIE finished with p=${probability.toFixed(3)} and ${drops.reduce((a, b) => a + b, 0)} drop(s) over ${samples.length} sample(s).`,
         codeLineNumber: 4,

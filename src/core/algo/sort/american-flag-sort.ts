@@ -71,10 +71,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
     let budget = 9;
-    const K = Math.max(...arr) + 1;
+    const minVal = Math.min(0, ...arr);
+    const K = Math.max(...arr) - minVal + 1;
     const counts = new Array<number>(K).fill(0);
     for (const v of arr) {
-        counts[v] = (counts[v] ?? 0) + 1;
+        counts[v - minVal] = (counts[v - minVal] ?? 0) + 1;
         comparisons += 1;
     }
     if (budget > 0) {
@@ -94,7 +95,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let d = 0; d < K; d += 1) {
         const c = counts[d] ?? 0;
         for (let k = 0; k < c; k += 1) {
-            arr[pos] = d;
+            arr[pos] = d + minVal;
             pos += 1;
         }
         if (c > 0) swaps += 1;

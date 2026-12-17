@@ -227,7 +227,7 @@ const module: AlgorithmModule = {
         invariants: [
             "A context table only contains symbols that actually followed that context in the past.",
             "Counts in a context sum to the number of times the context has been observed.",
-            "A probability is always strictly between zero and one, so code lengths are finite.",
+            "A probability is always greater than zero and at most one, so code lengths are finite and non-negative.",
         ],
         correctness:
             "The model is built from all positions strictly before the coded one, so it contains no information about the current symbol. The longest recognized context gives an empirical distribution over next symbols; using the symbol's count over the context total is a consistent probability estimate, and the escape value covers unseen symbols. Summing minus log base two of each probability gives the ideal prefix code length for the sequence under that model.",
