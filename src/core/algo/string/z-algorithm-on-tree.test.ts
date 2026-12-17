@@ -22,4 +22,13 @@ describe("ZAlgorithmOnTree", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("reports hand-computed Z-values for the default tree", () => {
+        // Paths: A=a, B=ab, C=aa, D=abb, E=aba, F=aac, G=abab, H=ababa.
+        // Reference is the longest path "ababa"; Z is the shared prefix with it.
+        const generator = zAlgorithmOnTree.run(zAlgorithmOnTree.defaultInput);
+        let last;
+        for (const frame of generator) last = frame;
+        expect(last?.meta["z"]).toEqual([1, 2, 1, 2, 3, 1, 4, 5]);
+    });
 });

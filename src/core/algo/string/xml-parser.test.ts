@@ -50,7 +50,18 @@ describe("XML Parser", () => {
     it("decodes numeric entities and CDATA", () => {
         const meta = lastMeta("<a>&#65;&#x42;<![CDATA[<raw>]]></a>");
         expect(meta["valid"]).toBe(true);
-        expect(meta["structure"]).toEqual({ name: "a", attributes: {}, text: "AB<raw>", children: [] });
+        expect(meta["structure"]).toEqual({
+            name: "a",
+            attributes: {},
+            text: "AB<raw>",
+            children: [],
+        });
+    });
+
+    it("accepts an XML declaration with comments before and after the root", () => {
+        const meta = lastMeta('<?xml version="1.0"?><!-- head --><a>1</a><!-- tail -->');
+        expect(meta["valid"]).toBe(true);
+        expect(meta["structure"]).toEqual({ name: "a", attributes: {}, text: "1", children: [] });
     });
 
     it("rejects mismatched, unclosed, and malformed documents", () => {

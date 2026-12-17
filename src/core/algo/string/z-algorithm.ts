@@ -144,6 +144,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             r = i + (z[i] ?? 0) - 1;
         }
 
+        // A Z-value equal to the pattern length means a match in the text part.
+        if (i > pattern.length && (z[i] ?? 0) === pattern.length) {
+            matches.push(i - pattern.length - 1);
+        }
+
         // Build the frame: highlight i and the [l, r] window.
         const states = new Map<number, EntityState>();
         for (let k = l; k <= r; k += 1) {
@@ -161,12 +166,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: { comparisons, matches: matches.length },
         };
         step += 1;
-
-        // A Z-value equal to the pattern length means a match in the text part.
-        if (i > pattern.length && (z[i] ?? 0) === pattern.length) {
-            const start = i - pattern.length - 1;
-            matches.push(start);
-        }
     }
 
     // Color the found matches green.

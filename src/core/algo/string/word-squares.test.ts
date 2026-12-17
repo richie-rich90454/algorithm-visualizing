@@ -43,9 +43,9 @@ describe("Word Squares", () => {
         const words = ["area", "ball", "lady", "lead", "wall"];
         const frames = collect({ words });
         const last = frames[frames.length - 1];
-        const found = (last?.meta["squares"] as string[][]).map((square) => square.slice()).sort((a, b) =>
-            a.join("/").localeCompare(b.join("/")),
-        );
+        const found = (last?.meta["squares"] as string[][])
+            .map((square) => square.slice())
+            .sort((a, b) => a.join("/").localeCompare(b.join("/")));
         expect(found).toEqual(bruteForce(words));
     });
 
@@ -53,6 +53,12 @@ describe("Word Squares", () => {
         const frames = collect({ words: ["abc", "def", "ghi"] });
         const last = frames[frames.length - 1];
         expect(last?.meta["found"]).toBe(0);
+    });
+
+    it("finds a square that repeats a single word", () => {
+        const frames = collect({ words: ["aa"] });
+        const last = frames[frames.length - 1];
+        expect((last?.meta["squares"] as string[][]).map((s) => s.slice())).toEqual([["aa", "aa"]]);
     });
 
     it("yields well-formed frames that reference every pseudocode line", () => {
@@ -78,7 +84,9 @@ describe("Word Squares", () => {
         const first = collect(mod.defaultInput);
         const second = collect(mod.defaultInput);
         expect(first.length).toBe(second.length);
-        expect(first.map((frame) => frame.description)).toEqual(second.map((frame) => frame.description));
+        expect(first.map((frame) => frame.description)).toEqual(
+            second.map((frame) => frame.description),
+        );
         const generator = mod.run(mod.defaultInput);
         for (const _frame of generator) {
             // drain

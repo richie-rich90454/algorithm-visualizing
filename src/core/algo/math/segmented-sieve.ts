@@ -21,8 +21,8 @@ function C(
 }
 /**
  * segmented-sieve – Segmented Sieve of Eratosthenes.
- * Sieves [16,30] with base primes to 30; finds 17,19,23,29.
- * Default primes to 30 (10 total). Time O(n log log n).
+ * Sieves the block [floor(sqrt(limit)) + 1, limit] with the base primes up to sqrt(limit).
+ * Default limit 30 gives the 10 primes up to 30. Time O(n log log n).
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { limit?: number } | null) ?? {};
