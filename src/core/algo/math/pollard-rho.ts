@@ -106,7 +106,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // Pollard's rho: tortoise and hare.
     let x = 2;
     let y = 2;
-    const c = 1;
+    let c = 1;
     const f = (v: number): number => (v * v + c) % n;
 
     let factor = 1;
@@ -144,6 +144,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step += 1;
             x = 2;
             y = 2;
+            c += 1;
             iterations += 1;
             continue;
         }

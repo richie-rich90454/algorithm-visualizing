@@ -188,7 +188,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         bytes.length,
     );
 
-    const display = hex.toUpperCase();
+    const display = hex.replace(/\s+/g, "").toUpperCase();
     const view = (start: number, end: number): VisualEntity[] =>
         makeCharacters(display).map((char) => {
             const index = Number(char.metadata["index"]);

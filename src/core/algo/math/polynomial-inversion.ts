@@ -149,7 +149,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const A = coeffs;
     const B = inv;
     const product = multiply(A, B);
-    const isIdentity = Math.abs((product[0] ?? 0) - 1) < 1e-6;
+    const isIdentity = product
+        .slice(0, coeffs.length)
+        .every((value, index) => Math.abs(value - (index === 0 ? 1 : 0)) < 1e-6);
 
     const finalStates = new Map<number, EntityState>();
     for (let i = 0; i < inv.length; i += 1) {
