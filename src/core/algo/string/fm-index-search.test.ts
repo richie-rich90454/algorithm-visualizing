@@ -22,4 +22,19 @@ describe("FM-Index Search", () => {
         }
         expect(n).toBeGreaterThan(0);
     });
+
+    it("reports exactly the number of pattern occurrences", () => {
+        const cases: Array<[string, string, number]> = [
+            ["banana", "ana", 2],
+            ["mississippi", "ssi", 2],
+            ["aaaa", "aa", 3],
+            ["ababab", "ab", 3],
+            ["abc", "z", 0],
+        ];
+        for (const [text, pattern, expected] of cases) {
+            const frames = [...mod.run({ text, pattern })];
+            const last = frames[frames.length - 1]!;
+            expect(last.meta["count"]).toBe(expected);
+        }
+    });
 });

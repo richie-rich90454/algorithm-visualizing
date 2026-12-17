@@ -22,4 +22,23 @@ describe("Horspool Search", () => {
         }
         expect(n).toBeGreaterThan(0);
     });
+
+    it("reports every occurrence, including overlapping ones", () => {
+        const cases: Array<[string, string]> = [
+            ["abcabcabc", "abc"],
+            ["aaaa", "aa"],
+            ["ababab", "aba"],
+            ["hello world", "o"],
+            ["xyz", "q"],
+        ];
+        for (const [text, pattern] of cases) {
+            const frames = [...mod.run({ text, pattern })];
+            const matches = frames[frames.length - 1]?.meta["matches"] as number[];
+            const expected: number[] = [];
+            for (let i = 0; i + pattern.length <= text.length; i += 1) {
+                if (text.slice(i, i + pattern.length) === pattern) expected.push(i);
+            }
+            expect(matches, `${pattern} in ${text}`).toEqual(expected);
+        }
+    });
 });

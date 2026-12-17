@@ -22,4 +22,21 @@ describe("Eertree", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("counts exactly the distinct palindromic substrings", () => {
+        const distinct = (text: string): number => {
+            const found = new Set<string>();
+            for (let i = 0; i < text.length; i += 1) {
+                for (let j = i + 1; j <= text.length; j += 1) {
+                    const sub = text.slice(i, j);
+                    if (sub === [...sub].reverse().join("")) found.add(sub);
+                }
+            }
+            return found.size;
+        };
+        for (const text of ["ababa", "aab", "abcba", "mississippi"]) {
+            const frames = [...eertree.run({ text })];
+            expect(frames[frames.length - 1]?.meta["palindromes"]).toBe(distinct(text));
+        }
+    });
 });

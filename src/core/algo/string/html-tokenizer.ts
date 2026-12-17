@@ -52,14 +52,16 @@ interface Tag {
 
 /** Decode the common named and numeric character references. */
 function decodeEntities(text: string): string {
+    const fromCode = (code: number, fallback: string): string =>
+        Number.isFinite(code) && code >= 0 && code <= 0x10ffff
+            ? String.fromCodePoint(code)
+            : fallback;
     return text.replace(/&(#x?[0-9a-fA-F]+|[a-zA-Z]+);/g, (whole, body: string) => {
         if (body.startsWith("#x") || body.startsWith("#X")) {
-            const code = parseInt(body.slice(2), 16);
-            return Number.isFinite(code) ? String.fromCodePoint(code) : whole;
+            return fromCode(parseInt(body.slice(2), 16), whole);
         }
         if (body.startsWith("#")) {
-            const code = parseInt(body.slice(1), 10);
-            return Number.isFinite(code) ? String.fromCodePoint(code) : whole;
+            return fromCode(parseInt(body.slice(1), 10), whole);
         }
         return ENTITIES[body.toLowerCase()] ?? whole;
     });

@@ -191,13 +191,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const readBytes = (count: number): string => {
         let out = "";
-        for (let i = 0; i < count && offset < bytes.length; i += 1)
+        for (let i = 0; i < count; i += 1) {
+            if (offset >= bytes.length) {
+                truncated = true;
+                break;
+            }
             out += String.fromCharCode(readByte());
+        }
         return out;
     };
 
     function* parseTerm(depth: number): Generator<VisualFrame, Term, unknown> {
         if (depth > maxDepth || offset >= bytes.length) {
+            if (offset >= bytes.length) truncated = true;
             return { kind: "unknown", tag: -1 };
         }
         const tag = readByte();

@@ -98,6 +98,7 @@ describe("HTMLTokenizer", () => {
             "</>",
             "<!DOCTYPE html>",
             "&unknown; &#xZZ;",
+            "&#99999999; &#x110000;",
         ]) {
             const frames = collect(htmlTokenizer.run({ html }));
             expect(frames.length).toBeGreaterThan(0);

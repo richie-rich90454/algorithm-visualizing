@@ -84,10 +84,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
             step += 1;
         }
-        if (step > 11) break;
         const c = text[i + m - 1] ?? "";
         i += shift.get(c) ?? m;
-        if (matches.length > 1) break;
     }
     const fin = new Map<number, EntityState>();
     for (const s0 of matches) for (let k = s0; k < s0 + m; k += 1) fin.set(k, "sorted");
