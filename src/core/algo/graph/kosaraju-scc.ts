@@ -55,7 +55,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         F: ["F"],
     };
 
-    const vertices = Object.keys(adjacency);
+    const vertices = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat().map(String)]),
+    ];
     const nodes = makeGraphNodes(vertices);
     const edges = makeGraphEdges(adjacency);
 
@@ -95,10 +97,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "graph",
         meta: { finished: finishOrder.length },
     });
-
-    // ------------------------------------------------------------------
-    // Pass 1: DFS to compute finish-time order (a "post-order" stack).
-    // ------------------------------------------------------------------
 
     // ------------------------------------------------------------------
     // Pass 1: DFS to compute finish-time order (a "post-order" stack).
@@ -198,7 +196,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Kosaraju complete – found ${components.length} strongly connected component(s).`,
         codeLineNumber: 5,
         layout: "graph",
-        meta: { components: components.length },
+        meta: {
+            components: components.length,
+            sccs: components.map((component) => [...component].sort().join(",")).sort(),
+        },
     };
 }
 
@@ -226,13 +227,13 @@ const module: AlgorithmModule = {
             "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, strongly connected components",
         ],
         workedExample:
-            "For the graph with cycle A-B-C-A, tail D to C, chain E to D, and self-loop F, the first pass records finish order; the second pass on reversed edges in reverse order pops {A,B,C}, then {D,E}, then {F}, the three SCCs.",
+            "For the graph with cycle A-B-C-A, tail D to C, chain E to D, and self-loop F, the first pass records finish order; the second pass on reversed edges in reverse order pops {A,B,C,D,E} as one component, because the tails flow into the cycle and the cycle reaches them back, then {F}, whose only edge is its self-loop.",
     },
     id: "kosaraju-scc",
     name: "Kosaraju SCC",
     category: "graph",
     complexity: { time: "O(V + E)", space: "O(V)" },
-    // {A,B,C} and {D,E} are SCCs; F is its own component.
+    // One SCC {A,B,C,D,E}: the C-A cycle reaches the tails E-D-C, and F is its own.
     defaultInput: {
         graph: {
             A: ["B"],

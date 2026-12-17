@@ -282,7 +282,7 @@ const module: AlgorithmModule = {
             "Mohar, The Laplacian spectrum of graphs, Graph Theory, Combinatorics, and Applications 1991",
         ],
         workedExample:
-            "A 5-cycle has Laplacian eigenvalues 0, 1.382, 1.382, 3.618, 3.618 and mean 2. The deviations are 2, 0.618, 0.618, 1.618, 1.618, summing to 2 + 2*sqrt(5) = 6.472. A 5-vertex path has spectrum 0, 0.382, 1.382, 2.618, 3.618 and the same mean, giving a different total, which shows that the energy distinguishes shapes with equal edge count.",
+            "A 5-cycle has Laplacian eigenvalues 0, 1.382, 1.382, 3.618, 3.618 and mean 2m/n = 2. The deviations are 2, 0.618, 0.618, 1.618, 1.618, summing to 2 + 2*sqrt(5) = 6.472. A 5-vertex path has spectrum 0, 0.382, 1.382, 2.618, 3.618 with mean 1.6, giving 1.6 + 1.218 + 0.218 + 1.018 + 2.018 = 6.072, so the energy distinguishes shapes even when vertex counts agree.",
     },
 };
 

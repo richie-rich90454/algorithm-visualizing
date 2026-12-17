@@ -49,7 +49,11 @@ const DEFAULT_GRAPH: Record<string, string[]> = {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
     const raw = task.graph ?? DEFAULT_GRAPH;
-    const labels = [...new Set([...Object.keys(raw), ...Object.values(raw).flat()])].sort();
+    // shortcut: the search over elimination orders is n!, so only the first 8 vertices are
+    // searched; lift this when the engine can stream unbounded frames.
+    const labels = [...new Set([...Object.keys(raw), ...Object.values(raw).flat()])]
+        .sort()
+        .slice(0, 8);
     const adj = new Map<string, Set<string>>(labels.map((l) => [l, new Set<string>()]));
     for (const [u, targets] of Object.entries(raw)) {
         for (const v of targets) {

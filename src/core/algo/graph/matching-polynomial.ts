@@ -71,12 +71,21 @@ function polynomialToString(counts: number[], n: number): string {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { graph?: Record<string, string[]> } | null) ?? {};
     const adjacency = task.graph ?? DEFAULT_GRAPH;
-    const labels = [
-        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
-    ].sort();
+    // shortcut: the subset DP is 2^n, so only the first 16 vertices are processed;
+    // lift this when the matching counts are computed without enumerating subsets.
+    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])]
+        .sort()
+        .slice(0, 16);
     const n = labels.length;
+    const index = new Map(labels.map((label, i) => [label, i]));
+    const displayAdjacency: Record<string, string[]> = {};
+    for (const label of labels) {
+        displayAdjacency[label] = (adjacency[label] ?? []).filter((target) =>
+            index.has(String(target)),
+        );
+    }
     const nodes = makeGraphNodes(n > 0 ? labels : ["A"]);
-    const visualEdges = makeGraphEdges(adjacency);
+    const visualEdges = makeGraphEdges(displayAdjacency);
     let step = 0;
 
     const snap = (
@@ -98,7 +107,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
-    const index = new Map(labels.map((label, i) => [label, i]));
     const seen = new Set<string>();
     const algorithmEdges: Array<[number, number]> = [];
     for (const [source, neighbors] of Object.entries(adjacency)) {

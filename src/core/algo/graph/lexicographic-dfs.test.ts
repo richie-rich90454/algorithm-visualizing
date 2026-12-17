@@ -40,7 +40,7 @@ function oracleOrder(): string[] {
         const chosen = pick as string;
         numbered.add(chosen);
         order.push(chosen);
-        const token = String(VERTICES.length - index).padStart(3, "0");
+        const token = String(index + 1).padStart(3, "0");
         for (const neighbor of ADJACENCY[chosen] ?? []) {
             if (numbered.has(neighbor)) continue;
             labels.set(neighbor, token + (labels.get(neighbor) as string));

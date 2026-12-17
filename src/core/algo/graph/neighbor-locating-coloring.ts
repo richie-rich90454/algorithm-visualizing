@@ -57,7 +57,7 @@ function normalize(input: unknown): { vertices: string[]; edges: Array<[string, 
         labels.add(String(a));
         labels.add(String(b));
     }
-    const vertices = [...labels].sort();
+    const vertices = [...labels].sort().slice(0, 12);
     const present = new Set(vertices);
     const seen = new Set<string>();
     const edges: Array<[string, string]> = [];

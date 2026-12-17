@@ -49,7 +49,7 @@ function normalizeBipartite(input: BipartiteInput): {
         leftSet.add(l);
         rightSet.add(r);
     }
-    const left = [...leftSet].sort();
+    const left = [...leftSet].sort().slice(0, 12);
     const right = [...rightSet].sort();
     const adjacency = new Map<string, Set<string>>(left.map((l) => [l, new Set<string>()]));
     for (const [l, r] of input.edges ?? []) {

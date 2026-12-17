@@ -104,7 +104,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             internal /= 2;
             const fraction = tot / m2;
-            total += internal / m2 - fraction * fraction;
+            total += (2 * internal) / m2 - fraction * fraction;
         }
         return total;
     };
@@ -177,8 +177,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     const totalCandidate = totalDegree.get(candidate) ?? 0;
                     const gain =
                         m2 * (weight - weightCurrent) -
-                        2 * dv * (totalCandidate - totalCurrent) -
-                        2 * dv * dv;
+                        dv * (totalCandidate - totalCurrent) -
+                        dv * dv;
                     if (gain > bestGain) {
                         bestGain = gain;
                         bestCommunity = candidate;

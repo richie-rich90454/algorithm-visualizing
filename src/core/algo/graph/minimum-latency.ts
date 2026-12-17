@@ -237,6 +237,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
                 const candidate =
                     (dp[mask]?.[v] as number) + (n - count) * (dist[v]?.[w] as number);
+                const targetMask = mask | (1 << w);
+                if (candidate < (dp[targetMask]?.[w] ?? INF) - 1e-12) {
+                    dp[targetMask]![w] = candidate;
+                    parent[targetMask]![w] = v;
+                }
                 if (candidate < bestCandidate - 1e-12) {
                     bestCandidate = candidate;
                     bestFrom = v;
@@ -264,9 +269,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step += 1;
 
             const targetMask = mask | (1 << bestTo);
-            if (bestCandidate < (dp[targetMask]?.[bestTo] ?? INF) - 1e-12) {
-                dp[targetMask]![bestTo] = bestCandidate;
-                parent[targetMask]![bestTo] = bestFrom;
+            if (Math.abs((dp[targetMask]?.[bestTo] ?? INF) - bestCandidate) < 1e-12) {
                 yield snap(
                     `dp[{${active.filter((_, i) => (targetMask & (1 << i)) !== 0).join(", ")}}][${toLabel}] improved to ${Math.round(bestCandidate * 1000) / 1000}.`,
                     6,

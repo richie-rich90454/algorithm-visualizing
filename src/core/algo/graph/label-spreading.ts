@@ -203,7 +203,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         scores: scoreSnapshot(),
     });
 
-    let maxDelta = Number.POSITIVE_INFINITY;
+    let maxDelta = 0;
     let used = 0;
     for (let iteration = 1; iteration <= iterations; iteration += 1) {
         used = iteration;

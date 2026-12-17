@@ -256,7 +256,7 @@ const module: AlgorithmModule = {
             "de Berg et al., Computational Geometry: Algorithms and Applications, planar separators chapter",
         ],
         workedExample:
-            "In a four by four grid rooted at a corner, BFS levels have sizes 1, 2, 3, 4, 3, 2, 1. Choosing the level where the cumulative count first passes five removes four vertices and leaves components no larger than ten, which is two thirds of sixteen.",
+            "In a four by four grid rooted at a corner, BFS levels have sizes 1, 2, 3, 4, 3, 2, 1. Choosing the level where the cumulative count first reaches six (one third of sixteen) removes the three vertices at depth two and leaves components of sizes three and ten, the larger being below two thirds of sixteen.",
     },
     id: "lipton-tarjan-planar-separator",
     name: "Lipton Tarjan Planar Separator",

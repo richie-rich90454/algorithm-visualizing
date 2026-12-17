@@ -51,7 +51,9 @@ function symmetrize(graph: Record<string, string[]>): Record<string, string[]> {
 /** Build the canonical modular decomposition tree of a small undirected graph. */
 export function modularDecomposition(graph: Record<string, string[]>): DecompositionNode {
     const adj = symmetrize(graph);
-    const labels = Object.keys(adj).sort();
+    // shortcut: module enumeration is 2^n, so only the first 14 vertices are decomposed;
+    // lift this when a linear-time decomposition replaces the exhaustive search.
+    const labels = Object.keys(adj).sort().slice(0, 14);
     const n = labels.length;
     if (n === 0) return { id: "empty", type: "leaf", members: [], children: [] };
     const idx = new Map(labels.map((v, i) => [v, i]));
@@ -137,11 +139,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         Y: ["C", "D", "X"],
     };
     const adj = symmetrize(graph);
-    const labels = Object.keys(adj).sort();
+    const tree = modularDecomposition(graph);
+    const labels = [...tree.members].sort();
+    const keep = new Set(labels);
     const edges: VisualEdge[] = [];
-    for (const [u, vs] of Object.entries(adj)) {
-        for (const v of vs) {
-            if (u < v)
+    for (const u of labels) {
+        for (const v of adj[u] ?? []) {
+            if (keep.has(v) && u < v)
                 edges.push({
                     id: `edge-${u}-${v}`,
                     sourceId: `node-${u}`,
@@ -152,7 +156,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 });
         }
     }
-    const tree = modularDecomposition(graph);
     const all = flatten(tree).filter((x) => x.members.length > 1);
     const states = new Map<string, EntityState>();
     let step = 0;

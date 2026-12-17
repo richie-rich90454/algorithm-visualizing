@@ -43,7 +43,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         G: [],
     };
 
-    const labels = [...new Set([...Object.keys(graph), ...Object.values(graph).flat()])].sort();
+    // shortcut: the branch-and-bound is exponential, so only the first 14 vertices are
+    // searched; lift this when the engine can stream unbounded frames.
+    const labels = [...new Set([...Object.keys(graph), ...Object.values(graph).flat()])]
+        .sort()
+        .slice(0, 14);
     const neighbors = new Map<string, Set<string>>(
         labels.map((label) => [label, new Set<string>()]),
     );

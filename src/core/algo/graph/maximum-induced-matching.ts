@@ -55,11 +55,15 @@ function normalize(raw: unknown): { vertices: string[]; adjacency: Record<string
         }
     }
     const vertices = [...neighbors.keys()].sort();
+    // shortcut: the branch and bound is exponential, so only the first 14 vertices are
+    // searched; lift this when the engine can stream unbounded frames.
+    const capped = vertices.slice(0, 14);
+    const allowed = new Set(capped);
     const adjacency: Record<string, string[]> = {};
-    for (const vertex of vertices) {
-        adjacency[vertex] = [...(neighbors.get(vertex) ?? [])].sort();
+    for (const vertex of capped) {
+        adjacency[vertex] = [...(neighbors.get(vertex) ?? [])].filter((v) => allowed.has(v)).sort();
     }
-    return { vertices, adjacency };
+    return { vertices: capped, adjacency };
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {

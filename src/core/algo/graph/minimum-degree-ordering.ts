@@ -154,13 +154,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             break;
         }
         order.push(chosen);
-        remaining.delete(chosen);
         push(
             `Pivot ${chosen} has least degree ${bestDegree} among remaining vertices.`,
             3,
             chosen,
             bestDegree,
         );
+        remaining.delete(chosen);
         const neighbors = [...(adj.get(chosen) ?? [])].filter((v) => remaining.has(v)).sort();
         const fillsBefore = fillKeys.size;
         for (let i = 0; i < neighbors.length; i += 1) {

@@ -192,7 +192,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         order.push(chosen);
         yield snapshot(`Number ${chosen} as ${index + 1} in the order.`, 3);
 
-        const rank = count - index;
+        const rank = index + 1;
         for (const neighbor of adjacency[chosen] ?? []) {
             if (numbered.has(neighbor)) continue;
             vertexLabels.get(neighbor)?.unshift(rank);
@@ -244,7 +244,7 @@ const module: AlgorithmModule = {
             "Golumbic, Algorithmic Graph Theory and Perfect Graphs, 2nd ed., Elsevier, 2004",
         ],
         workedExample:
-            "On a 6-cycle A-B-D-F-E-C-A, A is numbered first and its neighbors B and C receive rank 6. B and C tie at [6], so B is numbered second and D receives rank 5. C still carries 6, which beats D's 5, so C is numbered third, and the order continues A, B, C, D, E, F. The prepended ranks keep the most recently touched neighbor at the front of every label.",
+            "On a 6-cycle A-B-D-F-E-C-A, A is numbered first and its neighbors B and C receive rank 1. B and C tie at [1], so B is numbered second and D receives rank 2; D's label [2,1] now beats C's [1], so D is numbered third. The chain continues F, then E, then C, giving A, B, D, F, E, C. The prepended ranks keep the most recently touched neighbor at the front of every label, so the search dives along the cycle before returning to C.",
     },
 };
 

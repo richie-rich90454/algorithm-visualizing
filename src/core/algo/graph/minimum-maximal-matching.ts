@@ -81,7 +81,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     const { vertices, adjacency } = normalizeGraph(graph);
     const nodes = makeGraphNodes(vertices.length > 0 ? vertices : ["A"]);
-    const edgePairs = undirectedEdges(vertices, adjacency);
+    // shortcut: the include/exclude search is exponential, so only the first 14 edges are
+    // searched; lift this when the engine can stream unbounded frames.
+    const edgePairs = undirectedEdges(vertices, adjacency).slice(0, 14);
     const edges: VisualEdge[] = edgePairs.map(([u, v]) => ({
         id: `edge-${u}-${v}`,
         sourceId: `node-${u}`,
