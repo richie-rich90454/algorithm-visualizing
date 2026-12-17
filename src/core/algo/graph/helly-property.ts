@@ -50,7 +50,7 @@ const MAX_SETS = 10;
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as HellyInput | null) ?? {};
     const raw = task.sets && typeof task.sets === "object" ? task.sets : DEFAULT_SETS;
-    const labels = Object.keys(raw).sort().slice(0, MAX_SETS);
+    const labels = Object.keys(raw).sort();
     const members = new Map<string, Set<string>>();
     for (const label of labels) {
         const values = Array.isArray(raw[label]) ? raw[label].map(String) : [];
@@ -142,6 +142,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         1,
         meta(),
     );
+
+    if (m > MAX_SETS) {
+        yield emit(
+            `Input has ${m} sets; the exact subfamily enumeration is capped at ${MAX_SETS}.`,
+            2,
+            meta({ capped: true, helly: null }),
+        );
+        return;
+    }
 
     for (let mask = 1; mask < 1 << m; mask += 1) {
         currentMask = mask;

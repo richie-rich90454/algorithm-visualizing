@@ -188,21 +188,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             totalExit += value;
         }
         let L = 0;
-        for (const [m, flow] of exit) {
+        for (const flow of exit.values()) {
             if (totalExit > 0 && flow > 0) {
-                const f = flow / totalExit;
-                L += -flow * Math.log2(f);
+                L += -flow * Math.log2(flow / totalExit);
             }
-            const moduleMass = mass.get(m) ?? 0;
-            if (moduleMass > 0) {
-                for (let i = 0; i < n; i += 1) {
-                    if (assign[i] !== m) {
-                        continue;
-                    }
-                    const p = (pi[i] as number) / moduleMass;
-                    if (p > 0) {
-                        L += moduleMass * (-p * Math.log2(p));
-                    }
+        }
+        for (const m of new Set(assign)) {
+            const flow = exit.get(m) ?? 0;
+            const visit = (mass.get(m) ?? 0) + flow;
+            if (visit <= 0) {
+                continue;
+            }
+            if (flow > 0) {
+                L += -flow * Math.log2(flow / visit);
+            }
+            for (let i = 0; i < n; i += 1) {
+                if (assign[i] !== m) {
+                    continue;
+                }
+                const p = pi[i] as number;
+                if (p > 0) {
+                    L += -p * Math.log2(p / visit);
                 }
             }
         }

@@ -174,7 +174,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 1;
     yield {
         ...snap(
-            "Searching for the fewest colors that leave no hyperedge monochromatic, starting at two.",
+            "Searching for the fewest colors that leave no hyperedge monochromatic, starting at one.",
             1,
             "",
             new Map(),
@@ -183,7 +183,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    for (let k = 2; k <= vertices.length; k += 1) {
+    for (let k = 1; k <= vertices.length; k += 1) {
         const assignment = new Map<string, number>();
         yield {
             ...snap(
@@ -301,7 +301,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the vertex list and hyperedge incidence structure",
-        "set the color count to two",
+        "set the color count to one",
         "assign the next vertex each possible color in turn",
         "reject a fully colored monochromatic hyperedge",
         "backtrack when no color works for the current vertex",

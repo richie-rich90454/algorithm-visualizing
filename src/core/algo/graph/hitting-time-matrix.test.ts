@@ -92,6 +92,12 @@ describe("Hitting Times and Kemeny Constant", () => {
         expect(Number(finalMeta(input, "kemeny"))).toBeCloseTo(0.5, 5);
     });
 
+    it("computes the Kemeny constant of a path from its known value", () => {
+        // Path A-B-C has stationary (1/4, 1/2, 1/4) and H(A, .) = (0, 1, 4), so K = 3/2.
+        const input = { graph: { A: ["B"], B: ["A", "C"], C: ["B"] } };
+        expect(Number(finalMeta(input, "kemeny"))).toBeCloseTo(1.5, 5);
+    });
+
     it("is deterministic", () => {
         expect(finalMeta(mod.defaultInput, "matrix")).toEqual(
             finalMeta(mod.defaultInput, "matrix"),

@@ -155,6 +155,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
+    if (n === 0) {
+        yield snap(
+            "The graph has no vertices, so the Hadwiger number is 0.",
+            5,
+            [],
+            { hadwiger: 0 },
+            true,
+        );
+        return;
+    }
+
     yield snap("Start with best = 1, since one vertex is always a K_1 minor.", 0, []);
 
     if (n > MAX_VERTICES) {

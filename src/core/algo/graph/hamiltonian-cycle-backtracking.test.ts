@@ -30,4 +30,11 @@ describe("Hamiltonian Cycle (Backtracking)", () => {
         const frames = [...mod.run({ graph, start: "A" })];
         expect(frames[frames.length - 1]?.description).toContain("Hamiltonian cycle found");
     });
+
+    it("reports no cycle on a star graph, which cannot have one", () => {
+        const graph = { A: ["B", "C", "D"], B: ["A"], C: ["A"], D: ["A"] };
+        const frames = [...mod.run({ graph, start: "A" })];
+        expect(frames.some((frame) => frame.description.includes("Cycle closed"))).toBe(false);
+        expect(frames[frames.length - 1]?.description).toContain("No Hamiltonian cycle exists");
+    });
 });

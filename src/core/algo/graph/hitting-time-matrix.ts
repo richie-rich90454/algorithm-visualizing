@@ -236,7 +236,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let constant = 0;
         for (const j of comp) {
             const localPi = edgeCount === 0 ? 0 : degree[index.get(j) as number] / (2 * edgeCount);
-            constant += localPi * rows[index.get(start) as number][index.get(j) as number];
+            constant += localPi * rows[index.get(j) as number][index.get(start) as number];
         }
         const weight = totalEdges === 0 ? 0 : edgeCount / totalEdges;
         weighted += weight * constant;

@@ -297,7 +297,7 @@ const module: AlgorithmModule = {
             "M. Aigner and H. van der Holst, Interlace polynomials, 2004",
         ],
         workedExample:
-            "For a single edge, the subsets are ∅ (nullity 0), {u} (nullity 1), {v} (nullity 1), and {u, v} (rank 1, nullity 1). The histogram is count[0] = 1 and count[1] = 3, so q(x) = 1 + 3(x − 1) = 3x − 2. At x = 2 this gives 4 = 2^2 as required.",
+            "For a single edge, ∅ has nullity 0, each singleton has nullity 1, and {u, v} has full rank 2 because its 2 × 2 adjacency matrix is invertible over GF(2), so its nullity is 0. The histogram is count[0] = 2 and count[1] = 2, so q(x) = 2 + 2(x − 1) = 2x. At x = 2 this gives 4 = 2^2 as required.",
     },
 };
 
