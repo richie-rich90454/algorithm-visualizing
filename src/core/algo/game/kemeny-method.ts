@@ -119,12 +119,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as KemenyInput | null) ?? {};
     const candidates = (task.candidates ?? ["A", "B", "C", "D"]).slice(0, 6);
     const m = Math.max(1, candidates.length);
-    const ballots = (task.ballots ?? [
-        [0, 1, 2, 3],
-        [1, 2, 3, 0],
-        [2, 0, 1, 3],
-        [0, 2, 1, 3],
-    ]).map((b) => b.slice(0, m));
+    const ballots = (
+        task.ballots ?? [
+            [0, 1, 2, 3],
+            [1, 2, 3, 0],
+            [2, 0, 1, 3],
+            [0, 2, 1, 3],
+        ]
+    ).map((b) => b.slice(0, m));
 
     const count = tally(m, ballots);
     const all = permutations(m);
@@ -144,6 +146,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: rankingCells(bestPerm, candidates, "idle"),
+        edges: [],
+        description: `Pairwise tally built: for each ordered pair, how many of the ${ballots.length} ballots prefer the first candidate.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: 1, cols: m, m, ballots: ballots.length },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: rankingCells(bestPerm, candidates, "idle"),
+        edges: [],
+        description: `Enumerate every permutation of the ${m} candidates (${all.length} in total).`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { rows: 1, cols: m, permutations: all.length },
+    };
+    step += 1;
+
     for (const perm of all) {
         const value = scoreOf(perm, count);
         evaluated += 1;
@@ -156,7 +180,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: rankingCells(perm, candidates, "comparing"),
             edges: [],
             description: `Order ${perm.map((c) => candidates[c] ?? c).join(" > ")} disagrees with ${value} voter pairs; best so far is ${bestScore}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 3,
             layout: "grid",
             meta: {
                 rows: 1,
@@ -175,8 +199,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: rankingCells(bestPerm, candidates, "sorted"),
         edges: [],
-        description: `Optimal ranking ${bestPerm.map((c) => candidates[c] ?? c).join(" > ")} with ${bestScore} pairwise disagreements.`,
+        description: `Tracked the smallest disagreement score: ${bestScore} over ${evaluated} permutations.`,
         codeLineNumber: 4,
+        layout: "grid",
+        meta: { rows: 1, cols: m, evaluated, bestScore },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: rankingCells(bestPerm, candidates, "sorted"),
+        edges: [],
+        description: `Optimal ranking ${bestPerm.map((c) => candidates[c] ?? c).join(" > ")} with ${bestScore} pairwise disagreements.`,
+        codeLineNumber: 5,
         layout: "grid",
         meta: {
             rows: 1,

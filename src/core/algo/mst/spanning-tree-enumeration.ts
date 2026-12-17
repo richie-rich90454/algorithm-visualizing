@@ -131,7 +131,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const trees: number[][] = [];
     for (const c of combos) {
         const es = c.map((i) => list[i] as E3);
-        if (!connected(verts, es)) continue;
+        const isConnected = connected(verts, es);
+        yield {
+            ...FR(
+                step++,
+                N(verts),
+                ME(list, new Map(c.map((i) => [i, "comparing"] as [number, EntityState]))),
+                `Candidate subset ${c.map((i) => i).join(",")}: ${isConnected ? "connected, so it is a spanning tree" : "disconnected, so skip it"}.`,
+                1,
+            ),
+            meta: { accepted: trees.length, count: trees.length, connected: isConnected },
+        };
+        if (!isConnected) continue;
         trees.push(c);
         const w = es.reduce((s, e) => s + e.w, 0);
         yield {
@@ -139,12 +150,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 step++,
                 N(verts),
                 ME(list, new Map(c.map((i) => [i, "highlight"] as [number, EntityState]))),
-                `Tree #${trees.length}: ${es.map((e) => `${e.a}–${e.b}(${e.w})`).join(", ")} has weight ${w}.`,
+                `Record tree #${trees.length}: ${es.map((e) => `${e.a}–${e.b}(${e.w})`).join(", ")}.`,
                 2,
+            ),
+            meta: { accepted: trees.length, count: trees.length },
+        };
+        yield {
+            ...FR(
+                step++,
+                N(verts),
+                ME(list, new Map(c.map((i) => [i, "highlight"] as [number, EntityState]))),
+                `Tree #${trees.length} total weight ${w}.`,
+                3,
             ),
             meta: { accepted: trees.length, totalWeight: w, count: trees.length },
         };
     }
+    const lightest =
+        trees.length > 0
+            ? Math.min(...trees.map((t) => t.reduce((s, i) => s + (list[i] as E3).w, 0)))
+            : 0;
+    yield {
+        ...FR(
+            step++,
+            N(verts),
+            ME(list, new Map((trees[0] ?? []).map((i) => [i, "sorted"] as [number, EntityState]))),
+            `Track the lightest tree: minimum total weight ${lightest}.`,
+            4,
+        ),
+        meta: { count: trees.length, lightest },
+    };
     yield {
         ...FR(
             step++,
@@ -165,26 +200,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Spanning tree enumeration lists every spanning tree of a tiny graph by testing each subset of V-1 edges. A subset is a spanning tree exactly when it is connected and has no cycle. Recording each one's weight also reveals the minimum spanning tree and previews Kirchhoff's count.",
-        "invariants": [
+        intuition:
+            "Spanning tree enumeration lists every spanning tree of a tiny graph by testing each subset of V-1 edges. A subset is a spanning tree exactly when it is connected and has no cycle. Recording each one's weight also reveals the minimum spanning tree and previews Kirchhoff's count.",
+        invariants: [
             "Every spanning tree has exactly V-1 edges.",
             "A subset of V-1 edges is a tree iff it is connected.",
-            "The lightest valid subset is the minimum spanning tree."
+            "The lightest valid subset is the minimum spanning tree.",
         ],
-        "correctness": "Because all spanning trees have V-1 edges, enumerating those subsets covers every candidate. A connected subset with V-1 edges is necessarily acyclic, so the connectivity filter gives exactly the spanning trees, and comparing their weights identifies the minimum correctly.",
-        "complexityRationale": "Testing all subsets of E edges costs O(2^E V) on small graphs, with O(V + E) space for the candidate tree and union-find.",
-        "uses": [
+        correctness:
+            "Because all spanning trees have V-1 edges, enumerating those subsets covers every candidate. A connected subset with V-1 edges is necessarily acyclic, so the connectivity filter gives exactly the spanning trees, and comparing their weights identifies the minimum correctly.",
+        complexityRationale:
+            "Testing all subsets of E edges costs O(2^E V) on small graphs, with O(V + E) space for the candidate tree and union-find.",
+        uses: [
             "A brute-force reference for verifying MST algorithms",
             "Computing exact tree counts on tiny graphs",
-            "Teaching enumeration and connectivity checks"
+            "Teaching enumeration and connectivity checks",
         ],
-        "references": [
+        references: [
             "Kirchhoff, Matrix-Tree theorem (1847)",
-            "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, spanning trees"
+            "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, spanning trees",
         ],
-        "workedExample": "The triangle with edges 1, 2, 3 has three subsets of two edges, and each connects all three vertices, so there are three spanning trees with weights 3, 4, and 5. The lightest is the MST and the count of three agrees with the Matrix-Tree theorem."
+        workedExample:
+            "The triangle with edges 1, 2, 3 has three subsets of two edges, and each connects all three vertices, so there are three spanning trees with weights 3, 4, and 5. The lightest is the MST and the count of three agrees with the Matrix-Tree theorem.",
     },
     id: "spanning-tree-enumeration",
     name: "Spanning Tree Enumeration",

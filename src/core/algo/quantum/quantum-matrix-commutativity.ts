@@ -66,8 +66,14 @@ function makeCells(c: Mat2, revealed: number, commute: boolean): VisualEntity[] 
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const a = asMat2(task.matrixA, [[2, 0], [0, 3]]);
-    const b = asMat2(task.matrixB, [[5, 0], [0, 7]]);
+    const a = asMat2(task.matrixA, [
+        [2, 0],
+        [0, 3],
+    ]);
+    const b = asMat2(task.matrixB, [
+        [5, 0],
+        [0, 7],
+    ]);
     const ab = multiply(a, b);
     const ba = multiply(b, a);
     const c: Mat2 = [
@@ -87,6 +93,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(ab, 4, true),
+        edges: [],
+        description: `A times B = [[${ab[0][0].toFixed(2)}, ${ab[0][1].toFixed(2)}], [${ab[1][0].toFixed(2)}, ${ab[1][1].toFixed(2)}]].`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { overlapNormSquared: 0, commute: true, entriesRevealed: 4, product: "AB" },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(ba, 4, true),
+        edges: [],
+        description: `B times A = [[${ba[0][0].toFixed(2)}, ${ba[0][1].toFixed(2)}], [${ba[1][0].toFixed(2)}, ${ba[1][1].toFixed(2)}]].`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { overlapNormSquared: 0, commute: true, entriesRevealed: 4, product: "BA" },
+    };
+    step += 1;
     for (let r = 0; r < 2; r += 1) {
         for (let col = 0; col < 2; col += 1) {
             running += c[r][col] * c[r][col];
@@ -98,13 +124,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Entry (${r}, ${col}) of AB minus BA is ${c[r][col].toFixed(6)}; running overlap ${running.toExponential(4)}.`,
                 codeLineNumber: r === 0 && col === 0 ? 3 : 4,
                 layout: "grid",
-                meta: { overlapNormSquared: running, commute: running < 1e-12, entriesRevealed: revealed },
+                meta: {
+                    overlapNormSquared: running,
+                    commute: running < 1e-12,
+                    entriesRevealed: revealed,
+                },
             };
             step += 1;
         }
     }
 
     const commute = running < 1e-12;
+    yield {
+        stepNumber: step,
+        entities: makeCells(c, 4, commute),
+        edges: [],
+        description: `Compare the overlap ${running.toExponential(4)} with the zero threshold 1e-12: ${commute ? "within tolerance" : "above tolerance"}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { overlapNormSquared: running, commute, entriesRevealed: 4 },
+    };
+    step += 1;
     yield {
         stepNumber: step,
         entities: makeCells(c, 4, commute),
@@ -147,7 +187,16 @@ const module: AlgorithmModule = {
     name: "Quantum Matrix Commutativity Test",
     category: "quantum",
     complexity: { time: "O(d^3)", space: "O(d^2)" },
-    defaultInput: { matrixA: [[2, 0], [0, 3]], matrixB: [[5, 0], [0, 7]] },
+    defaultInput: {
+        matrixA: [
+            [2, 0],
+            [0, 3],
+        ],
+        matrixB: [
+            [5, 0],
+            [0, 7],
+        ],
+    },
     visualType: "grid",
     run,
     pseudocode: [

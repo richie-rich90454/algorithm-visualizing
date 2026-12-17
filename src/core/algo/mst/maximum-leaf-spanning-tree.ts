@@ -110,9 +110,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
 
     if (n === 0) {
-        yield frame("No vertices – the empty tree has no leaves.", 1, new Set(), new Set(), new Set(), {
-            leaves: 0,
-        });
+        yield frame(
+            "No vertices – the empty tree has no leaves.",
+            1,
+            new Set(),
+            new Set(),
+            new Set(),
+            {
+                leaves: 0,
+            },
+        );
         return;
     }
 
@@ -165,12 +172,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             }
             yield frame(
-                `S={${S.map((v) => vertices[v]).join(",")}}: connected=${isConnected}, dominating=${isDominating}.`,
+                `S={${S.map((v) => vertices[v]).join(",")}}: G[S] connected = ${isConnected}.`,
+                1,
+                members,
+                dominated,
+                new Set(),
+                { size: S.length, connected: isConnected },
+            );
+            yield frame(
+                `S={${S.map((v) => vertices[v]).join(",")}}: every outside vertex dominated = ${isDominating}.`,
                 2,
                 members,
                 dominated,
                 new Set(),
-                { size: S.length, connected: isConnected, dominating: isDominating },
+                { size: S.length, dominating: isDominating },
             );
         }
         if (isConnected && isDominating) {
@@ -180,11 +195,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     if (!cds) {
-        yield frame("The graph is disconnected – no spanning tree exists.", 3, new Set(), new Set(), new Set(), {
-            leaves: 0,
-        });
+        yield frame(
+            "The graph is disconnected – no spanning tree exists.",
+            3,
+            new Set(),
+            new Set(),
+            new Set(),
+            {
+                leaves: 0,
+            },
+        );
         return;
     }
+
+    yield frame(
+        `First S passing both tests: {${cds.map((v) => vertices[v]).join(",")}} is a minimum connected dominating set.`,
+        3,
+        new Set(cds),
+        new Set(),
+        new Set(),
+        { size: cds.length, connected: true, dominating: true },
+    );
 
     // Build the witness tree: spanning tree of G[S], then attach the rest.
     const inS = new Set(cds);
@@ -222,8 +253,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const leaves = degree.filter((d) => d === 1).length;
 
     yield frame(
-        `Maximum leaf spanning tree: dominating set {${cds.map((v) => vertices[v]).join(",")}} of size ${cds.length} → ${leaves} leaves.`,
+        `Build a spanning tree inside S and attach each outside vertex as a leaf: ${treeEdges.size} tree edge(s).`,
         4,
+        inS,
+        new Set(),
+        treeEdges,
+        { treeEdges: [...treeEdges], treeSize: treeEdges.size },
+    );
+
+    yield frame(
+        `Maximum leaf spanning tree: dominating set {${cds.map((v) => vertices[v]).join(",")}} of size ${cds.length} → ${leaves} leaves.`,
+        5,
         inS,
         new Set(),
         treeEdges,

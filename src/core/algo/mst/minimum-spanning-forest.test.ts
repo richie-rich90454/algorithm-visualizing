@@ -109,7 +109,9 @@ describe("Minimum Spanning Forest", () => {
         const expected = bruteForestWeight(input);
         expect(Number.isFinite(expected)).toBe(true);
         expect(frames[frames.length - 1]?.meta.totalWeight).toBe(expected);
-        expect(frames[frames.length - 1]?.meta.components).toBe(components(input.vertices, input.edges).length);
+        expect(frames[frames.length - 1]?.meta.components).toBe(
+            components(input.vertices, input.edges).length,
+        );
     });
 
     it("agrees with brute force on random disconnected graphs", () => {
@@ -177,13 +179,15 @@ describe("Minimum Spanning Forest", () => {
             }
         }
         expect(chosen.reduce((sum, e) => sum + e[2], 0)).toBe(last?.meta.totalWeight);
-        expect(last?.meta.componentSizes).toEqual(groups.map((g) => g.length).sort((a, b) => a - b));
+        expect(last?.meta.componentSizes).toEqual(
+            groups.map((g) => g.length).sort((a, b) => a - b),
+        );
     });
 
     it("every frame is well formed and the generator terminates", () => {
         const input = mod.defaultInput as Input;
         const frames = [...mod.run(input)];
-        expect(frames).toHaveLength(input.edges.length + 2);
+        expect(frames).toHaveLength(input.edges.length + 5);
         frames.forEach((frame, i) => {
             expect(frame.stepNumber).toBe(i);
             expect(typeof frame.description).toBe("string");

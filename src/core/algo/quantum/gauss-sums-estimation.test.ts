@@ -8,7 +8,7 @@ import mod from "./gauss-sums-estimation";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], n: number): void {
-    expect(frames.length).toBe(n + 2);
+    expect(frames.length).toBe(n + 5);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -34,7 +34,12 @@ function reference(a: number, n: number): { real: number; imag: number } {
 
 describe("Quantum Gauss Sum Estimation", () => {
     it("matches an independent term-by-term recomputation", () => {
-        for (const [a, n] of [[1, 5], [2, 7], [3, 8], [1, 12]]) {
+        for (const [a, n] of [
+            [1, 5],
+            [2, 7],
+            [3, 8],
+            [1, 12],
+        ]) {
             const frames = [...mod.run({ a, n })];
             checkFrames(frames, n);
             const last = frames[frames.length - 1]!.meta;

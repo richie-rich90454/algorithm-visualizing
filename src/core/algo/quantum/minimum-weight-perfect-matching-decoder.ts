@@ -47,7 +47,10 @@ function distance(a: [number, number], b: [number, number]): number {
 }
 
 /** Enumerate every perfect matching with its total weight. */
-function allMatchings(remaining: number[], weight: (i: number, j: number) => number): Array<{ pairs: Pair[]; total: number }> {
+function allMatchings(
+    remaining: number[],
+    weight: (i: number, j: number) => number,
+): Array<{ pairs: Pair[]; total: number }> {
     if (remaining.length === 0) return [{ pairs: [], total: 0 }];
     const first = remaining[0]!;
     const out: Array<{ pairs: Pair[]; total: number }> = [];
@@ -99,11 +102,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as MwpmInput | null) ?? {};
     const raw = Array.isArray(task.defects)
         ? task.defects.map((p) => [Number(p?.[0]), Number(p?.[1])] as [number, number]).slice(0, 8)
-        : [[0, 0] as [number, number], [0, 3] as [number, number], [4, 1] as [number, number], [4, 4] as [number, number]];
+        : [
+              [0, 0] as [number, number],
+              [0, 3] as [number, number],
+              [4, 1] as [number, number],
+              [4, 4] as [number, number],
+          ];
     const defects = raw.filter((p) => Number.isFinite(p[0]) && Number.isFinite(p[1]));
     const even = defects.length % 2 === 0;
     const used = even ? defects : defects.slice(0, defects.length - 1);
-    const cap = Number.isFinite(task.maxDistance) ? Math.max(1, Number(task.maxDistance)) : Number.POSITIVE_INFINITY;
+    const cap = Number.isFinite(task.maxDistance)
+        ? Math.max(1, Number(task.maxDistance))
+        : Number.POSITIVE_INFINITY;
     const weight = (i: number, j: number): number => {
         const w = distance(used[i]!, used[j]!);
         return w <= cap ? w : Number.POSITIVE_INFINITY;
@@ -111,9 +121,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const candidates: Pair[] = [];
     for (let i = 0; i < used.length; i += 1) {
-        for (let j = i + 1; j < used.length; j += 1) if (Number.isFinite(weight(i, j))) candidates.push([i, j]);
+        for (let j = i + 1; j < used.length; j += 1)
+            if (Number.isFinite(weight(i, j))) candidates.push([i, j]);
     }
-    const matchings = allMatchings(used.map((_, i) => i), weight);
+    const matchings = allMatchings(
+        used.map((_, i) => i),
+        weight,
+    );
     let best: { pairs: Pair[]; total: number } | null = null;
     for (const candidate of matchings) {
         if (!best || candidate.total < best.total) best = candidate;
@@ -122,7 +136,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const flatDefects = used.flatMap((p) => [p[0], p[1]]);
     const flatWeights: number[] = [];
     for (let i = 0; i < used.length; i += 1) {
-        for (let j = 0; j < used.length; j += 1) flatWeights.push(i === j ? 0 : (Number.isFinite(weight(i, j)) ? weight(i, j) : -1));
+        for (let j = 0; j < used.length; j += 1)
+            flatWeights.push(i === j ? 0 : Number.isFinite(weight(i, j)) ? weight(i, j) : -1);
     }
     const metaBase = {
         events: used.length,
@@ -157,6 +172,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeNodes(used, []),
+        edges: makeEdges(candidates, "idle"),
+        description: `Discard edges longer than the distance limit; ${candidates.length} candidate pair(s) remain.`,
+        codeLineNumber: 2,
+        layout: "point",
+        meta: { ...metaBase, phase: "filtered" },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeNodes(used, []),
+        edges: makeEdges(candidates, "idle"),
+        description: `Fix the smallest unmatched event d0 and try each allowed partner.`,
+        codeLineNumber: 3,
+        layout: "point",
+        meta: { ...metaBase, phase: "recurse" },
+    };
+    step += 1;
+
     const shown = matchings.slice(0, 6);
     for (const matching of shown) {
         yield {
@@ -164,7 +201,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(used, matching.pairs),
             edges: makeEdges(matching.pairs, "comparing"),
             description: `Considering a pairing of total weight ${matching.total} across ${matching.pairs.length} chains.`,
-            codeLineNumber: 2,
+            codeLineNumber: 4,
             layout: "point",
             meta: { ...metaBase, phase: "search", candidateTotal: matching.total },
         };
@@ -176,11 +213,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(used, best ? best.pairs : []),
         edges: makeEdges(best ? best.pairs : [], "sorted"),
         description: best
+            ? `Keep the smallest total weight: ${best.total}.`
+            : "No perfect matching exists within the distance limit.",
+        codeLineNumber: 5,
+        layout: "point",
+        meta: { ...metaBase, phase: "best", totalWeight: best ? best.total : -1 },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeNodes(used, best ? best.pairs : []),
+        edges: makeEdges(best ? best.pairs : [], "sorted"),
+        description: best
             ? `Optimal matching found with total weight ${best.total} over ${matchings.length} complete pairing(s).`
             : `No perfect matching exists within the distance limit.`,
-        codeLineNumber: 3,
+        codeLineNumber: 6,
         layout: "point",
-        meta: { ...metaBase, phase: "done", totalWeight: best ? best.total : -1, pairs: best ? best.pairs.flat() : [] },
+        meta: {
+            ...metaBase,
+            phase: "done",
+            totalWeight: best ? best.total : -1,
+            pairs: best ? best.pairs.flat() : [],
+        },
     };
 }
 
@@ -215,7 +270,12 @@ const module: AlgorithmModule = {
     category: "quantum",
     complexity: { time: "O((m-1)!!)", space: "O(m)" },
     defaultInput: {
-        defects: [[0, 0], [0, 3], [4, 1], [4, 4]],
+        defects: [
+            [0, 0],
+            [0, 3],
+            [4, 1],
+            [4, 4],
+        ],
     },
     visualType: "point",
     run,

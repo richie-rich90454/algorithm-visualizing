@@ -7,7 +7,7 @@ import mod from "./shor-code";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[]): void {
-    expect(frames.length).toBe(4);
+    expect(frames.length).toBe(7);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("point");
@@ -27,7 +27,12 @@ function expectedSyndrome(q: number, type: "X" | "Z") {
     if (type === "X") {
         const s1 = pos === 0 || pos === 1 ? 1 : 0;
         const s2 = pos === 1 || pos === 2 ? 1 : 0;
-        return { bitChecks: [0, 0, 0, 0, 0, 0].map((v, i) => (i === 2 * block ? s1 : i === 2 * block + 1 ? s2 : v)), phaseChecks: [0, 0] };
+        return {
+            bitChecks: [0, 0, 0, 0, 0, 0].map((v, i) =>
+                i === 2 * block ? s1 : i === 2 * block + 1 ? s2 : v,
+            ),
+            phaseChecks: [0, 0],
+        };
     }
     const t1 = block === 0 || block === 1 ? 1 : 0;
     const t2 = block === 1 || block === 2 ? 1 : 0;
@@ -76,7 +81,7 @@ describe("Shor code", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(4);
+        expect(count).toBe(7);
         expect(generator.next().done).toBe(true);
     });
 });

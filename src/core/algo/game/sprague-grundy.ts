@@ -85,6 +85,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(grundy, 0),
+        edges: [],
+        description: "Initialize G(0) = 0: the empty heap has no moves, so it is losing.",
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { maxTokens, moves: [...moves], heap: 0, grundy: 0 },
+    };
+    step += 1;
+
     // Compute Grundy numbers bottom-up.
     for (let tokens = 1; tokens <= maxTokens; tokens += 1) {
         const reachable = new Set<number>();
@@ -92,6 +103,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (tokens - move >= 0) {
                 reachable.add(grundy[tokens - move] ?? 0);
             }
+        }
+
+        if (tokens === 1) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(grundy, tokens),
+                edges: [],
+                description: `Heap 1: removing ${moves.join(" or ")} reaches Grundy {${[...reachable].join(", ")}}.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: { tokens, reachable: [...reachable], grundy: 0 },
+            };
+            step += 1;
         }
 
         // mex: the smallest non-negative integer not in the reachable set.
@@ -112,6 +136,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(grundy),
+        edges: [],
+        description:
+            "Mark every Grundy-0 count as a losing P-position (red) and the rest as winning (green).",
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            maxTokens,
+            grundy: [...grundy],
+            losing: grundy.map((g, i) => (g === 0 ? i : -1)).filter((i) => i >= 0),
+        },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

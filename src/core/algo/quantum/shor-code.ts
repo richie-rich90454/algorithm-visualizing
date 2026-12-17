@@ -77,7 +77,12 @@ function makeEntities(
             y: Math.floor(q / 3) * 2,
             width: 0,
             height: 0,
-            metadata: { index: q, block: Math.floor(q / 3), kind: "qubit", error: phase === "error" && q === errorQubit ? errorType : "" },
+            metadata: {
+                index: q,
+                block: Math.floor(q / 3),
+                kind: "qubit",
+                error: phase === "error" && q === errorQubit ? errorType : "",
+            },
         });
     }
     for (let b = 0; b < 3; b += 1) {
@@ -147,7 +152,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Shor code: logical ${logical} encoded in nine physical qubits across three blocks of three.`,
         codeLineNumber: 0,
         layout: "point",
-        meta: { logical, errorQubit, errorType, bitChecks: [0, 0, 0, 0, 0, 0], phaseChecks: [0, 0], corrected: false },
+        meta: {
+            logical,
+            errorQubit,
+            errorType,
+            bitChecks: [0, 0, 0, 0, 0, 0],
+            phaseChecks: [0, 0],
+            corrected: false,
+        },
     };
     step += 1;
 
@@ -158,7 +170,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `A single ${errorType} error is injected on physical qubit ${errorQubit} in block ${block}.`,
         codeLineNumber: 1,
         layout: "point",
-        meta: { logical, errorQubit, errorType, bitChecks: [0, 0, 0, 0, 0, 0], phaseChecks: [0, 0], corrected: false },
+        meta: {
+            logical,
+            errorQubit,
+            errorType,
+            bitChecks: [0, 0, 0, 0, 0, 0],
+            phaseChecks: [0, 0],
+            corrected: false,
+        },
     };
     step += 1;
 
@@ -166,12 +185,52 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeEntities(errorQubit, errorType, "syndrome", bitChecks, phaseChecks, false),
         edges: [],
-        description: errorType === "X"
-            ? `Bit-flip syndrome in block ${block} is ${bitChecks[2 * block]}${bitChecks[2 * block + 1]}, locating position ${bitPos} within the block.`
-            : `Phase-flip syndrome across blocks is ${phaseChecks[0]}${phaseChecks[1]}, locating block ${phaseBlock}.`,
+        description:
+            errorType === "X"
+                ? `Bit-flip syndrome in block ${block} is ${bitChecks[2 * block]}${bitChecks[2 * block + 1]}, locating position ${bitPos} within the block.`
+                : `Phase-flip syndrome across blocks is ${phaseChecks[0]}${phaseChecks[1]}, locating block ${phaseBlock}.`,
         codeLineNumber: 2,
         layout: "point",
-        meta: { logical, errorQubit, errorType, bitChecks, phaseChecks, bitPos, phaseBlock, corrected: false },
+        meta: {
+            logical,
+            errorQubit,
+            errorType,
+            bitChecks,
+            phaseChecks,
+            bitPos,
+            phaseBlock,
+            corrected: false,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(errorQubit, errorType, "syndrome", bitChecks, phaseChecks, false),
+        edges: [],
+        description: `Block-comparison checks for phase errors read ${phaseChecks[0]}${phaseChecks[1]}.`,
+        codeLineNumber: 3,
+        layout: "point",
+        meta: { logical, errorQubit, errorType, bitChecks, phaseChecks, corrected: false },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(errorQubit, errorType, "syndrome", bitChecks, phaseChecks, false),
+        edges: [],
+        description: `Decode the syndrome: ${errorType === "X" ? `bit flip at qubit ${correctionQubit}` : `phase flip in block ${phaseBlock}`}.`,
+        codeLineNumber: 4,
+        layout: "point",
+        meta: {
+            logical,
+            errorQubit,
+            errorType,
+            bitChecks,
+            phaseChecks,
+            correctionQubit,
+            corrected: false,
+        },
     };
     step += 1;
 
@@ -180,9 +239,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(errorQubit, errorType, "done", bitChecks, phaseChecks, corrected),
         edges: [],
         description: `Apply the ${errorType} correction to qubit ${correctionQubit}; the logical state is restored: ${corrected}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 5,
         layout: "point",
-        meta: { logical, errorQubit, errorType, bitChecks, phaseChecks, correctionQubit, corrected, done: true },
+        meta: {
+            logical,
+            errorQubit,
+            errorType,
+            bitChecks,
+            phaseChecks,
+            correctionQubit,
+            corrected,
+            done: true,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(errorQubit, errorType, "done", bitChecks, phaseChecks, corrected),
+        edges: [],
+        description: `Done: logical state restored = ${corrected}, with no measurement of the logical qubit.`,
+        codeLineNumber: 6,
+        layout: "point",
+        meta: {
+            logical,
+            errorQubit,
+            errorType,
+            bitChecks,
+            phaseChecks,
+            correctionQubit,
+            corrected,
+            done: true,
+        },
     };
 }
 

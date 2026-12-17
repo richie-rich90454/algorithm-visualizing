@@ -180,6 +180,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
+    yield {
+        stepNumber: step,
+        entities: nodes.map((n) => ({ ...n })),
+        edges: edges.map((e) => ({ ...e })),
+        description: `Pushed the ${(neighbors.get(start) ?? []).length} frontier edge(s) of ${start}; heap holds ${heap.size} entries.`,
+        codeLineNumber: 1,
+        layout: "graph",
+        meta: { inTree: inTree.size, accepted: 0, totalWeight: 0 },
+    };
+    step += 1;
+
     while (inTree.size < vertices.length && heap.size > 0) {
         // Pop the cheapest frontier edge.
         const entry = heap.pop();
@@ -187,6 +198,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             break;
         }
         const { weight, vertex } = entry;
+
+        yield {
+            stepNumber: step,
+            entities: nodes.map((n) => ({ ...n })),
+            edges: edges.map((e) => ({ ...e })),
+            description: `Popped the cheapest frontier entry (${vertex}, weight ${weight}); heap holds ${heap.size}.`,
+            codeLineNumber: 2,
+            layout: "graph",
+            meta: { inTree: inTree.size, accepted: inTree.size - 1, totalWeight: 0 },
+        };
+        step += 1;
 
         // Skip vertices already in the tree (stale heap entries).
         if (inTree.has(vertex)) {
@@ -244,6 +266,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
+    yield {
+        stepNumber: step,
+        entities: nodes.map((n) => ({ ...n })),
+        edges: edges.map((e) => ({ ...e })),
+        description: `Repeat ends: ${inTree.size} of ${vertices.length} vertices joined${heap.size === 0 ? " and the heap is empty" : ""}.`,
+        codeLineNumber: 5,
+        layout: "graph",
+        meta: { inTree: inTree.size, accepted: inTree.size - 1, totalWeight: 0 },
+    };
+    step += 1;
+
     // Total MST weight.
     const totalWeight = [...edgesByPair.values()]
         .filter((e) => e.state === "path")
@@ -262,25 +295,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Prim (Heap) module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Grow one connected tree from a seed vertex. At each step add the cheapest edge that connects a vertex in the tree to one outside it, using a heap to find that edge quickly.",
-        "invariants": [
+        intuition:
+            "Grow one connected tree from a seed vertex. At each step add the cheapest edge that connects a vertex in the tree to one outside it, using a heap to find that edge quickly.",
+        invariants: [
             "The selected edges form a tree spanning the current grown set.",
-            "The heap key for each outside vertex is the cheapest edge connecting it to the tree."
+            "The heap key for each outside vertex is the cheapest edge connecting it to the tree.",
         ],
-        "correctness": "The cheapest edge crossing the cut between the grown tree and the remaining vertices is safe by the cut property, so adding it keeps the tree optimal. Induction over the V-1 additions gives a minimum spanning tree.",
-        "complexityRationale": "With adjacency lists and a binary heap, each edge causes at most one key decrease, giving O(E log V) time and O(V + E) space. A dense-matrix version is O(V^2).",
-        "uses": [
+        correctness:
+            "The cheapest edge crossing the cut between the grown tree and the remaining vertices is safe by the cut property, so adding it keeps the tree optimal. Induction over the V-1 additions gives a minimum spanning tree.",
+        complexityRationale:
+            "With adjacency lists and a binary heap, each edge causes at most one key decrease, giving O(E log V) time and O(V + E) space. A dense-matrix version is O(V^2).",
+        uses: [
             "MST on dense or well-connected graphs",
             "Approximate Euclidean MST construction",
-            "Prim-Dijkstra style network design"
+            "Prim-Dijkstra style network design",
         ],
-        "references": [
+        references: [
             "Prim, Shortest Connection Networks and Some Generalizations, 1957",
-            "CLRS, Introduction to Algorithms, Chapter 23"
+            "CLRS, Introduction to Algorithms, Chapter 23",
         ],
-        "workedExample": "Start at A. Cheapest outgoing edge is A-B=1, add B. Now cheapest crossing edge is B-C=2, add C. All vertices are connected with total weight 3."
+        workedExample:
+            "Start at A. Cheapest outgoing edge is A-B=1, add B. Now cheapest crossing edge is B-C=2, add C. All vertices are connected with total weight 3.",
     },
     id: "prim-heap",
     name: "Prim's MST (Heap)",

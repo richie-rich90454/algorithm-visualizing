@@ -74,7 +74,12 @@ function makeCells(
             });
         });
     }
-    const totals: Array<[string, number]> = [["A", totalA], ["B", totalB], [String(totalA), totalA], [String(totalB), totalB]];
+    const totals: Array<[string, number]> = [
+        ["A", totalA],
+        ["B", totalB],
+        [String(totalA), totalA],
+        [String(totalB), totalB],
+    ];
     totals.forEach(([label, value], col) => {
         cells.push({
             id: `total-${col}`,
@@ -94,7 +99,10 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { rounds?: number; opponent?: string; payoff?: Payoffs } | null) ?? {};
-    const rounds = Math.min(40, Math.max(1, Math.floor(typeof task.rounds === "number" ? task.rounds : 10)));
+    const rounds = Math.min(
+        40,
+        Math.max(1, Math.floor(typeof task.rounds === "number" ? task.rounds : 10)),
+    );
     const strategy = typeof task.opponent === "string" ? task.opponent : "always-defect";
     const payoff = task.payoff ?? DEFAULT_PAYOFFS;
     const aHistory: Move[] = [];
@@ -116,7 +124,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let r = 0; r < rounds; r += 1) {
-        const a: Move = r === 0 ? "C" : bHistory[r - 1] ?? "C";
+        if (r === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(history, totalA, totalB, -1, false),
+                edges: [],
+                description: "Round one: tit-for-tat cooperates.",
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: { rows: rounds + 1, cols: 4, totalA, totalB, opponent: strategy },
+            };
+            step += 1;
+        }
+        const a: Move = r === 0 ? "C" : (bHistory[r - 1] ?? "C");
         const b = opponentMove(strategy, aHistory, bHistory);
         const [pa, pb] = payout(a, b, payoff);
         aHistory.push(a);
@@ -142,14 +162,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeCells(history, totalA, totalB, r, false),
+            edges: [],
+            description: `Payoffs (${pa}, ${pb}) added to the totals (${totalA}, ${totalB}).`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: { rows: rounds + 1, cols: 4, totalA, totalB, opponent: strategy },
+        };
+        step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(history, totalA, totalB, -1, false),
+        edges: [],
+        description: `Round history recorded: ${history.map((h) => `${h.a}${h.b}`).join(" ")}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { rows: rounds + 1, cols: 4, totalA, totalB, opponent: strategy },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,
         entities: makeCells(history, totalA, totalB, -1, true),
         edges: [],
         description: `After ${rounds} round(s) tit-for-tat scored ${totalA} and ${strategy} scored ${totalB}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "grid",
         meta: {
             rows: rounds + 1,

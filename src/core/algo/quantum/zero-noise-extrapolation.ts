@@ -69,12 +69,14 @@ function makeBars(values: number[], filled: number, finished: boolean): VisualEn
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { theta?: number; noise?: number; gates?: number } | null) ?? {};
     const theta = typeof task.theta === "number" && Number.isFinite(task.theta) ? task.theta : 0.6;
-    const noise = typeof task.noise === "number" && Number.isFinite(task.noise)
-        ? Math.max(0, Math.min(0.3, task.noise))
-        : 0.05;
-    const gates = typeof task.gates === "number" && Number.isFinite(task.gates)
-        ? Math.max(1, Math.min(4, Math.floor(task.gates)))
-        : 2;
+    const noise =
+        typeof task.noise === "number" && Number.isFinite(task.noise)
+            ? Math.max(0, Math.min(0.3, task.noise))
+            : 0.05;
+    const gates =
+        typeof task.gates === "number" && Number.isFinite(task.gates)
+            ? Math.max(1, Math.min(4, Math.floor(task.gates)))
+            : 2;
     const values: number[] = [0, 0, 0, 0, 0];
     const ideal = Math.cos(theta);
     const meta = (filled: number, done: boolean) => {
@@ -105,6 +107,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(values, -1, false),
+        edges: [],
+        description: `Folding gates for scale factors ${SCALES.join(", ")} amplifies the depolarizing noise by each factor.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: meta(0, false),
+    };
+    step += 1;
+
     for (let i = 0; i < SCALES.length; i += 1) {
         const scale = SCALES[i] ?? 1;
         values[i] = expectation(theta, noise, gates, scale);
@@ -120,12 +133,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(values, 2, false),
+        edges: [],
+        description: `Recorded noise-scaled expectations ${values
+            .slice(0, 3)
+            .map((v) => v.toFixed(6))
+            .join(", ")}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: meta(3, false),
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(values, 3, false),
+        edges: [],
+        description: "Fit a quadratic through the three recorded points.",
+        codeLineNumber: 4,
+        layout: "array",
+        meta: meta(3, false),
+    };
+    step += 1;
+
     values[3] = extrapolate(values.slice(0, 3));
     yield {
         stepNumber: step,
         entities: makeBars(values, 3, false),
         edges: [],
-        description: `Quadratic extrapolation to zero noise gives ${(values[3] ?? 0).toFixed(8)}.`,
+        description: `Evaluate the fitted polynomial at zero noise: ${(values[3] ?? 0).toFixed(8)}.`,
         codeLineNumber: 5,
         layout: "array",
         meta: meta(4, false),

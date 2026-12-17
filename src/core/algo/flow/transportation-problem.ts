@@ -86,6 +86,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const C = d.cost;
     let best = Infinity;
     let bestX = 0;
+    yield FR(
+        step++,
+        N(labels),
+        ME(show, new Map(), true),
+        `Enumerate feasible plans: x00 runs from 0 to min(S0, D0) = ${Math.min(S0, D0)}; the other shipments follow from the margins.`,
+        1,
+    );
     for (let x00 = 0; x00 <= Math.min(S0, D0); x00 += 1) {
         const x01 = S0 - x00;
         const x10 = D0 - x00;
@@ -105,10 +112,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             N(labels),
             ME(show, new Map(), true),
             `Plan S0->D0=${x00}, S0->D1=${x01}, S1->D0=${x10}, S1->D1=${x11}: cost ${c}.`,
-            1,
+            2,
         );
         if (step > 11) break;
     }
+    yield FR(
+        step++,
+        N(labels),
+        ME(show, new Map(), true),
+        `Track the cheapest plan seen: cost ${best} at S0->D0=${bestX}.`,
+        3,
+    );
+    yield FR(
+        step++,
+        N(labels),
+        ME(show, new Map(), true),
+        "Every feasible plan was enumerated, so the cheapest one is verified optimal.",
+        4,
+    );
     yield {
         ...FR(
             step++,
@@ -123,33 +144,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 true,
             ),
             `Optimum ${best} at S0->D0=${bestX}: ship [2,1,0,2] (2*1 + 1*3 + 2*1).`,
-            2,
+            5,
         ),
         meta: { optimum: best },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "The transportation problem ships goods from suppliers with fixed supplies to demanders with fixed demands at minimum cost. When totals match, any feasible shipping plan saturates every supply and demand. This demo enumerates all such plans on a tiny instance and keeps the cheapest, showing the structure that network-simplex exploits at scale.",
-        "invariants": [
+        intuition:
+            "The transportation problem ships goods from suppliers with fixed supplies to demanders with fixed demands at minimum cost. When totals match, any feasible shipping plan saturates every supply and demand. This demo enumerates all such plans on a tiny instance and keeps the cheapest, showing the structure that network-simplex exploits at scale.",
+        invariants: [
             "Every row's shipped amount equals its supply and every column's equals its demand.",
             "All shipments are nonnegative integers in this small demonstration.",
-            "Total cost is the sum of flow times unit cost over every route."
+            "Total cost is the sum of flow times unit cost over every route.",
         ],
-        "correctness": "Enumerating every matrix of shipments satisfying the supply and demand margins covers the entire feasible set, so the minimum-cost member found is globally optimal. This brute-force certificate is practical only for tiny instances, where it verifies the answer that a transportation simplex would produce.",
-        "complexityRationale": "The number of feasible plans grows combinatorially with supplies and demanders, and enumerating them costs about O(S D) per plan for S suppliers and D demanders. The shipment matrix and cost table use O(S D) space.",
-        "uses": [
+        correctness:
+            "Enumerating every matrix of shipments satisfying the supply and demand margins covers the entire feasible set, so the minimum-cost member found is globally optimal. This brute-force certificate is practical only for tiny instances, where it verifies the answer that a transportation simplex would produce.",
+        complexityRationale:
+            "The number of feasible plans grows combinatorially with supplies and demanders, and enumerating them costs about O(S D) per plan for S suppliers and D demanders. The shipment matrix and cost table use O(S D) space.",
+        uses: [
             "Logistics planning from warehouses to customers",
             "Production distribution with per-site capacity",
-            "A teaching model for min-cost flow and linear programming"
+            "A teaching model for min-cost flow and linear programming",
         ],
-        "references": [
+        references: [
             "Hitchcock, The Distribution of a Product from Several Sources to Numerous Localities (1941)",
-            "Ahuja, Magnanti, and Orlin, Network Flows, transportation problem"
+            "Ahuja, Magnanti, and Orlin, Network Flows, transportation problem",
         ],
-        "workedExample": "Supplies are [3,2], demands [2,3], with costs [[1,3],[2,1]]. Ship 2 from supplier 0 to demander 0, 1 from supplier 0 to demander 1, and 2 from supplier 1 to demander 1. Cost is 2*1 + 1*3 + 2*1 = 7, the cheapest feasible plan."
+        workedExample:
+            "Supplies are [3,2], demands [2,3], with costs [[1,3],[2,1]]. Ship 2 from supplier 0 to demander 0, 1 from supplier 0 to demander 1, and 2 from supplier 1 to demander 1. Cost is 2*1 + 1*3 + 2*1 = 7, the cheapest feasible plan.",
     },
     id: "transportation-problem",
     name: "Transportation Problem",

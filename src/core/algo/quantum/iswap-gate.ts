@@ -36,10 +36,30 @@ interface IswapInput {
 
 /** The iSWAP matrix as four rows of four complex pairs (real, imaginary). */
 const GATE: number[][][] = [
-    [[1, 0], [0, 0], [0, 0], [0, 0]],
-    [[0, 0], [0, 0], [0, 1], [0, 0]],
-    [[0, 0], [0, 1], [0, 0], [0, 0]],
-    [[0, 0], [0, 0], [0, 0], [1, 0]],
+    [
+        [1, 0],
+        [0, 0],
+        [0, 0],
+        [0, 0],
+    ],
+    [
+        [0, 0],
+        [0, 0],
+        [0, 1],
+        [0, 0],
+    ],
+    [
+        [0, 0],
+        [0, 1],
+        [0, 0],
+        [0, 0],
+    ],
+    [
+        [0, 0],
+        [0, 0],
+        [0, 0],
+        [1, 0],
+    ],
 ];
 
 /** Complex multiplication. */
@@ -90,7 +110,9 @@ function concurrence(amps: Array<[number, number]>): number {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as IswapInput | null) ?? {};
     const clamp = (value: unknown, low: number, high: number, fallback: number): number =>
-        typeof value === "number" && Number.isFinite(value) ? Math.max(low, Math.min(high, value)) : fallback;
+        typeof value === "number" && Number.isFinite(value)
+            ? Math.max(low, Math.min(high, value))
+            : fallback;
     const theta = clamp(task.theta, 0, Math.PI, Math.PI / 4);
     const phi = clamp(task.phi, -Math.PI, Math.PI, 0);
 
@@ -118,7 +140,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Prepared cos(theta) times |01> plus sin(theta) times |10> with theta ${theta.toFixed(3)}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { ...metaBase, phase: "input", amplitudes: flatAmps(), probabilities: probabilities(), applications: 0 },
+        meta: {
+            ...metaBase,
+            phase: "input",
+            amplitudes: flatAmps(),
+            probabilities: probabilities(),
+            applications: 0,
+        },
     };
     step += 1;
 
@@ -130,7 +158,71 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `One iSWAP exchanges |01> and |10> and multiplies each swapped component by i.`,
         codeLineNumber: 1,
         layout: "array",
-        meta: { ...metaBase, phase: "swap", amplitudes: flatAmps(), probabilities: probabilities(), concurrence: concurrence(state), applications: 1 },
+        meta: {
+            ...metaBase,
+            phase: "swap",
+            amplitudes: flatAmps(),
+            probabilities: probabilities(),
+            concurrence: concurrence(state),
+            applications: 1,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(probabilities(), 1),
+        edges: [],
+        description: "Exchange step: the |01> component moved to |10> and picked up a factor i.",
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            ...metaBase,
+            phase: "exchange",
+            amplitudes: flatAmps(),
+            probabilities: probabilities(),
+            concurrence: concurrence(state),
+            applications: 1,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(probabilities(), 0),
+        edges: [],
+        description:
+            "|00> and |11> are left untouched by the gate; their amplitudes stay zero here.",
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            ...metaBase,
+            phase: "fixed",
+            amplitudes: flatAmps(),
+            probabilities: probabilities(),
+            concurrence: concurrence(state),
+            applications: 1,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(probabilities(), -1),
+        edges: [],
+        description: `Record the basis-state probabilities ${probabilities()
+            .map((p) => p.toFixed(3))
+            .join(", ")}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            ...metaBase,
+            phase: "recorded",
+            amplitudes: flatAmps(),
+            probabilities: probabilities(),
+            concurrence: concurrence(state),
+            applications: 1,
+        },
     };
     step += 1;
 
@@ -140,9 +232,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(probabilities(), 1),
         edges: [],
         description: `A second iSWAP returns the original populations with a minus phase on the swapped components.`,
-        codeLineNumber: 2,
+        codeLineNumber: 5,
         layout: "array",
-        meta: { ...metaBase, phase: "twice", amplitudes: flatAmps(), probabilities: probabilities(), concurrence: concurrence(state), applications: 2 },
+        meta: {
+            ...metaBase,
+            phase: "twice",
+            amplitudes: flatAmps(),
+            probabilities: probabilities(),
+            concurrence: concurrence(state),
+            applications: 2,
+        },
     };
     step += 1;
 
@@ -152,9 +251,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(probabilities(), -1),
         edges: [],
         description: `Third application completes the cycle; concurrence is ${concurrence(state).toFixed(4)}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 6,
         layout: "array",
-        meta: { ...metaBase, phase: "done", amplitudes: flatAmps(), probabilities: probabilities(), concurrence: concurrence(state), applications: 3 },
+        meta: {
+            ...metaBase,
+            phase: "done",
+            amplitudes: flatAmps(),
+            probabilities: probabilities(),
+            concurrence: concurrence(state),
+            applications: 3,
+        },
     };
 }
 

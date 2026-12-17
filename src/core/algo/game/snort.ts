@@ -70,6 +70,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { size, player: "Left" },
     };
     step += 1;
+    yield {
+        stepNumber: step,
+        entities: snortCells(board),
+        edges: [],
+        description:
+            "Left to move: every empty cell is a legal claim because no enemy R is adjacent to any of them.",
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { size, player: "Left", legal: size },
+    };
+    step += 1;
     // ponytail: one illustrative legal line; full Snort theory when analysis input exists.
     const line: Array<[number, string]> = [
         [0, "L"],
@@ -91,10 +102,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield {
         stepNumber: step,
+        entities: snortCells(board, 1),
+        edges: [],
+        description:
+            "The claims fence cell 2: it is adjacent to Left at 1, so Right may not claim it.",
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { size, fenced: 2, adjacentTo: 1 },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
         entities: snortCells(board),
         edges: [],
         description:
-            "Free cell 2 neighbors enemy Left at 1, so Right has no legal claim left and loses this line.",
+            "Every free cell touches an enemy claim, so Right has no legal claim left and the line stops.",
         codeLineNumber: 4,
         layout: "grid",
         meta: { size, winner: "Left", winning: true },
@@ -112,26 +134,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Snort is the mirror image of Col. Players claim empty cells with their own color, but here a player may not claim a cell adjacent to an enemy piece; same-color adjacency is fine. Each claim therefore fences out the opponent from neighboring cells and splits the strip.",
-        "invariants": [
+        intuition:
+            "Snort is the mirror image of Col. Players claim empty cells with their own color, but here a player may not claim a cell adjacent to an enemy piece; same-color adjacency is fine. Each claim therefore fences out the opponent from neighboring cells and splits the strip.",
+        invariants: [
             "No player may claim a cell adjacent to an enemy piece.",
             "Same-colored pieces may be adjacent.",
-            "A claim removes neighboring cells from the opponent's available moves."
+            "A claim removes neighboring cells from the opponent's available moves.",
         ],
-        "correctness": "Every illustrated claim obeys the no-enemy-adjacency rule and removes exactly the opponent's options next to it. The game ends when a player has no legal claim; since the illustrated line leaves the last free cell adjacent to an enemy piece, that player loses and the winner is determined correctly.",
-        "complexityRationale": "Walking the illustrated line over n cells costs O(n) time and O(n) strip storage. General Snort is exponential in the board size.",
-        "uses": [
+        correctness:
+            "Every illustrated claim obeys the no-enemy-adjacency rule and removes exactly the opponent's options next to it. The game ends when a player has no legal claim; since the illustrated line leaves the last free cell adjacent to an enemy piece, that player loses and the winner is determined correctly.",
+        complexityRationale:
+            "Walking the illustrated line over n cells costs O(n) time and O(n) strip storage. General Snort is exponential in the board size.",
+        uses: [
             "Contrasting Col and Snort to teach game duality",
             "Studying partizan games with adjacency constraints",
-            "A small example of fencing moves in combinatorial games"
+            "A small example of fencing moves in combinatorial games",
         ],
-        "references": [
+        references: [
             "Conway, On Numbers and Games",
-            "Berlekamp, Conway, and Guy, Winning Ways for Your Mathematical Plays"
+            "Berlekamp, Conway, and Guy, Winning Ways for Your Mathematical Plays",
         ],
-        "workedExample": "On a 1x4 strip Left claims cell 0, Right claims cell 3, and Left claims cell 1. The remaining cell 2 touches Left at cell 1, so Right may not claim it. Right has no legal move and Left wins."
+        workedExample:
+            "On a 1x4 strip Left claims cell 0, Right claims cell 3, and Left claims cell 1. The remaining cell 2 touches Left at cell 1, so Right may not claim it. Right has no legal move and Left wins.",
     },
     id: "snort",
     name: "Snort",

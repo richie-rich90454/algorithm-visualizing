@@ -38,7 +38,11 @@ function bars(counts: number[], active: number, winners: number[], done: boolean
         type: "bar" as const,
         label: `C${index}: ${count}`,
         value: count,
-        state: (done && winners.includes(index) ? "sorted" : index === active ? "active" : "idle") as VisualEntity["state"],
+        state: (done && winners.includes(index)
+            ? "sorted"
+            : index === active
+              ? "active"
+              : "idle") as VisualEntity["state"],
         x: index,
         y: 0,
         width: 0,
@@ -50,15 +54,26 @@ function bars(counts: number[], active: number, winners: number[], done: boolean
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { ballots?: number[][]; candidates?: number } | null) ?? {};
     const ballots: number[][] = Array.isArray(task.ballots)
-        ? task.ballots.map((b) => (Array.isArray(b) ? b.filter((x) => Number.isInteger(x) && x >= 0) : []))
-        : [[0, 1, 2], [1, 2, 0], [0, 2, 1], [2, 1, 0], [0, 1, 2]];
+        ? task.ballots.map((b) =>
+              Array.isArray(b) ? b.filter((x) => Number.isInteger(x) && x >= 0) : [],
+          )
+        : [
+              [0, 1, 2],
+              [1, 2, 0],
+              [0, 2, 1],
+              [2, 1, 0],
+              [0, 1, 2],
+          ];
     let maxSeen = -1;
     for (const ballot of ballots) {
         for (const c of ballot) {
             maxSeen = Math.max(maxSeen, c);
         }
     }
-    const m = Math.max(2, typeof task.candidates === "number" ? Math.floor(task.candidates) : maxSeen + 1);
+    const m = Math.max(
+        2,
+        typeof task.candidates === "number" ? Math.floor(task.candidates) : maxSeen + 1,
+    );
     const counts = new Array<number>(m).fill(0);
 
     let step = 0;
@@ -75,6 +90,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let i = 0; i < ballots.length; i += 1) {
         const top = ballots[i]?.[0];
+        yield {
+            stepNumber: step,
+            entities: bars(counts, top ?? -1, [], false),
+            edges: [],
+            description:
+                top === undefined
+                    ? `Ballot ${i + 1} has no first-ranked candidate.`
+                    : `Ballot ${i + 1} ranks candidate ${top} first.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { counts: [...counts], ballot: i + 1, top: top ?? -1 },
+        };
+        step += 1;
         if (top !== undefined && top < m) {
             counts[top] = (counts[top] ?? 0) + 1;
         }
@@ -82,9 +110,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: bars(counts, top ?? -1, [], false),
             edges: [],
-            description: top === undefined
-                ? `Ballot ${i + 1} is invalid and is skipped.`
-                : `Ballot ${i + 1} gives one first-place vote to candidate ${top}, whose count is now ${counts[top]}.`,
+            description:
+                top === undefined
+                    ? `Ballot ${i + 1} is invalid and is skipped.`
+                    : `Ballot ${i + 1} gives one first-place vote to candidate ${top}, whose count is now ${counts[top]}.`,
             codeLineNumber: 2,
             layout: "array",
             meta: { counts: [...counts], ballot: i + 1, top: top ?? -1 },
@@ -93,13 +122,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const best = Math.max(...counts);
-    const winners = counts.map((count, index) => (count === best ? index : -1)).filter((i) => i >= 0);
+    const winners = counts
+        .map((count, index) => (count === best ? index : -1))
+        .filter((i) => i >= 0);
+    yield {
+        stepNumber: step,
+        entities: bars(counts, -1, winners, false),
+        edges: [],
+        description: `After all ballots the maximum first-place count is ${best}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { counts: [...counts], best, candidates: m },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: bars(counts, -1, winners, false),
+        edges: [],
+        description: `Select every candidate with the maximum count: ${winners.join(", ")}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { counts: [...counts], winners, best, candidates: m },
+    };
+    step += 1;
     yield {
         stepNumber: step,
         entities: bars(counts, -1, winners, true),
         edges: [],
         description: `The highest first-place count is ${best}; winner${winners.length > 1 ? "s" : ""}: ${winners.join(", ")}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 5,
         layout: "array",
         meta: { counts: [...counts], winners, best, candidates: m },
     };
@@ -134,7 +185,16 @@ const module: AlgorithmModule = {
     name: "Plurality Voting",
     category: "game",
     complexity: { time: "O(v + m)", space: "O(m)" },
-    defaultInput: { ballots: [[0, 1, 2], [1, 2, 0], [0, 2, 1], [2, 1, 0], [0, 1, 2]], candidates: 3 },
+    defaultInput: {
+        ballots: [
+            [0, 1, 2],
+            [1, 2, 0],
+            [0, 2, 1],
+            [2, 1, 0],
+            [0, 1, 2],
+        ],
+        candidates: 3,
+    },
     visualType: "array",
     run,
     pseudocode: [

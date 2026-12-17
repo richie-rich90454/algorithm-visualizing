@@ -124,6 +124,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             break; // Disconnected graph – remaining vertices unreachable.
         }
 
+        yield {
+            stepNumber: step,
+            entities: nodes.map((n) => ({ ...n })),
+            edges: edges.map((e) => ({ ...e })),
+            description: `Scanned the outside vertices: ${current} has the smallest key ${bestKey}.`,
+            codeLineNumber: 1,
+            layout: "graph",
+            meta: {
+                inTree: inTree.size,
+                accepted: inTree.size,
+                totalWeight: 0,
+                picked: current,
+                bestKey,
+            },
+        };
+        step += 1;
+
         // Add the vertex and its joining edge to the tree.
         inTree.add(current);
         const parentVertex = parent.get(current);
@@ -176,7 +193,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: { inTree: inTree.size, accepted: inTree.size - 1, totalWeight: 0 },
         };
         step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: nodes.map((n) => ({ ...n })),
+            edges: edges.map((e) => ({ ...e })),
+            description: `Mark ${current} finished; the tree keeps growing with ${inTree.size} vertex/vertices.`,
+            codeLineNumber: 4,
+            layout: "graph",
+            meta: { inTree: inTree.size, accepted: inTree.size - 1, totalWeight: 0 },
+        };
+        step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: nodes.map((n) => ({ ...n })),
+        edges: edges.map((e) => ({ ...e })),
+        description:
+            inTree.size < vertices.length
+                ? "Repeat stops: the graph is disconnected and no cheaper frontier remains."
+                : "Repeat stops: every vertex has joined the tree.",
+        codeLineNumber: 5,
+        layout: "graph",
+        meta: { inTree: inTree.size, accepted: inTree.size - 1, totalWeight: 0 },
+    };
+    step += 1;
 
     // Total MST weight: sum of the tree edges' weights.
     const totalWeight = [...edgesByPair.values()]
@@ -196,26 +238,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Prim (Matrix) module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Prim's algorithm grows a minimum spanning tree one vertex at a time from a start vertex. At each step it adds the cheapest edge connecting the tree to a vertex outside it. This matrix variant scans the entire outside set to find the cheapest frontier edge, giving O(V^2), which is ideal for dense graphs.",
-        "invariants": [
+        intuition:
+            "Prim's algorithm grows a minimum spanning tree one vertex at a time from a start vertex. At each step it adds the cheapest edge connecting the tree to a vertex outside it. This matrix variant scans the entire outside set to find the cheapest frontier edge, giving O(V^2), which is ideal for dense graphs.",
+        invariants: [
             "Vertices in the tree are permanently included and never reconsidered.",
             "Each outside vertex's key is the cheapest edge connecting it to the tree.",
-            "The edge chosen at each step is the lightest crossing the current cut."
+            "The edge chosen at each step is the lightest crossing the current cut.",
         ],
-        "correctness": "The lightest edge crossing the cut between the tree and the rest is safe by the cut property, so adding it keeps the tree contained in some MST. Repeating until all vertices are included yields a spanning tree that is minimum because every added edge was safe.",
-        "complexityRationale": "V iterations each scan O(V) outside vertices for the minimum key, O(V^2) time, with O(V) space for key, parent, and in-tree arrays.",
-        "uses": [
+        correctness:
+            "The lightest edge crossing the cut between the tree and the rest is safe by the cut property, so adding it keeps the tree contained in some MST. Repeating until all vertices are included yields a spanning tree that is minimum because every added edge was safe.",
+        complexityRationale:
+            "V iterations each scan O(V) outside vertices for the minimum key, O(V^2) time, with O(V) space for key, parent, and in-tree arrays.",
+        uses: [
             "Minimum spanning trees on dense graphs",
             "Network design with a natural starting hub",
-            "A stepping stone to the heap-based Prim algorithm"
+            "A stepping stone to the heap-based Prim algorithm",
         ],
-        "references": [
+        references: [
             "Prim, Shortest Connection Networks and Some Generalizations (1957)",
-            "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, minimum spanning trees"
+            "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, minimum spanning trees",
         ],
-        "workedExample": "Starting at A, keys for B and C are 4 and 2, so C is added first through A-C. Keys update using C's edges; next B joins through B-C of weight 1, then D through B-D or C-D. The accumulated edges form the MST."
+        workedExample:
+            "Starting at A, keys for B and C are 4 and 2, so C is added first through A-C. Keys update using C's edges; next B joins through B-C of weight 1, then D through B-D or C-D. The accumulated edges form the MST.",
     },
     id: "prim-matrix",
     name: "Prim's MST (Matrix)",

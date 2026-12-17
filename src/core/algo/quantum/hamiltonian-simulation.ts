@@ -80,14 +80,43 @@ function evolve(bx: number, bz: number, phi: number, time: number): number[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { bx?: number; bz?: number; phi?: number; t?: number; steps?: number } | null) ?? {};
+    const task =
+        (input as { bx?: number; bz?: number; phi?: number; t?: number; steps?: number } | null) ??
+        {};
     const bx = typeof task.bx === "number" ? task.bx : 1;
     const bz = typeof task.bz === "number" ? task.bz : 0.5;
     const phi = typeof task.phi === "number" ? task.phi : 0.3;
     const totalTime = typeof task.t === "number" ? task.t : 2;
-    const steps = Math.max(1, Math.min(12, typeof task.steps === "number" ? Math.floor(task.steps) : 8));
+    const steps = Math.max(
+        1,
+        Math.min(12, typeof task.steps === "number" ? Math.floor(task.steps) : 8),
+    );
 
     let step = 0;
+    const theta = Math.sqrt(bx * bx + bz * bz);
+    const initialAmps = evolve(bx, bz, phi, 0);
+    const ip0 = initialAmps[0]! * initialAmps[0]! + initialAmps[1]! * initialAmps[1]!;
+    const ip1 = initialAmps[2]! * initialAmps[2]! + initialAmps[3]! * initialAmps[3]!;
+    yield {
+        stepNumber: step,
+        entities: bars(ip0, ip1),
+        edges: [],
+        description: `Rotation axis length theta = sqrt(${bx}^2 + ${bz}^2) = ${theta.toFixed(4)}; initial probabilities ${ip0.toFixed(4)} and ${ip1.toFixed(4)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            bx,
+            bz,
+            phi,
+            theta,
+            time: 0,
+            p0: ip0,
+            p1: ip1,
+            norm: ip0 + ip1,
+            amps: [...initialAmps],
+        },
+    };
+    step += 1;
     for (let j = 0; j <= steps; j += 1) {
         const time = (totalTime * j) / steps;
         const amps = evolve(bx, bz, phi, time);
@@ -98,10 +127,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: bars(p0, p1),
             edges: [],
-            description: j === 0
-                ? `Start in state cos(phi)|0> + sin(phi)|1> under Hamiltonian ${bx} X + ${bz} Z.`
-                : `Evolve to time ${time.toFixed(3)}: the measured probabilities are ${p0.toFixed(4)} and ${p1.toFixed(4)}.`,
-            codeLineNumber: j === 0 ? 0 : j === steps ? 5 : 3,
+            description:
+                j === 0
+                    ? `Start in state cos(phi)|0> + sin(phi)|1> under Hamiltonian ${bx} X + ${bz} Z.`
+                    : `Evolve to time ${time.toFixed(3)}: the measured probabilities are ${p0.toFixed(4)} and ${p1.toFixed(4)}.`,
+            codeLineNumber: j === 0 ? 0 : j === steps ? 5 : j === 1 ? 2 : j % 2 === 0 ? 4 : 3,
             layout: "array",
             meta: { bx, bz, phi, time, p0, p1, norm, amps: [...amps], final: j === steps },
         };
@@ -118,7 +148,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `At time ${totalTime.toFixed(3)} the state has amplitudes (${finalAmps[0].toFixed(4)}, ${finalAmps[1].toFixed(4)}) and (${finalAmps[2].toFixed(4)}, ${finalAmps[3].toFixed(4)}).`,
         codeLineNumber: 6,
         layout: "array",
-        meta: { bx, bz, phi, time: totalTime, p0: fp0, p1: fp1, norm: fp0 + fp1, amps: [...finalAmps] },
+        meta: {
+            bx,
+            bz,
+            phi,
+            time: totalTime,
+            p0: fp0,
+            p1: fp1,
+            norm: fp0 + fp1,
+            amps: [...finalAmps],
+        },
     };
 }
 

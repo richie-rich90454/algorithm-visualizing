@@ -275,7 +275,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(na, nb, "sorted"),
                 edges: [],
                 description: `Every reply from cold (${a}, ${b}) hands the opponent a hot position – (${a}, ${b}) is losing.`,
-                codeLineNumber: 3,
+                codeLineNumber: 4,
                 layout: "array",
                 meta: { cold: true, winning: false },
             };

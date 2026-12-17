@@ -99,9 +99,15 @@ function overlap(left: C[], right: C[]): number {
 /** Simulate a forward QFT followed by its inverse on a small register. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { qubits?: number; basis?: number } | null) ?? {};
-    const qubits = Math.min(5, Math.max(1, typeof task.qubits === "number" ? Math.floor(task.qubits) : 3));
+    const qubits = Math.min(
+        5,
+        Math.max(1, typeof task.qubits === "number" ? Math.floor(task.qubits) : 3),
+    );
     const dimension = 1 << qubits;
-    const basis = Math.min(dimension - 1, Math.max(0, typeof task.basis === "number" ? Math.floor(task.basis) : 3));
+    const basis = Math.min(
+        dimension - 1,
+        Math.max(0, typeof task.basis === "number" ? Math.floor(task.basis) : 3),
+    );
 
     const initial: C[] = Array.from({ length: dimension }, () => [0, 0]);
     initial[basis] = [1, 0];
@@ -114,7 +120,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Preparing basis state |${basis}> on a ${qubits}-qubit register.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { qubits, basis, fidelity: 1, input: probabilities(initial), spectrum: [], output: [] },
+        meta: {
+            qubits,
+            basis,
+            fidelity: 1,
+            input: probabilities(initial),
+            spectrum: [],
+            output: [],
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(probabilities(initial), "comparing", basis),
+        edges: [],
+        description: "Apply the forward dense Fourier transform to the input state vector.",
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            qubits,
+            basis,
+            fidelity: 1,
+            input: probabilities(initial),
+            spectrum: [],
+            output: [],
+        },
     };
     step += 1;
 
@@ -124,10 +155,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(spectrumProbabilities, "comparing", -1),
         edges: [],
-        description: "The forward quantum Fourier transform spreads the phase evenly over all outcomes.",
+        description:
+            "The forward quantum Fourier transform spreads the phase evenly over all outcomes.",
         codeLineNumber: 2,
         layout: "array",
-        meta: { qubits, basis, fidelity: 0, input: probabilities(initial), spectrum: spectrumProbabilities, output: [] },
+        meta: {
+            qubits,
+            basis,
+            fidelity: 0,
+            input: probabilities(initial),
+            spectrum: spectrumProbabilities,
+            output: [],
+        },
     };
     step += 1;
 
@@ -141,7 +180,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `The inverse transform returns the original state with fidelity ${fidelity.toFixed(6)}.`,
         codeLineNumber: 3,
         layout: "array",
-        meta: { qubits, basis, fidelity, input: probabilities(initial), spectrum: spectrumProbabilities, output: outputProbabilities },
+        meta: {
+            qubits,
+            basis,
+            fidelity,
+            input: probabilities(initial),
+            spectrum: spectrumProbabilities,
+            output: outputProbabilities,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(outputProbabilities, "comparing", basis),
+        edges: [],
+        description: `Overlap of the restored state with the input: ${fidelity.toFixed(6)}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            qubits,
+            basis,
+            fidelity,
+            input: probabilities(initial),
+            spectrum: spectrumProbabilities,
+            output: outputProbabilities,
+        },
     };
     step += 1;
 
@@ -149,10 +213,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(outputProbabilities, "sorted", basis),
         edges: [],
-        description: `Measured outcome ${basis} with probability ${outputProbabilities[basis]!.toFixed(6)} after the round trip.`,
+        description: `Most probable outcome after the round trip is ${basis} with probability ${outputProbabilities[basis]!.toFixed(6)}.`,
         codeLineNumber: 5,
         layout: "array",
-        meta: { qubits, basis, fidelity, input: probabilities(initial), spectrum: spectrumProbabilities, output: outputProbabilities },
+        meta: {
+            qubits,
+            basis,
+            fidelity,
+            input: probabilities(initial),
+            spectrum: spectrumProbabilities,
+            output: outputProbabilities,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(outputProbabilities, "sorted", basis),
+        edges: [],
+        description: `Done: restored state with fidelity ${fidelity.toFixed(6)}.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: {
+            qubits,
+            basis,
+            fidelity,
+            input: probabilities(initial),
+            spectrum: spectrumProbabilities,
+            output: outputProbabilities,
+        },
     };
 }
 

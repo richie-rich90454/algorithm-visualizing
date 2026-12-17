@@ -41,8 +41,20 @@ function referenceState(bx: number, bz: number, phi: number, t: number): [C, C] 
     let term1: C = { re: v1.re, im: v1.im };
     const negI: C = { re: 0, im: -1 };
     for (let k = 1; k <= 40; k += 1) {
-        const next0 = add(scale(mul(negI, { re: bz * term0.re + bx * term1.re, im: bz * term0.im + bx * term1.im }), t), scale({ re: 0, im: 0 }, 0));
-        const next1 = add(scale(mul(negI, { re: bx * term0.re - bz * term1.re, im: bx * term0.im - bz * term1.im }), t), scale({ re: 0, im: 0 }, 0));
+        const next0 = add(
+            scale(
+                mul(negI, { re: bz * term0.re + bx * term1.re, im: bz * term0.im + bx * term1.im }),
+                t,
+            ),
+            scale({ re: 0, im: 0 }, 0),
+        );
+        const next1 = add(
+            scale(
+                mul(negI, { re: bx * term0.re - bz * term1.re, im: bx * term0.im - bz * term1.im }),
+                t,
+            ),
+            scale({ re: 0, im: 0 }, 0),
+        );
         term0 = scale(next0, 1 / k);
         term1 = scale(next1, 1 / k);
         v0 = add(v0, term0);

@@ -23,12 +23,18 @@ function depthOf(size: number): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { leaves?: number[]; lateAfter?: number } | null) ?? {};
-    const supplied = Array.isArray(task.leaves) && task.leaves.length >= 2 ? task.leaves : [3, 5, 2, 6, 1, 4, 7, 2, 9, 1, 4, 8, 2, 7, 5, 1];
+    const supplied =
+        Array.isArray(task.leaves) && task.leaves.length >= 2
+            ? task.leaves
+            : [3, 5, 2, 6, 1, 4, 7, 2, 9, 1, 4, 8, 2, 7, 5, 1];
     const depth = depthOf(supplied.length);
-    const leaves = supplied.slice(0, 2 ** depth).map((v) => (typeof v === "number" && Number.isFinite(v) ? v : 0));
+    const leaves = supplied
+        .slice(0, 2 ** depth)
+        .map((v) => (typeof v === "number" && Number.isFinite(v) ? v : 0));
     const firstLeaf = 2 ** depth;
     const total = 2 ** (depth + 1) - 1;
-    const lateAfter = typeof task.lateAfter === "number" ? Math.max(1, Math.floor(task.lateAfter)) : 1;
+    const lateAfter =
+        typeof task.lateAfter === "number" ? Math.max(1, Math.floor(task.lateAfter)) : 1;
     const states: EntityState[] = new Array(total + 1).fill("unvisited");
     const values: number[] = new Array(total + 1).fill(0);
     let reductions = 0;
@@ -36,20 +42,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const edges = Array.from({ length: total }, (_, i) => i + 1)
         .filter((i) => i * 2 <= total)
-        .flatMap((i) => [i * 2, i * 2 + 1].filter((c) => c <= total).map((c) => ({
-            id: `edge-${i}-${c}`, sourceId: `node-${i}`, targetId: `node-${c}`,
-            label: "", state: "idle" as EntityState, directed: false,
-        })));
+        .flatMap((i) =>
+            [i * 2, i * 2 + 1]
+                .filter((c) => c <= total)
+                .map((c) => ({
+                    id: `edge-${i}-${c}`,
+                    sourceId: `node-${i}`,
+                    targetId: `node-${c}`,
+                    label: "",
+                    state: "idle" as EntityState,
+                    directed: false,
+                })),
+        );
 
     const view = (): VisualEntity[] =>
         Array.from({ length: total }, (_, i) => i + 1).map((i) => {
             const level = Math.floor(Math.log2(i));
             return {
-                id: `node-${i}`, type: "node" as const,
+                id: `node-${i}`,
+                type: "node" as const,
                 label: level === depth ? String(leaves[i - firstLeaf] ?? 0) : String(values[i]),
-                value: values[i] ?? 0, state: states[i] ?? "unvisited",
-                x: 0, y: 0, width: 0, height: 0,
-                metadata: { parentId: i === 1 ? "root" : `node-${Math.floor(i / 2)}`, level, index: i },
+                value: values[i] ?? 0,
+                state: states[i] ?? "unvisited",
+                x: 0,
+                y: 0,
+                width: 0,
+                height: 0,
+                metadata: {
+                    parentId: i === 1 ? "root" : `node-${Math.floor(i / 2)}`,
+                    level,
+                    index: i,
+                },
             };
         });
 
@@ -60,14 +83,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let step = 0;
     yield {
-        stepNumber: step, entities: view(), edges,
+        stepNumber: step,
+        entities: view(),
+        edges,
         description: `Late move reductions on a depth-${depth} tree; moves after index ${lateAfter - 1} are searched with one ply less.`,
-        codeLineNumber: 0, layout: "tree",
+        codeLineNumber: 0,
+        layout: "tree",
         meta: { depth, leaves: [...leaves], lateAfter, reductions: 0, reSearches: 0 },
     };
     step += 1;
 
-    function* search(i: number, level: number, alpha: number, beta: number, maxLevel: number): Generator<VisualFrame, number, unknown> {
+    function* search(
+        i: number,
+        level: number,
+        alpha: number,
+        beta: number,
+        maxLevel: number,
+    ): Generator<VisualFrame, number, unknown> {
         if (i >= firstLeaf || level >= maxLevel) {
             const val = i >= firstLeaf ? staticEval(i, level) : staticEval(i, level);
             values[i] = val;
@@ -79,14 +111,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let k = 0; k < children.length; k += 1) {
             const child = children[k] ?? 0;
             let score: number;
-            if (k >= lateAfter && maxLevel - level >= 2) {
+            if (k < lateAfter) {
+                if (i === 1 && k === 0) {
+                    yield {
+                        stepNumber: step,
+                        entities: view(),
+                        edges,
+                        description: "Early child: search it with the full alpha-beta window.",
+                        codeLineNumber: 1,
+                        layout: "tree",
+                        meta: { node: i, child, reduced: false, reductions, reSearches },
+                    };
+                    step += 1;
+                }
+                score = -(yield* search(child, level + 1, -beta, -alpha, maxLevel));
+            } else if (maxLevel - level >= 2) {
                 reductions += 1;
+                yield {
+                    stepNumber: step,
+                    entities: view(),
+                    edges,
+                    description: `Late child ${k} at node ${i}: search one ply less with a null window.`,
+                    codeLineNumber: 2,
+                    layout: "tree",
+                    meta: { node: i, child, reduced: true, reductions, reSearches },
+                };
+                step += 1;
                 score = -(yield* search(child, level + 1, -alpha - 1, -alpha, maxLevel - 1));
                 states[child] = "comparing";
                 yield {
-                    stepNumber: step, entities: view(), edges,
-                    description: `Late move ${k} at node ${i}: reduced-depth null-window probe returned ${score}; a full-depth search confirms it.`,
-                    codeLineNumber: 3, layout: "tree",
+                    stepNumber: step,
+                    entities: view(),
+                    edges,
+                    description: `Reduced probe returned ${score}; confirm the move at full depth.`,
+                    codeLineNumber: 3,
+                    layout: "tree",
                     meta: { node: i, child, reduced: true, score, reductions, reSearches },
                 };
                 step += 1;
@@ -99,14 +158,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             best = Math.max(best, score);
             alpha = Math.max(alpha, best);
-            if (alpha >= beta) break;
+            if (i === 1) {
+                yield {
+                    stepNumber: step,
+                    entities: view(),
+                    edges,
+                    description: `Root alpha tightened to ${alpha} after updating best = ${best}.`,
+                    codeLineNumber: 4,
+                    layout: "tree",
+                    meta: { node: i, value: best, alpha, beta, reductions, reSearches },
+                };
+                step += 1;
+            }
+            if (alpha >= beta) {
+                yield {
+                    stepNumber: step,
+                    entities: view(),
+                    edges,
+                    description: `Cutoff at node ${i}: alpha ${alpha} reaches beta ${beta}, so stop this node.`,
+                    codeLineNumber: 5,
+                    layout: "tree",
+                    meta: { node: i, alpha, beta, cutoff: true },
+                };
+                step += 1;
+                break;
+            }
         }
         values[i] = best;
         states[i] = "comparing";
         yield {
-            stepNumber: step, entities: view(), edges,
+            stepNumber: step,
+            entities: view(),
+            edges,
             description: `Node ${i} backed up ${best} after ${reductions} reduction(s) and ${reSearches} re-search(es).`,
-            codeLineNumber: 5, layout: "tree",
+            codeLineNumber: 5,
+            layout: "tree",
             meta: { node: i, value: best, reductions, reSearches },
         };
         step += 1;
@@ -117,9 +203,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const rootValue = yield* search(1, 0, -Infinity, Infinity, depth);
     states[1] = "sorted";
     yield {
-        stepNumber: step, entities: view(), edges,
+        stepNumber: step,
+        entities: view(),
+        edges,
         description: `Root value ${rootValue}; ${reductions} late move(s) received a reduced probe before full-depth confirmation.`,
-        codeLineNumber: 6, layout: "tree",
+        codeLineNumber: 6,
+        layout: "tree",
         meta: { value: rootValue, optimal: rootValue, reductions, reSearches, depth },
     };
 }

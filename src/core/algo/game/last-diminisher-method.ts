@@ -100,16 +100,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
 
         for (const j of active.slice(1)) {
-            if (value(intervals[j]!, lo, hi) > share + 1e-9) {
+            const worth = value(intervals[j]!, lo, hi);
+            if (worth > share + 1e-9) {
                 hi = pointFor(intervals[j]!, lo, share);
                 diminisher = j;
                 yield frame(
                     `Player ${j} trims the piece down to one share.`,
-                    3,
+                    2,
                     assignments.length,
                 );
-                step += 1;
+            } else {
+                yield frame(
+                    `Player ${j} values the piece at ${worth.toFixed(3)}, at most one share, so leaves it unchanged.`,
+                    2,
+                    assignments.length,
+                );
             }
+            step += 1;
         }
 
         assignments.push({
@@ -122,11 +129,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         lo = hi;
         yield frame(
             `Player ${diminisher} is the last diminisher and takes the piece.`,
-            5,
+            3,
             assignments.length - 1,
         );
         step += 1;
+
+        yield frame(
+            `Advance the cut to ${lo.toFixed(3)} and repeat with ${active.length} player(s).`,
+            4,
+            -1,
+        );
+        step += 1;
     }
+
+    yield frame(`Stop: every one of the ${assignments.length} players holds a piece.`, 5, -1);
+    step += 1;
 
     yield frame(
         `Done: every player received at least ${share.toFixed(3)} by their own valuation.`,

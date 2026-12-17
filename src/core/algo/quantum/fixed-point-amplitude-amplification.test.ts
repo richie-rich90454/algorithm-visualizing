@@ -7,7 +7,7 @@ import mod from "./fixed-point-amplitude-amplification";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], iterations: number): void {
-    expect(frames.length).toBe(iterations + 2);
+    expect(frames.length).toBe(3 * iterations + 3);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -30,9 +30,11 @@ describe("FixedPointAmplitudeAmplification", () => {
             const frames = [...mod.run({ goodFraction, iterations })];
             checkFrames(frames, iterations);
             const bad0 = 1 - goodFraction;
-            frames.forEach((frame, index) => {
-                const k = index === 0 ? 0 : index <= iterations ? index : iterations;
-                const expectedBad = bad0 ** 3 ** k;
+            let iteration = 0;
+            frames.forEach((frame) => {
+                if (frame.codeLineNumber === 1) iteration += 1;
+                const k = frame.codeLineNumber === 1 ? iteration - 1 : iteration;
+                const expectedBad = bad0 ** (3 ** k);
                 expect(frame.meta["badProbability"] as number).toBeCloseTo(expectedBad, 12);
                 expect(frame.meta["goodProbability"] as number).toBeCloseTo(1 - expectedBad, 12);
             });
@@ -53,11 +55,9 @@ describe("FixedPointAmplitudeAmplification", () => {
 
     it("keeps the bar history consistent with the probabilities", () => {
         const frames = [...mod.run({ goodFraction: 0.3, iterations: 5 })];
-        for (let k = 0; k <= 5; k += 1) {
-            const frame = frames[k];
-            expect(frame?.entities).toHaveLength(k + 1);
-            const lastBar = frame?.entities[frame.entities.length - 1];
-            expect(lastBar?.value).toBeCloseTo(frame?.meta["goodProbability"] as number, 12);
+        for (const frame of frames) {
+            const lastBar = frame.entities[frame.entities.length - 1];
+            expect(lastBar?.value).toBeCloseTo(frame.meta["goodProbability"] as number, 12);
         }
     });
 
@@ -65,7 +65,7 @@ describe("FixedPointAmplitudeAmplification", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(7);
+        expect(count).toBe(3 * 5 + 3);
         expect(generator.next().done).toBe(true);
     });
 });

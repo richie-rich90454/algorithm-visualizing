@@ -31,11 +31,7 @@ const PAYOFF = [
 const PRIOR = [0.5, 0.5];
 const TRUTH = PAYOFF.map((row) => PRIOR[0]! * row[0]! + PRIOR[1]! * row[1]!);
 
-function entities(
-    visits: number[],
-    totals: number[],
-    selected: number,
-): VisualEntity[] {
+function entities(visits: number[], totals: number[], selected: number): VisualEntity[] {
     return [
         {
             id: "root",
@@ -43,7 +39,10 @@ function entities(
             label: "Nested MCTS",
             value: visits.reduce((a, b) => a + b, 0),
             state: "idle" as EntityState,
-            x: 0, y: 0, width: 0, height: 0,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
             metadata: { parentId: "root", visits: visits.reduce((a, b) => a + b, 0) },
         },
         ...NAMES.map((name, i) => ({
@@ -51,9 +50,20 @@ function entities(
             type: "node" as const,
             label: `${name} ${totals[i]!.toFixed(1)}/${visits[i] ?? 0}`,
             value: visits[i] ?? 0,
-            state: (i === selected ? "comparing" : (visits[i] ?? 0) > 0 ? "highlight" : "unvisited") as EntityState,
-            x: 0, y: 0, width: 0, height: 0,
-            metadata: { parentId: "root", visits: visits[i] ?? 0, mean: visits[i] ? totals[i]! / visits[i]! : 0 },
+            state: (i === selected
+                ? "comparing"
+                : (visits[i] ?? 0) > 0
+                  ? "highlight"
+                  : "unvisited") as EntityState,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
+            metadata: {
+                parentId: "root",
+                visits: visits[i] ?? 0,
+                mean: visits[i] ? totals[i]! / visits[i]! : 0,
+            },
         })),
     ];
 }
@@ -87,8 +97,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let i = 0; i < NAMES.length; i += 1) {
                 const mean = totals[i]! / (visits[i] ?? 1);
                 const score = mean + c * Math.sqrt(Math.log(totalVisits) / (visits[i] ?? 1));
-                if (score > best) { best = score; chosen = i; }
+                if (score > best) {
+                    best = score;
+                    chosen = i;
+                }
             }
+        }
+        if (s === 0) {
+            yield {
+                stepNumber: step++,
+                entities: entities(visits, totals, chosen),
+                edges: [],
+                description: `Outer simulation 1: UCT selected action ${NAMES[chosen]} for nested evaluation.`,
+                codeLineNumber: 1,
+                layout: "tree",
+                meta: { sims: 0, chosen: NAMES[chosen] },
+            };
         }
         let innerSum = 0;
         for (let k = 0; k < inner; k += 1) {
@@ -105,13 +129,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 stepNumber: step++,
                 entities: entities(visits, totals, chosen),
                 edges: [],
-                description: `After ${s + 1} outer simulations, action ${NAMES[chosen]} was nested-sampled; visits ${visits.join("/")}.`,
+                description: `${inner} inner samples averaged to reward ${reward.toFixed(2)} for action ${NAMES[chosen]}.`,
                 codeLineNumber: 2,
+                layout: "tree",
+                meta: { sims: s + 1, reward, inner, visits: [...visits], totals: [...totals] },
+            };
+            yield {
+                stepNumber: step++,
+                entities: entities(visits, totals, chosen),
+                edges: [],
+                description: `Added the averaged reward to ${NAMES[chosen]}; visits ${visits.join("/")}.`,
+                codeLineNumber: 3,
                 layout: "tree",
                 meta: { sims: s + 1, visits: [...visits], totals: [...totals] },
             };
         }
     }
+
+    yield {
+        stepNumber: step++,
+        entities: entities(visits, totals, -1),
+        edges: [],
+        description: `Back up the visit and reward totals to the tree root: ${visits.reduce((a, b) => a + b, 0)} visits.`,
+        codeLineNumber: 4,
+        layout: "tree",
+        meta: { visits: [...visits], totals: [...totals] },
+    };
 
     let best = 0;
     for (let i = 1; i < NAMES.length; i += 1) {

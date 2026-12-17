@@ -41,10 +41,46 @@ function kron(a: Matrix, b: Matrix): Matrix {
     return out;
 }
 
-const IDENTITY: Matrix = [[[1, 0], [0, 0]], [[0, 0], [1, 0]]];
-const X: Matrix = [[[0, 0], [1, 0]], [[1, 0], [0, 0]]];
-const Y: Matrix = [[[0, 0], [0, -1]], [[0, 1], [0, 0]]];
-const Z: Matrix = [[[1, 0], [0, 0]], [[0, 0], [-1, 0]]];
+const IDENTITY: Matrix = [
+    [
+        [1, 0],
+        [0, 0],
+    ],
+    [
+        [0, 0],
+        [1, 0],
+    ],
+];
+const X: Matrix = [
+    [
+        [0, 0],
+        [1, 0],
+    ],
+    [
+        [1, 0],
+        [0, 0],
+    ],
+];
+const Y: Matrix = [
+    [
+        [0, 0],
+        [0, -1],
+    ],
+    [
+        [0, 1],
+        [0, 0],
+    ],
+];
+const Z: Matrix = [
+    [
+        [1, 0],
+        [0, 0],
+    ],
+    [
+        [0, 0],
+        [-1, 0],
+    ],
+];
 const PAULI_MATRICES: Matrix[] = [kron(IDENTITY, IDENTITY), kron(X, X), kron(Y, Y), kron(Z, Z)];
 
 function expectation(observable: Matrix, rho: Matrix): number {
@@ -69,16 +105,24 @@ function makeBars(values: number[], highlight: number, final: boolean): VisualEn
         y: 0,
         width: 0,
         height: 0,
-        metadata: { index, pauli: PAULI[index]!, coefficient: COEFFICIENT[index]!, expectation: value },
+        metadata: {
+            index,
+            pauli: PAULI[index]!,
+            coefficient: COEFFICIENT[index]!,
+            expectation: value,
+        },
     }));
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as FidelityInput | null) ?? {};
-    const noise = typeof task.noise === "number" && Number.isFinite(task.noise)
-        ? Math.max(0, Math.min(1, task.noise))
-        : 0.15;
-    const rho: Matrix = Array.from({ length: 4 }, () => Array.from({ length: 4 }, () => [0, 0] as Complex));
+    const noise =
+        typeof task.noise === "number" && Number.isFinite(task.noise)
+            ? Math.max(0, Math.min(1, task.noise))
+            : 0.15;
+    const rho: Matrix = Array.from({ length: 4 }, () =>
+        Array.from({ length: 4 }, () => [0, 0] as Complex),
+    );
     for (const index of [0, 3]) {
         rho[index]![index] = [0.5 * (1 - noise) + noise / 4, 0];
     }
@@ -87,7 +131,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const expectations: number[] = [];
     const contributions: number[] = [];
-    const bell: Complex[] = [[HALF, 0], [0, 0], [0, 0], [HALF, 0]];
+    const bell: Complex[] = [
+        [HALF, 0],
+        [0, 0],
+        [0, 0],
+        [HALF, 0],
+    ];
     const directFidelity = (() => {
         let real = 0;
         for (let i = 0; i < 4; i += 1) {
@@ -115,7 +164,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: 0,
-        entities: makeBars(COEFFICIENT.map((c) => c / 4), -1, false),
+        entities: makeBars(
+            COEFFICIENT.map((c) => c / 4),
+            -1,
+            false,
+        ),
         edges: [],
         description: `The Bell projector splits into four Pauli terms with coefficients ${COEFFICIENT.join(", ")} divided by four.`,
         codeLineNumber: 0,
@@ -129,9 +182,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         contributions.push((COEFFICIENT[index]! * value) / 4);
         yield {
             stepNumber: index + 1,
-            entities: makeBars([...expectations, ...Array(4 - expectations.length).fill(0)], index, false),
+            entities: makeBars(
+                [...expectations, ...Array(4 - expectations.length).fill(0)],
+                index,
+                false,
+            ),
             edges: [],
-            description: `Measured Pauli ${PAULI[index]}: expectation ${value.toFixed(4)} contributes ${(COEFFICIENT[index]! * value / 4).toFixed(4)} to the fidelity.`,
+            description: `Measured Pauli ${PAULI[index]}: expectation ${value.toFixed(4)} contributes ${((COEFFICIENT[index]! * value) / 4).toFixed(4)} to the fidelity.`,
             codeLineNumber: index + 1,
             layout: "array",
             meta: metaFor(false),
@@ -140,6 +197,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: 5,
+        entities: makeBars(contributions, -1, false),
+        edges: [],
+        description: `Adding the four weighted contributions ${contributions.map((c) => c.toFixed(4)).join(" + ")} gives ${metaFor(false).fidelityEstimate.toFixed(4)}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: metaFor(false),
+    };
+
+    yield {
+        stepNumber: 6,
         entities: makeBars(expectations, -1, true),
         edges: [],
         description: `Direct fidelity estimate is ${metaFor(true).fidelityEstimate.toFixed(4)}, matching the density-matrix value ${directFidelity.toFixed(4)}.`,

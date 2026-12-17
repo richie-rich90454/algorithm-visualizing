@@ -18,7 +18,12 @@ interface KMeansInput {
 }
 
 const DEFAULT_POINTS: number[][] = [
-    [0.1, 0.1], [0.2, 0.0], [0.0, 0.2], [1.0, 1.0], [0.9, 1.1], [1.1, 0.9],
+    [0.1, 0.1],
+    [0.2, 0.0],
+    [0.0, 0.2],
+    [1.0, 1.0],
+    [0.9, 1.1],
+    [1.1, 0.9],
 ];
 
 function norm(point: number[]): number {
@@ -39,10 +44,19 @@ function overlap(point: number[], center: number[]): number {
 function squaredDistance(point: number[], center: number[]): number {
     const pointNorm = norm(point);
     const centerNorm = norm(center);
-    return pointNorm * pointNorm + centerNorm * centerNorm - 2 * pointNorm * centerNorm * overlap(point, center);
+    return (
+        pointNorm * pointNorm +
+        centerNorm * centerNorm -
+        2 * pointNorm * centerNorm * overlap(point, center)
+    );
 }
 
-function makeBars(values: number[], labels: string[], highlight: number, final: boolean): VisualEntity[] {
+function makeBars(
+    values: number[],
+    labels: string[],
+    highlight: number,
+    final: boolean,
+): VisualEntity[] {
     return values.map((value, index) => ({
         id: `point-${index}`,
         type: "bar" as const,
@@ -59,13 +73,24 @@ function makeBars(values: number[], labels: string[], highlight: number, final: 
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as KMeansInput | null) ?? {};
-    const points = Array.isArray(task.points) && task.points.length >= 2
-        ? task.points.map((p) => [Number(p?.[0] ?? 0), Number(p?.[1] ?? 0)])
-        : DEFAULT_POINTS.map((p) => [...p]);
-    const iterations = typeof task.iterations === "number" ? Math.max(1, Math.min(5, Math.floor(task.iterations))) : 3;
+    const points =
+        Array.isArray(task.points) && task.points.length >= 2
+            ? task.points.map((p) => [Number(p?.[0] ?? 0), Number(p?.[1] ?? 0)])
+            : DEFAULT_POINTS.map((p) => [...p]);
+    const iterations =
+        typeof task.iterations === "number"
+            ? Math.max(1, Math.min(5, Math.floor(task.iterations)))
+            : 3;
     let centers: number[][] = [[...points[0]!], [...points[points.length - 1]!]];
     const labels = points.map((p) => `(${p[0]!.toFixed(2)}, ${p[1]!.toFixed(2)})`);
-    const metaFor = (iteration: number, overlaps: number[], assignments: number[], distances: number[], converged: boolean, done: boolean) => ({
+    const metaFor = (
+        iteration: number,
+        overlaps: number[],
+        assignments: number[],
+        distances: number[],
+        converged: boolean,
+        done: boolean,
+    ) => ({
         iterations,
         iteration,
         count: points.length,
@@ -78,10 +103,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         done,
     });
 
-    const initialDistances = points.map((point) => Math.min(...centers.map((center) => squaredDistance(point, center))));
+    const initialDistances = points.map((point) =>
+        Math.min(...centers.map((center) => squaredDistance(point, center))),
+    );
     yield {
         stepNumber: 0,
-        entities: makeBars(points.map((p) => overlap(p, centers[0]!)), labels, -1, false),
+        entities: makeBars(
+            points.map((p) => overlap(p, centers[0]!)),
+            labels,
+            -1,
+            false,
+        ),
         edges: [],
         description: `Encoded ${points.length} points as quantum states and chose the first and last points as the two initial centers.`,
         codeLineNumber: 0,
@@ -90,6 +122,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(
+            points.map((p) => overlap(p, centers[0]!)),
+            labels,
+            -1,
+            false,
+        ),
+        edges: [],
+        description: `Initial centers chosen: first point (${centers[0]![0]!.toFixed(2)}, ${centers[0]![1]!.toFixed(2)}) and last point (${centers[1]![0]!.toFixed(2)}, ${centers[1]![1]!.toFixed(2)}).`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: metaFor(0, [], [], initialDistances, false, false),
+    };
+    step += 1;
     for (let iteration = 1; iteration <= iterations; iteration += 1) {
         const overlaps: number[] = [];
         const assignments: number[] = [];
@@ -114,6 +161,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
 
+        yield {
+            stepNumber: step,
+            entities: makeBars(distances, labels, -1, false),
+            edges: [],
+            description: `Iteration ${iteration}: squared distances reconstructed from overlaps and vector norms.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: metaFor(iteration, overlaps, assignments, distances, false, false),
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeBars(overlaps, labels, -1, false),
+            edges: [],
+            description: `Iteration ${iteration}: assignments ${assignments.join(", ")} pick the nearest center per point.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: metaFor(iteration, overlaps, assignments, distances, false, false),
+        };
+        step += 1;
+
         const nextCenters: number[][] = [];
         let converged = true;
         for (let cluster = 0; cluster < 2; cluster += 1) {
@@ -126,7 +195,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 members.reduce((sum, p) => sum + (p[0] ?? 0), 0) / members.length,
                 members.reduce((sum, p) => sum + (p[1] ?? 0), 0) / members.length,
             ];
-            if (Math.hypot(average[0]! - centers[cluster]![0]!, average[1]! - centers[cluster]![1]!) > 1e-10) converged = false;
+            if (
+                Math.hypot(
+                    average[0]! - centers[cluster]![0]!,
+                    average[1]! - centers[cluster]![1]!,
+                ) > 1e-10
+            )
+                converged = false;
             nextCenters.push(average);
         }
         centers = nextCenters;
@@ -135,7 +210,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(distances, labels, -1, false),
             edges: [],
             description: `Iteration ${iteration}: centers move to the mean of their assigned points; the objective is ${metaFor(iteration, overlaps, assignments, distances, converged, false).objective.toFixed(4)}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 5,
             layout: "array",
             meta: metaFor(iteration, overlaps, assignments, distances, converged, false),
         };
@@ -156,7 +231,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `K-means finished with two centers and total squared distance ${finalObjective.toFixed(4)}.`,
         codeLineNumber: 6,
         layout: "array",
-        meta: { ...metaFor(iterations, finalOverlaps, [], finalDistances, true, true), objective: finalObjective },
+        meta: {
+            ...metaFor(iterations, finalOverlaps, [], finalDistances, true, true),
+            objective: finalObjective,
+        },
     };
 }
 
@@ -190,7 +268,14 @@ const module: AlgorithmModule = {
     category: "quantum",
     complexity: { time: "O(iterations * n)", space: "O(n)" },
     defaultInput: {
-        points: [[0.1, 0.1], [0.2, 0.0], [0.0, 0.2], [1.0, 1.0], [0.9, 1.1], [1.1, 0.9]],
+        points: [
+            [0.1, 0.1],
+            [0.2, 0.0],
+            [0.0, 0.2],
+            [1.0, 1.0],
+            [0.9, 1.1],
+            [1.1, 0.9],
+        ],
         iterations: 3,
     },
     visualType: "array",

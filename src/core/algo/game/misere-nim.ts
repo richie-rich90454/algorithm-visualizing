@@ -354,6 +354,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 layout: "grid",
                 meta: { nimSum: afterSum, winning },
             };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeGrid(after, mover),
+                edges: [],
+                description: `Handed to the opponent: [${after.join(", ")}] with nim-sum ${afterSum} – a winning position, so [${piles.join(", ")}] was losing.`,
+                codeLineNumber: 4,
+                layout: "grid",
+                meta: { nimSum: afterSum, winning },
+            };
         }
     }
 }
@@ -397,7 +407,7 @@ const module: AlgorithmModule = {
         "count singleton piles and compute xor nim-sum of all piles",
         "if all piles ≤ 1: even singletons wins, odd singletons loses",
         "else if xor ≠ 0: winning, mirror normal Nim toward zero xor, adjusting to odd singletons if needed",
-        "execute the winning take and show the losing position handed to the opponent",
+        "execute the take and show the position handed to the opponent",
     ],
 };
 

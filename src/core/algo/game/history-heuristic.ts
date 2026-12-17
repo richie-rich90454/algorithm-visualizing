@@ -29,7 +29,12 @@ interface Task {
     leaves?: number[];
 }
 
-function buildTree(depth: number, branch: number, id: { value: number }, parent: string | null): VisualEntity[] {
+function buildTree(
+    depth: number,
+    branch: number,
+    id: { value: number },
+    parent: string | null,
+): VisualEntity[] {
     const current = id.value;
     id.value += 1;
     const nodes: VisualEntity[] = [
@@ -47,14 +52,17 @@ function buildTree(depth: number, branch: number, id: { value: number }, parent:
         },
     ];
     if (depth > 0) {
-        for (let i = 0; i < branch; i += 1) nodes.push(...buildTree(depth - 1, branch, id, `node-${current}`));
+        for (let i = 0; i < branch; i += 1)
+            nodes.push(...buildTree(depth - 1, branch, id, `node-${current}`));
     }
     return nodes;
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const leaves = task.leaves ?? [3, 5, 2, 6, 1, 4, 7, 2, 8, 1, 9, 3, 5, 4, 2, 8, 6, 3, 2, 7, 1, 4, 9, 5, 3, 8, 6];
+    const leaves = task.leaves ?? [
+        3, 5, 2, 6, 1, 4, 7, 2, 8, 1, 9, 3, 5, 4, 2, 8, 6, 3, 2, 7, 1, 4, 9, 5, 3, 8, 6,
+    ];
     const counter = { value: 0 };
     const nodes = buildTree(3, 3, counter, null);
     const byId = new Map(nodes.map((node) => [node.id, node]));
@@ -65,7 +73,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         list.push(node.id);
         children.set(parent, list);
     }
-    const leafIds = nodes.filter((node) => (children.get(node.id) ?? []).length === 0).map((node) => node.id);
+    const leafIds = nodes
+        .filter((node) => (children.get(node.id) ?? []).length === 0)
+        .map((node) => node.id);
     leafIds.forEach((id, index) => {
         const node = byId.get(id);
         if (node) node.label = String(leaves[index] ?? 0);
@@ -75,7 +85,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const history = new Map<string, number>();
     const hkey = (depth: number, move: number): string => `${depth}:${move}`;
     let cutoffs = 0;
-    const search = (nodeId: string, depth: number, isMax: boolean, alpha: number, beta: number, ordered: boolean): number => {
+    const search = (
+        nodeId: string,
+        depth: number,
+        isMax: boolean,
+        alpha: number,
+        beta: number,
+        ordered: boolean,
+    ): number => {
         const raw = children.get(nodeId) ?? [];
         const node = byId.get(nodeId);
         if (raw.length === 0) {
@@ -84,7 +101,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         const indexed = raw.map((id, index) => ({ id, index }));
         if (ordered) {
-            indexed.sort((a, b) => (history.get(hkey(depth, b.index)) ?? 0) - (history.get(hkey(depth, a.index)) ?? 0));
+            indexed.sort(
+                (a, b) =>
+                    (history.get(hkey(depth, b.index)) ?? 0) -
+                    (history.get(hkey(depth, a.index)) ?? 0),
+            );
         }
         if (node) node.state = "comparing";
         const update = (move: number): void => {
@@ -129,7 +150,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 0;
-    const snap = (description: string, codeLineNumber: number, meta: Record<string, MetaValue>): VisualFrame => ({
+    const snap = (
+        description: string,
+        codeLineNumber: number,
+        meta: Record<string, MetaValue>,
+    ): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((node) => ({ ...node })),
         edges: [],
@@ -138,9 +163,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "tree",
         meta,
     });
-    const table = (): Record<string, number> => Object.fromEntries([...history].map(([k, v]) => [k, v]));
+    const table = (): Record<string, number> =>
+        Object.fromEntries([...history].map(([k, v]) => [k, v]));
 
-    yield snap("Recording move histories with the original left-to-right order.", 0, { pass: 1, cutoffs: 0, history: {} });
+    yield snap("Build the depth-three game tree with the supplied leaf scores.", 0, {
+        pass: 1,
+        cutoffs: 0,
+        history: {},
+    });
+    step += 1;
+    yield snap("Initialize a history score of zero for every depth and move index.", 1, {
+        pass: 1,
+        cutoffs: 0,
+        history: {},
+    });
+    step += 1;
+    yield snap("Run alpha-beta in the original left-to-right order, recording cutoff moves.", 2, {
+        pass: 1,
+        cutoffs: 0,
+        history: {},
+    });
     step += 1;
     const firstValue = search(root, 0, true, -Infinity, Infinity, false);
     yield snap(
@@ -151,12 +193,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     reset();
+    yield snap("Sort children by descending history score for a second search.", 4, {
+        pass: 2,
+        cutoffs: 0,
+        history: table(),
+    });
+    step += 1;
     const before = cutoffs;
     const secondValue = search(root, 0, true, -Infinity, Infinity, true);
     yield snap(
         `Second pass used the history scores to reorder moves and returned ${secondValue} with ${cutoffs - before} cutoff(s).`,
         5,
         { pass: 2, value: secondValue, cutoffs: cutoffs - before, history: table() },
+    );
+    step += 1;
+
+    yield snap(
+        `Accumulated history scores: ${
+            Object.entries(table())
+                .map(([k, v]) => `${k}=${v}`)
+                .join(", ") || "none"
+        }.`,
+        6,
+        { pass: 2, cutoffs, history: table() },
     );
     step += 1;
 

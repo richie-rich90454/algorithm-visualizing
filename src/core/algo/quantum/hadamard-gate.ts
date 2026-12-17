@@ -65,24 +65,57 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { amplitudes: [...state], probabilities: state.map((a) => a * a), gateCount: 0 },
     };
 
-    state = hadamard(state);
+    const sum = state[0]! + state[1]!;
+    const diff = state[0]! - state[1]!;
+
     yield {
         stepNumber: 1,
+        entities: makeBars([sum, diff], "comparing"),
+        edges: [],
+        description: `Symmetric combination: ${state[0]!.toFixed(4)} + ${state[1]!.toFixed(4)} = ${sum.toFixed(4)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { amplitudes: [sum, diff], probabilities: [], gateCount: 0 },
+    };
+
+    yield {
+        stepNumber: 2,
+        entities: makeBars([sum, diff], "comparing"),
+        edges: [],
+        description: `Antisymmetric combination: ${state[0]!.toFixed(4)} - ${state[1]!.toFixed(4)} = ${diff.toFixed(4)}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { amplitudes: [sum, diff], probabilities: [], gateCount: 0 },
+    };
+
+    state = hadamard(state);
+    yield {
+        stepNumber: 3,
         entities: makeBars(state, "comparing"),
         edges: [],
-        description: `After one Hadamard gate the amplitudes are ${state[0]!.toFixed(4)} and ${state[1]!.toFixed(4)}.`,
-        codeLineNumber: 2,
+        description: `Scaling both combinations by 1/sqrt(2) gives amplitudes ${state[0]!.toFixed(4)} and ${state[1]!.toFixed(4)}.`,
+        codeLineNumber: 3,
         layout: "array",
         meta: { amplitudes: [...state], probabilities: state.map((a) => a * a), gateCount: 1 },
     };
 
     state = hadamard(state);
     yield {
-        stepNumber: 2,
+        stepNumber: 4,
         entities: makeBars(state, "sorted"),
         edges: [],
         description: `A second Hadamard gate returns to |${bit}>, proving the gate is its own inverse.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { amplitudes: [...state], probabilities: state.map((a) => a * a), gateCount: 2 },
+    };
+
+    yield {
+        stepNumber: 5,
+        entities: makeBars(state, "sorted"),
+        edges: [],
+        description: `Done: amplitudes ${state[0]!.toFixed(4)} and ${state[1]!.toFixed(4)}, probabilities ${(state[0]! * state[0]!).toFixed(4)} and ${(state[1]! * state[1]!).toFixed(4)}.`,
+        codeLineNumber: 5,
         layout: "array",
         meta: { amplitudes: [...state], probabilities: state.map((a) => a * a), gateCount: 2 },
     };

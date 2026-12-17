@@ -40,7 +40,9 @@ describe("HadamardGate", () => {
             const frames = [...mod.run({ bit })];
             checkFrames(frames);
             const initial = bit === 0 ? [1, 0] : [0, 1];
-            const afterOne = frames[1]?.meta["amplitudes"] as number[];
+            const oracle = frames.find((frame) => frame.meta["gateCount"] === 1);
+            expect(oracle).toBeDefined();
+            const afterOne = oracle?.meta["amplitudes"] as number[];
             const expected = matrixHadamard(initial);
             expect(afterOne[0]).toBeCloseTo(expected[0], 12);
             expect(afterOne[1]).toBeCloseTo(expected[1], 12);
@@ -52,10 +54,12 @@ describe("HadamardGate", () => {
             const frames = [...mod.run({ bit })];
             checkFrames(frames);
             for (const frame of frames) {
+                const probabilities = frame.meta["probabilities"] as number[];
+                // Intermediate combination frames are unnormalized pre-scaling values.
+                if (probabilities.length === 0) continue;
                 const amplitudes = frame.meta["amplitudes"] as number[];
                 const norm = amplitudes.reduce((total, a) => total + a * a, 0);
                 expect(norm).toBeCloseTo(1, 12);
-                const probabilities = frame.meta["probabilities"] as number[];
                 expect(probabilities.reduce((total, p) => total + p, 0)).toBeCloseTo(1, 12);
             }
             const final = frames[frames.length - 1]?.meta["amplitudes"] as number[];
@@ -64,13 +68,15 @@ describe("HadamardGate", () => {
         }
     });
 
-    it("terminates cleanly", () => {
+    it("terminates cleanly and references every pseudocode line", () => {
         const generator = mod.run(mod.defaultInput);
-        let count = 0;
-        for (const _frame of generator) {
-            count += 1;
+        const frames: VisualFrame[] = [];
+        for (const frame of generator) {
+            frames.push(frame);
         }
-        expect(count).toBe(3);
         expect(generator.next().done).toBe(true);
+        expect(frames.length).toBeGreaterThan(0);
+        const referenced = new Set(frames.map((frame) => frame.codeLineNumber));
+        (mod.pseudocode ?? []).forEach((_, line) => expect(referenced.has(line)).toBe(true));
     });
 });

@@ -23,12 +23,18 @@ function depthOf(size: number): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { leaves?: number[]; guess?: number } | null) ?? {};
-    const supplied = Array.isArray(task.leaves) && task.leaves.length >= 2 ? task.leaves : [3, 5, 2, 6, 1, 4, 7, 2];
+    const supplied =
+        Array.isArray(task.leaves) && task.leaves.length >= 2
+            ? task.leaves
+            : [3, 5, 2, 6, 1, 4, 7, 2];
     const depth = depthOf(supplied.length);
-    const leaves = supplied.slice(0, 2 ** depth).map((v) => (typeof v === "number" && Number.isFinite(v) ? v : 0));
+    const leaves = supplied
+        .slice(0, 2 ** depth)
+        .map((v) => (typeof v === "number" && Number.isFinite(v) ? v : 0));
     const firstLeaf = 2 ** depth;
     const total = 2 ** (depth + 1) - 1;
-    let f = typeof task.guess === "number" && Number.isFinite(task.guess) ? Math.floor(task.guess) : 0;
+    let f =
+        typeof task.guess === "number" && Number.isFinite(task.guess) ? Math.floor(task.guess) : 0;
 
     const states: EntityState[] = new Array(total + 1).fill("unvisited");
     const values: number[] = new Array(total + 1).fill(0);
@@ -36,14 +42,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const edges = Array.from({ length: total }, (_, i) => i + 1)
         .filter((i) => i * 2 <= total)
-        .flatMap((i) => [i * 2, i * 2 + 1].filter((c) => c <= total).map((c) => ({
-            id: `edge-${i}-${c}`,
-            sourceId: `node-${i}`,
-            targetId: `node-${c}`,
-            label: "",
-            state: "idle" as EntityState,
-            directed: false,
-        })));
+        .flatMap((i) =>
+            [i * 2, i * 2 + 1]
+                .filter((c) => c <= total)
+                .map((c) => ({
+                    id: `edge-${i}-${c}`,
+                    sourceId: `node-${i}`,
+                    targetId: `node-${c}`,
+                    label: "",
+                    state: "idle" as EntityState,
+                    directed: false,
+                })),
+        );
 
     const view = (): VisualEntity[] =>
         Array.from({ length: total }, (_, i) => i + 1).map((i) => {
@@ -58,7 +68,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 y: 0,
                 width: 0,
                 height: 0,
-                metadata: { parentId: i === 1 ? "root" : `node-${Math.floor(i / 2)}`, level, index: i },
+                metadata: {
+                    parentId: i === 1 ? "root" : `node-${Math.floor(i / 2)}`,
+                    level,
+                    index: i,
+                },
             };
         });
 
@@ -106,9 +120,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const history: number[] = [];
     while (lower < upper && iterations < 64) {
         const beta = f === lower ? f + 1 : f;
+        yield {
+            stepNumber: step,
+            entities: view(),
+            edges,
+            description: `Choose beta = ${beta}: ${f === lower ? "f equals the lower bound, so beta = f + 1" : "f is not the lower bound, so beta = f"}.`,
+            codeLineNumber: 1,
+            layout: "tree",
+            meta: { f, beta, lower: String(lower), upper: String(upper), iterations },
+        };
+        step += 1;
         const bound = alphaBeta(1, beta - 1, beta, true);
         if (bound < beta) upper = bound;
         else lower = bound;
+        yield {
+            stepNumber: step,
+            entities: view(),
+            edges,
+            description: `Search returned ${bound} ${bound < beta ? "< beta, so it becomes the upper bound" : ">= beta, so it becomes the lower bound"}: [${lower}, ${upper}].`,
+            codeLineNumber: 3,
+            layout: "tree",
+            meta: { f, beta, bound, lower: String(lower), upper: String(upper), iterations },
+        };
+        step += 1;
         f = bound;
         iterations += 1;
         history.push(f);
@@ -120,12 +154,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Pass ${iterations}: null window (${beta - 1}, ${beta}) returned ${bound}, so the true value lies in [${lower}, ${upper}].`,
             codeLineNumber: iterations === 1 ? 2 : 4,
             layout: "tree",
-            meta: { f, beta, bound, lower: String(lower), upper: String(upper), iterations, nodesVisited, history: [...history] },
+            meta: {
+                f,
+                beta,
+                bound,
+                lower: String(lower),
+                upper: String(upper),
+                iterations,
+                nodesVisited,
+                history: [...history],
+            },
         };
         step += 1;
     }
 
     states[1] = "sorted";
+    yield {
+        stepNumber: step,
+        entities: view(),
+        edges,
+        description: `Bounds meet at lower = ${lower} and upper = ${upper}: stop the test driver.`,
+        codeLineNumber: 5,
+        layout: "tree",
+        meta: { value: f, lower: String(lower), upper: String(upper), iterations },
+    };
+    step += 1;
     yield {
         stepNumber: step,
         entities: view(),

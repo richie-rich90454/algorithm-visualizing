@@ -30,20 +30,21 @@ const PAYOFF = [
     [6, 4, 3],
 ];
 
-function entities(
-    visits: number[][],
-    totals: number[][],
-    hot: string,
-): VisualEntity[] {
-    const out: VisualEntity[] = [{
-        id: "root",
-        type: "node" as const,
-        label: "Information Set MCTS",
-        value: visits.flat().reduce((a, b) => a + b, 0),
-        state: "idle",
-        x: 0, y: 0, width: 0, height: 0,
-        metadata: { parentId: "root" },
-    }];
+function entities(visits: number[][], totals: number[][], hot: string): VisualEntity[] {
+    const out: VisualEntity[] = [
+        {
+            id: "root",
+            type: "node" as const,
+            label: "Information Set MCTS",
+            value: visits.flat().reduce((a, b) => a + b, 0),
+            state: "idle",
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
+            metadata: { parentId: "root" },
+        },
+    ];
     for (let i = 0; i < SETS.length; i += 1) {
         out.push({
             id: `info-${i}`,
@@ -51,7 +52,10 @@ function entities(
             label: SETS[i]!,
             value: visits[i]!.reduce((a, b) => a + b, 0),
             state: "highlight",
-            x: 0, y: 0, width: 0, height: 0,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
             metadata: { parentId: "root" },
         });
         for (let a = 0; a < NAMES.length; a += 1) {
@@ -61,8 +65,15 @@ function entities(
                 type: "node" as const,
                 label: `${NAMES[a]} ${totals[i]![a]!.toFixed(1)}/${visits[i]![a] ?? 0}`,
                 value: visits[i]![a] ?? 0,
-                state: (id === hot ? "comparing" : (visits[i]![a] ?? 0) > 0 ? "sorted" : "unvisited") as EntityState,
-                x: 0, y: 0, width: 0, height: 0,
+                state: (id === hot
+                    ? "comparing"
+                    : (visits[i]![a] ?? 0) > 0
+                      ? "sorted"
+                      : "unvisited") as EntityState,
+                x: 0,
+                y: 0,
+                width: 0,
+                height: 0,
                 metadata: { parentId: `info-${i}`, visits: visits[i]![a] ?? 0 },
             });
         }
@@ -75,8 +86,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const sims = Math.max(6, Math.min(600, Math.floor(Number(task.sims ?? 180) || 180)));
     const rand = lcg(Number.isFinite(task.seed) ? Number(task.seed) : 31337);
     const c = 1.4;
-    const visits = [[0, 0, 0], [0, 0, 0]];
-    const totals = [[0, 0, 0], [0, 0, 0]];
+    const visits = [
+        [0, 0, 0],
+        [0, 0, 0],
+    ];
+    const totals = [
+        [0, 0, 0],
+        [0, 0, 0],
+    ];
     let step = 0;
 
     yield {
@@ -92,14 +109,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const period = Math.max(1, Math.floor(sims / 6));
     for (let s = 0; s < sims; s += 1) {
         const info = rand() < 0.5 ? 0 : 1;
+        if (s === 0) {
+            yield {
+                stepNumber: step++,
+                entities: entities(visits, totals, ""),
+                edges: [],
+                description: `Sample a determinization consistent with the observation for simulation 1: information set ${SETS[info]}.`,
+                codeLineNumber: 1,
+                layout: "tree",
+                meta: { sims: 0, infoSet: SETS[info] },
+            };
+        }
         let chosen = visits[info]!.findIndex((v) => v === 0);
         if (chosen < 0) {
             const total = visits[info]!.reduce((a, b) => a + b, 0);
             let best = -Infinity;
             for (let a = 0; a < NAMES.length; a += 1) {
-                const score = totals[info]![a]! / visits[info]![a]! +
+                const score =
+                    totals[info]![a]! / visits[info]![a]! +
                     c * Math.sqrt(Math.log(total) / visits[info]![a]!);
-                if (score > best) { best = score; chosen = a; }
+                if (score > best) {
+                    best = score;
+                    chosen = a;
+                }
             }
         }
         const reward = PAYOFF[info]![chosen]! + (rand() - 0.5);
@@ -111,13 +143,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 stepNumber: step++,
                 entities: entities(visits, totals, `move-${info}-${chosen}`),
                 edges: [],
-                description: `Sample ${s + 1}: information set ${SETS[info]} chose ${NAMES[chosen]} and stored the reward on its own node.`,
+                description: `Sample ${s + 1}: UCT selected ${NAMES[chosen]} in information set ${SETS[info]} (${visits[info]![chosen]} visits).`,
                 codeLineNumber: 2,
                 layout: "tree",
                 meta: { sims: s + 1, visits: visits.map((v) => [...v]) },
             };
+            yield {
+                stepNumber: step++,
+                entities: entities(visits, totals, `move-${info}-${chosen}`),
+                edges: [],
+                description: `Observed reward ${reward.toFixed(2)} and backed it up to ${SETS[info]} / ${NAMES[chosen]}.`,
+                codeLineNumber: 3,
+                layout: "tree",
+                meta: { sims: s + 1, reward, totals: totals.map((t) => [...t]) },
+            };
         }
     }
+
+    yield {
+        stepNumber: step++,
+        entities: entities(visits, totals, ""),
+        edges: [],
+        description: `Simulation budget of ${sims} exhausted; repeating stops here.`,
+        codeLineNumber: 4,
+        layout: "tree",
+        meta: { sims },
+    };
 
     const bestPerSet: number[] = [];
     for (let i = 0; i < SETS.length; i += 1) {
@@ -131,7 +182,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: entities(visits, totals, "").map((e) => {
             for (let i = 0; i < SETS.length; i += 1) {
-                if (e.id === `move-${i}-${bestPerSet[i]}`) return { ...e, state: "sorted" as EntityState };
+                if (e.id === `move-${i}-${bestPerSet[i]}`)
+                    return { ...e, state: "sorted" as EntityState };
             }
             return e;
         }),

@@ -30,7 +30,12 @@ interface Task {
     players?: number;
 }
 
-function buildTree(depth: number, branch: number, id: { value: number }, parent: string | null): VisualEntity[] {
+function buildTree(
+    depth: number,
+    branch: number,
+    id: { value: number },
+    parent: string | null,
+): VisualEntity[] {
     const current = id.value;
     id.value += 1;
     const nodes: VisualEntity[] = [
@@ -48,14 +53,17 @@ function buildTree(depth: number, branch: number, id: { value: number }, parent:
         },
     ];
     if (depth > 0) {
-        for (let i = 0; i < branch; i += 1) nodes.push(...buildTree(depth - 1, branch, id, `node-${current}`));
+        for (let i = 0; i < branch; i += 1)
+            nodes.push(...buildTree(depth - 1, branch, id, `node-${current}`));
     }
     return nodes;
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const leaves = task.leaves ?? [4, 2, 7, 1, 8, 3, 6, 5, 2, 9, 4, 1, 7, 3, 6, 8, 2, 5, 4, 9, 1, 6, 3, 7, 5, 2, 8];
+    const leaves = task.leaves ?? [
+        4, 2, 7, 1, 8, 3, 6, 5, 2, 9, 4, 1, 7, 3, 6, 8, 2, 5, 4, 9, 1, 6, 3, 7, 5, 2, 8,
+    ];
     const players = Math.max(2, Math.min(4, Math.floor(task.players ?? 3)));
     const counter = { value: 0 };
     const nodes = buildTree(3, 3, counter, null);
@@ -67,7 +75,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         list.push(node.id);
         children.set(parent, list);
     }
-    const leafIds = nodes.filter((node) => (children.get(node.id) ?? []).length === 0).map((node) => node.id);
+    const leafIds = nodes
+        .filter((node) => (children.get(node.id) ?? []).length === 0)
+        .map((node) => node.id);
     leafIds.forEach((id, index) => {
         const node = byId.get(id);
         if (node) node.label = String(leaves[index] ?? 0);
@@ -86,7 +96,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let value = depth % players === 0 ? -Infinity : Infinity;
         for (const child of kids) {
             const childValue = evaluate(child, depth + 1);
-            value = depth % players === 0 ? Math.max(value, childValue) : Math.min(value, childValue);
+            value =
+                depth % players === 0 ? Math.max(value, childValue) : Math.min(value, childValue);
         }
         if (node) node.label = String(value);
         events.push({ id: nodeId, value, depth });
@@ -106,21 +117,51 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: nodes.map((node) => ({ ...node })),
+        edges: [],
+        description: `Mark each internal node with the player whose turn it is (depth mod ${players}).`,
+        codeLineNumber: 1,
+        layout: "tree",
+        meta: { players, nodes: nodes.length },
+    };
+    step += 1;
+
     for (const event of events) {
         const node = byId.get(event.id);
+        const isLeaf = (children.get(event.id) ?? []).length === 0;
         if (node) node.state = "comparing";
         yield {
             stepNumber: step,
             entities: nodes.map((node) => ({ ...node })),
             edges: [],
             description: `Node ${event.id} at depth ${event.depth} (player ${event.depth % players}) backs up ${event.value}.`,
-            codeLineNumber: event.depth === 0 ? 5 : 4,
+            codeLineNumber:
+                event.depth === 0 ? 2 : isLeaf ? 4 : event.depth % players === 0 ? 2 : 3,
             layout: "tree",
-            meta: { node: event.id, player: event.depth % players, value: event.value, players },
+            meta: {
+                node: event.id,
+                player: event.depth % players,
+                value: event.value,
+                players,
+                leaf: isLeaf,
+            },
         };
         step += 1;
         if (node) node.state = "sorted";
     }
+
+    yield {
+        stepNumber: step,
+        entities: nodes.map((node) => ({ ...node })),
+        edges: [],
+        description: `The root has a fully backed-up value (${value}); the paranoid minimax is complete.`,
+        codeLineNumber: 5,
+        layout: "tree",
+        meta: { value, players, evaluated: events.length },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

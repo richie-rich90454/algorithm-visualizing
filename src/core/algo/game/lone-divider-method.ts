@@ -87,8 +87,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     while (active.length > 0) {
         let winner = active[0]!;
         let winnerStop = pointFor(intervals[winner]!, lo, share);
+        yield frame(
+            `Player ${winner} would call when the knife reaches ${winnerStop.toFixed(2)}.`,
+            1,
+            assignments.length,
+        );
+        step += 1;
         for (const j of active.slice(1)) {
             const stop = pointFor(intervals[j]!, lo, share);
+            yield frame(
+                `Player ${j} would call when the knife reaches ${stop.toFixed(2)}.`,
+                1,
+                assignments.length,
+            );
+            step += 1;
             if (stop < winnerStop) {
                 winner = j;
                 winnerStop = stop;
@@ -110,12 +122,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         active = active.filter((k) => k !== winner);
         lo = winnerStop;
         yield frame(
-            `Player ${winner} takes the piece and leaves the rest.`,
-            4,
+            `Player ${winner} takes the piece from ${lo.toFixed(2)} to ${winnerStop.toFixed(2)}.`,
+            3,
             assignments.length - 1,
         );
         step += 1;
+
+        yield frame(
+            `Advance the cut to ${lo.toFixed(2)} and repeat with ${active.length} player(s) remaining.`,
+            4,
+            -1,
+        );
+        step += 1;
     }
+
+    yield frame(`Repeat stops: all ${assignments.length} players are served.`, 5, -1);
+    step += 1;
 
     yield frame(
         `Done: every player received at least ${share.toFixed(3)} by their own valuation.`,

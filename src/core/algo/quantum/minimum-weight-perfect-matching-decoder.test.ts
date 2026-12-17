@@ -46,10 +46,34 @@ function checkFrames(frames: VisualFrame[]): void {
 describe("MinimumWeightPerfectMatchingDecoder", () => {
     it("matches an independent bitmask DP on several defect sets", () => {
         const cases: Array<Array<[number, number]>> = [
-            [[0, 0], [0, 3], [4, 1], [4, 4]],
-            [[0, 0], [2, 0], [0, 2], [5, 5]],
-            [[1, 1], [1, 4], [4, 1], [4, 4], [7, 2], [7, 6]],
-            [[0, 0], [1, 2], [3, 1], [5, 5], [2, 6], [8, 8]],
+            [
+                [0, 0],
+                [0, 3],
+                [4, 1],
+                [4, 4],
+            ],
+            [
+                [0, 0],
+                [2, 0],
+                [0, 2],
+                [5, 5],
+            ],
+            [
+                [1, 1],
+                [1, 4],
+                [4, 1],
+                [4, 4],
+                [7, 2],
+                [7, 6],
+            ],
+            [
+                [0, 0],
+                [1, 2],
+                [3, 1],
+                [5, 5],
+                [2, 6],
+                [8, 8],
+            ],
         ];
         for (const defects of cases) {
             const frames = [...mod.run({ defects })];
@@ -63,7 +87,12 @@ describe("MinimumWeightPerfectMatchingDecoder", () => {
     });
 
     it("respects the distance limit", () => {
-        const defects: Array<[number, number]> = [[0, 0], [0, 1], [9, 9], [9, 8]];
+        const defects: Array<[number, number]> = [
+            [0, 0],
+            [0, 1],
+            [9, 9],
+            [9, 8],
+        ];
         const frames = [...mod.run({ defects, maxDistance: 2 })];
         checkFrames(frames);
         expect(frames[frames.length - 1]!.meta["totalWeight"]).toBe(2);
@@ -73,7 +102,7 @@ describe("MinimumWeightPerfectMatchingDecoder", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(6);
+        expect(count).toBe(9);
         expect(generator.next().done).toBe(true);
     });
 });

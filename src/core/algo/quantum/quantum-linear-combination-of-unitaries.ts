@@ -75,13 +75,14 @@ function norm(vector: number[]): number {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as LcuInput | null) ?? {};
     const initial = Math.max(0, Math.min(3, Math.floor(Number(task.initial ?? 0)) || 0));
-    const given = Array.isArray(task.terms) && task.terms.length > 0
-        ? task.terms
-        : [
-              { pauli: "II", coefficient: 0.5 },
-              { pauli: "XX", coefficient: 0.3 },
-              { pauli: "ZZ", coefficient: 0.2 },
-          ];
+    const given =
+        Array.isArray(task.terms) && task.terms.length > 0
+            ? task.terms
+            : [
+                  { pauli: "II", coefficient: 0.5 },
+                  { pauli: "XX", coefficient: 0.3 },
+                  { pauli: "ZZ", coefficient: 0.2 },
+              ];
     const terms = given.slice(0, 8).map((term) => ({
         pauli: String(term.pauli ?? "II").slice(0, 2),
         coefficient: Number(term.coefficient ?? 0),
@@ -96,13 +97,53 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Starting from basis state |${initial.toString(2).padStart(2, "0")}> with ${terms.length} weighted unitaries.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { terms: terms.length, lambda: 0, amplitudes: [...start], probabilities: start.map((a) => a * a), initial },
+        meta: {
+            terms: terms.length,
+            lambda: 0,
+            amplitudes: [...start],
+            probabilities: start.map((a) => a * a),
+            initial,
+        },
     };
 
     const accumulated = [0, 0, 0, 0];
     let step = 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(accumulated, "idle"),
+        edges: [],
+        description: "Initialize the accumulated vector to zero.",
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            terms: terms.length,
+            lambda: 0,
+            amplitudes: [...accumulated],
+            probabilities: [],
+            initial,
+        },
+    };
+    step += 1;
     for (const [index, term] of terms.entries()) {
-        const contribution = applyPauli(term.pauli, start).map((value) => value * term.coefficient);
+        const applied = applyPauli(term.pauli, start);
+        yield {
+            stepNumber: step,
+            entities: makeBars(applied, "comparing"),
+            edges: [],
+            description: `Term ${index + 1}: apply ${term.pauli} to the input vector.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                terms: terms.length,
+                lambda: 0,
+                amplitudes: applied,
+                probabilities: applied.map((a) => a * a),
+                initial,
+                termIndex: index,
+            },
+        };
+        step += 1;
+        const contribution = applied.map((value) => value * term.coefficient);
         contribution.forEach((value, i) => {
             accumulated[i] = (accumulated[i] ?? 0) + value;
         });
@@ -110,14 +151,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeBars(contribution, "comparing"),
             edges: [],
-            description: `Term ${index + 1}: ${term.coefficient.toFixed(3)} times ${term.pauli} applied to the input contributes this vector.`,
-            codeLineNumber: 2,
+            description: `Term ${index + 1}: ${term.coefficient.toFixed(3)} times ${term.pauli} contributes this vector; accumulator is now (${accumulated.map((v) => v.toFixed(3)).join(", ")}).`,
+            codeLineNumber: 3,
             layout: "array",
             meta: {
                 terms: terms.length,
                 lambda: 0,
                 amplitudes: contribution,
                 probabilities: contribution.map((a) => a * a),
+                accumulated: [...accumulated],
                 initial,
                 termIndex: index,
             },
@@ -134,7 +176,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `The weighted sum has norm lambda = ${lambda.toFixed(4)} before normalization.`,
         codeLineNumber: 4,
         layout: "array",
-        meta: { terms: terms.length, lambda, amplitudes: [...accumulated], probabilities: accumulated.map((a) => a * a), initial },
+        meta: {
+            terms: terms.length,
+            lambda,
+            amplitudes: [...accumulated],
+            probabilities: accumulated.map((a) => a * a),
+            initial,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(normalized, "comparing"),
+        edges: [],
+        description: `Divide every amplitude by lambda = ${lambda.toFixed(4)} to normalize.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            terms: terms.length,
+            lambda,
+            amplitudes: normalized,
+            probabilities: normalized.map((a) => a * a),
+            initial,
+        },
     };
     step += 1;
 

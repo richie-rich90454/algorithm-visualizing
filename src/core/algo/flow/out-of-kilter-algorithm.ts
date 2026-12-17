@@ -183,7 +183,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const end = increase ? a.u : a.v;
         const { dist, pred } = shortest(start, end, target);
 
-        if (step - lastFrameStep >= 4) {
+        if (repairs === 1 || step - lastFrameStep >= 4) {
             yield {
                 stepNumber: step++,
                 entities: nodeEntities(names, piMap(), new Map([[start, "active" as EntityState]])),

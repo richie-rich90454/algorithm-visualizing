@@ -64,18 +64,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(`Public project costing ${cost} with ${n} reported values.`, 0, -1);
     step += 1;
-    yield frame(`Total value ${total} ${build ? "reaches" : "misses"} the cost; decision is ${build ? "build" : "do not build"}.`, 2, -1);
+    yield frame(`Total reported value is ${total}.`, 1, -1);
+    step += 1;
+    yield frame(
+        `Total value ${total} ${build ? "reaches" : "misses"} the cost; decision is ${build ? "build" : "do not build"}.`,
+        2,
+        -1,
+    );
     step += 1;
 
     for (let i = 0; i < n; i += 1) {
         const others = total - (values[i] ?? 0);
+        yield frame(`Agent ${i}: without them the others value ${others}.`, 3, i);
+        step += 1;
         yield frame(
-            `Agent ${i}: without them others value ${others}; VCG payment ${payments[i]}.`,
+            `Agent ${i}: ${(build && others < cost) || (!build && others >= cost) ? "pivotal" : "not pivotal"}, so VCG payment ${payments[i]}.`,
             4,
             i,
         );
         step += 1;
     }
+
+    yield frame(
+        `Record the payments [${payments.join(", ")}] and resulting welfare ${total - (build ? cost : 0)}.`,
+        5,
+        -1,
+    );
+    step += 1;
 
     yield frame(
         `Done: ${build ? "build" : "reject"} with welfare ${total - (build ? cost : 0)} and payments [${payments.join(", ")}].`,

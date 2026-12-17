@@ -41,7 +41,11 @@ function bars(probs: number[], highlight: number[], target: number[]): VisualEnt
         type: "bar" as const,
         label: `|${index.toString(2).padStart(Math.log2(probs.length), "0")}>: ${p.toFixed(3)}`,
         value: p,
-        state: (highlight.includes(index) ? "active" : Math.abs(p - (target[index] ?? 0)) < 1e-9 ? "sorted" : "idle") as VisualEntity["state"],
+        state: (highlight.includes(index)
+            ? "active"
+            : Math.abs(p - (target[index] ?? 0)) < 1e-9
+              ? "sorted"
+              : "idle") as VisualEntity["state"],
         x: index,
         y: 0,
         width: 0,
@@ -58,14 +62,18 @@ function normalize(input: number[]): number[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { probs?: number[] } | null) ?? {};
-    const raw = Array.isArray(task.probs) && task.probs.length >= 2 ? task.probs.slice(0, 8) : [0.4, 0.1, 0.3, 0.2];
+    const raw =
+        Array.isArray(task.probs) && task.probs.length >= 2
+            ? task.probs.slice(0, 8)
+            : [0.4, 0.1, 0.3, 0.2];
     let size = 1;
     while (size < raw.length) {
         size *= 2;
     }
     const target = normalize([...raw, ...new Array<number>(size - raw.length).fill(0)]);
     const state = new Array<number>(size).fill(0);
-    const snapshots: Array<{ probs: number[]; highlight: number[]; start: number; len: number }> = [];
+    const snapshots: Array<{ probs: number[]; highlight: number[]; start: number; len: number }> =
+        [];
 
     const build = (start: number, len: number): number[] => {
         if (len === 1) {
@@ -112,6 +120,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     build(0, size);
 
     let step = 0;
+    const half = size / 2;
+    const leftMassRoot = target.slice(0, half).reduce((sum, p) => sum + p, 0);
+    const rightMassRoot = target.slice(half).reduce((sum, p) => sum + p, 0);
     yield {
         stepNumber: step,
         entities: bars(new Array<number>(size).fill(0), [], target),
@@ -120,6 +131,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         codeLineNumber: 0,
         layout: "array",
         meta: { outcomes: size, target: [...target] },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(target, [], target),
+        edges: [],
+        description: `Pad the ${raw.length}-outcome target to ${size} outcomes with zeros and normalize.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { outcomes: size, target: [...target] },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(target, [], target),
+        edges: [],
+        description: "Recurse on the left and right halves of the outcome set, depth first.",
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { outcomes: size, target: [...target] },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(
+            target,
+            Array.from({ length: size }, (_, i) => i),
+            target,
+        ),
+        edges: [],
+        description: `At the root node: left mass ${leftMassRoot.toFixed(3)} and right mass ${rightMassRoot.toFixed(3)} set the first rotation.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { outcomes: size, leftMass: leftMassRoot, rightMass: rightMassRoot },
     };
     step += 1;
 
@@ -132,12 +180,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: bars(snap.probs, snap.highlight, target),
             edges: [],
-            description: i === snapshots.length - 1
-                ? `Final rotation sets the amplitudes so measurement matches the target distribution.`
-                : `Rotation at partition starting at index ${snap.start} splits amplitude mass across ${snap.len} outcomes.`,
+            description:
+                i === snapshots.length - 1
+                    ? `Final rotation sets the amplitudes so measurement matches the target distribution.`
+                    : `Rotation at partition starting at index ${snap.start} splits amplitude mass across ${snap.len} outcomes.`,
             codeLineNumber: i === snapshots.length - 1 ? 5 : 3,
             layout: "array",
-            meta: { outcomes: size, rotation: i + 1, start: snap.start, len: snap.len, target: [...target] },
+            meta: {
+                outcomes: size,
+                rotation: i + 1,
+                start: snap.start,
+                len: snap.len,
+                target: [...target],
+            },
         };
         step += 1;
     }

@@ -104,6 +104,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { size, marks: [...marks], threats },
     };
     step += 1;
+    if (threats.length > 0) {
+        yield {
+            stepNumber: step,
+            entities: boardCells(size, marks, new Set(threats)),
+            edges: [],
+            description: `${threats.length} winning square(s) found, so the quiet-position branch does not apply.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { size, marks: [...marks], threats, quiet: false },
+        };
+        step += 1;
+    }
     if (threats.length === 0) {
         yield {
             stepNumber: step,

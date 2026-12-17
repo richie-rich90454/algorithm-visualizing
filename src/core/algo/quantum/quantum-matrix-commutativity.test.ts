@@ -8,7 +8,7 @@ import mod from "./quantum-matrix-commutativity";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[]): void {
-    expect(frames.length).toBe(6);
+    expect(frames.length).toBe(9);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -39,16 +39,37 @@ function overlap(a: number[][], b: number[][]): number {
 }
 
 describe("Quantum Matrix Commutativity Test", () => {
-    const diagonalA = [[2, 0], [0, 3]];
-    const diagonalB = [[5, 0], [0, 7]];
-    const pauliX = [[0, 1], [1, 0]];
-    const pauliZ = [[1, 0], [0, -1]];
+    const diagonalA = [
+        [2, 0],
+        [0, 3],
+    ];
+    const diagonalB = [
+        [5, 0],
+        [0, 7],
+    ];
+    const pauliX = [
+        [0, 1],
+        [1, 0],
+    ];
+    const pauliZ = [
+        [1, 0],
+        [0, -1],
+    ];
 
     it("matches an independent commutator computation", () => {
         const cases: Array<[number[][], number[][]]> = [
             [diagonalA, diagonalB],
             [pauliX, pauliZ],
-            [[[1, 2], [3, 4]], [[0, 5], [6, 7]]],
+            [
+                [
+                    [1, 2],
+                    [3, 4],
+                ],
+                [
+                    [0, 5],
+                    [6, 7],
+                ],
+            ],
         ];
         for (const [a, b] of cases) {
             const frames = [...mod.run({ matrixA: a, matrixB: b })];

@@ -18,12 +18,14 @@ function winnerOf(bids: number[]): { winner: number; payment: number } {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { valuations?: number[]; bids?: number[] } | null) ?? {};
-    const valuations = Array.isArray(task.valuations) && task.valuations.length >= 2
-        ? task.valuations.map((v) => (typeof v === "number" && Number.isFinite(v) ? v : 0))
-        : [10, 7, 5];
-    const bids = Array.isArray(task.bids) && task.bids.length === valuations.length
-        ? task.bids.map((b) => (typeof b === "number" && Number.isFinite(b) ? b : 0))
-        : [...valuations];
+    const valuations =
+        Array.isArray(task.valuations) && task.valuations.length >= 2
+            ? task.valuations.map((v) => (typeof v === "number" && Number.isFinite(v) ? v : 0))
+            : [10, 7, 5];
+    const bids =
+        Array.isArray(task.bids) && task.bids.length === valuations.length
+            ? task.bids.map((b) => (typeof b === "number" && Number.isFinite(b) ? b : 0))
+            : [...valuations];
 
     const bars = (winner: number): VisualEntity[] =>
         valuations.map((v, i) => ({
@@ -32,27 +34,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             label: `B${i} bid ${bids[i]} val ${v}`,
             value: bids[i] ?? 0,
             state: (i === winner ? "sorted" : "idle") as EntityState,
-            x: 0, y: 0, width: 0, height: 0,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
             metadata: { index: i, bid: bids[i] ?? 0, valuation: v },
         }));
 
     let step = 0;
     yield {
-        stepNumber: step, entities: bars(-1), edges: [],
+        stepNumber: step,
+        entities: bars(-1),
+        edges: [],
         description: `Second-price auction with ${valuations.length} bidders; sealed bids are ${bids.join(", ")}.`,
-        codeLineNumber: 0, layout: "array",
+        codeLineNumber: 0,
+        layout: "array",
         meta: { bids: [...bids], valuations: [...valuations], bidders: valuations.length },
     };
     step += 1;
 
     const ranked = bids.map((b, i) => ({ b, i })).sort((x, y) => y.b - x.b || x.i - y.i);
+    yield {
+        stepNumber: step,
+        entities: bars(-1),
+        edges: [],
+        description: "Sort bids from highest to lowest, breaking ties by bidder index.",
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { ranked: ranked.map((e) => `${e.i}:${e.b}`), bids: [...bids] },
+    };
+    step += 1;
     for (let k = 0; k < ranked.length; k += 1) {
         const entry = ranked[k];
         if (!entry) continue;
         yield {
-            stepNumber: step, entities: bars(entry.i), edges: [],
+            stepNumber: step,
+            entities: bars(entry.i),
+            edges: [],
             description: `Ranking bids: position ${k + 1} is bidder ${entry.i} with bid ${entry.b}.`,
-            codeLineNumber: 2, layout: "array",
+            codeLineNumber: 2,
+            layout: "array",
             meta: { rank: k + 1, bidder: entry.i, bid: entry.b, bids: [...bids] },
         };
         step += 1;
@@ -60,24 +81,58 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const { winner, payment } = winnerOf(bids);
     const utility = winner < 0 ? 0 : (valuations[winner] ?? 0) - payment;
+    yield {
+        stepNumber: step,
+        entities: bars(winner),
+        edges: [],
+        description: `Award the item to bidder ${winner} and set the payment to the second-highest bid ${payment}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { winner, payment, bids: [...bids] },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(winner),
+        edges: [],
+        description: `Winner's surplus = valuation ${valuations[winner] ?? 0} minus payment ${payment} = ${utility}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { winner, payment, utility, bids: [...bids] },
+    };
+    step += 1;
     for (let i = 0; i < bids.length; i += 1) {
         const truthful = winnerOf(bids.map((b, k) => (k === i ? (valuations[i] ?? 0) : b)));
         const truthfulUtility = truthful.winner === i ? (valuations[i] ?? 0) - truthful.payment : 0;
         const currentUtility = winner === i ? (valuations[i] ?? 0) - payment : 0;
         yield {
-            stepNumber: step, entities: bars(winner), edges: [],
+            stepNumber: step,
+            entities: bars(winner),
+            edges: [],
             description: `Bidder ${i}: current surplus ${currentUtility}, surplus when bidding true value ${truthfulUtility}; truthful bidding is never worse.`,
-            codeLineNumber: 4, layout: "array",
+            codeLineNumber: 5,
+            layout: "array",
             meta: { bidder: i, currentUtility, truthfulUtility, winner, payment, bids: [...bids] },
         };
         step += 1;
     }
 
     yield {
-        stepNumber: step, entities: bars(winner), edges: [],
+        stepNumber: step,
+        entities: bars(winner),
+        edges: [],
         description: `Bidder ${winner} wins at the second price ${payment} and earns surplus ${utility}.`,
-        codeLineNumber: 6, layout: "array",
-        meta: { winner, payment, utility, bids: [...bids], valuations: [...valuations], optimal: winner },
+        codeLineNumber: 6,
+        layout: "array",
+        meta: {
+            winner,
+            payment,
+            utility,
+            bids: [...bids],
+            valuations: [...valuations],
+            optimal: winner,
+        },
     };
 }
 

@@ -12,7 +12,11 @@
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
 type Flag = "EXACT" | "LOWER" | "UPPER";
-interface Entry { value: number; depth: number; flag: Flag }
+interface Entry {
+    value: number;
+    depth: number;
+    flag: Flag;
+}
 
 function depthOf(size: number): number {
     let d = 0;
@@ -26,9 +30,14 @@ function depthOf(size: number): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { leaves?: number[] } | null) ?? {};
-    const supplied = Array.isArray(task.leaves) && task.leaves.length >= 2 ? task.leaves : [3, 5, 2, 6, 1, 4, 7, 2];
+    const supplied =
+        Array.isArray(task.leaves) && task.leaves.length >= 2
+            ? task.leaves
+            : [3, 5, 2, 6, 1, 4, 7, 2];
     const depth = depthOf(supplied.length);
-    const leaves = supplied.slice(0, 2 ** depth).map((v) => (typeof v === "number" && Number.isFinite(v) ? v : 0));
+    const leaves = supplied
+        .slice(0, 2 ** depth)
+        .map((v) => (typeof v === "number" && Number.isFinite(v) ? v : 0));
     const firstLeaf = 2 ** depth;
     const total = 2 ** (depth + 1) - 1;
     const table = new Map<string, Entry>();
@@ -53,7 +62,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             };
         });
 
-    const alphaBeta = (i: number, alpha0: number, beta0: number, isMax: boolean, d: number): number => {
+    const alphaBeta = (
+        i: number,
+        alpha0: number,
+        beta0: number,
+        isMax: boolean,
+        d: number,
+    ): number => {
         const key = `node-${i}`;
         probes += 1;
         const entry = table.get(key);
@@ -101,36 +116,103 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let step = 0;
     yield {
-        stepNumber: step, entities: cells(), edges: [],
+        stepNumber: step,
+        entities: cells(),
+        edges: [],
         description: `Transposition table on a depth-${depth} tree; each slot holds a value, depth, and bound flag.`,
-        codeLineNumber: 0, layout: "grid",
-        meta: { depth, leaves: [...leaves], slots: total, rows: 2, cols: 4, stores: 0, hits: 0, probes: 0 },
+        codeLineNumber: 0,
+        layout: "grid",
+        meta: {
+            depth,
+            leaves: [...leaves],
+            slots: total,
+            rows: 2,
+            cols: 4,
+            stores: 0,
+            hits: 0,
+            probes: 0,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: cells(),
+        edges: [],
+        description:
+            "Before searching a node, probe its table entry; the table is empty on the first pass, so every probe misses.",
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { pass: 1, stores, hits, probes, rows: 2, cols: 4 },
     };
     step += 1;
 
     const firstValue = alphaBeta(1, -Infinity, Infinity, true, depth);
     yield {
-        stepNumber: step, entities: cells(), edges: [],
-        description: `First search stored ${stores} node result(s), including root value ${firstValue}, in the table.`,
-        codeLineNumber: 4, layout: "grid",
+        stepNumber: step,
+        entities: cells(),
+        edges: [],
+        description:
+            "No cached bound settled the window, so the children were searched with alpha-beta.",
+        codeLineNumber: 3,
+        layout: "grid",
         meta: { pass: 1, value: firstValue, stores, hits, probes, rows: 2, cols: 4 },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: cells(),
+        edges: [],
+        description: `First search stored ${stores} node result(s), including root value ${firstValue}, classified as EXACT, LOWER or UPPER.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { pass: 1, value: firstValue, stores, hits, probes, rows: 2, cols: 4 },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: cells(),
+        edges: [],
+        description:
+            "Second pass probes the populated table: exact entries and conclusive bounds return immediately.",
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { pass: 2, stores, hits, probes, rows: 2, cols: 4 },
     };
     step += 1;
 
     const secondValue = alphaBeta(1, -Infinity, Infinity, true, depth);
     yield {
-        stepNumber: step, entities: cells(), edges: [],
-        description: `Second search reused ${hits} cached bound(s) and returned ${secondValue} without re-analyzing known positions.`,
-        codeLineNumber: 5, layout: "grid",
+        stepNumber: step,
+        entities: cells(),
+        edges: [],
+        description: `Second search reused ${hits} cached bound(s) and returned ${secondValue}; refreshed entries were stored with their depth and flag.`,
+        codeLineNumber: 5,
+        layout: "grid",
         meta: { pass: 2, value: secondValue, stores, hits, probes, rows: 2, cols: 4 },
     };
     step += 1;
 
     yield {
-        stepNumber: step, entities: cells(), edges: [],
+        stepNumber: step,
+        entities: cells(),
+        edges: [],
         description: `Both searches returned ${secondValue}; ${hits} probe(s) hit cached entries out of ${probes} total probes.`,
-        codeLineNumber: 6, layout: "grid",
-        meta: { value: secondValue, optimal: secondValue, firstValue, stores, hits, probes, entries: table.size, rows: 2, cols: 4 },
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: {
+            value: secondValue,
+            optimal: secondValue,
+            firstValue,
+            stores,
+            hits,
+            probes,
+            entries: table.size,
+            rows: 2,
+            cols: 4,
+        },
     };
 }
 
