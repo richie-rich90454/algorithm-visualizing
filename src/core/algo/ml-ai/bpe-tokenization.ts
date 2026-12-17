@@ -36,18 +36,22 @@ interface BpeInput {
     vocabTarget?: number;
 }
 
-function countPairs(corpus: string[][]): Map<string, { a: string; b: string; freq: number }> {
+function countPairs(
+    corpus: string[][],
+    frequencies: number[],
+): Map<string, { a: string; b: string; freq: number }> {
     const pairs = new Map<string, { a: string; b: string; freq: number }>();
-    for (const symbols of corpus) {
+    corpus.forEach((symbols, row) => {
+        const weight = frequencies[row] ?? 1;
         for (let i = 0; i + 1 < symbols.length; i += 1) {
             const a = symbols[i] ?? "";
             const b = symbols[i + 1] ?? "";
             const key = `${a}\u0000${b}`;
             const entry = pairs.get(key) ?? { a, b, freq: 0 };
-            entry.freq += 1;
+            entry.freq += weight;
             pairs.set(key, entry);
         }
-    }
+    });
     return pairs;
 }
 
@@ -113,6 +117,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                   { word: "widest", freq: 2 },
               ];
     const corpus = source.map((w) => [...w.word]);
+    const frequencies = source.map((w) => w.freq);
     const initialVocab = new Set(corpus.flat());
     const vocabTarget = Math.max(
         initialVocab.size,
@@ -166,7 +171,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
 
     while (initialVocab.size < vocabTarget) {
-        const pairs = countPairs(corpus);
+        const pairs = countPairs(corpus, frequencies);
         chosen = bestPair(pairs);
         if (!chosen) break;
         yield emit(undefined, `Counted ${pairs.size} distinct adjacent pair types.`, 2, "count");
@@ -203,7 +208,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
     }
 
-    const finalPairs = countPairs(corpus);
+    const finalPairs = countPairs(corpus, frequencies);
     yield emit(
         undefined,
         `Done: ${initialVocab.size} symbols, ${finalPairs.size} adjacent pair types remaining.`,

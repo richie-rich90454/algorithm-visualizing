@@ -7,20 +7,27 @@ import { describe, expect, it } from "vitest";
 import mod from "./bpe-tokenization";
 import type { VisualFrame } from "@/types";
 
-interface CorpusWord { word: string; freq: number }
+interface CorpusWord {
+    word: string;
+    freq: number;
+}
 
-function countPairs(corpus: string[][]): Map<string, { a: string; b: string; freq: number }> {
+function countPairs(
+    corpus: string[][],
+    frequencies: number[],
+): Map<string, { a: string; b: string; freq: number }> {
     const pairs = new Map<string, { a: string; b: string; freq: number }>();
-    for (const symbols of corpus) {
+    corpus.forEach((symbols, row) => {
+        const weight = frequencies[row] ?? 1;
         for (let i = 0; i + 1 < symbols.length; i += 1) {
             const a = symbols[i] ?? "";
             const b = symbols[i + 1] ?? "";
             const key = `${a}\u0000${b}`;
             const entry = pairs.get(key) ?? { a, b, freq: 0 };
-            entry.freq += 1;
+            entry.freq += weight;
             pairs.set(key, entry);
         }
-    }
+    });
     return pairs;
 }
 
@@ -36,11 +43,12 @@ function bestPair(pairs: Map<string, { a: string; b: string; freq: number }>) {
 
 function reference(corpusIn: CorpusWord[], vocabTarget: number) {
     const corpus = corpusIn.map((w) => [...w.word]);
+    const frequencies = corpusIn.map((w) => w.freq);
     const vocab = new Set(corpus.flat());
     const merges: Array<{ a: string; b: string; freq: number }> = [];
     const pairHistory: Array<Map<string, { a: string; b: string; freq: number }>> = [];
     while (vocab.size < vocabTarget) {
-        const pairs = countPairs(corpus);
+        const pairs = countPairs(corpus, frequencies);
         const best = bestPair(pairs);
         if (!best) break;
         pairHistory.push(pairs);
@@ -86,8 +94,21 @@ describe("BytePairEncoding", () => {
     it("matches an independent BPE merge sequence on several corpora", () => {
         const cases = [
             { corpus, vocabTarget: 14 },
-            { corpus: [{ word: "abab", freq: 3 }, { word: "abac", freq: 2 }, { word: "baba", freq: 4 }], vocabTarget: 9 },
-            { corpus: [{ word: "aaa", freq: 2 }, { word: "aa", freq: 5 }], vocabTarget: 5 },
+            {
+                corpus: [
+                    { word: "abab", freq: 3 },
+                    { word: "abac", freq: 2 },
+                    { word: "baba", freq: 4 },
+                ],
+                vocabTarget: 9,
+            },
+            {
+                corpus: [
+                    { word: "aaa", freq: 2 },
+                    { word: "aa", freq: 5 },
+                ],
+                vocabTarget: 5,
+            },
         ];
         for (const testCase of cases) {
             const frames = [...mod.run(testCase)];
@@ -104,6 +125,13 @@ describe("BytePairEncoding", () => {
                 expect(Number(frame.meta["pairFreq"])).toBe(expected.merges[i]?.freq);
             });
         }
+    });
+
+    it("weights pair counts by word frequency: l-o appears 5 + 2 = 7 times", () => {
+        const frames = [...mod.run({ corpus, vocabTarget: 14 })];
+        const firstSelect = frames.find((f) => f.meta["phase"] === "select");
+        expect(firstSelect?.meta["pair"]).toEqual(["l", "o"]);
+        expect(firstSelect?.meta["pairFreq"]).toBe(7);
     });
 
     it("always chooses a maximum-frequency adjacent pair", () => {

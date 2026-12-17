@@ -57,16 +57,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [0, 0, 4, 4],
         [2, 2, 2],
     ];
-    const predictions = samples.map((sample) =>
-        mean(sample.map((idx) => values[idx] ?? 0)),
-    );
+    const predictions = samples.map((sample) => mean(sample.map((idx) => values[idx] ?? 0)));
     const aggregate = mean(predictions);
     const state = (s: EntityState, n: number): EntityState[] => new Array<EntityState>(n).fill(s);
     let step = 0;
 
     yield {
         stepNumber: step,
-        entities: bars(values, state("idle", values.length), values.map((v) => v.toFixed(2))),
+        entities: bars(
+            values,
+            state("idle", values.length),
+            values.map((v) => v.toFixed(2)),
+        ),
         edges: [],
         description: `Bagging with ${samples.length} bootstrap replicates over ${values.length} training values.`,
         codeLineNumber: 0,
@@ -77,18 +79,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(values, state("comparing", values.length), values.map((v) => v.toFixed(2))),
+        entities: bars(
+            values,
+            state("comparing", values.length),
+            values.map((v) => v.toFixed(2)),
+        ),
         edges: [],
         description: "Each replicate draws its rows with replacement from the training set.",
         codeLineNumber: 1,
         layout: "array",
-        meta: { n: values.length, bootstraps: samples.length, sampleSizes: samples.map((s) => s.length) },
+        meta: {
+            n: values.length,
+            bootstraps: samples.length,
+            sampleSizes: samples.map((s) => s.length),
+        },
     };
     step += 1;
 
     yield {
         stepNumber: step,
-        entities: bars(values, state("active", values.length), values.map((v) => v.toFixed(2))),
+        entities: bars(
+            values,
+            state("active", values.length),
+            values.map((v) => v.toFixed(2)),
+        ),
         edges: [],
         description: "Fit the base estimator (the mean) on each bootstrap sample.",
         codeLineNumber: 2,
@@ -99,9 +113,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(predictions, state("active", predictions.length), predictions.map((v) => v.toFixed(3))),
+        entities: bars(
+            predictions,
+            state("active", predictions.length),
+            predictions.map((v) => v.toFixed(3)),
+        ),
         edges: [],
-        description: "Fit the base estimator on each sample and collect one prediction per replicate.",
+        description:
+            "Fit the base estimator on each sample and collect one prediction per replicate.",
         codeLineNumber: 3,
         layout: "array",
         meta: { n: values.length, bootstraps: samples.length, predictions },
@@ -110,12 +129,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(predictions, state("sorted", predictions.length), predictions.map((v) => v.toFixed(3))),
+        entities: bars(
+            predictions,
+            state("sorted", predictions.length),
+            predictions.map((v) => v.toFixed(3)),
+        ),
         edges: [],
         description: `Average the replicate predictions into the bagged estimate ${aggregate.toFixed(4)}.`,
         codeLineNumber: 4,
         layout: "array",
-        meta: { n: values.length, bootstraps: samples.length, predictions, aggregate, converged: true },
+        meta: {
+            n: values.length,
+            bootstraps: samples.length,
+            predictions,
+            aggregate,
+            converged: true,
+        },
     };
 }
 
@@ -142,7 +171,7 @@ const module: AlgorithmModule = {
             "Efron and Tibshirani, An Introduction to the Bootstrap, 1993",
         ],
         workedExample:
-            "Training values 1 through 5 are resampled into four replicates whose means are 3, 2, 3, and 3. Bagging averages these to 2.75. Each replicate saw a slightly different data set, and the average is more stable than relying on any one of them alone.",
+            "Training values 1 through 5 are resampled into four replicates: all five values, the middle three, two copies each of the first and last value, and three copies of the middle value. Their means are 3, 3, 3, and 3, so bagging averages them to 3. Each replicate saw a different data set, yet the averaged estimate stays stable.",
     },
     id: "bagging",
     name: "Bagging",
