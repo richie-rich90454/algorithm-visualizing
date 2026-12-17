@@ -125,6 +125,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let solvedWith = 0;
     let focus = "";
     let rejected = "";
+    // shortcut: backtracking over V + E elements is exponential, so cap the work.
+    const MAX_WORK = 20000;
+    let work = 0;
+    let exhausted = false;
 
     const paint = (): void => {
         for (const node of nodes) {
@@ -194,6 +198,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     function* search(index: number): Generator<VisualFrame, boolean, unknown> {
+        if (work >= MAX_WORK) {
+            exhausted = true;
+            return false;
+        }
+        work += 1;
         if (index === elements.length) {
             solvedWith = colorsTried;
             yield snap(`All ${elements.length} elements colored with ${colorsTried} colors.`, 6);
@@ -229,6 +238,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         colorsTried = k;
         color.clear();
         if (yield* search(0)) break;
+        if (exhausted) {
+            yield snap(`Search budget exhausted while trying ${k} colors.`, 7);
+            break;
+        }
         yield snap(
             k < maxColors
                 ? `${k} colors are not enough - increase to ${k + 1}.`
@@ -252,10 +265,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap(
         solvedWith > 0
             ? `Total chromatic number is ${solvedWith}.`
-            : `No total coloring found with at most ${maxColors} colors.`,
+            : exhausted
+              ? `Search capped after ${MAX_WORK} steps; no total chromatic number was decided.`
+              : `No total coloring found with at most ${maxColors} colors.`,
         8,
         {
             totalChromaticNumber: solvedWith,
+            exhausted,
             vertexColors,
             edgeColors,
         },
@@ -272,7 +288,7 @@ const module: AlgorithmModule = {
             "The number of colors never decreases during a run.",
         ],
         correctness:
-            "The conflict relation lists exactly the pairs a total coloring must separate, so a proper coloring of the conflict graph is a total coloring of the original graph and vice versa. The backtracking search enumerates colorings in increasing k and keeps the first complete one, which is therefore optimal. Vizing-style bounds guarantee the search range max degree + 1 through max degree + 2 always contains a solution.",
+            "The conflict relation lists exactly the pairs a total coloring must separate, so a proper coloring of the conflict graph is a total coloring of the original graph and vice versa. The backtracking search enumerates colorings in increasing k and keeps the first complete one, which is therefore optimal. The total coloring conjecture predicts that max degree + 2 colors always suffice, and the search keeps raising k until it succeeds.",
         complexityRationale:
             "There are at most k^(V+E) assignments. Each assignment tests the conflict list of one element, whose total size is O(V + E), so the running time is O(k^(V+E) * (V + E)). The element, conflict, and color tables all use O(V + E) space.",
         uses: [

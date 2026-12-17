@@ -131,6 +131,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const states: EntityState[] = labels.map(() => "idle");
     let step = 0;
     let certificates = 0;
+    // shortcut: the subset scan is 2^n, so cap the number of examined subsets;
+    // the default input is far below the cap.
+    const MAX_SUBSETS = 4096;
+    let examined = 0;
+    let exhausted = false;
 
     const snap = (
         description: string,
@@ -151,10 +156,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         size: 0,
     });
 
-    for (let mask = 0; mask < 1 << n; mask += 1) {
+    const maskLimit = n >= 31 ? Number.POSITIVE_INFINITY : 1 << n;
+    for (let mask = 0; mask < maskLimit; mask += 1) {
         const subset: number[] = [];
         for (let v = 0; v < n; v += 1) if ((mask >> v) & 1) subset.push(v);
         if (subset.length < 5 || subset.length % 2 === 0) continue;
+        if (examined >= MAX_SUBSETS || n >= 31) {
+            exhausted = true;
+            break;
+        }
+        examined += 1;
 
         const name = subset.map((v) => labels[v]).join(", ");
         for (let v = 0; v < n; v += 1) states[v] = subset.includes(v) ? "comparing" : "idle";
@@ -201,13 +212,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    for (let v = 0; v < n; v += 1) states[v] = certificates === 0 ? "sorted" : "error";
+    for (let v = 0; v < n; v += 1) {
+        states[v] = certificates > 0 ? "error" : exhausted ? "unvisited" : "sorted";
+    }
     yield snap(
-        certificates === 0
-            ? "No odd hole or odd antihole exists, so the graph is perfect."
-            : `${certificates} certificate(s) found, so the graph is not perfect.`,
+        certificates > 0
+            ? `${certificates} certificate(s) found, so the graph is not perfect.`
+            : exhausted
+              ? `Search capped after ${examined} odd subset(s): no certificate so far, perfectness is undecided.`
+              : "No odd hole or odd antihole exists, so the graph is perfect.",
         5,
-        { perfect: certificates === 0 },
+        { perfect: certificates === 0 && !exhausted, exhausted },
     );
 }
 

@@ -181,7 +181,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: edges.length,
     });
 
-    const masks = Array.from({ length: 1 << vertices.length }, (_, mask) => mask).sort(
+    // shortcut: subset enumeration is 2^V, so cap it; the default input is small.
+    const total = vertices.length >= 31 ? Number.POSITIVE_INFINITY : 1 << vertices.length;
+    const limit = Math.min(total, 1 << 12);
+    const exhausted = limit < total;
+    const masks = Array.from({ length: limit }, (_, mask) => mask).sort(
         (a, b) => popcount(a) - popcount(b) || a - b,
     );
     let best: number | null = null;
@@ -231,17 +235,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     if (best === null) {
-        yield snapshot("No total dominating set exists because some vertex is isolated.", 6, {
-            totalDominationNumber: -1,
-        });
+        yield snapshot(
+            exhausted
+                ? `No total dominating set found in the first ${limit} subsets; the search is capped.`
+                : "No total dominating set exists because some vertex is isolated.",
+            6,
+            { totalDominationNumber: -1, exhausted },
+        );
         return;
     }
 
     paintCandidate(best, best);
-    yield snapshot(`Done: the total domination number is ${popcount(best)}.`, 6, {
-        totalDominationNumber: popcount(best),
-        optimal: members(best),
-    });
+    yield snapshot(
+        exhausted
+            ? `Best total dominating set found has size ${popcount(best)} (search capped at ${limit} subsets).`
+            : `Done: the total domination number is ${popcount(best)}.`,
+        6,
+        {
+            totalDominationNumber: popcount(best),
+            optimal: members(best),
+            exhausted,
+        },
+    );
 }
 
 const module: AlgorithmModule = {

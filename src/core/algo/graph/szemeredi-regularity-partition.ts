@@ -207,6 +207,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap("Empty graph – the empty partition is regular.", 9, { irregularPairs: 0 });
         return;
     }
+    // shortcut: the exact regularity test enumerates 2^|X| · 2^|Y| subpairs, so cap n.
+    if (n > 16) {
+        yield snap(`Too many vertices (${n}) for the exact subpair test; the cap is 16.`, 9, {
+            capped: true,
+            vertices: n,
+        });
+        return;
+    }
 
     let irregularCount = 0;
     let energy = 0;

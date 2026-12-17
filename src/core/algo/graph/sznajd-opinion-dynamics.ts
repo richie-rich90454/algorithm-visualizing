@@ -41,7 +41,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { opinions?: number[]; closed?: boolean; rounds?: number } | null) ?? {};
     const opinions = (task.opinions ?? DEFAULT_OPINIONS).map((value) => (value >= 0 ? 1 : -1));
     const closed = task.closed ?? true;
-    const roundLimit = Math.max(1, Math.floor(task.rounds ?? 10));
+    const roundLimit = Math.min(100, Math.max(1, Math.floor(task.rounds ?? 10)));
     const n = opinions.length;
 
     const labels = opinions.map((_value, i) => String(i));

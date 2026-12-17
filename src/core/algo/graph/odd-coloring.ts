@@ -37,6 +37,9 @@ import type { AlgorithmModule, EntityState, VisualFrame } from "@/types";
 import { makeGraphEdges, makeGraphNodes } from "./graph-util";
 
 const COLOR_STATES: EntityState[] = ["sorted", "visited", "comparing", "highlight", "pivot"];
+// shortcut: the backtracking search is exponential in the vertex count, so it stops
+// after this many attempts; the default input finishes far below the limit.
+const MAX_TRIES = 10000;
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { graph?: Record<string, string[]>; colors?: number } | null) ?? {};
@@ -73,6 +76,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const colorOf = new Map<string, number>();
     let step = 0;
     let tries = 0;
+    let exhausted = false;
 
     const snap = (
         message: string,
@@ -153,8 +157,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     function* search(position: number): Generator<VisualFrame, boolean, unknown> {
         if (position === order.length) return true;
+        if (tries >= MAX_TRIES) {
+            exhausted = true;
+            return false;
+        }
         const vertex = order[position] as string;
         for (let color = 0; color < k; color += 1) {
+            if (exhausted) return false;
             tries += 1;
             paint(vertex, color);
             yield snap(`Try color ${color} for ${vertex}.`, 1);
@@ -203,9 +212,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap(
         found
             ? `Odd coloring found: ${labels.map((l, i) => `${l}=${coloring[i]}`).join(", ")}.`
-            : `No odd coloring exists with ${k} colors; the search space is exhausted.`,
+            : exhausted
+              ? `Search budget of ${MAX_TRIES} attempts exhausted without finding an odd coloring; existence is undecided.`
+              : `No odd coloring exists with ${k} colors; the search space is exhausted.`,
         7,
-        { found },
+        { found, exhausted },
     );
 }
 

@@ -42,7 +42,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     const vertices = Object.keys(adjacency).sort();
     const maxIterations =
-        typeof task.maxIterations === "number" ? Math.max(1, Math.floor(task.maxIterations)) : 240;
+        typeof task.maxIterations === "number"
+            ? Math.min(2000, Math.max(1, Math.floor(task.maxIterations)))
+            : 240;
     const edgeList: Array<[string, string]> = [];
     const seen = new Set<string>();
     for (const a of vertices) {

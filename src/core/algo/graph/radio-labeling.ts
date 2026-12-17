@@ -106,6 +106,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     let tries = 0;
     let rejections = 0;
+    // shortcut: the span search is exponential, so cap the label trials.
+    const MAX_TRIES = 20000;
+    let exhausted = false;
 
     const nodes: VisualEntity[] = labels.map((label) => ({
         id: `node-${label}`,
@@ -227,6 +230,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     used.clear();
 
     function* search(index: number): Generator<VisualFrame, void, unknown> {
+        if (exhausted) return;
         if (index === order.length) {
             let span = -1;
             for (const value of assigned.values()) span = Math.max(span, value);
@@ -242,6 +246,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const limit = bestSpan - 1;
         for (let label = 0; label <= limit; label += 1) {
             if (used.has(label)) continue;
+            if (tries >= MAX_TRIES) {
+                exhausted = true;
+                return;
+            }
             tries += 1;
             let fits = true;
             for (const [other, otherLabel] of assigned) {
@@ -277,10 +285,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     current = null;
     yield snapshot(
-        `Done: minimum-span radio labeling with span ${bestSpan}: ${labelsText(best)}.`,
+        `Done: ${exhausted ? "best" : "minimum-span"} radio labeling with span ${bestSpan}: ${labelsText(best)}${exhausted ? " (search capped)" : ""}.`,
         6,
         {
-            optimal: true,
+            optimal: !exhausted,
+            exhausted,
         },
     );
 }

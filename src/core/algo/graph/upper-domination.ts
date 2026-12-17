@@ -93,6 +93,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const count = new Map<string, number>(safeLabels.map((label) => [label, 0]));
     const chosen: string[] = [];
     let best: string[] = [];
+    // shortcut: the subset search is 2^n, so cap the number of search nodes.
+    const MAX_WORK = 20000;
+    let work = 0;
+    let exhausted = false;
     let step = 0;
     let active: string | null = null;
     let pruned = false;
@@ -152,6 +156,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     function* search(index: number): Generator<VisualFrame, void, unknown> {
+        work += 1;
+        if (work > MAX_WORK) {
+            exhausted = true;
+            return;
+        }
         if (chosen.length + (n - index) <= best.length) {
             pruned = true;
             active = index < n ? (safeLabels[index] ?? null) : null;
@@ -209,9 +218,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     pruned = false;
     minimal = false;
     yield snap(
-        `Upper domination number is ${best.length}: {${best.join(", ")}}.`,
+        exhausted
+            ? `Search capped: best minimal dominating set found has size ${best.length}: {${best.join(", ")}}.`
+            : `Upper domination number is ${best.length}: {${best.join(", ")}}.`,
         6,
-        { upperDomination: best.length },
+        { upperDomination: best.length, exhausted },
         true,
     );
 }

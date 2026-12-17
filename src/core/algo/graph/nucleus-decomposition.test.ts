@@ -152,6 +152,11 @@ describe("Nucleus decomposition", () => {
         expect(frames3[frames3.length - 1]?.meta["nucleus"]).toEqual(["A", "B", "C"]);
     });
 
+    it("caps the clique size for large r", () => {
+        const frames = [...mod.run({ ...(mod.defaultInput as object), r: 8 })];
+        expect(frames[frames.length - 1]?.meta["cliqueSize"]).toBe(6);
+    });
+
     it("terminates cleanly", () => {
         const gen = mod.run(mod.defaultInput);
         let count = 0;

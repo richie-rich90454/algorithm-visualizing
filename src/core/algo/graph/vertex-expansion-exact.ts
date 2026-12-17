@@ -93,6 +93,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     const members = (mask: number): string[] => labels.filter((_, v) => (mask & (1 << v)) !== 0);
 
+    // shortcut: the subset scan is 2^n, so cap the input and the number of scored sets.
+    const MAX_VERTICES = 16;
+    const MAX_SUBSETS = 4096;
+    let examined = 0;
+    let exhausted = false;
+
     let step = 0;
     const snap = (
         description: string,
@@ -102,13 +108,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         bestMask: number,
         meta: Record<string, MetaValue>,
     ): VisualFrame => {
+        const bestBits = bestMask >= 0 ? bestMask : 0;
         for (const node of nodes) node.state = "unvisited";
         for (let v = 0; v < n; v += 1) {
             const node = nodeById.get(`node-${labels[v]}`);
             if (!node) continue;
             if ((external & (1 << v)) !== 0) node.state = "path";
             if ((chosen & (1 << v)) !== 0) node.state = "comparing";
-            if ((bestMask & (1 << v)) !== 0) node.state = "highlight";
+            if ((bestBits & (1 << v)) !== 0) node.state = "highlight";
         }
         const frame: VisualFrame = {
             stepNumber: step,
@@ -134,10 +141,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { best: null, vertices: n },
     );
 
+    if (n > MAX_VERTICES) {
+        yield snap(
+            `Too many vertices (${n}) for the exact subset scan; the cap is ${MAX_VERTICES}.`,
+            5,
+            0,
+            0,
+            bestMask,
+            { best: null, capped: true },
+        );
+        return;
+    }
     const limit = Math.floor(n / 2);
     for (let mask = 0; mask < 1 << n; mask += 1) {
         const size = popcount(mask);
         if (size < 1 || size > limit) continue;
+        if (examined >= MAX_SUBSETS) {
+            exhausted = true;
+            break;
+        }
+        examined += 1;
         yield snap(
             `Try S = {${members(mask).join(", ")}} with |S| = ${size}.`,
             1,
@@ -193,12 +216,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (const node of nodes) node.state = "sorted";
     yield snap(
-        `Done: vertex expansion ${best.toFixed(3)}, minimized by S = {${members(bestMask).join(", ")}}.`,
+        `Done: ${exhausted ? "best" : ""} vertex expansion ${best.toFixed(3)}, minimized by S = {${members(bestMask).join(", ")}}${exhausted ? " (search capped)" : ""}.`,
         5,
         bestMask,
         externalNeighborhood(bestMask),
         bestMask,
-        { best, bestMask, bestSet: members(bestMask).join(",") },
+        { best, bestMask, bestSet: members(bestMask).join(","), exhausted },
     );
 }
 

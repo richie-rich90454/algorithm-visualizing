@@ -259,10 +259,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const usedColors = new Set([...colors.values()]);
     yield snapshot(
-        `Star chromatic number ${answer}: ${order.map((id) => `${id}=${colors.get(id) ?? -1}`).join(", ")} using ${usedColors.size} color(s).`,
+        best !== null
+            ? `Star chromatic number ${answer}: ${order.map((id) => `${id}=${colors.get(id) ?? -1}`).join(", ")} using ${usedColors.size} color(s).`
+            : "No star coloring was found within the exploration cap.",
         8,
         {
-            starChromatic: answer,
+            starChromatic: best !== null ? answer : -1,
             explored,
             coloring: [...colors].sort().map(([id, c]) => `${id}:${c}`),
         },

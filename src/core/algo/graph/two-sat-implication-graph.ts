@@ -133,7 +133,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             sat = false;
             break;
         }
-        assign.set(l, (comp.get(l) as number) < (comp.get(neg(l)) as number));
+        // Kosaraju numbers components in topological order (sources first), so a
+        // literal is true when its component comes after its negation's.
+        assign.set(l, (comp.get(l) as number) > (comp.get(neg(l)) as number));
     }
     void clauses;
     for (const [v, val] of assign) setN(v, val ? "sorted" : "highlight");

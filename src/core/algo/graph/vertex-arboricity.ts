@@ -226,6 +226,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
 
     let tries = 0;
+    // shortcut: the partition search is k^V, so cap the number of tries.
+    const MAX_TRIES = 20000;
+    let exhausted = false;
     const exactColors = new Array<number>(n).fill(-1);
     let solution: number[] | null = null;
     let provenK = upper;
@@ -236,9 +239,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         used: number,
         k: number,
     ): Generator<VisualFrame, number[] | null, unknown> {
+        if (exhausted) return null;
         if (vertex === n) return colors.slice();
         const limit = Math.min(k, used + 1);
         for (let color = 0; color < limit; color += 1) {
+            if (tries >= MAX_TRIES) {
+                exhausted = true;
+                return null;
+            }
             colors[vertex] = color;
             tries += 1;
             if (isForest(membersOf(colors, color))) {
@@ -274,6 +282,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             provenK = k;
             break;
         }
+        if (exhausted) {
+            yield snap(`Search budget exhausted while trying k=${k}.`, 4, exactColors, {
+                k,
+                tries,
+            });
+            break;
+        }
         yield snap(`No valid partition with ${k} color(s); raise k.`, 4, exactColors, {
             k,
             tries,
@@ -284,10 +299,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const finalColors = solution ?? greedy;
     for (const node of nodes) node.state = "sorted";
     yield snap(
-        `Done: vertex arboricity ${provenK}; partition ${finalColors.map((color, v) => `${labels[v]}=c${color}`).join(", ")}.`,
+        `Done: ${exhausted && !solution ? "upper bound on the" : ""} vertex arboricity ${provenK}; partition ${finalColors.map((color, v) => `${labels[v]}=c${color}`).join(", ")}.`,
         5,
         finalColors,
-        { arboricity: provenK, colors: [...finalColors], tries },
+        {
+            arboricity: provenK,
+            exact: !exhausted || solution !== null,
+            colors: [...finalColors],
+            tries,
+        },
     );
 }
 

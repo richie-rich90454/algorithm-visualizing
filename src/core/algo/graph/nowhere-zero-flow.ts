@@ -267,11 +267,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             true,
         );
     } else {
+        const total = k ** dimension;
+        const capped = limit < total;
         yield snap(
-            `No nowhere-zero Z_${k} flow exists for this graph (a bridge blocks every modulus).`,
+            capped
+                ? `No nowhere-zero flow among the first ${attempts} of ${Number.isFinite(total) ? total : "many"} combinations; the scan is capped and existence is undecided.`
+                : `No nowhere-zero Z_${k} flow exists for this graph.`,
             6,
             null,
-            { found: false, attempts, modulus: k, rank, dimension },
+            { found: false, capped, attempts, modulus: k, rank, dimension },
             false,
             true,
         );

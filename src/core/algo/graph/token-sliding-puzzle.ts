@@ -95,6 +95,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let depth = 0;
     let current: number[] = [...start];
     let focus: { from: number; to: number } | null = null;
+    // shortcut: the configuration space is V!, so cap how many are explored.
+    const MAX_EXPLORED = 20000;
+    let exhausted = false;
 
     const paint = (): void => {
         for (const node of nodes) {
@@ -161,6 +164,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let goalReached = startKey === goalKey;
 
     while (queue.length > 0 && !goalReached) {
+        if (explored >= MAX_EXPLORED) {
+            exhausted = true;
+            break;
+        }
         const key = queue.shift() as string;
         frontier = queue.length;
         const config = key.split(",").map(Number);
@@ -196,9 +203,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     if (!goalReached) {
-        yield snap(`Queue exhausted - ${goal.join("")} is unreachable from ${start.join("")}.`, 7, {
-            solved: false,
-        });
+        yield snap(
+            exhausted
+                ? `Explored ${MAX_EXPLORED} configurations without reaching ${goal.join("")}; search capped.`
+                : `Queue exhausted - ${goal.join("")} is unreachable from ${start.join("")}.`,
+            7,
+            { solved: false, exhausted },
+        );
         return;
     }
 

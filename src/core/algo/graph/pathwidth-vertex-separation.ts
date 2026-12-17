@@ -60,6 +60,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const edges = makeGraphEdges(adjacency);
     const index = new Map(labels.map((label, i) => [label, i]));
 
+    // shortcut: the exact DP is 2^n, so refuse inputs above 16 vertices.
+    if (n > 16) {
+        yield {
+            stepNumber: 0,
+            entities: nodes.map((node) => ({ ...node })),
+            edges: edges.map((edge) => ({ ...edge })),
+            description: `Exact subset DP needs 2^${n} states; the input cap is 16 vertices, so no pathwidth is computed.`,
+            codeLineNumber: 0,
+            layout: "graph",
+            meta: { pathwidth: -1, capped: true, vertices: n },
+        };
+        return;
+    }
+
     const masks = labels.map((label) => {
         let mask = 0;
         for (const neighbor of adjacency[label] ?? []) {

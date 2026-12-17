@@ -138,6 +138,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let best = Number.POSITIVE_INFINITY;
     let bestOrder: number[] = [];
+    // shortcut: the exact search is n!, so cap the number of search nodes; the
+    // greedy order above stays a valid upper bound when the cap is hit.
+    const MAX_WORK = 20000;
+    let searched = 0;
+    let exact = true;
 
     // Greedy upper bound: repeatedly eliminate a smallest-degree vertex.
     {
@@ -189,6 +194,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         width: number,
         order: number[],
     ): Generator<VisualFrame, void, unknown> {
+        searched += 1;
+        if (searched > MAX_WORK) {
+            exact = false;
+            return;
+        }
         if (remaining.size === 0) {
             if (width < best) {
                 best = width;
@@ -269,12 +279,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
 
     yield render(
-        `Done – treewidth ${best} via order [${bestOrder.map((v) => vertices[v]).join(", ")}].`,
+        exact
+            ? `Done – treewidth ${best} via order [${bestOrder.map((v) => vertices[v]).join(", ")}].`
+            : `Search capped – best order found gives an upper bound of ${best} on the treewidth: [${bestOrder.map((v) => vertices[v]).join(", ")}].`,
         5,
         base,
         bestOrder,
         null,
-        { treewidth: best, order: bestOrder.map((v) => vertices[v]).join("-") },
+        {
+            treewidth: best,
+            exact,
+            order: bestOrder.map((v) => vertices[v]).join("-"),
+        },
     );
 }
 

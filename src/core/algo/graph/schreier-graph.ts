@@ -103,6 +103,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const visualEdges: VisualEdge[] = [];
     let step = 0;
+    // shortcut: the orbit can be exponential in n, so cap its size.
+    const MAX_ORBIT = 2000;
+    let capped = false;
 
     const snapshot = (
         description: string,
@@ -148,6 +151,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
 
     while (queue.length > 0) {
+        if (orbit.length >= MAX_ORBIT) {
+            capped = true;
+            break;
+        }
         const subset = queue.shift() as number[];
         for (let generator = 0; generator < useGenerators.length; generator += 1) {
             const image = apply(useGenerators[generator] as number[], subset);
@@ -185,11 +192,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    yield snapshot("The orbit queue is empty; no generator produces a new subset.", 5, {});
     yield snapshot(
-        `Done: the Schreier graph has ${orbit.length} vertices and ${edges.length} generator edges.`,
+        capped
+            ? `Orbit size reached the cap of ${MAX_ORBIT}; exploration stopped early.`
+            : "The orbit queue is empty; no generator produces a new subset.",
+        5,
+        { capped },
+    );
+    yield snapshot(
+        `Done: the ${capped ? "partial " : ""}Schreier graph has ${orbit.length} vertices and ${edges.length} generator edges.`,
         6,
-        { degrees: orbit.map((subset) => useGenerators.length), start: labelOf(start) },
+        { degrees: orbit.map((subset) => useGenerators.length), start: labelOf(start), capped },
     );
 }
 

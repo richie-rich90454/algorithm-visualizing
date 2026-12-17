@@ -103,12 +103,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
     yield snap(
-        `PageRank converged: ${labels.map((v) => `${v}≈${(rank.get(v) as number).toFixed(3)}`).join(", ")} (uniform on a symmetric cycle).`,
+        `Ranks after ${iters} iteration(s): ${labels.map((v) => `${v}≈${(rank.get(v) as number).toFixed(3)}`).join(", ")}.`,
         3,
         { ranks: labels.map((v) => `${v}:${(rank.get(v) as number).toFixed(3)}`) },
     );
     step += 1;
-    yield snap(`Done: ranks settled after ${iters} iteration(s).`, 4, {});
+    yield snap(`Done: reporting the ranks after ${iters} iteration(s).`, 4, {});
 }
 
 const module: AlgorithmModule = {
@@ -116,7 +116,7 @@ const module: AlgorithmModule = {
         intuition:
             "PageRank models a random surfer who follows a random out-link with probability d and teleports to a random page otherwise. Each round recomputes a page's rank as the teleport contribution plus the discounted rank flowing in from in-neighbors split by their out-degree. Repeating converges to the long-run visit probabilities.",
         invariants: [
-            "Ranks are nonnegative and sum to one after normalization.",
+            "Ranks stay nonnegative; they sum to one when no page is dangling, otherwise dangling mass is lost.",
             "Damping guarantees a positive teleport contribution to every page.",
             "Power iteration converges to the dominant eigenvector of the Google matrix.",
         ],

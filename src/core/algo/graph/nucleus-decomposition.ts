@@ -105,7 +105,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         (input as { graph?: Record<string, string[]>; k?: number; r?: number } | null) ?? {};
     const graph = task.graph ?? {};
     const k = Number.isFinite(task.k) ? Math.max(1, Math.floor(task.k as number)) : 3;
-    const r = Number.isFinite(task.r) ? Math.max(2, Math.floor(task.r as number)) : 4;
+    // shortcut: r-clique enumeration is n^r, so r is capped at 6; the default r=4 is unaffected.
+    const r = Number.isFinite(task.r) ? Math.min(6, Math.max(2, Math.floor(task.r as number))) : 4;
     const { labels, adj } = buildAdjacency(graph);
 
     const nodes = makeGraphNodes(labels);

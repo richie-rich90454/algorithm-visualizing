@@ -81,6 +81,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     let conflicts = 0;
     let backtracks = 0;
+    // shortcut: the search is exponential, so cap the work; the default input is small.
+    const MAX_WORK = 20000;
+    let work = 0;
+    let exhausted = false;
 
     const snap = (
         description: string,
@@ -136,11 +140,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ...extra,
     });
 
-    /** Every even simple path starting at v whose two halves agree. */
-    const findSquare = (v: string): string[] | null => {
+    /** Every even simple path starting at v whose two halves agree; undefined on cutoff. */
+    const findSquare = (v: string): string[] | null | undefined => {
         const path: string[] = [v];
         const used = new Set<string>([v]);
-        const search = (): string[] | null => {
+        const search = (): string[] | null | undefined => {
+            if (work >= MAX_WORK) return undefined;
+            work += 1;
             if (path.length % 2 === 0) {
                 const half = path.length / 2;
                 const fullyColored = path.every((vertex) => colors.has(vertex));
@@ -161,7 +167,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const found = search();
                 path.pop();
                 used.delete(next);
-                if (found) return found;
+                if (found !== null) return found;
             }
             return null;
         };
@@ -169,12 +175,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     function* solve(index: number, k: number): Generator<VisualFrame, boolean, unknown> {
+        if (exhausted) return false;
         if (index === n) return true;
         const v = order[index] as string;
         for (let color = 0; color < k; color += 1) {
             colors.set(v, color);
             yield snap(`Try color ${color} on ${v}.`, 1, meta({ vertex: v, color }), [v]);
             const square = findSquare(v);
+            if (square === undefined) {
+                colors.delete(v);
+                exhausted = true;
+                return false;
+            }
             if (!square) {
                 yield snap(`No square ends at ${v} with color ${color}.`, 2, meta({ vertex: v }), [
                     v,
@@ -206,12 +218,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             found = k;
             break;
         }
+        if (exhausted) break;
     }
 
     yield snap(
         found > 0
             ? `Coloring complete with ${found} color(s): no path repeats a color block.`
-            : "No coloring found.",
+            : exhausted
+              ? `Search budget of ${MAX_WORK} steps exhausted; no coloring found within it.`
+              : "No coloring found.",
         5,
         meta({ colorsNeeded: found }),
     );
@@ -224,7 +239,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description:
             found > 0
                 ? `Done: ${found} colors, ${conflicts} rejected attempt(s), ${backtracks} backtrack(s).`
-                : "Done: no nonrepetitive coloring exists.",
+                : exhausted
+                  ? "Done: search capped before a nonrepetitive coloring was found or ruled out."
+                  : "Done: no nonrepetitive coloring exists.",
         codeLineNumber: 6,
         layout: "graph",
         meta: meta({ colorsNeeded: found }),

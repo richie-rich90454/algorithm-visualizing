@@ -88,6 +88,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     let tries = 0;
     let rejections = 0;
+    // shortcut: the span search is exponential, so cap the color trials.
+    const MAX_TRIES = 20000;
+    let exhausted = false;
 
     const nodes: VisualEntity[] = labels.map((label) => ({
         id: `node-${label}`,
@@ -202,6 +205,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     colors.clear();
 
     function* search(index: number): Generator<VisualFrame, void, unknown> {
+        if (exhausted) return;
         if (index === order.length) {
             let span = -1;
             for (const value of colors.values()) span = Math.max(span, value);
@@ -216,6 +220,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         current = vertex;
         const limit = bestSpan - 1;
         for (let color = 0; color <= limit; color += 1) {
+            if (tries >= MAX_TRIES) {
+                exhausted = true;
+                return;
+            }
             tries += 1;
             const conflict = (adjacency[vertex] ?? []).find((other) => {
                 if (!colors.has(other)) return false;
@@ -242,9 +250,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     colors.clear();
     for (const [vertex, color] of best) colors.set(vertex, color);
     current = null;
-    yield snapshot(`Done: minimum-span T-coloring with span ${bestSpan}: ${colorsText(best)}.`, 5, {
-        optimal: true,
-    });
+    yield snapshot(
+        `Done: ${exhausted ? "best" : "minimum-span"} T-coloring with span ${bestSpan}: ${colorsText(best)}${exhausted ? " (search capped)" : ""}.`,
+        5,
+        { optimal: !exhausted, exhausted },
+    );
 }
 
 const module: AlgorithmModule = {

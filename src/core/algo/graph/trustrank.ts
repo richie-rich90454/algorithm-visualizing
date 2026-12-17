@@ -234,7 +234,7 @@ const module: AlgorithmModule = {
         intuition:
             "Trust begins only with a few pages known to be trustworthy, then spreads across links like a rumor that loses strength each time it is passed on. A damping term continually re-injects trust at the seed set, so the eventual score of a page reflects how easily a random surfer reaches it from a trusted page. Spam pages that link only to each other stay far from the seeds and receive low scores.",
         invariants: [
-            "The score vector stays nonnegative and sums to one at every iteration.",
+            "The score vector stays nonnegative; it sums to one when every page has an outgoing link.",
             "A fraction beta of rank is propagated along links and the remaining fraction is teleported to the trusted seeds.",
             "A page with no outgoing links contributes nothing to its neighbors.",
         ],

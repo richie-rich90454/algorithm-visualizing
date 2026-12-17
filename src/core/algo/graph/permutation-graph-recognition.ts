@@ -57,6 +57,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let recognized = false;
     let witness: number[] = [];
     let compared = 0;
+    // shortcut: n! assignments, so cap the number of complete candidates tried.
+    const MAX_CANDIDATES = 200000;
+    let exhausted = false;
 
     const inversionEdges = (positions: number[]): Set<string> => {
         const result = new Set<string>();
@@ -126,6 +129,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 vertexCount: n,
                 edgeCount: target.size,
                 compared,
+                exhausted,
                 permutationGraph: recognized,
                 witness: [...witness],
                 order: vertices.map((v, i) => `${v}:${positions[i] ?? -1}`),
@@ -152,8 +156,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const used = new Array<boolean>(n).fill(false);
     const assignment = new Array<number>(n).fill(-1);
     const search = (index: number): boolean => {
+        if (exhausted) return false;
         if (index >= n) {
             compared += 1;
+            if (compared > MAX_CANDIDATES) {
+                exhausted = true;
+                return false;
+            }
             const edges = inversionEdges(assignment);
             const match = edges.size === target.size && [...edges].every((key) => target.has(key));
             if (match) {
@@ -204,7 +213,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ...snap(
             recognized
                 ? "Exact match found; recorded the witness order and stopped."
-                : `No position order reproduces the inversion graph after ${compared} candidate(s); no witness recorded.`,
+                : exhausted
+                  ? `Search capped after ${compared} candidate(s); no witness recorded.`
+                  : `No position order reproduces the inversion graph after ${compared} candidate(s); no witness recorded.`,
             4,
             witnessPositions,
             recognized,
@@ -216,7 +227,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ...snap(
             recognized
                 ? `Perfect match: this graph is the inversion graph of the witness order.`
-                : `No position order reproduces the inversion graph after ${compared} candidate(s).`,
+                : exhausted
+                  ? `Search capped after ${compared} candidate(s); recognition is undecided.`
+                  : `No position order reproduces the inversion graph after ${compared} candidate(s).`,
             5,
             witnessPositions,
             recognized,

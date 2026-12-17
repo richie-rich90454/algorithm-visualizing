@@ -125,6 +125,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let decidedCount = 0;
     let solution: number[] | null = null;
+    // shortcut: the search is 2^E, so cap the number of search nodes.
+    const MAX_WORK = 20000;
+    let work = 0;
+    let exhausted = false;
 
     const feasible = (from: number): boolean => {
         for (let i = 0; i < n; i += 1) {
@@ -139,6 +143,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     function* choose(index: number): Generator<VisualFrame, boolean, unknown> {
+        work += 1;
+        if (work > MAX_WORK) {
+            exhausted = true;
+            return false;
+        }
         if (index === pairs.length) {
             const complete = degree.every((d) => d === 2);
             yield snap(
@@ -214,6 +223,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             7,
             { found: true },
         );
+    } else if (exhausted) {
+        yield snap("Search budget exhausted before a 2-factor was found or ruled out.", 7, {
+            found: false,
+            exhausted: true,
+        });
     } else {
         yield snap("No 2-factor exists for this graph.", 7, { found: false });
     }

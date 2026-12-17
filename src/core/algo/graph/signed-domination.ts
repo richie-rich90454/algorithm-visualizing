@@ -123,15 +123,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         {},
     );
 
-    const total = 1 << labels.length;
-    for (let mask = 0; mask < total; mask += 1) {
+    // shortcut: 2^n assignments, so cap the enumeration.
+    const total = labels.length >= 31 ? Number.POSITIVE_INFINITY : 1 << labels.length;
+    const limit = Math.min(total, 4096);
+    const exhausted = limit < total;
+    for (let mask = 0; mask < limit; mask += 1) {
         const signs: Record<string, number> = {};
         labels.forEach((label, i) => {
             signs[label] = (mask & (1 << i)) !== 0 ? 1 : -1;
         });
         const weight = Object.values(signs).reduce((sum, value) => sum + value, 0);
         yield snap(
-            `Assignment ${mask + 1}/${total}: ${labels.map((label) => `${label}=${signs[label] > 0 ? "+" : "-"}`).join(" ")} (weight ${weight}).`,
+            `Assignment ${mask + 1}/${Number.isFinite(total) ? total : "many"}: ${labels.map((label) => `${label}=${signs[label] > 0 ? "+" : "-"}`).join(" ")} (weight ${weight}).`,
             1,
             signs,
             {},
@@ -192,11 +195,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield {
         ...snap(
-            `Done: the signed domination number is ${bestWeight} (${labels.map((label) => `${label}=${bestSigns[label] > 0 ? "+1" : "-1"}`).join(", ")}).`,
+            exhausted
+                ? `Done: best signed assignment found has weight ${bestWeight} (${labels.map((label) => `${label}=${bestSigns[label] > 0 ? "+1" : "-1"}`).join(", ")}); the search was capped, so optimality is unproven.`
+                : `Done: the signed domination number is ${bestWeight} (${labels.map((label) => `${label}=${bestSigns[label] > 0 ? "+1" : "-1"}`).join(", ")}).`,
             6,
             bestSigns,
             finalSums,
-            { valid: true },
+            { valid: true, exhausted },
         ),
         entities: nodes.map((node) => ({ ...node, state: "sorted" as EntityState })),
     };

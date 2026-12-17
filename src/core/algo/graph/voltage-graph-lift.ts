@@ -265,8 +265,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let colorIndex = 0;
     for (const root of roots) {
         const bucket = netByComponent.get(root) ?? [];
-        const subgroup = bucket.reduce((acc, net) => gcd(acc, net), m);
-        const cosetCount = subgroup;
+        const cosetCount = bucket.reduce((acc, net) => gcd(acc, net), m);
         const members = vertices.filter((v) => {
             let cursor = v;
             while (parent.get(cursor) !== null && parent.get(cursor) !== undefined) {
@@ -274,29 +273,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             return cursor === root;
         });
-        for (let coset = 0; coset < cosetCount; coset += 1) {
-            const color = palette[colorIndex % palette.length] ?? "idle";
-            colorIndex += 1;
-            for (const v of members) {
-                for (let k = 0; k < m; k += 1) {
-                    if (k % cosetCount !== coset) {
-                        continue;
-                    }
-                    const id = `node-${v}@${k}`;
-                    componentOf.set(id, coset);
-                    liftNodes.push({
-                        id,
-                        type: "node",
-                        label: `${v}${k}`,
-                        value: k,
-                        state: color,
-                        x: 0,
-                        y: 0,
-                        width: 0,
-                        height: 0,
-                        metadata: { copy: k },
-                    });
-                }
+        const colorBase = colorIndex;
+        colorIndex += cosetCount;
+        for (const v of members) {
+            for (let k = 0; k < m; k += 1) {
+                // The component invariant is k - potential[v] modulo the subgroup order.
+                const coset =
+                    (((k - (potential.get(v) ?? 0)) % cosetCount) + cosetCount) % cosetCount;
+                const id = `node-${v}@${k}`;
+                componentOf.set(id, coset);
+                liftNodes.push({
+                    id,
+                    type: "node",
+                    label: `${v}${k}`,
+                    value: k,
+                    state: palette[(colorBase + coset) % palette.length] ?? "idle",
+                    x: 0,
+                    y: 0,
+                    width: 0,
+                    height: 0,
+                    metadata: { copy: k },
+                });
             }
         }
     }

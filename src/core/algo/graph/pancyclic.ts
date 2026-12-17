@@ -94,6 +94,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let length = 0;
     let start = -1;
     let step = 0;
+    // shortcut: the path search is exponential, so cap the work; the default
+    // input finishes far below the limit.
+    const MAX_WORK = 20000;
+    let work = 0;
+    let exhausted = false;
 
     const nodes: VisualEntity[] = vertices.map((label) => ({
         id: `node-${label}`,
@@ -187,6 +192,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield snapshot(`Start from ${vertices[s]} and only use larger vertices.`, 2);
 
             function* extend(): Generator<VisualFrame, boolean, unknown> {
+                if (work >= MAX_WORK) {
+                    exhausted = true;
+                    return false;
+                }
+                work += 1;
                 const last = path[path.length - 1] as number;
                 if (path.length === L) {
                     const closes = (neighbors[last] ?? []).includes(s);
@@ -220,6 +230,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         if (!cycle) {
+            if (exhausted) {
+                yield snapshot(
+                    `Search budget exhausted while looking for a ${L}-cycle; pancyclicity is undecided.`,
+                    5,
+                );
+                break;
+            }
             missing = L;
             yield snapshot(`No cycle of length ${L} exists, so G is not pancyclic.`, 5);
             break;
@@ -229,7 +246,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     start = -1;
     path.length = 0;
     onPath.clear();
-    if (missing < 0) {
+    if (exhausted) {
+        yield snapshot(`Done: search budget exhausted before deciding pancyclicity.`, 6);
+    } else if (missing < 0) {
         yield snapshot(
             `Done: G is pancyclic with cycles of lengths ${[...found.keys()].join(", ")}.`,
             6,

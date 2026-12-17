@@ -160,13 +160,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             let bits = 0;
             for (let v = 0; v < n; v += 1) if ((mask >> v) & 1) bits += 1;
             if (bits !== r + 1) continue;
-            for (let u = 0; u < n && cliqueFree; u += 1) {
+            let isClique = true;
+            for (let u = 0; u < n && isClique; u += 1) {
                 if (!((mask >> u) & 1)) continue;
                 for (let v = u + 1; v < n; v += 1) {
                     if (!((mask >> v) & 1)) continue;
-                    if (partOf[u] === partOf[v]) cliqueFree = false;
+                    if (partOf[u] === partOf[v]) isClique = false;
                 }
             }
+            if (isClique) cliqueFree = false;
         }
     }
     yield snap(

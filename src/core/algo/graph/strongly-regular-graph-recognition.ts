@@ -249,7 +249,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     const multiplicityR = r === s ? (n - 1) / 2 : (-k - s * (n - 1)) / (r - s);
-    const multiplicityS = n - 1 - multiplicityR;
+    // Floating point can leave an integer just off, e.g. 2.0000000000000004.
+    const roundedMultiplicityR = Math.round(multiplicityR);
+    const multiplicityValid = Math.abs(multiplicityR - roundedMultiplicityR) < 1e-9;
+    const multiplicityS = n - 1 - roundedMultiplicityR;
     const multiplicityFrame = snapshot(
         new Map(),
         new Map(),
@@ -267,8 +270,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         n >= 4 &&
         k > 0 &&
         k < n - 1 &&
-        Number.isInteger(multiplicityR) &&
-        multiplicityR >= 0 &&
+        multiplicityValid &&
+        roundedMultiplicityR >= 0 &&
         safeMu >= 1;
     const decision = snapshot(
         new Map(),
@@ -299,7 +302,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             mu: safeMu,
             accepted,
             eigenvalues: [r, s],
-            multiplicities: [multiplicityR, multiplicityS],
+            multiplicities: [roundedMultiplicityR, multiplicityS],
         },
     );
     yield finalFrame;

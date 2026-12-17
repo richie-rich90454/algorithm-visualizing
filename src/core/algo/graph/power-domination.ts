@@ -167,12 +167,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let answer: number | null = null;
     let witness: number[] = [];
+    // shortcut: subset search is 2^n, so cap how many subsets are simulated;
+    // the default input is far below the cap.
+    const MAX_SUBSETS = 4096;
+    let examined = 0;
+    let exhausted = false;
 
-    for (let k = 0; k <= n && answer === null; k += 1) {
-        for (let mask = 0; mask < 1 << n; mask += 1) {
+    const maskLimit = n >= 31 ? Number.POSITIVE_INFINITY : 1 << n;
+    for (let k = 0; k <= n && answer === null && !exhausted; k += 1) {
+        for (let mask = 0; mask < maskLimit; mask += 1) {
             if (popcount(mask) !== k) {
                 continue;
             }
+            if (examined >= MAX_SUBSETS || n >= 31) {
+                exhausted = true;
+                break;
+            }
+            examined += 1;
             const chosen: number[] = [];
             for (let i = 0; i < n; i += 1) {
                 if ((mask >> i) & 1) {
@@ -248,18 +259,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 break;
             }
         }
-        if (answer === null) {
+        if (answer === null && !exhausted) {
             yield snap(`No subset of size ${k} works; raise k to ${k + 1}.`, 6, { k: k + 1 });
         }
     }
 
+    if (answer === null) {
+        yield snap(
+            `Done: search capped after ${examined} subset(s) without finding a power dominating set; the number is undecided.`,
+            7,
+            { powerDominationNumber: -1, witness: [], exhausted },
+        );
+        return;
+    }
     yield snap(
-        `Done – the power domination number is ${answer ?? 0}, witnessed by {${witness
+        `Done – the power domination number is ${answer}, witnessed by {${witness
             .map((i) => labels[i])
             .join(", ")}}.`,
         7,
         {
-            powerDominationNumber: answer ?? 0,
+            powerDominationNumber: answer,
             witness: witness.map((i) => labels[i] ?? ""),
         },
     );

@@ -78,4 +78,10 @@ describe("Odd Coloring", () => {
         const last = frames[frames.length - 1]!;
         expect(last.meta.found).toBe(false);
     });
+
+    it("exposes the search status in the final frame", () => {
+        const last = collect(mod.defaultInput).at(-1)!;
+        expect(last.meta.exhausted).toBe(false);
+        expect(last.meta.found).toBe(true);
+    });
 });

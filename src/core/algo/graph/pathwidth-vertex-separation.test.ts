@@ -150,6 +150,15 @@ describe("Pathwidth (Vertex Separation)", () => {
         expect(lines.size).toBe(pathwidth.pseudocode!.length);
     });
 
+    it("refuses inputs above the vertex cap", () => {
+        const labels = Array.from({ length: 17 }, (_, i) => `v${i}`);
+        const adjacency: Record<string, string[]> = {};
+        for (const label of labels) adjacency[label] = [];
+        const frames = collect({ graph: adjacency });
+        expect(frames.length).toBe(1);
+        expect(frames[0]?.meta.capped).toBe(true);
+    });
+
     it("terminates and is deterministic", () => {
         const first = collect(pathwidth.defaultInput);
         expect(first.length).toBeLessThan(1000);

@@ -106,6 +106,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let attempts = 0;
     let rejections = 0;
     let step = 0;
+    // shortcut: the search is n! in the worst case, so cap the label attempts.
+    const MAX_ATTEMPTS = 20000;
+    let exhausted = false;
 
     const nodes: VisualEntity[] = vertices.map((label) => ({
         id: `node-${label}`,
@@ -173,6 +176,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     function* search(v: number): Generator<VisualFrame, boolean, unknown> {
+        if (exhausted) return false;
         if (v === n) {
             found = labels.slice();
             yield snapshot(`All ${n} vertices are labeled and every edge is coprime.`, 5);
@@ -181,6 +185,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         cursor = v;
         for (let label = 1; label <= n; label += 1) {
             if (used.has(label)) continue;
+            if (attempts >= MAX_ATTEMPTS) {
+                exhausted = true;
+                return false;
+            }
             attempts += 1;
             let clash = false;
             for (const w of neighbors[v] ?? []) {
@@ -218,6 +226,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (success && found) {
         for (let i = 0; i < n; i += 1) labels[i] = found[i] as number;
         yield snapshot(`Done: prime labeling ${labelsText(labels)}.`, 6, { prime: true });
+    } else if (exhausted) {
+        yield snapshot(
+            `Done: search budget of ${MAX_ATTEMPTS} label attempts exhausted; no prime labeling found within the budget.`,
+            6,
+            { prime: false, exhausted: true },
+        );
     } else {
         yield snapshot("Done: this graph has no prime labeling.", 6, { prime: false });
     }

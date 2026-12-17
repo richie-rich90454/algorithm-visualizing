@@ -82,6 +82,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let emitted = 0;
     let current: string | null = null;
     let reject = false;
+    // shortcut: backtracking is exponential in the vertex count, so cap the work;
+    // the default input finishes far below the limit.
+    let budget = 20000;
+    let exhausted = false;
 
     const snap = (
         description: string,
@@ -153,6 +157,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield* emit(`Trying ${candidate} color(s).`, 1);
 
         function* assign(index: number): Generator<VisualFrame, boolean, unknown> {
+            if (budget <= 0) {
+                exhausted = true;
+                return false;
+            }
+            budget -= 1;
             if (index >= order.length) {
                 bestK = candidate;
                 finalAssignment = Object.fromEntries([...assignment]);
@@ -239,6 +248,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         if (yield* assign(0)) break;
+        if (exhausted) break;
     }
 
     const finalSet = new Map(Object.entries(finalAssignment));
@@ -259,13 +269,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             sourceId: `node-${a}`,
             targetId: `node-${b}`,
             label: "",
-            state: "sorted" as EntityState,
+            state: (bestK > 0 ? "sorted" : "idle") as EntityState,
             directed: true,
         })),
-        description: `Done: the oriented chromatic number is ${bestK}.`,
+        description:
+            bestK > 0
+                ? `Done: the oriented chromatic number is ${bestK}.`
+                : "Done: search budget exhausted without finding an oriented coloring.",
         codeLineNumber: 7,
         layout: "graph",
-        meta: { bestK, assignment: finalAssignment },
+        meta: { bestK, exhausted, assignment: finalAssignment },
     };
 }
 

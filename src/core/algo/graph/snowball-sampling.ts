@@ -187,8 +187,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             sampled.add(next);
             for (const from of frontier) {
                 if ((neighbors.get(from) ?? []).includes(next)) {
-                    reachedEdges.add(`edge-${from}-${next}`);
-                    reachedEdges.add(`edge-${next}-${from}`);
+                    reachedEdges.add(from < next ? `edge-${from}-${next}` : `edge-${next}-${from}`);
                 }
             }
         }

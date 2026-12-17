@@ -129,6 +129,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
+    // shortcut: the subset scan is 2^n, so cap the input and the number of scored sets.
+    const MAX_VERTICES = 16;
+    const MAX_SUBSETS = 4096;
+    let examined = 0;
+    let exhausted = false;
+
     let best = n;
     let bestMask = 0;
     yield snap(
@@ -139,7 +145,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { best, vertices: n },
     );
 
+    if (n > MAX_VERTICES) {
+        yield snap(
+            `Too many vertices (${n}) for the exact subset scan; the cap is ${MAX_VERTICES}.`,
+            4,
+            0,
+            bestMask,
+            { best, capped: true },
+        );
+        return;
+    }
     for (let mask = 0; mask < 1 << n; mask += 1) {
+        if (examined >= MAX_SUBSETS) {
+            exhausted = true;
+            break;
+        }
+        examined += 1;
         const size = mask.toString(2).split("1").length - 1;
         yield snap(`Try S = {${members(mask).join(", ")}} with |S| = ${size}.`, 1, mask, bestMask, {
             mask,
@@ -170,11 +191,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (const node of nodes) node.state = "sorted";
     yield snap(
-        `Done: vertex integrity ${best}, minimized by S = {${members(bestMask).join(", ")}}.`,
+        exhausted
+            ? `Search capped: best vertex integrity found is ${best}, with S = {${members(bestMask).join(", ")}}.`
+            : `Done: vertex integrity ${best}, minimized by S = {${members(bestMask).join(", ")}}.`,
         4,
         bestMask,
         bestMask,
-        { best, bestMask, bestSet: members(bestMask).join(",") },
+        { best, bestMask, bestSet: members(bestMask).join(","), exhausted },
     );
 }
 

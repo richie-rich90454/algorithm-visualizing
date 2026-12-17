@@ -81,6 +81,17 @@ describe("Odd Cycle Transversal", () => {
         }
     });
 
+    it("reports an unproven best set when the search budget runs out", () => {
+        const labels = Array.from({ length: 12 }, (_, i) => String.fromCharCode(65 + i));
+        const complete: Adj = {};
+        for (const v of labels) complete[v] = labels.filter((w) => w !== v);
+        const frames = [...mod.run({ adjacency: complete })];
+        const meta = frames[frames.length - 1]?.meta;
+        expect(meta?.["proven"]).toBe(false);
+        expect(meta?.["bestSize"]).toBe(10);
+        expect(isBipartite(complete, new Set(meta?.["deletions"] as string[]))).toBe(true);
+    });
+
     it("is deterministic and terminates", () => {
         const first = [...mod.run(mod.defaultInput)];
         const second = [...mod.run(mod.defaultInput)];

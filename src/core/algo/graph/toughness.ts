@@ -149,7 +149,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ratio: "infinite",
     });
 
-    for (let mask = 0; mask < 1 << n; mask += 1) {
+    // shortcut: subset enumeration is 2^n, so cap it; the default input is small.
+    const total = n >= 31 ? Number.POSITIVE_INFINITY : 1 << n;
+    const limit = Math.min(total, 4096);
+    const exhausted = limit < total;
+    for (let mask = 0; mask < limit; mask += 1) {
         const removed: number[] = [];
         for (let v = 0; v < n; v += 1) if ((mask >> v) & 1) removed.push(v);
         const removedLabel = removed.map((v) => labels[v]).join(", ");
@@ -225,10 +229,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     if (bestDenominator === 0) {
         yield snap(
-            "No vertex cut disconnects the graph: it is complete, so the toughness is infinite.",
+            exhausted
+                ? `No cut found in the first ${limit} subsets; the search is capped, so the toughness is undecided.`
+                : "No vertex cut disconnects the graph: it is complete, so the toughness is infinite.",
             5,
             {
-                toughness: "infinite",
+                toughness: exhausted ? "unknown" : "infinite",
+                exhausted,
             },
         );
     } else {
@@ -237,13 +244,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const denominator = bestDenominator / divisor;
         for (let v = 0; v < n; v += 1) states[v] = bestRemoved.includes(v) ? "error" : "sorted";
         yield snap(
-            `Smallest ratio is ${bestNumerator}/${bestDenominator} = ${numerator}/${denominator}; the toughness is ${numerator}/${denominator}.`,
+            `Smallest ratio is ${bestNumerator}/${bestDenominator} = ${numerator}/${denominator}; the ${exhausted ? "best found" : ""} toughness is ${numerator}/${denominator}.`,
             5,
             {
                 toughness: `${numerator}/${denominator}`,
                 numerator,
                 denominator,
                 removed: bestRemoved.length,
+                exhausted,
             },
         );
     }

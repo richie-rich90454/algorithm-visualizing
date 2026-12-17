@@ -101,6 +101,18 @@ describe("Paired Domination (Exact)", () => {
         expect(JSON.stringify(first)).toBe(JSON.stringify(second));
     });
 
+    it("caps subset enumeration on larger graphs", () => {
+        const labels = Array.from({ length: 13 }, (_, i) => String.fromCharCode(65 + i));
+        const edges: Array<[string, string]> = labels.map((label, i) => [
+            label,
+            labels[(i + 1) % labels.length] as string,
+        ]);
+        const frames = [...mod.run({ edges })];
+        const meta = frames[frames.length - 1]!.meta as FrameMeta & { exhausted?: boolean };
+        expect(meta.exhausted).toBe(true);
+        expect(frames.length).toBeLessThan(20000);
+    });
+
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
