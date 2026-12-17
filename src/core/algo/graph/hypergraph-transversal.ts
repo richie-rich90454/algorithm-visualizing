@@ -55,6 +55,8 @@ type HyperExtra = Record<
     number | string | boolean | number[] | string[] | Array<number | string>
 >;
 
+const MAX_FAMILY = 500;
+
 /**
  * The hypergraph transversal generator.
  *
@@ -236,6 +238,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             h,
             family,
         );
+        if (family.length > MAX_FAMILY) {
+            family = family.slice(0, MAX_FAMILY);
+            yield snap(
+                `The family exceeded the ${MAX_FAMILY}-set cap, so this run stops with a partial family.`,
+                7,
+                h,
+                family,
+                { capped: true },
+            );
+            return;
+        }
     }
 
     // ---- Lines 7-8: the answer. ----

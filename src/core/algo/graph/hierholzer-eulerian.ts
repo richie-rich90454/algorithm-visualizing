@@ -54,7 +54,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         E: ["A"],
     };
 
-    const vertices = Object.keys(adjacency);
+    const vertices = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])];
     const nodes = makeGraphNodes(vertices);
     const edges = makeGraphEdges(adjacency);
 
@@ -163,7 +163,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stack.push(nextNeighbor);
     }
 
-    yield buildFrame("Every edge consumed – the circuit is complete.", 3);
+    const leftover = Object.values(remaining).reduce((sum, list) => sum + list.length, 0);
+    const totalEdges = Object.values(adjacency).reduce((sum, list) => sum + list.length, 0);
+    const balanced = vertices.every((v) => {
+        const outDegree = (adjacency[v] ?? []).length;
+        let inDegree = 0;
+        for (const list of Object.values(adjacency)) {
+            inDegree += list.filter((w) => w === v).length;
+        }
+        return outDegree === inDegree;
+    });
+    yield buildFrame(
+        leftover > 0
+            ? `Traversal from ${start} finished; ${leftover} edge(s) were unreachable.`
+            : balanced
+              ? "Every edge consumed – the circuit is complete."
+              : "Every edge consumed – the walk is a trail, not a circuit (unbalanced degrees).",
+        3,
+    );
     step += 1;
 
     // The circuit built by popping is reversed; reverse it for display order.
@@ -173,7 +190,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
-        description: `Eulerian circuit: ${orderedCircuit.join(" → ")}.`,
+        description:
+            leftover > 0
+                ? `Walk from ${start} uses ${totalEdges - leftover} of ${totalEdges} edge(s); ${leftover} remain unreachable.`
+                : balanced
+                  ? `Eulerian circuit: ${orderedCircuit.join(" → ")}.`
+                  : `Eulerian trail (not a circuit): ${orderedCircuit.join(" → ")}.`,
         codeLineNumber: 4,
         layout: "graph",
         meta: { circuitLength: orderedCircuit.length },

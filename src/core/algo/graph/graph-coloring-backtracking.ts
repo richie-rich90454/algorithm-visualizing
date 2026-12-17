@@ -27,6 +27,8 @@
 import type { AlgorithmModule, VisualEdge, VisualEntity, VisualFrame } from "@/types";
 import { makeGraphNodes } from "./graph-util";
 
+const MAX_VERTICES = 10;
+
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { adjacency?: Record<string, string[]> } | null) ?? {};
     const adjacencyInput = task.adjacency ?? {
@@ -36,7 +38,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         D: ["A", "C", "E"],
         E: ["D"],
     };
-    const vertices = Object.keys(adjacencyInput).sort();
+    const vertices = [
+        ...new Set([
+            ...Object.keys(adjacencyInput),
+            ...Object.values(adjacencyInput).flat().map(String),
+        ]),
+    ].sort();
     const neighbor = new Map<string, Set<string>>(
         vertices.map((v) => [
             v,
@@ -105,6 +112,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
     };
+
+    if (vertices.length > MAX_VERTICES) {
+        yield {
+            ...snap(
+                `Graph has ${vertices.length} vertices; exact coloring is capped at ${MAX_VERTICES}.`,
+                0,
+                "",
+                new Map(),
+            ),
+            stepNumber: 0,
+        };
+        return;
+    }
 
     const lowerBound = (): number => {
         let maxDegree = 0;

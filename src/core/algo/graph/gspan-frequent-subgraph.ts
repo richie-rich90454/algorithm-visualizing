@@ -106,7 +106,9 @@ function patternsOfGraph(
                 if (ids.includes(j)) continue;
                 const edge = edges[j];
                 if (!edge) continue;
-                if (verts.includes(edge[0]) || verts.includes(edge[1])) {
+                const touches = verts.includes(edge[0]) || verts.includes(edge[1]);
+                const grows = !verts.includes(edge[0]) || !verts.includes(edge[1]);
+                if (touches && (verts.length < maxNodes || !grows)) {
                     stack.push([...ids, j].sort((a, b) => a - b));
                 }
             }

@@ -75,7 +75,8 @@ const MAX_VERTICES = 8;
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as HarmoniousInput | null) ?? {};
     const adjacency = normalize(task.graph ?? DEFAULT_GRAPH);
-    const labels = Object.keys(adjacency).slice(0, MAX_VERTICES);
+    const allLabels = Object.keys(adjacency);
+    const labels = allLabels.slice(0, MAX_VERTICES);
     const n = labels.length;
     const nodes = makeGraphNodes(labels);
     const index = new Map(labels.map((label, i) => [label, i]));
@@ -160,7 +161,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ...extra,
     });
 
-    yield emit(`Read ${n} vertices and ${edges.length} edges; start with one color.`, 0, meta());
+    yield emit(
+        `Read ${n} vertices and ${edges.length} edges; start with one color.${allLabels.length > MAX_VERTICES ? ` (capped to the first ${MAX_VERTICES} of ${allLabels.length})` : ""}`,
+        0,
+        meta(),
+    );
     if (n === 0) {
         best = 0;
         yield emit("The harmonious chromatic number is 0.", 6, meta({ best, solved: true }));

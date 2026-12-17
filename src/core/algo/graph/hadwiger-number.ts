@@ -54,6 +54,8 @@ const DEFAULT_GRAPH: Record<string, string[]> = {
 
 const BLOCK_STATES = ["visited", "active", "comparing", "pivot", "highlight", "sorted"] as const;
 
+const MAX_VERTICES = 10;
+
 /** All restricted growth strings of length n, one per set partition. */
 function allPartitions(n: number): number[][] {
     const result: number[][] = [];
@@ -155,6 +157,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield snap("Start with best = 1, since one vertex is always a K_1 minor.", 0, []);
 
+    if (n > MAX_VERTICES) {
+        yield snap(
+            `Input has ${n} vertices; the exact partition search is capped at ${MAX_VERTICES}.`,
+            1,
+            [],
+        );
+        return;
+    }
     for (const partition of allPartitions(n)) {
         const blockOf = partition;
         const blockCount = Math.max(...blockOf) + 1;

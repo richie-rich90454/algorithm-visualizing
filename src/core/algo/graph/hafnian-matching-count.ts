@@ -36,6 +36,8 @@ interface Task {
     graph?: Record<string, string[]>;
 }
 
+const MAX_VERTICES = 14;
+
 const DEFAULT_GRAPH: Record<string, string[]> = {
     A: ["B", "C", "F"],
     B: ["A", "C", "E"],
@@ -157,6 +159,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { vertices: n },
     );
     step += 1;
+
+    if (n > MAX_VERTICES) {
+        yield snap(
+            `Input has ${n} vertices; the exact subset DP is capped at ${MAX_VERTICES}.`,
+            0,
+            { vertices: n, capped: true },
+        );
+        return;
+    }
 
     if (n % 2 !== 0) {
         yield snap("An odd vertex count has no perfect matching: the hafnian is 0.", 5, {

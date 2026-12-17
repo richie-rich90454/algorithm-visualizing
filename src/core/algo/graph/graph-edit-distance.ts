@@ -32,6 +32,8 @@
 import type { AlgorithmModule, MetaValue, VisualEdge, VisualFrame } from "@/types";
 import { makeGraphNodes } from "./graph-util";
 
+const MAX_VERTICES = 6;
+
 type Adjacency = Record<string, string[]>;
 
 function normalizeGraph(graph: Adjacency): {
@@ -134,6 +136,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "graph",
         meta,
     });
+
+    if (source.vertices.length > MAX_VERTICES || target.vertices.length > MAX_VERTICES) {
+        yield snap(
+            `Graphs have ${source.vertices.length} and ${target.vertices.length} vertices; exact edit distance is capped at ${MAX_VERTICES} per graph.`,
+            0,
+            { bestCost: best },
+        );
+        return;
+    }
 
     const paint = (current: Map<string, string>): void => {
         for (const node of nodes) node.state = "unvisited";

@@ -78,57 +78,91 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const start =
         task.start && adjacency[task.start] !== undefined ? task.start : (labels[0] as string);
     const path = [start];
+    const nextIndex = [0];
     setN(start, "comparing");
     yield snap(`Backtracking Hamiltonian cycle from ${start}: extend or backtrack.`, 0, {});
     step += 1;
     let done = false;
+    let truncated = false;
     let guard = 0;
-    while (!done && guard < 40) {
+    const MAX_STEPS = 2000;
+    while (!done && path.length > 0) {
+        if (guard >= MAX_STEPS) {
+            truncated = true;
+            break;
+        }
         guard += 1;
         const last = path[path.length - 1] as string;
-        const next = (adjacency[last] ?? []).find((v) => !path.includes(v));
-        if (next !== undefined) {
+        if (path.length === labels.length) {
+            if ((adjacency[last] ?? []).includes(start)) {
+                setE(last, start, "path");
+                for (const p of path) setN(p, "path");
+                yield snap(
+                    `Cycle closed: ${[...path, start].join("→")} visits every vertex once.`,
+                    2,
+                    { length: path.length + 1 },
+                );
+                step += 1;
+                done = true;
+            } else {
+                const drop = path.pop() as string;
+                nextIndex.pop();
+                setN(drop, "unvisited");
+                const prev = path[path.length - 1];
+                if (prev !== undefined) setE(prev, drop, "idle");
+                yield snap(
+                    `Full path at ${drop} cannot close: backtrack to ${path.join("→") || "∅"}.`,
+                    2,
+                    { placed: path.length },
+                );
+                step += 1;
+            }
+            continue;
+        }
+        const neighbors = adjacency[last] ?? [];
+        const i = nextIndex[nextIndex.length - 1] ?? 0;
+        nextIndex[nextIndex.length - 1] = i + 1;
+        if (i < neighbors.length) {
+            const next = neighbors[i] as string;
+            if (path.includes(next)) continue;
             path.push(next);
+            nextIndex.push(0);
             setE(last, next, "active");
             setN(next, "comparing");
             yield snap(`Place ${next}: path ${path.join("→")}.`, 1, { placed: path.length });
             step += 1;
-            if (path.length === labels.length) {
-                if ((adjacency[next] ?? []).includes(start)) {
-                    setE(next, start, "path");
-                    for (const p of path) setN(p, "path");
-                    yield snap(
-                        `Cycle closed: ${[...path, start].join("→")} visits every vertex once.`,
-                        2,
-                        { length: path.length + 1 },
-                    );
-                    step += 1;
-                    done = true;
-                }
-            }
-        } else if (path.length === labels.length) {
-            break;
         } else {
             const drop = path.pop() as string;
+            nextIndex.pop();
+            if (path.length === 0) break;
             setN(drop, "unvisited");
-            const prev = path[path.length - 1];
-            if (prev !== undefined) setE(prev, drop, "idle");
-            yield snap(`Dead end at ${drop}: backtrack to ${path.join("→") || "∅"}.`, 2, {
+            const prev = path[path.length - 1] as string;
+            setE(prev, drop, "idle");
+            yield snap(`Dead end at ${drop}: backtrack to ${path.join("→")}.`, 2, {
                 placed: path.length,
             });
             step += 1;
-            if (path.length === 0) break;
         }
     }
     yield snap(
-        done ? "Cycle closed – stopping the search." : "Search space exhausted – stopping.",
+        done
+            ? "Cycle closed – stopping the search."
+            : truncated
+              ? "Step budget reached – stopping."
+              : "Search space exhausted – stopping.",
         3,
         {},
     );
     step += 1;
     if (!done) {
         clr();
-        yield snap("No Hamiltonian cycle exists from this start.", 4, {});
+        yield snap(
+            truncated
+                ? "No cycle found within the step budget."
+                : "No Hamiltonian cycle exists from this start.",
+            4,
+            {},
+        );
     } else {
         yield snap("Done: Hamiltonian cycle found.", 4, {});
     }

@@ -22,4 +22,16 @@ describe("HierholzerEulerian", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("consumes every edge and reports a closed circuit on the default graph", () => {
+        const frames = [...hierholzerEulerian.run(hierholzerEulerian.defaultInput)];
+        const last = frames[frames.length - 1]!;
+        expect(last.description).toContain("Eulerian circuit");
+        expect(last.edges.every((edge) => edge.state === "sorted")).toBe(true);
+    });
+
+    it("does not claim a circuit for an unbalanced graph", () => {
+        const last = [...hierholzerEulerian.run({ graph: { A: ["B"] } })].at(-1)!;
+        expect(last.description).not.toContain("Eulerian circuit");
+    });
 });

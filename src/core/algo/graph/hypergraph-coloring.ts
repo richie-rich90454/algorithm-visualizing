@@ -26,12 +26,15 @@
 
 import type { AlgorithmModule, VisualEdge, VisualEntity, VisualFrame } from "@/types";
 
+const MAX_VERTICES = 8;
+
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { vertices?: string[]; hyperedges?: string[][] } | null) ?? {};
-    const vertices =
+    const allVertices =
         Array.isArray(task.vertices) && task.vertices.length > 0
             ? task.vertices.map(String)
             : ["A", "B", "C", "D", "E"];
+    const vertices = allVertices.slice(0, MAX_VERTICES);
     const hyperedges: string[][] = Array.isArray(task.hyperedges)
         ? task.hyperedges
               .filter((edge) => Array.isArray(edge))
@@ -160,7 +163,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     yield {
-        ...snap("Read the vertex list and hyperedge incidence structure.", 0, "", new Map()),
+        ...snap(
+            `Read the vertex list (${vertices.length} of ${allVertices.length}${allVertices.length > MAX_VERTICES ? ", capped" : ""}) and hyperedge incidence structure.`,
+            0,
+            "",
+            new Map(),
+        ),
         stepNumber: 0,
     };
     let step = 1;

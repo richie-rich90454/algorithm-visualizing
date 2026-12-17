@@ -34,6 +34,9 @@
 
 import type { AlgorithmModule, VisualEdge, VisualEntity, VisualFrame } from "@/types";
 
+const MAX_VERTICES = 10;
+const MAX_COLORS = 8;
+
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
         (input as {
@@ -116,6 +119,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: { assignments, backtracks, solved, k },
         };
     };
+
+    if (vertices.length > MAX_VERTICES || k > MAX_COLORS) {
+        yield frame(
+            `Input has ${vertices.length} vertices and k=${k}; exact extension is capped at ${MAX_VERTICES} vertices and ${MAX_COLORS} colors.`,
+            0,
+        );
+        return;
+    }
 
     const saturation = (v: number): Set<number> => {
         const used = new Set<number>();

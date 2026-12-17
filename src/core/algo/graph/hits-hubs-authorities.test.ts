@@ -18,4 +18,11 @@ describe("HITS Hubs and Authorities", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("ranks C as the top authority and A as the top hub", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        const last = frames[frames.length - 1]!;
+        expect(last.meta.topAuthority).toBe("C");
+        expect(last.meta.topHub).toBe("A");
+    });
 });

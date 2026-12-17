@@ -80,6 +80,9 @@ const DEFAULT_RULE: RewriteRule = {
 
 const edgeKey = (u: string, v: string): string => (u < v ? `${u}|${v}` : `${v}|${u}`);
 
+const MAX_LEFT_VERTICES = 5;
+const MAX_HOST_VERTICES = 10;
+
 function normalize(graph: RuleGraph): RuleGraph {
     const vertices = [...new Set((graph.vertices ?? []).map((value) => String(value)))];
     const present = new Set(vertices);
@@ -170,6 +173,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             edgeState.set(edgeKey(u, v), "idle");
         }
     };
+
+    if (left.vertices.length > MAX_LEFT_VERTICES || host.vertices.length > MAX_HOST_VERTICES) {
+        yield snapshot(
+            `Match search skipped: ${left.vertices.length} left vertices over ${host.vertices.length} host vertices exceeds the cap.`,
+            0,
+            { hostVertices: host.vertices.length, leftVertices: left.vertices.length },
+        );
+        return;
+    }
 
     const matches: Array<Map<string, string>> = [];
     const match = new Map<string, string>();

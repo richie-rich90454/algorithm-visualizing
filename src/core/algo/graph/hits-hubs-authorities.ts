@@ -70,7 +70,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap("Empty graph – nothing to explore.", 0);
         return;
     }
-    const iters = task.iterations ?? 3;
+    const iters = Math.max(1, Math.min(20, Math.floor(Number(task.iterations ?? 3)) || 3));
     let auth = new Map(labels.map((v) => [v, 1]));
     let hub = new Map(labels.map((v) => [v, 1]));
     yield snap("HITS: all hubs and authorities start at 1.", 0, {});

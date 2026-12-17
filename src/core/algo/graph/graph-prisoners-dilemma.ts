@@ -77,7 +77,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     const strategy: Record<string, Strategy> = {};
     for (const id of ids) strategy[id] = source[id] === "D" ? "D" : "C";
-    const rounds = task.rounds ?? 8;
+    const rounds = Math.max(0, Math.min(100, Math.floor(task.rounds ?? 8)));
     const temptation = task.temptation ?? 5;
     const reward = task.reward ?? 3;
     const punishment = task.punishment ?? 1;

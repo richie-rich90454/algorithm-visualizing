@@ -76,12 +76,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap("Empty graph – nothing to explore.", 0);
         return;
     }
-    const order = task.order ?? [...labels].sort();
+    const order = [...(task.order ?? [...labels].sort())];
+    for (const v of labels) if (!order.includes(v)) order.push(v);
     const taken = new Set<string>();
     const blocked = new Set<string>();
     yield snap(`Greedy MIS in order ${order.join(", ")}: take a vertex only if free.`, 0, {});
     step += 1;
     for (const v of order) {
+        if (!labels.includes(v)) continue;
         setN(v, "comparing");
         if (!blocked.has(v)) {
             taken.add(v);

@@ -18,4 +18,16 @@ describe("Hamiltonian Cycle (Backtracking)", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("finds a Hamiltonian cycle on the house graph when the first branch dead-ends", () => {
+        const graph = {
+            A: ["B", "D"],
+            B: ["A", "C"],
+            C: ["B", "D", "E"],
+            D: ["A", "C", "E"],
+            E: ["C", "D"],
+        };
+        const frames = [...mod.run({ graph, start: "A" })];
+        expect(frames[frames.length - 1]?.description).toContain("Hamiltonian cycle found");
+    });
 });

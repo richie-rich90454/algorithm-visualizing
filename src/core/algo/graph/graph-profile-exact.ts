@@ -61,6 +61,8 @@ const DEFAULT_EDGES: Array<[string, string]> = [
     ["F", "D"],
 ];
 
+const MAX_VERTICES = 7;
+
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as GraphTask | null) ?? {};
     const vertices = [
@@ -129,6 +131,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const permutations: string[][] = [];
+    if (vertices.length > MAX_VERTICES) {
+        yield snapshot(
+            `Input has ${vertices.length} vertices; the exact profile search is capped at ${MAX_VERTICES}.`,
+            0,
+            { vertices: vertices.length, capped: true },
+        );
+        return;
+    }
     const generate = (prefix: string[], remaining: string[]): void => {
         if (remaining.length === 0) {
             permutations.push(prefix);

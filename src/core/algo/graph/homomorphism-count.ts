@@ -58,7 +58,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         "3": ["2", "0"],
     };
 
-    const vertices = Object.keys(adjacency);
+    const vertices = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])];
     const targetVertices = Object.keys(target);
     const targetNeighbors = new Map<string, Set<string>>(
         targetVertices.map((vertex) => [vertex, new Set(target[vertex] ?? [])]),
@@ -72,6 +72,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const nodes = makeGraphNodes(vertices);
     const edges = makeGraphEdges(adjacency);
 
+    const MAX_SEARCH_SPACE = 100_000;
+    const searchSpace = targetVertices.length ** vertices.length;
     const image = new Map<string, string>();
     const assigned: string[] = [];
     let count = 0;
@@ -133,6 +135,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         null,
         { sourceVertices: vertices.length, targetVertices: targetVertices.length },
     );
+
+    if (searchSpace > MAX_SEARCH_SPACE) {
+        yield snap(
+            `Search space ${targetVertices.length}^${vertices.length} = ${searchSpace} exceeds ${MAX_SEARCH_SPACE}; skipping the exact count.`,
+            0,
+            null,
+            null,
+            { capped: true },
+        );
+        return;
+    }
 
     const extend = function* (index: number): Generator<VisualFrame, void, unknown> {
         if (index === order.length) {

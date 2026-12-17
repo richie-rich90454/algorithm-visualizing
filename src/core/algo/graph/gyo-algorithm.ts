@@ -26,6 +26,8 @@
  */
 import type { AlgorithmModule, EntityState, VisualEdge, VisualEntity, VisualFrame } from "@/types";
 
+const MAX_VERTICES = 16;
+
 function edgeKey(a: string, b: string): string {
     return a < b ? `${a}|${b}` : `${b}|${a}`;
 }
@@ -66,22 +68,26 @@ function maximumCardinalityOrder(graph: Map<string, Set<string>>, vertices: stri
 
 function maximalCliques(graph: Map<string, Set<string>>, vertices: string[]): string[][] {
     const cliques: string[][] = [];
-    const expand = (current: string[], candidates: Set<string>): void => {
-        if (candidates.size === 0) {
+    const expand = (current: string[], candidates: Set<string>, excluded: Set<string>): void => {
+        if (candidates.size === 0 && excluded.size === 0) {
             if (current.length > 0) cliques.push([...current].sort());
             return;
         }
-        for (const vertex of [...candidates]) {
-            const next = new Set(
-                [...candidates].filter(
-                    (other) => (graph.get(vertex)?.has(other) ?? false) || other === vertex,
-                ),
+        const pivot = [...candidates, ...excluded][0];
+        const pivotNeighbors =
+            pivot === undefined ? new Set<string>() : (graph.get(pivot) ?? new Set());
+        for (const vertex of [...candidates].filter((v) => v !== pivot && !pivotNeighbors.has(v))) {
+            const neighbors = graph.get(vertex) ?? new Set<string>();
+            expand(
+                [...current, vertex],
+                new Set([...candidates].filter((w) => neighbors.has(w))),
+                new Set([...excluded].filter((w) => neighbors.has(w))),
             );
-            next.delete(vertex);
-            expand([...current, vertex], next);
+            candidates.delete(vertex);
+            excluded.add(vertex);
         }
     };
-    expand([], new Set(vertices));
+    expand([], new Set(vertices), new Set());
     return cliques;
 }
 
@@ -152,6 +158,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     if (vertices.length === 0) {
         yield emit(new Map(), "", "Empty graph - there is nothing to triangulate.", 0, [], 0, 0);
+        return;
+    }
+    if (vertices.length > MAX_VERTICES) {
+        yield emit(
+            new Map(),
+            "",
+            `Input has ${vertices.length} vertices; the exact triangulation is capped at ${MAX_VERTICES}.`,
+            0,
+            [],
+            0,
+            0,
+        );
         return;
     }
 

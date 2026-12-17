@@ -35,6 +35,8 @@ import { makeGraphNodes } from "./graph-util";
 
 type Adj = Record<string, string[]>;
 
+const MAX_VERTICES = 12;
+
 function undirectedEdges(adjacency: Adj): Array<[string, string]> {
     const seen = new Set<string>();
     const out: Array<[string, string]> = [];
@@ -82,6 +84,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return mask;
     });
     const full = n === 0 ? 0 : (1 << n) - 1;
+
+    if (n > MAX_VERTICES) {
+        yield {
+            stepNumber: 0,
+            entities: nodes.map((node) => ({ ...node })),
+            edges: visualEdges.map((edge) => ({ ...edge })),
+            description: `Input has ${n} vertices; the exact game analysis is capped at ${MAX_VERTICES}.`,
+            codeLineNumber: 0,
+            layout: "graph",
+            meta: { hunterWins: false, possible: n, shots: 0, winningStates: 0, capped: true },
+        };
+        return;
+    }
 
     const moveUnion = (mask: number): number => {
         let out = 0;

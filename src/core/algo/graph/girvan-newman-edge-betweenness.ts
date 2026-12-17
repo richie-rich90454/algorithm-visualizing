@@ -87,6 +87,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     const nbr = (v: string): string[] =>
         (adjacency[v] ?? []).filter((w) => live.has(edgeKey(v, w)));
+    let performed = 0;
     for (let c = 0; c < cuts; c += 1) {
         const eb = new Map<string, number>();
         for (const s of labels) {
@@ -123,6 +124,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             }
         }
+        if (eb.size === 0) break;
         let top = "";
         let topV = -1;
         for (const [k, v] of eb)
@@ -131,6 +133,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 top = k;
             }
         live.delete(top);
+        performed += 1;
         const [a, b] = top.split("|") as [string, string];
         clr();
         setE(a, b, "comparing");
@@ -149,7 +152,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         step += 1;
     }
-    yield snap(`Requested ${cuts} cut(s) complete – no more edges removed.`, 3, { cuts });
+    yield snap(`Requested ${cuts} cut(s) complete – ${performed} edge(s) removed.`, 3, { cuts });
     step += 1;
     const comp = new Map<string, number>();
     let nc = 0;
@@ -173,7 +176,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const parts: string[][] = Array.from({ length: nc }, () => []);
     for (const [v, i] of comp) (parts[i as number] as string[]).push(v);
     yield snap(
-        `After ${cuts} cut(s): ${parts.map((p) => `{${p.sort().join(",")}}`).join(" ")}.`,
+        `After ${performed} cut(s): ${parts.map((p) => `{${p.sort().join(",")}}`).join(" ")}.`,
         4,
         { communities: nc },
     );
