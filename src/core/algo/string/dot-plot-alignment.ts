@@ -55,26 +55,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "grid",
         meta: { comparisons: 0, matches: [], ...meta },
     });
-    const dot = (r: number, c: number): VisualEntity =>
-        cell(r, c, a[r] === b[c] ? "•" : "·", a[r] === b[c] ? "comparing" : "idle");
-    const all: VisualEntity[] = [];
-    for (let r = 0; r < a.length; r += 1)
-        for (let c = 0; c < b.length; c += 1) all.push(cell(r, c, "·", "idle"));
-    yield F(all, `Dot plot "${a}" vs "${b}": dot where chars equal.`, 0);
-    step += 1;
+    const match = (r: number, c: number): boolean => a[r] === b[c];
+    const plot = (
+        mark: (r: number, c: number) => { text: string; state: EntityState },
+    ): VisualEntity[] => {
+        const out: VisualEntity[] = [];
+        for (let r = 0; r < a.length; r += 1)
+            for (let c = 0; c < b.length; c += 1) {
+                const { text, state } = mark(r, c);
+                out.push(cell(r, c, text, state));
+            }
+        return out;
+    };
     const dots: Array<[number, number]> = [];
     for (let r = 0; r < a.length; r += 1)
-        for (let c = 0; c < b.length; c += 1) if (a[r] === b[c]) dots.push([r, c]);
+        for (let c = 0; c < b.length; c += 1) if (match(r, c)) dots.push([r, c]);
+    yield F(
+        plot(() => ({ text: "·", state: "idle" })),
+        `Dot plot "${a}" vs "${b}": dot where chars equal.`,
+        0,
+    );
+    step += 1;
     const part = dots.filter(([r, c]) => r < 2);
     yield F(
-        all.map((e) => e),
+        plot((r, c) =>
+            r < 2 && match(r, c) ? { text: "•", state: "comparing" } : { text: "·", state: "idle" },
+        ),
         `Row 0-1 dots placed (${part.length}).`,
         1,
         { dots: dots.length },
     );
     step += 1;
     yield F(
-        dots.map(([r, c]) => dot(r, c)),
+        plot((r, c) =>
+            match(r, c) ? { text: "•", state: "comparing" } : { text: "·", state: "idle" },
+        ),
         `${dots.length} dots total; diagonals = similarity.`,
         2,
         { dots: dots.length },
@@ -82,14 +97,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     const diag = dots.filter(([r, c]) => r === c).length;
     yield F(
-        dots.map(([r, c]) => cell(r, c, r === c ? "•" : "·", r === c ? "path" : "comparing")),
+        plot((r, c) =>
+            r === c
+                ? { text: match(r, c) ? "•" : "·", state: "path" }
+                : match(r, c)
+                  ? { text: "•", state: "comparing" }
+                  : { text: "·", state: "idle" },
+        ),
         `Main diagonal holds ${diag} dots.`,
         3,
         { dots: dots.length },
     );
     step += 1;
     yield F(
-        dots.map(([r, c]) => dot(r, c)),
+        plot((r, c) =>
+            match(r, c) ? { text: "•", state: "comparing" } : { text: "·", state: "idle" },
+        ),
         `Dot plot complete: ${dots.length} dots mark every match.`,
         4,
         { dots: dots.length },
@@ -97,25 +120,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A dot plot is a simple visual comparison of two sequences: write one across the top and one down the side, then place a dot wherever the row and column characters match. Stretches of dots along a diagonal reveal aligned or repeated regions.",
-        "invariants": [
+        intuition:
+            "A dot plot is a simple visual comparison of two sequences: write one across the top and one down the side, then place a dot wherever the row and column characters match. Stretches of dots along a diagonal reveal aligned or repeated regions.",
+        invariants: [
             "A dot at (i,j) exists exactly when a[i] equals b[j].",
-            "The main diagonal represents positions matched against themselves, and other diagonals correspond to constant shifts between the sequences."
+            "The main diagonal represents positions matched against themselves, and other diagonals correspond to constant shifts between the sequences.",
         ],
-        "correctness": "The grid is defined directly by the equality test, so it is exact by construction. Consecutive dots on a diagonal mean consecutive matching characters, which is precisely a common substring, so counting dots per diagonal surfaces repeats.",
-        "complexityRationale": "Every pair (i,j) is tested once, so both time and space are O(nm) for lengths n and m. That quadratic cost is acceptable for short sequences and gives an immediately readable picture.",
-        "uses": [
+        correctness:
+            "The grid is defined directly by the equality test, so it is exact by construction. Consecutive dots on a diagonal mean consecutive matching characters, which is precisely a common substring, so counting dots per diagonal surfaces repeats.",
+        complexityRationale:
+            "Every pair (i,j) is tested once, so both time and space are O(nm) for lengths n and m. That quadratic cost is acceptable for short sequences and gives an immediately readable picture.",
+        uses: [
             "Visualizing sequence similarity in bioinformatics",
             "Spotting repeats and inversions in DNA",
-            "A pedagogical first step before dynamic-programming alignment"
+            "A pedagogical first step before dynamic-programming alignment",
         ],
-        "references": [
+        references: [
             "Lipman and Pearson, Rapid and Sensitive Protein Similarity Searches, 1985",
-            "Mount, Bioinformatics: Sequence and Genome Analysis"
+            "Mount, Bioinformatics: Sequence and Genome Analysis",
         ],
-        "workedExample": "For a=\"GATT\" and b=\"GCAT\", dots appear where characters match: G with G, A with A on the diagonal, and T with T. The resulting diagonal of shared letters shows that the two sequences are similar."
+        workedExample:
+            'For a="GATT" and b="GCAT", dots appear where characters match: G with G, A with A on the diagonal, and T with T. The resulting diagonal of shared letters shows that the two sequences are similar.',
     },
     id: "dot-plot-alignment",
     name: "Dot Plot",
@@ -130,7 +156,7 @@ const module: AlgorithmModule = {
         "highlight main diagonal for self similarity",
         "count dots per diagonal to find repeats",
         "trace continuous diagonals as aligned regions; filter short diagonals below threshold; report dot positions and longest diagonal",
-        ],
+    ],
 };
 
 export default module;

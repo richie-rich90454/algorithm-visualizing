@@ -22,4 +22,20 @@ describe("Dot Plot", () => {
         }
         expect(n).toBeGreaterThan(0);
     });
+
+    it("marks exactly the matching pairs in a complete grid", () => {
+        const a = "GATT";
+        const b = "GCAT";
+        const frames = [...mod.run({ a, b })];
+        const last = frames[frames.length - 1]!;
+        expect(last.entities.length).toBe(a.length * b.length);
+        const marked = last.entities
+            .filter((entity) => entity.label === "•")
+            .map((entity) => `${entity.metadata["row"]},${entity.metadata["col"]}`)
+            .sort();
+        const expected: string[] = [];
+        for (let i = 0; i < a.length; i += 1)
+            for (let j = 0; j < b.length; j += 1) if (a[i] === b[j]) expected.push(`${i},${j}`);
+        expect(marked).toEqual(expected.sort());
+    });
 });

@@ -44,7 +44,8 @@ function makeBars(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as HyperbolaInput | null) ?? {};
-    const n = Math.min(1_000_000, Math.max(1, Math.trunc(typeof task.n === "number" ? task.n : 100)));
+    const requested = typeof task.n === "number" && Number.isFinite(task.n) ? task.n : 100;
+    const n = Math.min(1_000_000, Math.max(0, Math.trunc(requested)));
     const s = Math.floor(Math.sqrt(n));
     let total = 0;
     let step = 0;
