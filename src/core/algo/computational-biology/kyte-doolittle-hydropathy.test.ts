@@ -41,22 +41,27 @@ function collect(input: unknown): VisualFrame[] {
 }
 
 /** Independent profile from prefix sums, then independent segment grouping. */
-function oracle({ sequence, window }: Input): { profile: number[]; segments: Array<[number, number]> } {
+function oracle({ sequence, window }: Input): {
+    profile: number[];
+    segments: Array<[number, number]>;
+} {
     const values = [...sequence].map((residue) => TABLE[residue] ?? 0);
     const prefix = [0];
     for (const value of values) prefix.push((prefix[prefix.length - 1] as number) + value);
     const half = Math.floor(window / 2);
     const profile = new Array<number>(values.length).fill(0);
     for (let start = 0; start + window <= values.length; start += 1) {
-        profile[start + half] = ((prefix[start + window] as number) - (prefix[start] as number)) / window;
+        profile[start + half] =
+            ((prefix[start + window] as number) - (prefix[start] as number)) / window;
     }
+    const lastCenter = values.length - window + half;
     const segments: Array<[number, number]> = [];
     let open = -1;
     for (let index = 0; index <= values.length; index += 1) {
         const above =
             index < values.length &&
             index >= half &&
-            index + half < values.length &&
+            index <= lastCenter &&
             (profile[index] as number) > 1.6;
         if (above && open < 0) open = index;
         if (!above && open >= 0) {
@@ -96,7 +101,9 @@ describe("Kyte-Doolittle Hydropathy", () => {
         expected.profile.forEach((value, index) => {
             expect(profile[index]).toBeCloseTo(value, 4);
         });
-        expect(last.meta["segments"]).toEqual(expected.segments.map(([start, end]) => `${start}-${end}`));
+        expect(last.meta["segments"]).toEqual(
+            expected.segments.map(([start, end]) => `${start}-${end}`),
+        );
     });
 
     it("keeps every average inside the range of the residue values", () => {
@@ -109,6 +116,17 @@ describe("Kyte-Doolittle Hydropathy", () => {
             expect(profile[index]).toBeGreaterThanOrEqual(lower - 1e-9);
             expect(profile[index]).toBeLessThanOrEqual(upper + 1e-9);
         });
+    });
+
+    it("covers the last valid center for an even window", () => {
+        const sequence = "LLLLLLLL";
+        const window = 6;
+        const last = collect({ sequence, window }).at(-1)!;
+        // Windows start at 0, 1, 2 and store at centers 3, 4, 5; all averages are 3.8.
+        expect(last.meta["segments"]).toEqual([
+            `${window / 2}-${sequence.length - window + window / 2}`,
+        ]);
+        expect(last.meta["maxAverage"]).toBeCloseTo(3.8, 9);
     });
 
     it("returns a constant profile for a constant sequence", () => {
