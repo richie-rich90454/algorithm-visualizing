@@ -34,13 +34,29 @@ describe("Adapter Tuning", () => {
         const cases: Input[] = [
             {
                 x: [1, 2, -1, 0.5],
-                down: [[1, 0.5, -0.5, 1], [-0.5, 1, 1, 0.5]],
-                up: [[0.5, -0.5], [0.4, 0.3], [0.2, 0.6], [0.1, -0.2]],
+                down: [
+                    [1, 0.5, -0.5, 1],
+                    [-0.5, 1, 1, 0.5],
+                ],
+                up: [
+                    [0.5, -0.5],
+                    [0.4, 0.3],
+                    [0.2, 0.6],
+                    [0.1, -0.2],
+                ],
             },
             {
                 x: [2, -3, 1],
-                down: [[0.5, 0, -1], [1, 1, 0.5], [0, -0.5, 2]],
-                up: [[1, 0, 0.5], [0, 1, -1], [0.5, 0.5, 1]],
+                down: [
+                    [0.5, 0, -1],
+                    [1, 1, 0.5],
+                    [0, -0.5, 2],
+                ],
+                up: [
+                    [1, 0, 0.5],
+                    [0, 1, -1],
+                    [0.5, 0.5, 1],
+                ],
             },
         ];
         for (const c of cases) {
@@ -52,8 +68,15 @@ describe("Adapter Tuning", () => {
 
     it("reduces to the identity when adapter matrices are zero", () => {
         const x = [1.5, -2, 3];
-        const zeroDown = [[0, 0, 0], [0, 0, 0]];
-        const zeroUp = [[0, 0], [0, 0], [0, 0]];
+        const zeroDown = [
+            [0, 0, 0],
+            [0, 0, 0],
+        ];
+        const zeroUp = [
+            [0, 0],
+            [0, 0],
+            [0, 0],
+        ];
         const out = adapterForward(x, zeroDown, zeroUp).output;
         x.forEach((v, i) => expect(out[i]).toBeCloseTo(v, 12));
     });
@@ -62,7 +85,7 @@ describe("Adapter Tuning", () => {
         const input = mod.defaultInput as Input;
         const frames = [...mod.run(input)];
         checkFrames(frames, input.x.length);
-        const expected = adapterForward(input.x, input.down, input.up).output;
+        const expected = reference(input.x, input.down, input.up);
         const metaOutput = frames[frames.length - 1]?.meta["output"] as number[];
         expect(metaOutput).toHaveLength(expected.length);
         expected.forEach((v, i) => expect(metaOutput[i] ?? 0).toBeCloseTo(v, 6));
