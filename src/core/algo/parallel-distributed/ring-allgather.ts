@@ -28,11 +28,7 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 
 type AllGatherInput = { chunks?: number[][] };
 
-function makeCells(
-    chunks: number[][],
-    held: boolean[][],
-    fresh: Set<string>,
-): VisualEntity[] {
+function makeCells(chunks: number[][], held: boolean[][], fresh: Set<string>): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let process = 0; process < chunks.length; process += 1) {
         for (let chunk = 0; chunk < chunks.length; chunk += 1) {
@@ -85,6 +81,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let transfers = 0;
     for (let k = 0; k < processes - 1; k += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(chunks, held, new Set()),
+            edges: [],
+            description: `Step ${k + 1} of ${processes - 1}: each process forwards the chunk it received last round to its successor.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { step: k + 1, processes, transfers },
+        };
+        step += 1;
         const fresh = new Set<string>();
         const sent: string[] = [];
         for (let i = 0; i < processes; i += 1) {
@@ -114,10 +120,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(chunks, held, new Set()),
         edges: [],
+        description: `After ${processes - 1} step(s) every process ${complete ? "holds" : "does not yet hold"} all ${processes} chunks.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { step: processes - 1, processes, transfers, complete },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(chunks, held, new Set()),
+        edges: [],
+        description: `Assembled chunks in their original index order: [${chunks.flat().join(", ")}].`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { step: processes - 1, processes, transfers, gathered: chunks.flat() },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(chunks, held, new Set()),
+        edges: [],
         description: complete
             ? `All-gather complete after ${processes - 1} steps; every process holds all ${processes} chunks.`
             : "All-gather ended with missing chunks.",
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "grid",
         meta: { step: processes - 1, processes, transfers, complete, gathered: chunks.flat() },
     };

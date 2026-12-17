@@ -72,6 +72,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let k = 0; k <= maxK; k += 1) {
         if (k > 0) {
             value = (value * lambda) / k;
+            const running = [
+                ...probabilities,
+                value,
+                ...new Array<number | null>(maxK - k).fill(null),
+            ];
+            yield {
+                stepNumber: step,
+                entities: makeBars(running, k, false),
+                edges: [],
+                description: `k=${k}: multiply the previous probability by lambda/k = ${lambda}/${k} to get ${value.toFixed(6)}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { lambda, maxK, k, value },
+            };
+            step += 1;
         }
         probabilities.push(value);
         const display = [...probabilities, ...new Array<number | null>(maxK - k).fill(null)];
@@ -90,6 +105,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 variance: lambda,
                 pmf: [...probabilities],
             },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(display, k, false),
+            edges: [],
+            description: `Accumulated probability mass through k=${k} is ${probabilities.reduce((a, b) => a + b, 0).toFixed(6)}.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: { lambda, maxK, k, sum: probabilities.reduce((a, b) => a + b, 0) },
         };
         step += 1;
     }

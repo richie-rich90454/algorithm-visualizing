@@ -79,13 +79,14 @@ function makeCells(messages: Message[], delivered: number): VisualEntity[] {
 
 /** The total-order broadcast generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { messages?: Message[]; replicas?: number; seed?: number } | null
-    ) ?? {};
+    const task = (input as { messages?: Message[]; replicas?: number; seed?: number } | null) ?? {};
     const rawMessages = Array.isArray(task.messages) ? task.messages : [];
     const messages: Message[] =
         rawMessages.length > 0
-            ? rawMessages.map((m, i) => ({ id: String(m?.id ?? `m${i}`), seq: Number(m?.seq ?? i) }))
+            ? rawMessages.map((m, i) => ({
+                  id: String(m?.id ?? `m${i}`),
+                  seq: Number(m?.seq ?? i),
+              }))
             : [
                   { id: "m1", seq: 3 },
                   { id: "m2", seq: 1 },
@@ -122,6 +123,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     };
     step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(ordered, 0),
+        edges: [],
+        description: `Each of ${replicas} replicas buffers its own arrival order, e.g. [${(arrivals[0] ?? []).join(", ")}].`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: messages.length,
+            replicas,
+            delivered: 0,
+            deliveryOrder: [],
+            arrivalOrders: arrivals.flat(),
+            arrivalRows: replicas,
+            arrivalCols: messages.length,
+        },
+    };
+    step += 1;
 
     const deliveryIds: string[] = [];
     for (let i = 0; i < ordered.length; i += 1) {
@@ -129,6 +149,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (!message) {
             continue;
         }
+        yield {
+            stepNumber: step,
+            entities: makeCells(ordered, i),
+            edges: [],
+            description: `Every replica selects the lowest undelivered sequence, ${message.seq}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                rows: 1,
+                cols: messages.length,
+                replicas,
+                delivered: i,
+                deliveryOrder: [...deliveryIds],
+                arrivalOrders: arrivals.flat(),
+                arrivalRows: replicas,
+                arrivalCols: messages.length,
+            },
+        };
+        step += 1;
         deliveryIds.push(message.id);
         yield {
             stepNumber: step,
@@ -151,6 +190,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(ordered, ordered.length),
+        edges: [],
+        description: `Repeat finished: all ${ordered.length} messages delivered in sequence order.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: messages.length,
+            replicas,
+            delivered: ordered.length,
+            deliveryOrder: [...deliveryIds],
+            arrivalOrders: arrivals.flat(),
+            arrivalRows: replicas,
+            arrivalCols: messages.length,
+        },
+    };
+    step += 1;
     yield {
         stepNumber: step,
         entities: makeCells(ordered, ordered.length),

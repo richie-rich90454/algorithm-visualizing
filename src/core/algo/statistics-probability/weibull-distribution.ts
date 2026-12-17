@@ -111,6 +111,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: { shape, scale, evaluated: i + 1, x, density: pdf(x), cdf: cdf(x) },
         };
         index += 1;
+        yield {
+            stepNumber: index,
+            entities: makeBars(i, i, false),
+            edges: [],
+            description: `CDF at x=${x.toFixed(3)} is 1 - exp(-(x/lambda)^k) = ${cdf(x).toFixed(4)}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { shape, scale, evaluated: i + 1, x, cdf: cdf(x) },
+        };
+        index += 1;
     }
 
     const rng = makeRng(seed);
@@ -133,6 +143,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 codeLineNumber: 3,
                 layout: "array",
                 meta: { samples: s + 1, u, x, bin, count: counts[bin] ?? 0 },
+            };
+            index += 1;
+            yield {
+                stepNumber: index,
+                entities: makeBars(bin, bins, true),
+                edges: [],
+                description: `Placed x=${x.toFixed(4)} in bin ${bin}; that bin now holds ${counts[bin]} sample(s).`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: { samples: s + 1, x, bin, count: counts[bin] ?? 0 },
             };
             index += 1;
         }

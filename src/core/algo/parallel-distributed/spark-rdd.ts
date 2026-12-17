@@ -36,7 +36,11 @@ interface Input {
 }
 
 const OPS = ["double", "plusOne", "filterEven", "square"];
-const DEFAULT_PARTITIONS = [[1, 2, 3], [4, 5, 6], [7, 8, 9]];
+const DEFAULT_PARTITIONS = [
+    [1, 2, 3],
+    [4, 5, 6],
+    [7, 8, 9],
+];
 
 function applyOp(values: number[], op: string): number[] {
     switch (op) {
@@ -53,7 +57,12 @@ function applyOp(values: number[], op: string): number[] {
     }
 }
 
-function makeCells(stages: number[][][], lost: number, replayStage: number, recovered: boolean): VisualEntity[] {
+function makeCells(
+    stages: number[][][],
+    lost: number,
+    replayStage: number,
+    recovered: boolean,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let s = 0; s < stages.length; s += 1) {
         for (let p = 0; p < (stages[s]?.length ?? 0); p += 1) {
@@ -87,24 +96,37 @@ function makeCells(stages: number[][][], lost: number, replayStage: number, reco
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const rawPartitions = Array.isArray(task.partitions) && task.partitions.length >= 1
-        ? task.partitions
-        : DEFAULT_PARTITIONS;
-    const partitions = rawPartitions.slice(0, 6).map((part) =>
-        (Array.isArray(part) ? part : []).filter((v) => typeof v === "number" && Number.isFinite(v)).map((v) => v as number),
-    );
-    const rawOps = Array.isArray(task.ops) ? task.ops.filter((op) => OPS.includes(op)).slice(0, 5) : ["double", "filterEven"];
+    const rawPartitions =
+        Array.isArray(task.partitions) && task.partitions.length >= 1
+            ? task.partitions
+            : DEFAULT_PARTITIONS;
+    const partitions = rawPartitions
+        .slice(0, 6)
+        .map((part) =>
+            (Array.isArray(part) ? part : [])
+                .filter((v) => typeof v === "number" && Number.isFinite(v))
+                .map((v) => v as number),
+        );
+    const rawOps = Array.isArray(task.ops)
+        ? task.ops.filter((op) => OPS.includes(op)).slice(0, 5)
+        : ["double", "filterEven"];
     const ops = rawOps.length > 0 ? rawOps : ["double", "filterEven"];
-    const lost = typeof task.lostPartition === "number" && Number.isFinite(task.lostPartition)
-        ? Math.max(0, Math.min(partitions.length - 1, Math.floor(task.lostPartition)))
-        : 0;
+    const lost =
+        typeof task.lostPartition === "number" && Number.isFinite(task.lostPartition)
+            ? Math.max(0, Math.min(partitions.length - 1, Math.floor(task.lostPartition)))
+            : 0;
     const stages: number[][][] = [partitions.map((part) => [...part])];
     for (const op of ops) {
         stages.push((stages[stages.length - 1] ?? []).map((part) => applyOp(part, op)));
     }
     const finalStage = stages.length - 1;
     const original = [...(stages[finalStage]?.[lost] ?? [])];
-    const extra = { ops: [...ops], partitions: partitions.length, stages: finalStage, lostPartition: lost };
+    const extra = {
+        ops: [...ops],
+        partitions: partitions.length,
+        stages: finalStage,
+        lostPartition: lost,
+    };
 
     yield {
         stepNumber: 0,
@@ -113,21 +135,72 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `RDD with ${partitions.length} partitions and ${ops.length} recorded transformation(s) in its lineage.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { ...extra, rows: stages.length, cols: partitions.length, original, recovered: [], ok: true, phase: "materialized" },
+        meta: {
+            ...extra,
+            rows: stages.length,
+            cols: partitions.length,
+            original,
+            recovered: [],
+            ok: true,
+            phase: "materialized",
+        },
     };
 
     yield {
         stepNumber: 1,
+        entities: makeCells(stages, lost, -1, true),
+        edges: [],
+        description: `Lineage recorded: partition ${lost} traces through ${ops.length} transformation(s) back to its base partition.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            ...extra,
+            rows: stages.length,
+            cols: partitions.length,
+            original,
+            recovered: [],
+            ok: true,
+            phase: "lineage",
+        },
+    };
+
+    yield {
+        stepNumber: 2,
         entities: makeCells(stages, lost, -1, false),
         edges: [],
         description: `Partition ${lost} of the final dataset was lost; its lineage still points to the base partition.`,
         codeLineNumber: 2,
         layout: "grid",
-        meta: { ...extra, rows: stages.length, cols: partitions.length, original, recovered: [], ok: false, phase: "lost" },
+        meta: {
+            ...extra,
+            rows: stages.length,
+            cols: partitions.length,
+            original,
+            recovered: [],
+            ok: false,
+            phase: "lost",
+        },
     };
 
     let replay = [...(partitions[lost] ?? [])];
-    let step = 2;
+    yield {
+        stepNumber: 3,
+        entities: makeCells(stages, lost, 0, false),
+        edges: [],
+        description: `Read the base partition ${lost}: [${replay.join(", ")}].`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            ...extra,
+            rows: stages.length,
+            cols: partitions.length,
+            original,
+            recovered: [...replay],
+            ok: false,
+            phase: "base",
+        },
+    };
+    let step = 4;
     for (let s = 0; s < ops.length; s += 1) {
         replay = applyOp(replay, ops[s] ?? "");
         yield {
@@ -137,7 +210,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Replaying ${ops[s]} from the parent partition yields [${replay.join(", ")}] at stage ${s + 1}.`,
             codeLineNumber: 4,
             layout: "grid",
-            meta: { ...extra, rows: stages.length, cols: partitions.length, original, recovered: [...replay], ok: false, phase: `replay-${s + 1}` },
+            meta: {
+                ...extra,
+                rows: stages.length,
+                cols: partitions.length,
+                original,
+                recovered: [...replay],
+                ok: false,
+                phase: `replay-${s + 1}`,
+            },
         };
         step += 1;
     }
@@ -147,12 +228,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(stages, lost, -1, true),
         edges: [],
+        description: `Compare the replayed [${replay.join(", ")}] with the lost original [${original.join(", ")}]: ${ok ? "identical" : "different"}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            ...extra,
+            rows: stages.length,
+            cols: partitions.length,
+            original,
+            recovered: [...replay],
+            ok,
+            phase: "compare",
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(stages, lost, -1, true),
+        edges: [],
         description: ok
             ? `Recovered partition ${lost} as [${replay.join(", ")}], identical to the lost data.`
             : `Recovered partition ${lost} differs from the original; lineage replay failed.`,
         codeLineNumber: 6,
         layout: "grid",
-        meta: { ...extra, rows: stages.length, cols: partitions.length, original, recovered: [...replay], ok, phase: "recovered" },
+        meta: {
+            ...extra,
+            rows: stages.length,
+            cols: partitions.length,
+            original,
+            recovered: [...replay],
+            ok,
+            phase: "recovered",
+        },
     };
 }
 
@@ -185,7 +292,11 @@ const module: AlgorithmModule = {
     name: "RDD Lineage Recovery",
     category: "parallel-distributed",
     complexity: { time: "O(m * s)", space: "O(p * s * m)" },
-    defaultInput: { partitions: DEFAULT_PARTITIONS, ops: ["double", "filterEven"], lostPartition: 1 },
+    defaultInput: {
+        partitions: DEFAULT_PARTITIONS,
+        ops: ["double", "filterEven"],
+        lostPartition: 1,
+    },
     visualType: "grid",
     run,
     pseudocode: [

@@ -86,20 +86,55 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { bins: m, sumSquared: 0, distance: 0, p, q, ...extra },
     });
 
-    yield frame(null, false, `Comparing two distributions over ${m} bin(s) with Hellinger distance.`, 0);
+    yield frame(
+        null,
+        false,
+        `Comparing two distributions over ${m} bin(s) with Hellinger distance.`,
+        0,
+    );
+    step += 1;
+    yield frame(null, false, `Squared root-difference sum starts at 0 over ${m} bin(s).`, 1);
     step += 1;
 
     let sumSquared = 0;
     for (let i = 0; i < m; i += 1) {
         const rootP = Math.sqrt(p[i] ?? 0);
         const rootQ = Math.sqrt(q[i] ?? 0);
+        yield frame(
+            i,
+            false,
+            `Bin ${i}: square roots ${rootP.toFixed(3)} and ${rootQ.toFixed(3)}.`,
+            2,
+            { sumSquared },
+        );
+        step += 1;
         sumSquared += (rootP - rootQ) ** 2;
-        yield frame(i, false, `Bin ${i}: square roots ${rootP.toFixed(3)} and ${rootQ.toFixed(3)}; squared gap sum ${sumSquared.toFixed(4)}.`, 3, { sumSquared });
+        yield frame(
+            i,
+            false,
+            `Bin ${i}: squared gap of ${((rootP - rootQ) ** 2).toFixed(4)} brings the sum to ${sumSquared.toFixed(4)}.`,
+            3,
+            { sumSquared },
+        );
         step += 1;
     }
 
     const distance = Math.sqrt(sumSquared / 2);
-    yield frame(null, true, `Hellinger distance is sqrt(${sumSquared.toFixed(4)} / 2) = ${distance.toFixed(4)}.`, 5, { sumSquared, distance });
+    yield frame(
+        null,
+        false,
+        `Half the squared sum is ${(sumSquared / 2).toFixed(4)}; the distance is its square root.`,
+        4,
+        { sumSquared, distance },
+    );
+    step += 1;
+    yield frame(
+        null,
+        true,
+        `Hellinger distance is sqrt(${sumSquared.toFixed(4)} / 2) = ${distance.toFixed(4)}.`,
+        5,
+        { sumSquared, distance },
+    );
 }
 
 /** The Hellinger distance module. */

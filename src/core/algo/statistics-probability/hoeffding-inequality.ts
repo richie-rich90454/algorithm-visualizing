@@ -88,7 +88,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Evaluating Hoeffding's bound for ${n} variables in [${lower}, ${upper}] over ${grid.length} deviation(s).`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { n, lower, upper, range, deviation, observedBound, oneSidedBound, grid: grid.length },
+        meta: {
+            n,
+            lower,
+            upper,
+            range,
+            deviation,
+            observedBound,
+            oneSidedBound,
+            grid: grid.length,
+        },
     };
     step += 1;
 
@@ -107,12 +116,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
+    const exponent = exponentAt(deviation);
+    yield {
+        stepNumber: step,
+        entities: makeBars(grid, bounds, observedIndex, states),
+        edges: [],
+        description: `Exponent at deviation ${deviation.toFixed(3)}: -2·${n}·t² / (b-a)² = ${exponent.toFixed(4)}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { n, lower, upper, range, deviation, exponent },
+    };
+    step += 1;
+
     yield {
         stepNumber: step,
         entities: makeBars(grid, bounds, observedIndex, states),
         edges: [],
         description: `At deviation ${deviation.toFixed(3)}, the two-sided bound is ${observedBound.toExponential(4)} and the one-sided bound is ${oneSidedBound.toExponential(4)}.`,
         codeLineNumber: 3,
+        layout: "array",
+        meta: { n, lower, upper, range, deviation, observedBound, oneSidedBound },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(grid, bounds, observedIndex, states),
+        edges: [],
+        description: `Two-sided bound: twice the one-sided bound, capped at 1, gives ${observedBound.toExponential(4)}.`,
+        codeLineNumber: 4,
         layout: "array",
         meta: { n, lower, upper, range, deviation, observedBound, oneSidedBound },
     };
@@ -147,7 +179,13 @@ const module: AlgorithmModule = {
     name: "Hoeffding's Inequality",
     category: "statistics-probability",
     complexity: { time: "O(g)", space: "O(g)" },
-    defaultInput: { n: 100, lower: 0, upper: 1, deviation: 0.1, grid: [0, 0.05, 0.1, 0.2, 0.3, 0.5] },
+    defaultInput: {
+        n: 100,
+        lower: 0,
+        upper: 1,
+        deviation: 0.1,
+        grid: [0, 0.05, 0.1, 0.2, 0.3, 0.5],
+    },
     visualType: "array",
     run,
     pseudocode: [

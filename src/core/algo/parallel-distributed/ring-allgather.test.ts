@@ -27,24 +27,17 @@ describe("Ring All-Gather", () => {
         expect(Number(final?.["transfers"])).toBe(input.chunks.length * (input.chunks.length - 1));
         const lastFrame = frames[frames.length - 1] as VisualFrame;
         expect(lastFrame.entities.every((e) => e.state === "sorted")).toBe(true);
-        expect(frames.length).toBe(input.chunks.length + 1);
+        expect(frames.length).toBe(2 * input.chunks.length + 2);
     });
 
     it("handles one, two, and five processes", () => {
-        for (const chunks of [
-            [[9]],
-            [
-                [1],
-                [2],
-            ],
-            [[1], [2], [3], [4], [5]],
-        ]) {
+        for (const chunks of [[[9]], [[1], [2]], [[1], [2], [3], [4], [5]]]) {
             const frames = [...mod.run({ chunks })];
             checkFrames(frames, chunks.length);
             const final = frames[frames.length - 1]?.meta;
             expect(final?.["complete"]).toBe(true);
             expect(final?.["gathered"]).toEqual(chunks.flat());
-            expect(frames.length).toBe(chunks.length + 1);
+            expect(frames.length).toBe(2 * chunks.length + 2);
         }
     });
 

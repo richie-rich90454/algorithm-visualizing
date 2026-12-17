@@ -112,8 +112,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 1;
     let klPM = 0;
     let klQM = 0;
+    yield {
+        stepNumber: step,
+        entities: makeCells(p, q, m, contributions, -1, false),
+        edges: [],
+        description: "Both KL accumulators start at zero before summing over outcomes.",
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: summary(0),
+    };
+    step += 1;
 
     for (let i = 0; i < p.length; i += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(p, q, m, contributions, i, false),
+            edges: [],
+            description: `Outcome ${i}: compare P=${(p[i] ?? 0).toFixed(3)} and Q=${(q[i] ?? 0).toFixed(3)} against M=${(m[i] ?? 0).toFixed(3)}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { ...summary(0.5 * klPM + 0.5 * klQM), klPM, klQM },
+        };
+        step += 1;
         const term = 0.5 * klTerm(p[i] ?? 0, m[i] ?? 0) + 0.5 * klTerm(q[i] ?? 0, m[i] ?? 0);
         klPM += klTerm(p[i] ?? 0, m[i] ?? 0);
         klQM += klTerm(q[i] ?? 0, m[i] ?? 0);
@@ -124,6 +144,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             edges: [],
             description: `Outcome ${i}: P=${(p[i] ?? 0).toFixed(3)}, Q=${(q[i] ?? 0).toFixed(3)}, M=${(m[i] ?? 0).toFixed(3)}; contribution ${term.toFixed(4)} bits.`,
             codeLineNumber: 3,
+            layout: "grid",
+            meta: { ...summary(0.5 * klPM + 0.5 * klQM), klPM, klQM },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(p, q, m, contributions, i, false),
+            edges: [],
+            description: `Accumulators after outcome ${i}: KL(P||M)=${klPM.toFixed(4)}, KL(Q||M)=${klQM.toFixed(4)}.`,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { ...summary(0.5 * klPM + 0.5 * klQM), klPM, klQM },
         };

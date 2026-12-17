@@ -124,6 +124,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: summary(false, total),
         };
         step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(p, q, contributions, i, false),
+            edges: [],
+            description: `Outcome ${i}: P=${(p[i] ?? 0).toFixed(3)}, Q=${(q[i] ?? 0).toFixed(3)}; contribution ${Number.isFinite(t) ? t.toFixed(3) : "infinity"} (zero when P is zero).`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: summary(false, total),
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(p, q, contributions, i, false),
+            edges: [],
+            description: `Running total after outcome ${i} is ${Number.isFinite(total) ? total.toFixed(3) : "infinity"} nats.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: summary(false, total),
+        };
+        step += 1;
     }
 
     const finite = Number.isFinite(total);
@@ -134,7 +154,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: finite
             ? `KL(P || Q) = ${total.toFixed(6)} nats; zero only when P and Q match.`
             : "KL(P || Q) is infinite because Q assigns zero probability where P does not.",
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ...summary(true, total), finite },
     };
@@ -175,8 +195,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize the total divergence to zero",
         "for each outcome i",
-        "contribute zero when P(i) is zero",
-        "otherwise contribute P(i) times log(P(i)/Q(i))",
+        "contribute zero when P(i) is zero, otherwise P(i) times log(P(i)/Q(i))",
         "add the contribution to the running total",
         "done: report the total, entropy, and cross-entropy",
     ],

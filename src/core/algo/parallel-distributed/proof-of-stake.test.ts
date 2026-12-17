@@ -44,7 +44,7 @@ describe("Proof of Stake", () => {
         const results = frames[frames.length - 1]?.meta["results"] as number[];
         expect(results.length).toBe(input.rounds);
         for (let round = 0; round < input.rounds; round += 1) {
-            const frame = frames[round + 1];
+            const frame = frames.find((f) => f.meta["round"] === round);
             const u = frame?.meta["u"] as number;
             expect(frame?.meta["selected"]).toBe(reference(input.stakes, u));
             expect(results[round]).toBe(reference(input.stakes, u));
