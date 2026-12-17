@@ -6,7 +6,16 @@ import mod from "./tic-tac-toe-solver";
 import type { VisualFrame } from "@/types";
 
 type Mark = "X" | "O" | "";
-const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+const LINES = [
+    [0, 1, 2],
+    [3, 4, 5],
+    [6, 7, 8],
+    [0, 3, 6],
+    [1, 4, 7],
+    [2, 5, 8],
+    [0, 4, 8],
+    [2, 4, 6],
+];
 
 /** Independent minimax: score terminal states, then extremize over free cells. */
 function reference(board: Mark[], turn: Mark, depth: number): number {
@@ -78,7 +87,7 @@ describe("Tic-Tac-Toe Solver", () => {
         const gen = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of gen) count += 1;
-        expect(count).toBe(9 + 2);
+        expect(count).toBe(13);
         expect(gen.next().done).toBe(true);
     });
 });

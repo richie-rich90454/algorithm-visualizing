@@ -61,7 +61,8 @@ function makeEntities(mask: number, squares: number, from: number, to: number): 
     return Array.from({ length: squares }, (_, index) => {
         const square = index + 1;
         const occupied = (mask & (1 << index)) !== 0;
-        const state: EntityState = square === to ? "active" : square === from ? "comparing" : occupied ? "sorted" : "idle";
+        const state: EntityState =
+            square === to ? "active" : square === from ? "comparing" : occupied ? "sorted" : "idle";
         return {
             id: `square-${square}`,
             type: "bar" as const,
@@ -97,9 +98,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let step = 1;
     let moves = 0;
+    yield {
+        stepNumber: step,
+        entities: makeEntities(mask, squares, 0, 0),
+        edges: [],
+        description: `Memoized starting Grundy value ${startingValue} for the mask.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            mask,
+            squares,
+            grundy: startingValue,
+            from: 0,
+            to: 0,
+            moves: 0,
+            memoSize: memo.size,
+        },
+    };
+    step += 1;
     while (moves < 12) {
         const options = successors(mask, squares);
         if (options.length === 0) break;
+        const optionValues = options.map((next) => grundy(next, squares, memo));
+        yield {
+            stepNumber: step,
+            entities: makeEntities(mask, squares, 0, 0),
+            edges: [],
+            description: `Listed ${options.length} slide option(s) with Grundy values [${optionValues.join(", ")}]; the position value is their mex ${grundy(mask, squares, memo)}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                mask,
+                squares,
+                grundy: grundy(mask, squares, memo),
+                from: 0,
+                to: 0,
+                moves: moves + 1,
+                options: optionValues,
+            },
+        };
+        step += 1;
         let chosen = options[0] ?? mask;
         for (const next of options) {
             if (grundy(next, squares, memo) === 0) {
@@ -120,18 +158,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             while ((before & (1 << sourceBit)) === 0) sourceBit += 1;
             sourceSquare = sourceBit + 1;
         }
+        mask = chosen;
+        moves += 1;
         yield {
             stepNumber: step,
-            entities: makeEntities(before, squares, sourceSquare, destination),
+            entities: makeEntities(chosen, squares, sourceSquare, destination),
             edges: [],
             description: `Move coin from square ${sourceSquare} to square ${destination}, leaving a Grundy-zero position.`,
             codeLineNumber: 3,
             layout: "array",
-            meta: { mask: before, squares, grundy: grundy(before, squares, memo), from: sourceSquare, to: destination, moves: moves + 1 },
+            meta: {
+                mask: chosen,
+                squares,
+                grundy: grundy(chosen, squares, memo),
+                from: sourceSquare,
+                to: destination,
+                moves,
+            },
         };
         step += 1;
-        mask = chosen;
-        moves += 1;
     }
 
     const finalValue = grundy(mask, squares, memo);
@@ -139,12 +184,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeEntities(mask, squares, 0, 0),
         edges: [],
-        description: finalValue === 0
-            ? `Terminal or losing position reached after ${moves} move(s); Grundy value 0.`
-            : `Stopped after ${moves} move(s); Grundy value ${finalValue}.`,
-        codeLineNumber: 7,
+        description: `Stop: ${successors(mask, squares).length === 0 ? "no legal slide remains" : "the move limit was reached"}; Grundy value ${finalValue}.`,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { mask, squares, grundy: finalValue, from: 0, to: 0, moves, completed: finalValue === 0 },
+        meta: { mask, squares, grundy: finalValue, from: 0, to: 0, moves },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(mask, squares, 0, 0),
+        edges: [],
+        description:
+            finalValue === 0
+                ? `Terminal or losing position reached after ${moves} move(s); Grundy value 0.`
+                : `Stopped after ${moves} move(s); Grundy value ${finalValue}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            mask,
+            squares,
+            grundy: finalValue,
+            from: 0,
+            to: 0,
+            moves,
+            completed: finalValue === 0,
+        },
     };
 }
 
@@ -183,10 +248,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "encode the occupied squares as a bit mask",
         "memoize the Grundy value of every visited mask",
-        "for a position list all slides to lower empty squares",
-        "set the value to the mex of the option values",
-        "while the value is nonzero choose an option of value zero",
-        "apply the chosen slide and update the mask",
+        "for a position list all slides and set the value to the mex of their values",
+        "while the value is nonzero choose an option of value zero and apply the slide",
         "stop when no legal slide remains",
         "done: report the play and the final Grundy value",
     ],

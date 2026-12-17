@@ -40,12 +40,20 @@ function makeBars(state: Complex[], highlight: boolean, final: boolean): VisualE
         type: "bar" as const,
         label: part.value.toFixed(4),
         value: part.value,
-        state: (final ? "sorted" : highlight && part.basis === 1 ? "comparing" : "idle") as EntityState,
+        state: (final
+            ? "sorted"
+            : highlight && part.basis === 1
+              ? "comparing"
+              : "idle") as EntityState,
         x: 0,
         y: 0,
         width: 0,
         height: 0,
-        metadata: { index: part.basis * 2 + (part.component === "imaginary" ? 1 : 0), basis: part.basis, component: part.component },
+        metadata: {
+            index: part.basis * 2 + (part.component === "imaginary" ? 1 : 0),
+            basis: part.basis,
+            component: part.component,
+        },
     }));
 }
 
@@ -60,13 +68,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const basis = superposed ? 0 : task.basis === 1 ? 1 : 0;
     const repeats = Math.max(0, Math.min(8, Math.floor(Number(task.repeats ?? 1)) || 0));
     let state: Complex[] = superposed
-        ? [[Math.SQRT1_2, 0], [Math.SQRT1_2, 0]]
+        ? [
+              [Math.SQRT1_2, 0],
+              [Math.SQRT1_2, 0],
+          ]
         : basis === 0
-            ? [[1, 0], [0, 0]]
-            : [[0, 0], [1, 0]];
+          ? [
+                [1, 0],
+                [0, 0],
+            ]
+          : [
+                [0, 0],
+                [1, 0],
+            ];
 
+    let step = 0;
     yield {
-        stepNumber: 0,
+        stepNumber: step,
         entities: makeBars(state, false, false),
         edges: [],
         description: superposed
@@ -76,30 +94,74 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "array",
         meta: { gateCount: 0, phase: 0, probabilities: probabilities(state), basis, superposed },
     };
+    step += 1;
 
     const phaseFactor: Complex = [COS, SIN];
+    yield {
+        stepNumber: step,
+        entities: makeBars(state, false, false),
+        edges: [],
+        description: `The T phase factor is cos(pi/4) + i sin(pi/4) = ${COS.toFixed(4)} + ${SIN.toFixed(4)}i, a 45 degree rotation.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { gateCount: 0, phase: 0, probabilities: probabilities(state), basis, superposed },
+    };
+    step += 1;
+
     for (let k = 1; k <= repeats; k += 1) {
         const one = state[1] ?? [0, 0];
         state = [state[0] ?? [0, 0], mul(one, phaseFactor)];
         yield {
-            stepNumber: k,
+            stepNumber: step,
             entities: makeBars(state, true, false),
             edges: [],
-            description: `T application ${k}: the |1> amplitude has advanced by ${(k * 45).toFixed(0)} degrees; probabilities are unchanged.`,
+            description: `T application ${k}: the |1> amplitude has advanced by ${(k * 45).toFixed(0)} degrees and the |0> amplitude is unchanged.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { gateCount: k, phase: (k * Math.PI) / 4, probabilities: probabilities(state), basis, superposed },
+            meta: {
+                gateCount: k,
+                phase: (k * Math.PI) / 4,
+                probabilities: probabilities(state),
+                basis,
+                superposed,
+            },
         };
+        step += 1;
     }
 
     yield {
-        stepNumber: repeats + 1,
+        stepNumber: step,
+        entities: makeBars(state, false, false),
+        edges: [],
+        description: `Recomputed probabilities ${probabilities(state)
+            .map((p) => p.toFixed(4))
+            .join(", ")}: a phase gate leaves squared magnitudes fixed.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            gateCount: repeats,
+            phase: (repeats * Math.PI) / 4,
+            probabilities: probabilities(state),
+            basis,
+            superposed,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: makeBars(state, false, true),
         edges: [],
         description: `After ${repeats} T gate(s) the |1> phase is ${((repeats * 45) % 360).toFixed(0)} degrees; eight applications complete a full turn.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { gateCount: repeats, phase: (repeats * Math.PI) / 4, probabilities: probabilities(state), basis, superposed },
+        meta: {
+            gateCount: repeats,
+            phase: (repeats * Math.PI) / 4,
+            probabilities: probabilities(state),
+            basis,
+            superposed,
+        },
     };
 }
 
@@ -138,10 +200,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start from a basis state or an equal superposition",
         "set the phase factor to cos(pi/4) plus i sin(pi/4)",
-        "for each requested application multiply the one amplitude by the phase factor",
-        "leave the zero amplitude exactly as it was",
-        "recompute probabilities from the squared magnitudes",
-        "remember that eight applications complete a full turn",
+        "for each requested application multiply the one amplitude by the phase factor, leaving the zero amplitude as it was",
+        "recompute probabilities from the squared magnitudes: they never change",
         "done: report phases, amplitudes, and probabilities",
     ],
 };

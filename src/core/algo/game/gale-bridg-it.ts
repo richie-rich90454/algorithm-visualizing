@@ -34,7 +34,14 @@ interface Graph {
 }
 
 const DEFAULT_EDGES: Array<[number, number]> = [
-    [0, 1], [0, 2], [1, 3], [2, 3], [1, 4], [2, 4], [3, 5], [4, 5],
+    [0, 1],
+    [0, 2],
+    [1, 3],
+    [2, 3],
+    [1, 4],
+    [2, 4],
+    [3, 5],
+    [4, 5],
 ];
 
 /** Determine whether the short player's claimed links join source to sink. */
@@ -86,13 +93,18 @@ function shortWins(
     return result;
 }
 
-function makeFrames(graph: Graph): { entities: VisualEntity[]; edges: (shortMask: number, cutMask: number) => VisualEdge[] } {
+function makeFrames(graph: Graph): {
+    entities: VisualEntity[];
+    edges: (shortMask: number, cutMask: number) => VisualEdge[];
+} {
     const entities: VisualEntity[] = graph.vertices.map((vertex) => ({
         id: `node-${vertex}`,
         type: "node" as const,
         label: vertex === graph.source ? "S" : vertex === graph.sink ? "T" : String(vertex),
         value: vertex,
-        state: (vertex === graph.source || vertex === graph.sink ? "sorted" : "idle") as EntityState,
+        state: (vertex === graph.source || vertex === graph.sink
+            ? "sorted"
+            : "idle") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -105,7 +117,11 @@ function makeFrames(graph: Graph): { entities: VisualEntity[]; edges: (shortMask
             sourceId: `node-${u}`,
             targetId: `node-${v}`,
             label: String(index),
-            state: ((shortMask & (1 << index)) !== 0 ? "sorted" : (cutMask & (1 << index)) !== 0 ? "error" : "idle") as EntityState,
+            state: ((shortMask & (1 << index)) !== 0
+                ? "sorted"
+                : (cutMask & (1 << index)) !== 0
+                  ? "error"
+                  : "idle") as EntityState,
             directed: false,
         }));
     return { entities, edges };
@@ -113,15 +129,20 @@ function makeFrames(graph: Graph): { entities: VisualEntity[]; edges: (shortMask
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BridgItInput | null) ?? {};
-    const edges = Array.isArray(task.edges) && task.edges.length > 0 && task.edges.length <= 12
-        ? task.edges.map(([u, v]) => [Number(u), Number(v)] as [number, number])
-        : DEFAULT_EDGES;
+    const edges =
+        Array.isArray(task.edges) && task.edges.length > 0 && task.edges.length <= 12
+            ? task.edges.map(([u, v]) => [Number(u), Number(v)] as [number, number])
+            : DEFAULT_EDGES;
     const vertices = [...new Set(edges.flat())].sort((a, b) => a - b);
     const graph: Graph = {
         edges,
         vertices,
-        source: vertices.includes(Number(task.source ?? 0)) ? Number(task.source ?? 0) : (vertices[0] ?? 0),
-        sink: vertices.includes(Number(task.sink ?? 5)) ? Number(task.sink ?? 5) : (vertices[vertices.length - 1] ?? 1),
+        source: vertices.includes(Number(task.source ?? 0))
+            ? Number(task.source ?? 0)
+            : (vertices[0] ?? 0),
+        sink: vertices.includes(Number(task.sink ?? 5))
+            ? Number(task.sink ?? 5)
+            : (vertices[vertices.length - 1] ?? 1),
     };
     const memo = new Map<string, boolean>();
     const willShortWin = shortWins(graph, 0, 0, memo);
@@ -137,7 +158,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Bridg-It on ${edges.length} links from S to T; minimax says ${willShortWin ? "Short" : "Cut"} wins with best play.`,
         codeLineNumber: 0,
         layout: "graph",
-        meta: { links: edges.length, shortMask, cutMask, turn: "short", shortWins: willShortWin, moves: 0 },
+        meta: {
+            links: edges.length,
+            shortMask,
+            cutMask,
+            turn: "short",
+            shortWins: willShortWin,
+            moves: 0,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: view.entities,
+        edges: view.edges(shortMask, cutMask),
+        description:
+            "Memoized the winner for every partition of claimed links before replaying the line.",
+        codeLineNumber: 1,
+        layout: "graph",
+        meta: {
+            links: edges.length,
+            shortMask,
+            cutMask,
+            turn: "short",
+            shortWins: willShortWin,
+            moves: 0,
+            memoSize: memo.size,
+        },
     };
     step += 1;
 
@@ -152,10 +200,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const shortTurn = free.length % 2 === total % 2;
         let chosen = free[0] ?? 0;
         if (shortTurn) {
-            chosen = free.find((index) => shortWins(graph, shortMask | (1 << index), cutMask, memo)) ?? chosen;
+            chosen =
+                free.find((index) => shortWins(graph, shortMask | (1 << index), cutMask, memo)) ??
+                chosen;
             shortMask |= 1 << chosen;
         } else {
-            chosen = free.find((index) => !shortWins(graph, shortMask, cutMask | (1 << index), memo)) ?? chosen;
+            chosen =
+                free.find((index) => !shortWins(graph, shortMask, cutMask | (1 << index), memo)) ??
+                chosen;
             cutMask |= 1 << chosen;
         }
         const winner = connected(graph, shortMask) ? "short" : move === total - 1 ? "cut" : "none";
@@ -164,9 +216,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: view.entities,
             edges: view.edges(shortMask, cutMask),
             description: `${shortTurn ? "Short" : "Cut"} claims link ${chosen}${winner === "short" ? " and connects S to T" : ""}.`,
-            codeLineNumber: shortTurn ? 4 : 6,
+            codeLineNumber: shortTurn ? 2 : 3,
             layout: "graph",
-            meta: { links: total, shortMask, cutMask, turn: shortTurn ? "short" : "cut", shortWins: willShortWin, moves: move + 1, winner },
+            meta: {
+                links: total,
+                shortMask,
+                cutMask,
+                turn: shortTurn ? "short" : "cut",
+                shortWins: willShortWin,
+                moves: move + 1,
+                winner,
+            },
         };
         step += 1;
     }
@@ -179,9 +239,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: finishedShort
             ? "Short has joined the two boundary sites and wins the switching game."
             : "All links are claimed without a connection, so Cut wins.",
-        codeLineNumber: 8,
+        codeLineNumber: 4,
         layout: "graph",
-        meta: { links: total, shortMask, cutMask, turn: "done", shortWins: willShortWin, moves: step - 1, winner: finishedShort ? "short" : "cut", completed: true },
+        meta: {
+            links: total,
+            shortMask,
+            cutMask,
+            turn: "done",
+            shortWins: willShortWin,
+            moves: step - 2,
+            winner: finishedShort ? "short" : "cut",
+            completed: true,
+        },
     };
 }
 
@@ -220,13 +289,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "build the lattice graph with two boundary sites S and T",
         "memoize the winner for every partition of claimed links",
-        "if Short's links already join S to T then Short wins",
-        "if no links remain then Cut wins",
         "on Short's turn try each free link for a forced win",
         "on Cut's turn require every free reply to keep the win alive",
-        "replay one optimal line and draw each claim",
-        "stop when a connection appears or the links run out",
-        "done: report the winner and the played line",
+        "done: replay the optimal line and report the winner",
     ],
 };
 

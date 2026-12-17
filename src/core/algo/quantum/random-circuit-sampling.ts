@@ -96,7 +96,11 @@ function applyGate(gate: Gate, re: number[], im: number[], n: number): void {
                 im[i] = r * c + m * c;
             }
         }
-    } else if (gate.type === "CNOT" && typeof gate.control === "number" && typeof gate.target === "number") {
+    } else if (
+        gate.type === "CNOT" &&
+        typeof gate.control === "number" &&
+        typeof gate.target === "number"
+    ) {
         const cbit = 1 << gate.control;
         const tbit = 1 << gate.target;
         for (let i = 0; i < dim; i += 1) {
@@ -152,9 +156,14 @@ function buildCircuit(n: number, depth: number, seed: number): Gate[] {
 /** The random circuit sampling generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as RcsInput | null) ?? {};
-    const n = typeof task.qubits === "number" ? Math.max(1, Math.min(4, Math.floor(task.qubits))) : 3;
-    const depth = typeof task.depth === "number" ? Math.max(1, Math.min(5, Math.floor(task.depth))) : 2;
-    const samples = typeof task.samples === "number" ? Math.max(0, Math.min(20000, Math.floor(task.samples))) : 2000;
+    const n =
+        typeof task.qubits === "number" ? Math.max(1, Math.min(4, Math.floor(task.qubits))) : 3;
+    const depth =
+        typeof task.depth === "number" ? Math.max(1, Math.min(5, Math.floor(task.depth))) : 2;
+    const samples =
+        typeof task.samples === "number"
+            ? Math.max(0, Math.min(20000, Math.floor(task.samples)))
+            : 2000;
     const seed = typeof task.seed === "number" ? task.seed : 12345;
     const gates: Gate[] = Array.isArray(task.gates) ? task.gates : buildCircuit(n, depth, seed);
     const dim = 1 << n;
@@ -172,12 +181,74 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `${n} qubits start in the all-zero state; ${gates.length} gates from a fixed-seed random circuit will be applied.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { n, seed, samples, gates: JSON.stringify(gates), probabilities: [1], frequencies: [], applied: 0 },
+        meta: {
+            n,
+            seed,
+            samples,
+            gates: JSON.stringify(gates),
+            probabilities: [1],
+            frequencies: [],
+            applied: 0,
+        },
+    };
+
+    yield {
+        stepNumber: step++,
+        entities: makeBars(bornProbabilities(re, im), -1, false),
+        edges: [],
+        description: `Generated ${gates.length} single-qubit and CNOT gates from seed ${seed} at depth ${depth}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            n,
+            seed,
+            samples,
+            gates: JSON.stringify(gates),
+            probabilities: bornProbabilities(re, im),
+            frequencies: [],
+            applied: 0,
+        },
+    };
+
+    yield {
+        stepNumber: step++,
+        entities: makeBars(bornProbabilities(re, im), -1, false),
+        edges: [],
+        description: `Initialized the all-zero state vector of ${dim} amplitudes.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            n,
+            seed,
+            samples,
+            gates: JSON.stringify(gates),
+            probabilities: bornProbabilities(re, im),
+            frequencies: [],
+            applied: 0,
+        },
     };
 
     for (const gate of gates) {
         applyGate(gate, re, im, n);
         applied += 1;
+        const ps = bornProbabilities(re, im);
+        yield {
+            stepNumber: step++,
+            entities: makeBars(ps, -1, false),
+            edges: [],
+            description: `Applied ${gate.type}${gate.type === "CNOT" ? ` (control ${gate.control}, target ${gate.target})` : ` on qubit ${gate.q}`} with exact complex arithmetic.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                n,
+                seed,
+                samples,
+                gates: JSON.stringify(gates),
+                probabilities: ps,
+                frequencies: [],
+                applied,
+            },
+        };
     }
     const probabilities = bornProbabilities(re, im);
     let largest = 0;
@@ -189,9 +260,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(probabilities, largest, false),
         edges: [],
         description: `Circuit applied exactly; the output distribution has ${dim} outcomes and sums to ${probabilities.reduce((a, b) => a + b, 0).toFixed(6)}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { n, seed, samples, gates: JSON.stringify(gates), probabilities, frequencies: [], applied },
+        meta: {
+            n,
+            seed,
+            samples,
+            gates: JSON.stringify(gates),
+            probabilities,
+            frequencies: [],
+            applied,
+        },
     };
 
     const rand = makeRandom(seed ^ 0x5f3759df);
@@ -202,6 +281,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         running += p;
         cumulative.push(running);
     }
+    yield {
+        stepNumber: step++,
+        entities: makeBars(probabilities, largest, false),
+        edges: [],
+        description: `Built the cumulative distribution over the ${dim} outcomes (last entry ${running.toFixed(6)}).`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            n,
+            seed,
+            samples,
+            gates: JSON.stringify(gates),
+            probabilities,
+            cumulative,
+            frequencies: [],
+            applied,
+        },
+    };
+
     for (let s = 0; s < samples; s += 1) {
         const draw = rand();
         let outcome = cumulative.findIndex((c) => draw < c);
@@ -210,12 +308,47 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield {
         stepNumber: step++,
-        entities: makeBars(frequencies.map((count) => count / Math.max(1, samples)), largest, true),
+        entities: makeBars(
+            frequencies.map((count) => count / Math.max(1, samples)),
+            largest,
+            false,
+        ),
+        edges: [],
+        description: `Drew ${samples} seeded samples and tallied their frequencies.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: {
+            n,
+            seed,
+            samples,
+            gates: JSON.stringify(gates),
+            probabilities,
+            frequencies,
+            applied,
+        },
+    };
+
+    yield {
+        stepNumber: step++,
+        entities: makeBars(
+            frequencies.map((count) => count / Math.max(1, samples)),
+            largest,
+            true,
+        ),
         edges: [],
         description: `Sampled ${samples} bitstrings; the empirical frequencies track the Born probabilities within finite-shot error.`,
-        codeLineNumber: 4,
+        codeLineNumber: 7,
         layout: "array",
-        meta: { n, seed, samples, gates: JSON.stringify(gates), probabilities, frequencies, applied },
+        meta: {
+            n,
+            seed,
+            samples,
+            gates: JSON.stringify(gates),
+            probabilities,
+            frequencies,
+            applied,
+            done: true,
+        },
     };
 }
 

@@ -47,7 +47,13 @@ function bars(win: boolean[], active: number, target: number): VisualEntity[] {
         type: "bar" as const,
         label: `${index}:${value ? "W" : "L"}`,
         value: value ? 1 : 0,
-        state: (index === target ? "sorted" : index === active ? "comparing" : value ? "visited" : "idle") as VisualEntity["state"],
+        state: (index === target
+            ? "sorted"
+            : index === active
+              ? "comparing"
+              : value
+                ? "visited"
+                : "idle") as VisualEntity["state"],
         x: index,
         y: 0,
         width: 0,
@@ -74,7 +80,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: bars(win, -1, n),
+        edges: [],
+        description: `The positive squares up to ${n} are ${squares.join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { n, squares: [...squares], win: win.map((w) => (w ? 1 : 0)) },
+    };
+    step += 1;
+
     for (let size = 1; size <= n; size += 1) {
+        yield {
+            stepNumber: step,
+            entities: bars(win, size, n),
+            edges: [],
+            description: `Classify heap ${size} by trying every square at most ${size}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { n, size, win: win.map((w) => (w ? 1 : 0)) },
+        };
+        step += 1;
         let isWin = false;
         for (const square of squares) {
             if (square > size) {
@@ -103,8 +130,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: bars(win, -1, n),
         edges: [],
+        description: `Collected the ${bestMoves.length} square(s) that leave a losing heap from ${n}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { n, win: win.map((w) => (w ? 1 : 0)), bestMoves: [...bestMoves] },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(win, -1, n),
+        edges: [],
         description: `Heap ${n} is ${win[n] ? "winning" : "losing"}; winning first moves remove ${bestMoves.length > 0 ? bestMoves.join(", ") : "no square"}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: {
             n,
@@ -150,8 +188,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "mark heap zero as losing",
         "list the positive squares up to n",
-        "for each heap size from one to n",
-        "for each square at most that size",
+        "for each heap size from one to n, try each square at most that size",
         "if removing it leaves a losing heap mark this heap winning",
         "collect the squares that leave a losing heap from n",
         "report the verdict and winning first moves",

@@ -140,14 +140,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ? task.ballots
               .filter((b) => Array.isArray(b))
               .map((b) => b.filter((x) => Number.isInteger(x) && x >= 0))
-        : [[0, 1, 2], [1, 2, 0], [2, 1, 0], [0, 2, 1], [2, 0, 1]];
+        : [
+              [0, 1, 2],
+              [1, 2, 0],
+              [2, 1, 0],
+              [0, 2, 1],
+              [2, 0, 1],
+          ];
     let maxSeen = -1;
     for (const ballot of ballots) {
         for (const c of ballot) {
             maxSeen = Math.max(maxSeen, c);
         }
     }
-    const m = Math.max(2, typeof task.candidates === "number" ? Math.floor(task.candidates) : maxSeen + 1);
+    const m = Math.max(
+        2,
+        typeof task.candidates === "number" ? Math.floor(task.candidates) : maxSeen + 1,
+    );
     const result = solve(ballots, m);
 
     let step = 0;
@@ -168,12 +177,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const isLast = round === result.history.length - 1;
         yield {
             stepNumber: step++,
+            entities: bars(counts, m, eliminatedSoFar, leader, result.winner, false),
+            edges: [],
+            description: `Round ${round + 1}: counted each active ballot for its top continuing candidate; majority threshold is ${result.majorities[round]}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: {
+                candidates: m,
+                round: round + 1,
+                counts: [...counts],
+                threshold: result.majorities[round] ?? 0,
+                eliminated: [...eliminatedSoFar],
+                winner: -1,
+            },
+        };
+        yield {
+            stepNumber: step++,
             entities: bars(counts, m, eliminatedSoFar, leader, result.winner, isLast),
             edges: [],
             description: isLast
                 ? `Final round ${round + 1}: candidate ${result.winner} holds a majority of ${result.majorities[round]} or more active votes and wins.`
-                : `Round ${round + 1}: leader is candidate ${leader} with ${counts[leader]} first-place votes; threshold is ${result.majorities[round]}.`,
-            codeLineNumber: isLast ? 6 : 4,
+                : `Round ${round + 1}: leader is candidate ${leader} with ${counts[leader]} first-place votes; threshold is ${result.majorities[round]}, so the lowest candidate is eliminated and its ballots transfer.`,
+            codeLineNumber: isLast ? 2 : 3,
             layout: "array",
             meta: {
                 candidates: m,
@@ -187,11 +212,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield {
+        stepNumber: step++,
+        entities: bars(
+            result.history[result.history.length - 1] ?? [],
+            m,
+            result.eliminated,
+            -1,
+            result.winner,
+            false,
+        ),
+        edges: [],
+        description: `Repeated until a majority winner emerged after ${result.history.length} round(s) and ${result.eliminated.length} elimination(s).`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            candidates: m,
+            rounds: result.history.length,
+            counts: [...(result.history[result.history.length - 1] ?? [])],
+            eliminated: [...result.eliminated],
+            winner: result.winner,
+        },
+    };
+
+    yield {
         stepNumber: step,
-        entities: bars(result.history[result.history.length - 1] ?? [], m, result.eliminated, -1, result.winner, true),
+        entities: bars(
+            result.history[result.history.length - 1] ?? [],
+            m,
+            result.eliminated,
+            -1,
+            result.winner,
+            true,
+        ),
         edges: [],
         description: `After ${result.history.length} round(s) and ${result.eliminated.length} elimination(s), candidate ${result.winner} is elected.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: {
             candidates: m,
@@ -232,17 +287,25 @@ const module: AlgorithmModule = {
     name: "Ranked Choice Voting",
     category: "game",
     complexity: { time: "O(m^2 * v)", space: "O(m + v)" },
-    defaultInput: { ballots: [[0, 1, 2], [1, 2, 0], [2, 1, 0], [0, 2, 1], [2, 0, 1]], candidates: 3 },
+    defaultInput: {
+        ballots: [
+            [0, 1, 2],
+            [1, 2, 0],
+            [2, 1, 0],
+            [0, 2, 1],
+            [2, 0, 1],
+        ],
+        candidates: 3,
+    },
     visualType: "array",
     run,
     pseudocode: [
         "read the ballots and the candidate count",
-        "count each active ballot for its top continuing candidate",
-        "set the majority threshold to half the active ballots plus one",
+        "count each active ballot for its top continuing candidate and set the majority threshold",
         "if a candidate reaches the threshold, declare it the winner",
-        "otherwise eliminate the continuing candidate with the fewest votes",
-        "transfer those ballots to their next continuing preference",
+        "otherwise eliminate the candidate with the fewest votes and transfer their ballots",
         "repeat until a majority winner or one candidate remains",
+        "done: report the winner and the elimination history",
     ],
 };
 

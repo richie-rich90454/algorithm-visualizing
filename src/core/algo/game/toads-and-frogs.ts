@@ -132,7 +132,10 @@ function makeSolver(): Solver {
     return { leftWinStart, leftWinReply, outcome };
 }
 
-function principalVariation(start: string, solver: Solver): Array<{ board: string; side: "L" | "R" }> {
+function principalVariation(
+    start: string,
+    solver: Solver,
+): Array<{ board: string; side: "L" | "R" }> {
     const line: Array<{ board: string; side: "L" | "R" }> = [{ board: start, side: "L" }];
     let board = start;
     let side: "L" | "R" = "L";
@@ -162,7 +165,13 @@ function chars(board: string, changed: number[]): VisualEntity[] {
         type: "character" as const,
         label: char === "." ? "_" : char,
         value: char,
-        state: (changed.includes(index) ? "active" : char === "T" ? "path" : char === "F" ? "visited" : "idle") as VisualEntity["state"],
+        state: (changed.includes(index)
+            ? "active"
+            : char === "T"
+              ? "path"
+              : char === "F"
+                ? "visited"
+                : "idle") as VisualEntity["state"],
         x: index,
         y: 0,
         width: 0,
@@ -213,7 +222,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: chars(state.board, changedIndices(previous.board, state.board)),
             edges: [],
             description: `${side} moves to ${state.board} by stepping or jumping a piece into an empty square.`,
-            codeLineNumber: 2,
+            codeLineNumber: side === "Left" ? 1 : 2,
             layout: "text",
             meta: { board: state.board, outcome: outcomeValue, turns: i, side: state.side },
         };
@@ -224,8 +233,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: chars(line[line.length - 1]?.board ?? board, []),
         edges: [],
+        description: `Combined the two win booleans into outcome class ${outcomeValue} (L, R, N, or P).`,
+        codeLineNumber: 3,
+        layout: "text",
+        meta: {
+            board: line[line.length - 1]?.board ?? board,
+            outcome: outcomeValue,
+            turns: line.length - 1,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: chars(line[line.length - 1]?.board ?? board, []),
+        edges: [],
         description: `Outcome ${outcomeValue}: ${outcomeValue === "L" ? "Left wins whoever starts" : outcomeValue === "R" ? "Right wins whoever starts" : outcomeValue === "N" ? "the next player wins" : "the previous player wins"}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "text",
         meta: {
             board: line[line.length - 1]?.board ?? board,
@@ -272,9 +296,7 @@ const module: AlgorithmModule = {
         "read the starting strip of toads, frogs, and empty squares",
         "define left moves as toad steps or jumps to the right",
         "define right moves as frog steps or jumps to the left",
-        "compute Left wins when Left starts by trying each left move",
-        "compute Left wins when Right starts by checking every right move",
-        "combine the two booleans into an outcome class",
+        "combine the two win booleans into an outcome class",
         "play a principal variation and report the outcome",
     ],
 };

@@ -36,7 +36,11 @@ function channel(v: Vec3, theta: number, noise: number): Vec3 {
     const scale = 1 - noise;
     const x = v[0] * scale;
     const z = v[2] * scale;
-    return [Math.cos(theta) * x + Math.sin(theta) * z, v[1] * scale, -Math.sin(theta) * x + Math.cos(theta) * z];
+    return [
+        Math.cos(theta) * x + Math.sin(theta) * z,
+        v[1] * scale,
+        -Math.sin(theta) * x + Math.cos(theta) * z,
+    ];
 }
 
 function matVec(m: number[], v: Vec3): Vec3 {
@@ -59,7 +63,13 @@ function makeCells(matrix: number[], prepared: number, finished: boolean): Visua
     for (let r = 0; r < 3; r += 1) {
         for (let c = 0; c < 3; c += 1) {
             const value = matrix[r * 3 + c] ?? 0;
-            const state: EntityState = finished ? "sorted" : c === prepared ? "comparing" : c < prepared ? "active" : "idle";
+            const state: EntityState = finished
+                ? "sorted"
+                : c === prepared
+                  ? "comparing"
+                  : c < prepared
+                    ? "active"
+                    : "idle";
             entities.push({
                 id: `cell-${r}-${c}`,
                 type: "cell",
@@ -80,19 +90,23 @@ function makeCells(matrix: number[], prepared: number, finished: boolean): Visua
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { theta?: number; noise?: number } | null) ?? {};
     const theta = typeof task.theta === "number" && Number.isFinite(task.theta) ? task.theta : 0.7;
-    const noise = typeof task.noise === "number" && Number.isFinite(task.noise)
-        ? Math.max(0, Math.min(0.9, task.noise))
-        : 0.15;
+    const noise =
+        typeof task.noise === "number" && Number.isFinite(task.noise)
+            ? Math.max(0, Math.min(0.9, task.noise))
+            : 0.15;
     const matrix = Array.from({ length: 9 }, () => 0);
     const meta = (prepared: number, done: boolean) => {
         const predictions = TEST_VECTORS.map((v) => matVec(matrix, v));
         const direct = TEST_VECTORS.map((v) => channel(v, theta, noise));
-        const maxError = Math.max(...predictions.flatMap((p, i) => p.map((value, j) => Math.abs(value - direct[i]![j]!))));
+        const maxError = Math.max(
+            ...predictions.flatMap((p, i) => p.map((value, j) => Math.abs(value - direct[i]![j]!))),
+        );
         const gram = [0, 0, 0, 0, 0, 0, 0, 0, 0];
         for (let r = 0; r < 3; r += 1) {
             for (let c = 0; c < 3; c += 1) {
                 let sum = 0;
-                for (let k = 0; k < 3; k += 1) sum += (matrix[k * 3 + r] ?? 0) * (matrix[k * 3 + c] ?? 0);
+                for (let k = 0; k < 3; k += 1)
+                    sum += (matrix[k * 3 + r] ?? 0) * (matrix[k * 3 + c] ?? 0);
                 gram[r * 3 + c] = sum - (r === c ? 1 : 0);
             }
         }
@@ -125,13 +139,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 1;
     for (let c = 0; c < 3; c += 1) {
         const prepared: Vec3 = [c === 0 ? 1 : 0, c === 1 ? 1 : 0, c === 2 ? 1 : 0];
+        yield {
+            stepNumber: step,
+            entities: makeCells(matrix, c, false),
+            edges: [],
+            description: `Prepared the ${LABELS[c]} eigenstate and sent it through the noisy channel.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: meta(c, false),
+        };
+        step += 1;
         const output = channel(prepared, theta, noise);
         for (let r = 0; r < 3; r += 1) matrix[r * 3 + c] = output[r] ?? 0;
         yield {
             stepNumber: step,
             entities: makeCells(matrix, c, false),
             edges: [],
-            description: `Prepared the ${LABELS[c]} eigenstate and measured X, Y, Z after the channel to fill column ${LABELS[c]}.`,
+            description: `Measured X, Y, Z on the output and placed the expectations in column ${LABELS[c]}.`,
             codeLineNumber: 2,
             layout: "grid",
             meta: meta(c, false),
@@ -141,10 +165,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: makeCells(matrix, -1, false),
+        edges: [],
+        description: "All three inputs processed: the nine entries now form the transfer matrix.",
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: meta(3, false),
+    };
+    step += 1;
+
+    const summary = meta(3, false);
+    yield {
+        stepNumber: step,
+        entities: makeCells(matrix, -1, false),
+        edges: [],
+        description: `Applied the matrix to ${TEST_VECTORS.length} test vectors; maximum deviation from direct simulation ${summary.maxError.toExponential(2)}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: summary,
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: makeCells(matrix, -1, true),
         edges: [],
-        description: `Reconstructed matrix predicts all test states with maximum error ${meta(3, true).maxError.toExponential(2)}.`,
-        codeLineNumber: 6,
+        description: `Reconstructed matrix predicts all test states with maximum error ${summary.maxError.toExponential(2)} and orthogonality error ${summary.orthogonalityError.toExponential(2)}.`,
+        codeLineNumber: 5,
         layout: "grid",
         meta: meta(3, true),
     };
@@ -185,8 +232,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "list the X, Y, and Z eigenstates as known inputs",
         "for each input prepare the state and send it through the channel",
-        "measure the X, Y, and Z expectations on the output",
-        "place each expectation in the corresponding matrix row and column",
+        "measure the X, Y, and Z expectations and place them in the matrix column",
         "after all inputs the nine entries form the transfer matrix",
         "apply the matrix to test vectors and compare with direct simulation",
         "done: report the reconstruction error and orthogonality",

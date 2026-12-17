@@ -27,7 +27,9 @@ function finalMeta(frames: VisualFrame[]): Record<string, unknown> {
 
 describe("Variational quantum classifier", () => {
     it("trains to the brute-force optimal loss and good accuracy", () => {
-        const frames = [...mod.run({ hiddenTheta: 0, theta0: 1.2, learningRate: 0.15, epochs: 120 })];
+        const frames = [
+            ...mod.run({ hiddenTheta: 0, theta0: 1.2, learningRate: 0.15, epochs: 120 }),
+        ];
         checkFrames(frames, 10);
         const metaFrame = finalMeta(frames);
         const theta = metaFrame["theta"] as number;
@@ -65,7 +67,9 @@ describe("Variational quantum classifier", () => {
     it("handles explicit labels", () => {
         const points = [0, 1, 2, 3];
         const labels = [-1, -1, 1, 1];
-        const frames = [...mod.run({ points, labels, theta0: -1.5, learningRate: 0.2, epochs: 40 })];
+        const frames = [
+            ...mod.run({ points, labels, theta0: -1.5, learningRate: 0.2, epochs: 40 }),
+        ];
         checkFrames(frames, points.length);
         expect(finalMeta(frames)["accuracy"] as number).toBeGreaterThanOrEqual(0.75);
     });

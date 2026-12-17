@@ -56,8 +56,8 @@ function sampledTerms(seedInput: number, steps: number, pX: number): number[] {
 function applyTerm(state: Complex[], term: number, angle: number, sign: number): Complex[] {
     const cs = Math.cos(angle);
     const sn = Math.sin(angle) * sign;
-    const p0 = term === 0 ? state[1] ?? c(0) : state[0] ?? c(0);
-    const p1 = term === 0 ? state[0] ?? c(0) : c(-(state[1]?.re ?? 0), -(state[1]?.im ?? 0));
+    const p0 = term === 0 ? (state[1] ?? c(0)) : (state[0] ?? c(0));
+    const p1 = term === 0 ? (state[0] ?? c(0)) : c(-(state[1]?.re ?? 0), -(state[1]?.im ?? 0));
     const s0 = state[0] ?? c(0);
     const s1 = state[1] ?? c(0);
     return [
@@ -118,12 +118,23 @@ function exactProbs(a: number, b: number, phi: number, time: number): [number, n
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { a?: number; b?: number; phi?: number; t?: number; steps?: number; seed?: number } | null) ?? {};
+    const task =
+        (input as {
+            a?: number;
+            b?: number;
+            phi?: number;
+            t?: number;
+            steps?: number;
+            seed?: number;
+        } | null) ?? {};
     const a = typeof task.a === "number" ? task.a : 1;
     const b = typeof task.b === "number" ? task.b : 0.5;
     const phi = typeof task.phi === "number" ? task.phi : 0.3;
     const totalTime = typeof task.t === "number" ? task.t : 1.5;
-    const steps = Math.max(1, Math.min(12, typeof task.steps === "number" ? Math.floor(task.steps) : 8));
+    const steps = Math.max(
+        1,
+        Math.min(12, typeof task.steps === "number" ? Math.floor(task.steps) : 8),
+    );
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 12345;
 
     const lambda = Math.abs(a) + Math.abs(b);
@@ -145,17 +156,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: bars(...probs(state), -1),
+        edges: [],
+        description: `lambda = |a| + |b| = ${lambda.toFixed(3)}, so each slice samples X with probability ${pX.toFixed(3)} and Z with probability ${(1 - pX).toFixed(3)}; slice length ${slice.toFixed(4)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { a, b, phi, t: totalTime, steps, seed, pX, lambda, terms },
+    };
+    step += 1;
+
     for (let i = 0; i < steps; i += 1) {
         const term = terms[i] ?? 0;
         const angle = lambda * slice;
+        yield {
+            stepNumber: step,
+            entities: bars(...probs(state), term),
+            edges: [],
+            description: `Slice ${i + 1}: sampled ${term === 0 ? "X" : "Z"} from the seeded sequence.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { slice: i + 1, term, angle, sampled: [...terms.slice(0, i + 1)] },
+        };
+        step += 1;
         state = applyTerm(state, term, angle, signs[term] ?? 1);
         const [p0, p1] = probs(state);
         yield {
             stepNumber: step,
             entities: bars(p0, p1, term),
             edges: [],
-            description: `Slice ${i + 1}: sampled ${term === 0 ? "X" : "Z"}, applied an exact rotation of angle ${angle.toFixed(4)}.`,
-            codeLineNumber: 2,
+            description: `Applied the exact ${term === 0 ? "X" : "Z"} rotation of angle ${angle.toFixed(4)}; probabilities now ${p0.toFixed(4)}, ${p1.toFixed(4)}.`,
+            codeLineNumber: 3,
             layout: "array",
             meta: { slice: i + 1, term, angle, p0, p1, sampled: [...terms.slice(0, i + 1)] },
         };
@@ -165,6 +197,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const [fp0, fp1] = probs(state);
     const [ep0, ep1] = exactProbs(a, b, phi, totalTime);
     const error = Math.abs(fp0 - ep0) + Math.abs(fp1 - ep1);
+    yield {
+        stepNumber: step,
+        entities: bars(fp0, fp1, -1),
+        edges: [],
+        description: `The exact evolution gives probabilities ${ep0.toFixed(4)}, ${ep1.toFixed(4)} for comparison with the drifted product.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { exactP0: ep0, exactP1: ep1, p0: fp0, p1: fp1, norm: fp0 + fp1 },
+    };
+    step += 1;
+
     yield {
         stepNumber: step,
         entities: bars(fp0, fp1, -1),
@@ -224,10 +267,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read coefficients, initial state angle, time, slices, and seed",
-        "compute lambda as the sum of coefficient magnitudes",
+        "compute lambda and the sampling probability of each term",
         "for each slice sample a term with probability proportional to magnitude",
-        "apply that term's exact exponential rotation",
-        "accumulate the product of sampled rotations",
+        "apply that term's exact rotation and update the probabilities",
         "compute the exact evolution probabilities for comparison",
         "report the drift error and the sampled term sequence",
     ],

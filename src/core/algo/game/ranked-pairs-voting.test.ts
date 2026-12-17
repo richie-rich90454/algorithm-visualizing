@@ -25,8 +25,10 @@ function reference(ballots: number[][], m: number): { winner: number; locked: Se
     const pairs: Pair[] = [];
     for (let a = 0; a < m; a += 1) {
         for (let b = a + 1; b < m; b += 1) {
-            if (counts[a][b] > counts[b][a]) pairs.push({ winner: a, loser: b, strength: counts[a][b] });
-            else if (counts[b][a] > counts[a][b]) pairs.push({ winner: b, loser: a, strength: counts[b][a] });
+            if (counts[a][b] > counts[b][a])
+                pairs.push({ winner: a, loser: b, strength: counts[a][b] });
+            else if (counts[b][a] > counts[a][b])
+                pairs.push({ winner: b, loser: a, strength: counts[b][a] });
         }
     }
     pairs.sort((x, y) => y.strength - x.strength || x.winner - y.winner || x.loser - y.loser);
@@ -95,9 +97,26 @@ function checkFrames(frames: VisualFrame[], m: number): void {
 describe("Ranked Pairs Voting", () => {
     it("matches an independent reference on several elections", () => {
         const cases: number[][][] = [
-            [[0, 1, 2], [0, 2, 1], [1, 0, 2], [2, 1, 0], [1, 2, 0]],
-            [[2, 0, 1], [2, 1, 0], [0, 2, 1], [1, 0, 2], [0, 1, 2]],
-            [[0, 1, 2], [0, 1, 2], [1, 0, 2], [2, 1, 0]],
+            [
+                [0, 1, 2],
+                [0, 2, 1],
+                [1, 0, 2],
+                [2, 1, 0],
+                [1, 2, 0],
+            ],
+            [
+                [2, 0, 1],
+                [2, 1, 0],
+                [0, 2, 1],
+                [1, 0, 2],
+                [0, 1, 2],
+            ],
+            [
+                [0, 1, 2],
+                [0, 1, 2],
+                [1, 0, 2],
+                [2, 1, 0],
+            ],
         ];
         for (const ballots of cases) {
             const frames = [...mod.run({ ballots, candidates: 3 })];
@@ -105,7 +124,9 @@ describe("Ranked Pairs Voting", () => {
             const final = frames[frames.length - 1]?.meta;
             const expected = reference(ballots, 3);
             expect(final?.["winner"]).toBe(expected.winner);
-            expect(new Set((final?.["locked"] as string[]).map((s) => s.split(":")[0]))).toEqual(expected.locked);
+            expect(new Set((final?.["locked"] as string[]).map((s) => s.split(":")[0]))).toEqual(
+                expected.locked,
+            );
             expect((final?.["ranking"] as number[])[0]).toBe(expected.winner);
         }
     });

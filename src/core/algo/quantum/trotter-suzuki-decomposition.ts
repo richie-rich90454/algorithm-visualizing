@@ -49,7 +49,16 @@ function cabs(a: Complex): number {
 }
 
 function matMul(a: Matrix, b: Matrix): Matrix {
-    const out = [[[0, 0], [0, 0]], [[0, 0], [0, 0]]] as Matrix;
+    const out = [
+        [
+            [0, 0],
+            [0, 0],
+        ],
+        [
+            [0, 0],
+            [0, 0],
+        ],
+    ] as Matrix;
     for (let i = 0; i < 2; i += 1) {
         for (let j = 0; j < 2; j += 1) {
             out[i]![j] = cadd(cmul(a[i]![0]!, b[0]![j]!), cmul(a[i]![1]!, b[1]![j]!));
@@ -66,8 +75,14 @@ function expX(angle: number): Matrix {
     const c = Math.cos(angle);
     const s = Math.sin(angle);
     return [
-        [[c, 0], [0, -s]],
-        [[0, -s], [c, 0]],
+        [
+            [c, 0],
+            [0, -s],
+        ],
+        [
+            [0, -s],
+            [c, 0],
+        ],
     ];
 }
 
@@ -75,8 +90,14 @@ function expZ(angle: number): Matrix {
     const c = Math.cos(angle);
     const s = Math.sin(angle);
     return [
-        [[c, -s], [0, 0]],
-        [[0, 0], [c, s]],
+        [
+            [c, -s],
+            [0, 0],
+        ],
+        [
+            [0, 0],
+            [c, s],
+        ],
     ];
 }
 
@@ -84,15 +105,27 @@ function exactEvolution(a: number, b: number, t: number): Matrix {
     const magnitude = Math.hypot(a, b);
     if (magnitude < 1e-15) {
         return [
-            [[1, 0], [0, 0]],
-            [[0, 0], [1, 0]],
+            [
+                [1, 0],
+                [0, 0],
+            ],
+            [
+                [0, 0],
+                [1, 0],
+            ],
         ];
     }
     const c = Math.cos(magnitude * t);
     const s = Math.sin(magnitude * t) / magnitude;
     return [
-        [[c, -s * b], [0, -s * a]],
-        [[0, -s * a], [c, s * b]],
+        [
+            [c, -s * b],
+            [0, -s * a],
+        ],
+        [
+            [0, -s * a],
+            [c, s * b],
+        ],
     ];
 }
 
@@ -106,8 +139,14 @@ function product(a: number, b: number, t: number, n: number, order: number): Mat
         step = matMul(expX((a * t) / n), expZ((b * t) / n));
     }
     let result: Matrix = [
-        [[1, 0], [0, 0]],
-        [[0, 0], [1, 0]],
+        [
+            [1, 0],
+            [0, 0],
+        ],
+        [
+            [0, 0],
+            [1, 0],
+        ],
     ];
     for (let i = 0; i < n; i += 1) {
         result = matMul(result, step);
@@ -146,14 +185,22 @@ function makeBars(counts: number[], errors: number[], active: number): VisualEnt
 
 /** The Trotter-Suzuki generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { a?: number; b?: number; time?: number; order?: number; slices?: number[] } | null) ?? {};
+    const task =
+        (input as {
+            a?: number;
+            b?: number;
+            time?: number;
+            order?: number;
+            slices?: number[];
+        } | null) ?? {};
     const a = typeof task.a === "number" ? task.a : 1;
     const b = typeof task.b === "number" ? task.b : 0.7;
     const t = typeof task.time === "number" ? task.time : 1;
     const order = task.order === 2 ? 2 : 1;
-    const counts: number[] = Array.isArray(task.slices) && task.slices.length > 0
-        ? task.slices.map((n) => Math.max(1, Math.floor(n)))
-        : [1, 2, 4, 8, 16];
+    const counts: number[] =
+        Array.isArray(task.slices) && task.slices.length > 0
+            ? task.slices.map((n) => Math.max(1, Math.floor(n)))
+            : [1, 2, 4, 8, 16];
     const exact = exactEvolution(a, b, t);
     const errors: number[] = [];
     let step = 0;
@@ -169,17 +216,67 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(counts, errors, -1),
+        edges: [],
+        description: "Computed the exact evolution for comparison.",
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { order, a, b, time: t, errors: [], exact: flat(exact), slices: counts },
+    };
+    step += 1;
+
     for (let i = 0; i < counts.length; i += 1) {
         const n = counts[i]!;
+        yield {
+            stepNumber: step,
+            entities: makeBars(counts, errors, i),
+            edges: [],
+            description: `With ${n} slice(s) the slice time is ${(t / n).toFixed(4)}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                order,
+                a,
+                b,
+                time: t,
+                errors: [...errors],
+                slices: counts,
+                exact: flat(exact),
+                currentSlice: n,
+            },
+        };
+        step += 1;
         const approx = product(a, b, t, n, order);
+        yield {
+            stepNumber: step,
+            entities: makeBars(counts, errors, i),
+            edges: [],
+            description: `Built the ${order === 1 ? "first" : "second"} order product with ${n} slice(s).`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                order,
+                a,
+                b,
+                time: t,
+                errors: [...errors],
+                slices: counts,
+                exact: flat(exact),
+                approx: flat(approx),
+                currentSlice: n,
+            },
+        };
+        step += 1;
         const error = operatorError(approx, exact);
         errors.push(error);
         yield {
             stepNumber: step,
             entities: makeBars(counts, errors, i),
             edges: [],
-            description: `With ${n} slice(s) the product differs from the exact evolution by ${error.toExponential(3)}.`,
-            codeLineNumber: order === 1 ? 3 : 4,
+            description: `With ${n} slice(s) the operator-norm error against the exact evolution is ${error.toExponential(3)}.`,
+            codeLineNumber: 4,
             layout: "array",
             meta: {
                 order,
@@ -202,7 +299,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(counts, errors, -1),
         edges: [],
-        description: `Error fell from ${first.toExponential(2)} to ${last.toExponential(2)} as slices increased.`,
+        description: `Recorded the error convergence: it fell from ${first.toExponential(2)} to ${last.toExponential(2)} as slices increased.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { order, errors: [...errors], slices: counts, exact: flat(exact) },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(counts, errors, -1),
+        edges: [],
+        description: `Done: error fell from ${first.toExponential(2)} to ${last.toExponential(2)} as slices increased.`,
         codeLineNumber: 6,
         layout: "array",
         meta: { order, errors: [...errors], slices: counts, done: true, exact: flat(exact) },
@@ -245,8 +353,7 @@ const module: AlgorithmModule = {
         "choose the Hamiltonians A and B, the time, and the order",
         "compute the exact evolution exp(-i(A+B)t) for comparison",
         "for each slice count n, set the slice time to t over n",
-        "first order: multiply exp(A slice) by exp(B slice) n times",
-        "second order: use half A, full B, half A in each slice",
+        "multiply the exponential factors of A and B for the chosen order n times",
         "measure the operator-norm error against the exact evolution",
         "record how the error shrinks as n grows",
         "done: report the error convergence for each slice count",

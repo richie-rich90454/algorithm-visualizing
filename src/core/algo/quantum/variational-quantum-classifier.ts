@@ -67,28 +67,42 @@ function makeBars(points: number[], labels: number[], theta: number): VisualEnti
 
 /** The variational quantum classifier generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { points?: number[]; labels?: number[]; hiddenTheta?: number; theta0?: number; learningRate?: number; epochs?: number }
-        | null
-    ) ?? {};
-    const points: number[] = Array.isArray(task.points) && task.points.length > 0
-        ? task.points.map((v) => Number(v) || 0)
-        : [0.1, 0.4, 0.7, 1.0, 1.3, 1.6, 1.9, 2.2, 2.5, 2.8];
+    const task =
+        (input as {
+            points?: number[];
+            labels?: number[];
+            hiddenTheta?: number;
+            theta0?: number;
+            learningRate?: number;
+            epochs?: number;
+        } | null) ?? {};
+    const points: number[] =
+        Array.isArray(task.points) && task.points.length > 0
+            ? task.points.map((v) => Number(v) || 0)
+            : [0.1, 0.4, 0.7, 1.0, 1.3, 1.6, 1.9, 2.2, 2.5, 2.8];
     const hiddenTheta = typeof task.hiddenTheta === "number" ? task.hiddenTheta : 0;
-    const labels: number[] = Array.isArray(task.labels) && task.labels.length === points.length
-        ? task.labels.map((v) => (Number(v) >= 0 ? 1 : -1))
-        : points.map((x) => (expectation(hiddenTheta, x) >= 0 ? 1 : -1));
+    const labels: number[] =
+        Array.isArray(task.labels) && task.labels.length === points.length
+            ? task.labels.map((v) => (Number(v) >= 0 ? 1 : -1))
+            : points.map((x) => (expectation(hiddenTheta, x) >= 0 ? 1 : -1));
     const theta0 = typeof task.theta0 === "number" ? task.theta0 : 1.2;
-    const learningRate = typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.15;
+    const learningRate =
+        typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.15;
     const epochs = Math.min(500, Math.max(1, Math.floor(Number(task.epochs ?? 30)) || 30));
 
     let theta = theta0;
     const lossAt = (angle: number) =>
-        points.reduce((sum, x, i) => sum + (expectation(angle, x) - (labels[i] ?? 0)) ** 2, 0) / points.length;
+        points.reduce((sum, x, i) => sum + (expectation(angle, x) - (labels[i] ?? 0)) ** 2, 0) /
+        points.length;
     const accuracyAt = (angle: number) =>
-        points.filter((x, i) => (expectation(angle, x) >= 0 ? 1 : -1) === labels[i]).length / points.length;
+        points.filter((x, i) => (expectation(angle, x) >= 0 ? 1 : -1) === labels[i]).length /
+        points.length;
     const gradientAt = (angle: number) =>
-        points.reduce((sum, x, i) => sum + 2 * (expectation(angle, x) - (labels[i] ?? 0)) * shiftedGradient(angle, x), 0) / points.length;
+        points.reduce(
+            (sum, x, i) =>
+                sum + 2 * (expectation(angle, x) - (labels[i] ?? 0)) * shiftedGradient(angle, x),
+            0,
+        ) / points.length;
 
     const meta = (epoch: number, done: boolean) => ({
         n: points.length,
@@ -113,15 +127,58 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     let step = 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(points, labels, theta),
+        edges: [],
+        description: `Apply the trainable rotation ${theta.toFixed(4)} and measure the Z observable on every encoded feature.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: meta(0, false),
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(points, labels, theta),
+        edges: [],
+        description: `Predict each class from the sign of the expectation cosine at rotation ${theta.toFixed(4)}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: meta(0, false),
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(points, labels, theta),
+        edges: [],
+        description: `Initial loss is the mean squared prediction error ${lossAt(theta).toFixed(5)} at accuracy ${(accuracyAt(theta) * 100).toFixed(0)} percent.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: meta(0, false),
+    };
+    step += 1;
+
     for (let epoch = 0; epoch < epochs; epoch += 1) {
         const gradient = gradientAt(theta);
+        yield {
+            stepNumber: step,
+            entities: makeBars(points, labels, theta),
+            edges: [],
+            description: `Epoch ${epoch + 1}: parameter-shift gradient ${gradient.toFixed(4)} from the two shifted circuits.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: meta(epoch, false),
+        };
+        step += 1;
         theta -= learningRate * gradient;
         yield {
             stepNumber: step,
             entities: makeBars(points, labels, theta),
             edges: [],
-            description: `Epoch ${epoch + 1}: parameter-shift gradient ${gradient.toFixed(4)}, rotation now ${theta.toFixed(4)}, loss ${lossAt(theta).toFixed(5)}.`,
-            codeLineNumber: 2,
+            description: `Updated rotation to ${theta.toFixed(4)} with learning rate ${learningRate}; loss ${lossAt(theta).toFixed(5)}.`,
+            codeLineNumber: 5,
             layout: "array",
             meta: meta(epoch + 1, false),
         };
@@ -133,7 +190,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(points, labels, theta),
         edges: [],
         description: `Trained rotation ${theta.toFixed(4)} gives accuracy ${(accuracyAt(theta) * 100).toFixed(0)} percent and loss ${lossAt(theta).toFixed(5)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "array",
         meta: meta(epochs, true),
     };
@@ -178,8 +235,7 @@ const module: AlgorithmModule = {
         "predict the class from the sign of the expectation cosine",
         "compute the loss as mean squared prediction error",
         "estimate each gradient with the two shifted circuits",
-        "update theta by subtracting the learning rate times the gradient",
-        "repeat for a fixed number of epochs",
+        "update theta by subtracting the learning rate times the gradient, repeating for a fixed number of epochs",
         "done: report the trained rotation, accuracy, and loss",
     ],
 };

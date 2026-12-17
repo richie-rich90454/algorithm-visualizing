@@ -38,14 +38,20 @@ function reference(ballots: number[][], m: number): { winner: number; eliminated
             counts[c] = (counts[c] ?? 0) + 1;
         }
         const majority = Math.floor(firsts.length / 2) + 1;
-        const leader = remaining.reduce((best, c) => ((counts[c] ?? 0) > (counts[best] ?? 0) ? c : best), remaining[0] ?? 0);
+        const leader = remaining.reduce(
+            (best, c) => ((counts[c] ?? 0) > (counts[best] ?? 0) ? c : best),
+            remaining[0] ?? 0,
+        );
         if (firsts.length > 0 && (counts[leader] ?? 0) >= majority) {
             return { winner: leader, eliminated };
         }
         if (remaining.length === 1) {
             return { winner: remaining[0] ?? 0, eliminated };
         }
-        const lowest = remaining.reduce((worst, c) => ((counts[c] ?? 0) < (counts[worst] ?? 0) ? c : worst), remaining[0] ?? 0);
+        const lowest = remaining.reduce(
+            (worst, c) => ((counts[c] ?? 0) < (counts[worst] ?? 0) ? c : worst),
+            remaining[0] ?? 0,
+        );
         remaining = remaining.filter((c) => c !== lowest);
         eliminated.push(lowest);
     }
@@ -61,8 +67,22 @@ describe("Ranked Choice Voting", () => {
         };
         const cases: Array<{ ballots: number[][]; candidates: number }> = [
             mod.defaultInput as { ballots: number[][]; candidates: number },
-            { ballots: [[0, 1, 2], [0, 2, 1], [0, 1, 2]], candidates: 3 },
-            { ballots: [[1, 0, 2], [1, 2, 0], [0, 1, 2]], candidates: 3 },
+            {
+                ballots: [
+                    [0, 1, 2],
+                    [0, 2, 1],
+                    [0, 1, 2],
+                ],
+                candidates: 3,
+            },
+            {
+                ballots: [
+                    [1, 0, 2],
+                    [1, 2, 0],
+                    [0, 1, 2],
+                ],
+                candidates: 3,
+            },
         ];
         for (let trial = 0; trial < 30; trial += 1) {
             const m = 2 + Math.floor(rand() * 4);
@@ -82,7 +102,13 @@ describe("Ranked Choice Voting", () => {
     });
 
     it("elects a first-round majority winner immediately and conserves votes each round", () => {
-        const ballots = [[0, 1, 2], [0, 2, 1], [0, 1, 2], [1, 2, 0], [2, 0, 1]];
+        const ballots = [
+            [0, 1, 2],
+            [0, 2, 1],
+            [0, 1, 2],
+            [1, 2, 0],
+            [2, 0, 1],
+        ];
         const frames = [...mod.run({ ballots, candidates: 3 })];
         checkFrames(frames);
         const final = frames[frames.length - 1]?.meta;

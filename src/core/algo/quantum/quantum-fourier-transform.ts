@@ -51,7 +51,9 @@ function makeBars(re: number[], state: EntityState, active: number): VisualEntit
 /** The quantum Fourier transform generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { amplitudes?: number[] } | null) ?? {};
-    let inputRe = Array.isArray(task.amplitudes) ? task.amplitudes.map((v) => Number(v) || 0) : [1, 0, 0, 0];
+    let inputRe = Array.isArray(task.amplitudes)
+        ? task.amplitudes.map((v) => Number(v) || 0)
+        : [1, 0, 0, 0];
     if (inputRe.length < 2 || (inputRe.length & (inputRe.length - 1)) !== 0 || inputRe.length > 8) {
         inputRe = [1, 0, 0, 0];
     }
@@ -68,14 +70,47 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Quantum Fourier transform of a ${Math.log2(n)}-qubit register with ${n} basis states.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { re: [...inputRe], im: new Array<number>(n).fill(0), inputRe: [...inputRe], contributing: -1 },
+        meta: {
+            re: [...inputRe],
+            im: new Array<number>(n).fill(0),
+            inputRe: [...inputRe],
+            contributing: -1,
+        },
+    };
+    frame += 1;
+
+    yield {
+        stepNumber: frame,
+        entities: makeBars(inputRe, "idle", -1),
+        edges: [],
+        description: `Set the scale to 1/sqrt(${n}) = ${scale.toFixed(6)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            re: [...inputRe],
+            im: new Array<number>(n).fill(0),
+            inputRe: [...inputRe],
+            contributing: -1,
+            scale,
+        },
     };
     frame += 1;
 
     for (let j = 0; j < n; j += 1) {
         const amplitude = inputRe[j] ?? 0;
+        const angles = Array.from({ length: n }, (_, k) => (2 * Math.PI * j * k) / n);
+        yield {
+            stepNumber: frame,
+            entities: makeBars(re, "idle", j),
+            edges: [],
+            description: `Input |${j}>: computed the phase 2*pi*${j}*k/${n} for every output basis state k.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { re: [...re], im: [...im], inputRe: [...inputRe], contributing: j, angles },
+        };
+        frame += 1;
         for (let k = 0; k < n; k += 1) {
-            const angle = (2 * Math.PI * j * k) / n;
+            const angle = angles[k] ?? 0;
             re[k] = (re[k] ?? 0) + scale * amplitude * Math.cos(angle);
             im[k] = (im[k] ?? 0) + scale * amplitude * Math.sin(angle);
         }
@@ -83,10 +118,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: frame,
             entities: makeBars(re, "idle", j),
             edges: [],
-            description: amplitude === 0
-                ? `Input |${j}> has zero amplitude and contributes no phase.`
-                : `Adding the phase contributions of input |${j}> at amplitude ${amplitude.toFixed(4)}.`,
-            codeLineNumber: 2,
+            description:
+                amplitude === 0
+                    ? `Input |${j}> has zero amplitude, so no phase contribution was added; partial state recorded.`
+                    : `Added the scaled real and imaginary contributions of |${j}> at amplitude ${amplitude.toFixed(4)}; partial state recorded.`,
+            codeLineNumber: 3,
             layout: "array",
             meta: { re: [...re], im: [...im], inputRe: [...inputRe], contributing: j },
         };
@@ -95,10 +131,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: frame,
+        entities: makeBars(re, "idle", -1),
+        edges: [],
+        description: `All ${n} input basis states have been included.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { re: [...re], im: [...im], inputRe: [...inputRe], contributing: -1 },
+    };
+    frame += 1;
+
+    yield {
+        stepNumber: frame,
         entities: makeBars(re, "sorted", -1),
         edges: [],
         description: `Transform complete: ${n} output amplitudes with phases recorded in metadata.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: { re: [...re], im: [...im], inputRe: [...inputRe], contributing: -1 },
     };
@@ -140,10 +187,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the input amplitudes for N basis states",
         "set the scale to one over the square root of N",
-        "for each input basis state j",
-        "compute the phase for every output basis state k",
-        "add the scaled real and imaginary contributions",
-        "record the partial transformed state",
+        "for each input basis state j compute the phase for every output basis state k",
+        "add the scaled real and imaginary contributions and record the partial state",
         "repeat until every input is included",
         "done: report the full transformed state",
     ],

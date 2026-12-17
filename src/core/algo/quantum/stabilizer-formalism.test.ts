@@ -65,7 +65,14 @@ describe("StabilizerFormalism", () => {
             { n: 2, initial: "zero" as const, gates: [{ type: "H", q: 0 }] },
             { n: 2, initial: "plus" as const, gates: [{ type: "CNOT", control: 0, target: 1 }] },
             { n: 2, initial: "bell" as const, gates: [{ type: "H", q: 0 }] },
-            { n: 3, initial: "zero" as const, gates: [{ type: "H", q: 0 }, { type: "CNOT", control: 0, target: 1 }] },
+            {
+                n: 3,
+                initial: "zero" as const,
+                gates: [
+                    { type: "H", q: 0 },
+                    { type: "CNOT", control: 0, target: 1 },
+                ],
+            },
         ];
         for (const c of cases) {
             const frames = [...mod.run(c)];
@@ -93,7 +100,16 @@ describe("StabilizerFormalism", () => {
 
     it("derived state matches exact state-vector CNOT after the gate", () => {
         // Start from |0>|0>, apply H then CNOT to get a Bell pair; amplitude pattern 0 and 3.
-        const frames = [...mod.run({ n: 2, initial: "zero", gates: [{ type: "H", q: 0 }, { type: "CNOT", control: 0, target: 1 }] })];
+        const frames = [
+            ...mod.run({
+                n: 2,
+                initial: "zero",
+                gates: [
+                    { type: "H", q: 0 },
+                    { type: "CNOT", control: 0, target: 1 },
+                ],
+            }),
+        ];
         const state = frames[frames.length - 1]?.meta["amplitudes"] as number[];
         expect(Math.abs(state[0]!)).toBeCloseTo(Math.SQRT1_2, 6);
         expect(state[1]!).toBeCloseTo(0, 6);
@@ -107,7 +123,7 @@ describe("StabilizerFormalism", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(3);
+        expect(count).toBe(7);
         expect(generator.next().done).toBe(true);
     });
 });

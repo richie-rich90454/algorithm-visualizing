@@ -25,7 +25,8 @@ function shapes(fs: VisualFrame[]): void {
 // Independent subset formula for the Shapley value.
 function subsetShapley(weights: number[], quota: number): number[] {
     const n = weights.length;
-    const v = (s: number[]): number => (s.reduce((a, i) => a + (weights[i] ?? 0), 0) >= quota ? 1 : 0);
+    const v = (s: number[]): number =>
+        s.reduce((a, i) => a + (weights[i] ?? 0), 0) >= quota ? 1 : 0;
     const factorial = (k: number): number => (k <= 1 ? 1 : k * factorial(k - 1));
     const result = new Array<number>(n).fill(0);
     for (let i = 0; i < n; i += 1) {

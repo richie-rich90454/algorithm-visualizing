@@ -70,23 +70,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let j = 0; j < n; j += 1) sum += (row[j] ?? 0) * (x[j] ?? 0);
             return sum;
         });
+        const leader = fitness.indexOf(Math.max(...fitness));
+        yield frame(
+            `Generation ${g}: strategy ${leader} has the highest payoff ${(fitness[leader] ?? 0).toFixed(3)}.`,
+            1,
+            leader,
+        );
+        step += 1;
         const average = x.reduce((sum, freq, i) => sum + freq * (fitness[i] ?? 0), 0);
         x = x.map((freq, i) => (average === 0 ? freq : (freq * (fitness[i] ?? 0)) / average));
         const norm = x.reduce((a, b) => a + b, 0);
         x = norm > 0 ? x.map((v) => v / norm) : new Array<number>(n).fill(1 / Math.max(1, n));
         trajectory.push(x.slice());
-        const leader = fitness.indexOf(Math.max(...fitness));
         yield frame(
-            `Generation ${g}: strategy ${leader} has the highest payoff; frequencies updated.`,
-            3,
+            `Generation ${g}: multiplied by payoff over average ${average.toFixed(3)} and normalized to sum one.`,
+            2,
             leader,
         );
         step += 1;
     }
 
+    yield frame(`Trajectory recorded for ${trajectory.length} generation(s).`, 3, 0);
+    step += 1;
+
     yield frame(
         `Done after ${steps} generations; frequencies sum to ${x.reduce((a, b) => a + b, 0).toFixed(3)}.`,
-        5,
+        4,
         0,
     );
 }
@@ -133,10 +142,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize strategy frequencies summing to one",
         "for each generation compute each strategy payoff",
-        "compute the population average payoff",
-        "multiply each frequency by payoff over average",
-        "normalize the new frequencies to sum to one",
-        "record the trajectory for replay",
+        "compute the population average and multiply each frequency by payoff over average",
+        "normalize the new frequencies and record the trajectory",
         "done: report final stable frequencies",
     ],
 };

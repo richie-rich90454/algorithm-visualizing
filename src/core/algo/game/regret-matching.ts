@@ -25,10 +25,23 @@ function sample(p: [number, number], roll: number): number {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { payoffsA?: Payoffs; payoffsB?: Payoffs; rounds?: number; seed?: number } | null) ?? {};
-    const A: Payoffs = task.payoffsA ?? [[4, 1], [3, 0]];
-    const B: Payoffs = task.payoffsB ?? [[3, 1], [2, 0]];
-    const rounds = typeof task.rounds === "number" ? Math.max(2, Math.min(80, Math.floor(task.rounds))) : 30;
+    const task =
+        (input as {
+            payoffsA?: Payoffs;
+            payoffsB?: Payoffs;
+            rounds?: number;
+            seed?: number;
+        } | null) ?? {};
+    const A: Payoffs = task.payoffsA ?? [
+        [4, 1],
+        [3, 0],
+    ];
+    const B: Payoffs = task.payoffsB ?? [
+        [3, 1],
+        [2, 0],
+    ];
+    const rounds =
+        typeof task.rounds === "number" ? Math.max(2, Math.min(80, Math.floor(task.rounds))) : 30;
     let s = (typeof task.seed === "number" ? Math.floor(task.seed) : 12345) >>> 0;
     const rand = (): number => {
         s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
@@ -43,53 +56,124 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const cells = (strategyA: [number, number], strategyB: [number, number]): VisualEntity[] => [
         {
-            id: "reg-A0", type: "cell", label: `A0 r=${regretA[0].toFixed(1)}`, value: regretA[0],
-            state: "active" as EntityState, x: 0, y: 0, width: 0, height: 0,
+            id: "reg-A0",
+            type: "cell",
+            label: `A0 r=${regretA[0].toFixed(1)}`,
+            value: regretA[0],
+            state: "active" as EntityState,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
             metadata: { row: 0, col: 0, kind: "regret" },
         },
         {
-            id: "reg-A1", type: "cell", label: `A1 r=${regretA[1].toFixed(1)}`, value: regretA[1],
-            state: "active" as EntityState, x: 0, y: 0, width: 0, height: 0,
+            id: "reg-A1",
+            type: "cell",
+            label: `A1 r=${regretA[1].toFixed(1)}`,
+            value: regretA[1],
+            state: "active" as EntityState,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
             metadata: { row: 0, col: 1, kind: "regret" },
         },
         {
-            id: "reg-B0", type: "cell", label: `B0 r=${regretB[0].toFixed(1)}`, value: regretB[0],
-            state: "comparing" as EntityState, x: 0, y: 0, width: 0, height: 0,
+            id: "reg-B0",
+            type: "cell",
+            label: `B0 r=${regretB[0].toFixed(1)}`,
+            value: regretB[0],
+            state: "comparing" as EntityState,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
             metadata: { row: 1, col: 0, kind: "regret" },
         },
         {
-            id: "reg-B1", type: "cell", label: `B1 r=${regretB[1].toFixed(1)}`, value: regretB[1],
-            state: "comparing" as EntityState, x: 0, y: 0, width: 0, height: 0,
+            id: "reg-B1",
+            type: "cell",
+            label: `B1 r=${regretB[1].toFixed(1)}`,
+            value: regretB[1],
+            state: "comparing" as EntityState,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
             metadata: { row: 1, col: 1, kind: "regret" },
         },
         {
-            id: "strat-A0", type: "cell", label: `p=${strategyA[0].toFixed(2)}`, value: strategyA[0],
-            state: "sorted" as EntityState, x: 0, y: 0, width: 0, height: 0,
+            id: "strat-A0",
+            type: "cell",
+            label: `p=${strategyA[0].toFixed(2)}`,
+            value: strategyA[0],
+            state: "sorted" as EntityState,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
             metadata: { row: 2, col: 0, kind: "strategy" },
         },
         {
-            id: "strat-A1", type: "cell", label: `p=${strategyA[1].toFixed(2)}`, value: strategyA[1],
-            state: "sorted" as EntityState, x: 0, y: 0, width: 0, height: 0,
+            id: "strat-A1",
+            type: "cell",
+            label: `p=${strategyA[1].toFixed(2)}`,
+            value: strategyA[1],
+            state: "sorted" as EntityState,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
             metadata: { row: 2, col: 1, kind: "strategy" },
         },
         {
-            id: "strat-B0", type: "cell", label: `p=${strategyB[0].toFixed(2)}`, value: strategyB[0],
-            state: "highlight" as EntityState, x: 0, y: 0, width: 0, height: 0,
+            id: "strat-B0",
+            type: "cell",
+            label: `p=${strategyB[0].toFixed(2)}`,
+            value: strategyB[0],
+            state: "highlight" as EntityState,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
             metadata: { row: 3, col: 0, kind: "strategy" },
         },
         {
-            id: "strat-B1", type: "cell", label: `p=${strategyB[1].toFixed(2)}`, value: strategyB[1],
-            state: "highlight" as EntityState, x: 0, y: 0, width: 0, height: 0,
+            id: "strat-B1",
+            type: "cell",
+            label: `p=${strategyB[1].toFixed(2)}`,
+            value: strategyB[1],
+            state: "highlight" as EntityState,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
             metadata: { row: 3, col: 1, kind: "strategy" },
         },
     ];
 
     let step = 0;
     yield {
-        stepNumber: step, entities: cells([0.5, 0.5], [0.5, 0.5]), edges: [],
+        stepNumber: step,
+        entities: cells([0.5, 0.5], [0.5, 0.5]),
+        edges: [],
         description: `Regret matching on a 2 by 2 game for ${rounds} rounds; regrets start at zero so play is uniform.`,
-        codeLineNumber: 0, layout: "grid",
-        meta: { rounds, payA: A.flat(), payB: B.flat(), regretA: [...regretA], regretB: [...regretB], strategyA: [0.5, 0.5], strategyB: [0.5, 0.5], historyA: [], historyB: [], rows: 4, cols: 2 },
+        codeLineNumber: 0,
+        layout: "grid",
+        meta: {
+            rounds,
+            payA: A.flat(),
+            payB: B.flat(),
+            regretA: [...regretA],
+            regretB: [...regretB],
+            strategyA: [0.5, 0.5],
+            strategyB: [0.5, 0.5],
+            historyA: [],
+            historyB: [],
+            rows: 4,
+            cols: 2,
+        },
     };
     step += 1;
 
@@ -108,13 +192,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         historyB.push(b);
         if ((t + 1) % 5 === 0 || t === rounds - 1) {
             yield {
-                stepNumber: step, entities: cells(strategyA, strategyB), edges: [],
-                description: `Round ${t + 1}: sampled actions ${a}, ${b}; regrets now A ${regretA.map((x) => x.toFixed(1)).join("/")}, B ${regretB.map((x) => x.toFixed(1)).join("/")}.`,
-                codeLineNumber: 3, layout: "grid",
+                stepNumber: step,
+                entities: cells(strategyA, strategyB),
+                edges: [],
+                description: `Round ${t + 1}: converted positive regrets into distributions and sampled actions ${a}, ${b}.`,
+                codeLineNumber: 1,
+                layout: "grid",
                 meta: {
-                    round: t + 1, regretA: [...regretA], regretB: [...regretB],
-                    strategyA: [...strategyA], strategyB: [...strategyB],
-                    historyA: [...historyA], historyB: [...historyB], rows: 4, cols: 2,
+                    round: t + 1,
+                    regretA: [...regretA],
+                    regretB: [...regretB],
+                    strategyA: [...strategyA],
+                    strategyB: [...strategyB],
+                    sampledA: a,
+                    sampledB: b,
+                    historyA: [...historyA],
+                    historyB: [...historyB],
+                    rows: 4,
+                    cols: 2,
+                },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: cells(strategyA, strategyB),
+                edges: [],
+                description: `Round ${t + 1}: updated regrets by the payoff gap; A ${regretA.map((x) => x.toFixed(1)).join("/")}, B ${regretB.map((x) => x.toFixed(1)).join("/")}.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: {
+                    round: t + 1,
+                    regretA: [...regretA],
+                    regretB: [...regretB],
+                    strategyA: [...strategyA],
+                    strategyB: [...strategyB],
+                    historyA: [...historyA],
+                    historyB: [...historyB],
+                    rows: 4,
+                    cols: 2,
                 },
             };
             step += 1;
@@ -124,10 +239,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const avgA = sumA.map((v) => v / rounds);
     const avgB = sumB.map((v) => v / rounds);
     yield {
-        stepNumber: step, entities: cells(strategyFrom(regretA), strategyFrom(regretB)), edges: [],
+        stepNumber: step,
+        entities: cells(strategyFrom(regretA), strategyFrom(regretB)),
+        edges: [],
+        description: `Recorded ${rounds} rounds of chosen actions for the empirical average.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            avgA: [...avgA],
+            avgB: [...avgB],
+            strategyA: strategyFrom(regretA),
+            strategyB: strategyFrom(regretB),
+            regretA: [...regretA],
+            regretB: [...regretB],
+            rounds,
+            rows: 4,
+            cols: 2,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: cells(strategyFrom(regretA), strategyFrom(regretB)),
+        edges: [],
         description: `After ${rounds} rounds the average strategy is A ${avgA.map((x) => x.toFixed(2)).join("/")} and B ${avgB.map((x) => x.toFixed(2)).join("/")}.`,
-        codeLineNumber: 6, layout: "grid",
-        meta: { avgA: [...avgA], avgB: [...avgB], strategyA: strategyFrom(regretA), strategyB: strategyFrom(regretB), regretA: [...regretA], regretB: [...regretB], rounds, rows: 4, cols: 2 },
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            avgA: [...avgA],
+            avgB: [...avgB],
+            strategyA: strategyFrom(regretA),
+            strategyB: strategyFrom(regretB),
+            regretA: [...regretA],
+            regretB: [...regretB],
+            rounds,
+            rows: 4,
+            cols: 2,
+        },
     };
 }
 
@@ -160,16 +309,25 @@ const module: AlgorithmModule = {
     name: "Regret Matching",
     category: "game",
     complexity: { time: "O(rounds * a)", space: "O(a)" },
-    defaultInput: { payoffsA: [[4, 1], [3, 0]], payoffsB: [[3, 1], [2, 0]], rounds: 30, seed: 12345 },
+    defaultInput: {
+        payoffsA: [
+            [4, 1],
+            [3, 0],
+        ],
+        payoffsB: [
+            [3, 1],
+            [2, 0],
+        ],
+        rounds: 30,
+        seed: 12345,
+    },
     visualType: "grid",
     run,
     pseudocode: [
         "initialize all action regrets to zero for both players",
-        "convert positive regrets into a probability distribution",
-        "sample an action for each player from their distributions",
+        "convert positive regrets into a probability distribution and sample an action for each player",
         "update each regret by the payoff gap to the chosen action",
-        "record the chosen actions for the empirical average",
-        "repeat for the specified number of rounds",
+        "record the chosen actions and repeat for the specified number of rounds",
         "report the average strategies and final regrets",
     ],
 };

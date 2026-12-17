@@ -127,7 +127,11 @@ function boardCells(mask: number, highlight: number): VisualEntity[] {
         type: "cell" as const,
         label: (mask & (1 << bit)) !== 0 ? "X" : "",
         value: (mask & (1 << bit)) !== 0 ? 1 : 0,
-        state: (bit === highlight ? "active" : (mask & (1 << bit)) !== 0 ? "visited" : "idle") as VisualEntity["state"],
+        state: (bit === highlight
+            ? "active"
+            : (mask & (1 << bit)) !== 0
+              ? "visited"
+              : "idle") as VisualEntity["state"],
         x: bit % 3,
         y: Math.floor(bit / 3),
         width: 0,
@@ -174,16 +178,56 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: boardCells(current, bit),
             edges: [],
-            description: `Ply ${ply + 1}: place X at cell ${bit}${closed ? ", completing a line and losing" : ", leaving no line"}.`,
-            codeLineNumber: closed ? 4 : 2,
+            description: `Ply ${ply + 1}: place X at cell ${bit} and check whether it completes a line.`,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { rows: 3, cols: 3, ply: ply + 1, cell: bit, closedLine: closed },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: boardCells(current, bit),
+            edges: [],
+            description: closed
+                ? `Cell ${bit} completes a line, so this move loses at once and is discarded as a winning option.`
+                : `Cell ${bit} leaves no line, so the move is safe.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { rows: 3, cols: 3, ply: ply + 1, cell: bit, closedLine: closed, safe: !closed },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: boardCells(current, bit),
+            edges: [],
+            description: `Memoized evaluation of the new mask: the player to move ${memo.get(current) ? "wins" : "loses"}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: {
+                rows: 3,
+                cols: 3,
+                ply: ply + 1,
+                cell: bit,
+                closedLine: closed,
+                memoValue: memo.get(current) ?? false,
+            },
         };
         step += 1;
         if (closed) {
             break;
         }
     }
+
+    yield {
+        stepNumber: step,
+        entities: boardCells(current, -1),
+        edges: [],
+        description: "Followed a losing successor at every step to extract one line of play.",
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { rows: 3, cols: 3, plies: moves.length },
+    };
+    step += 1;
 
     const winner = firstWins ? "first player" : "second player";
     yield {
@@ -193,7 +237,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Under optimal play the ${winner} wins; the search covered ${memo.size} distinct board states.`,
         codeLineNumber: 5,
         layout: "grid",
-        meta: { rows: 3, cols: 3, winner: firstWins ? 1 : 2, states: memo.size, plies: moves.length },
+        meta: {
+            rows: 3,
+            cols: 3,
+            winner: firstWins ? 1 : 2,
+            states: memo.size,
+            plies: moves.length,
+        },
     };
 }
 
@@ -230,12 +280,10 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "represent the board as a nine-bit mask",
-        "define a predicate for whether a mask contains any winning line",
+        "represent the board as a nine-bit mask and define the line predicate",
         "for each empty cell try placing a mark and check for a line",
         "discard moves that complete a line because they lose at once",
-        "mark a position winning if some safe move leaves the opponent losing",
-        "memoize the result for each board mask",
+        "mark a position winning if some safe move leaves the opponent losing, and memoize it",
         "follow a losing successor to extract one line of play",
         "report which player wins under optimal play",
     ],

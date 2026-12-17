@@ -14,32 +14,71 @@ type M = [[C, C], [C, C]];
 const mul = (x: C, y: C): C => [x[0] * y[0] - x[1] * y[1], x[0] * y[1] + x[1] * y[0]];
 const mm = (a: M, b: M): M => [
     [
-        [mul(a[0][0], b[0][0])[0] + mul(a[0][1], b[1][0])[0], mul(a[0][0], b[0][0])[1] + mul(a[0][1], b[1][0])[1]],
-        [mul(a[0][0], b[0][1])[0] + mul(a[0][1], b[1][1])[0], mul(a[0][0], b[0][1])[1] + mul(a[0][1], b[1][1])[1]],
+        [
+            mul(a[0][0], b[0][0])[0] + mul(a[0][1], b[1][0])[0],
+            mul(a[0][0], b[0][0])[1] + mul(a[0][1], b[1][0])[1],
+        ],
+        [
+            mul(a[0][0], b[0][1])[0] + mul(a[0][1], b[1][1])[0],
+            mul(a[0][0], b[0][1])[1] + mul(a[0][1], b[1][1])[1],
+        ],
     ],
     [
-        [mul(a[1][0], b[0][0])[0] + mul(a[1][1], b[1][0])[0], mul(a[1][0], b[0][0])[1] + mul(a[1][1], b[1][0])[1]],
-        [mul(a[1][0], b[0][1])[0] + mul(a[1][1], b[1][1])[0], mul(a[1][0], b[0][1])[1] + mul(a[1][1], b[1][1])[1]],
+        [
+            mul(a[1][0], b[0][0])[0] + mul(a[1][1], b[1][0])[0],
+            mul(a[1][0], b[0][0])[1] + mul(a[1][1], b[1][0])[1],
+        ],
+        [
+            mul(a[1][0], b[0][1])[0] + mul(a[1][1], b[1][1])[0],
+            mul(a[1][0], b[0][1])[1] + mul(a[1][1], b[1][1])[1],
+        ],
     ],
 ];
 
 function expX(angle: number): M {
     const c = Math.cos(angle);
     const s = Math.sin(angle);
-    return [[[c, 0], [0, -s]], [[0, -s], [c, 0]]];
+    return [
+        [
+            [c, 0],
+            [0, -s],
+        ],
+        [
+            [0, -s],
+            [c, 0],
+        ],
+    ];
 }
 
 function expZ(angle: number): M {
     const c = Math.cos(angle);
     const s = Math.sin(angle);
-    return [[[c, -s], [0, 0]], [[0, 0], [c, s]]];
+    return [
+        [
+            [c, -s],
+            [0, 0],
+        ],
+        [
+            [0, 0],
+            [c, s],
+        ],
+    ];
 }
 
 function exact(a: number, b: number, t: number): M {
     const h = Math.hypot(a, b) || 1;
     const c = Math.cos(h * t);
     const s = Math.sin(h * t) / h;
-    return [[[c, -s * b], [0, -s * a]], [[0, -s * a], [c, s * b]]];
+    return [
+        [
+            [c, -s * b],
+            [0, -s * a],
+        ],
+        [
+            [0, -s * a],
+            [c, s * b],
+        ],
+    ];
 }
 
 function error(a: M, b: M): number {
@@ -53,7 +92,7 @@ function error(a: M, b: M): number {
 }
 
 function checkFrames(frames: VisualFrame[], sliceCount: number): void {
-    expect(frames.length).toBe(sliceCount + 2);
+    expect(frames.length).toBe(3 * sliceCount + 4);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -71,7 +110,10 @@ describe("Trotter-Suzuki Decomposition", () => {
         const frames = [...mod.run(input)];
         checkFrames(frames, 5);
         const errors = frames[frames.length - 1]?.meta["errors"] as number[];
-        const expected = error(mm(expX(input.a * input.time), expZ(input.b * input.time)), exact(input.a, input.b, input.time));
+        const expected = error(
+            mm(expX(input.a * input.time), expZ(input.b * input.time)),
+            exact(input.a, input.b, input.time),
+        );
         expect(errors[0]).toBeCloseTo(expected, 9);
     });
 

@@ -78,7 +78,7 @@ describe("QuantumFourierTransform", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(6);
+        expect(count).toBe(12);
         expect(generator.next().done).toBe(true);
     });
 });

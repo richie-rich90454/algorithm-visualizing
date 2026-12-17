@@ -4,10 +4,14 @@ import { describe, expect, it } from "vitest";
 import mod from "./subsystem-code";
 import type { VisualFrame } from "@/types";
 
-interface Spec { x: number[]; z: number[]; label?: string }
+interface Spec {
+    x: number[];
+    z: number[];
+    label?: string;
+}
 
 function checkFrames(frames: VisualFrame[], nGens: number): void {
-    expect(frames.length).toBe(nGens + 2);
+    expect(frames.length).toBe(nGens + 7);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -31,12 +35,15 @@ function toBits(spec: Spec, n: number): number {
 }
 function parity(v: number): number {
     let c = 0;
-    while (v > 0) { c ^= v & 1; v >>>= 1; }
+    while (v > 0) {
+        c ^= v & 1;
+        v >>>= 1;
+    }
     return c;
 }
 function commutes(a: number, b: number, n: number): boolean {
     const m = (1 << n) - 1;
-    return ((parity(a & ((b >> n) & m)) ^ parity(((a >> n) & m) & (b & m))) === 0);
+    return (parity(a & ((b >> n) & m)) ^ parity((a >> n) & m & (b & m))) === 0;
 }
 function group(gens: number[]): number[] {
     const set = new Set<number>([0]);
@@ -58,7 +65,7 @@ describe("Subsystem code structure", () => {
         const G = group(gens);
         const S = G.filter((e) => gens.every((g) => commutes(e, g, input.n)));
         let centralizer = 0;
-        for (let v = 0; v < (1 << (2 * input.n)); v += 1) {
+        for (let v = 0; v < 1 << (2 * input.n); v += 1) {
             if (S.every((s) => commutes(v, s, input.n))) centralizer += 1;
         }
         expect(G.length).toBe(8);
@@ -72,9 +79,30 @@ describe("Subsystem code structure", () => {
     });
 
     it("handles an abelian stabilizer code and a single generator", () => {
-        const cases: Array<{ input: { n: number; generators: Spec[] }; g: number; s: number; k: number }> = [
-            { input: { n: 2, generators: [{ x: [1, 0], z: [0, 0], label: "X1" }] }, g: 1, s: 1, k: 1 },
-            { input: { n: 3, generators: [{ x: [1, 1, 0], z: [0, 0, 0] }, { x: [0, 1, 1], z: [0, 0, 0] }] }, g: 2, s: 2, k: 1 },
+        const cases: Array<{
+            input: { n: number; generators: Spec[] };
+            g: number;
+            s: number;
+            k: number;
+        }> = [
+            {
+                input: { n: 2, generators: [{ x: [1, 0], z: [0, 0], label: "X1" }] },
+                g: 1,
+                s: 1,
+                k: 1,
+            },
+            {
+                input: {
+                    n: 3,
+                    generators: [
+                        { x: [1, 1, 0], z: [0, 0, 0] },
+                        { x: [0, 1, 1], z: [0, 0, 0] },
+                    ],
+                },
+                g: 2,
+                s: 2,
+                k: 1,
+            },
         ];
         for (const { input, g, s, k } of cases) {
             const frames = [...mod.run(input)];

@@ -59,7 +59,9 @@ function makeBars(probabilities: number[], marked: Set<number>, active: number):
     return probabilities.map((value, index) => ({
         id: `bar-${index}`,
         type: "bar" as const,
-        label: marked.has(index) ? `align ${index} MATCH P=${value.toFixed(3)}` : `align ${index} P=${value.toFixed(3)}`,
+        label: marked.has(index)
+            ? `align ${index} MATCH P=${value.toFixed(3)}`
+            : `align ${index} P=${value.toFixed(3)}`,
         value,
         state: index === active ? "comparing" : marked.has(index) ? "highlight" : "idle",
         x: 0,
@@ -71,22 +73,22 @@ function makeBars(probabilities: number[], marked: Set<number>, active: number):
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { text?: number[]; pattern?: number[]; iterations?: number } | null) ?? {};
-    const text = Array.isArray(task.text) && task.text.length > 0
-        ? task.text.map(Number)
-        : [1, 2, 3, 1, 2, 1, 2, 3];
-    const pattern = Array.isArray(task.pattern) && task.pattern.length > 0
-        ? task.pattern.map(Number)
-        : [1, 2];
+    const task =
+        (input as { text?: number[]; pattern?: number[]; iterations?: number } | null) ?? {};
+    const text =
+        Array.isArray(task.text) && task.text.length > 0
+            ? task.text.map(Number)
+            : [1, 2, 3, 1, 2, 1, 2, 3];
+    const pattern =
+        Array.isArray(task.pattern) && task.pattern.length > 0 ? task.pattern.map(Number) : [1, 2];
     const validPositions = Math.max(0, text.length - pattern.length + 1);
     const matches = matchPositions(text, pattern);
     const N = Math.min(256, 2 ** Math.ceil(Math.log2(Math.max(2, validPositions))));
     const marked = new Set(matches);
     const M = matches.length;
     const optimal = M === 0 ? 0 : Math.max(1, Math.floor((Math.PI / 4) * Math.sqrt(N / M)));
-    const iterations = typeof task.iterations === "number"
-        ? Math.max(0, Math.floor(task.iterations))
-        : optimal;
+    const iterations =
+        typeof task.iterations === "number" ? Math.max(0, Math.floor(task.iterations)) : optimal;
     const probabilities = amplitudeAmplify(N, matches, iterations);
     const success = matches.reduce((sum, index) => sum + (probabilities[index] as number), 0);
     let best = 0;
@@ -106,26 +108,100 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         codeLineNumber: 0,
         layout: "array",
         meta: {
-            text: [...text], pattern: [...pattern], matches,
-            N, M, iterations, probabilities: [...probabilities], success, found,
+            text: [...text],
+            pattern: [...pattern],
+            matches,
+            N,
+            M,
+            iterations,
+            probabilities: [...probabilities],
+            success,
+            found,
+        },
+    };
+    step += 1;
+
+    const uniform = amplitudeAmplify(N, matches, 0);
+    yield {
+        stepNumber: step,
+        entities: makeBars(uniform, marked, -1),
+        edges: [],
+        description: `Enumerated ${validPositions} alignments and marked the ${M} matching window(s).`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            text: [...text],
+            pattern: [...pattern],
+            matches,
+            N,
+            M,
+            iterations,
+            probabilities: [...uniform],
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(uniform, marked, -1),
+        edges: [],
+        description: "Prepared the uniform superposition over all alignments.",
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            text: [...text],
+            pattern: [...pattern],
+            matches,
+            N,
+            M,
+            iterations,
+            probabilities: [...uniform],
         },
     };
     step += 1;
 
     for (let k = 0; k < iterations; k += 1) {
+        const previous = amplitudeAmplify(N, matches, k);
+        const signs = Array.from(previous, (_p, index) => (marked.has(index) ? -1 : 1));
+        yield {
+            stepNumber: step,
+            entities: makeBars(previous, marked, k),
+            edges: [],
+            description: `Grover iteration ${k + 1}: flipped the phase of the ${M} marked alignment(s).`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                text: [...text],
+                pattern: [...pattern],
+                matches,
+                N,
+                M,
+                iterations,
+                iteration: k + 1,
+                probabilities: [...previous],
+                signs,
+            },
+        };
+        step += 1;
         const partial = amplitudeAmplify(N, matches, k + 1);
         const partialSuccess = matches.reduce((sum, index) => sum + (partial[index] as number), 0);
         yield {
             stepNumber: step,
             entities: makeBars(partial, marked, k),
             edges: [],
-            description: `Grover iteration ${k + 1}: probability of measuring a true match is ${partialSuccess.toFixed(5)}.`,
-            codeLineNumber: 3,
+            description: `Grover iteration ${k + 1}: diffused about the uniform state; probability of measuring a true match is ${partialSuccess.toFixed(5)}.`,
+            codeLineNumber: 4,
             layout: "array",
             meta: {
-                text: [...text], pattern: [...pattern], matches,
-                N, M, iterations, iteration: k + 1,
-                probabilities: [...partial], success: partialSuccess,
+                text: [...text],
+                pattern: [...pattern],
+                matches,
+                N,
+                M,
+                iterations,
+                iteration: k + 1,
+                probabilities: [...partial],
+                success: partialSuccess,
             },
         };
         step += 1;
@@ -135,14 +211,47 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(probabilities, marked, -1),
         edges: [],
-        description: found === null
-            ? "No alignment matches the pattern; the marked subspace stays empty."
-            : `Measured alignment ${found}, a true match, with matched probability ${success.toFixed(5)}.`,
+        description:
+            found === null
+                ? "Measured the most likely alignment; it does not match the pattern."
+                : `Measured alignment ${found}, a true match, with matched probability ${success.toFixed(5)}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            text: [...text],
+            pattern: [...pattern],
+            matches,
+            N,
+            M,
+            iterations,
+            probabilities: [...probabilities],
+            success,
+            found,
+            measured: best,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(probabilities, marked, -1),
+        edges: [],
+        description:
+            found === null
+                ? "No alignment matches the pattern; the marked subspace stays empty."
+                : `Alignment ${found} matches the pattern with probability ${success.toFixed(5)}.`,
         codeLineNumber: 6,
         layout: "array",
         meta: {
-            text: [...text], pattern: [...pattern], matches,
-            N, M, iterations, probabilities: [...probabilities], success, found,
+            text: [...text],
+            pattern: [...pattern],
+            matches,
+            N,
+            M,
+            iterations,
+            probabilities: [...probabilities],
+            success,
+            found,
             correct: found !== null,
         },
     };
@@ -182,8 +291,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the text and pattern arrays",
-        "enumerate every alignment where the pattern fits",
-        "mark alignments that equal the pattern window",
+        "enumerate every alignment and mark those that match",
         "prepare the uniform superposition over alignments",
         "flip the phase of marked alignments",
         "diffuse about the uniform state for the chosen iterations",

@@ -80,7 +80,8 @@ function solve(matrix: number[][], rhs: number[]): number[] {
     for (let column = 0; column < n; column += 1) {
         let pivot = column;
         for (let row = column + 1; row < n; row += 1) {
-            if (Math.abs(augmented[row]![column]!) > Math.abs(augmented[pivot]![column]!)) pivot = row;
+            if (Math.abs(augmented[row]![column]!) > Math.abs(augmented[pivot]![column]!))
+                pivot = row;
         }
         const tmp = augmented[column]!;
         augmented[column] = augmented[pivot]!;
@@ -90,7 +91,8 @@ function solve(matrix: number[][], rhs: number[]): number[] {
         for (let row = 0; row < n; row += 1) {
             if (row === column) continue;
             const factor = augmented[row]![column]!;
-            for (let j = column; j <= n; j += 1) augmented[row]![j] -= factor * augmented[column]![j]!;
+            for (let j = column; j <= n; j += 1)
+                augmented[row]![j] -= factor * augmented[column]![j]!;
         }
     }
     return augmented.map((row) => row[n]!);
@@ -98,13 +100,25 @@ function solve(matrix: number[][], rhs: number[]): number[] {
 
 function ridgeFit(features: number[][], targets: number[]): number[] {
     const dimension = features[0]!.length;
-    const gram = Array.from({ length: dimension }, (_, i) => Array.from({ length: dimension }, (_, j) =>
-        features.reduce((sum, row) => sum + row[i]! * row[j]!, 0) + (i === j ? RIDGE : 0)));
-    const moment = Array.from({ length: dimension }, (_, i) => features.reduce((sum, row, index) => sum + row[i]! * (targets[index] ?? 0), 0));
+    const gram = Array.from({ length: dimension }, (_, i) =>
+        Array.from(
+            { length: dimension },
+            (_, j) =>
+                features.reduce((sum, row) => sum + row[i]! * row[j]!, 0) + (i === j ? RIDGE : 0),
+        ),
+    );
+    const moment = Array.from({ length: dimension }, (_, i) =>
+        features.reduce((sum, row, index) => sum + row[i]! * (targets[index] ?? 0), 0),
+    );
     return solve(gram, moment);
 }
 
-function makeBars(values: number[], labels: string[], highlight: number, final: boolean): VisualEntity[] {
+function makeBars(
+    values: number[],
+    labels: string[],
+    highlight: number,
+    final: boolean,
+): VisualEntity[] {
     return values.map((value, index) => ({
         id: `feature-${index}`,
         type: "bar" as const,
@@ -121,7 +135,8 @@ function makeBars(values: number[], labels: string[], highlight: number, final: 
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ReservoirInput | null) ?? {};
-    const length = typeof task.length === "number" ? Math.max(4, Math.min(12, Math.floor(task.length))) : 8;
+    const length =
+        typeof task.length === "number" ? Math.max(4, Math.min(12, Math.floor(task.length))) : 8;
     const state: Complex[] = Array.from({ length: 8 }, (_, i) => [i === 0 ? 1 : 0, 0] as Complex);
     const features: number[][] = [];
     const targets: number[] = [];
@@ -162,14 +177,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         cnot(state, 1, 2);
         rz(state, 2, FIXED_Z2);
         const readout = [expectationZ(state, 0), expectationZ(state, 1), expectationZ(state, 2)];
-        features.push([1, ...readout]);
-        targets.push(inputValue * inputValue);
         const peak = readout.indexOf(Math.max(...readout));
         yield {
-            stepNumber: step,
+            stepNumber: 2 * step - 1,
             entities: makeBars(readout, ["Z0", "Z1", "Z2"], peak, false),
             edges: [],
-            description: `Step ${step}: drove the reservoir with input ${inputValue.toFixed(3)} and read out three Pauli Z expectations.`,
+            description: `Step ${step}: drove the reservoir with input ${inputValue.toFixed(3)}, entangling with CNOT and fixed phase rotations.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { ...metaFor(step, false), readout },
+        };
+        features.push([1, ...readout]);
+        targets.push(inputValue * inputValue);
+        yield {
+            stepNumber: 2 * step,
+            entities: makeBars(readout, ["Z0", "Z1", "Z2"], peak, false),
+            edges: [],
+            description: `Step ${step}: read out three Pauli Z expectations, appended a bias, and stored target ${(inputValue * inputValue).toFixed(4)}.`,
             codeLineNumber: 2,
             layout: "array",
             meta: { ...metaFor(step, false), readout },
@@ -177,18 +201,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     weights = ridgeFit(features, targets);
-    predictions = features.map((row) => row.reduce((sum, value, i) => sum + value * weights[i]!, 0));
-    mse = predictions.reduce((sum, prediction, i) => sum + (prediction - targets[i]!) ** 2, 0) / length;
+    predictions = features.map((row) =>
+        row.reduce((sum, value, i) => sum + value * weights[i]!, 0),
+    );
+    mse =
+        predictions.reduce((sum, prediction, i) => sum + (prediction - targets[i]!) ** 2, 0) /
+        length;
     const mean = targets.reduce((sum, value) => sum + value, 0) / length;
     baseline = targets.reduce((sum, value) => sum + (value - mean) ** 2, 0) / length;
     yield {
-        stepNumber: length + 1,
-        entities: makeBars([mse, baseline, 1 - mse / (baseline || 1)], ["MSE", "Baseline", "R2"], -1, true),
+        stepNumber: 2 * length + 1,
+        entities: makeBars(weights.slice(1), ["w0", "w1", "w2"], -1, false),
+        edges: [],
+        description: `Fitted ridge readout weights (bias ${(weights[0] ?? 0).toFixed(4)}) ${weights
+            .slice(1)
+            .map((w) => w.toFixed(4))
+            .join(", ")} to the collected features.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: metaFor(2 * length + 1, false),
+    };
+
+    yield {
+        stepNumber: 2 * length + 2,
+        entities: makeBars(
+            [mse, baseline, 1 - mse / (baseline || 1)],
+            ["MSE", "Baseline", "R2"],
+            -1,
+            true,
+        ),
         edges: [],
         description: `Trained the ridge readout: mean squared error ${mse.toFixed(6)} beats the constant baseline ${baseline.toFixed(6)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
-        meta: metaFor(length + 1, true),
+        meta: metaFor(2 * length + 2, true),
     };
 }
 
@@ -226,10 +272,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize the three-qubit reservoir state and choose the input length",
-        "for each input value apply an input-dependent rotation on the first qubit",
-        "entangle the register with controlled-NOT gates and fixed phase rotations",
-        "measure the three Pauli Z expectations as readout features",
-        "append a bias and store the target value for the step",
+        "for each input apply an input-dependent rotation then entangle with CNOT and fixed phase rotations",
+        "measure the three Pauli Z expectations, append a bias, and store the target",
         "fit ridge regression weights to the collected features",
         "done: report predictions, mean squared error, and the baseline",
     ],

@@ -34,12 +34,20 @@ function makeBars(state: Complex[], highlight: boolean, final: boolean): VisualE
         type: "bar" as const,
         label: part.value.toFixed(4),
         value: part.value,
-        state: (final ? "sorted" : highlight && part.basis === 1 ? "comparing" : "idle") as EntityState,
+        state: (final
+            ? "sorted"
+            : highlight && part.basis === 1
+              ? "comparing"
+              : "idle") as EntityState,
         x: 0,
         y: 0,
         width: 0,
         height: 0,
-        metadata: { index: part.basis * 2 + (part.component === "imaginary" ? 1 : 0), basis: part.basis, component: part.component },
+        metadata: {
+            index: part.basis * 2 + (part.component === "imaginary" ? 1 : 0),
+            basis: part.basis,
+            component: part.component,
+        },
     }));
 }
 
@@ -53,13 +61,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const basis = superposed ? 0 : task.basis === 1 ? 1 : 0;
     const repeats = Math.max(0, Math.min(4, Math.floor(Number(task.repeats ?? 2)) || 0));
     let state: Complex[] = superposed
-        ? [[Math.SQRT1_2, 0], [Math.SQRT1_2, 0]]
+        ? [
+              [Math.SQRT1_2, 0],
+              [Math.SQRT1_2, 0],
+          ]
         : basis === 0
-            ? [[1, 0], [0, 0]]
-            : [[0, 0], [1, 0]];
+          ? [
+                [1, 0],
+                [0, 0],
+            ]
+          : [
+                [0, 0],
+                [1, 0],
+            ];
 
+    let step = 0;
     yield {
-        stepNumber: 0,
+        stepNumber: step,
         entities: makeBars(state, false, false),
         edges: [],
         description: superposed
@@ -69,31 +87,73 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "array",
         meta: { gateCount: 0, phase: 0, probabilities: probabilities(state), basis, superposed },
     };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(state, false, false),
+        edges: [],
+        description:
+            "The S phase factor is i = exp(i*pi/2): one application turns the |1> amplitude a quarter turn.",
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { gateCount: 0, phase: 0, probabilities: probabilities(state), basis, superposed },
+    };
+    step += 1;
 
     for (let k = 1; k <= repeats; k += 1) {
         state = [state[0] ?? [0, 0], multiplyByI(state[1] ?? [0, 0])];
         yield {
-            stepNumber: k,
+            stepNumber: step,
             entities: makeBars(state, true, false),
             edges: [],
-            description: `S application ${k}: the |1> amplitude has rotated ${(k * 90).toFixed(0)} degrees; the two probabilities stay fixed.`,
+            description: `S application ${k}: the |1> amplitude has rotated ${(k * 90).toFixed(0)} degrees and the |0> amplitude is untouched.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { gateCount: k, phase: (k * Math.PI) / 2, probabilities: probabilities(state), basis, superposed },
+            meta: {
+                gateCount: k,
+                phase: (k * Math.PI) / 2,
+                probabilities: probabilities(state),
+                basis,
+                superposed,
+            },
         };
+        step += 1;
     }
 
-    const afterTwo = repeats >= 2;
     yield {
-        stepNumber: repeats + 1,
+        stepNumber: step,
+        entities: makeBars(state, false, false),
+        edges: [],
+        description: `Recomputed probabilities ${probabilities(state)
+            .map((p) => p.toFixed(4))
+            .join(", ")}: phase gates never change squared magnitudes.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            gateCount: repeats,
+            phase: (repeats * Math.PI) / 2,
+            probabilities: probabilities(state),
+            basis,
+            superposed,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: makeBars(state, false, true),
         edges: [],
-        description: afterTwo
-            ? `After ${repeats} S gate(s) the phase is ${((repeats * 90) % 360).toFixed(0)} degrees; two applications equal Pauli Z.`
-            : `After ${repeats} S gate(s) the phase is ${((repeats * 90) % 360).toFixed(0)} degrees; four applications return to the start.`,
-        codeLineNumber: 6,
+        description: `After ${repeats} S gate(s) the phase is ${((repeats * 90) % 360).toFixed(0)} degrees; two applications equal Pauli Z and four return to the start.`,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { gateCount: repeats, phase: (repeats * Math.PI) / 2, probabilities: probabilities(state), basis, superposed },
+        meta: {
+            gateCount: repeats,
+            phase: (repeats * Math.PI) / 2,
+            probabilities: probabilities(state),
+            basis,
+            superposed,
+        },
     };
 }
 
@@ -132,11 +192,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start from a basis state or the plus state",
         "set the phase factor to the imaginary unit i",
-        "for each requested application multiply the one amplitude by i",
-        "keep the zero amplitude unchanged",
-        "recompute probabilities from squared magnitudes",
-        "note that two applications equal the Pauli Z gate",
-        "note that four applications equal the identity",
+        "for each requested application multiply the one amplitude by i, keeping the zero amplitude fixed",
+        "recompute the probabilities from squared magnitudes: they never change",
         "done: report phases, amplitudes, and probabilities",
     ],
 };

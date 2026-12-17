@@ -20,10 +20,21 @@ interface ElmInput {
 
 const RIDGE = 1e-6;
 const TRAIN: Array<[number, number]> = [
-    [0.1, 0.1], [0.2, 0.8], [0.35, 0.5], [0.5, 0.15],
-    [0.65, 0.7], [0.8, 0.2], [0.85, 0.85], [0.15, 0.4],
+    [0.1, 0.1],
+    [0.2, 0.8],
+    [0.35, 0.5],
+    [0.5, 0.15],
+    [0.65, 0.7],
+    [0.8, 0.2],
+    [0.85, 0.85],
+    [0.15, 0.4],
 ];
-const TEST: Array<[number, number]> = [[0.3, 0.3], [0.7, 0.3], [0.3, 0.7], [0.7, 0.7]];
+const TEST: Array<[number, number]> = [
+    [0.3, 0.3],
+    [0.7, 0.3],
+    [0.3, 0.7],
+    [0.7, 0.7],
+];
 
 function cMul(a: Complex, b: Complex): Complex {
     return [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
@@ -65,7 +76,12 @@ function cnot(state: Complex[]): void {
 }
 
 function featuresFor(point: [number, number], angles: number[]): number[] {
-    const state: Complex[] = [[1, 0], [0, 0], [0, 0], [0, 0]];
+    const state: Complex[] = [
+        [1, 0],
+        [0, 0],
+        [0, 0],
+        [0, 0],
+    ];
     ry(state, 0, Math.PI * point[0] + angles[0]!);
     ry(state, 1, Math.PI * point[1] + angles[1]!);
     cnot(state);
@@ -94,7 +110,8 @@ function solve(matrix: number[][], rhs: number[]): number[] {
     const rows = matrix.map((row, i) => [...row, rhs[i]!]);
     for (let column = 0; column < n; column += 1) {
         let pivot = column;
-        for (let r = column + 1; r < n; r += 1) if (Math.abs(rows[r]![column]!) > Math.abs(rows[pivot]![column]!)) pivot = r;
+        for (let r = column + 1; r < n; r += 1)
+            if (Math.abs(rows[r]![column]!) > Math.abs(rows[pivot]![column]!)) pivot = r;
         const tmp = rows[column]!;
         rows[column] = rows[pivot]!;
         rows[pivot] = tmp;
@@ -110,9 +127,16 @@ function solve(matrix: number[][], rhs: number[]): number[] {
 }
 
 function fit(features: number[][], targets: number[]): number[] {
-    const gram = Array.from({ length: 4 }, (_, i) => Array.from({ length: 4 }, (_, j) =>
-        features.reduce((sum, row) => sum + row[i]! * row[j]!, 0) + (i === j ? RIDGE : 0)));
-    const moment = Array.from({ length: 4 }, (_, i) => features.reduce((sum, row, k) => sum + row[i]! * (targets[k] ?? 0), 0));
+    const gram = Array.from({ length: 4 }, (_, i) =>
+        Array.from(
+            { length: 4 },
+            (_, j) =>
+                features.reduce((sum, row) => sum + row[i]! * row[j]!, 0) + (i === j ? RIDGE : 0),
+        ),
+    );
+    const moment = Array.from({ length: 4 }, (_, i) =>
+        features.reduce((sum, row, k) => sum + row[i]! * (targets[k] ?? 0), 0),
+    );
     return solve(gram, moment);
 }
 
@@ -134,18 +158,22 @@ function makeBars(values: number[], highlight: number, final: boolean): VisualEn
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ElmInput | null) ?? {};
-    const seed = typeof task.seed === "number" && Number.isFinite(task.seed) ? Math.floor(task.seed) : 7;
+    const seed =
+        typeof task.seed === "number" && Number.isFinite(task.seed) ? Math.floor(task.seed) : 7;
     const angles = randomAngles(seed);
     const trainFeatures = TRAIN.map((point) => featuresFor(point, angles));
     const trainLabels = TRAIN.map(label);
     const weights = fit(trainFeatures, trainLabels);
-    const predict = (features: number[]): number => features.reduce((sum, value, i) => sum + value * weights[i]!, 0) >= 0 ? 1 : -1;
+    const predict = (features: number[]): number =>
+        features.reduce((sum, value, i) => sum + value * weights[i]!, 0) >= 0 ? 1 : -1;
     const trainPredictions = trainFeatures.map(predict);
     const testFeatures = TEST.map((point) => featuresFor(point, angles));
     const testLabels = TEST.map(label);
     const testPredictions = testFeatures.map(predict);
-    const trainAccuracy = trainPredictions.filter((value, i) => value === trainLabels[i]).length / TRAIN.length;
-    const testAccuracy = testPredictions.filter((value, i) => value === testLabels[i]).length / TEST.length;
+    const trainAccuracy =
+        trainPredictions.filter((value, i) => value === trainLabels[i]).length / TRAIN.length;
+    const testAccuracy =
+        testPredictions.filter((value, i) => value === testLabels[i]).length / TEST.length;
     const metaFor = (step: number, done: boolean) => ({
         seed,
         angles,
@@ -161,8 +189,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         done,
     });
 
+    let step = 0;
     yield {
-        stepNumber: 0,
+        stepNumber: step,
         entities: makeBars(angles, -1, false),
         edges: [],
         description: `Seeded a random two-qubit feature map with four fixed rotation angles for ${TRAIN.length} training points.`,
@@ -170,27 +199,72 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "array",
         meta: metaFor(0, false),
     };
+    step += 1;
 
     for (let index = 0; index < TRAIN.length; index += 1) {
         yield {
-            stepNumber: index + 1,
+            stepNumber: step,
             entities: makeBars(trainFeatures[index]!, index % 4, false),
             edges: [],
-            description: `Point ${index + 1} at (${TRAIN[index]![0].toFixed(2)}, ${TRAIN[index]![1].toFixed(2)}) maps to four quantum features including the ZZ correlation.`,
+            description: `Point ${index + 1} at (${TRAIN[index]![0].toFixed(2)}, ${TRAIN[index]![1].toFixed(2)}) prepares the two-qubit feature state from the fixed angles.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: metaFor(step, false),
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(trainFeatures[index]!, index % 4, false),
+            edges: [],
+            description: `Read out Z0, Z1, and their product as four features plus a bias for point ${index + 1}.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: metaFor(index + 1, false),
+            meta: metaFor(step, false),
         };
+        step += 1;
     }
 
     yield {
-        stepNumber: TRAIN.length + 1,
+        stepNumber: step,
+        entities: makeBars(angles, -1, false),
+        edges: [],
+        description: `Labeled all ${TRAIN.length} training points by the small-circle rule: ${trainLabels.join(", ")}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: metaFor(step, false),
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(weights, -1, false),
+        edges: [],
+        description: `Solved the regularized least-squares problem: output weights ${weights.map((w) => w.toFixed(4)).join(", ")}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: metaFor(step, false),
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(testPredictions, -1, false),
+        edges: [],
+        description: `Predicted held-out labels ${testPredictions.join(", ")} from the sign of the linear score (expected ${testLabels.join(", ")}).`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: metaFor(step, false),
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: makeBars(weights, -1, true),
         edges: [],
         description: `Fitted output weights in one least-squares solve: training accuracy ${trainAccuracy.toFixed(3)} and test accuracy ${testAccuracy.toFixed(3)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "array",
-        meta: metaFor(TRAIN.length + 1, true),
+        meta: metaFor(step, true),
     };
 }
 

@@ -27,14 +27,17 @@ function shapes(fs: VisualFrame[]): void {
 // Independent subset formula for the Shapley value of a simple game.
 function subsetPower(weights: number[], quota: number): number[] {
     const n = weights.length;
-    const win = (s: number[]): number => (s.reduce((a, i) => a + (weights[i] ?? 0), 0) >= quota ? 1 : 0);
+    const win = (s: number[]): number =>
+        s.reduce((a, i) => a + (weights[i] ?? 0), 0) >= quota ? 1 : 0;
     const fact = (k: number): number => (k <= 1 ? 1 : k * fact(k - 1));
     const out = new Array<number>(n).fill(0);
     for (let i = 0; i < n; i += 1) {
         const others = weights.map((_, k) => k).filter((k) => k !== i);
         for (let mask = 0; mask < 2 ** (n - 1); mask += 1) {
             const s = others.filter((_, bit) => (mask & (1 << bit)) !== 0);
-            out[i] = (out[i] ?? 0) + (fact(s.length) * fact(n - s.length - 1)) / fact(n) * (win([...s, i]) - win(s));
+            out[i] =
+                (out[i] ?? 0) +
+                ((fact(s.length) * fact(n - s.length - 1)) / fact(n)) * (win([...s, i]) - win(s));
         }
     }
     return out;

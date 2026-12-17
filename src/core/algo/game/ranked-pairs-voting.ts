@@ -85,7 +85,12 @@ function topological(m: number, locked: Pair[]): number[] {
     return order;
 }
 
-function makeCells(counts: number[][], m: number, focus: Pair | null, locked: Pair[]): VisualEntity[] {
+function makeCells(
+    counts: number[][],
+    m: number,
+    focus: Pair | null,
+    locked: Pair[],
+): VisualEntity[] {
     const lockedSet = new Set(locked.map((p) => `${p.winner}-${p.loser}`));
     const cells: VisualEntity[] = [];
     for (let a = 0; a < m; a += 1) {
@@ -93,7 +98,11 @@ function makeCells(counts: number[][], m: number, focus: Pair | null, locked: Pa
             const value = counts[a]?.[b] ?? 0;
             let state: EntityState = a === b ? "idle" : "visited";
             if (a !== b && lockedSet.has(`${a}-${b}`)) state = "sorted";
-            if (focus && ((a === focus.winner && b === focus.loser) || (a === focus.loser && b === focus.winner))) {
+            if (
+                focus &&
+                ((a === focus.winner && b === focus.loser) ||
+                    (a === focus.loser && b === focus.winner))
+            ) {
                 state = "comparing";
             }
             cells.push({
@@ -115,12 +124,24 @@ function makeCells(counts: number[][], m: number, focus: Pair | null, locked: Pa
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { ballots?: number[][]; candidates?: number } | null) ?? {};
-    const ballots: number[][] = Array.isArray(task.ballots) && task.ballots.length > 0
-        ? task.ballots.map((b) => (Array.isArray(b) ? b.filter((x) => Number.isInteger(x)) : []))
-        : [[0, 1, 2], [0, 2, 1], [1, 0, 2], [2, 1, 0], [1, 2, 0]];
+    const ballots: number[][] =
+        Array.isArray(task.ballots) && task.ballots.length > 0
+            ? task.ballots.map((b) =>
+                  Array.isArray(b) ? b.filter((x) => Number.isInteger(x)) : [],
+              )
+            : [
+                  [0, 1, 2],
+                  [0, 2, 1],
+                  [1, 0, 2],
+                  [2, 1, 0],
+                  [1, 2, 0],
+              ];
     let maxSeen = -1;
     for (const ballot of ballots) for (const c of ballot) maxSeen = Math.max(maxSeen, c);
-    const m = Math.max(2, typeof task.candidates === "number" ? Math.floor(task.candidates) : maxSeen + 1);
+    const m = Math.max(
+        2,
+        typeof task.candidates === "number" ? Math.floor(task.candidates) : maxSeen + 1,
+    );
     const counts = pairwise(ballots, m);
     const pairs: Pair[] = [];
     for (let a = 0; a < m; a += 1) {
@@ -147,7 +168,64 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(counts, m, null, locked),
+        edges: [],
+        description: `Formed ${pairs.length} victory(ies) from pairs with a strict majority preference.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: m,
+            cols: m,
+            candidates: m,
+            victories: pairs.map((p) => `${p.winner}>${p.loser}:${p.strength}`),
+            locked: [],
+            ranking: [],
+            winner: -1,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(counts, m, null, locked),
+        edges: [],
+        description: "Sorted victories by strength descending, breaking ties by candidate index.",
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: {
+            rows: m,
+            cols: m,
+            candidates: m,
+            order: pairs.map((p) => `${p.winner}>${p.loser}:${p.strength}`),
+            locked: [],
+            ranking: [],
+            winner: -1,
+        },
+    };
+    step += 1;
+
     for (const pair of pairs) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(counts, m, pair, locked),
+            edges: [],
+            description: `Consider victory ${pair.winner} over ${pair.loser} (strength ${pair.strength}) in sorted order.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: {
+                rows: m,
+                cols: m,
+                candidates: m,
+                locked: locked.map((p) => `${p.winner}>${p.loser}:${p.strength}`),
+                skipped: skipped.map((p) => `${p.winner}>${p.loser}:${p.strength}`),
+                ranking: [],
+                winner: -1,
+                focus: `${pair.winner}>${pair.loser}`,
+            },
+        };
+        step += 1;
         const cycle = wouldCycle(locked, pair.winner, pair.loser);
         if (!cycle) locked.push(pair);
         else skipped.push(pair);
@@ -156,7 +234,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(counts, m, pair, locked),
             edges: [],
             description: `Victory ${pair.winner} over ${pair.loser} (strength ${pair.strength}): ${cycle ? "skipped to avoid a cycle" : "locked in"}.`,
-            codeLineNumber: cycle ? 5 : 4,
+            codeLineNumber: 4,
             layout: "grid",
             meta: {
                 rows: m,
@@ -179,7 +257,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(counts, m, null, locked),
         edges: [],
         description: `Final ranking ${ranking.join(" > ")}; ranked-pairs winner is candidate ${winner}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "grid",
         meta: {
             rows: m,
@@ -223,7 +301,13 @@ const module: AlgorithmModule = {
     category: "game",
     complexity: { time: "O(m^3)", space: "O(m^2)" },
     defaultInput: {
-        ballots: [[0, 1, 2], [0, 2, 1], [1, 0, 2], [2, 1, 0], [1, 2, 0]],
+        ballots: [
+            [0, 1, 2],
+            [0, 2, 1],
+            [1, 0, 2],
+            [2, 1, 0],
+            [1, 2, 0],
+        ],
         candidates: 3,
     },
     visualType: "grid",
@@ -233,8 +317,7 @@ const module: AlgorithmModule = {
         "form a victory for each pair with a strict majority preference",
         "sort victories by strength descending, breaking ties by candidate index",
         "for each victory in that order",
-        "if adding it would create a cycle skip it",
-        "otherwise lock it into the relation",
+        "if adding it would create a cycle skip it, otherwise lock it into the relation",
         "topologically sort the locked graph and report the winner",
     ],
 };

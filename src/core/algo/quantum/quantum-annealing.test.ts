@@ -42,7 +42,14 @@ describe("Quantum Annealing", () => {
         const cases: Array<{ n: number; h: number[]; couplings: Coupling[] }> = [
             { n: 2, h: [0.8, -0.5], couplings: [[0, 1, 1]] },
             { n: 2, h: [0, 0], couplings: [[0, 1, 1]] },
-            { n: 3, h: [0.4, -0.6, 0.9], couplings: [[0, 1, 1], [1, 2, -0.8]] },
+            {
+                n: 3,
+                h: [0.4, -0.6, 0.9],
+                couplings: [
+                    [0, 1, 1],
+                    [1, 2, -0.8],
+                ],
+            },
         ];
         for (const c of cases) {
             const frames = [...mod.run({ ...c, steps: 1000, totalTime: 100 })];

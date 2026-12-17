@@ -52,7 +52,9 @@ function makeBars(probabilities: number[], marked: Set<number>, active: number):
     return probabilities.map((value, index) => ({
         id: `bar-${index}`,
         type: "bar" as const,
-        label: marked.has(index) ? `pair ${index} claw P=${value.toFixed(3)}` : `pair ${index} P=${value.toFixed(3)}`,
+        label: marked.has(index)
+            ? `pair ${index} claw P=${value.toFixed(3)}`
+            : `pair ${index} P=${value.toFixed(3)}`,
         value,
         state: index === active ? "comparing" : marked.has(index) ? "highlight" : "idle",
         x: 0,
@@ -72,12 +74,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const markedIndices = pairs.map(([i, j]) => i * g.length + j);
     const marked = new Set(markedIndices);
     const M = markedIndices.length;
-    const optimal = M === 0 || M === N
-        ? 0
-        : Math.max(1, Math.floor((Math.PI / 4) * Math.sqrt(N / M)));
-    const iterations = typeof task.iterations === "number"
-        ? Math.max(0, Math.floor(task.iterations))
-        : optimal;
+    const optimal =
+        M === 0 || M === N ? 0 : Math.max(1, Math.floor((Math.PI / 4) * Math.sqrt(N / M)));
+    const iterations =
+        typeof task.iterations === "number" ? Math.max(0, Math.floor(task.iterations)) : optimal;
     const probabilities = amplify(N, markedIndices, iterations);
     const success = markedIndices.reduce((sum, index) => sum + (probabilities[index] as number), 0);
     let best = 0;
@@ -99,25 +99,89 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         codeLineNumber: 0,
         layout: "array",
         meta: {
-            f: [...f], g: [...g], pairs, markedIndices, iterations,
-            probabilities: [...probabilities], success, found, N, M,
+            f: [...f],
+            g: [...g],
+            pairs,
+            markedIndices,
+            iterations,
+            probabilities: [...probabilities],
+            success,
+            found,
+            N,
+            M,
+        },
+    };
+    step += 1;
+
+    const uniform = amplify(N, markedIndices, 0);
+    yield {
+        stepNumber: step,
+        entities: makeBars(uniform, marked, -1),
+        edges: [],
+        description: `Listed ${N} pairs, marked the ${M} claw pair(s), and prepared the uniform superposition.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            f: [...f],
+            g: [...g],
+            pairs,
+            markedIndices,
+            iterations,
+            probabilities: [...uniform],
+            markedIndicesMask: markedIndices,
+            N,
+            M,
         },
     };
     step += 1;
 
     for (let k = 0; k < iterations; k += 1) {
+        const previous = amplify(N, markedIndices, k);
+        const signs = Array.from(previous, (_p, index) => (marked.has(index) ? -1 : 1));
+        yield {
+            stepNumber: step,
+            entities: makeBars(previous, marked, k),
+            edges: [],
+            description: `Iteration ${k + 1}: applied the phase oracle, flipping the sign of the ${M} marked pair(s).`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                f: [...f],
+                g: [...g],
+                pairs,
+                markedIndices,
+                iterations,
+                iteration: k + 1,
+                probabilities: [...previous],
+                signs,
+                N,
+                M,
+            },
+        };
+        step += 1;
         const partial = amplify(N, markedIndices, k + 1);
-        const partialSuccess = markedIndices.reduce((sum, index) => sum + (partial[index] as number), 0);
+        const partialSuccess = markedIndices.reduce(
+            (sum, index) => sum + (partial[index] as number),
+            0,
+        );
         yield {
             stepNumber: step,
             entities: makeBars(partial, marked, k),
             edges: [],
-            description: `Iteration ${k + 1}: marked-pair probability ${partialSuccess.toFixed(5)}.`,
+            description: `Iteration ${k + 1}: applied diffusion about the uniform state; marked-pair probability ${partialSuccess.toFixed(5)}.`,
             codeLineNumber: 3,
             layout: "array",
             meta: {
-                f: [...f], g: [...g], pairs, markedIndices, iterations,
-                iteration: k + 1, probabilities: [...partial], success: partialSuccess, N, M,
+                f: [...f],
+                g: [...g],
+                pairs,
+                markedIndices,
+                iterations,
+                iteration: k + 1,
+                probabilities: [...partial],
+                success: partialSuccess,
+                N,
+                M,
             },
         };
         step += 1;
@@ -128,13 +192,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(probabilities, marked, -1),
         edges: [],
         description: found
-            ? `Claw (${found[0]}, ${found[1]}) found with marked probability ${success.toFixed(5)} after ${iterations} iterations.`
-            : `No claw exists among ${N} pairs; marked probability stays zero.`,
-        codeLineNumber: 6,
+            ? `Measured the most likely pair (${found[0]}, ${found[1]}) and confirmed it is a claw with probability ${success.toFixed(5)}.`
+            : `Measured pair ${best}; it is not a claw, so no claw exists among ${N} pairs.`,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
-            f: [...f], g: [...g], pairs, markedIndices, iterations,
-            probabilities: [...probabilities], success, found, N, M,
+            f: [...f],
+            g: [...g],
+            pairs,
+            markedIndices,
+            iterations,
+            probabilities: [...probabilities],
+            success,
+            found,
+            measured: best,
+            N,
+            M,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(probabilities, marked, -1),
+        edges: [],
+        description: found
+            ? `Claw (${found[0]}, ${found[1]}) found with marked probability ${success.toFixed(5)} after ${iterations} iterations.`
+            : `No claw exists among ${N} pairs; marked probability stays zero.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            f: [...f],
+            g: [...g],
+            pairs,
+            markedIndices,
+            iterations,
+            probabilities: [...probabilities],
+            success,
+            found,
+            N,
+            M,
             correct: found !== null,
         },
     };
@@ -174,11 +271,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the two function lookup tables",
-        "list all pairs and mark those that are claws",
-        "prepare the uniform superposition over all pairs",
+        "list all pairs, mark claws, and prepare the uniform superposition",
         "apply the phase oracle to marked pairs",
-        "apply diffusion about the uniform state",
-        "repeat for the optimal number of iterations",
+        "apply diffusion and repeat for the optimal number of iterations",
         "measure and check whether the result is a claw",
         "done: report the pair and success probability",
     ],

@@ -13,9 +13,14 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 type Mark = "X" | "O" | "";
 
 const LINES: number[][] = [
-    [0, 1, 2], [3, 4, 5], [6, 7, 8],
-    [0, 3, 6], [1, 4, 7], [2, 5, 8],
-    [0, 4, 8], [2, 4, 6],
+    [0, 1, 2],
+    [3, 4, 5],
+    [6, 7, 8],
+    [0, 3, 6],
+    [1, 4, 7],
+    [2, 5, 8],
+    [0, 4, 8],
+    [2, 4, 6],
 ];
 
 /** Return the winner mark, a draw flag, and whether cells remain. */
@@ -23,7 +28,8 @@ function status(board: Mark[]): { winner: Mark; full: boolean } {
     for (const line of LINES) {
         const [a, b, c] = line;
         const first = board[a] ?? "";
-        if (first !== "" && first === board[b] && first === board[c]) return { winner: first, full: false };
+        if (first !== "" && first === board[b] && first === board[c])
+            return { winner: first, full: false };
     }
     return { winner: "", full: board.every((cell) => cell !== "") };
 }
@@ -51,7 +57,14 @@ function makeCells(board: Mark[], highlighted: Set<number>, final: boolean): Vis
         type: "cell" as const,
         label: mark === "" ? "-" : mark,
         value: mark,
-        state: final && highlighted.has(index) ? "sorted" : highlighted.has(index) ? "comparing" : mark === "" ? "idle" : "visited",
+        state:
+            final && highlighted.has(index)
+                ? "sorted"
+                : highlighted.has(index)
+                  ? "comparing"
+                  : mark === ""
+                    ? "idle"
+                    : "visited",
         x: 0,
         y: 0,
         width: 0,
@@ -62,9 +75,10 @@ function makeCells(board: Mark[], highlighted: Set<number>, final: boolean): Vis
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { board?: Mark[]; turn?: Mark } | null) ?? {};
-    const supplied = Array.isArray(task.board) && task.board.length === 9
-        ? task.board.map((m) => (m === "X" || m === "O" ? m : ("" as Mark)))
-        : (["", "", "", "", "", "", "", "", ""] as Mark[]);
+    const supplied =
+        Array.isArray(task.board) && task.board.length === 9
+            ? task.board.map((m) => (m === "X" || m === "O" ? m : ("" as Mark)))
+            : (["", "", "", "", "", "", "", "", ""] as Mark[]);
     const board: Mark[] = [...supplied];
     const turn: Mark = task.turn === "O" ? "O" : "X";
     const rootStatus = status(board);
@@ -77,9 +91,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             candidates.push({ index: i, value: minimax(next, turn === "X" ? "O" : "X", 1) });
         }
     }
-    const extreme = candidates.length > 0
-        ? (turn === "X" ? Math.max(...candidates.map((c) => c.value)) : Math.min(...candidates.map((c) => c.value)))
-        : minimax(board, turn, 0);
+    const extreme =
+        candidates.length > 0
+            ? turn === "X"
+                ? Math.max(...candidates.map((c) => c.value))
+                : Math.min(...candidates.map((c) => c.value))
+            : minimax(board, turn, 0);
     const bestMoves = candidates.filter((c) => c.value === extreme).map((c) => c.index);
     let step = 0;
 
@@ -94,6 +111,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(board, new Set(), false),
+        edges: [],
+        description: `Checked the eight winning lines and the full-board draw: ${rootStatus.winner !== "" ? `${rootStatus.winner} already wins` : rootStatus.full ? "the board is full" : "the game continues"}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: 3,
+            cols: 3,
+            turn,
+            value: extreme,
+            bestMoves: [],
+            candidates: [],
+            winner: rootStatus.winner,
+            full: rootStatus.full,
+        },
+    };
+    step += 1;
+
     for (const candidate of candidates) {
         const next = [...board];
         next[candidate.index] = turn;
@@ -102,7 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(next, new Set([candidate.index]), false),
             edges: [],
             description: `Playing ${turn} at cell ${candidate.index} has minimax value ${candidate.value} for ${turn}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 2,
             layout: "grid",
             meta: {
                 rows: 3,
@@ -119,10 +156,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: makeCells(board, new Set(bestMoves), false),
+        edges: [],
+        description: `Took the ${turn === "X" ? "maximum" : "minimum"} over the ${candidates.length} candidate(s): game value ${extreme}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            rows: 3,
+            cols: 3,
+            turn,
+            value: extreme,
+            bestMoves,
+            candidates: candidates.map((c) => `${c.index}:${c.value}`),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: makeCells(board, new Set(bestMoves), true),
         edges: [],
         description: `Game value ${extreme} for ${turn}; optimal move${bestMoves.length === 1 ? "" : "s"}: ${bestMoves.join(", ")}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: 3,
@@ -170,8 +225,6 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the nine-cell board and the player to move",
         "check the eight winning lines and the full-board draw",
-        "if X has a line return ten minus the current depth",
-        "if O has a line return the current depth minus ten",
         "otherwise try every empty cell and recurse with the other player",
         "take the maximum value for X and the minimum for O",
         "report the root value and every move attaining it",

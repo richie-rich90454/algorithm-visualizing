@@ -96,16 +96,31 @@ describe("Toads and Frogs", () => {
         checkFrames(frames);
         const final = frames[frames.length - 1]?.meta;
         expect(final?.["outcome"]).toBe(referenceOutcome(input.board));
-        const boards = frames.map((f) => String(f.meta["board"]));
-        for (let i = 1; i < boards.length - 1; i += 1) {
+        const boards = frames
+            .map((f) => String(f.meta["board"]))
+            .filter((board, index, all) => index === 0 || board !== all[index - 1]);
+        for (let i = 1; i < boards.length; i += 1) {
             const prev = boards[i - 1] ?? "";
             const next = boards[i] ?? "";
-            expect(leftMovesRef(prev).includes(next) || rightMovesRef(prev).includes(next)).toBe(true);
+            expect(leftMovesRef(prev).includes(next) || rightMovesRef(prev).includes(next)).toBe(
+                true,
+            );
         }
     });
 
     it("agrees with an independent solver on many boards", () => {
-        const boards = ["T.F", "T..F", "TF.", ".TF", "TT..FF", "T.F.", ".T.F", "T..F.", "FT.", "TFFF."];
+        const boards = [
+            "T.F",
+            "T..F",
+            "TF.",
+            ".TF",
+            "TT..FF",
+            "T.F.",
+            ".T.F",
+            "T..F.",
+            "FT.",
+            "TFFF.",
+        ];
         for (const board of boards) {
             const frames = [...mod.run({ board })];
             checkFrames(frames);

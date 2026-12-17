@@ -23,9 +23,10 @@ function permutations(arr: number[]): number[][] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { weights?: number[]; quota?: number } | null) ?? {};
-    const weights = Array.isArray(task.weights) && task.weights.length >= 1 && task.weights.length <= 5
-        ? task.weights.map((w) => (typeof w === "number" && Number.isFinite(w) ? w : 0))
-        : [4, 3, 2];
+    const weights =
+        Array.isArray(task.weights) && task.weights.length >= 1 && task.weights.length <= 5
+            ? task.weights.map((w) => (typeof w === "number" && Number.isFinite(w) ? w : 0))
+            : [4, 3, 2];
     const quota = typeof task.quota === "number" ? task.quota : 5;
     const n = weights.length;
     const value = (coalition: number[]): number =>
@@ -41,16 +42,47 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             label: `P${i} ${shapley[i]?.toFixed(2) ?? "0.00"}`,
             value: shapley[i] ?? 0,
             state: (i === added ? "comparing" : shapley[i] ? "sorted" : "idle") as EntityState,
-            x: 0, y: 0, width: 0, height: 0,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
             metadata: { index: i, weight: w, marginal: i === added ? marginal : 0 },
         }));
 
     let step = 0;
     yield {
-        stepNumber: step, entities: bars(-1, 0), edges: [],
+        stepNumber: step,
+        entities: bars(-1, 0),
+        edges: [],
         description: `Shapley value for ${n} weighted voters with quota ${quota}; all ${orders.length} coalitions orders are averaged.`,
-        codeLineNumber: 0, layout: "array",
-        meta: { weights: [...weights], quota, players: n, permutations: orders.length, shapley: [...shapley], totalValue },
+        codeLineNumber: 0,
+        layout: "array",
+        meta: {
+            weights: [...weights],
+            quota,
+            players: n,
+            permutations: orders.length,
+            shapley: [...shapley],
+            totalValue,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(-1, 0),
+        edges: [],
+        description: `Enumerated all ${orders.length} orders in which the ${n} players can join.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            weights: [...weights],
+            quota,
+            players: n,
+            permutations: orders.length,
+            shapley: [...shapley],
+            totalValue,
+        },
     };
     step += 1;
 
@@ -63,20 +95,53 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const marginal = after - before;
             shapley[player] = (shapley[player] ?? 0) + marginal / orders.length;
             yield {
-                stepNumber: step, entities: bars(player, marginal), edges: [],
-                description: `Order [${order.join(",")}]: adding player ${player} changes coalition value by ${marginal}.`,
-                codeLineNumber: 3, layout: "array",
-                meta: { order: [...order], player, before, after, marginal, coalition: [...coalition], shapley: [...shapley], permutations: orders.length },
+                stepNumber: step,
+                entities: bars(player, marginal),
+                edges: [],
+                description: `Order [${order.join(",")}]: adding player ${player} changed the coalition value from ${before} to ${after}, so its marginal ${marginal} is added divided by ${orders.length}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    order: [...order],
+                    player,
+                    before,
+                    after,
+                    marginal,
+                    coalition: [...coalition],
+                    shapley: [...shapley],
+                    permutations: orders.length,
+                },
             };
             step += 1;
         }
     }
 
+    yield {
+        stepNumber: step,
+        entities: bars(-1, 0),
+        edges: [],
+        description: `Repeated the marginal accumulation across all ${n} players and all ${orders.length} orders.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            weights: [...weights],
+            quota,
+            players: n,
+            permutations: orders.length,
+            shapley: [...shapley],
+            totalValue,
+        },
+    };
+    step += 1;
+
     const sum = shapley.reduce((a, b) => a + b, 0);
     yield {
-        stepNumber: step, entities: bars(-1, 0), edges: [],
+        stepNumber: step,
+        entities: bars(-1, 0),
+        edges: [],
         description: `Shapley values ${shapley.map((x) => x.toFixed(3)).join(", ")} sum to ${sum.toFixed(3)} = the grand coalition value.`,
-        codeLineNumber: 6, layout: "array",
+        codeLineNumber: 4,
+        layout: "array",
         meta: { shapley: [...shapley], sum, totalValue, weights: [...weights], quota },
     };
 }
@@ -116,9 +181,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "define the coalition value as one when weight meets the quota",
         "enumerate every order in which players can join",
-        "start an empty coalition for each order",
-        "record the value before and after adding each player",
-        "add the marginal contribution divided by the order count",
+        "record the value before and after adding each player and add the marginal contribution divided by the order count",
         "repeat across all players and all orders",
         "report the average marginal contributions as Shapley values",
     ],

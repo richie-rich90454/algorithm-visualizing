@@ -40,7 +40,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             id: `voter-${i}`,
             type: "bar" as const,
             label: `w${i}=${weight}`,
-            value: i === hot ? pivotal[i] ?? 0 : weight,
+            value: i === hot ? (pivotal[i] ?? 0) : weight,
             state: (i === hot ? "comparing" : "idle") as EntityState,
             x: 0,
             y: 0,
@@ -66,7 +66,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(`Weighted game ${weights.join(",")} with quota ${quota}; enumerate orderings.`, 0, -1);
+    yield frame(
+        `Weighted game ${weights.join(",")} with quota ${quota}; enumerate orderings.`,
+        0,
+        -1,
+    );
     step += 1;
 
     if (n > 0) {
@@ -83,16 +87,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
+    yield frame(`Generated all ${total} permutations of the ${n} voters.`, 1, -1);
+    step += 1;
+
     for (let i = 0; i < n; i += 1) {
         yield frame(
-            `Voter ${i} was pivotal ${pivotal[i] ?? 0} of ${total} orderings.`,
-            3,
+            `Voter ${i}: walked the orderings and reached the quota first ${pivotal[i] ?? 0} time(s).`,
+            2,
             i,
         );
         step += 1;
+        yield frame(`Voter ${i} was pivotal ${pivotal[i] ?? 0} of ${total} orderings.`, 3, i);
+        step += 1;
     }
 
-    yield frame(`Done: Shapley-Shubik powers [${pivotal.map((c) => (total ? (c / total).toFixed(3) : "0")).join(", ")}].`, 5, -1);
+    yield frame(
+        `Powers [${pivotal.map((c) => (total ? (c / total).toFixed(3) : "0")).join(", ")}] after dividing by ${total} orderings.`,
+        4,
+        -1,
+    );
+    step += 1;
+
+    yield frame(
+        `Done: Shapley-Shubik powers [${pivotal.map((c) => (total ? (c / total).toFixed(3) : "0")).join(", ")}].`,
+        5,
+        -1,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -130,9 +150,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize pivotal counts to zero for each voter",
         "generate every permutation of the voters",
-        "walk the ordering adding voters to a coalition",
-        "find the first voter that reaches the quota",
-        "award that voter one pivotal point",
+        "walk each ordering adding voters to a coalition until the first voter reaches the quota",
+        "award that pivotal voter one point",
         "divide each count by the number of orderings",
         "done: report each voter's power index",
     ],

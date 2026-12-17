@@ -50,18 +50,20 @@ function buildLeaves(depth: number, branch: number, seed: number): number[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        leaves?: number[];
-        depth?: number;
-        branch?: number;
-        seed?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            leaves?: number[];
+            depth?: number;
+            branch?: number;
+            seed?: number;
+        } | null) ?? {};
     const depth = Math.max(1, Math.min(5, Math.floor(task.depth ?? 3)));
     const branch = Math.max(2, Math.min(4, Math.floor(task.branch ?? 3)));
     const seed = Math.floor(task.seed ?? 7);
-    const leaves = task.leaves?.length === branch ** depth
-        ? task.leaves.slice()
-        : buildLeaves(depth, branch, seed);
+    const leaves =
+        task.leaves?.length === branch ** depth
+            ? task.leaves.slice()
+            : buildLeaves(depth, branch, seed);
 
     const nodeIds: string[] = [""];
     const edgeSpecs: { parent: string; child: string; move: number }[] = [];
@@ -103,7 +105,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return [...killers, ...rest];
     };
 
-    const search = (path: string, ply: number, alpha: number, beta: number, maximizing: boolean): number => {
+    const search = (
+        path: string,
+        ply: number,
+        alpha: number,
+        beta: number,
+        maximizing: boolean,
+    ): number => {
         visited += 1;
         if (ply === depth) return leaves[leafIndex(path)] ?? 0;
         const order = orderedMoves(ply);
@@ -151,11 +159,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const active = new Set(killers.map((k) => `edge-${focusPath}-${k}`));
         const nodes = nodeIds.map((path) => {
             const isLeaf = path.length === depth;
-            const state: EntityState = path === focusPath ? "comparing" : isLeaf ? "visited" : "idle";
+            const state: EntityState =
+                path === focusPath ? "comparing" : isLeaf ? "visited" : "idle";
             return {
                 id: `n-${path}`,
                 type: "node" as const,
-                label: isLeaf ? String(leaves[leafIndex(path)] ?? 0) : path === "" ? "root" : `p${path.length}`,
+                label: isLeaf
+                    ? String(leaves[leafIndex(path)] ?? 0)
+                    : path === ""
+                      ? "root"
+                      : `p${path.length}`,
                 value: isLeaf ? (leaves[leafIndex(path)] ?? 0) : path,
                 state,
                 x: 0,
@@ -191,7 +204,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const frameFor = (step: number, event: SearchEvent | null, codeLine: number): VisualFrame => {
         const path = event?.path ?? "";
         const focusMove = event?.cutoffMove ?? -1;
-        const killers = event ? (event.killerAtPly === "" ? [] : event.killerAtPly.split(",").map(Number)) : (killerTable[0] ?? []);
+        const killers = event
+            ? event.killerAtPly === ""
+                ? []
+                : event.killerAtPly.split(",").map(Number)
+            : (killerTable[0] ?? []);
         return {
             stepNumber: step,
             entities: makeEntities(path, killers),
@@ -218,19 +235,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let step = 0;
     yield frameFor(step++, null, 0);
+    yield frameFor(step++, null, 1);
+    yield frameFor(step++, null, 2);
     for (const event of events) {
-        yield frameFor(step++, event, event.cutoffMove >= 0 ? 5 : 3);
+        yield frameFor(step++, event, event.cutoffMove >= 0 ? 4 : 3);
     }
+    yield frameFor(step++, null, 5);
     yield {
         stepNumber: step,
         entities: makeEntities("", killerTable[0] ?? []).map((e) =>
             e.id === "n-" ? { ...e, state: "sorted" as EntityState } : e,
         ),
-        edges: makeEdges("", -1, killerTable[0] ?? []).map((e) => ({ ...e, state: "idle" as EntityState })),
+        edges: makeEdges("", -1, killerTable[0] ?? []).map((e) => ({
+            ...e,
+            state: "idle" as EntityState,
+        })),
         description: `Search finished with value ${finalValue}; ${visited} node(s) visited and ${cutoffs} killer cutoff(s) recorded.`,
-        codeLineNumber: 7,
+        codeLineNumber: 6,
         layout: "tree",
-        meta: { depth, branch, visited, cutoffs, finalValue, converged: true, killerAtPly: (killerTable[0] ?? []).join(",") },
+        meta: {
+            depth,
+            branch,
+            visited,
+            cutoffs,
+            finalValue,
+            converged: true,
+            killerAtPly: (killerTable[0] ?? []).join(","),
+        },
     };
 }
 
@@ -269,13 +300,11 @@ const module: AlgorithmModule = {
     pseudocode: [
         "build the move tree with quiet and tactical edges",
         "initialize an empty killer table for every ply",
-        "order a node's moves with this ply's killers first",
-        "recursively evaluate each move with alpha and beta bounds",
+        "order a node's moves with this ply's killers first, then recursively evaluate with alpha and beta bounds",
         "test whether the bound closes after this move",
         "on a quiet cutoff store the move as a killer for this ply",
-        "return the backed-up value to the parent",
         "repeat until the root is resolved",
-        "report the final value and the recorded killer moves",
+        "done: report the final value and the recorded killer moves",
     ],
 };
 
