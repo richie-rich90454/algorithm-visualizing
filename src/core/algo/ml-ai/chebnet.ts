@@ -132,24 +132,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [0, 1],
         [2, -1],
     ];
-    const k = typeof task.k === "number" && task.k > 0 ? Math.floor(task.k) : 3;
+    const requestedK = typeof task.k === "number" && task.k > 0 ? Math.floor(task.k) : 3;
     const lambdaMax = typeof task.lambdaMax === "number" && task.lambdaMax > 0 ? task.lambdaMax : 2;
-    const weights: Matrix[] =
-        task.weights ??
-        [
-            [
-                [1, 0],
-                [0, 1],
-            ],
-            [
-                [0.5, 0],
-                [0, 0.5],
-            ],
-            [
-                [0, 0.2],
-                [0.2, 0],
-            ],
-        ].slice(0, k);
+    const weights: Matrix[] = (
+        task.weights && task.weights.length > 0
+            ? task.weights
+            : [
+                  [
+                      [1, 0],
+                      [0, 1],
+                  ],
+                  [
+                      [0.5, 0],
+                      [0, 0.5],
+                  ],
+                  [
+                      [0, 0.2],
+                      [0.2, 0],
+                  ],
+              ]
+    ).slice(0, requestedK);
+    const k = Math.max(1, Math.min(requestedK, weights.length));
     const { Ltilde, polynomials, partials, output } = chebnetForward(
         adjacency,
         features,

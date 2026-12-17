@@ -92,13 +92,20 @@ function makeEntities(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as CausalForestInput | null) ?? {};
-    const points: CausalPoint[] = Array.isArray(task.points) && task.points.length > 1
-        ? task.points.slice(0, 60).map((p) => ({ x: Number(p.x) || 0, t: Number(p.t) > 0 ? 1 : 0, y: Number(p.y) || 0 }))
-        : Array.from({ length: 16 }, (_, i) => ({
-            x: i,
-            t: ((i * 7) % 16) < 8 ? 1 : 0,
-            y: 0.5 * i + (i < 8 ? 0 : 3) * (((i * 7) % 16) < 8 ? 1 : 0) + 0.2 * Math.sin(i),
-        }));
+    const points: CausalPoint[] =
+        Array.isArray(task.points) && task.points.length > 1
+            ? task.points
+                  .slice(0, 60)
+                  .map((p) => ({
+                      x: Number(p.x) || 0,
+                      t: Number(p.t) > 0 ? 1 : 0,
+                      y: Number(p.y) || 0,
+                  }))
+            : Array.from({ length: 16 }, (_, i) => ({
+                  x: i,
+                  t: (i * 7) % 16 < 8 ? 1 : 0,
+                  y: 0.5 * i + (i < 8 ? 0 : 3) * ((i * 7) % 16 < 8 ? 1 : 0) + 0.2 * Math.sin(i),
+              }));
     const minLeaf = Math.max(1, Math.floor(Number(task.minLeaf ?? 1)) || 1);
     const structureIndices: number[] = [];
     const estimationIndices: number[] = [];
@@ -122,7 +129,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Read ${points.length} points with a binary treatment and a real outcome; the pooled effect estimate is ${effectAll.toFixed(3)}.`,
         codeLineNumber: 0,
         layout: "point",
-        meta: { structureCount: structureIndices.length, estimationCount: estimationIndices.length, pooledEffect: effectAll },
+        meta: {
+            structureCount: structureIndices.length,
+            estimationCount: estimationIndices.length,
+            pooledEffect: effectAll,
+        },
     };
     step += 1;
 
@@ -133,7 +144,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Split into ${structureIndices.length} structure points and ${estimationIndices.length} estimation points; only the structure sample chooses the threshold.`,
         codeLineNumber: 1,
         layout: "point",
-        meta: { structureIndices: [...structureIndices], estimationIndices: [...estimationIndices], pooledEffect: effectAll },
+        meta: {
+            structureIndices: [...structureIndices],
+            estimationIndices: [...estimationIndices],
+            pooledEffect: effectAll,
+        },
     };
     step += 1;
 
@@ -151,8 +166,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const leftEffect = effect(points, [...left]);
         const rightEffect = effect(points, [...right]);
         const score =
-            left.size * (leftEffect - effectAll) ** 2 +
-            right.size * (rightEffect - effectAll) ** 2;
+            left.size * (leftEffect - effectAll) ** 2 + right.size * (rightEffect - effectAll) ** 2;
 
         yield {
             stepNumber: step,
@@ -161,7 +175,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Threshold ${threshold.toFixed(2)}: left effect ${leftEffect.toFixed(3)} on ${left.size} points, right effect ${rightEffect.toFixed(3)} on ${right.size}.`,
             codeLineNumber: 2,
             layout: "point",
-            meta: { threshold, leftEffect, rightEffect, leftSize: left.size, rightSize: right.size, pooledEffect: effectAll },
+            meta: {
+                threshold,
+                leftEffect,
+                rightEffect,
+                leftSize: left.size,
+                rightSize: right.size,
+                pooledEffect: effectAll,
+            },
         };
         step += 1;
 
@@ -186,34 +207,63 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
+    const splitFound = Number.isFinite(bestScore);
+    const keptThreshold = splitFound ? bestThreshold : null;
     yield {
         stepNumber: step,
         entities: makeEntities(points, structure, bestLeft, bestRight, (i) =>
-            structure.has(i) ? (points[i]!.x <= bestThreshold ? "left" : "right") : "none",
+            !splitFound
+                ? "none"
+                : structure.has(i)
+                  ? points[i]!.x <= bestThreshold
+                      ? "left"
+                      : "right"
+                  : "none",
         ),
         edges: [],
-        description: `Keep threshold ${bestThreshold.toFixed(2)} with score ${bestScore.toFixed(3)}; the structure sample is now exhausted.`,
+        description: splitFound
+            ? `Keep threshold ${bestThreshold.toFixed(2)} with score ${bestScore.toFixed(3)}; the structure sample is now exhausted.`
+            : `No threshold satisfies minLeaf = ${minLeaf}; keep the tree as a single leaf.`,
         codeLineNumber: 4,
         layout: "point",
-        meta: { threshold: bestThreshold, score: bestScore, leftEffect: bestLeftEffect, rightEffect: bestRightEffect, pooledEffect: effectAll },
+        meta: {
+            threshold: keptThreshold,
+            score: splitFound ? bestScore : 0,
+            leftEffect: bestLeftEffect,
+            rightEffect: bestRightEffect,
+            pooledEffect: effectAll,
+        },
     };
     step += 1;
 
-    const estimationLeft = estimationIndices.filter((i) => points[i]!.x <= bestThreshold);
-    const estimationRight = estimationIndices.filter((i) => points[i]!.x > bestThreshold);
+    const estimationLeft = splitFound
+        ? estimationIndices.filter((i) => points[i]!.x <= bestThreshold)
+        : estimationIndices;
+    const estimationRight = splitFound
+        ? estimationIndices.filter((i) => points[i]!.x > bestThreshold)
+        : [];
     const leafLeft = effect(points, estimationLeft);
     const leafRight = effect(points, estimationRight);
     yield {
         stepNumber: step,
         entities: makeEntities(points, new Set(), new Set(), new Set(), (i) => {
             if (!estimationIndices.includes(i)) return "none";
+            if (!splitFound) return "single";
             return points[i]!.x <= bestThreshold ? "left" : "right";
         }),
         edges: [],
-        description: `On the untouched estimation sample the left leaf effect is ${leafLeft.toFixed(3)} (${estimationLeft.length} points) and the right is ${leafRight.toFixed(3)} (${estimationRight.length}).`,
+        description: splitFound
+            ? `On the untouched estimation sample the left leaf effect is ${leafLeft.toFixed(3)} (${estimationLeft.length} points) and the right is ${leafRight.toFixed(3)} (${estimationRight.length}).`
+            : `No split, so the estimation sample is a single leaf with effect ${leafLeft.toFixed(3)} (${estimationLeft.length} points).`,
         codeLineNumber: 5,
         layout: "point",
-        meta: { threshold: bestThreshold, leftEffect: leafLeft, rightEffect: leafRight, leftCount: estimationLeft.length, rightCount: estimationRight.length },
+        meta: {
+            threshold: keptThreshold,
+            leftEffect: leafLeft,
+            rightEffect: leafRight,
+            leftCount: estimationLeft.length,
+            rightCount: estimationRight.length,
+        },
     };
     step += 1;
 
@@ -222,28 +272,49 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield {
         stepNumber: step,
         entities: makeEntities(points, new Set(), new Set(), new Set(), (i) =>
-            estimationIndices.includes(i) ? (points[i]!.x <= bestThreshold ? "left" : "right") : "none",
+            !estimationIndices.includes(i)
+                ? "none"
+                : !splitFound
+                  ? "single"
+                  : points[i]!.x <= bestThreshold
+                    ? "left"
+                    : "right",
         ),
         edges: [],
         description: `Weight the leaf effects by leaf size to estimate the average treatment effect: ${ate.toFixed(3)}.`,
         codeLineNumber: 6,
         layout: "point",
-        meta: { threshold: bestThreshold, leftEffect: leafLeft, rightEffect: leafRight, ate, leftWeight: estimationLeft.length / total, rightWeight: estimationRight.length / total },
+        meta: {
+            threshold: keptThreshold,
+            leftEffect: leafLeft,
+            rightEffect: leafRight,
+            ate,
+            leftWeight: estimationLeft.length / total,
+            rightWeight: estimationRight.length / total,
+        },
     };
     step += 1;
 
     yield {
         stepNumber: step,
         entities: makeEntities(points, new Set(), new Set(), new Set(), (i) =>
-            estimationIndices.includes(i) ? (points[i]!.x <= bestThreshold ? "left" : "right") : "none",
+            !estimationIndices.includes(i)
+                ? "none"
+                : !splitFound
+                  ? "single"
+                  : points[i]!.x <= bestThreshold
+                    ? "left"
+                    : "right",
         ),
         edges: [],
-        description: `Done: honest causal tree with one split at ${bestThreshold.toFixed(2)} and ATE ${ate.toFixed(3)}.`,
+        description: splitFound
+            ? `Done: honest causal tree with one split at ${bestThreshold.toFixed(2)} and ATE ${ate.toFixed(3)}.`
+            : `Done: honest causal tree with no admissible split and ATE ${ate.toFixed(3)}.`,
         codeLineNumber: 7,
         layout: "point",
         meta: {
-            threshold: bestThreshold,
-            score: bestScore,
+            threshold: keptThreshold,
+            score: splitFound ? bestScore : 0,
             leftEffect: leafLeft,
             rightEffect: leafRight,
             ate,

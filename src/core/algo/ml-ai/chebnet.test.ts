@@ -165,4 +165,24 @@ describe("ChebNet spectral convolution", () => {
         expect(count).toBe(1 + (mod.defaultInput as Input).k + 2);
         expect(generator.next().done).toBe(true);
     });
+
+    it("never claims more Chebyshev orders than it has weight matrices", () => {
+        const base = mod.defaultInput as Omit<Input, "weights" | "lambdaMax">;
+        const frames = [
+            ...mod.run({
+                ...base,
+                k: 5,
+                weights: [
+                    [
+                        [1, 0],
+                        [0, 1],
+                    ],
+                ],
+                lambdaMax: 2,
+            }),
+        ];
+        const final = frames[frames.length - 1]!;
+        expect(final.meta["k"]).toBe(1);
+        expect(final.meta["polynomials"]).toHaveLength(1);
+    });
 });
