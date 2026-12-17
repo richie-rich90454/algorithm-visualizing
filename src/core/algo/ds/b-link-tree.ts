@@ -70,7 +70,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let activeId = -1;
     let activeLink = "";
 
-    const snapshot = (message: string, line: number, query: number, found: boolean | null): VisualFrame => {
+    const snapshot = (
+        message: string,
+        line: number,
+        query: number,
+        found: boolean | null,
+    ): VisualFrame => {
         const entities: VisualEntity[] = [];
         const edges: VisualEdge[] = [];
         levels.forEach((level, lv) => {
@@ -93,7 +98,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         sourceId: `bl-${node.id}`,
                         targetId: `bl-${level[i + 1]?.id}`,
                         label: "next",
-                        state: (activeLink === `bl-link-${node.id}` ? "active" : "idle") as EntityState,
+                        state: (activeLink === `bl-link-${node.id}`
+                            ? "active"
+                            : "idle") as EntityState,
                         directed: true,
                     });
                 }
@@ -140,20 +147,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 idx += 1;
                 linkSteps += 1;
                 node = level[idx];
-                yield snapshot(`Search ${q}: key exceeds node maximum, follow the right link.`, 2, q, null);
+                yield snapshot(
+                    `Search ${q}: key exceeds node maximum, follow the right link.`,
+                    2,
+                    q,
+                    null,
+                );
                 step += 1;
             }
             if (!node) break;
             activeId = node.id;
             activeLink = "";
-            yield snapshot(`Search ${q}: at ${node.leaf ? "leaf" : "internal"} node [${node.keys.join(",")}].`, 3, q, null);
+            yield snapshot(
+                `Search ${q}: at ${node.leaf ? "leaf" : "internal"} node [${node.keys.join(",")}].`,
+                2,
+                q,
+                null,
+            );
             step += 1;
             if (node.leaf) {
                 const found = node.keys.includes(q);
                 results.push(found);
                 yield snapshot(
                     `Search ${q}: ${found ? "found" : "absent"} in leaf after ${linkSteps} link step(s).`,
-                    4,
+                    3,
                     q,
                     found,
                 );
@@ -167,14 +184,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         if (lv < 0) {
             results.push(false);
-            yield snapshot(`Search ${q}: absent (fell off the tree).`, 4, q, false);
+            yield snapshot(`Search ${q}: absent (fell off the tree).`, 3, q, false);
             step += 1;
         }
     }
 
     yield snapshot(
         `Done: ${results.filter(Boolean).length} of ${queries.length} queries found; links preserve search correctness.`,
-        6,
+        4,
         -1,
         null,
     );
@@ -215,11 +232,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "bulk-load sorted keys into leaves and link siblings at every level",
         "begin a search at the root with the query key",
-        "while the key exceeds the current node maximum follow its right link",
-        "at an internal node route to the child whose range contains the key",
-        "repeat until a leaf is reached",
-        "report found when the query equals a key in the leaf",
-        "otherwise report absent after the link chain ends",
+        "route to the child whose range contains the key, following right links when the key exceeds a node maximum",
+        "report found when the query equals a key in the leaf, otherwise absent",
         "done: report which queries were present",
     ],
 };

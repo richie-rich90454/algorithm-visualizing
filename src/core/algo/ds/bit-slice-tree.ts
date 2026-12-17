@@ -57,20 +57,43 @@ export function lookup(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { width?: number; slice?: number; prefixes?: unknown[]; query?: number } | null) ?? {};
+    const task =
+        (input as {
+            width?: number;
+            slice?: number;
+            prefixes?: unknown[];
+            query?: number;
+        } | null) ?? {};
     const width = typeof task.width === "number" ? Math.max(1, Math.floor(task.width)) : 8;
-    const slice = typeof task.slice === "number" ? Math.max(1, Math.min(width, Math.floor(task.slice))) : 2;
-    const raw = Array.isArray(task.prefixes) ? task.prefixes : [[0, 2], [16, 4], [18, 6], [128, 1]];
+    const slice =
+        typeof task.slice === "number" ? Math.max(1, Math.min(width, Math.floor(task.slice))) : 2;
+    const raw = Array.isArray(task.prefixes)
+        ? task.prefixes
+        : [
+              [0, 2],
+              [16, 4],
+              [18, 6],
+              [128, 1],
+          ];
     const prefixes = raw
-        .filter((p): p is [number, number] =>
-            Array.isArray(p) && typeof p[0] === "number" && typeof p[1] === "number" &&
-            p[1] >= 0 && p[1] <= width,
+        .filter(
+            (p): p is [number, number] =>
+                Array.isArray(p) &&
+                typeof p[0] === "number" &&
+                typeof p[1] === "number" &&
+                p[1] >= 0 &&
+                p[1] <= width,
         )
         .map(([value, length]) => [value & ((1 << width) - 1), length] as [number, number]);
     const query = typeof task.query === "number" ? task.query & ((1 << width) - 1) : 19;
 
     let nextId = 0;
-    const make = (chunk: number): SliceNode => ({ id: nextId++, children: new Map(), prefixes: [], chunk });
+    const make = (chunk: number): SliceNode => ({
+        id: nextId++,
+        children: new Map(),
+        prefixes: [],
+        chunk,
+    });
     const root = make(0);
     for (const [value, length] of prefixes) {
         let node = root;
@@ -114,7 +137,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             type: "node" as const,
             label: node.id === root.id ? "root" : `${node.chunk}`,
             value: node.prefixes.length,
-            state: (node.id === bestId ? "highlight" : path.has(node.id) ? "comparing" : "idle") as EntityState,
+            state: (node.id === bestId
+                ? "highlight"
+                : path.has(node.id)
+                  ? "comparing"
+                  : "idle") as EntityState,
             x: 0,
             y: 0,
             width: 0,
@@ -145,19 +172,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield snapshot(`Built a stride-${slice} bit-slice tree over ${prefixes.length} prefix(es).`, 0, "pending");
+    yield snapshot(
+        `Stride ${slice}: each node has up to ${2 ** slice} children, so ${Math.ceil(width / slice)} levels cover ${width}-bit keys.`,
+        0,
+        "pending",
+    );
+    step += 1;
+    yield snapshot(
+        `Built a stride-${slice} bit-slice tree over ${prefixes.length} prefix(es).`,
+        1,
+        "pending",
+    );
     step += 1;
 
     let node = root;
     let depth = 0;
     let best = lookup(root, query, width, slice);
     path = new Set([root.id]);
-    yield snapshot(`Query key ${query} (${query.toString(2).padStart(width, "0")}): start at root.`, 3, "pending");
+    yield snapshot(
+        `Query key ${query} (${query.toString(2).padStart(width, "0")}): start at root.`,
+        2,
+        "pending",
+    );
     step += 1;
     while (node && depth <= width) {
         for (const prefix of node.prefixes) {
             if (prefixMatches(prefix.value, prefix.length, query, width)) {
-                if (!best || prefix.length > best.length) best = { value: prefix.value, length: prefix.length };
+                if (!best || prefix.length > best.length)
+                    best = { value: prefix.value, length: prefix.length };
             }
         }
         bestId = -1;
@@ -172,7 +214,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (!next) break;
         node = next;
         path = new Set([...path, node.id]);
-        yield snapshot(`Slice bits [${depth}, ${depth + take}) = ${chunk}: descend to child.`, 4, "pending");
+        yield snapshot(
+            `Slice bits [${depth}, ${depth + take}) = ${chunk}: descend to child.`,
+            3,
+            "pending",
+        );
         step += 1;
         depth += take;
     }
@@ -180,7 +226,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const answer = best ? `${best.value}/${best.length}` : "none";
     yield snapshot(
         `Done: longest matching prefix is ${answer} with ${slice} bits per level.`,
-        7,
+        4,
         answer,
     );
 }
@@ -214,17 +260,24 @@ const module: AlgorithmModule = {
     name: "Bit-Slice Tree",
     category: "data-structures",
     complexity: { time: "O(W/s + p)", space: "O(total prefix bits / s)" },
-    defaultInput: { width: 8, slice: 2, prefixes: [[0, 2], [16, 4], [18, 6], [128, 1]], query: 19 },
+    defaultInput: {
+        width: 8,
+        slice: 2,
+        prefixes: [
+            [0, 2],
+            [16, 4],
+            [18, 6],
+            [128, 1],
+        ],
+        query: 19,
+    },
     visualType: "tree",
     run,
     pseudocode: [
         "choose a stride s and split keys into s-bit slices",
         "insert each prefix by following slices of its leading bits",
-        "store the prefix at the node reached last",
         "start a query at the root with the best match empty",
-        "at each node update the best match from stored prefixes",
-        "extract the next slice of query bits and take that child",
-        "stop when no child exists or all bits are consumed",
+        "at each node update the best match, then take the child for the next slice",
         "done: report the longest matching prefix",
     ],
 };

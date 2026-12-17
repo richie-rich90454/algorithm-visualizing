@@ -22,4 +22,20 @@ describe("BuddyAllocator", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("coalesces a freed block with its buddy back to one block", () => {
+        const frames = [
+            ...mod.run({
+                total: 8,
+                ops: [
+                    ["alloc", 2],
+                    ["free", 0],
+                ],
+            }),
+        ];
+        const freeFrame = frames.find((frame) => frame.description.includes("free(h0)"))!;
+        // The freed 2-block, its 2-buddy and the 4-buddy merge back into the whole 8-block.
+        expect(freeFrame.entities.map((entity) => entity.label)).toContain("0+8");
+        expect(frames.at(-1)?.meta.held).toBe(0);
+    });
 });

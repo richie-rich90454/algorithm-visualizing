@@ -41,7 +41,10 @@ interface AdfgxInput {
 
 /** Normalize a keyword to uppercase letters with I folded into J. */
 function normalizeKey(key: string): string {
-    return [...key.toUpperCase()].map((ch) => (ch === "J" ? "I" : ch)).filter((ch) => ch >= "A" && ch <= "Z").join("");
+    return [...key.toUpperCase()]
+        .map((ch) => (ch === "J" ? "I" : ch))
+        .filter((ch) => ch >= "A" && ch <= "Z")
+        .join("");
 }
 
 /** Build the twenty-five letter Polybius square from a keyword. */
@@ -138,11 +141,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const transpositionKey = String(task.transpositionKey ?? "cats");
     const mode = String(task.mode ?? "encrypt") === "decrypt" ? "decrypt" : "encrypt";
     const square = buildSquare(squareKey);
-    const source = String(task.text ?? (mode === "encrypt" ? "ATTACKATDAWN" : "FAGGFDDDFFFAFAAGADAFD")).toUpperCase();
+    const source = String(
+        task.text ?? (mode === "encrypt" ? "ATTACKATDAWN" : "FAGGFDDDFFFAFAAGADAFD"),
+    ).toUpperCase();
 
     const chars = [...source];
     let step = 0;
-    const emit = (description: string, codeLine: number, focus: number, state: EntityState, visible: string[], extra: Record<string, unknown>) => ({
+    const emit = (
+        description: string,
+        codeLine: number,
+        focus: number,
+        state: EntityState,
+        visible: string[],
+        extra: Record<string, unknown>,
+    ) => ({
         stepNumber: step++,
         entities: makeChars([...visible], focus, state),
         edges: [],
@@ -158,7 +170,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield emit(`ADFGX ${mode} with square key "${squareKey}" and transposition key "${transpositionKey}".`, 0, -1, "idle", chars, { input: source });
+    yield emit(
+        `ADFGX ${mode} with square key "${squareKey}" and transposition key "${transpositionKey}".`,
+        0,
+        -1,
+        "idle",
+        chars,
+        { input: source },
+    );
 
     if (mode === "encrypt") {
         let pairs = "";
@@ -167,19 +186,87 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const at = square.indexOf(ch);
             const pair = at >= 0 ? COORDS[Math.floor(at / 5)]! + COORDS[at % 5]! : chars[i]!;
             pairs += pair;
-            yield emit(`Letter "${chars[i]}" maps to square coordinates ${pair}.`, 2, i, "active", chars, { pairs: pairs.slice() });
+            yield emit(
+                `Letter "${chars[i]}" maps to square coordinates ${pair}.`,
+                1,
+                i,
+                "active",
+                chars,
+                { pairs: pairs.slice() },
+            );
         }
+        yield emit(
+            `Write the coordinate string ${pairs} into rows under the key.`,
+            2,
+            -1,
+            "active",
+            [...pairs],
+            { pairs },
+        );
         const cipher = transpose(pairs, transpositionKey.toUpperCase(), false);
-        yield emit(`Read the transposed columns in key order to get ${cipher}.`, 4, -1, "sorted", [...cipher], { pairs, ciphertext: cipher });
-        yield emit(`Encrypted ${chars.length} letter(s) into ${cipher.length} coordinate symbol(s).`, 6, -1, "sorted", [...cipher], { pairs, ciphertext: cipher, output: cipher });
+        yield emit(
+            `Read the transposed columns in key order to get ${cipher}.`,
+            3,
+            -1,
+            "sorted",
+            [...cipher],
+            { pairs, ciphertext: cipher },
+        );
+        const undone = transpose(cipher, transpositionKey.toUpperCase(), true);
+        yield emit(
+            `To decrypt, rebuild the rows in key order: ${undone}.`,
+            4,
+            -1,
+            "active",
+            [...undone],
+            { undone },
+        );
+        const restored = unravel(undone, square);
+        yield emit(
+            `Map the coordinate pairs back through the square: ${restored}.`,
+            5,
+            -1,
+            "sorted",
+            [...restored],
+            { undone, plaintext: restored },
+        );
+        yield emit(
+            `Encrypted ${chars.length} letter(s) into ${cipher.length} coordinate symbol(s).`,
+            6,
+            -1,
+            "sorted",
+            [...cipher],
+            { pairs, ciphertext: cipher, output: cipher },
+        );
         return;
     }
 
     const undone = transpose(source, transpositionKey.toUpperCase(), true);
-    yield emit(`Undo the columnar transposition to recover the coordinate pairs ${undone}.`, 2, -1, "active", [...undone], { undone });
+    yield emit(
+        `Undo the columnar transposition to recover the coordinate pairs ${undone}.`,
+        4,
+        -1,
+        "active",
+        [...undone],
+        { undone },
+    );
     const plain = unravel(undone, square);
-    yield emit(`Map the coordinate pairs back through the square to read ${plain}.`, 4, -1, "sorted", [...plain], { undone, plaintext: plain });
-    yield emit(`Decrypted ${undone.length} coordinate symbol(s) into ${plain.length} letter(s).`, 6, -1, "sorted", [...plain], { undone, plaintext: plain, output: plain });
+    yield emit(
+        `Map the coordinate pairs back through the square to read ${plain}.`,
+        5,
+        -1,
+        "sorted",
+        [...plain],
+        { undone, plaintext: plain },
+    );
+    yield emit(
+        `Decrypted ${undone.length} coordinate symbol(s) into ${plain.length} letter(s).`,
+        6,
+        -1,
+        "sorted",
+        [...plain],
+        { undone, plaintext: plain, output: plain },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -221,12 +308,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "build a keyed five by five square merging I and J",
-        "for each plaintext letter find its row and column in the square",
-        "write the two coordinate letters A, D, F, G or X",
+        "map each plaintext letter to its two coordinate letters",
         "write the coordinate string into rows under the transposition key",
-        "read out whole columns in alphabetical key order",
-        "to decrypt, rebuild the rows using the same key order",
-        "read consecutive coordinate pairs back through the square",
+        "read whole columns in alphabetical key order",
+        "to decrypt, rebuild the rows in key order and read row by row",
+        "map consecutive coordinate pairs back through the square",
         "done: report the transformed message",
     ],
 };

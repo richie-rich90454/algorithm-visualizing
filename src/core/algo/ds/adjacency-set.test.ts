@@ -22,4 +22,27 @@ describe("AdjacencySet", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("matches hand-computed undirected membership", () => {
+        const frames = [
+            ...mod.run({
+                edges: [
+                    ["A", "B"],
+                    ["B", "C"],
+                ],
+                queries: [
+                    ["A", "B"],
+                    ["A", "C"],
+                    ["C", "B"],
+                ],
+            }),
+        ];
+        const final = frames.at(-1)!;
+        // A-B and C-B hit (undirected), A-C misses.
+        expect(final.description).toBe("2 of 3 edge tests hit.");
+        expect(final.meta.edgeTests).toBe(2);
+        const lastQuery = frames.at(-2)!;
+        expect(lastQuery.description).toContain("Edge C–B exists");
+        expect(frames[1]!.entities.length).toBe(2);
+    });
 });

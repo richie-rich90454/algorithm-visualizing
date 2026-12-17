@@ -92,7 +92,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const numBlocks = Math.max(1, Math.min(8, Math.floor(task.numBlocks ?? 4)));
     const bitsPerBlock = Math.max(4, Math.min(32, Math.floor(task.bitsPerBlock ?? 16)));
     const k = Math.max(1, Math.min(6, Math.floor(task.k ?? 3)));
-    const bits: number[][] = Array.from({ length: numBlocks }, () => new Array<number>(bitsPerBlock).fill(0));
+    const bits: number[][] = Array.from({ length: numBlocks }, () =>
+        new Array<number>(bitsPerBlock).fill(0),
+    );
 
     const probePositions = (item: string): { block: number; positions: number[] } => {
         const h1 = hash(item);
@@ -136,7 +138,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const { block, positions } = probePositions(item);
         yield frame(
             `Inserting "${item}": hash selects block ${block}; probing bits [${positions.join(", ")}].`,
-            2,
+            1,
             block,
             new Set(positions),
             { item, block, positions: [...positions], phase: "insert" },
@@ -148,7 +150,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield frame(
             `Set the probed bits for "${item}" in block ${block}.`,
-            3,
+            2,
             block,
             new Set(positions),
             { item, block, positions: [...positions], phase: "set" },
@@ -164,7 +166,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         results.push({ item, present });
         yield frame(
             `Query "${item}": block ${block} bits [${positions.join(", ")}] are ${present ? "all set" : "not all set"}.`,
-            5,
+            3,
             block,
             new Set(positions),
             { item, block, positions: [...positions], present, phase: "query" },
@@ -174,10 +176,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(
         `Done: ${results.filter((r) => r.present).length} of ${results.length} queries reported present.`,
-        7,
+        4,
         -1,
         new Set(),
-        { bits: bits.flat(), queries: results.map((r) => r.item), results: results.map((r) => (r.present ? 1 : 0)), itemCount: items.length },
+        {
+            bits: bits.flat(),
+            queries: results.map((r) => r.item),
+            results: results.map((r) => (r.present ? 1 : 0)),
+            itemCount: items.length,
+        },
     );
 }
 
@@ -222,13 +229,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "allocate b blocks of w zeroed bits",
-        "for each item to insert",
-        "hash the item once to choose a single block",
-        "hash the item again to choose k bit positions in that block",
+        "for each item hash it to choose a block and k bit positions",
         "set those k bits to one",
-        "for each query item",
-        "recompute the block and the k bit positions",
-        "report present only when every probed bit is one",
+        "for each query recompute positions and report present only when every probed bit is one",
         "done: return the filter bits and query results",
     ],
 };

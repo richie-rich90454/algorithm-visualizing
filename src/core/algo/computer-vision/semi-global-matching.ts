@@ -81,9 +81,7 @@ const DEFAULT_LEFT: Image = [
 ];
 
 function shiftRight(image: Image, shift: number): Image {
-    return image.map((row) =>
-        row.map((_, col) => row[Math.min(row.length - 1, col + shift)] ?? 0),
-    );
+    return image.map((row) => row.map((_, col) => row[Math.min(row.length - 1, col + shift)] ?? 0));
 }
 
 const DEFAULT_RIGHT: Image = shiftRight(DEFAULT_LEFT, 1);
@@ -141,7 +139,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return best;
     };
     const disparityMap = (): number[][] =>
-        Array.from({ length: rows }, (_, y) => Array.from({ length: cols }, (_, x) => disparityAt(x, y)));
+        Array.from({ length: rows }, (_, y) =>
+            Array.from({ length: cols }, (_, x) => disparityAt(x, y)),
+        );
 
     let active: [number, number] = [0, 0];
     let directionIndex = -1;
@@ -149,13 +149,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let costs: number[] = [];
     let step = 0;
 
-    const frame = (line: number, description: string, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        line: number,
+        description: string,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = [];
         for (let y = 0; y < rows; y += 1) {
             for (let x = 0; x < cols; x += 1) {
                 const isActive = x === active[0] && y === active[1];
                 const slice = accumulated[y]?.[x] ?? [];
-                const state: EntityState = isActive ? "comparing" : slice.some((value) => value > 0) ? "visited" : "unvisited";
+                const state: EntityState = isActive
+                    ? "comparing"
+                    : slice.some((value) => value > 0)
+                      ? "visited"
+                      : "unvisited";
                 entities.push({
                     id: `pixel-${y}-${x}`,
                     type: "cell",
@@ -184,7 +192,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 p1,
                 p2,
                 active: [active[0], active[1]],
-                direction: directionIndex >= 0 ? DIRECTIONS[directionIndex] ?? [0, 0] : [0, 0],
+                direction: directionIndex >= 0 ? (DIRECTIONS[directionIndex] ?? [0, 0]) : [0, 0],
                 message,
                 costs: [...costs],
                 disparityMap: disparityMap(),
@@ -193,7 +201,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(0, `Build the cost volume for a ${cols}×${rows} stereo pair with ${disparities} disparit(ies).`);
+    yield frame(
+        0,
+        `Build the cost volume for a ${cols}×${rows} stereo pair with ${disparities} disparit(ies).`,
+    );
 
     for (directionIndex = 0; directionIndex < DIRECTIONS.length; directionIndex += 1) {
         const [dx, dy] = DIRECTIONS[directionIndex] as [number, number];
@@ -211,7 +222,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (const x of xs) {
                 active = [x, y];
                 if (first) {
-                    yield frame(2, `Scan order starts at pixel (${x}, ${y}) and follows (${dx}, ${dy}).`);
+                    yield frame(
+                        2,
+                        `Scan order starts at pixel (${x}, ${y}) and follows (${dx}, ${dy}).`,
+                    );
                     first = false;
                 }
                 const px = x - dx;
@@ -230,14 +244,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 for (let d = 0; d < disparities; d += 1) {
                     const candidates: number[] = [(previous[d] as number | undefined) ?? 0];
                     if (d > 0) candidates.push(((previous[d - 1] as number | undefined) ?? 0) + p1);
-                    if (d + 1 < disparities) candidates.push(((previous[d + 1] as number | undefined) ?? 0) + p1);
+                    if (d + 1 < disparities)
+                        candidates.push(((previous[d + 1] as number | undefined) ?? 0) + p1);
                     candidates.push(minimum + p2);
                     values[d] = cost(x, y, d) + Math.min(...candidates) - minimum;
                 }
                 path[y]![x] = values;
                 costs = values;
                 for (let d = 0; d < disparities; d += 1) {
-                    accumulated[y]![x]![d] = (accumulated[y]![x]![d] as number) + (values[d] as number);
+                    accumulated[y]![x]![d] =
+                        (accumulated[y]![x]![d] as number) + (values[d] as number);
                 }
                 yield frame(
                     4,
@@ -248,14 +264,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         active = [0, 0];
-        yield frame(5, `Direction (${dx}, ${dy}) added to S; current disparity map [${disparityMap().flat().join("")}].`);
+        yield frame(
+            4,
+            `Direction (${dx}, ${dy}) added to S; current disparity map [${disparityMap().flat().join("")}].`,
+        );
     }
 
     directionIndex = -1;
-    yield frame(6, `Winner takes all: disparity(x, y) = argmin over d of S(x, y, d) with ties to the smaller d.`);
-    yield frame(7, `Done: ${disparityMap().flat().filter((value) => value > 0).length} pixel(s) with a nonzero disparity.`, {
-        finalDisparity: disparityMap(),
-    });
+    yield frame(
+        5,
+        `Winner takes all: disparity(x, y) = argmin over d of S(x, y, d) with ties to the smaller d.`,
+    );
+    yield frame(
+        6,
+        `Done: ${
+            disparityMap()
+                .flat()
+                .filter((value) => value > 0).length
+        } pixel(s) with a nonzero disparity.`,
+        {
+            finalDisparity: disparityMap(),
+        },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -271,8 +301,7 @@ const module: AlgorithmModule = {
         "for each of the eight aggregation directions",
         "   for each pixel in scan order along the direction",
         "      m = min over d of L(previous pixel, d)",
-        "      L(p, d) = C(p, d) + min(L(prev, d), L(prev, d-1) + P1, L(prev, d+1) + P1, m + P2) - m",
-        "      S(p, d) += L(p, d)",
+        "      L(p, d) = C(p, d) + min(L(prev, d), L(prev, d-1) + P1, L(prev, d+1) + P1, m + P2) - m;       S(p, d) += L(p, d)",
         "disparity(p) = argmin over d of S(p, d), ties to the smaller d",
         "done: return the disparity map",
     ],
@@ -296,8 +325,8 @@ const module: AlgorithmModule = {
             "Benchmarking stereo against global optimization methods",
         ],
         references: [
-            "H. Hirschmuller, \"Accurate and Efficient Stereo Processing by Semi-Global Matching and Mutual Information\", CVPR 2005",
-            "D. Scharstein and R. Szeliski, \"A Taxonomy and Evaluation of Dense Two-Frame Stereo Correspondence Algorithms\", IJCV 2002",
+            'H. Hirschmuller, "Accurate and Efficient Stereo Processing by Semi-Global Matching and Mutual Information", CVPR 2005',
+            'D. Scharstein and R. Szeliski, "A Taxonomy and Evaluation of Dense Two-Frame Stereo Correspondence Algorithms", IJCV 2002',
             "R. Szeliski, Computer Vision: Algorithms and Applications, Chapter 11",
         ],
         workedExample:

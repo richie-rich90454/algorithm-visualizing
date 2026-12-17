@@ -110,6 +110,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             [
                 ["e", e],
                 ["phi", phi],
+            ],
+            1,
+        ),
+        edges: [],
+        description: `Choose public exponent e=${e}, coprime to phi=${phi}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: 1, cols: 2, e, phi, validKey },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(
+            [
+                ["e", e],
+                ["phi", phi],
                 ["d", d],
             ],
             2,
@@ -118,7 +135,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: validKey
             ? `Chosen e=${e} is coprime to phi; its inverse is d=${d} because e*d = ${e * d} = ${Math.trunc((e * d) / phi)}*phi + 1.`
             : `Chosen e=${e} is not invertible modulo phi=${phi}; no valid private key.`,
-        codeLineNumber: 1,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { rows: 1, cols: 3, e, d, phi, validKey },
     };
@@ -137,7 +154,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         edges: [],
         description: `Encrypt: c = m^e mod n = ${m}^${e} mod ${n} = ${c}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { rows: 1, cols: 4, m, e, n, c },
     };
@@ -156,7 +173,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         edges: [],
         description: `Decrypt: m = c^d mod n = ${c}^${d} mod ${n} = ${recovered}${recovered === m ? " (matches)" : " (MISMATCH)"}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { rows: 1, cols: 4, p, q, n, phi, e, c, d, m: recovered, original: m, validKey },
     };
@@ -195,13 +212,11 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "choose distinct primes p and q",
-        "compute modulus n = p times q and totient phi = (p-1)(q-1)",
+        "choose distinct primes p and q, compute n = p times q and phi = (p-1)(q-1)",
         "choose public exponent e coprime to phi",
         "compute private exponent d as the inverse of e modulo phi",
         "encrypt with c = m to the e modulo n",
-        "decrypt with m = c to the d modulo n",
-        "done: verify that the recovered message equals the original",
+        "decrypt with m = c to the d modulo n; done: verify the recovered message",
     ],
 };
 

@@ -71,17 +71,27 @@ function makeCells(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { keys?: (number | string)[]; d?: number; buckets?: number } | null) ?? {};
-    const keys = (Array.isArray(task.keys) ? task.keys : ["cat", "dog", "bird", "fish", "cow", "pig"])
-        .map((k) => String(k));
+    const task =
+        (input as { keys?: (number | string)[]; d?: number; buckets?: number } | null) ?? {};
+    const keys = (
+        Array.isArray(task.keys) ? task.keys : ["cat", "dog", "bird", "fish", "cow", "pig"]
+    ).map((k) => String(k));
     const d = Math.min(4, Math.max(1, Math.floor(typeof task.d === "number" ? task.d : 2)));
-    const buckets = Math.min(12, Math.max(2, Math.floor(typeof task.buckets === "number" ? task.buckets : 4)));
+    const buckets = Math.min(
+        12,
+        Math.max(2, Math.floor(typeof task.buckets === "number" ? task.buckets : 4)),
+    );
     const slots: string[][][] = Array.from({ length: d }, () =>
         Array.from({ length: buckets }, () => [] as string[]),
     );
     let step = 0;
 
-    const frame = (active: [number, number] | null, description: string, line: number, placed: number): VisualFrame => ({
+    const frame = (
+        active: [number, number] | null,
+        description: string,
+        line: number,
+        placed: number,
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: makeCells(d, buckets, slots, active),
         edges: [],
@@ -91,18 +101,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { rows: d, cols: buckets, placed, total: keys.length, d, buckets },
     });
 
-    yield frame(null, `Inserting ${keys.length} key(s) into a ${d}-left table with ${buckets} buckets per subtable.`, 0, 0);
+    yield frame(
+        null,
+        `Inserting ${keys.length} key(s) into a ${d}-left table with ${buckets} buckets per subtable.`,
+        0,
+        0,
+    );
+    yield frame(
+        null,
+        `Created ${d} subtable(s) of ${buckets} bucket(s) with two slots each.`,
+        1,
+        0,
+    );
 
     let placed = 0;
     for (const key of keys) {
         let target: string[] | null = null;
         let targetTable = -1;
         let targetBucket = -1;
+        const candidates = Array.from({ length: d }, (_, table) =>
+            hashKey(key, table + 1, buckets),
+        );
+        yield frame(
+            null,
+            `Key "${key}" hashes to buckets ${candidates.join(", ")} in subtables 0..${d - 1}.`,
+            2,
+            placed,
+        );
         for (let table = 0; table < d; table += 1) {
-            const bucket = hashKey(key, table + 1, buckets);
+            const bucket = candidates[table] as number;
             const cell = slots[table]?.[bucket];
             if (!cell) continue;
-            if (cell.length < 2) {
+            const room = cell.length < 2;
+            yield frame(
+                [table, bucket],
+                `Probe subtable ${table}, bucket ${bucket}: ${room ? "has a free slot" : "is full"}.`,
+                3,
+                placed,
+            );
+            if (room) {
                 target = cell;
                 targetTable = table;
                 targetBucket = bucket;
@@ -114,21 +151,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             placed += 1;
             yield frame(
                 [targetTable, targetBucket],
-                `Key "${key}" placed in subtable ${targetTable}, bucket ${targetBucket} (first with a free slot).`,
-                3,
+                `Place "${key}" in subtable ${targetTable}, bucket ${targetBucket} (first with a free slot).`,
+                4,
                 placed,
             );
         } else {
             yield frame(
                 null,
                 `Key "${key}" found no free candidate slot and was rejected.`,
-                5,
+                4,
                 placed,
             );
         }
     }
 
-    const finalFrame = frame(null, `Placed ${placed} of ${keys.length} key(s) using ${d}-left hashing.`, 7, placed);
+    for (const key of keys) {
+        const candidates = Array.from({ length: d }, (_, table) =>
+            hashKey(key, table + 1, buckets),
+        );
+        let found = -1;
+        for (let table = 0; table < d && found < 0; table += 1) {
+            if (slots[table]?.[candidates[table] as number]?.includes(key)) found = table;
+        }
+        yield frame(
+            found >= 0 ? [found, candidates[found] as number] : null,
+            `Lookup "${key}": repeat the scan and ${found >= 0 ? `stop at subtable ${found}` : "find nothing"}.`,
+            5,
+            placed,
+        );
+    }
+
+    const finalFrame = frame(
+        null,
+        `Report final placement: ${placed} of ${keys.length} key(s) stored.`,
+        6,
+        placed,
+    );
     yield finalFrame;
 }
 
@@ -169,8 +227,7 @@ const module: AlgorithmModule = {
         "create d subtables of buckets with two slots each",
         "for each key compute its bucket in every subtable",
         "scan the candidate buckets from left to right",
-        "place the key in the first bucket with a free slot",
-        "if no candidate has room report that the key was rejected",
+        "place the key in the first bucket with a free slot, or report it rejected",
         "lookup repeats the same scan and stops at the first match",
         "report the final placement of every key",
     ],

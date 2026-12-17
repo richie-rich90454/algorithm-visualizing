@@ -13,6 +13,12 @@ describe("FibonacciHeap", () => {
         expect(Array.isArray(first.value?.entities)).toBe(true);
     });
 
+    it("tracks the minimum of the inserted keys", () => {
+        const input = fibonacciHeap.defaultInput as { inserts: number[] };
+        const frames = [...fibonacciHeap.run(input)];
+        expect(frames[frames.length - 1]?.meta["min"]).toBe(Math.min(...input.inserts));
+    });
+
     it("finishes and the generator terminates cleanly", () => {
         const generator = fibonacciHeap.run(fibonacciHeap.defaultInput);
         let frames = 0;

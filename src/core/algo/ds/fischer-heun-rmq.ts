@@ -27,9 +27,10 @@ function better(values: number[], i: number, j: number): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[]; queries?: Query[] } | null) ?? {};
-    const values = Array.isArray(task.values) && task.values.length > 0
-        ? [...task.values]
-        : [5, 2, 7, 1, 9, 3, 8, 4, 6, 0, 11, 2];
+    const values =
+        Array.isArray(task.values) && task.values.length > 0
+            ? [...task.values]
+            : [5, 2, 7, 1, 9, 3, 8, 4, 6, 0, 11, 2];
     const queries: Query[] = Array.isArray(task.queries)
         ? task.queries
         : [
@@ -85,25 +86,55 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             type: "cell" as const,
             label: String(value),
             value,
-            state: (index === bestIdx ? "sorted" : index >= lo && index <= hi ? "comparing" : "idle") as EntityState,
+            state: (index === bestIdx
+                ? "sorted"
+                : index >= lo && index <= hi
+                  ? "comparing"
+                  : "idle") as EntityState,
             x: 0,
             y: 0,
             width: 0,
             height: 0,
-            metadata: { row: Math.floor(index / B), col: index % B, index, block: Math.floor(index / B) },
+            metadata: {
+                row: Math.floor(index / B),
+                col: index % B,
+                index,
+                block: Math.floor(index / B),
+            },
         }));
 
     yield {
         stepNumber: step,
         entities: cells(-1, -1, -1),
         edges: [],
-        description: `Values split into ${nb} block(s) of size ${B}; block minima indices are [${blockMin.join(", ")}].`,
+        description: `Split the ${n} values into ${nb} block(s) of size ${B}.`,
+        codeLineNumber: 0,
+        layout: "grid",
+        meta: { answers: [], indices: [], blocks: nb, values: [...values] },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: cells(-1, -1, -1),
+        edges: [],
+        description: `Block minimum indices recorded: [${blockMin.join(", ")}].`,
         codeLineNumber: 1,
         layout: "grid",
         meta: { answers: [], indices: [], blockMin, blocks: nb, values: [...values] },
     };
     step += 1;
+    yield {
+        stepNumber: step,
+        entities: cells(-1, -1, -1),
+        edges: [],
+        description: `Sparse table built over ${nb} block minima with ${K} level(s).`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { answers: [], indices: [], blockMin, blocks: nb, levels: K, values: [...values] },
+    };
+    step += 1;
 
+    let usedSparse = false;
     const answer = ([rawL, rawR]: Query): number => {
         const l = Math.max(0, Math.min(n - 1, rawL));
         const r = Math.max(l, Math.min(n - 1, rawR));
@@ -115,6 +146,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } else {
             for (let i = l; i < Math.min(n, (bl + 1) * B); i += 1) best = better(values, i, best);
             if (bl + 1 <= br - 1) {
+                usedSparse = true;
                 const len = br - 1 - (bl + 1) + 1;
                 const k = log[len] ?? 0;
                 const left = st[k]?.[bl + 1] ?? -1;
@@ -129,16 +161,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const answers: number[] = [];
     const indices: number[] = [];
     for (const query of queries) {
+        usedSparse = false;
         const idx = answer(query);
         const value = values[idx] ?? 0;
         answers.push(value);
         indices.push(idx);
-        yield {
-            stepNumber: step,
+        const bl = Math.floor(Math.max(0, Math.min(n - 1, query[0])) / B);
+        const br = Math.floor(Math.max(0, Math.min(n - 1, query[1])) / B);
+        const emitQuery = (line: number, description: string): VisualFrame => ({
+            stepNumber: step++,
             entities: cells(query[0], query[1], idx),
             edges: [],
-            description: `Query [${query[0]}, ${query[1]}]: minimum is ${value} at index ${idx}, combining edge blocks and the sparse table.`,
-            codeLineNumber: 6,
+            description,
+            codeLineNumber: line,
             layout: "grid",
             meta: {
                 answers: [...answers],
@@ -148,13 +183,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 value,
                 values: [...values],
             },
-        };
-        step += 1;
+        });
+        yield emitQuery(3, `Query [${query[0]}, ${query[1]}] touches blocks ${bl} through ${br}.`);
+        yield emitQuery(4, `Scan the short partial blocks at both ends of the range.`);
+        if (usedSparse) {
+            yield emitQuery(5, `Fully covered middle blocks answered from the sparse table.`);
+        }
+        yield emitQuery(
+            6,
+            `Combine candidates by value then index: minimum ${value} at index ${idx}.`,
+        );
     }
 
     yield {
         stepNumber: step,
-        entities: cells(-1, -1, -1).map((entity) => ({ ...entity, state: "sorted" as EntityState })),
+        entities: cells(-1, -1, -1).map((entity) => ({
+            ...entity,
+            state: "sorted" as EntityState,
+        })),
         edges: [],
         description: `Answered ${queries.length} range queries with the block sparse-table decomposition.`,
         codeLineNumber: 7,

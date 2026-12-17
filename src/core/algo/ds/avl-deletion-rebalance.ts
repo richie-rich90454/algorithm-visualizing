@@ -127,7 +127,11 @@ function remove(node: Node | null, value: number): { root: Node | null; successo
 /** Independent check of the AVL invariants, returned through frame meta. */
 function verify(node: Node | null): { ok: boolean; height: number; inorder: number[] } {
     const inorder: number[] = [];
-    const walk = (current: Node | null, min: number, max: number): { ok: boolean; height: number } => {
+    const walk = (
+        current: Node | null,
+        min: number,
+        max: number,
+    ): { ok: boolean; height: number } => {
         if (!current) {
             return { ok: true, height: 0 };
         }
@@ -147,7 +151,13 @@ function verify(node: Node | null): { ok: boolean; height: number; inorder: numb
 }
 
 /** Build a frame from the current tree. */
-function render(root: Node | null, step: number, message: string, line: number, states: Map<number, EntityState> = new Map()): VisualFrame {
+function render(
+    root: Node | null,
+    step: number,
+    message: string,
+    line: number,
+    states: Map<number, EntityState> = new Map(),
+): VisualFrame {
     const entities: VisualEntity[] = [];
     const edges: VisualEdge[] = [];
     const walk = (node: Node, parentId: string | null): void => {
@@ -189,7 +199,12 @@ function render(root: Node | null, step: number, message: string, line: number, 
         description: message,
         codeLineNumber: line,
         layout: "tree",
-        meta: { size: entities.length, height: check.height, balanced: check.ok, inorder: check.inorder },
+        meta: {
+            size: entities.length,
+            height: check.height,
+            balanced: check.ok,
+            inorder: check.inorder,
+        },
     };
 }
 
@@ -216,17 +231,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const value of values) {
         root = insert(root, value);
     }
-    yield render(root, step, `Inserted ${values.length} keys; AVL height is ${verify(root).height}.`, 0);
+    yield render(
+        root,
+        step,
+        `Inserted ${values.length} keys; AVL height is ${verify(root).height}.`,
+        0,
+    );
     step += 1;
 
     for (const target of deletions) {
-        yield render(root, step, `Deleting ${target} - rebalancing may ripple up several ancestors.`, 1, new Map([[target, "comparing" as EntityState]]));
+        yield render(
+            root,
+            step,
+            `Deleting ${target} - rebalancing may ripple up several ancestors.`,
+            1,
+            new Map([[target, "comparing" as EntityState]]),
+        );
         step += 1;
         const result = remove(root, target);
         root = result.root;
         const check = verify(root);
-        const successorNote = result.successor !== undefined ? ` using successor ${result.successor}` : "";
-        yield render(root, step, `After deleting ${target}${successorNote}: height ${check.height}, balanced ${check.ok}.`, result.successor !== undefined ? 6 : 7);
+        const successorNote =
+            result.successor !== undefined ? ` using successor ${result.successor}` : "";
+        yield render(
+            root,
+            step,
+            `After deleting ${target}${successorNote}: height ${check.height}, balanced ${check.ok}.`,
+            result.successor !== undefined ? 3 : 2,
+        );
         step += 1;
     }
 
@@ -235,7 +267,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const value of finalCheck.inorder) {
         states.set(value, "sorted");
     }
-    yield render(root, step, `Done - final AVL tree is balanced (${finalCheck.ok}) with height ${finalCheck.height}.`, 8, states);
+    yield render(
+        root,
+        step,
+        `Done - final AVL tree is balanced (${finalCheck.ok}) with height ${finalCheck.height}.`,
+        4,
+        states,
+    );
 }
 
 /** The AVL Deletion module. */
@@ -275,12 +313,8 @@ const module: AlgorithmModule = {
         "insert values keeping each node height and balance current",
         "for each value to delete search down from the root",
         "remove a leaf or splice out a node with one child",
-        "with two children copy the inorder successor value",
-        "delete the successor from the right subtree",
-        "update the node height after the recursive change",
-        "if balance is plus two rotate at the left as needed then right",
-        "if balance is minus two rotate at the right as needed then left",
-        "done: the tree stays height balanced after every delete",
+        "with two children copy the inorder successor and delete it from the right subtree",
+        "update heights and rotate to restore balance; done after every delete",
     ],
 };
 

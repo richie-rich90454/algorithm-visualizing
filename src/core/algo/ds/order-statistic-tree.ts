@@ -123,7 +123,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodes(ins, par, st),
             edges: [],
             description: `Inserted key ${v} with BST comparisons and refreshed subtree sizes on its path.`,
-            codeLineNumber: 1,
+            codeLineNumber: ins.length === 1 ? 2 : 1,
             layout: "tree",
             meta: { size: ins.length },
         };
@@ -139,7 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodes(ins, par, st),
             edges: [],
             description: `Compared query ${q} against node ${ins[cur]} branching left or right by BST order.`,
-            codeLineNumber: 2,
+            codeLineNumber: 3,
             layout: "tree",
             meta: { ops: step },
         };
@@ -176,33 +176,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             found >= 0
                 ? `Rank/select via sizes. Search ${q} found; rank ${rank}.`
                 : `Search ${q} absent; rank would be ${rank}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "tree",
         meta: { ops: step, found: found >= 0, rank },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "An order-statistic tree augments a balanced BST with the size of each subtree. Rank of a key counts left-subtree sizes along the search path, and select of rank k descends by comparing k with the left subtree size. Finding the k-th smallest becomes one root-to-leaf walk.",
-        "invariants": [
+        intuition:
+            "An order-statistic tree augments a balanced BST with the size of each subtree. Rank of a key counts left-subtree sizes along the search path, and select of rank k descends by comparing k with the left subtree size. Finding the k-th smallest becomes one root-to-leaf walk.",
+        invariants: [
             "Each node size equals one plus the sizes of its two children.",
             "The in-order sequence of keys is sorted.",
-            "The underlying tree height is logarithmic because it is balanced."
+            "The underlying tree height is logarithmic because it is balanced.",
         ],
-        "correctness": "For rank, every key smaller than x is counted exactly once, when the search turns right through that key subtree. For select, comparing k with the left subtree size decides whether the k-th element is in the left subtree, at the node, or in the right subtree, reducing the problem by one level until it lands on the correct key.",
-        "complexityRationale": "Both rank and select follow a single root-to-leaf path of O(log n) nodes, and insertion updates sizes along that path. Each node stores one extra integer, so space stays O(n).",
-        "uses": [
+        correctness:
+            "For rank, every key smaller than x is counted exactly once, when the search turns right through that key subtree. For select, comparing k with the left subtree size decides whether the k-th element is in the left subtree, at the node, or in the right subtree, reducing the problem by one level until it lands on the correct key.",
+        complexityRationale:
+            "Both rank and select follow a single root-to-leaf path of O(log n) nodes, and insertion updates sizes along that path. Each node stores one extra integer, so space stays O(n).",
+        uses: [
             "Order statistic queries in databases",
             "Percentile computation over live data",
-            "Online selection with an ordered tree"
+            "Online selection with an ordered tree",
         ],
-        "references": [
+        references: [
             "CLRS, Introduction to Algorithms, Chapter 14 on order-statistic trees",
-            "Tarjan, Data Structures and Network Algorithms"
+            "Tarjan, Data Structures and Network Algorithms",
         ],
-        "workedExample": "Insert 5, 3, 7, 2, 6 and search for 6. Subtree sizes let the walk skip the left subtree of 7; rank(6) counts the smaller keys 2, 3, 5, and select(4) walks to 6 in the sorted order 2, 3, 5, 6, 7."
+        workedExample:
+            "Insert 5, 3, 7, 2, 6 and search for 6. Subtree sizes let the walk skip the left subtree of 7; rank(6) counts the smaller keys 2, 3, 5, and select(4) walks to 6 in the sorted order 2, 3, 5, 6, 7.",
     },
     id: "order-statistic-tree",
     name: "Order-Statistic Tree",
@@ -215,9 +218,7 @@ const module: AlgorithmModule = {
         "start with an empty BST with size fields set to 1",
         "insert key: walk down comparing keys, create a leaf",
         "update size fields on the path back to the root",
-        "repeat until all keys are inserted and sizes are correct",
-        "search key: compare and branch left or right",
-        "rank and select use left-subtree sizes to skip whole subtrees",
+        "search key: compare and branch left or right using subtree sizes",
         "done: tree holds all keys and the query answer is reported",
     ],
 };

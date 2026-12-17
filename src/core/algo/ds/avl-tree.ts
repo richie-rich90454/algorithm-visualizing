@@ -51,6 +51,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         balance: number;
     };
     let root: ANode | null = null;
+    let rotated = false;
 
     const heightOf = (n: ANode | null): number => (n ? n.height : 0);
 
@@ -60,6 +61,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         x.right = y;
         y.height = 1 + Math.max(heightOf(y.left), heightOf(y.right));
         x.height = 1 + Math.max(heightOf(x.left), heightOf(x.right));
+        y.balance = heightOf(y.left) - heightOf(y.right);
+        x.balance = heightOf(x.left) - heightOf(x.right);
+        rotated = true;
         return x;
     };
 
@@ -69,6 +73,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         y.left = x;
         x.height = 1 + Math.max(heightOf(x.left), heightOf(x.right));
         y.height = 1 + Math.max(heightOf(y.left), heightOf(y.right));
+        x.balance = heightOf(x.left) - heightOf(x.right);
+        y.balance = heightOf(y.left) - heightOf(y.right);
+        rotated = true;
         return y;
     };
 
@@ -100,7 +107,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return node;
     };
 
-    const buildFrame = (message: string): VisualFrame => {
+    const buildFrame = (message: string, line: number): VisualFrame => {
         const nodes: VisualEntity[] = [];
         const edges: VisualEdge[] = [];
         let idCounter = 0;
@@ -150,7 +157,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodes,
             edges,
             description: message,
-            codeLineNumber: 2,
+            codeLineNumber: line,
             layout: "tree",
             meta: { size: nodes.length },
         };
@@ -175,43 +182,50 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ],
         edges: [],
         description: "Empty AVL tree with no nodes and height zero ready for inserts.",
-        codeLineNumber: 1,
+        codeLineNumber: 0,
         layout: "tree",
         meta: { size: 0 },
     };
     step += 1;
 
     for (const value of inserts) {
+        rotated = false;
         root = insertNode(root, value);
-        yield buildFrame(`Inserted ${value} – rotations keep every node balanced.`);
+        yield buildFrame(
+            `Inserted ${value} – rotations keep every node balanced.`,
+            rotated ? 3 : step === 1 ? 1 : 2,
+        );
         step += 1;
     }
 
-    yield buildFrame(`AVL tree complete with ${inserts.length} values – height is O(log n).`);
+    yield buildFrame(`AVL tree complete with ${inserts.length} values – height is O(log n).`, 4);
 }
 
 /** The AVL Tree module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "An AVL tree is a binary search tree that enforces strict height balance: at every node the left and right subtree heights differ by at most one. Insertion or deletion that breaks this rule is repaired by one or two rotations. Because the height stays logarithmic, every search, insert, and delete is guaranteed O(log n).",
-        "invariants": [
+        intuition:
+            "An AVL tree is a binary search tree that enforces strict height balance: at every node the left and right subtree heights differ by at most one. Insertion or deletion that breaks this rule is repaired by one or two rotations. Because the height stays logarithmic, every search, insert, and delete is guaranteed O(log n).",
+        invariants: [
             "For every node, the absolute difference height(left) - height(right) is at most 1.",
             "Left subtree keys are smaller and right subtree keys are larger.",
-            "Each node stores its current height."
+            "Each node stores its current height.",
         ],
-        "correctness": "Rotations rearrange links but preserve inorder order, so the BST property survives rebalancing. A single rotation fixes a same-side imbalance (left-left or right-right), and a double rotation fixes the zig-zag case (left-right or right-left). Since balance is restored at the first violating ancestor on the way back to the root, the height bound holds for the whole tree.",
-        "complexityRationale": "Search or insert follows one path of length equal to the tree height, which the balance rule bounds by O(log n). Rotations at each level take constant time, so operations stay O(log n), and storing one height per node gives O(n) space.",
-        "uses": [
+        correctness:
+            "Rotations rearrange links but preserve inorder order, so the BST property survives rebalancing. A single rotation fixes a same-side imbalance (left-left or right-right), and a double rotation fixes the zig-zag case (left-right or right-left). Since balance is restored at the first violating ancestor on the way back to the root, the height bound holds for the whole tree.",
+        complexityRationale:
+            "Search or insert follows one path of length equal to the tree height, which the balance rule bounds by O(log n). Rotations at each level take constant time, so operations stay O(log n), and storing one height per node gives O(n) space.",
+        uses: [
             "Ordered maps and sets with worst-case guarantees",
             "Database indexes needing predictable lookup depth",
-            "Real-time systems where amortized bounds are unacceptable"
+            "Real-time systems where amortized bounds are unacceptable",
         ],
-        "references": [
-            "G. M. Adelson-Velsky and E. M. Landis, \"An Algorithm for the Organization of Information\", 1962",
-            "CLRS, Introduction to Algorithms, Chapter 13"
+        references: [
+            'G. M. Adelson-Velsky and E. M. Landis, "An Algorithm for the Organization of Information", 1962',
+            "CLRS, Introduction to Algorithms, Chapter 13",
         ],
-        "workedExample": "Insert 10, 20, 30 into an empty AVL tree. After 30 the root 10 has balance -2 and its right child 20 is right-heavy, so a left rotation at 10 makes 20 the root with 10 and 30 as children. Inserting 25 then 40 keeps height differences at most one, so no further rotation is needed."
+        workedExample:
+            "Insert 10, 20, 30 into an empty AVL tree. After 30 the root 10 has balance -2 and its right child 20 is right-heavy, so a left rotation at 10 makes 20 the root with 10 and 30 as children. Inserting 25 then 40 keeps height differences at most one, so no further rotation is needed.",
     },
     id: "avl-tree",
     name: "AVL Tree",
@@ -223,10 +237,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize empty AVL tree with height 0 at every null child",
         "insert key via BST comparison going left if smaller else right",
-        "update height and balance factor height(left) minus height(right)",
-        "if balance is +2 with left-heavy child then rotate right",
-        "if balance is -2 with right-heavy child then rotate left",
-        "handle left-right and right-left with double rotation",
+        "update height and balance factor on the way back up",
+        "apply single or double rotation where balance leaves -1 to 1",
         "done: height-balanced tree holds inserts with O(log n) height",
     ],
 };

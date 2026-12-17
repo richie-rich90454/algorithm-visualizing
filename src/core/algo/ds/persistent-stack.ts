@@ -104,7 +104,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap(
             new Set([top]),
             `push(${v}) – version ${versions.length} shares the old top.`,
-            1,
+            versions.length === pushes.length ? 2 : 1,
         );
         step += 1;
     }
@@ -114,37 +114,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap(
         new Set([nodes.length - 1]),
         `Branch: push(99) onto version ${branchFrom + 1} – old versions untouched.`,
-        2,
+        3,
     );
     step += 1;
     yield snap(
         new Set(),
         `Versions read [${versions.map((t) => `[${chain(t).join(",")}]`).join(" ")}].`,
-        3,
+        4,
     );
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A persistent stack is a chain of immutable nodes. Pushing allocates one new node pointing at the old top and records it as a new version, so older tops are never changed and you can fork a new history from any past version.",
-        "invariants": [
+        intuition:
+            "A persistent stack is a chain of immutable nodes. Pushing allocates one new node pointing at the old top and records it as a new version, so older tops are never changed and you can fork a new history from any past version.",
+        invariants: [
             "Every node is immutable and links to one child.",
             "Each version root is a valid stack top.",
-            "Branching never alters the source version."
+            "Branching never alters the source version.",
         ],
-        "correctness": "Pushing creates a fresh head whose tail is exactly the previous version chain, so the new version reads as the old top plus the new value. Because no existing node is mutated, all past tops continue to represent their original sequences.",
-        "complexityRationale": "Push allocates one node and sets one pointer, O(1); pop is a root read. Each push adds one node, so space is O(number of versions).",
-        "uses": [
+        correctness:
+            "Pushing creates a fresh head whose tail is exactly the previous version chain, so the new version reads as the old top plus the new value. Because no existing node is mutated, all past tops continue to represent their original sequences.",
+        complexityRationale:
+            "Push allocates one node and sets one pointer, O(1); pop is a root read. Each push adds one node, so space is O(number of versions).",
+        uses: [
             "Functional language lists",
             "Undo stacks with branching histories",
-            "Persistent backtracking state in search"
+            "Persistent backtracking state in search",
         ],
-        "references": [
+        references: [
             "Okasaki, Purely Functional Data Structures, Chapter 2 on singly linked lists",
-            "Driscoll, Sleator, and Tarjan, Making Data Structures Persistent"
+            "Driscoll, Sleator, and Tarjan, Making Data Structures Persistent",
         ],
-        "workedExample": "Push 1, 2, 3 to form versions [1], [1,2], [1,2,3]. Branching from version [1] by pushing 9 yields [1,9] while the original [1,2,3] stays readable."
+        workedExample:
+            "Push 1, 2, 3 to form versions [1], [1,2], [1,2,3]. Branching from version [1] by pushing 9 yields [1,9] while the original [1,2,3] stays readable.",
     },
     id: "persistent-stack",
     name: "Persistent Stack",
@@ -157,10 +160,8 @@ const module: AlgorithmModule = {
         "start with an empty stack as version 0",
         "push value: allocate one node pointing at the previous top",
         "record the new top as the next version, old tops unchanged",
-        "repeat until every push has its own version",
         "branch: push onto any old version to fork its history",
-        "each version reads by following parent pointers to the void",
-        "done: every version stack is retained and readable",
+        "done: every version reads by following parent pointers and is retained",
     ],
 };
 

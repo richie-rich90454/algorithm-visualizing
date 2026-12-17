@@ -153,8 +153,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const discount = Math.exp(-rate * timeToMaturity);
     const expectedMeanArithmetic =
         (spot / (steps + 1)) *
-        Array.from({ length: steps + 1 }, (_, i) => Math.exp(rate * i * dt)).reduce((a, b) => a + b, 0);
-    const exactGeometric = geometricAsianCall(spot, strike, rate, volatility, timeToMaturity, steps);
+        Array.from({ length: steps + 1 }, (_, i) => Math.exp(rate * i * dt)).reduce(
+            (a, b) => a + b,
+            0,
+        );
+    const exactGeometric = geometricAsianCall(
+        spot,
+        strike,
+        rate,
+        volatility,
+        timeToMaturity,
+        steps,
+    );
 
     const frame = (
         description: string,
@@ -178,8 +188,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 metadata: { index },
             };
         });
-        const arithmeticPrice = callPayoffs.length > 0 ? (discount * sumCall) / callPayoffs.length : 0;
-        const geometricPrice = geometricPayoffs.length > 0 ? (discount * sumGeometric) / geometricPayoffs.length : 0;
+        const arithmeticPrice =
+            callPayoffs.length > 0 ? (discount * sumCall) / callPayoffs.length : 0;
+        const geometricPrice =
+            geometricPayoffs.length > 0 ? (discount * sumGeometric) / geometricPayoffs.length : 0;
         return {
             stepNumber: step++,
             entities,
@@ -231,7 +243,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let arithmeticSum = price;
         let logSum = Math.log(price);
         for (let t = 0; t < steps; t += 1) {
-            price *= Math.exp((rate - (volatility * volatility) / 2) * dt + volatility * sqrtDt * (normals[t] as number));
+            price *= Math.exp(
+                (rate - (volatility * volatility) / 2) * dt +
+                    volatility * sqrtDt * (normals[t] as number),
+            );
             arithmeticSum += price;
             logSum += Math.log(price);
         }
@@ -263,26 +278,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         runningPrice.push((discount * sumCall) / callPayoffs.length);
         yield frame(
             `Running arithmetic estimate after ${callPayoffs.length} path(s): ${runningPrice[callPayoffs.length - 1]?.toFixed(4)}.`,
-            6,
+            5,
         );
     }
 
     const arithmeticPrice = (discount * sumCall) / paths;
     const standardError = (() => {
         const mean = arithmeticPrice;
-        const variance =
-            pathSumSquares / paths - (sumCall / paths) * (sumCall / paths);
-        return (discount * Math.sqrt(Math.max(0, variance) / paths));
+        const variance = pathSumSquares / paths - (sumCall / paths) * (sumCall / paths);
+        return discount * Math.sqrt(Math.max(0, variance) / paths);
     })();
     yield frame(
         `Monte Carlo arithmetic price = e^(-rT) * mean(call) = ${arithmeticPrice.toFixed(6)} with standard error ${standardError.toFixed(6)}.`,
-        7,
+        6,
         { standardError },
     );
 
     yield frame(
         `Geometric exact price = ${exactGeometric.toFixed(6)}; Monte Carlo geometric estimate = ${((discount * sumGeometric) / paths).toFixed(6)}.`,
-        8,
+        7,
         { geometricMonteCarlo: (discount * sumGeometric) / paths },
     );
 
@@ -301,13 +315,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const controlVariate = arithmeticPrice - beta * (geometricMC - exactGeometric);
     yield frame(
         `beta = ${beta.toFixed(4)}; control-variate price = ${controlVariate.toFixed(6)}.`,
-        9,
+        8,
         { beta, controlVariate },
     );
 
     yield frame(
         `Done: Asian call price ${arithmeticPrice.toFixed(6)}, control variate ${controlVariate.toFixed(6)}.`,
-        10,
+        9,
         { arithmeticPrice, controlVariate, standardError, beta, geometricMC, exactGeometric },
     );
 }
@@ -326,8 +340,7 @@ const module: AlgorithmModule = {
         "for each path m = 1..M",
         "   draw N standard normals from the seeded stream",
         "   grow S_t = S_{t-1} exp((r - sigma^2/2) dt + sigma sqrt(dt) Z_t)",
-        "   A_m = mean(S_0..S_N); G_m = exp(mean(ln S_0..ln S_N))",
-        "   accumulate the arithmetic and geometric call payoffs",
+        "   A_m = mean(S_0..S_N); G_m = exp(mean(ln S_0..ln S_N)); accumulate the arithmetic and geometric call payoffs",
         "price = e^(-rT) * mean(arithmetic payoff)",
         "exact geometric price from the log-normal mean and variance",
         "beta = cov(geo, arith) / var(geo); price_cv = price - beta (geoMC - geoExact)",

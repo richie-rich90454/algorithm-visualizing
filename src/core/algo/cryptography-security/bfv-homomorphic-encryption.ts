@@ -136,11 +136,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     revealed = 1;
     yield frame(`Encrypt x = ${x}; a fresh ciphertext decrypts to ${results[0]}.`, 1);
     revealed = 2;
-    yield frame(`Encrypt y = ${y}; a fresh ciphertext decrypts to ${results[1]}.`, 1);
+    yield frame(`Encrypt y = ${y}; a fresh ciphertext decrypts to ${results[1]}.`, 2);
     revealed = 3;
-    yield frame(`Add the ciphertexts; decryption reveals x + y = ${results[2]}.`, 2);
+    yield frame(`Add the ciphertexts; decryption reveals x + y = ${results[2]}.`, 3);
     revealed = 4;
-    yield frame(`Scale the first ciphertext by ${c}; decryption reveals x*c = ${results[3]}.`, 3);
+    yield frame(`Scale the first ciphertext by ${c}; decryption reveals x*c = ${results[3]}.`, 4);
 }
 
 /** The BFV teaching-core module. */
@@ -177,13 +177,11 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "choose a large modulus, a scale, and a secret s",
-        "set the public value b equal to a times s plus small noise",
-        "encrypt a message as c1 and c2 with small random noise",
-        "decrypt by rounding c2 minus s times c1 divided by the scale",
+        "choose a large modulus, a scale, a secret s, and the public value b",
+        "encrypt x as c1 and c2 with small random noise",
+        "encrypt y with fresh small noise",
         "add ciphertexts componentwise to add their messages",
         "scale a ciphertext componentwise to scale its message",
-        "done: report the decrypted results of each operation",
     ],
 };
 

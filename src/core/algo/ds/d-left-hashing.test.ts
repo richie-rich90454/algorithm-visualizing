@@ -50,7 +50,7 @@ describe("d-Left Hashing", () => {
                 const frames = [...mod.run({ keys, d, buckets })];
                 checkFrames(frames);
                 const expected = reference(keys, d, buckets);
-                const placedFrames = frames.slice(1, -1);
+                const placedFrames = frames.filter((frame) => frame.codeLineNumber === 4);
                 expect(placedFrames).toHaveLength(keys.length);
                 let expectedPlaced = 0;
                 placedFrames.forEach((frame, index) => {
@@ -77,7 +77,9 @@ describe("d-Left Hashing", () => {
     it("never overfills a bucket and is deterministic", () => {
         const first = [...mod.run(mod.defaultInput)];
         const second = [...mod.run(mod.defaultInput)];
-        expect(first[first.length - 1]?.meta["placed"]).toBe(second[second.length - 1]?.meta["placed"]);
+        expect(first[first.length - 1]?.meta["placed"]).toBe(
+            second[second.length - 1]?.meta["placed"],
+        );
         for (const frame of first) {
             for (const entity of frame.entities) {
                 const keys = String(entity.metadata["keys"] ?? "");

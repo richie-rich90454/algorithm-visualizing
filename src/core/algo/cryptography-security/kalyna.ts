@@ -39,7 +39,7 @@ const S_CONSTANT = 0x5a;
 const S_MULTIPLIER = 13;
 
 function sbox(byte: number): number {
-    return ((((byte ^ S_CONSTANT) * S_MULTIPLIER) + 7) >>> 0) & 0xff;
+    return (((byte ^ S_CONSTANT) * S_MULTIPLIER + 7) >>> 0) & 0xff;
 }
 
 function substituteWord(word: number): number {
@@ -70,17 +70,17 @@ function expandKey(key: number[], rounds: number): RoundKey[] {
         seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
         return seed >>> 0;
     };
-    return Array.from({ length: rounds }, () => ({ add: next(), xor: next(), rotation: next() % 32 }));
+    return Array.from({ length: rounds }, () => ({
+        add: next(),
+        xor: next(),
+        rotation: next() % 32,
+    }));
 }
 
 function roundFunction(left: number, key: RoundKey): number {
     const added = (left + key.add) >>> 0;
     const substituted = substituteWord((added ^ key.xor) >>> 0);
     return rotl(substituted, key.rotation);
-}
-
-function forwardRound(left: number, right: number, key: RoundKey): [number, number] {
-    return [(right ^ roundFunction(left, key)) >>> 0, left];
 }
 
 function inverseRound(left: number, right: number, key: RoundKey): [number, number] {
@@ -144,33 +144,94 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(fromWords(left, right), "idle"),
+        edges: [],
+        description: `Expanded the key into ${rounds} round key(s) of add, XOR, and rotation words.`,
+        codeLineNumber: 0,
+        layout: "array",
+        meta: { step, mode, rounds, output: fromWords(left, right) },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(fromWords(left, right), "idle"),
+        edges: [],
+        description: `Packed eight block bytes into halves L 0x${left.toString(16)} and R 0x${right.toString(16)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { step, mode, rounds, output: fromWords(left, right) },
+    };
+    step += 1;
+
+    const emitRound = (
+        line: number,
+        description: string,
+        l: number,
+        r: number,
+        round: number,
+    ): VisualFrame => ({
+        stepNumber: step++,
+        entities: makeBars(fromWords(l, r), "active"),
+        edges: [],
+        description,
+        codeLineNumber: line,
+        layout: "array",
+        meta: { step, round, output: fromWords(l, r) },
+    });
+
     if (mode === "encrypt") {
         for (let round = 0; round < rounds; round += 1) {
-            [left, right] = forwardRound(left, right, roundKeys[round] ?? { add: 0, xor: 0, rotation: 0 });
-            yield {
-                stepNumber: step,
-                entities: makeBars(fromWords(left, right), "active"),
-                edges: [],
-                description: `Round ${round + 1}: add a key to L, substitute bytes, rotate, XOR into R, then swap halves.`,
-                codeLineNumber: 2,
-                layout: "array",
-                meta: { step, round: round + 1, output: fromWords(left, right) },
-            };
-            step += 1;
+            const key = roundKeys[round] ?? { add: 0, xor: 0, rotation: 0 };
+            const added = (left + key.add) >>> 0;
+            yield emitRound(
+                2,
+                `Round ${round + 1}: L + key = 0x${added.toString(16)}.`,
+                added,
+                right,
+                round + 1,
+            );
+            const substituted = substituteWord((added ^ key.xor) >>> 0);
+            yield emitRound(
+                3,
+                `Round ${round + 1}: substitute each byte of L through the S-box.`,
+                substituted,
+                right,
+                round + 1,
+            );
+            const rotated = rotl(substituted, key.rotation);
+            yield emitRound(
+                4,
+                `Round ${round + 1}: rotate left by ${key.rotation}.`,
+                rotated,
+                right,
+                round + 1,
+            );
+            right = (right ^ rotated) >>> 0;
+            [left, right] = [right, left];
+            yield emitRound(
+                5,
+                `Round ${round + 1}: XOR into R and swap halves.`,
+                left,
+                right,
+                round + 1,
+            );
         }
     } else {
         for (let round = rounds - 1; round >= 0; round -= 1) {
-            [left, right] = inverseRound(left, right, roundKeys[round] ?? { add: 0, xor: 0, rotation: 0 });
-            yield {
-                stepNumber: step,
-                entities: makeBars(fromWords(left, right), "active"),
-                edges: [],
-                description: `Inverse round ${round + 1}: recompute the round function from R and XOR it into L, then swap halves back.`,
-                codeLineNumber: 3,
-                layout: "array",
-                meta: { step, round: round + 1, output: fromWords(left, right) },
-            };
-            step += 1;
+            [left, right] = inverseRound(
+                left,
+                right,
+                roundKeys[round] ?? { add: 0, xor: 0, rotation: 0 },
+            );
+            yield emitRound(
+                5,
+                `Inverse round ${round + 1}: mirror update and swap back.`,
+                left,
+                right,
+                round + 1,
+            );
         }
     }
 
@@ -179,8 +240,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(output, "sorted"),
         edges: [],
-        description: `Finished Kalyna-style ${mode}; output ${output.map((value) => value.toString(16).padStart(2, "0")).join("")}.`,
-        codeLineNumber: 5,
+        description: `Unpacked the halves and reported Kalyna-style ${mode} output ${output.map((value) => value.toString(16).padStart(2, "0")).join("")}.`,
+        codeLineNumber: 6,
         layout: "array",
         meta: { step, mode, rounds, output, done: true },
     };
@@ -229,9 +290,8 @@ const module: AlgorithmModule = {
         "for each round add the add key to L modulo two to the 32",
         "substitute each byte of L through the bijective S-box",
         "rotate the substituted word by the round rotation amount",
-        "XOR it into R and swap L and R",
-        "decryption reverses the rounds with the mirror half update",
-        "unpack the two halves into eight output bytes",
+        "XOR it into R and swap L and R (decryption reverses with the mirror update)",
+        "unpack the two halves into eight output bytes and report",
     ],
 };
 

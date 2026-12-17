@@ -129,14 +129,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeBars(bytes, "active"),
             edges: [],
-            description: `Absorbed the 8-byte block at offset ${offset} with two SipRounds.`,
-            codeLineNumber: 2,
+            description: `For the full 8-byte block at offset ${offset}: v3 ^= m, two SipRounds, v0 ^= m.`,
+            codeLineNumber: 1,
             layout: "array",
             meta: { step: step, offset, state: v.map(hex16) },
         };
         step += 1;
         offset += 8;
     }
+    if (offset === 0) {
+        yield {
+            stepNumber: step,
+            entities: makeBars(bytes, "idle"),
+            edges: [],
+            description: `No full eight-byte block: the whole ${bytes.length}-byte message goes into the tail.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { step, offset, state: v.map(hex16) },
+        };
+        step += 1;
+    }
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(bytes, "active"),
+        edges: [],
+        description: `Form the last block from ${bytes.length - offset} remaining byte(s) and the length in the top byte.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { step, offset, state: v.map(hex16) },
+    };
+    step += 1;
 
     let last = BigInt(bytes.length & 0xff) << 56n;
     let shift = 0n;
@@ -148,10 +171,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     sipRound(v);
     sipRound(v);
     v[0] = (v[0] ^ last) & MASK;
+    yield {
+        stepNumber: step,
+        entities: makeBars(bytes, "active"),
+        edges: [],
+        description: `Two SipRounds mix the tail block into the four state words.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { step, offset, state: v.map(hex16) },
+    };
+    step += 1;
     v[2] = (v[2] ^ 0xffn) & MASK;
     for (let r = 0; r < 4; r += 1) {
         sipRound(v);
     }
+    yield {
+        stepNumber: step,
+        entities: makeBars(bytes, "active"),
+        edges: [],
+        description: `Set v2 = v2 XOR 255 and apply four finalization rounds.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { step, offset, state: v.map(hex16) },
+    };
+    step += 1;
     const result = (v[0] ^ v[1] ^ v[2] ^ v[3]) & MASK;
 
     const hashBytes: number[] = [];
@@ -207,8 +250,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize v0 through v3 from constants XORed with the two key words",
-        "for each full eight-byte little-endian block m do",
-        "v3 = v3 XOR m, then apply two SipRounds, then v0 = v0 XOR m",
+        "for each full eight-byte block: v3 = v3 XOR m, two SipRounds, v0 = v0 XOR m",
         "SipRound mixes four words with additions, rotations, and XORs",
         "form the last block from remaining bytes and the length in the top byte",
         "absorb it with two rounds; set v2 = v2 XOR 255 and apply four rounds",

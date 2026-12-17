@@ -295,7 +295,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         previous = nextObjective;
         yield frame(
             `I(X;T) = ${round6(iXT)}, I(T;Y) = ${round6(iTY)}, L = I(X;T) - ${beta} I(T;Y) = ${round6(objective)}.`,
-            6,
+            5,
         );
 
         const converged = delta < TOLERANCE;
@@ -303,7 +303,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             converged
                 ? `Change in L is ${delta.toExponential(2)}, below the tolerance; stop.`
                 : `Change in L is ${delta.toExponential(2)}; iterate again.`,
-            7,
+            5,
             { converged },
         );
         if (converged) break;
@@ -311,7 +311,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(
         `Done after ${iteration} iteration(s): L = ${round6(objective)}, I(X;T) = ${round6(iXT)}, I(T;Y) = ${round6(iTY)}.`,
-        8,
+        6,
         { ptx: ptx.map((row) => row.map(round6)) },
     );
 }
@@ -334,9 +334,7 @@ const module: AlgorithmModule = {
         "repeat until the objective stops changing",
         "  p(t) <- sum over x of p(x) p(t | x)",
         "  p(y | t) <- (1 / p(t)) sum over x of p(t | x) p(x, y)",
-        "  p(t | x) <- p(t) exp(-beta D_KL(p(y | x) || p(y | t))) / Z(x)",
-        "  L <- I(X; T) - beta I(T; Y)",
-        "  check whether L changed by more than the tolerance",
+        "  p(t | x) <- p(t) exp(-beta D_KL(p(y | x) || p(y | t))) / Z(x);   L <- I(X; T) - beta I(T; Y);   check whether L changed by more than the tolerance",
         "done: report the assignment, L, and both mutual informations",
     ],
     education: {

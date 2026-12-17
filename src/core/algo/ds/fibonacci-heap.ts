@@ -46,8 +46,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Each inserted node starts as its own tree in the root list.
     const roots: number[] = [];
+    let min: number | null = null;
 
-    const buildFrame = (message: string): VisualFrame => {
+    const buildFrame = (message: string, codeLine: number): VisualFrame => {
         const nodes: VisualEntity[] = [];
         const edges: VisualEdge[] = [];
         roots.forEach((value, index) => {
@@ -56,7 +57,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 type: "node" as const,
                 label: String(value),
                 value,
-                state: index === 0 ? "comparing" : "sorted",
+                state: value === min ? "comparing" : "sorted",
                 x: 0,
                 y: 0,
                 width: 0,
@@ -65,13 +66,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             });
         });
         return {
-            stepNumber: step,
+            stepNumber: step++,
             entities: nodes,
             edges,
             description: message,
-            codeLineNumber: 2,
+            codeLineNumber: codeLine,
             layout: "graph",
-            meta: { roots: roots.length, nodes: nextId },
+            meta: { roots: roots.length, nodes: nextId, min },
         };
     };
 
@@ -94,7 +95,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ],
         edges: [],
         description: "Empty Fibonacci heap with no root trees ready for lazy inserts.",
-        codeLineNumber: 1,
+        codeLineNumber: 0,
         layout: "graph",
         meta: { roots: 0, nodes: 0 },
     };
@@ -106,37 +107,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         nextId += 1;
         yield buildFrame(
             `Inserted ${value} lazily in O(1) – root list has ${roots.length} tree(s).`,
+            1,
         );
-        step += 1;
+        yield buildFrame(`Compare ${value} with the current minimum ${min ?? "none"}.`, 2);
+        if (min === null || value < min) {
+            min = value;
+            yield buildFrame(`${value} is smaller – move the minimum pointer to it.`, 3);
+        }
     }
 
     yield buildFrame(
-        `Fibonacci heap complete – all inserts were O(1); extract-min would consolidate these trees.`,
+        `Fibonacci heap complete – ${roots.length} root tree(s), minimum ${min}. Extract-min would consolidate them.`,
+        4,
     );
 }
 
 /** The Fibonacci Heap module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A Fibonacci heap is a forest of heap-ordered trees that postpones work: insertions and decrease-key just add or cut nodes, and consolidation happens only during extract-min. When a node loses two children it is cascade-cut from its parent. This laziness gives O(1) amortized insert and decrease-key.",
-        "invariants": [
+        intuition:
+            "A Fibonacci heap is a forest of heap-ordered trees that postpones work: insertions and decrease-key just add or cut nodes, and consolidation happens only during extract-min. When a node loses two children it is cascade-cut from its parent. This laziness gives O(1) amortized insert and decrease-key.",
+        invariants: [
             "Each tree is min-heap ordered, so its root is its minimum.",
             "A node that has lost one child is marked; losing a second triggers a cut.",
-            "Consolidation leaves at most one tree of each degree."
+            "Consolidation leaves at most one tree of each degree.",
         ],
-        "correctness": "Linking two equal-degree trees by comparing roots preserves heap order and reduces duplicate degrees. Cascading cuts keep the potential of trees plus marks bounded, which pays for the work. Extract-min consolidates the forest so the minimum root can be removed safely, and the remaining trees still store all other keys.",
-        "complexityRationale": "Insert, decrease-key, and meld are O(1) amortized because they are lazy; extract-min is O(log n) amortized because consolidation touches at most log n degrees. One node per key gives O(n) space.",
-        "uses": [
+        correctness:
+            "Linking two equal-degree trees by comparing roots preserves heap order and reduces duplicate degrees. Cascading cuts keep the potential of trees plus marks bounded, which pays for the work. Extract-min consolidates the forest so the minimum root can be removed safely, and the remaining trees still store all other keys.",
+        complexityRationale:
+            "Insert, decrease-key, and meld are O(1) amortized because they are lazy; extract-min is O(log n) amortized because consolidation touches at most log n degrees. One node per key gives O(n) space.",
+        uses: [
             "Dijkstra and Prim with many decrease-key calls",
             "Minimum spanning tree algorithms",
-            "Network optimization and shortest paths"
+            "Network optimization and shortest paths",
         ],
-        "references": [
-            "Michael L. Fredman and Robert E. Tarjan, \"Fibonacci Heaps and Their Uses in Improved Network Optimization Algorithms\", JACM 1987",
-            "CLRS, Introduction to Algorithms, Chapter 20"
+        references: [
+            'Michael L. Fredman and Robert E. Tarjan, "Fibonacci Heaps and Their Uses in Improved Network Optimization Algorithms", JACM 1987',
+            "CLRS, Introduction to Algorithms, Chapter 20",
         ],
-        "workedExample": "Insert 7, 3, 9, 5, 2 as singleton root trees; the min pointer targets 2. Extract-min removes 2 and links equal-degree trees, leaving a small forest. Decrease-key of 9 to 1 cuts it from its parent and moves it to the root list, updating the min pointer."
+        workedExample:
+            "Insert 7, 3, 9, 5, 2 as singleton root trees; the min pointer targets 2. Extract-min removes 2 and links equal-degree trees, leaving a small forest. Decrease-key of 9 to 1 cuts it from its parent and moves it to the root list, updating the min pointer.",
     },
     id: "fibonacci-heap",
     name: "Fibonacci Heap",
@@ -146,13 +156,11 @@ const module: AlgorithmModule = {
     visualType: "graph",
     run,
     pseudocode: [
-        "initialize empty Fibonacci heap with empty root list",
-        "insert key as singleton tree in root list in O(1)",
-        "compare new key against minimum pointer",
-        "extract minimum and consolidate equal-degree trees",
-        "link trees by comparing roots during consolidation",
-        "decrease key with cascading cuts if needed",
-        "done: heap holds keys with minimum identified",
+        "initialize empty Fibonacci heap with an empty root list",
+        "insert each key as a singleton root tree in O(1)",
+        "compare the new key with the current minimum pointer",
+        "update the minimum pointer when the key is smaller",
+        "done: heap holds all keys and the minimum root",
     ],
 };
 

@@ -75,9 +75,16 @@ function makeBars(values: number[], active: number): VisualEntity[] {
 
 /** The GMW generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { x1?: number; x2?: number; y1?: number; y2?: number; z1?: number; z2?: number; mask?: number } | null
-    ) ?? {};
+    const task =
+        (input as {
+            x1?: number;
+            x2?: number;
+            y1?: number;
+            y2?: number;
+            z1?: number;
+            z2?: number;
+            mask?: number;
+        } | null) ?? {};
     const x1 = (task.x1 ?? 1) & 1;
     const x2 = (task.x2 ?? 1) & 1;
     const y1 = (task.y1 ?? 0) & 1;
@@ -129,12 +136,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: makeBars([andShares[0]!, andShares[1]!, ...table.slice(0, 2)], 0),
+        edges: [],
+        description: `Selected entry xor mask gives AND shares ${andShares[0]}, ${andShares[1]}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { andShares: andShares.join(","), output: 0 },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: makeBars([finalShares[0]!, finalShares[1]!, z1, z2], 0),
         edges: [],
         description: `XOR the AND shares with z shares, then reconstruct: output ${output}. Simulated OT, toy circuit.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { finalShares: finalShares.join(","), output, expected: ((x1 ^ x2) & (y1 ^ y2)) ^ (z1 ^ z2) },
+        meta: {
+            finalShares: finalShares.join(","),
+            output,
+            expected: ((x1 ^ x2) & (y1 ^ y2)) ^ (z1 ^ z2),
+        },
     };
 }
 
@@ -176,9 +198,7 @@ const module: AlgorithmModule = {
         "party one builds a four-entry masked AND table",
         "party two obtains one entry by oblivious transfer",
         "the AND shares are the mask and the selected entry",
-        "xor the AND shares with the shares of the third input",
-        "reconstruct the output by xoring the two final shares",
-        "done: report the circuit output and its expected value",
+        "xor the AND shares with the shares of the third input and reconstruct",
     ],
 };
 

@@ -72,12 +72,18 @@ function sha256(bytes: number[]): number[] {
     for (let offset = 0; offset < padded.length; offset += 64) {
         for (let i = 0; i < 16; i += 1) {
             const j = offset + i * 4;
-            w[i] = (((padded[j] ?? 0) << 24) | ((padded[j + 1] ?? 0) << 16) | ((padded[j + 2] ?? 0) << 8) | (padded[j + 3] ?? 0)) >>> 0;
+            w[i] =
+                (((padded[j] ?? 0) << 24) |
+                    ((padded[j + 1] ?? 0) << 16) |
+                    ((padded[j + 2] ?? 0) << 8) |
+                    (padded[j + 3] ?? 0)) >>>
+                0;
         }
         for (let i = 16; i < 64; i += 1) {
-            const s0 = rotr(w[i - 15] ?? 0, 7) ^ rotr(w[i - 15] ?? 0, 18) ^ ((w[i - 15] ?? 0) >>> 3);
+            const s0 =
+                rotr(w[i - 15] ?? 0, 7) ^ rotr(w[i - 15] ?? 0, 18) ^ ((w[i - 15] ?? 0) >>> 3);
             const s1 = rotr(w[i - 2] ?? 0, 17) ^ rotr(w[i - 2] ?? 0, 19) ^ ((w[i - 2] ?? 0) >>> 10);
-            w[i] = (((w[i - 16] ?? 0) + s0 + (w[i - 7] ?? 0) + s1) >>> 0);
+            w[i] = ((w[i - 16] ?? 0) + s0 + (w[i - 7] ?? 0) + s1) >>> 0;
         }
         let [a, b, c, d, e, f, g, hh] = h;
         for (let i = 0; i < 64; i += 1) {
@@ -85,7 +91,8 @@ function sha256(bytes: number[]): number[] {
             const ch = (((e ?? 0) & (f ?? 0)) ^ (~(e ?? 0) & (g ?? 0))) >>> 0;
             const t1 = (hh ?? 0) + S1 + ch + (K[i] ?? 0) + (w[i] ?? 0);
             const S0 = rotr(a ?? 0, 2) ^ rotr(a ?? 0, 13) ^ rotr(a ?? 0, 22);
-            const maj = (((a ?? 0) & (b ?? 0)) ^ ((a ?? 0) & (c ?? 0)) ^ ((b ?? 0) & (c ?? 0))) >>> 0;
+            const maj =
+                (((a ?? 0) & (b ?? 0)) ^ ((a ?? 0) & (c ?? 0)) ^ ((b ?? 0) & (c ?? 0))) >>> 0;
             const t2 = S0 + maj;
             hh = g;
             g = f;
@@ -128,6 +135,13 @@ function hmacSha256(keyBytes: number[], message: number[]): number[] {
 
 const utf8 = (text: string): number[] => Array.from(new TextEncoder().encode(text));
 const hex = (bytes: number[]): string => bytes.map((b) => b.toString(16).padStart(2, "0")).join("");
+const padTo = (bytes: number[], length: number): number[] => {
+    const out = bytes.slice(0, length);
+    while (out.length < length) {
+        out.push(0);
+    }
+    return out;
+};
 
 function makeBars(bytes: number[], state: EntityState): VisualEntity[] {
     return bytes.map((value, i) => ({
@@ -165,12 +179,58 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(new Array<number>(dkLen).fill(0), "idle"),
+        edges: [],
+        description: `${dkLen} output bytes need ${blocks} block(s) of thirty-two bytes.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { dkLen, iterations, blocks, derivedKey: "", checkpoint: 0 },
+    };
+    step += 1;
+
     const dk: number[] = [];
     const checkpointEvery = Math.max(1, Math.floor(iterations / 8));
     for (let block = 1; block <= blocks; block += 1) {
-        const seed = salt.concat([(block >>> 24) & 0xff, (block >>> 16) & 0xff, (block >>> 8) & 0xff, block & 0xff]);
+        const seed = salt.concat([
+            (block >>> 24) & 0xff,
+            (block >>> 16) & 0xff,
+            (block >>> 8) & 0xff,
+            block & 0xff,
+        ]);
+        yield {
+            stepNumber: step,
+            entities: makeBars(new Array<number>(dkLen).fill(0), "idle"),
+            edges: [],
+            description: `Block ${block}: seed is the salt followed by the big-endian block index.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { dkLen, iterations, blocks, derivedKey: "", checkpoint: 0 },
+        };
+        step += 1;
         let u = hmacSha256(password, seed);
+        yield {
+            stepNumber: step,
+            entities: makeBars(padTo(u, dkLen), "comparing"),
+            edges: [],
+            description: `U1 = HMAC-SHA256(password, seed).`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { dkLen, iterations, blocks, derivedKey: hex(u.slice(0, dkLen)), checkpoint: 0 },
+        };
+        step += 1;
         let t = u.slice();
+        yield {
+            stepNumber: step,
+            entities: makeBars(padTo(t, dkLen), "comparing"),
+            edges: [],
+            description: `T starts as U1.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: { dkLen, iterations, blocks, derivedKey: hex(t.slice(0, dkLen)), checkpoint: 0 },
+        };
+        step += 1;
         for (let c = 1; c < iterations; c += 1) {
             u = hmacSha256(password, u);
             for (let i = 0; i < 32; i += 1) {
@@ -186,14 +246,52 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: makeBars(preview, "comparing"),
                     edges: [],
                     description: `Block ${block}, iteration ${c + 1}/${iterations}: folding U values with XOR.`,
-                    codeLineNumber: 3,
+                    codeLineNumber: 5,
                     layout: "array",
-                    meta: { dkLen, iterations, blocks, derivedKey: hex(preview), checkpoint: c + 1 },
+                    meta: {
+                        dkLen,
+                        iterations,
+                        blocks,
+                        derivedKey: hex(preview),
+                        checkpoint: c + 1,
+                    },
                 };
                 step += 1;
             }
         }
+        yield {
+            stepNumber: step,
+            entities: makeBars(padTo(t, dkLen), "comparing"),
+            edges: [],
+            description: `Block ${block} fold complete: T = U1 xor ... xor U${iterations}.`,
+            codeLineNumber: 5,
+            layout: "array",
+            meta: {
+                dkLen,
+                iterations,
+                blocks,
+                derivedKey: hex(t.slice(0, dkLen)),
+                checkpoint: iterations,
+            },
+        };
+        step += 1;
         dk.push(...t);
+        yield {
+            stepNumber: step,
+            entities: makeBars(padTo(dk.slice(0, dkLen), dkLen), "sorted"),
+            edges: [],
+            description: `Append T to the derived key and truncate to ${dkLen} bytes.`,
+            codeLineNumber: 6,
+            layout: "array",
+            meta: {
+                dkLen,
+                iterations,
+                blocks,
+                derivedKey: hex(dk.slice(0, dkLen)),
+                checkpoint: iterations,
+            },
+        };
+        step += 1;
     }
     const final = dk.slice(0, dkLen);
     yield {
@@ -201,7 +299,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(final, "sorted"),
         edges: [],
         description: `Derived ${dkLen}-byte key after ${blocks} block(s) and ${iterations} iterations each: ${hex(final)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 7,
         layout: "array",
         meta: { dkLen, iterations, blocks, derivedKey: hex(final), checkpoint: iterations },
     };

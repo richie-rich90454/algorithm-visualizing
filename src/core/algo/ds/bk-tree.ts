@@ -77,6 +77,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             bd = d;
             bi = i;
         }
+        yield {
+            stepNumber: step,
+            entities: nodes(pts, new Map([[i, "comparing"]])),
+            edges: [],
+            description: `d(query, (${pts[i]![0]},${pts[i]![1]})) = ${d.toFixed(2)}; best so far ${bd.toFixed(2)}.`,
+            codeLineNumber: 2,
+            layout: "tree",
+            meta: { operations: step },
+        };
+        step += 1;
     }
     if (pts.length) {
         yield {
@@ -84,7 +94,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodes(pts, new Map([[bi, "highlight"]])),
             edges: [],
             description: `Query (${q[0]},${q[1]}): nearest (${pts[bi]![0]},${pts[bi]![1]}) d=${bd.toFixed(2)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 3,
             layout: "tree",
             meta: { operations: step },
         };
@@ -112,33 +122,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: pts.length
             ? `Partition invariant holds. Nearest to (${q[0]},${q[1]}) is (${pts[bi]![0]},${pts[bi]![1]}).`
             : "No points indexed.",
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "tree",
         meta: { nearest: pts[bi] ?? [] },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A BK-tree indexes strings or points under a metric, with each node's children keyed by their distance to the parent. It relies on the triangle inequality: if a node is d away from the query, only children whose distance label lies in d plus or minus the tolerance can contain matches. This prunes most of the tree during fuzzy search.",
-        "invariants": [
+        intuition:
+            "A BK-tree indexes strings or points under a metric, with each node's children keyed by their distance to the parent. It relies on the triangle inequality: if a node is d away from the query, only children whose distance label lies in d plus or minus the tolerance can contain matches. This prunes most of the tree during fuzzy search.",
+        invariants: [
             "A child labeled k contains items at distance k from its parent.",
             "Distances satisfy the triangle inequality.",
-            "Sibling labels are distinct."
+            "Sibling labels are distinct.",
         ],
-        "correctness": "For a query q and a node x at distance d, any item y in a child labeled k has |d - k| <= distance(q, y) by the triangle inequality. If |d - k| exceeds the tolerance t, no item in that subtree can be within t, so skipping it is safe. Searching the remaining children finds all and only the matches.",
-        "complexityRationale": "Insertion computes one distance per visited node and follows one child, so it is O(log n) on average with a good metric. A tolerant search prunes whole subtrees, typically O(log n) but O(n) in the worst case. Each item is one node, O(n) space.",
-        "uses": [
+        correctness:
+            "For a query q and a node x at distance d, any item y in a child labeled k has |d - k| <= distance(q, y) by the triangle inequality. If |d - k| exceeds the tolerance t, no item in that subtree can be within t, so skipping it is safe. Searching the remaining children finds all and only the matches.",
+        complexityRationale:
+            "Insertion computes one distance per visited node and follows one child, so it is O(log n) on average with a good metric. A tolerant search prunes whole subtrees, typically O(log n) but O(n) in the worst case. Each item is one node, O(n) space.",
+        uses: [
             "Spell checking and fuzzy string search",
             "Near-duplicate detection",
-            "Metric-space nearest-neighbor lookup"
+            "Metric-space nearest-neighbor lookup",
         ],
-        "references": [
-            "Walter A. Burkhard and Robert M. Keller, \"Some Approaches to Best-Match File Searching\", CACM 1973",
-            "Peter N. Yianilos, metric-space search notes, 1993"
+        references: [
+            'Walter A. Burkhard and Robert M. Keller, "Some Approaches to Best-Match File Searching", CACM 1973',
+            "Peter N. Yianilos, metric-space search notes, 1993",
         ],
-        "workedExample": "Insert cat, then cut and dog using edit distance: cat is root, cut hangs from child label 1, dog from label 3. Querying cot with tolerance 1 computes distance 1 to cat, so only children labeled 0, 1, or 2 are searched, finding cut at distance 1 and skipping dog."
+        workedExample:
+            "Insert cat, then cut and dog using edit distance: cat is root, cut hangs from child label 1, dog from label 3. Querying cot with tolerance 1 computes distance 1 to cat, so only children labeled 0, 1, or 2 are searched, finding cut at distance 1 and skipping dog.",
     },
     id: "bk-tree",
     name: "BK-Tree",
@@ -157,11 +170,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize BK-tree with first key as root",
-        "compute edit distance between insert key and node",
-        "descend to child labeled by that distance",
-        "create new child when distance slot is empty",
-        "search by comparing query distance with triangle inequality",
-        "prune children outside query tolerance range",
+        "insert each key by descending children labeled with its distance",
+        "at each node compare the query distance and prune by the triangle inequality",
+        "keep the closest candidate seen within the tolerance",
         "done: BK-tree holds keys with near-match search answer",
     ],
 };

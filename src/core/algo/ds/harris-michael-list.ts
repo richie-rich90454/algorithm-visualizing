@@ -138,7 +138,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             y: 0,
             width: 0,
             height: 0,
-            metadata: { parentId: index === 0 ? "root" : `node-${(nodes[index - 1] as ListNode).id}` },
+            metadata: {
+                parentId: index === 0 ? "root" : `node-${(nodes[index - 1] as ListNode).id}`,
+            },
         }));
         const edges: VisualEdge[] = [];
         for (let i = 0; i + 1 < nodes.length; i += 1) {
@@ -161,7 +163,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: {
                 contents: contents(),
                 physical: nodes.filter((node) => Number.isFinite(node.key)).map((node) => node.key),
-                marked: nodes.filter((node) => node.marked && Number.isFinite(node.key)).map((node) => node.key),
+                marked: nodes
+                    .filter((node) => node.marked && Number.isFinite(node.key))
+                    .map((node) => node.key),
                 ...extra,
             },
         });
@@ -173,7 +177,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         record(
             `Node ${marked.key} is marked – help unlink it instead of waiting.`,
             3,
-            new Map([[pred.id, "active"], [marked.id, "error"]]),
+            new Map([
+                [pred.id, "active"],
+                [marked.id, "error"],
+            ]),
             { op: "help" },
         );
         if (pred.next === marked) {
@@ -181,7 +188,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         record(
             `Unlinked ${marked.key}: any thread that passes a marked node may do this.`,
-            7,
+            3,
             new Map([[pred.id, "active"]]),
             { op: "help" },
         );
@@ -205,14 +212,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 record(
                     `Walk past ${curr.key}: ${curr.key} < ${operation.key}.`,
                     1,
-                    new Map([[pred.id, "active"], [curr.id, "comparing"]]),
+                    new Map([
+                        [pred.id, "active"],
+                        [curr.id, "comparing"],
+                    ]),
                     { op: operation.op, key: operation.key },
                 );
                 pred = curr;
                 curr = curr.next as ListNode;
             }
             if (retry) {
-                record("Retry the operation from the head.", 5, new Map(), {
+                record("Retry the operation from the head.", 3, new Map(), {
                     op: operation.op,
                     key: operation.key,
                 });
@@ -221,13 +231,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             record(
                 `Stop at ${label(curr)} for ${operation.key}.`,
                 1,
-                new Map([[pred.id, "active"], [curr.id, "comparing"]]),
+                new Map([
+                    [pred.id, "active"],
+                    [curr.id, "comparing"],
+                ]),
                 { op: operation.op, key: operation.key },
             );
 
             if (curr.marked) {
                 helpUnlink(pred, curr);
-                record("Retry the operation from the head.", 5, new Map(), {
+                record("Retry the operation from the head.", 3, new Map(), {
                     op: operation.op,
                     key: operation.key,
                 });
@@ -245,7 +258,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             } else if (operation.op === "delete") {
                 if (curr.key !== operation.key) {
                     result = false;
-                    record(`Delete ${operation.key}: absent.`, 6, new Map(), {
+                    record(`Delete ${operation.key}: absent.`, 5, new Map(), {
                         op: operation.op,
                         key: operation.key,
                         found: false,
@@ -255,17 +268,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     result = true;
                     record(
                         `Mark ${operation.key} as deleted – logical deletion first.`,
-                        6,
-                        new Map([[curr.id, "error"], [pred.id, "active"]]),
+                        5,
+                        new Map([
+                            [curr.id, "error"],
+                            [pred.id, "active"],
+                        ]),
                         { op: operation.op, key: operation.key, found: true },
                     );
                 }
             } else if (curr.key === operation.key) {
                 result = false;
-                record(`Insert ${operation.key}: already present.`, 4, new Map([[curr.id, "sorted"]]), {
-                    op: operation.op,
-                    key: operation.key,
-                });
+                record(
+                    `Insert ${operation.key}: already present.`,
+                    4,
+                    new Map([[curr.id, "sorted"]]),
+                    {
+                        op: operation.op,
+                        key: operation.key,
+                    },
+                );
             } else {
                 const node: ListNode = {
                     id: idSeq,
@@ -280,7 +301,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 record(
                     `Link ${operation.key} between ${pred === head ? "H" : pred.key} and ${curr === tail ? "T" : curr.key}.`,
                     4,
-                    new Map([[node.id, "sorted"], [pred.id, "active"]]),
+                    new Map([
+                        [node.id, "sorted"],
+                        [pred.id, "active"],
+                    ]),
                     { op: operation.op, key: operation.key },
                 );
             }
@@ -295,7 +319,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    record(`Done – unmarked nodes form [${contents().join(", ")}].`, 8, new Map(), {
+    record(`Done – unmarked nodes form [${contents().join(", ")}].`, 6, new Map(), {
         op: "done",
         result: true,
     });
@@ -342,12 +366,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with head and tail sentinels",
         "search(k): walk curr while curr.key < k, keeping pred",
-        "  if curr.key = k and curr is unmarked, the key is present",
-        "  if curr is marked, help unlink it and retry",
-        "insert(k): after the walk, link a new node before curr",
-        "  retry if pred was unlinked or curr was marked",
-        "delete(k): mark curr; it can be unlinked later",
-        "  a marked node is removed by any thread that passes it",
+        "contains(k): report whether the stopped curr has key k and is unmarked",
+        "if curr is marked: help unlink it and retry from the head",
+        "insert(k): link a new node, or report it already present",
+        "delete(k): mark curr, or report it absent",
         "done: the unmarked nodes form the sorted set",
     ],
 };

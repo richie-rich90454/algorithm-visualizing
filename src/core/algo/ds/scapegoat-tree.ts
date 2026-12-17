@@ -123,7 +123,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodes(ins, par, st),
             edges: [],
             description: `Inserted key ${v} with BST comparisons, checking the alpha-height bound upward.`,
-            codeLineNumber: 1,
+            codeLineNumber: ins.length === 2 ? 2 : 1,
             layout: "tree",
             meta: { size: ins.length },
         };
@@ -139,7 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodes(ins, par, st),
             edges: [],
             description: `Compared query ${q} against node ${ins[cur]} branching left or right by BST order.`,
-            codeLineNumber: 2,
+            codeLineNumber: 3,
             layout: "tree",
             meta: { ops: step },
         };
@@ -176,33 +176,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             found >= 0
                 ? `Balance invariant holds. Search ${q} found; rank ${rank}.`
                 : `Search ${q} absent; rank would be ${rank}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "tree",
         meta: { ops: step, found: found >= 0, rank },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A scapegoat tree is a BST that tolerates temporary imbalance but rebuilds the first subtree that becomes too deep into a perfectly balanced one. The guarantee is amortized: occasional costly rebuilds are paid for by many cheap insertions.",
-        "invariants": [
+        intuition:
+            "A scapegoat tree is a BST that tolerates temporary imbalance but rebuilds the first subtree that becomes too deep into a perfectly balanced one. The guarantee is amortized: occasional costly rebuilds are paid for by many cheap insertions.",
+        invariants: [
             "After insertion, a node at depth d has size at most a fixed fraction of its parent unless a rebuild is triggered.",
             "All keys remain in sorted order.",
-            "A rebuild preserves the key set while balancing the subtree."
+            "A rebuild preserves the key set while balancing the subtree.",
         ],
-        "correctness": "A node deep violation implies an ancestor scapegoat also violates the bound, and rebuilding that ancestor creates a balanced subtree of height O(log n). Rebuilds preserve in-order sequence so BST order holds, and the amortized argument charges each rebuild to the insertions accumulated since the last one.",
-        "complexityRationale": "Insert and search are O(log n) amortized because rebuilds, though O(n) each, are infrequent. The tree stores one node per key, O(n) space.",
-        "uses": [
+        correctness:
+            "A node deep violation implies an ancestor scapegoat also violates the bound, and rebuilding that ancestor creates a balanced subtree of height O(log n). Rebuilds preserve in-order sequence so BST order holds, and the amortized argument charges each rebuild to the insertions accumulated since the last one.",
+        complexityRationale:
+            "Insert and search are O(log n) amortized because rebuilds, though O(n) each, are infrequent. The tree stores one node per key, O(n) space.",
+        uses: [
             "Balanced ordered maps without extra per-node fields",
             "Simple online dictionaries",
-            "Educational alternative to AVL and red-black trees"
+            "Educational alternative to AVL and red-black trees",
         ],
-        "references": [
+        references: [
             "Galil and Park, Scapegoat Trees, SODA 1993 and ACM Transactions on Algorithms 1994",
-            "Andersson, A Note on Updating a Scapegoat Tree, 2008"
+            "Andersson, A Note on Updating a Scapegoat Tree, 2008",
         ],
-        "workedExample": "Insert 5, 3, 7, 2, 6; adding 2 makes the path to 2 too deep, so the subtree under 3 is rebuilt into a balanced shape. Search for 6 then descends a short path to find it."
+        workedExample:
+            "Insert 5, 3, 7, 2, 6; adding 2 makes the path to 2 too deep, so the subtree under 3 is rebuilt into a balanced shape. Search for 6 then descends a short path to find it.",
     },
     id: "scapegoat-tree",
     name: "Scapegoat Tree",
@@ -214,9 +217,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with an empty BST tracking sizes and heights",
         "insert key with plain BST placement, counting depth",
-        "if depth exceeds the alpha-height bound: find the scapegoat ancestor",
-        "rebuild the scapegoat subtree into a perfectly balanced shape",
-        "repeat until all keys are inserted with bounded height",
+        "if depth exceeds the bound: find the scapegoat ancestor and rebuild its subtree",
         "search compares keys down the balanced shape",
         "done: height stays logarithmic and the query answer is reported",
     ],

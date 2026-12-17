@@ -25,9 +25,7 @@ function oracle(bits: number, increments: number): { states: number[][]; totalFl
             }
         }
         totalFlips += flips;
-        states.push(
-            Array.from({ length: bits }, (_, bit) => Math.floor(value / 2 ** bit) % 2),
-        );
+        states.push(Array.from({ length: bits }, (_, bit) => Math.floor(value / 2 ** bit) % 2));
     }
     return { states, totalFlips };
 }
@@ -57,7 +55,9 @@ describe("BinaryCounter", () => {
 
         const perIncrement = frames.filter(
             (frame) =>
-                frame.codeLineNumber === 6 && typeof frame.meta.increment === "number",
+                frame.codeLineNumber === 4 &&
+                frame.description.startsWith("Increment") &&
+                typeof frame.meta.increment === "number",
         );
         expect(perIncrement).toHaveLength(input.increments);
 

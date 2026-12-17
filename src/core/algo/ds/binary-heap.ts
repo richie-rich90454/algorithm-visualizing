@@ -128,6 +128,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     };
 
+    let sift = 0;
     for (let i = Math.floor(n / 2) - 1; i >= 0; i -= 1) {
         siftDown(i);
         const { nodes, edges } = buildHeap(heap);
@@ -136,10 +137,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodes.map((nd) => ({ ...nd })),
             edges: edges.map((e) => ({ ...e })),
             description: `Sifted subtree rooted at index ${i} – heap is [${heap.join(", ")}].`,
-            codeLineNumber: 2,
+            codeLineNumber: Math.min(1 + sift, 3),
             layout: "tree",
             meta: { size: values.length },
         };
+        sift += 1;
         step += 1;
     }
 
@@ -159,7 +161,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         })),
         edges: [],
         description: `Max-heap array: [${heap.join(", ")}] – the root is the maximum.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { size: values.length },
     };
@@ -167,26 +169,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Binary Heap module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A binary heap is a complete binary tree stored in an array, where every parent is at least its children in a max-heap, or at most in a min-heap. Children of index i live at 2i+1 and 2i+2, so no pointers are needed. Heapify from the last parent down turns an arbitrary array into a heap in linear time.",
-        "invariants": [
+        intuition:
+            "A binary heap is a complete binary tree stored in an array, where every parent is at least its children in a max-heap, or at most in a min-heap. Children of index i live at 2i+1 and 2i+2, so no pointers are needed. Heapify from the last parent down turns an arbitrary array into a heap in linear time.",
+        invariants: [
             "Each parent is at least its two children in this max-heap.",
             "The tree is complete: every level except possibly the last is full.",
-            "Children of i are 2i+1 and 2i+2; the parent of i is floor((i-1)/2)."
+            "Children of i are 2i+1 and 2i+2; the parent of i is floor((i-1)/2).",
         ],
-        "correctness": "Sift-down swaps a violating parent with its larger child, which fixes that subtree root and cannot break order elsewhere because the child was already largest below it. Processing parents from the last one up guarantees children are heaps first. After heapify the root is the maximum, and extraction plus sift-down restores order.",
-        "complexityRationale": "Heapify touches each node for a sift proportional to its height, and the sum of heights is O(n), so build is linear. Insert and extract climb one path of length O(log n). The compact array uses O(n) space with no pointer overhead.",
-        "uses": [
-            "Priority queues in schedulers",
-            "Heap sort",
-            "Dijkstra and A* frontier management"
-        ],
-        "references": [
+        correctness:
+            "Sift-down swaps a violating parent with its larger child, which fixes that subtree root and cannot break order elsewhere because the child was already largest below it. Processing parents from the last one up guarantees children are heaps first. After heapify the root is the maximum, and extraction plus sift-down restores order.",
+        complexityRationale:
+            "Heapify touches each node for a sift proportional to its height, and the sum of heights is O(n), so build is linear. Insert and extract climb one path of length O(log n). The compact array uses O(n) space with no pointer overhead.",
+        uses: ["Priority queues in schedulers", "Heap sort", "Dijkstra and A* frontier management"],
+        references: [
             "CLRS, Introduction to Algorithms, Chapter 6",
-            "Robert Sedgewick and Kevin Wayne, Algorithms, Section 2.4"
+            "Robert Sedgewick and Kevin Wayne, Algorithms, Section 2.4",
         ],
-        "workedExample": "Heapify [5, 9, 4, 7, 3, 2]: the last parent is index 1 with child 7, so 9 and 7 stay; the root 5 is compared with 9 and swapped, then with 7, giving [9, 7, 4, 5, 3, 2]. The maximum 9 is now at the root and every parent dominates its children."
+        workedExample:
+            "Heapify [5, 9, 4, 7, 3, 2]: the last parent is index 1 with child 7, so 9 and 7 stay; the root 5 is compared with 9 and swapped, then with 7, giving [9, 7, 4, 5, 3, 2]. The maximum 9 is now at the root and every parent dominates its children.",
     },
     id: "binary-heap",
     name: "Binary Heap",
@@ -200,8 +201,6 @@ const module: AlgorithmModule = {
         "start heapify from last parent index down to root",
         "compare node against left child 2*i+1 and right child 2*i+2",
         "sift down largest child to restore parent dominance",
-        "repeat sift for each subtree root",
-        "track array state after each sift",
         "done: max-heap array holds values with maximum at root",
     ],
 };

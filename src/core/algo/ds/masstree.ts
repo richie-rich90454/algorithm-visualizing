@@ -191,7 +191,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const { found, index: position } = findEntry(node, slice);
             yield snap(
                 `"${key}" layer ${index}: ${found ? `entry "${slice}" found` : `entry "${slice}" missing, it belongs at position ${position}`}.`,
-                2,
+                1,
                 new Set([node.id]),
                 { key, slice, layer: index, found: found !== undefined },
             );
@@ -200,7 +200,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (removing) {
                     yield snap(
                         `Delete "${key}": slice "${slice}" is absent, so the key is not stored.`,
-                        5,
+                        4,
                         new Set([node.id]),
                         { key, removed: false },
                     );
@@ -210,7 +210,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 insertEntry(node, entry, position);
                 yield snap(
                     `Insert "${key}": create entry "${slice}" in the sorted node at layer ${index}.`,
-                    3,
+                    2,
                     new Set([node.id]),
                     { key, slice, layer: index, created: true },
                 );
@@ -222,7 +222,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entry.key = undefined;
                     yield snap(
                         `Delete "${key}": ${removed ? "value removed from the final entry" : "no value was stored"}.`,
-                        5,
+                        4,
                         new Set([node.id]),
                         { key, removed },
                     );
@@ -232,7 +232,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     const present = entry.value !== undefined;
                     yield snap(
                         `Look up "${key}": final slice entry ${present ? `holds value ${entry.value}` : "holds no value"}.`,
-                        5,
+                        4,
                         new Set([node.id]),
                         { key, present, value: present ? (entry.value as number) : -1 },
                     );
@@ -252,7 +252,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (removing || value === undefined) {
                     yield snap(
                         `${removing ? "Delete" : "Look up"} "${key}": slice "${slice}" exists but has no child layer, so the key is not stored.`,
-                        5,
+                        4,
                         new Set([node.id]),
                         { key, found: false },
                     );
@@ -262,7 +262,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 nextId += 1;
                 yield snap(
                     `Insert "${key}": more slices remain, so attach a new child layer below "${slice}".`,
-                    3,
+                    2,
                     new Set([node.id]),
                     { key, slice, layer: index, created: true },
                 );
@@ -270,7 +270,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             node = entry.child;
             yield snap(
                 `Descend into the child for "${slice}" and continue with the next slice.`,
-                4,
+                3,
                 new Set([node.id]),
                 { key, layer: index + 1 },
             );
@@ -291,7 +291,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     for (const key of queries) yield* walk(key, undefined, false);
 
-    yield snap("Done: values sit in the lowest layer of each key's slice chain.", 6, new Set(), {
+    yield snap("Done: values sit in the lowest layer of each key's slice chain.", 5, new Set(), {
         stored: collectNodes(root).reduce(
             (sum, node) => sum + node.entries.filter((entry) => entry.value !== undefined).length,
             0,
@@ -345,8 +345,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "split each key into fixed-size slices; the root handles the first slice",
-        "start at the root with the first slice of the key",
-        "binary-search the sorted entries of the current node for that slice",
+        "at each layer, search the current node's sorted entries for the slice",
         "on insert, create the entry (and a child layer if more slices remain)",
         "descend into the child layer and repeat with the next slice",
         "the last slice stores the value; a lookup returns it or reports absent",

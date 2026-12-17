@@ -34,13 +34,13 @@ const REDUCE = 0xe1000000000000000000000000000000n;
 function rotl(value: bigint, shift: number): bigint {
     const n = shift & 127;
     if (n === 0) return value & MASK;
-    return (((value << BigInt(n)) | (value >> BigInt(128 - n))) & MASK);
+    return ((value << BigInt(n)) | (value >> BigInt(128 - n))) & MASK;
 }
 
 function rotr(value: bigint, shift: number): bigint {
     const n = shift & 127;
     if (n === 0) return value & MASK;
-    return (((value >> BigInt(n)) | (value << BigInt(128 - n))) & MASK);
+    return ((value >> BigInt(n)) | (value << BigInt(128 - n))) & MASK;
 }
 
 function oddInverse(value: bigint): bigint {
@@ -112,7 +112,12 @@ function joinBlocks(blocks: bigint[]): number[] {
 }
 
 /** XTS encryption with a fixed initial tweak. */
-export function xtsEncrypt(plaintext: number[], key1: number, key2: number, initialTweak: bigint): number[] {
+export function xtsEncrypt(
+    plaintext: number[],
+    key1: number,
+    key2: number,
+    initialTweak: bigint,
+): number[] {
     let tweak = toyEncrypt(initialTweak, key2);
     const out: number[] = [];
     for (const block of splitBlocks(plaintext)) {
@@ -123,7 +128,12 @@ export function xtsEncrypt(plaintext: number[], key1: number, key2: number, init
 }
 
 /** XTS decryption: XOR the tweak, invert the block, XOR the tweak again. */
-export function xtsDecrypt(ciphertext: number[], key1: number, key2: number, initialTweak: bigint): number[] {
+export function xtsDecrypt(
+    ciphertext: number[],
+    key1: number,
+    key2: number,
+    initialTweak: bigint,
+): number[] {
     let tweak = toyEncrypt(initialTweak, key2);
     const out: number[] = [];
     for (const block of splitBlocks(ciphertext)) {
@@ -152,8 +162,12 @@ function rowCells(row: number, bytes: number[], state: EntityState): VisualEntit
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { plaintext?: number[]; key1?: number; key2?: number; tweak?: number } | null) ?? {};
-    const plaintext = Array.isArray(task.plaintext) ? task.plaintext : [72, 105, 33, 42, 68, 69, 83, 33];
+    const task =
+        (input as { plaintext?: number[]; key1?: number; key2?: number; tweak?: number } | null) ??
+        {};
+    const plaintext = Array.isArray(task.plaintext)
+        ? task.plaintext
+        : [72, 105, 33, 42, 68, 69, 83, 33];
     const key1 = typeof task.key1 === "number" ? task.key1 & 0xff : 0x31;
     const key2 = typeof task.key2 === "number" ? task.key2 & 0xff : 0x7c;
     const tweak = BigInt((typeof task.tweak === "number" ? task.tweak : 5) >>> 0);
@@ -166,9 +180,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const frame = (index: number, description: string, line: number): VisualFrame => ({
         stepNumber: step++,
         entities: [
-            ...rowCells(0, index >= 0 ? blockToBytes(blocks[Math.min(index, blocks.length - 1)] ?? 0n) : [], index >= 0 ? "active" : "unvisited"),
+            ...rowCells(
+                0,
+                index >= 0 ? blockToBytes(blocks[Math.min(index, blocks.length - 1)] ?? 0n) : [],
+                index >= 0 ? "active" : "unvisited",
+            ),
             ...rowCells(1, blockToBytes(currentTweak), "pivot"),
-            ...rowCells(2, index >= 0 ? ciphertext.slice(index * 16, index * 16 + 16) : [], index >= 0 ? "sorted" : "unvisited"),
+            ...rowCells(
+                2,
+                index >= 0 ? ciphertext.slice(index * 16, index * 16 + 16) : [],
+                index >= 0 ? "sorted" : "unvisited",
+            ),
         ],
         edges: [],
         description,
@@ -182,16 +204,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             tweak: tweak.toString(16),
             blocks: blocks.length,
             ciphertext: ciphertext.map((b) => b.toString(16).padStart(2, "0")).join(""),
-            roundTripOk: xtsDecrypt(ciphertext, key1, key2, tweak).every((b, i) => b === (plaintext[i] ?? 0)),
+            roundTripOk: xtsDecrypt(ciphertext, key1, key2, tweak).every(
+                (b, i) => b === (plaintext[i] ?? 0),
+            ),
         },
     });
 
     yield frame(-1, "Encrypt the initial tweak with the second key.", 0);
     for (let i = 0; i < blocks.length; i += 1) {
-        yield frame(i, `Block ${i + 1}: XOR the tweak, encrypt with key one, then XOR the tweak again.`, 1);
+        yield frame(
+            i,
+            `Block ${i + 1}: XOR the tweak, encrypt with key one, then XOR the tweak again.`,
+            1,
+        );
         currentTweak = doubleTweak(currentTweak);
+        yield frame(i, `Multiply the tweak by x in the field for block ${i + 2}.`, 2);
     }
-    yield frame(blocks.length - 1, `All ${blocks.length} block(s) encrypted; XTS decryption recovers the plaintext.`, 2);
+    yield frame(
+        blocks.length - 1,
+        "Decryption repeats the same tweak sequence with the inverse block permutation.",
+        3,
+    );
+    yield frame(
+        blocks.length - 1,
+        `Done: the round trip recovers the ${plaintext.length} plaintext byte(s).`,
+        4,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -205,8 +243,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "T ← encrypt the sector tweak with key two",
         "for each plaintext block P: C ← encrypt(P xor T) with key one, then xor T",
-        "T ← T multiplied by x in the field",
-        "move to the next block",
+        "T ← T multiplied by x in the field for the next block",
         "decryption applies the inverse block encryption in the same tweak order",
         "done: output the ciphertext and the recovered-plaintext check",
     ],

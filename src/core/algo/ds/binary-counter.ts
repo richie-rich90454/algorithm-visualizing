@@ -116,7 +116,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const touched = new Set<number>();
 
         step += 1;
-        yield frame("Start at the least significant bit.", 2, { increment, flips }, 0);
+        yield frame("Start at the least significant bit.", 1, { increment, flips }, 0);
 
         while (index < width && bits[index] === 1) {
             bits[index] = 0;
@@ -125,7 +125,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step += 1;
             yield frame(
                 `Bit ${index} is 1: clear it to 0 and carry into the next bit.`,
-                3,
+                2,
                 { increment, flips },
                 index,
                 touched,
@@ -140,7 +140,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step += 1;
             yield frame(
                 `Bit ${index} is 0: set it to 1 and stop; the carry is absorbed.`,
-                4,
+                3,
                 { increment, flips },
                 index,
                 touched,
@@ -154,7 +154,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
         yield frame(
             `Potential is now the number of 1 bits: ${ones}.`,
-            5,
+            4,
             { increment, flips, amortized },
             -1,
             touched,
@@ -163,7 +163,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
         yield frame(
             `Increment ${increment}: ${flips} flip(s) plus potential change ${ones - previousOnes} gives amortized cost ${amortized}.`,
-            6,
+            4,
             { increment, flips, amortized },
             -1,
             touched,
@@ -173,7 +173,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     yield frame(
         `Done: ${increments} increment(s) used ${totalFlips} flips, at most ${2 * increments}.`,
-        7,
+        5,
         { amortized: increments === 0 ? 0 : totalFlips / increments },
     );
 }
@@ -213,12 +213,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize b bits to 0 and potential Phi to 0",
-        "repeat for each increment operation",
-        "set index i to 0 and flip count to 0",
+        "repeat for each increment: set index i to 0 and flip count to 0",
         "while bit i is 1: clear it to 0, count a flip, and advance i",
         "if i is within range: set bit i to 1 and count a flip",
-        "update potential Phi to the number of 1 bits",
-        "amortized cost = flips + change in Phi = 2",
+        "update Phi and amortized cost = flips + change in Phi = 2",
         "done: m increments cost at most 2m flips in total",
     ],
 };

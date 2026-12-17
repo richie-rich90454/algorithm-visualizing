@@ -66,7 +66,7 @@ describe("Information Bottleneck", () => {
 
     it("never increases the objective from one iteration to the next", () => {
         const objectives = collect()
-            .filter((frame) => frame.codeLineNumber === 6)
+            .filter((frame) => String(frame.description).startsWith("I(X;T) ="))
             .map((frame) => frame.meta["objective"] as number);
         expect(objectives.length).toBeGreaterThan(2);
         for (let i = 1; i < objectives.length; i += 1) {

@@ -92,13 +92,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield snap("", `One empty slab of ${slabSize} slots.`, 0);
     step += 1;
+    let justFreed = false;
     for (const [op, v] of ops) {
         if (op === "alloc") {
             const at = alloc();
+            const line = justFreed ? 2 : 1;
+            justFreed = false;
             yield snap(
                 at !== null ? `${at[0]}:${at[1]}` : "",
                 at !== null ? `Allocated slot ${at[0]}:${at[1]}.` : "Out of slabs.",
-                1,
+                line,
             );
         } else if (v !== undefined) {
             let n = v;
@@ -112,10 +115,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     if (slab[ki] === true) {
                         if (n === 0) {
                             slab[ki] = false;
+                            justFreed = true;
                             yield snap(
                                 `${si}:${ki}`,
                                 `Freed slot ${si}:${ki} back to its slab.`,
-                                2,
+                                3,
                             );
                             done = true;
                             break;
@@ -133,31 +137,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap(
         "",
         `${slabs.flat().filter(Boolean).length} object(s) live across ${slabs.length} slab(s).`,
-        3,
+        4,
     );
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A slab allocator groups objects of the same size into slabs, so allocation simply takes a free slot from a matching slab and free returns it. Because all slots are uniform there is no external fragmentation and hot objects stay cache resident.",
-        "invariants": [
+        intuition:
+            "A slab allocator groups objects of the same size into slabs, so allocation simply takes a free slot from a matching slab and free returns it. Because all slots are uniform there is no external fragmentation and hot objects stay cache resident.",
+        invariants: [
             "Every slab serves one fixed object size.",
             "A slot is either free or used exactly once.",
-            "Freed slots return to the free list of their slab."
+            "Freed slots return to the free list of their slab.",
         ],
-        "correctness": "Allocating from free slots and returning them on free keeps occupancy accurate; uniform sizes mean any free slot satisfies any request of that class, so the allocator never fails from fragmentation when capacity remains.",
-        "complexityRationale": "Finding a free slot and flipping a used flag is O(1) and adding a slab is occasional. Space is one slot per allocated object plus metadata, O(objects).",
-        "uses": [
+        correctness:
+            "Allocating from free slots and returning them on free keeps occupancy accurate; uniform sizes mean any free slot satisfies any request of that class, so the allocator never fails from fragmentation when capacity remains.",
+        complexityRationale:
+            "Finding a free slot and flipping a used flag is O(1) and adding a slab is occasional. Space is one slot per allocated object plus metadata, O(objects).",
+        uses: [
             "Kernel object caches in Linux slab and SLUB allocators",
             "Memory pools in game engines",
-            "High-frequency allocation of fixed-size records"
+            "High-frequency allocation of fixed-size records",
         ],
-        "references": [
+        references: [
             "Bonwick, The Slab Allocator: An Object-Caching Kernel Memory Allocator, USENIX 1994",
-            "Silberschatz, Galvin, and Gagne, Operating System Concepts, memory management chapter"
+            "Silberschatz, Galvin, and Gagne, Operating System Concepts, memory management chapter",
         ],
-        "workedExample": "A slab of four slots; two allocations mark slots 0 and 1 used, freeing slot 0 makes it available again, and the next allocation reuses slot 0 instead of growing the slab."
+        workedExample:
+            "A slab of four slots; two allocations mark slots 0 and 1 used, freeing slot 0 makes it available again, and the next allocation reuses slot 0 instead of growing the slab.",
     },
     id: "slab-allocator",
     name: "Slab Allocator",
@@ -172,10 +179,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with one empty slab of fixed-size slots",
         "alloc: scan slabs for the first free slot and mark it used",
-        "if every slot is used: append a fresh empty slab",
-        "free: mark the slot unused so the next alloc can reuse it",
-        "repeat the alloc and free mix from the operation list",
-        "used counts track occupancy across all slabs",
+        "reuse: a freed slot is taken by the next alloc",
+        "free: mark the slot unused",
         "done: slabs show final occupancy and reuse is demonstrated",
     ],
 };

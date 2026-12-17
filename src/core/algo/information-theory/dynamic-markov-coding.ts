@@ -45,15 +45,23 @@ interface Task {
 const DEFAULT_BITS = "00100100100010010010";
 
 function normalize(input: unknown): Task {
-    const task = (input as { bits?: unknown; threshold?: unknown; maxStates?: unknown } | null) ?? {};
-    const raw = typeof task.bits === "string" ? task.bits : Array.isArray(task.bits) ? task.bits.join("") : DEFAULT_BITS;
-    const bits = raw
-        .replace(/[^01]/g, "")
-        .slice(0, 64);
+    const task =
+        (input as { bits?: unknown; threshold?: unknown; maxStates?: unknown } | null) ?? {};
+    const raw =
+        typeof task.bits === "string"
+            ? task.bits
+            : Array.isArray(task.bits)
+              ? task.bits.join("")
+              : DEFAULT_BITS;
+    const bits = raw.replace(/[^01]/g, "").slice(0, 64);
     return {
         bits: bits.length > 0 ? bits : DEFAULT_BITS,
-        threshold: Number.isFinite(task.threshold) ? Math.max(2, Math.floor(Number(task.threshold))) : 4,
-        maxStates: Number.isFinite(task.maxStates) ? Math.max(2, Math.min(64, Math.floor(Number(task.maxStates)))) : 24,
+        threshold: Number.isFinite(task.threshold)
+            ? Math.max(2, Math.floor(Number(task.threshold)))
+            : 4,
+        maxStates: Number.isFinite(task.maxStates)
+            ? Math.max(2, Math.min(64, Math.floor(Number(task.maxStates))))
+            : 24,
     };
 }
 
@@ -156,13 +164,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         current = target;
         yield frame(
             `Follow the ${bit} transition to state ${target}, now visited ${visits[target]} time(s).`,
-            6,
+            5,
             { index, target },
         );
 
         yield frame(
             `Is the visit count ${visits[target]} at least the threshold ${threshold}? ${visits[target] >= threshold ? "yes" : "no"}.`,
-            7,
+            5,
             { index, target },
         );
 
@@ -185,7 +193,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             current = states.length - 1;
             yield frame(
                 `Clone state ${target} into ${fresh}, split its counts, and redirect the ${bit} transition to the clone.`,
-                8,
+                5,
                 { index, target, clone: fresh },
             );
         }
@@ -194,7 +202,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     fresh = -1;
     yield frame(
         `Done: ${codeLength.toFixed(4)} bits for ${bits.length} symbols (${(codeLength / bits.length).toFixed(4)} per symbol) across ${states.length} states and ${clones} clone(s).`,
-        9,
+        6,
         { codeLength: Number(codeLength.toFixed(6)), stateCount: states.length },
     );
 }
@@ -239,10 +247,7 @@ const module: AlgorithmModule = {
         "for each bit b of the input",
         "p1 = (count1 + 0.5) / (count0 + count1 + 1) in the current state",
         "code length += -log2 p1 if b = 1, else -log2 (1 - p1)",
-        "count[b] += 1 in the current state",
-        "follow the b transition and count the visit to its target",
-        "if the target has been visited often enough",
-        "clone the target, redirect this transition to the clone, and halve both count pairs",
+        "count[b] += 1 in the current state; follow the b transition and count the visit to its target; if the target has been visited often enough; clone the target, redirect this transition to the clone, and halve both count pairs",
         "done: report the code length and the state count",
     ],
 };

@@ -69,8 +69,12 @@ export function createCtrDrbg(seed: number): CtrDrbg {
     update([seed & 0xff]);
 
     return {
-        get key() { return key; },
-        get v() { return v; },
+        get key() {
+            return key;
+        },
+        get v() {
+            return v;
+        },
         generate: (count: number): number[] => {
             const output = toyCtr(key, v, Math.max(0, Math.floor(count)));
             update([]);
@@ -121,13 +125,16 @@ function makeCells(values: string[], activeRow: number): VisualEntity[] {
 }
 
 function formatBytes(bytes: number[]): string {
-    return bytes.length === 0 ? "(none)" : bytes.map((b) => b.toString(16).toUpperCase().padStart(2, "0")).join(" ");
+    return bytes.length === 0
+        ? "(none)"
+        : bytes.map((b) => b.toString(16).toUpperCase().padStart(2, "0")).join(" ");
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { seed?: number; count?: number; reseed?: number } | null) ?? {};
     const seed = typeof task.seed === "number" ? task.seed & 0xff : 0x5a;
-    const count = typeof task.count === "number" ? Math.max(1, Math.min(16, Math.floor(task.count))) : 4;
+    const count =
+        typeof task.count === "number" ? Math.max(1, Math.min(16, Math.floor(task.count))) : 4;
     const reseed = typeof task.reseed === "number" ? task.reseed & 0xff : 0x3c;
     const drbg = createCtrDrbg(seed);
     const setupKey = drbg.key;
@@ -157,7 +164,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 0;
-    set(0, seed); set(1, setupKey); set(2, setupV);
+    set(0, seed);
+    set(1, setupKey);
+    set(2, setupV);
     yield {
         stepNumber: step,
         entities: makeCells(values, 2),
@@ -169,7 +178,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    set(3, count); set(4, formatBytes(first));
+    set(3, count);
+    set(4, formatBytes(first));
     yield {
         stepNumber: step,
         entities: makeCells(values, 4),
@@ -187,19 +197,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(values, 5),
         edges: [],
         description: `Second request produced ${formatBytes(second)}, different from the first because the state advanced.`,
-        codeLineNumber: 1,
+        codeLineNumber: 2,
         layout: "grid",
         meta: metaBase,
     };
     step += 1;
 
-    set(6, reseed); set(7, formatBytes(third));
+    set(6, reseed);
+    set(7, formatBytes(third));
     yield {
         stepNumber: step,
         entities: makeCells(values, 7),
         edges: [],
         description: `Reseeded with ${reseed}; the next request produced ${formatBytes(third)}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 3,
         layout: "grid",
         meta: metaBase,
     };
@@ -211,7 +222,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(values, 8),
         edges: [],
         description: `Final state is key=${drbg.key}, V=${drbg.v}; this toy model illustrates the NIST state machine, not a secure generator.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "grid",
         meta: metaBase,
     };
@@ -250,12 +261,10 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "set key to zero and counter V to one",
-        "update the state from the instantiation seed",
+        "set key to zero and counter V to one, then update the state from the seed",
         "for a generate request, encrypt V and successive counters",
         "emit those bytes, then update key and V from fresh counter output",
         "for a reseed request, update the state from the new entropy",
-        "repeat generate requests as needed",
         "done: report the output bytes and the final state",
     ],
 };

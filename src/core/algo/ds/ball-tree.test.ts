@@ -18,4 +18,26 @@ describe("Ball Tree", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("agrees with brute-force nearest neighbor", () => {
+        const points = [
+            [2, 3],
+            [5, 1],
+            [7, 6],
+            [1, 7],
+        ];
+        const query = [4, 2];
+        let best = points[0]!;
+        let bestDistance = Infinity;
+        for (const point of points) {
+            const distance = Math.hypot(point[0]! - query[0]!, point[1]! - query[1]!);
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                best = point;
+            }
+        }
+        const final = [...mod.run({ points, query })].at(-1)!;
+        expect(final.meta.nearest).toEqual(best);
+        expect(final.description).toContain(`(${best[0]},${best[1]})`);
+    });
 });

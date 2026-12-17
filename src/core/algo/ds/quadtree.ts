@@ -86,7 +86,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodes(pts.slice(0, i + 1), new Map([[i, "comparing"]])),
             edges: [],
             description: `Inserted point (${pts[i]![0]},${pts[i]![1]}) into its quadrant - ${i + 1} of ${pts.length} indexed.`,
-            codeLineNumber: 1,
+            codeLineNumber: i >= 3 ? 2 : 1,
             layout: "tree",
             meta: { n: i + 1 },
         };
@@ -107,7 +107,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodes(pts, new Map([[bi, "highlight"]])),
             edges: [],
             description: `Query (${q[0]},${q[1]}): compared distances, nearest is (${pts[bi]![0]},${pts[bi]![1]}) at d=${bd.toFixed(2)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 3,
             layout: "tree",
             meta: { ops: step },
         };
@@ -135,33 +135,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: pts.length
             ? `Partition invariant holds. Nearest to (${q[0]},${q[1]}) is (${pts[bi]![0]},${pts[bi]![1]}).`
             : "No points indexed.",
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "tree",
         meta: { ops: step, nearest: pts[bi] ?? [] },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A quadtree recursively splits the plane into four quadrants. Points descend into the quadrant containing them, subdividing a leaf when it overflows. A nearest-neighbor query visits only quadrants whose bounding square could hold a point closer than the best one found.",
-        "invariants": [
+        intuition:
+            "A quadtree recursively splits the plane into four quadrants. Points descend into the quadrant containing them, subdividing a leaf when it overflows. A nearest-neighbor query visits only quadrants whose bounding square could hold a point closer than the best one found.",
+        invariants: [
             "Each point belongs to exactly one leaf.",
             "A node square contains all points below it.",
-            "A quadrant whose closest boundary is farther than the current best distance is pruned."
+            "A quadrant whose closest boundary is farther than the current best distance is pruned.",
         ],
-        "correctness": "If the distance from the query to a quadrant square already exceeds the best point distance, every point inside that square is at least that far by the triangle inequality. Discarding it cannot lose the nearest point, so the nearest among visited quadrants is globally nearest.",
-        "complexityRationale": "Balanced subdivision yields O(log n) expected depth and query nodes; clustered inputs can degrade to O(n). One node per subdivision plus one per point gives O(n) space.",
-        "uses": [
+        correctness:
+            "If the distance from the query to a quadrant square already exceeds the best point distance, every point inside that square is at least that far by the triangle inequality. Discarding it cannot lose the nearest point, so the nearest among visited quadrants is globally nearest.",
+        complexityRationale:
+            "Balanced subdivision yields O(log n) expected depth and query nodes; clustered inputs can degrade to O(n). One node per subdivision plus one per point gives O(n) space.",
+        uses: [
             "Collision detection and visibility culling in games",
             "Spatial joins in geographic databases",
-            "Image compression by quadtree decomposition"
+            "Image compression by quadtree decomposition",
         ],
-        "references": [
+        references: [
             "Finkel and Bentley, Quad Trees: A Data Structure for Retrieval on Composite Keys, Acta Informatica 1974",
-            "Samet, Foundations of Multidimensional and Metric Data Structures"
+            "Samet, Foundations of Multidimensional and Metric Data Structures",
         ],
-        "workedExample": "Insert points such as (2,3), (5,1), (7,6), (1,7) into a square, each going to a quadrant with overflow causing further splits. Query (4,2) descends only into quadrants overlapping its search disk and reports the closest point."
+        workedExample:
+            "Insert points such as (2,3), (5,1), (7,6), (1,7) into a square, each going to a quadrant with overflow causing further splits. Query (4,2) descends only into quadrants overlapping its search disk and reports the closest point.",
     },
     id: "quadtree",
     name: "Quadtree",
@@ -181,10 +184,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with an empty square covering all points",
         "insert point: descend to the quadrant containing it",
-        "if a leaf overflows: subdivide it into 4 quadrants",
-        "repeat until every point sits in exactly one leaf",
-        "query: visit only quadrants overlapping the search disk",
-        "track the closest point seen and prune distant quadrants",
+        "subdivide an overflowing leaf into 4 quadrants",
+        "query: visit only overlapping quadrants, tracking the closest point and pruning",
         "done: plane is partitioned and the nearest neighbor is reported",
     ],
 };

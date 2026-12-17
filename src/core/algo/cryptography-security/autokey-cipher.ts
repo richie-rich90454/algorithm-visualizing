@@ -85,16 +85,75 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stream.push(mode === "encrypt" ? code : value);
         }
         output.push(mapped);
+        if (!isLetter) {
+            yield {
+                stepNumber: step,
+                entities: entities(i),
+                edges: [],
+                description: `Position ${i}: "${ch}" is not a letter, so it passes through unchanged.`,
+                codeLineNumber: 2,
+                layout: "text",
+                meta: {
+                    mode,
+                    key: keyword,
+                    output: output.join(""),
+                    index: i,
+                    shift,
+                    streamLength: stream.length,
+                },
+            };
+            step += 1;
+            continue;
+        }
         yield {
             stepNumber: step,
             entities: entities(i),
             edges: [],
-            description: isLetter
-                ? `Position ${i}: ${ch} with key shift ${shift} gives ${mapped}; appended the plaintext letter to the stream.`
-                : `Position ${i}: "${ch}" is not a letter, so it passes through unchanged.`,
-            codeLineNumber: isLetter ? (mode === "encrypt" ? 3 : 4) : 2,
+            description: `Position ${i}: read shift ${shift} from the keyword or the appended stream.`,
+            codeLineNumber: 1,
             layout: "text",
-            meta: { mode, key: keyword, output: output.join(""), index: i, shift, streamLength: stream.length },
+            meta: {
+                mode,
+                key: keyword,
+                output: output.join(""),
+                index: i,
+                shift,
+                streamLength: stream.length,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: entities(i),
+            edges: [],
+            description: `Position ${i}: ${mode === "encrypt" ? `add shift ${shift} to ${ch}` : `subtract shift ${shift} from ${ch}`} giving ${mapped}.`,
+            codeLineNumber: 2,
+            layout: "text",
+            meta: {
+                mode,
+                key: keyword,
+                output: output.join(""),
+                index: i,
+                shift,
+                streamLength: stream.length,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: entities(i),
+            edges: [],
+            description: `Append the plaintext letter ${mode === "encrypt" ? ch : mapped} to the autokey stream.`,
+            codeLineNumber: 3,
+            layout: "text",
+            meta: {
+                mode,
+                key: keyword,
+                output: output.join(""),
+                index: i,
+                shift,
+                streamLength: stream.length,
+            },
         };
         step += 1;
     }
@@ -103,7 +162,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: entities(-1),
         edges: [],
         description: `Autokey ${mode} complete: "${output.join("")}".`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "text",
         meta: { mode, key: keyword, output: output.join(""), length: chars.length },
     };
@@ -127,10 +186,7 @@ const module: AlgorithmModule = {
             "Teaching self-synchronizing keystreams",
             "Comparison baseline for periodic-key ciphers",
         ],
-        references: [
-            "Kahn, The Codebreakers",
-            "Wikipedia, Autokey cipher",
-        ],
+        references: ["Kahn, The Codebreakers", "Wikipedia, Autokey cipher"],
         workedExample:
             "With keyword KEY and plaintext ATTACK, the first shifts are K, E and Y, so A plus K gives K. The next shift is the plaintext A, so T plus A gives T. Decryption subtracts K to recover A, then appends that A as the next shift and recovers T.",
     },
@@ -143,11 +199,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "convert the keyword to its list of letter shifts",
-        "append plaintext letters to that list as they are consumed",
-        "for each character of the message",
-        "copy non-letters unchanged and do not advance the key",
-        "encrypt by adding the key shift modulo twenty-six",
-        "decrypt by subtracting the key shift modulo twenty-six",
+        "for each character: read the next shift from the stream",
+        "apply it: add to encrypt, subtract to decrypt; non-letters pass through",
         "append the plaintext letter to the autokey stream",
         "done: return the transformed message",
     ],

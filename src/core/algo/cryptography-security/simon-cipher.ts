@@ -71,24 +71,53 @@ function expandKey(seed: number[]): number[] {
 /** Build the two word bars for a frame. */
 function makeBars(x: number, y: number, focus: number, state: EntityState): VisualEntity[] {
     return [
-        { id: "word-left", type: "bar" as const, label: `L:${x.toString(16).padStart(4, "0")}`, value: x, state: (focus === 0 ? state : "idle") as EntityState, x: 0, y: 0, width: 0, height: 0, metadata: { word: 0, value: x } },
-        { id: "word-right", type: "bar" as const, label: `R:${y.toString(16).padStart(4, "0")}`, value: y, state: (focus === 1 ? state : "idle") as EntityState, x: 0, y: 0, width: 0, height: 0, metadata: { word: 1, value: y } },
+        {
+            id: "word-left",
+            type: "bar" as const,
+            label: `L:${x.toString(16).padStart(4, "0")}`,
+            value: x,
+            state: (focus === 0 ? state : "idle") as EntityState,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
+            metadata: { word: 0, value: x },
+        },
+        {
+            id: "word-right",
+            type: "bar" as const,
+            label: `R:${y.toString(16).padStart(4, "0")}`,
+            value: y,
+            state: (focus === 1 ? state : "idle") as EntityState,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
+            metadata: { word: 1, value: y },
+        },
     ];
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SimonInput | null) ?? {};
     const mode = String(task.mode ?? "encrypt") === "decrypt" ? "decrypt" : "encrypt";
-    const seed = Array.isArray(task.key) && task.key.length === 4
-        ? task.key.map((word) => Math.floor(Number(word) || 0) & WORD_MASK)
-        : [0x0100, 0x0908, 0x1110, 0x1918];
+    const seed =
+        Array.isArray(task.key) && task.key.length === 4
+            ? task.key.map((word) => Math.floor(Number(word) || 0) & WORD_MASK)
+            : [0x0100, 0x0908, 0x1110, 0x1918];
     const block = Math.floor(Number(task.block ?? 0x65656877)) >>> 0;
     let x = (block >>> 16) & WORD_MASK;
     let y = block & WORD_MASK;
     const roundKeys = expandKey(seed);
     const states: Array<[number, number]> = [];
     let step = 0;
-    const emit = (description: string, codeLine: number, focus: number, state: EntityState, extra: Record<string, unknown>) => ({
+    const emit = (
+        description: string,
+        codeLine: number,
+        focus: number,
+        state: EntityState,
+        extra: Record<string, unknown>,
+    ) => ({
         stepNumber: step++,
         entities: makeBars(x, y, focus, state),
         edges: [],
@@ -108,15 +137,50 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield emit(`Simon 32/64 ${mode} of block 0x${block.toString(16).padStart(8, "0")} with four key words.`, 0, -1, "idle", { block });
+    yield emit(
+        `Simon 32/64 ${mode} of block 0x${block.toString(16).padStart(8, "0")} with four key words.`,
+        0,
+        -1,
+        "idle",
+        { block },
+    );
+    yield emit(
+        `Key schedule expanded four words into ${roundKeys.length} round keys using the z0 constants.`,
+        1,
+        -1,
+        "idle",
+        {},
+    );
+    yield emit(
+        `Block 0x${block.toString(16).padStart(8, "0")} split into L 0x${x.toString(16)} and R 0x${y.toString(16)}.`,
+        2,
+        -1,
+        "idle",
+        {},
+    );
 
     if (mode === "encrypt") {
         for (let round = 0; round < ROUNDS; round += 1) {
             const previous = x;
-            x = (roundFunction(previous) ^ y ^ roundKeys[round]!) & WORD_MASK;
+            const f = roundFunction(previous);
+            yield emit(
+                `Round ${round + 1}: compute f(0x${previous.toString(16)}) = 0x${f.toString(16)}.`,
+                3,
+                0,
+                "comparing",
+                { round: round + 1 },
+            );
+            x = (f ^ y ^ roundKeys[round]!) & WORD_MASK;
+            yield emit(
+                `Round ${round + 1}: new left = right xor f xor key 0x${(roundKeys[round] ?? 0).toString(16)}.`,
+                4,
+                0,
+                "active",
+                { round: round + 1, roundKey: roundKeys[round] },
+            );
             y = previous;
             states.push([x, y]);
-            yield emit(`Round ${round + 1}: f(0x${previous.toString(16)}) mixed with the right word and key 0x${(roundKeys[round] ?? 0).toString(16)}.`, 4, 0, "active", { round: round + 1, roundKey: roundKeys[round] });
+            yield emit(`Round ${round + 1}: swap the words.`, 5, 1, "active", { round: round + 1 });
         }
     } else {
         for (let round = ROUNDS - 1; round >= 0; round -= 1) {
@@ -124,13 +188,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             y = (x ^ roundFunction(previous) ^ roundKeys[round]!) & WORD_MASK;
             x = previous;
             states.push([x, y]);
-            yield emit(`Reverse round ${round + 1}: undo the Feistel step with key 0x${(roundKeys[round] ?? 0).toString(16)}.`, 4, 1, "active", { round: ROUNDS - round, roundKey: roundKeys[round] });
+            yield emit(
+                `Reverse round ${round + 1}: undo the Feistel step with key 0x${(roundKeys[round] ?? 0).toString(16)}.`,
+                5,
+                1,
+                "active",
+                { round: ROUNDS - round, roundKey: roundKeys[round] },
+            );
         }
     }
 
     const output = ((x << 16) | y) >>> 0;
     yield emit(
-        `${mode === "encrypt" ? "Encrypted" : "Decrypted"} block is 0x${output.toString(16).padStart(8, "0")}.`,
+        `Combine the final words into block 0x${output.toString(16).padStart(8, "0")}.`,
+        6,
+        -1,
+        "sorted",
+        { output, roundCount: ROUNDS },
+    );
+    yield emit(
+        `Done: ${mode === "encrypt" ? "encrypted" : "decrypted"} block is 0x${output.toString(16).padStart(8, "0")}.`,
         7,
         -1,
         "sorted",
@@ -180,8 +257,7 @@ const module: AlgorithmModule = {
         "split the 32-bit block into left and right 16-bit words",
         "for each encryption round compute f of the left word",
         "set the new left to right XOR f XOR the round key",
-        "swap the two words and continue",
-        "for decryption walk the rounds in reverse order",
+        "swap the two words and continue (reverse the rounds to decrypt)",
         "combine the final words into the output block",
         "done: report the transformed block",
     ],

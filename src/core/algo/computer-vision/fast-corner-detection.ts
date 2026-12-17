@@ -163,10 +163,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let r = 3; r + 3 < rows; r += 1) {
         for (let c = 3; c + 3 < cols; c += 1) {
             const center = image[r]?.[c] ?? 0;
-            yield emit(1, `Process pixel (${r}, ${c}) with value ${center}.`, new Map([[`${r},${c}`, "comparing"]]), {
-                row: r,
-                col: c,
-            });
+            yield emit(
+                1,
+                `Process pixel (${r}, ${c}) with value ${center}.`,
+                new Map([[`${r},${c}`, "comparing"]]),
+                {
+                    row: r,
+                    col: c,
+                },
+            );
 
             const circleStates = new Map<string, EntityState>([[`${r},${c}`, "comparing"]]);
             const values: number[] = [];
@@ -203,20 +208,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
 
             const run = Math.max(longestRun(labels, 1), longestRun(labels, -1));
-            yield emit(4, `Longest contiguous arc: ${run} pixel(s); a corner needs at least 9.`, classifyStates, {
-                row: r,
-                col: c,
-                run,
-            });
-
-            if (run >= 9) {
-                corners.push([r, c]);
-                yield emit(5, `Arc length ${run} ≥ 9, so (${r}, ${c}) is a corner.`, new Map([[`${r},${c}`, "sorted"]]), {
+            yield emit(
+                4,
+                `Longest contiguous arc: ${run} pixel(s); a corner needs at least 9.`,
+                classifyStates,
+                {
                     row: r,
                     col: c,
                     run,
-                    corner: true,
-                });
+                },
+            );
+
+            if (run >= 9) {
+                corners.push([r, c]);
+                yield emit(
+                    4,
+                    `Arc length ${run} ≥ 9, so (${r}, ${c}) is a corner.`,
+                    new Map([[`${r},${c}`, "sorted"]]),
+                    {
+                        row: r,
+                        col: c,
+                        run,
+                        corner: true,
+                    },
+                );
             }
         }
     }
@@ -225,7 +240,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         corners.map(([r, c]) => [`${r},${c}`, "sorted"] as [string, EntityState]),
     );
     yield emit(
-        6,
+        5,
         `Done: ${corners.length} corner(s) at ${corners.map(([r, c]) => `(${r},${c})`).join(", ") || "(none)"}.`,
         cornerStates,
         { corners: corners.length },
@@ -272,8 +287,7 @@ const module: AlgorithmModule = {
         "for each pixel p with a full circle",
         "sample the 16 circle pixels",
         "label each brighter, darker, or similar than p ± t",
-        "find the longest contiguous run of brighter or darker labels",
-        "if that run is at least 9, mark p as a corner",
+        "find the longest contiguous run of brighter or darker labels; if that run is at least 9, mark p as a corner",
         "done: return the corner set",
     ],
 };

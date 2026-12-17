@@ -153,7 +153,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const fs = new Map<number, EntityState>();
     if (found >= 0) fs.set(found, "sorted");
     const rank = ins.filter((v) => v < q).length;
-    yield {
+    const finalFrame: VisualFrame = {
         stepNumber: step,
         entities: ins.length
             ? nodes(ins, par, fs)
@@ -180,29 +180,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "tree",
         meta: { ops: step, found: found >= 0, rank },
     };
+    yield finalFrame;
+    yield {
+        ...finalFrame,
+        stepNumber: step + 1,
+        description: `Done: rank-heap order holds; rank ${rank}, search ${found >= 0 ? "hit" : "miss"}.`,
+        codeLineNumber: 4,
+    };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A zip tree is a randomized balanced BST where each node gets a random rank and keys satisfy both BST order and a heap order on ranks. Insertion unzips the search path by rank and deletion zips two rank-ordered spines back together.",
-        "invariants": [
+        intuition:
+            "A zip tree is a randomized balanced BST where each node gets a random rank and keys satisfy both BST order and a heap order on ranks. Insertion unzips the search path by rank and deletion zips two rank-ordered spines back together.",
+        invariants: [
             "Keys satisfy BST order.",
             "Ranks satisfy heap order with parent rank at least child ranks.",
-            "Unzip and zip preserve both orders."
+            "Unzip and zip preserve both orders.",
         ],
-        "correctness": "Unzipping splits the search path into pieces whose ranks are all below the new node rank, so attaching the new node as their parent restores heap order without changing BST order. Zipping reverses this for deletion, reattaching spines in rank order and preserving both invariants.",
-        "complexityRationale": "Random ranks make the expected path length O(log n), so insert, search, and delete are O(log n) expected. One node per key gives O(n) space.",
-        "uses": [
+        correctness:
+            "Unzipping splits the search path into pieces whose ranks are all below the new node rank, so attaching the new node as their parent restores heap order without changing BST order. Zipping reverses this for deletion, reattaching spines in rank order and preserving both invariants.",
+        complexityRationale:
+            "Random ranks make the expected path length O(log n), so insert, search, and delete are O(log n) expected. One node per key gives O(n) space.",
+        uses: [
             "Randomized ordered map and set implementations",
             "Implicit and balanced sequence structures",
-            "Competitive programming tree templates"
+            "Competitive programming tree templates",
         ],
-        "references": [
+        references: [
             "CLRS, Introduction to Algorithms, Chapter 13 on balanced search trees",
-            "Seidel and Aragon, Randomized Search Trees, Algorithmica 1996"
+            "Seidel and Aragon, Randomized Search Trees, Algorithmica 1996",
         ],
-        "workedExample": "Keys 5, 3, 7, 2, 6 with random ranks; inserting 6 unzips the path so lower-ranked nodes fall left and right and 6 attaches where its rank fits; searching 6 descends BST comparisons and finds it."
+        workedExample:
+            "Keys 5, 3, 7, 2, 6 with random ranks; inserting 6 unzips the path so lower-ranked nodes fall left and right and 6 attaches where its rank fits; searching 6 descends BST comparisons and finds it.",
     },
     id: "zip-tree",
     name: "Zip Tree",
@@ -216,9 +226,7 @@ const module: AlgorithmModule = {
         "insert key with plain BST placement by key",
         "unzip the search path by rank: smaller ranks hang left and right",
         "higher-rank nodes stay closer to the root like a heap",
-        "search compares keys exactly like a BST",
-        "delete zips the two rank-ordered spines back together",
-        "done: rank-heap order holds and the query answer is reported",
+        "search compares keys exactly like a BST; delete zips the spines together",
     ],
 };
 export default module;

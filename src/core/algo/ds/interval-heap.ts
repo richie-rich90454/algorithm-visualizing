@@ -65,42 +65,49 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (s === undefined) {
             continue;
         }
-        yield snap(new Set([i * 2, i * 2 + 1]), `Node ${i} holds [${s[0]},${s[1]}].`, 1);
+        yield snap(
+            new Set([i * 2, i * 2 + 1]),
+            `Node ${i} holds [${s[0]},${s[1]}].`,
+            i === slots.length - 1 ? 2 : 1,
+        );
         step += 1;
     }
     const mn = slots[0]?.[0] ?? -1;
-    yield snap(new Set([0]), `remove-min returns the first low endpoint: ${mn}.`, 2);
+    yield snap(new Set([0]), `remove-min returns the first low endpoint: ${mn}.`, 3);
     step += 1;
     const last = slots[slots.length - 1];
     const mx = last !== undefined ? (last[1] ?? last[0] ?? -1) : -1;
     yield snap(
         new Set([(slots.length - 1) * 2 + 1]),
         `remove-max returns the last high endpoint: ${mx}.`,
-        3,
+        4,
     );
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "An interval heap is a double-ended priority queue. Each array node stores a pair [low, high] with low <= high; every descendant's low is at least this low and every descendant's high is at most this high. Thus the minimum is the root's low and the maximum is the root's high, and both ends can be extracted in logarithmic time.",
-        "invariants": [
+        intuition:
+            "An interval heap is a double-ended priority queue. Each array node stores a pair [low, high] with low <= high; every descendant's low is at least this low and every descendant's high is at most this high. Thus the minimum is the root's low and the maximum is the root's high, and both ends can be extracted in logarithmic time.",
+        invariants: [
             "In each pair low <= high.",
             "A parent's low <= all descendant lows and its high >= all descendant highs.",
-            "The global minimum and maximum are in the root pair."
+            "The global minimum and maximum are in the root pair.",
         ],
-        "correctness": "Insertion places a value into a pair and swaps within it to keep low <= high, then bubbles toward the root respecting the interval order. This restores all parent-descendant bounds along one path. Extracting from either end replaces the value and trickles down, restoring the same bounds, so the ends always hold the true min and max.",
-        "complexityRationale": "Each operation follows one path of length O(log n) and does constant work per level. Pairs of values are stored in an array, O(n) space.",
-        "uses": [
+        correctness:
+            "Insertion places a value into a pair and swaps within it to keep low <= high, then bubbles toward the root respecting the interval order. This restores all parent-descendant bounds along one path. Extracting from either end replaces the value and trickles down, restoring the same bounds, so the ends always hold the true min and max.",
+        complexityRationale:
+            "Each operation follows one path of length O(log n) and does constant work per level. Pairs of values are stored in an array, O(n) space.",
+        uses: [
             "Double-ended priority queues",
             "Sliding-window min and max",
-            "Event simulations needing both extremes"
+            "Event simulations needing both extremes",
         ],
-        "references": [
-            "van Leeuwen and Wood, \"Interval Heaps and the Duality of Priority Queues\", 1993",
-            "CLRS, Introduction to Algorithms, Chapter 6 on heaps"
+        references: [
+            'van Leeuwen and Wood, "Interval Heaps and the Duality of Priority Queues", 1993',
+            "CLRS, Introduction to Algorithms, Chapter 6 on heaps",
         ],
-        "workedExample": "Insert 5, 2, 8, 1: the root pair becomes [1, 8] after swaps, so minimum is 1 and maximum is 8. Extracting the min removes 1 and replaces it from a child pair, then trickles down; extracting the max removes 8 similarly."
+        workedExample:
+            "Insert 5, 2, 8, 1: the root pair becomes [1, 8] after swaps, so minimum is 1 and maximum is 8. Extracting the min removes 1 and replaces it from a child pair, then trickles down; extracting the max removes 8 similarly.",
     },
     id: "interval-heap",
     name: "Interval Heap",
@@ -112,10 +119,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize empty double-ended interval heap array",
         "insert key at end and compare with paired slot",
-        "swap within pair to keep smaller on left",
         "bubble up comparing against parent intervals",
-        "extract minimum from left of root and maximum from right",
-        "restore intervals by trickling down",
+        "extract minimum from left of root and maximum from right, restoring intervals",
         "done: heap holds keys with min and max available",
     ],
 };

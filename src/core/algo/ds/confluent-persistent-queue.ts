@@ -34,7 +34,11 @@ function makeCells(versions: number[][], latest: number): VisualEntity[] {
         for (let col = 0; col < cols; col += 1) {
             const has = col < items.length;
             const value = has ? items[col]! : 0;
-            const state: EntityState = has ? (version === latest ? "sorted" : "visited") : "unvisited";
+            const state: EntityState = has
+                ? version === latest
+                    ? "sorted"
+                    : "visited"
+                : "unvisited";
             cells.push({
                 id: `cell-${version}-${col}`,
                 type: "cell" as const,
@@ -86,8 +90,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const operation of ops) {
         const latest = versions.length - 1;
         const source = typeof operation.version === "number" ? operation.version : latest;
+        yield frame(`Applying ${operation.op} to version ${source}.`, 1, latest);
         if (source < 0 || source >= versions.length) {
-            yield frame(`Version ${source} does not exist, so the operation was skipped.`, 6, latest);
+            yield frame(
+                `Version ${source} does not exist, so the operation was skipped.`,
+                1,
+                latest,
+            );
             continue;
         }
         const copy = [...(versions[source] ?? [])];
@@ -110,22 +119,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } else if (operation.op === "meld") {
             const other = typeof operation.other === "number" ? operation.other : latest;
             if (other < 0 || other >= versions.length) {
-                yield frame(`Meld source ${other} does not exist, so the meld was skipped.`, 6, latest);
+                yield frame(
+                    `Meld source ${other} does not exist, so the meld was skipped.`,
+                    1,
+                    latest,
+                );
                 continue;
             }
             copy.push(...(versions[other] ?? []));
             versions.push(copy);
             yield frame(
                 `Melded versions ${source} and ${other} into version ${versions.length - 1}.`,
-                5,
+                4,
                 versions.length - 1,
             );
         } else {
-            yield frame(`Unknown operation ${operation.op} was ignored.`, 6, latest);
+            yield frame(`Unknown operation ${operation.op} was ignored.`, 1, latest);
         }
     }
 
-    yield frame(`The history now holds ${versions.length} distinct, independently readable versions.`, 7, versions.length - 1);
+    yield frame(
+        `The history now holds ${versions.length} distinct, independently readable versions.`,
+        5,
+        versions.length - 1,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -170,13 +187,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "create version zero as an empty queue",
-        "for each operation in the sequence",
-        "resolve the source version, defaulting to the newest",
-        "copy the source queue into a fresh array",
-        "on enqueue append the value to the copy",
-        "on dequeue remove the front item from the copy",
-        "on meld append a second chosen version to the copy",
-        "publish the copy as a new version",
+        "for each operation resolve the source version, defaulting to the newest, or skip it",
+        "on enqueue copy the source and append the value",
+        "on dequeue copy the source and remove the front item",
+        "on meld copy the source and append a second chosen version",
         "report the full version history",
     ],
 };

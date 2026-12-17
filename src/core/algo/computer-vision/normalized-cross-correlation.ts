@@ -95,7 +95,8 @@ function makeCells(image: Image, states: Map<string, EntityState>): VisualEntity
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { image?: Image; template?: Image } | null) ?? {};
-    const rawImage = Array.isArray(task.image) && task.image.length > 0 ? task.image : DEFAULT_IMAGE;
+    const rawImage =
+        Array.isArray(task.image) && task.image.length > 0 ? task.image : DEFAULT_IMAGE;
     const cols = Math.max(1, rawImage[0]?.length ?? 1);
     const image: Image = rawImage.map((row) =>
         Array.from({ length: cols }, (_, col) => Number(row?.[col] ?? 0)),
@@ -183,12 +184,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     windowEnergy += windowValue * windowValue;
                 }
             }
-            yield emit(
-                3,
-                `Numerator Σ (I - μI)(T - μT) = ${numerator.toFixed(3)}.`,
-                windowStates,
-                { row: r, col: c, numerator },
-            );
+            yield emit(3, `Numerator Σ (I - μI)(T - μT) = ${numerator.toFixed(3)}.`, windowStates, {
+                row: r,
+                col: c,
+                numerator,
+            });
 
             const denominator = Math.sqrt(Math.max(0, windowEnergy) * Math.max(0, templateEnergy));
             yield emit(
@@ -199,7 +199,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
 
             const score = denominator > 0 ? numerator / denominator : 0;
-            yield emit(5, `NCC(${r}, ${c}) = ${score.toFixed(4)}.`, windowStates, {
+            yield emit(4, `NCC(${r}, ${c}) = ${score.toFixed(4)}.`, windowStates, {
                 row: r,
                 col: c,
                 score,
@@ -210,7 +210,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 bestRow = r;
                 bestCol = c;
                 yield emit(
-                    6,
+                    4,
                     `New best score ${bestScore.toFixed(4)} at (${bestRow}, ${bestCol}).`,
                     windowStates,
                     { row: r, col: c, score, best: true },
@@ -226,7 +226,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
     yield emit(
-        7,
+        5,
         `Done: best match at (${bestRow}, ${bestCol}) with NCC = ${bestScore.toFixed(4)}.`,
         bestStates,
         { score: bestScore, best: true },
@@ -273,9 +273,7 @@ const module: AlgorithmModule = {
         "for each placement (r, c)",
         "μI <- mean of the window, μT <- mean of the template",
         "num <- Σ (I - μI)(T - μT)",
-        "den <- sqrt(Σ (I - μI)² · Σ (T - μT)²)",
-        "S[r,c] <- num / den, or 0 when den = 0",
-        "if S[r,c] > best then best <- S[r,c], bestPos <- (r, c)",
+        "den <- sqrt(Σ (I - μI)² · Σ (T - μT)²); S[r,c] <- num / den, or 0 when den = 0; if S[r,c] > best then best <- S[r,c], bestPos <- (r, c)",
         "done: the best placement is the match",
     ],
 };

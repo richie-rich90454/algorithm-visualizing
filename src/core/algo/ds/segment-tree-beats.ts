@@ -31,6 +31,9 @@ export interface BeatsOp {
     x?: number;
 }
 
+/** Counters describing the work of the last Beats operation, for the frame narrative. */
+const beatsStats = { applied: 0, descended: 0, fullCover: 0, partial: 0 };
+
 /** Build the Beats tree from an array of values. */
 export function createBeats(values: number[]): BeatsTree {
     const n = values.length;
@@ -73,7 +76,10 @@ function pull(tree: BeatsTree, idx: number): void {
     tree.sum[idx] = (tree.sum[left] ?? 0) + (tree.sum[right] ?? 0);
     if (leftMin === rightMin) {
         tree.min[idx] = leftMin;
-        tree.secondMin[idx] = Math.min(tree.secondMin[left] ?? Infinity, tree.secondMin[right] ?? Infinity);
+        tree.secondMin[idx] = Math.min(
+            tree.secondMin[left] ?? Infinity,
+            tree.secondMin[right] ?? Infinity,
+        );
         tree.countMin[idx] = (tree.countMin[left] ?? 0) + (tree.countMin[right] ?? 0);
     } else if (leftMin < rightMin) {
         tree.min[idx] = leftMin;
@@ -116,8 +122,10 @@ function updateNode(tree: BeatsTree, idx: number, x: number): void {
     const second = tree.secondMin[idx] ?? Infinity;
     if (x < second || second === Infinity) {
         applyChmax(tree, idx, x);
+        beatsStats.applied += 1;
         return;
     }
+    beatsStats.descended += 1;
     push(tree, idx);
     updateNode(tree, idx * 2, x);
     updateNode(tree, idx * 2 + 1, x);
@@ -169,8 +177,10 @@ export function beatsSum(tree: BeatsTree, l: number, r: number): number {
             return 0;
         }
         if (lo <= left && right <= hi) {
+            beatsStats.fullCover += 1;
             return tree.sum[idx] ?? 0;
         }
+        beatsStats.partial += 1;
         push(tree, idx);
         const mid = Math.floor((left + right) / 2);
         return query(idx * 2, left, mid) + query(idx * 2 + 1, mid + 1, right);
@@ -178,7 +188,12 @@ export function beatsSum(tree: BeatsTree, l: number, r: number): number {
     return query(1, 0, tree.n - 1);
 }
 
-function makeBars(tree: BeatsTree, activeLo: number, activeHi: number, phase: number): VisualEntity[] {
+function makeBars(
+    tree: BeatsTree,
+    activeLo: number,
+    activeHi: number,
+    phase: number,
+): VisualEntity[] {
     return tree.values.map((value, index) => {
         const inRange = index >= activeLo && index <= activeHi && activeLo >= 0;
         const state: EntityState =
@@ -199,12 +214,11 @@ function makeBars(tree: BeatsTree, activeLo: number, activeHi: number, phase: nu
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { values?: number[]; ops?: BeatsOp[] } | null
-    ) ?? {};
-    const values = Array.isArray(task.values) && task.values.length > 0
-        ? task.values.map((value) => Math.trunc(value))
-        : [3, 1, 4, 1, 5, 9, 2, 6];
+    const task = (input as { values?: number[]; ops?: BeatsOp[] } | null) ?? {};
+    const values =
+        Array.isArray(task.values) && task.values.length > 0
+            ? task.values.map((value) => Math.trunc(value))
+            : [3, 1, 4, 1, 5, 9, 2, 6];
     const ops = Array.isArray(task.ops)
         ? task.ops.map((entry) => ({
               op: entry.op === "sum" ? "sum" : "chmax",
@@ -229,18 +243,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Built a Beats tree over ${values.length} values; root minimum is ${tree.min[1]}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { count: values.length, phase: "init", values: [...tree.values], sum: beatsSum(tree, 0, values.length - 1) },
+        meta: {
+            count: values.length,
+            phase: "init",
+            values: [...tree.values],
+            sum: beatsSum(tree, 0, values.length - 1),
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(tree, -1, -1, 0),
+        edges: [],
+        description: `Root aggregates pulled from the children: min ${tree.min[1]}, second min ${tree.secondMin[1]}, count ${tree.countMin[1]}, sum ${tree.sum[1]}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { count: values.length, phase: "init", values: [...tree.values] },
     };
     step += 1;
 
     for (const entry of ops) {
         if (entry.op === "chmax") {
+            beatsStats.applied = 0;
+            beatsStats.descended = 0;
             beatsChmax(tree, entry.l, entry.r, entry.x);
             yield {
                 stepNumber: step,
                 entities: makeBars(tree, entry.l, entry.r, 1),
                 edges: [],
-                description: `Raised positions ${entry.l} through ${entry.r} to at least ${entry.x}; root minimum is now ${tree.min[1]}.`,
+                description: `Visit nodes overlapping positions ${entry.l} through ${entry.r} for chmax ${entry.x}; root minimum is now ${tree.min[1]}.`,
                 codeLineNumber: 2,
                 layout: "array",
                 meta: {
@@ -250,17 +281,63 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     r: entry.r,
                     x: entry.x,
                     values: [...tree.values],
-                    sum: beatsSum(tree, 0, values.length - 1),
                 },
             };
+            step += 1;
+            if (beatsStats.applied > 0) {
+                yield {
+                    stepNumber: step,
+                    entities: makeBars(tree, entry.l, entry.r, 1),
+                    edges: [],
+                    description: `x is above the second minimum at ${beatsStats.applied} node(s): raise only their minima.`,
+                    codeLineNumber: 3,
+                    layout: "array",
+                    meta: {
+                        count: values.length,
+                        phase: "chmax",
+                        applied: beatsStats.applied,
+                        values: [...tree.values],
+                    },
+                };
+                step += 1;
+            }
+            if (beatsStats.descended > 0) {
+                yield {
+                    stepNumber: step,
+                    entities: makeBars(tree, entry.l, entry.r, 1),
+                    edges: [],
+                    description: `x would swallow the second minimum at ${beatsStats.descended} node(s): push the pending update down.`,
+                    codeLineNumber: 4,
+                    layout: "array",
+                    meta: {
+                        count: values.length,
+                        phase: "chmax",
+                        descended: beatsStats.descended,
+                        values: [...tree.values],
+                    },
+                };
+                step += 1;
+                yield {
+                    stepNumber: step,
+                    entities: makeBars(tree, entry.l, entry.r, 1),
+                    edges: [],
+                    description: `Recurse into the children and pull their aggregates back into the parent.`,
+                    codeLineNumber: 5,
+                    layout: "array",
+                    meta: { count: values.length, phase: "chmax", values: [...tree.values] },
+                };
+                step += 1;
+            }
         } else {
+            beatsStats.fullCover = 0;
+            beatsStats.partial = 0;
             const result = beatsSum(tree, entry.l, entry.r);
             yield {
                 stepNumber: step,
                 entities: makeBars(tree, entry.l, entry.r, 2),
                 edges: [],
-                description: `Range sum over ${entry.l} through ${entry.r} is ${result}.`,
-                codeLineNumber: 4,
+                description: `Range sum over ${entry.l} through ${entry.r} is ${result} from ${beatsStats.fullCover} fully covered node(s).`,
+                codeLineNumber: 6,
                 layout: "array",
                 meta: {
                     count: values.length,
@@ -271,8 +348,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     values: [...tree.values],
                 },
             };
+            step += 1;
+            if (beatsStats.partial > 0) {
+                yield {
+                    stepNumber: step,
+                    entities: makeBars(tree, entry.l, entry.r, 2),
+                    edges: [],
+                    description: `Added the partial child results while descending the overlapping range.`,
+                    codeLineNumber: 7,
+                    layout: "array",
+                    meta: {
+                        count: values.length,
+                        phase: "sum",
+                        partial: beatsStats.partial,
+                        values: [...tree.values],
+                    },
+                };
+                step += 1;
+            }
         }
-        step += 1;
     }
 
     yield {
@@ -280,7 +374,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(tree, -1, -1, 2),
         edges: [],
         description: `All ${ops.length} operation(s) complete; final values are ${tree.values.join(", ")}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 8,
         layout: "array",
         meta: {
             count: values.length,

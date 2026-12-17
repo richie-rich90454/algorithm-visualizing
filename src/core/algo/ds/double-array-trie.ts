@@ -124,6 +124,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap(hot, `State ${s} gets base ${b} – ${kids.length} transition(s) placed.`, 1);
         step += 1;
     }
+    yield snap(
+        new Set(),
+        `Relocated subtrees as needed; ${order.length} states placed without collisions.`,
+        2,
+    );
+    step += 1;
 
     let state = 0;
     let ok = true;
@@ -136,7 +142,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             good
                 ? `Lookup "${lookup}": '${ch}' moves ${state} to ${children[state]?.get(c)}.`
                 : `Lookup "${lookup}": '${ch}' has no transition from ${state} – absent.`,
-            2,
+            3,
         );
         step += 1;
         if (!good) {
@@ -151,31 +157,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         found
             ? `"${lookup}" found – terminal state ${state} reached.`
             : `"${lookup}" is not stored.`,
-        3,
+        4,
     );
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A double-array trie encodes a trie in two parallel arrays, base and check. From state s, the slot for character c is base[s] + code(c); it is a valid child only if check[slot] equals s. Lookup therefore needs two array reads per character and no pointers.",
-        "invariants": [
+        intuition:
+            "A double-array trie encodes a trie in two parallel arrays, base and check. From state s, the slot for character c is base[s] + code(c); it is a valid child only if check[slot] equals s. Lookup therefore needs two array reads per character and no pointers.",
+        invariants: [
             "check[base[s] + code(c)] equals s for every valid transition.",
             "base and check have the same length; free slots have check 0.",
-            "A terminal marker marks complete keys."
+            "A terminal marker marks complete keys.",
         ],
-        "correctness": "The check array verifies ownership, so a colliding slot is rejected rather than misinterpreted as a child. Relocating a subtree changes base and updates all its check entries, preserving valid transitions. Following transitions by the formula walks exactly the trie path for the query key.",
-        "complexityRationale": "Each key character needs one base read and one check read, O(m) for key length m. The two arrays are sized to the number of trie states, O(states) space, with occasional relocation overhead.",
-        "uses": [
+        correctness:
+            "The check array verifies ownership, so a colliding slot is rejected rather than misinterpreted as a child. Relocating a subtree changes base and updates all its check entries, preserving valid transitions. Following transitions by the formula walks exactly the trie path for the query key.",
+        complexityRationale:
+            "Each key character needs one base read and one check read, O(m) for key length m. The two arrays are sized to the number of trie states, O(states) space, with occasional relocation overhead.",
+        uses: [
             "Compact dictionaries and spell checkers",
             "Japanese morphological analyzers",
-            "Fast prefix matching in constrained memory"
+            "Fast prefix matching in constrained memory",
         ],
-        "references": [
-            "Junichi Aoe, \"An Efficient Digital Search Algorithm by Using a Double-Array Structure\", IEEE Trans. Software Engineering 1989",
-            "Donald Knuth, The Art of Computer Programming, Vol. 3, Section 6.3"
+        references: [
+            'Junichi Aoe, "An Efficient Digital Search Algorithm by Using a Double-Array Structure", IEEE Trans. Software Engineering 1989',
+            "Donald Knuth, The Art of Computer Programming, Vol. 3, Section 6.3",
         ],
-        "workedExample": "Insert cat and car: state 0 gets base 1, so c maps to slot 1 + code(c). A third key colliding at that slot triggers relocation of the smaller subtree. Searching car reads base at each state, adds the character code, verifies check equals the current state, and reaches the terminal for car."
+        workedExample:
+            "Insert cat and car: state 0 gets base 1, so c maps to slot 1 + code(c). A third key colliding at that slot triggers relocation of the smaller subtree. Searching car reads base at each state, adds the character code, verifies check equals the current state, and reaches the terminal for car.",
     },
     id: "double-array-trie",
     name: "Double-Array Trie",
@@ -187,10 +196,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize double-array with base and check arrays",
         "insert word by assigning base offsets for children",
-        "compare check values to resolve collisions",
         "relocate subtree when base slot is occupied",
         "search query by walking base plus character transitions",
-        "count stored words at terminal states",
         "done: double array holds keys with lookup answer",
     ],
 };

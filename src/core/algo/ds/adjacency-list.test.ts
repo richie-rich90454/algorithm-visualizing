@@ -22,4 +22,17 @@ describe("AdjacencyList", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("matches a hand-computed graph", () => {
+        const adjacency = { A: ["B"], B: ["A", "C"], C: [] };
+        const frames = [...adjacencyList.run({ adjacency, query: "B" })];
+        const expectedEntries = Object.values(adjacency).reduce((n, list) => n + list.length, 0);
+        expect(frames[0]?.entities.length).toBe(Object.keys(adjacency).length + expectedEntries);
+        expect(frames.some((frame) => frame.description.includes("Neighbors of B: [A, C]"))).toBe(
+            true,
+        );
+        expect(frames.some((frame) => frame.description.includes("Missing reverse entries"))).toBe(
+            true,
+        );
+    });
 });

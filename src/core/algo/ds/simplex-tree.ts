@@ -74,7 +74,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const out: Array<{ path: number[]; node: SimplexNode }> = [];
         const walk = (node: SimplexNode, path: number[]): void => {
             out.push({ path, node });
-            for (const [vertex, child] of [...node.children.entries()].sort((a, b) => a[0] - b[0])) {
+            for (const [vertex, child] of [...node.children.entries()].sort(
+                (a, b) => a[0] - b[0],
+            )) {
                 walk(child, [...path, vertex]);
             }
         };
@@ -174,7 +176,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const sorted = [...simplex.vertices].sort((a, b) => a - b);
         highlight = new Set<string>();
         fresh = new Set<string>();
-        yield frame(1, `Insert simplex (${sorted.join(",")}) with filtration ${simplex.filtration}.`);
+        yield frame(
+            1,
+            `Insert simplex (${sorted.join(",")}) with filtration ${simplex.filtration}.`,
+        );
         step += 1;
 
         yield frame(2, `Sort its vertices: [${sorted.join(", ")}].`);
@@ -212,14 +217,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         if (missing.length === 0) {
             highlight = new Set<string>();
-            yield frame(5, `All faces of (${sorted.join(",")}) are already present.`);
+            yield frame(4, `All faces of (${sorted.join(",")}) are already present.`);
             step += 1;
         } else {
             for (const face of missing) {
                 insert(face, simplex.filtration);
                 highlight = new Set<string>([face.join(",")]);
                 yield frame(
-                    5,
+                    4,
                     `Face (${face.join(",")}) was missing - inserted it with filtration ${simplex.filtration}.`,
                 );
                 step += 1;
@@ -238,17 +243,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const dimension = path.length - 1;
         counts[dimension] = (counts[dimension] ?? 0) + 1;
     }
-    const euler = counts.reduce((sum, count, dimension) => sum + (dimension % 2 === 0 ? count : -count), 0);
+    const euler = counts.reduce(
+        (sum, count, dimension) => sum + (dimension % 2 === 0 ? count : -count),
+        0,
+    );
 
     yield frame(
-        6,
+        5,
         `Simplex counts by dimension [${counts.join(", ")}] give Euler characteristic ${euler}.`,
         { counts: counts.slice(), euler },
     );
     step += 1;
 
     yield frame(
-        7,
+        5,
         `Simplex tree complete - ${entries.length - 1} simplex(es), Euler characteristic ${euler}.`,
         { counts: counts.slice(), euler },
     );
@@ -275,7 +283,7 @@ const module: AlgorithmModule = {
             "Computing Betti numbers and Euler characteristic of finite complexes",
         ],
         references: [
-            "Boissonnat and Maria, \"The Simplex Tree: An Efficient Data Structure for General Simplicial Complexes\", Algorithmica 2014",
+            'Boissonnat and Maria, "The Simplex Tree: An Efficient Data Structure for General Simplicial Complexes", Algorithmica 2014',
             "Edelsbrunner and Harer, Computational Topology: An Introduction, 2010",
         ],
         workedExample:
@@ -301,13 +309,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize the root of the simplex trie",
-        "for each simplex with vertices and filtration",
-        "sort the simplex's vertices in increasing order",
+        "for each simplex: sort its vertices in increasing order",
         "walk the trie chain, creating missing child nodes",
         "set each node's filtration to the minimum seen",
         "ensure every face exists, inserting missing faces",
-        "count simplices by dimension and compute Euler characteristic",
-        "done: the simplex tree represents the closed complex",
+        "done: count simplices by dimension and compute Euler characteristic",
     ],
 };
 

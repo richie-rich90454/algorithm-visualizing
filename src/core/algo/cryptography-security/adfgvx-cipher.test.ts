@@ -52,7 +52,7 @@ function reference(plain: string, sqKey: string, colKey: string): string {
 }
 
 function checkFrames(frames: VisualFrame[], chars: number): void {
-    expect(frames.length).toBe(chars + 3);
+    expect(frames.length).toBe(chars + 5);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -103,7 +103,7 @@ describe("AdfgvxCipher", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(15);
+        expect(count).toBe(17);
         expect(generator.next().done).toBe(true);
     });
 });

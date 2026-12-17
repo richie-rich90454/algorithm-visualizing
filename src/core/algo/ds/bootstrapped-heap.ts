@@ -39,7 +39,8 @@ interface Entry {
     id: number;
 }
 
-const entryLess = (a: Entry, b: Entry): boolean => a.min < b.min || (a.min === b.min && a.id < b.id);
+const entryLess = (a: Entry, b: Entry): boolean =>
+    a.min < b.min || (a.min === b.min && a.id < b.id);
 
 function heapPush(heap: number[], value: number): void {
     heap.push(value);
@@ -127,7 +128,11 @@ function bootPop(boot: Entry[]): Entry | undefined {
     return top;
 }
 
-function gridEntities(boot: Entry[], subs: Map<number, number[]>, highlight: string): VisualEntity[] {
+function gridEntities(
+    boot: Entry[],
+    subs: Map<number, number[]>,
+    highlight: string,
+): VisualEntity[] {
     const rows: number[][] = [boot.map((entry) => entry.min)];
     const subIds: number[] = [];
     for (const [id] of subs) {
@@ -147,7 +152,11 @@ function gridEntities(boot: Entry[], subs: Map<number, number[]>, highlight: str
                 type: "cell" as const,
                 label: String(value),
                 value,
-                state: (id === highlight ? "active" : r === 0 ? "comparing" : "idle") as VisualEntity["state"],
+                state: (id === highlight
+                    ? "active"
+                    : r === 0
+                      ? "comparing"
+                      : "idle") as VisualEntity["state"],
                 x: c,
                 y: r,
                 width: 0,
@@ -161,9 +170,10 @@ function gridEntities(boot: Entry[], subs: Map<number, number[]>, highlight: str
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[] } | null) ?? {};
-    const values: number[] = Array.isArray(task.values) && task.values.length > 0
-        ? task.values.filter((v) => typeof v === "number")
-        : [5, 2, 8, 1, 9, 3, 7];
+    const values: number[] =
+        Array.isArray(task.values) && task.values.length > 0
+            ? task.values.filter((v) => typeof v === "number")
+            : [5, 2, 8, 1, 9, 3, 7];
 
     const boot: Entry[] = [];
     const subs = new Map<number, number[]>();
@@ -185,12 +195,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         insertValue(value);
         yield {
             stepNumber: step,
-            entities: gridEntities(boot, subs, `boot-${boot.findIndex((e) => e.min === value && e.id === nextId - 1)}`),
+            entities: gridEntities(
+                boot,
+                subs,
+                `boot-${boot.findIndex((e) => e.min === value && e.id === nextId - 1)}`,
+            ),
             edges: [],
             description: `Insert ${value} as a new one-element subheap and add its minimum to the boot heap.`,
-            codeLineNumber: 2,
+            codeLineNumber: 0,
             layout: "grid",
-            meta: { rows: subs.size + 1, cols: Math.max(1, boot.length), value, subheaps: subs.size },
+            meta: {
+                rows: subs.size + 1,
+                cols: Math.max(1, boot.length),
+                value,
+                subheaps: subs.size,
+            },
         };
         step += 1;
     }
@@ -201,13 +220,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: gridEntities(boot, subs, "boot-0"),
         edges: [],
         description: `Find-min reads the boot heap root ${currentMin}, which is the minimum of every subheap.`,
-        codeLineNumber: 4,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { rows: subs.size + 1, cols: Math.max(1, boot.length), findMin: currentMin },
     };
     step += 1;
 
     while (boot.length > 0) {
+        yield {
+            stepNumber: step,
+            entities: gridEntities(boot, subs, ""),
+            edges: [],
+            description: `Boot heap holds ${boot.length} subheap minimum(s) – repeat delete-min.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { rows: subs.size + 1, cols: Math.max(1, boot.length) },
+        };
+        step += 1;
         const entry = bootPop(boot);
         if (!entry) {
             break;
@@ -225,7 +254,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: gridEntities(boot, subs, ""),
             edges: [],
             description: `Delete-min removes ${removed} from subheap ${entry.id} and, if it still has elements, reinserts its new minimum into the boot heap.`,
-            codeLineNumber: 6,
+            codeLineNumber: 2,
             layout: "grid",
             meta: {
                 rows: subs.size + 1,
@@ -243,7 +272,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: gridEntities(boot, subs, ""),
         edges: [],
         description: `All elements extracted in sorted order: ${extracted.join(", ")}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { rows: 1, cols: 1, sorted: extracted, count: extracted.length },
     };
@@ -282,12 +311,9 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "start with an empty boot heap and no subheaps",
-        "for each value create a one-element min subheap",
-        "insert that subheap minimum into the boot heap",
+        "for each value create a one-element min subheap and insert its minimum into the boot heap",
         "find-min reads the boot heap root",
-        "delete-min pops the boot root and removes it from its subheap",
-        "if that subheap survives reinsert its new minimum",
+        "delete-min pops the boot root, removes it from its subheap, and reinserts a surviving minimum",
         "repeat delete-min until the boot heap is empty",
         "report the extracted sorted sequence",
     ],

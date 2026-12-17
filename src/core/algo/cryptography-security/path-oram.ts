@@ -45,7 +45,7 @@ interface OramInput {
 
 /** Deterministic xorshift32 generator used for leaf choices. */
 function makeRandom(seed: number): () => number {
-    let state = (seed >>> 0) || 0x9e3779b9;
+    let state = seed >>> 0 || 0x9e3779b9;
     return () => {
         state ^= state << 13;
         state >>>= 0;
@@ -130,23 +130,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    const ops: OramOp[] = Array.isArray(task.ops) && task.ops.length > 0
-        ? task.ops.map((op) => ({
-            block: Math.max(0, Math.min(blockCount - 1, Math.floor(Number(op.block ?? 0)))),
-            ...(typeof op.write === "number" ? { write: Math.floor(op.write) } : {}),
-        }))
-        : [
-            { block: 0 },
-            { block: 3, write: 99 },
-            { block: 5 },
-            { block: 0 },
-            { block: 7, write: 7 },
-            { block: 3 },
-            { block: 1 },
-            { block: 6, write: 66 },
-            { block: 5 },
-            { block: 2 },
-        ];
+    const ops: OramOp[] =
+        Array.isArray(task.ops) && task.ops.length > 0
+            ? task.ops.map((op) => ({
+                  block: Math.max(0, Math.min(blockCount - 1, Math.floor(Number(op.block ?? 0)))),
+                  ...(typeof op.write === "number" ? { write: Math.floor(op.write) } : {}),
+              }))
+            : [
+                  { block: 0 },
+                  { block: 3, write: 99 },
+                  { block: 5 },
+                  { block: 0 },
+                  { block: 7, write: 7 },
+                  { block: 3 },
+                  { block: 1 },
+                  { block: 6, write: 66 },
+                  { block: 5 },
+                  { block: 2 },
+              ];
 
     let maxStash = stash.size;
     let step = 0;
@@ -270,7 +271,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: makeBars(buckets, [...stash], pathSet, "idle"),
                     edges: [],
                     description: `Bucket ${node} is full at ${capacity}; continue with the next bucket toward the root.`,
-                    codeLineNumber: 5,
+                    codeLineNumber: 4,
                     layout: "array",
                     meta: meta({ phase: "evict-full", access, block: op.block, node }),
                 };
@@ -283,7 +284,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(buckets, [...stash], pathSet, "idle"),
             edges: [],
             description: `Eviction pass complete for access ${access}; the stash holds ${stash.size} block(s).`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "array",
             meta: meta({ phase: "evict-done", access, block: op.block }),
         };
@@ -295,7 +296,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(buckets, [...stash], new Set(), "sorted"),
         edges: [],
         description: `Done after ${ops.length} access(es): the server saw only random leaves and the stash peaked at ${maxStash}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: meta({ phase: "done", access: ops.length - 1 }),
     };
@@ -354,8 +355,7 @@ const module: AlgorithmModule = {
         "for an access, read every bucket on the path to the block's leaf into the stash",
         "serve the read or apply the write on the client",
         "move the block to a fresh uniformly random leaf",
-        "evict from the stash back down the path, deepest bucket first",
-        "repeat until the stash has nothing placeable or every bucket on the path is full",
+        "evict from the stash back down the path, deepest bucket first, until nothing fits",
         "done: the server saw only a random leaf and the client holds the result",
     ],
 };

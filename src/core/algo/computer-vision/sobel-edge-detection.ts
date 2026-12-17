@@ -68,7 +68,9 @@ function normalize(input: unknown): { image: Image; threshold: number } {
     }
     const width = image[0]?.length ?? 0;
     const trimmed = image.filter((row) => row.length === width).map((row) => row.slice(0, 8));
-    const threshold = Number.isFinite(task.threshold) ? Math.max(0, Number(task.threshold)) : DEFAULT_THRESHOLD;
+    const threshold = Number.isFinite(task.threshold)
+        ? Math.max(0, Number(task.threshold))
+        : DEFAULT_THRESHOLD;
     if (trimmed.length === 0 || width === 0) {
         return { image: DEFAULT_IMAGE.map((row) => [...row]), threshold };
     }
@@ -81,10 +83,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const { image, threshold } = normalize(input);
     const height = image.length;
     const width = image[0]?.length ?? 0;
-    const gxImage: number[][] = Array.from({ length: height }, () => new Array<number>(width).fill(0));
-    const gyImage: number[][] = Array.from({ length: height }, () => new Array<number>(width).fill(0));
-    const magnitude: number[][] = Array.from({ length: height }, () => new Array<number>(width).fill(0));
-    const direction: number[][] = Array.from({ length: height }, () => new Array<number>(width).fill(0));
+    const gxImage: number[][] = Array.from({ length: height }, () =>
+        new Array<number>(width).fill(0),
+    );
+    const gyImage: number[][] = Array.from({ length: height }, () =>
+        new Array<number>(width).fill(0),
+    );
+    const magnitude: number[][] = Array.from({ length: height }, () =>
+        new Array<number>(width).fill(0),
+    );
+    const direction: number[][] = Array.from({ length: height }, () =>
+        new Array<number>(width).fill(0),
+    );
     const processed = new Set<string>();
     let current = -1;
     let edges = 0;
@@ -93,7 +103,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const at = (row: number, col: number): number =>
         image[Math.min(height - 1, Math.max(0, row))]?.[Math.min(width - 1, Math.max(0, col))] ?? 0;
 
-    const frame = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = [];
         for (let row = 0; row < height; row += 1) {
             for (let col = 0; col < width; col += 1) {
@@ -101,7 +115,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const value = magnitude[row]?.[col] ?? 0;
                 let state: EntityState = "idle";
                 if (index === current) state = "comparing";
-                else if (processed.has(`${row},${col}`)) state = value > threshold ? "highlight" : "visited";
+                else if (processed.has(`${row},${col}`))
+                    state = value > threshold ? "highlight" : "visited";
                 entities.push({
                     id: `pixel-${row}-${col}`,
                     type: "cell",
@@ -146,21 +161,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             let gx = 0;
             for (let ky = -1; ky <= 1; ky += 1) {
-                for (let kx = -1; kx <= 1; kx += 1) gx += (KX[ky + 1]![kx + 1] as number) * at(row + ky, col + kx);
+                for (let kx = -1; kx <= 1; kx += 1)
+                    gx += (KX[ky + 1]![kx + 1] as number) * at(row + ky, col + kx);
             }
             gxImage[row]![col] = gx;
             yield frame(`gx = ${gx} from the horizontal kernel.`, 2, { row, col, gx });
 
             let gy = 0;
             for (let ky = -1; ky <= 1; ky += 1) {
-                for (let kx = -1; kx <= 1; kx += 1) gy += (KY[ky + 1]![kx + 1] as number) * at(row + ky, col + kx);
+                for (let kx = -1; kx <= 1; kx += 1)
+                    gy += (KY[ky + 1]![kx + 1] as number) * at(row + ky, col + kx);
             }
             gyImage[row]![col] = gy;
             yield frame(`gy = ${gy} from the vertical kernel.`, 3, { row, col, gy });
 
             const mag = Math.hypot(gx, gy);
             magnitude[row]![col] = mag;
-            yield frame(`magnitude = sqrt(${gx}^2 + ${gy}^2) = ${round2(mag)}.`, 4, { row, col, magnitude: round2(mag) });
+            yield frame(`magnitude = sqrt(${gx}^2 + ${gy}^2) = ${round2(mag)}.`, 4, {
+                row,
+                col,
+                magnitude: round2(mag),
+            });
 
             const angle = Math.atan2(gy, gx);
             direction[row]![col] = angle;
@@ -168,14 +189,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (mag > threshold) edges += 1;
             yield frame(
                 `direction = atan2(${gy}, ${gx}) = ${round2(angle)} rad; ${mag > threshold ? "above" : "below"} threshold, ${edges} edge pixel(s).`,
-                5,
+                4,
                 { row, col, direction: round2(angle), edge: mag > threshold },
             );
         }
     }
 
     current = -1;
-    yield frame(`Done: ${edges} edge pixel(s) above ${threshold} in the ${width} by ${height} magnitude image.`, 6, { edges });
+    yield frame(
+        `Done: ${edges} edge pixel(s) above ${threshold} in the ${width} by ${height} magnitude image.`,
+        5,
+        { edges },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -191,8 +216,7 @@ const module: AlgorithmModule = {
         "for each pixel with a clamped neighborhood",
         "gx <- sum of the horizontal Sobel kernel times the neighborhood",
         "gy <- sum of the vertical Sobel kernel times the neighborhood",
-        "magnitude <- sqrt(gx^2 + gy^2)",
-        "direction <- atan2(gy, gx); mark an edge when magnitude exceeds the threshold",
+        "magnitude <- sqrt(gx^2 + gy^2); direction <- atan2(gy, gx); mark an edge when magnitude exceeds the threshold",
         "done: report the gradient magnitude image",
     ],
     education: {

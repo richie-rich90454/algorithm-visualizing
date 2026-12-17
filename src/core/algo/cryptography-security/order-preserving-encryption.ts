@@ -39,20 +39,22 @@ export interface OpeState {
 
 /** Deterministic jitter smaller than one grid step. */
 export function jitter(rank: number, key: number): bigint {
-    return BigInt(((rank * key + 7) % 97 + 97) % 97);
+    return BigInt((((rank * key + 7) % 97) + 97) % 97);
 }
 
 /** Build an encrypted, order-preserving table over a sorted domain. */
 export function buildOpe(domain: number[], key: number): OpeState {
     const sorted = [...new Set(domain)].sort((a, b) => a - b);
-    const ciphers = sorted.map((_, rank) => (BigInt(rank + 1) * GAP + jitter(rank, key) + BigInt(key % 500)));
+    const ciphers = sorted.map(
+        (_, rank) => BigInt(rank + 1) * GAP + jitter(rank, key) + BigInt(key % 500),
+    );
     return { domain: sorted, ciphers, key };
 }
 
 /** Encrypt a plaintext from the domain. */
 export function opeEncrypt(state: OpeState, plaintext: number): bigint | null {
     const rank = state.domain.indexOf(plaintext);
-    return rank < 0 ? null : state.ciphers[rank] ?? null;
+    return rank < 0 ? null : (state.ciphers[rank] ?? null);
 }
 
 /** Decrypt a ciphertext by binary search in the sorted cipher table. */
@@ -125,6 +127,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(state.ciphers),
+        edges: [],
+        description: "Spread the ranks on the keyed grid with offsets smaller than the gap.",
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { key, ciphers: state.ciphers.map(String) },
+    };
+    step += 1;
+
     const probe = state.domain[Math.floor(state.domain.length / 2)] ?? 0;
     const cipher = opeEncrypt(state, probe);
     const recovered = cipher === null ? null : opeDecrypt(state, cipher);
@@ -133,9 +146,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(state.ciphers),
         edges: [],
         description: `Encrypted ${probe} to ${cipher?.toString() ?? "none"} and recovered ${recovered}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 3,
         layout: "array",
-        meta: { probe, cipher: cipher?.toString() ?? "none", recovered: recovered === null ? "none" : recovered },
+        meta: {
+            probe,
+            cipher: cipher?.toString() ?? "none",
+            recovered: recovered === null ? "none" : recovered,
+        },
     };
     step += 1;
 
@@ -145,7 +162,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(state.ciphers),
         edges: [],
         description: `Done: ciphertext order ${ordered ? "matches" : "breaks"} plaintext order. Toy scheme, not secure.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "array",
         meta: { orderPreserved: ordered, key },
     };
@@ -186,10 +203,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "sort and deduplicate the plaintext domain",
         "assign each plaintext its rank in the domain",
-        "place the rank on a coarse numeric grid",
-        "add a keyed offset smaller than the grid gap",
-        "encrypt by table lookup on the rank",
-        "decrypt by binary search in the cipher table",
+        "place the rank on a coarse numeric grid and add a keyed offset",
+        "encrypt by table lookup and decrypt by binary search",
         "done: verify order preservation over all pairs",
     ],
 };

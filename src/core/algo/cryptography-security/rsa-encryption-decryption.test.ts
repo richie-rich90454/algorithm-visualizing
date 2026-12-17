@@ -8,7 +8,7 @@ import mod from "./rsa-encryption-decryption";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[]): void {
-    expect(frames.length).toBe(4);
+    expect(frames.length).toBe(5);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -77,7 +77,7 @@ describe("RSAEncryptionDecryption", () => {
         const input = { p: 11, q: 13, e: 7, m: 64 };
         const frames = [...mod.run(input)];
         checkFrames(frames);
-        const encryptFrame = frames[2]?.meta;
+        const encryptFrame = frames[3]?.meta;
         expect(Number(encryptFrame?.["c"])).toBe(slowPow(64, 7, 143));
     });
 

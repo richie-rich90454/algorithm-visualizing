@@ -85,6 +85,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const candidates = n > 1 ? [heap[1] ?? -Infinity, heap[2] ?? -Infinity] : [mn];
     const mx = Math.max(...candidates);
     yield snap(new Set([heap.indexOf(mx)]), `Maximum sits among the root children: ${mx}.`, 3);
+    step += 1;
+    yield snap(
+        new Set(),
+        `Done: ${heap.length} keys stored; min ${mn} and max ${mx} available.`,
+        4,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -118,12 +124,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize empty min-max heap array",
-        "insert key at end alternating min and max levels",
-        "compare against parent and grandparent by level parity",
-        "bubble up swapping across two levels if needed",
-        "extract minimum from root and trickle down",
-        "restore level ordering after removal",
-        "done: heap holds keys with min and max available",
+        "insert key at end alternating levels, bubble up against parent/grandparent by parity",
+        "the minimum sits at the root (min level)",
+        "the maximum sits among the root children (max level)",
+        "done: heap holds all keys with both extremes available",
     ],
 };
 

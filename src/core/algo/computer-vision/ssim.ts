@@ -72,7 +72,11 @@ function normalize(input: unknown): Setup {
         Math.max(...rawB.map((row) => row.length)),
     );
     if (rows < 2 || cols < 2) {
-        return { a: DEFAULT_A.map((row) => [...row]), b: DEFAULT_B.map((row) => [...row]), window: 3 };
+        return {
+            a: DEFAULT_A.map((row) => [...row]),
+            b: DEFAULT_B.map((row) => [...row]),
+            window: 3,
+        };
     }
     const clamp = (value: number): number => Math.max(0, Math.min(DYNAMIC_RANGE, value));
     const a = Array.from({ length: rows }, (_, r) =>
@@ -204,10 +208,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield snap(`Compare a ${a.length}×${a[0]?.length ?? 0} window grid of size ${window}; L = ${DYNAMIC_RANGE}.`, 0, {
-        imageA: a.flat(),
-        imageB: b.flat(),
-    });
+    yield snap(
+        `Compare a ${a.length}×${a[0]?.length ?? 0} window grid of size ${window}; L = ${DYNAMIC_RANGE}.`,
+        0,
+        {
+            imageA: a.flat(),
+            imageB: b.flat(),
+        },
+    );
     yield snap(`Constants C1 = ${c1.toFixed(4)} and C2 = ${c2.toFixed(4)}.`, 1);
 
     for (let r = 0; r < rows; r += 1) {
@@ -225,23 +233,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 4,
                 { varX: stats.varX, varY: stats.varY, covariance: stats.covariance },
             );
-            yield snap(`Luminance term = ${stats.luminance.toFixed(6)}.`, 5, { luminance: stats.luminance });
-            yield snap(`Contrast-structure term = ${stats.contrastStructure.toFixed(6)}.`, 6, {
+            yield snap(`Luminance term = ${stats.luminance.toFixed(6)}.`, 5, {
+                luminance: stats.luminance,
+            });
+            yield snap(`Contrast-structure term = ${stats.contrastStructure.toFixed(6)}.`, 5, {
                 contrastStructure: stats.contrastStructure,
             });
             total += stats.ssim;
             computed += 1;
             scores[r]![c] = stats.ssim;
-            yield snap(`Local SSIM = ${stats.ssim.toFixed(6)}; running mean = ${(total / computed).toFixed(6)}.`, 7, {
-                localSsim: stats.ssim,
-            });
+            yield snap(
+                `Local SSIM = ${stats.ssim.toFixed(6)}; running mean = ${(total / computed).toFixed(6)}.`,
+                5,
+                {
+                    localSsim: stats.ssim,
+                },
+            );
         }
     }
 
     current = rows * cols;
-    yield snap(`Done: mean SSIM = ${(total / Math.max(1, computed)).toFixed(6)} over ${computed} window(s).`, 8, {
-        meanSsim: Number((total / Math.max(1, computed)).toFixed(9)),
-    });
+    yield snap(
+        `Done: mean SSIM = ${(total / Math.max(1, computed)).toFixed(6)} over ${computed} window(s).`,
+        6,
+        {
+            meanSsim: Number((total / Math.max(1, computed)).toFixed(9)),
+        },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -283,9 +301,7 @@ const module: AlgorithmModule = {
         "for each window position",
         "  compute the local means muX and muY",
         "  compute the local variances and the covariance",
-        "  luminance <- (2 muX muY + C1) / (muX² + muY² + C1)",
-        "  contrast-structure <- (2 cov + C2) / (varX + varY + C2)",
-        "  local SSIM <- luminance · contrast-structure; add it to the total",
+        "  luminance <- (2 muX muY + C1) / (muX² + muY² + C1);   contrast-structure <- (2 cov + C2) / (varX + varY + C2);   local SSIM <- luminance · contrast-structure; add it to the total",
         "done: report the mean SSIM over all windows",
     ],
 };

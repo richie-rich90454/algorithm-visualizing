@@ -48,7 +48,12 @@ function parseOrders(value: unknown): Order[] {
         const raw = entry as Partial<Order>;
         const price = Number(raw.price);
         const quantity = Math.trunc(Number(raw.quantity));
-        if ((raw.side === "buy" || raw.side === "sell") && Number.isFinite(price) && price > 0 && quantity > 0) {
+        if (
+            (raw.side === "buy" || raw.side === "sell") &&
+            Number.isFinite(price) &&
+            price > 0 &&
+            quantity > 0
+        ) {
             orders.push({ side: raw.side, price, quantity });
         }
     }
@@ -72,7 +77,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const bids: Resting[] = [];
     const asks: Resting[] = [];
     const trades: string[] = [];
-    let incoming: { side: "buy" | "sell"; price: number; remaining: number; seq: number } | null = null;
+    let incoming: { side: "buy" | "sell"; price: number; remaining: number; seq: number } | null =
+        null;
     let activePrice: number | null = null;
     let activeRow = -1;
     let stepNumber = 0;
@@ -80,14 +86,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const bestAsk = (): Resting | null => {
         let best: Resting | null = null;
         for (const order of asks) {
-            if (!best || order.price < best.price || (order.price === best.price && order.seq < best.seq)) best = order;
+            if (
+                !best ||
+                order.price < best.price ||
+                (order.price === best.price && order.seq < best.seq)
+            )
+                best = order;
         }
         return best;
     };
     const bestBid = (): Resting | null => {
         let best: Resting | null = null;
         for (const order of bids) {
-            if (!best || order.price > best.price || (order.price === best.price && order.seq < best.seq)) best = order;
+            if (
+                !best ||
+                order.price > best.price ||
+                (order.price === best.price && order.seq < best.seq)
+            )
+                best = order;
         }
         return best;
     };
@@ -97,13 +113,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     const levels = (book: Resting[], descending: boolean): string[] => {
         const totals = new Map<number, number>();
-        for (const order of book) totals.set(order.price, (totals.get(order.price) ?? 0) + order.quantity);
+        for (const order of book)
+            totals.set(order.price, (totals.get(order.price) ?? 0) + order.quantity);
         return [...totals.entries()]
             .sort((a, b) => (descending ? b[0] - a[0] : a[0] - b[0]))
             .map(([price, quantity]) => `${price}x${quantity}`);
     };
 
-    const frame = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = [];
         for (let row = 0; row < 3; row += 1) {
             for (let col = 0; col < prices.length; col += 1) {
@@ -121,7 +142,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     quantity = incoming.remaining;
                     kind = incoming.side;
                 }
-                if (quantity > 0) label = row === 2 ? `${kind === "buy" ? "B" : "S"}${quantity}` : String(quantity);
+                if (quantity > 0)
+                    label =
+                        row === 2 ? `${kind === "buy" ? "B" : "S"}${quantity}` : String(quantity);
                 let state: EntityState = "idle";
                 if (row === activeRow && price === activePrice) state = "comparing";
                 else if (quantity > 0) state = "sorted";
@@ -161,22 +184,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     return sum + (match ? Number(match[1]) : 0);
                 }, 0),
                 remaining: incoming ? incoming.remaining : 0,
-                incoming: incoming ? `${incoming.side} ${incoming.remaining}@${incoming.price}` : null,
+                incoming: incoming
+                    ? `${incoming.side} ${incoming.remaining}@${incoming.price}`
+                    : null,
                 ...extra,
             },
         };
     };
 
-    yield frame("Initialize an empty bid book and an empty ask book.", 0, { orders: orders.length });
+    yield frame("Initialize an empty bid book and an empty ask book.", 0, {
+        orders: orders.length,
+    });
 
     for (let seq = 0; seq < orders.length; seq += 1) {
         const order = orders[seq] as Order;
         let remaining = order.quantity;
         incoming = { side: order.side, price: order.price, remaining, seq };
-        yield frame(`Order #${seq} arrives: ${order.side} ${order.quantity}@${order.price}.`, 1, { seq, side: order.side, price: order.price });
+        yield frame(`Order #${seq} arrives: ${order.side} ${order.quantity}@${order.price}.`, 1, {
+            seq,
+            side: order.side,
+            price: order.price,
+        });
 
         if (order.side === "buy") {
-            yield frame(`A buy compares its limit ${order.price} with the best ask ${bestAsk()?.price ?? "none"}.`, 2, { seq });
+            yield frame(
+                `A buy compares its limit ${order.price} with the best ask ${bestAsk()?.price ?? "none"}.`,
+                2,
+                { seq },
+            );
             while (true) {
                 const best = bestAsk();
                 const canTrade = best !== null && best.price <= order.price && remaining > 0;
@@ -191,20 +226,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 );
                 if (!canTrade || !best) break;
                 const fill = Math.min(remaining, best.quantity);
-                yield frame(`Fill ${fill} at the resting price ${best.price}.`, 4, { seq, maker: best.seq, price: best.price, fill });
+                yield frame(`Fill ${fill} at the resting price ${best.price}.`, 4, {
+                    seq,
+                    maker: best.seq,
+                    price: best.price,
+                    fill,
+                });
                 remaining -= fill;
                 best.quantity -= fill;
                 incoming.remaining = remaining;
                 trades.push(`buy ${fill}@${best.price} (maker #${best.seq})`);
-                yield frame(`Reduce both quantities; ${remaining} of the buy remains and ${trades.length} trade(s) are logged.`, 5, {
-                    seq,
-                    maker: best.seq,
-                    remaining,
-                });
+                yield frame(
+                    `Reduce both quantities; ${remaining} of the buy remains and ${trades.length} trade(s) are logged.`,
+                    4,
+                    {
+                        seq,
+                        maker: best.seq,
+                        remaining,
+                    },
+                );
                 if (best.quantity === 0) remove(asks, best);
             }
         } else {
-            yield frame(`A sell compares its limit ${order.price} with the best bid ${bestBid()?.price ?? "none"}.`, 6, { seq });
+            yield frame(
+                `A sell compares its limit ${order.price} with the best bid ${bestBid()?.price ?? "none"}.`,
+                4,
+                { seq },
+            );
             while (true) {
                 const best = bestBid();
                 const canTrade = best !== null && best.price >= order.price && remaining > 0;
@@ -219,16 +267,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 );
                 if (!canTrade || !best) break;
                 const fill = Math.min(remaining, best.quantity);
-                yield frame(`Fill ${fill} at the resting price ${best.price}.`, 4, { seq, maker: best.seq, price: best.price, fill });
+                yield frame(`Fill ${fill} at the resting price ${best.price}.`, 4, {
+                    seq,
+                    maker: best.seq,
+                    price: best.price,
+                    fill,
+                });
                 remaining -= fill;
                 best.quantity -= fill;
                 incoming.remaining = remaining;
                 trades.push(`sell ${fill}@${best.price} (maker #${best.seq})`);
-                yield frame(`Reduce both quantities; ${remaining} of the sell remains and ${trades.length} trade(s) are logged.`, 5, {
-                    seq,
-                    maker: best.seq,
-                    remaining,
-                });
+                yield frame(
+                    `Reduce both quantities; ${remaining} of the sell remains and ${trades.length} trade(s) are logged.`,
+                    4,
+                    {
+                        seq,
+                        maker: best.seq,
+                        remaining,
+                    },
+                );
                 if (best.quantity === 0) remove(bids, best);
             }
         }
@@ -236,10 +293,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (remaining > 0) {
             const book = order.side === "buy" ? bids : asks;
             book.push({ price: order.price, quantity: remaining, seq });
-            yield frame(`Insert the remaining ${remaining}@${order.price} with price then time priority.`, 7, {
-                seq,
-                resting: remaining,
-            });
+            yield frame(
+                `Insert the remaining ${remaining}@${order.price} with price then time priority.`,
+                4,
+                {
+                    seq,
+                    resting: remaining,
+                },
+            );
         }
         incoming = null;
         activeRow = -1;
@@ -248,7 +309,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(
         `Done: ${trades.length} trade(s); the book has ${levels(asks, false).join(", ") || "no asks"} on the ask side and ${levels(bids, true).join(", ") || "no bids"} on the bid side.`,
-        8,
+        5,
         { finalBestAsk: bestAsk()?.price ?? null, finalBestBid: bestBid()?.price ?? null },
     );
 }
@@ -293,10 +354,7 @@ const module: AlgorithmModule = {
         "for each incoming order in arrival order",
         "if it is a buy, compare its limit with the best ask",
         "while the best opposite price crosses the limit and quantity remains",
-        "fill min(remaining, resting quantity) at the resting price",
-        "reduce both quantities and record the trade",
-        "if it is a sell, match against the best bid in the same way",
-        "if quantity remains, insert the order with price then time priority",
+        "fill min(remaining, resting quantity) at the resting price; reduce both quantities and record the trade; if it is a sell, match against the best bid in the same way; if quantity remains, insert the order with price then time priority",
         "done: report the trades and the resting book",
     ],
 };

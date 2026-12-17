@@ -41,23 +41,30 @@ export function bxValue(x: number, y: number, time: number, interval: number): n
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        interval?: number;
-        objects?: unknown[];
-        queryTime?: number;
-        rect?: number[];
-    } | null) ?? {};
+    const task =
+        (input as {
+            interval?: number;
+            objects?: unknown[];
+            queryTime?: number;
+            rect?: number[];
+        } | null) ?? {};
     const interval = typeof task.interval === "number" ? Math.max(1, task.interval) : 10;
-    const objects = (Array.isArray(task.objects) ? task.objects : [
-        { id: 1, x: 2, y: 3, time: 0 },
-        { id: 2, x: 9, y: 1, time: 1 },
-        { id: 3, x: 4, y: 8, time: 2 },
-        { id: 1, x: 11, y: 12, time: 12 },
-    ]).filter((o): o is { id: number; x: number; y: number; time: number } =>
-        !!o && typeof (o as { id?: unknown }).id === "number" &&
-        typeof (o as { x?: unknown }).x === "number" &&
-        typeof (o as { y?: unknown }).y === "number" &&
-        typeof (o as { time?: unknown }).time === "number",
+    const objects = (
+        Array.isArray(task.objects)
+            ? task.objects
+            : [
+                  { id: 1, x: 2, y: 3, time: 0 },
+                  { id: 2, x: 9, y: 1, time: 1 },
+                  { id: 3, x: 4, y: 8, time: 2 },
+                  { id: 1, x: 11, y: 12, time: 12 },
+              ]
+    ).filter(
+        (o): o is { id: number; x: number; y: number; time: number } =>
+            !!o &&
+            typeof (o as { id?: unknown }).id === "number" &&
+            typeof (o as { x?: unknown }).x === "number" &&
+            typeof (o as { y?: unknown }).y === "number" &&
+            typeof (o as { time?: unknown }).time === "number",
     );
     const queryTime = typeof task.queryTime === "number" ? task.queryTime : 12;
     const rect = Array.isArray(task.rect) && task.rect.length === 4 ? task.rect : [0, 0, 15, 15];
@@ -84,7 +91,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             label: String(key),
             value: key,
             state: "idle" as EntityState,
-            x: 0, y: 0, width: 0, height: 0,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
             metadata: { row: 0, col: i, separator: true },
         }));
         leafGroups.forEach((group, leaf) => {
@@ -95,7 +105,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     label: "empty",
                     value: leaf,
                     state: "unvisited" as EntityState,
-                    x: 0, y: 0, width: 0, height: 0,
+                    x: 0,
+                    y: 0,
+                    width: 0,
+                    height: 0,
                     metadata: { row: leaf + 1, col: 0, empty: true },
                 });
                 return;
@@ -106,8 +119,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     type: "cell" as const,
                     label: `${entry.id}:${entry.key}`,
                     value: entry.key,
-                    state: (entry.id === highlight ? "comparing" : resultIds.includes(entry.id) ? "path" : "idle") as EntityState,
-                    x: 0, y: 0, width: 0, height: 0,
+                    state: (entry.id === highlight
+                        ? "comparing"
+                        : resultIds.includes(entry.id)
+                          ? "path"
+                          : "idle") as EntityState,
+                    x: 0,
+                    y: 0,
+                    width: 0,
+                    height: 0,
                     metadata: { row: leaf + 1, col: i, objectId: entry.id },
                 });
             });
@@ -129,12 +149,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield snapshot(`Bx-tree: ${objects.length} object events, partition interval ${interval}.`, 0, []);
+    yield snapshot(
+        `Bx-tree: ${objects.length} object events, partition interval ${interval}.`,
+        0,
+        [],
+    );
     step += 1;
 
     for (const obj of objects) {
         const previous = latest.get(obj.id);
-        if (previous) entries = entries.filter((entry) => entry.key !== previous.key || entry.id !== obj.id);
+        if (previous)
+            entries = entries.filter((entry) => entry.key !== previous.key || entry.id !== obj.id);
         const key = bxValue(obj.x, obj.y, obj.time, interval);
         entries.push({ key, id: obj.id });
         latest.set(obj.id, { x: obj.x, y: obj.y, time: obj.time, key });
@@ -157,7 +182,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             highlight = id;
             yield snapshot(
                 `Query time ${queryTime}: object ${id} at (${state.x},${state.y}) lies in the rectangle.`,
-                4,
+                2,
                 [...resultIds],
             );
             step += 1;
@@ -165,8 +190,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     resultIds.sort((a, b) => a - b);
     yield snapshot(
+        `Collected ${resultIds.length} matching id(s): [${resultIds.join(",")}].`,
+        3,
+        resultIds,
+    );
+    step += 1;
+    yield snapshot(
         `Done: ${resultIds.length} object(s) match rectangle [${minX},${minY},${maxX},${maxY}] at time ${queryTime}.`,
-        6,
+        4,
         resultIds,
     );
 }
@@ -215,11 +246,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize the Bx-value latest map and empty B+ tree",
-        "for each object event compute its Bx-value key",
-        "delete the object's previous key from the tree",
-        "insert the new key and record it in the latest map",
-        "for a query at time T read each current position",
-        "skip objects updated after T and test the rectangle",
+        "per object event: compute the key, delete the previous key, insert it, update the latest map",
+        "query at T: read current positions, skip objects updated after T, test the rectangle",
         "collect the object ids that lie inside the rectangle",
         "done: report the matching object ids",
     ],

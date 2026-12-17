@@ -112,6 +112,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: { ops: step },
         };
         step += 1;
+        yield {
+            stepNumber: step,
+            entities: nodes(pts, new Map([[bi, "highlight"]])),
+            edges: [],
+            description: `Closest point kept across visited sides: (${pts[bi]![0]},${pts[bi]![1]}) at d=${bd.toFixed(2)}.`,
+            codeLineNumber: 3,
+            layout: "tree",
+            meta: { ops: step, nearest: pts[bi] },
+        };
+        step += 1;
     }
     yield {
         stepNumber: step,
@@ -135,33 +145,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: pts.length
             ? `Partition invariant holds. Nearest to (${q[0]},${q[1]}) is (${pts[bi]![0]},${pts[bi]![1]}).`
             : "No points indexed.",
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "tree",
         meta: { ops: step, nearest: pts[bi] ?? [] },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A vp-tree picks a vantage point and splits remaining objects by their median distance from it into inside and outside sets. Queries prune a side using the triangle inequality on the distance to the vantage point, so only promising regions are searched.",
-        "invariants": [
+        intuition:
+            "A vp-tree picks a vantage point and splits remaining objects by their median distance from it into inside and outside sets. Queries prune a side using the triangle inequality on the distance to the vantage point, so only promising regions are searched.",
+        invariants: [
             "Each node stores a vantage point and a median distance threshold.",
             "Closer objects go inside and farther ones outside.",
-            "A side is pruned when the distance gap cannot beat the best distance found."
+            "A side is pruned when the distance gap cannot beat the best distance found.",
         ],
-        "correctness": "The distance from the query to an object differs from that object distance to the vantage point by at most dist(query, vantage), giving a lower bound per side by the triangle inequality. If that bound exceeds the best known distance, no object in the side can improve it, so pruning is safe.",
-        "complexityRationale": "Balanced median splits give O(log n) expected depth and visited nodes for well separated data, though worst case can degrade to O(n). One node per object gives O(n) space.",
-        "uses": [
+        correctness:
+            "The distance from the query to an object differs from that object distance to the vantage point by at most dist(query, vantage), giving a lower bound per side by the triangle inequality. If that bound exceeds the best known distance, no object in the side can improve it, so pruning is safe.",
+        complexityRationale:
+            "Balanced median splits give O(log n) expected depth and visited nodes for well separated data, though worst case can degrade to O(n). One node per object gives O(n) space.",
+        uses: [
             "Nearest-neighbor search in metric spaces",
             "Content-based retrieval over embeddings",
-            "Similarity search without coordinates"
+            "Similarity search without coordinates",
         ],
-        "references": [
+        references: [
             "Uhlmann, Satisfying General Proximity and Similarity Queries with Metric Trees, Information Processing Letters 1991",
-            "Yianilos, Data Structures and Algorithms for Nearest Neighbor Search in General Metric Spaces, SODA 1993"
+            "Yianilos, Data Structures and Algorithms for Nearest Neighbor Search in General Metric Spaces, SODA 1993",
         ],
-        "workedExample": "Insert points such as (2,3), (5,1), (7,6), (1,7) choosing vantage points and median distances; a query near (4,2) prunes the side whose distance ring cannot contain a closer point."
+        workedExample:
+            "Insert points such as (2,3), (5,1), (7,6), (1,7) choosing vantage points and median distances; a query near (4,2) prunes the side whose distance ring cannot contain a closer point.",
     },
     id: "vp-tree",
     name: "VP-Tree",
@@ -180,9 +193,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with no vantage point and unpartitioned points",
-        "pick a vantage point and compute distances to all others",
-        "split by the median distance into inside and outside sets",
-        "recurse on both sides with new vantage points",
+        "pick a vantage point, compute distances, split by median and recurse",
         "query: prune the side whose ring cannot beat the best distance",
         "track the closest point seen across visited sides",
         "done: metric balls partition the set and the nearest neighbor is reported",

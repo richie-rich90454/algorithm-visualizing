@@ -139,7 +139,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 label: `b${b}:d${table.disp[b] ?? -1}`,
                 value: table.disp[b] ?? -1,
                 state: (hotBucket === b ? "comparing" : "idle") as EntityState,
-                x: 0, y: 0, width: 0, height: 0,
+                x: 0,
+                y: 0,
+                width: 0,
+                height: 0,
                 metadata: { row: 0, col: b, kind: "displacement" },
             });
         }
@@ -149,9 +152,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 type: "cell" as const,
                 label: table.stored[slot] ?? ".",
                 value: table.rank[slot] ?? -1,
-                state: (hotSlot === slot ? "highlight" : table.occupied[slot] ? "sorted" : "unvisited") as EntityState,
-                x: 0, y: 0, width: 0, height: 0,
-                metadata: { row: 1, col: slot, kind: "table", occupied: table.occupied[slot] ?? false },
+                state: (hotSlot === slot
+                    ? "highlight"
+                    : table.occupied[slot]
+                      ? "sorted"
+                      : "unvisited") as EntityState,
+                x: 0,
+                y: 0,
+                width: 0,
+                height: 0,
+                metadata: {
+                    row: 1,
+                    col: slot,
+                    kind: "table",
+                    occupied: table.occupied[slot] ?? false,
+                },
             });
         }
         return {
@@ -171,29 +186,57 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield snapshot(`CHD: ${table.keys.length} keys compressed into ${table.buckets} buckets.`, 0, "pending");
+    yield snapshot(`CHD table built for ${table.keys.length} static key(s).`, 0, "pending");
+    step += 1;
+    yield snapshot(`First hash compressed the keys into ${table.buckets} bucket(s).`, 1, "pending");
+    step += 1;
+    yield snapshot(`Sparse table allocated with ${table.tableSize} slot(s).`, 2, "pending");
     step += 1;
 
     for (let i = 0; i < table.keys.length; i += 1) {
         const key = table.keys[i] ?? "";
         const bucket = hash(key, table.seed0) % table.buckets;
         hotBucket = bucket;
-        const d = table.disp[bucket] ?? -1;
-        const slot = hash(key, (table.seed1 + Math.imul(d, 1000003)) >>> 0) % table.tableSize;
-        hotSlot = slot;
+        hotSlot = -1;
         yield snapshot(
-            `Place "${key}": bucket ${bucket} displacement ${d} gives sparse slot ${slot}.`,
-            3,
+            `Bucket ${bucket}: try displacements until every key hits a free slot.`,
+            2,
             "pending",
         );
         step += 1;
+        const d = table.disp[bucket] ?? -1;
+        const slot = hash(key, (table.seed1 + Math.imul(d, 1000003)) >>> 0) % table.tableSize;
+        hotSlot = slot;
+        yield snapshot(`Record displacement ${d} for bucket ${bucket}.`, 3, "pending");
+        step += 1;
+        yield snapshot(`Mark sparse slot ${slot} with "${key}".`, 4, "pending");
+        step += 1;
     }
+
+    hotBucket = -1;
+    hotSlot = -1;
+    yield snapshot(
+        `Rank directory built: occupied slots map bijectively to 0..${table.keys.length - 1}.`,
+        5,
+        "pending",
+    );
+    step += 1;
 
     const result = lookupCHD(table, query);
     hotBucket = hash(String(query), table.seed0) % table.buckets;
     const d = table.disp[hotBucket] ?? -1;
     hotSlot = hash(String(query), (table.seed1 + Math.imul(d, 1000003)) >>> 0) % table.tableSize;
-    yield snapshot(`Lookup "${query}": ${result < 0 ? "absent" : `minimal hash ${result}`}.`, 5, String(result));
+    yield snapshot(
+        `Lookup "${query}": hash twice, check the slot, read its rank → ${result < 0 ? "absent" : `minimal hash ${result}`}.`,
+        6,
+        String(result),
+    );
+    step += 1;
+    yield snapshot(
+        `Done: keys map bijectively onto 0..${table.keys.length - 1}.`,
+        7,
+        String(result),
+    );
 }
 
 const module: AlgorithmModule = {

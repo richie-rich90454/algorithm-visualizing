@@ -27,6 +27,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const inserts: number[] = task.inserts ?? [10, 20, 30, 40, 50, 25, 5, 35];
 
     let seq = 0;
+    let rotations = 0;
     const rankOf = (node: WNode | null | undefined): number => (node ? node.rank : 0);
     const refresh = (node: WNode): void => {
         node.rank = 1 + Math.max(rankOf(node.left), rankOf(node.right));
@@ -38,6 +39,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         x.right = y;
         refresh(y);
         refresh(x);
+        rotations += 1;
         return x;
     };
     const rotateLeft = (x: WNode): WNode => {
@@ -46,6 +48,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         y.left = x;
         refresh(x);
         refresh(y);
+        rotations += 1;
         return y;
     };
     const rebalance = (node: WNode): WNode => {
@@ -79,7 +82,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let root: WNode | null = null;
 
-    const makeFrame = (message: string, codeLine: number, meta: Record<string, number | string | boolean | Array<number | string>>): VisualFrame => {
+    const makeFrame = (
+        message: string,
+        codeLine: number,
+        meta: Record<string, number | string | boolean | Array<number | string>>,
+    ): VisualFrame => {
         const entities: VisualEntity[] = [];
         const edges: VisualEdge[] = [];
         const walk = (node: WNode, parentId: string | null): void => {
@@ -147,7 +154,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 0;
-    const emit = (message: string, codeLine: number, meta: Record<string, number | string | boolean | Array<number | string>>): VisualFrame => {
+    const emit = (
+        message: string,
+        codeLine: number,
+        meta: Record<string, number | string | boolean | Array<number | string>>,
+    ): VisualFrame => {
         const frame = makeFrame(message, codeLine, meta);
         frame.stepNumber = step;
         step += 1;
@@ -156,18 +167,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield emit("Empty WAVL tree with null children of rank zero.", 0, { size: 0, height: 0 });
 
-    for (const key of inserts) {
+    for (let i = 0; i < inserts.length; i += 1) {
+        const key = inserts[i] as number;
+        rotations = 0;
         root = insert(root, key);
-        yield emit(`Inserted ${key}; rotations keep every node's child ranks within two.`, 5, {
-            size: new Set(inserts.slice(0, inserts.indexOf(key) + 1)).size,
+        yield emit(`Insert ${key}: follow BST comparisons from the root down to a leaf.`, 1, {
+            size: new Set(inserts.slice(0, i + 1)).size,
             height: root ? root.rank : 0,
             last: key,
         });
+        yield emit(
+            `On the way back up refresh rank as 1 + larger child rank and balance as left rank minus right rank.`,
+            2,
+            {
+                size: new Set(inserts.slice(0, i + 1)).size,
+                height: root ? root.rank : 0,
+                last: key,
+            },
+        );
+        if (rotations > 0) {
+            yield emit(
+                `Rebalance performed ${rotations} rotation(s) to restore the rank rule.`,
+                3,
+                {
+                    size: new Set(inserts.slice(0, i + 1)).size,
+                    height: root ? root.rank : 0,
+                    last: key,
+                },
+            );
+        }
     }
 
     yield emit(
         `WAVL tree complete with ${inserts.length} inserts; height ${root ? root.rank : 0} stays logarithmic.`,
-        7,
+        4,
         { size: new Set(inserts).size, height: root ? root.rank : 0, keys: inserts },
     );
 }
@@ -207,11 +240,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize an empty tree whose null children have rank zero",
         "insert the key following BST comparisons to a leaf",
-        "refresh rank as one plus the larger child rank",
-        "set balance to left rank minus right rank",
-        "if balance exceeds two rotate the heavy side right",
-        "if balance is below minus two rotate the heavy side left",
-        "use a double rotation when the heavy child leans the other way",
+        "refresh rank and balance on the way back up",
+        "rotate the heavy side when balance exceeds two, with a double rotation if the heavy child leans the other way",
         "done: every node satisfies the rank-balance rule",
     ],
 };

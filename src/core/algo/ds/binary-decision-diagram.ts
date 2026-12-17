@@ -79,13 +79,12 @@ export function isReduced(nodes: BDDNode[]): boolean {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { truthTable?: number[]; query?: number[] } | null) ?? {};
-    const truth = Array.isArray(task.truthTable)
-        ? task.truthTable
-        : [0, 0, 0, 1]; // AND of two variables
+    const truth = Array.isArray(task.truthTable) ? task.truthTable : [0, 0, 0, 1]; // AND of two variables
     const { nodes, root, levels } = buildBDD(truth);
-    const query = Array.isArray(task.query) && task.query.length === levels
-        ? task.query.map((b) => (b ? 1 : 0))
-        : Array.from({ length: levels }, () => 0);
+    const query =
+        Array.isArray(task.query) && task.query.length === levels
+            ? task.query.map((b) => (b ? 1 : 0))
+            : Array.from({ length: levels }, () => 0);
     let step = 0;
     let path = new Set<number>();
 
@@ -99,11 +98,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 type: "node" as const,
                 label: isTerminal ? String(node.id) : `x${node.variable}`,
                 value: node.id,
-                state: (path.has(node.id)
-                    ? "path"
-                    : isTerminal
-                      ? "sorted"
-                      : "idle") as EntityState,
+                state: (path.has(node.id) ? "path" : isTerminal ? "sorted" : "idle") as EntityState,
                 x: 0,
                 y: 0,
                 width: 0,
@@ -157,7 +152,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     let current = root;
     path = new Set([root]);
-    yield snapshot(`Root is node ${root} after Shannon expansion and reduction.`, 2, null);
+    yield snapshot(`Root is node ${root} after Shannon expansion and reduction.`, 1, null);
+    step += 1;
+    yield snapshot(
+        `Reduction check: ${isReduced(nodes) ? "no" : "a"} reducible node(s); ${nodes.filter((nd) => nd.variable >= 0).length} decision node(s).`,
+        2,
+        null,
+    );
     step += 1;
 
     let guard = 0;
@@ -169,7 +170,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         path = new Set([root, current]);
         yield snapshot(
             `Variable x${node.variable} = ${bit}: follow ${bit === 1 ? "high" : "low"} to node ${current}.`,
-            4,
+            3,
             null,
         );
         step += 1;
@@ -178,7 +179,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield snapshot(
         `Assignment [${query.join(",")}] evaluates to ${current}; diagram has ${isReduced(nodes) ? "no" : "a"} reducible node(s).`,
-        6,
+        4,
         current,
     );
 }
@@ -216,14 +217,11 @@ const module: AlgorithmModule = {
     visualType: "tree",
     run,
     pseudocode: [
-        "represent the two Boolean terminals as nodes zero and one",
-        "expand the function on the first unused variable",
-        "recurse on the zero and one cofactors",
-        "skip a node when its two children are identical",
-        "reuse an existing node with the same variable and children",
-        "return the root of the reduced ordered diagram",
+        "expand the truth table over its variables",
+        "create decision nodes with Shannon expansion",
+        "reduce by skipping equal children and hash-consing identical nodes",
         "evaluate an assignment by following low and high edges",
-        "done: report the Boolean result and the node count",
+        "done: report the Boolean result and node count",
     ],
 };
 

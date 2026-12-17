@@ -29,11 +29,7 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 type Command = { op: "enqueue"; value: number } | { op: "dequeue" };
 
 /** Render the logical queue as bars: front, reverse rear, and the copy buffer. */
-function snapshot(
-    front: number[],
-    rear: number[],
-    buffer: number[],
-): VisualEntity[] {
+function snapshot(front: number[], rear: number[], buffer: number[]): VisualEntity[] {
     const entities: VisualEntity[] = [];
     const push = (value: number, index: number, role: string, state: EntityState): void => {
         entities.push({
@@ -159,7 +155,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const progress = tick();
             yield emit(
                 `Enqueued ${command.value} onto the rear; ${progress ?? "no copy work pending"}.`,
-                1,
+                progress ? 2 : 1,
                 { phase: "enqueue", op: "enqueue", value: command.value },
             );
         } else {
@@ -172,12 +168,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 rotations += 1;
                 yield emit(
                     "Front exhausted: finished the pending batch rotation in one step to expose the rear.",
-                    4,
+                    3,
                     { phase: "force-commit" },
                 );
             }
             if (front.length === 0) {
-                yield emit("Dequeue on an empty queue returns nothing.", 5, {
+                yield emit("Dequeue on an empty queue returns nothing.", 3, {
                     phase: "empty-dequeue",
                     op: "dequeue",
                 });
@@ -189,7 +185,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const progress = tick();
             yield emit(
                 `Dequeued ${value} from the front; ${progress ?? "no copy work pending"}.`,
-                5,
+                3,
                 { phase: "dequeue", op: "dequeue", value },
             );
         }
@@ -197,7 +193,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield emit(
         `Done: dequeued ${output.length} value(s) in first-in-first-out order: ${output.join(", ")}.`,
-        7,
+        4,
         { phase: "done" },
     );
 }
@@ -250,10 +246,7 @@ const module: AlgorithmModule = {
         "initialize an empty front, rear, and copy buffer",
         "on enqueue push the value onto the rear and start a batch when the rear grows",
         "advance the incremental copy by one element after every operation",
-        "commit the copy only when it covers every queued value",
-        "if the front is empty, finish the pending batch to expose the rear",
-        "on dequeue remove and return the oldest front value",
-        "on an empty dequeue report that no value is available",
+        "on dequeue finish the pending batch if the front is empty, then remove the oldest value",
         "done: dequeued values follow the enqueue order",
     ],
 };

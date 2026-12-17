@@ -110,7 +110,8 @@ function priceStrike(task: Task, strike: number): Step {
     const discriminant = Math.max(1e-12, 1 - 2 * rho * z + z * z);
     const x = Math.log((Math.sqrt(discriminant) + z - rho) / (1 - rho));
     const ratio = Math.abs(z) < 1e-4 ? 1 + (rho * z) / 2 : z / x;
-    const logFactor = 1 + (oneMinusBeta ** 2 / 24) * logFK ** 2 + (oneMinusBeta ** 4 / 1920) * logFK ** 4;
+    const logFactor =
+        1 + (oneMinusBeta ** 2 / 24) * logFK ** 2 + (oneMinusBeta ** 4 / 1920) * logFK ** 4;
     const leading = alpha / (fk ** (oneMinusBeta / 2) * logFactor);
     const correction =
         1 +
@@ -118,7 +119,15 @@ function priceStrike(task: Task, strike: number): Step {
             ((oneMinusBeta ** 2 * alpha ** 2) / (24 * fk ** oneMinusBeta) +
                 (rho * beta * nu * alpha) / (4 * fk ** (oneMinusBeta / 2)) +
                 ((2 - 3 * rho ** 2) / 24) * nu ** 2);
-    return { z, x, ratio, leading, logFactor, correction, volatility: Math.max(1e-6, leading * ratio * correction) };
+    return {
+        z,
+        x,
+        ratio,
+        leading,
+        logFactor,
+        correction,
+        volatility: Math.max(1e-6, leading * ratio * correction),
+    };
 }
 
 function makeBars(
@@ -154,7 +163,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const { forward, strikes } = task;
     const vols = new Array<number>(strikes.length).fill(0);
     const atm = strikes.reduce(
-        (best, strike, index) => (Math.abs(strike - forward) < Math.abs((strikes[best] as number) - forward) ? index : best),
+        (best, strike, index) =>
+            Math.abs(strike - forward) < Math.abs((strikes[best] as number) - forward)
+                ? index
+                : best,
         0,
     );
     let step = 0;
@@ -186,16 +198,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame(`Read the forward ${forward}, ${strikes.length} strike(s), and the SABR parameters.`, 0, -1);
+    yield frame(
+        `Read the forward ${forward}, ${strikes.length} strike(s), and the SABR parameters.`,
+        0,
+        -1,
+    );
 
     for (let index = 0; index < strikes.length; index += 1) {
         const strike = strikes[index] as number;
         yield frame(`Price strike ${strike}.`, 1, index, false, { index, strike });
         const stepValue = priceStrike(task, strike);
-        yield frame(`z = (nu/alpha) (FK)^((1-beta)/2) ln(F/K) = ${stepValue.z.toFixed(6)}.`, 2, index, false, {
+        yield frame(
+            `z = (nu/alpha) (FK)^((1-beta)/2) ln(F/K) = ${stepValue.z.toFixed(6)}.`,
+            2,
             index,
-            z: Number(stepValue.z.toFixed(8)),
-        });
+            false,
+            {
+                index,
+                z: Number(stepValue.z.toFixed(8)),
+            },
+        );
         yield frame(`x(z) from rho = ${task.rho}: ${stepValue.x.toFixed(6)}.`, 3, index, false, {
             index,
             x: Number(stepValue.x.toFixed(8)),
@@ -207,25 +229,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             false,
             { index, ratio: Number(stepValue.ratio.toFixed(8)) },
         );
-        yield frame(`Leading term alpha / ((FK)^((1-beta)/2) log-factor) = ${stepValue.leading.toFixed(6)}.`, 5, index, false, {
+        yield frame(
+            `Leading term alpha / ((FK)^((1-beta)/2) log-factor) = ${stepValue.leading.toFixed(6)}.`,
+            4,
             index,
-            leading: Number(stepValue.leading.toFixed(8)),
-            logFactor: Number(stepValue.logFactor.toFixed(8)),
-        });
-        yield frame(`Maturity correction = ${stepValue.correction.toFixed(6)}.`, 6, index, false, {
+            false,
+            {
+                index,
+                leading: Number(stepValue.leading.toFixed(8)),
+                logFactor: Number(stepValue.logFactor.toFixed(8)),
+            },
+        );
+        yield frame(`Maturity correction = ${stepValue.correction.toFixed(6)}.`, 4, index, false, {
             index,
             correction: Number(stepValue.correction.toFixed(8)),
         });
         vols[index] = stepValue.volatility;
-        yield frame(`Implied volatility at ${strike} is ${stepValue.volatility.toFixed(6)}.`, 7, index, false, {
+        yield frame(
+            `Implied volatility at ${strike} is ${stepValue.volatility.toFixed(6)}.`,
+            4,
             index,
-            volatility: Number(stepValue.volatility.toFixed(8)),
-        });
+            false,
+            {
+                index,
+                volatility: Number(stepValue.volatility.toFixed(8)),
+            },
+        );
     }
 
     yield frame(
         `Return the smile; at-the-money strike ${strikes[atm]} has volatility ${(vols[atm] ?? 0).toFixed(6)}.`,
-        8,
+        5,
         -1,
         true,
         { atmVolatility: Number((vols[atm] ?? 0).toFixed(8)) },
@@ -245,10 +279,7 @@ const module: AlgorithmModule = {
         "for each strike K",
         "compute z from nu, alpha, beta, and ln(F/K)",
         "compute x(z) from the correlation rho",
-        "take z / x as 1 when z is near zero",
-        "build the leading term alpha / ((FK)^((1-beta)/2) * log-factor)",
-        "add the maturity correction for alpha, rho, and nu",
-        "multiply the factors to get the Black implied volatility",
+        "take z / x as 1 when z is near zero; build the leading term alpha / ((FK)^((1-beta)/2) * log-factor); add the maturity correction for alpha, rho, and nu; multiply the factors to get the Black implied volatility",
         "return the smile and the at-the-money volatility",
     ],
     education: {

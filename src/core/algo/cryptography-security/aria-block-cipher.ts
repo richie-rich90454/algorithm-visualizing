@@ -166,15 +166,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (mode === "encrypt") {
         for (let round = 0; round < rounds; round += 1) {
             bytes = bytes.map((value) => SBOX[value & 0xff] ?? 0);
+            yield {
+                stepNumber: step,
+                entities: makeBars(bytes, "active"),
+                edges: [],
+                description: `Round ${round + 1}: substitute every byte through the inverse-based S-box.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: { step, round: round + 1, output: [...bytes] },
+            };
+            step += 1;
             bytes = diffuse(bytes);
+            yield {
+                stepNumber: step,
+                entities: makeBars(bytes, "active"),
+                edges: [],
+                description: `Round ${round + 1}: permute the bytes and XOR each with its neighbor.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { step, round: round + 1, output: [...bytes] },
+            };
+            step += 1;
             const roundKey = keys[round] ?? [];
             bytes = bytes.map((value, index) => (value ^ roundKey[index]) & 0xff);
             yield {
                 stepNumber: step,
                 entities: makeBars(bytes, "active"),
                 edges: [],
-                description: `Round ${round + 1}: substitute every byte through the inverse-based S-box, diffuse, then add the round key.`,
-                codeLineNumber: 2,
+                description: `Round ${round + 1}: XOR the diffused state with the round key.`,
+                codeLineNumber: 3,
                 layout: "array",
                 meta: { step, round: round + 1, output: [...bytes] },
             };
@@ -182,6 +202,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         const finalKey = keys[rounds] ?? [];
         bytes = bytes.map((value, index) => (value ^ finalKey[index]) & 0xff);
+        yield {
+            stepNumber: step,
+            entities: makeBars(bytes, "active"),
+            edges: [],
+            description: "After all rounds, XOR the final key into the state.",
+            codeLineNumber: 4,
+            layout: "array",
+            meta: { step, round: rounds + 1, output: [...bytes] },
+        };
+        step += 1;
     } else {
         const finalKey = keys[rounds] ?? [];
         bytes = bytes.map((value, index) => (value ^ finalKey[index]) & 0xff);
@@ -208,7 +238,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(bytes, "sorted"),
         edges: [],
         description: `Finished ARIA-style ${mode}; output ${bytes.map((value) => value.toString(16).padStart(2, "0")).join("")}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: { step, mode, rounds, output: [...bytes], done: true },
     };
@@ -252,13 +282,11 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "build the S-box from field inversion and a toy affine map",
-        "expand the key into one round key per round plus a final key",
+        "build the S-box and expand the key into round keys",
         "for each round replace every byte by its S-box value",
         "permute the sixteen bytes and XOR each byte with its neighbor",
         "XOR the diffused state with the round key",
         "after all rounds XOR the final key into the state",
-        "decryption undoes the final key, then key, diffusion, and S-box in reverse",
         "emit the sixteen output bytes",
     ],
 };

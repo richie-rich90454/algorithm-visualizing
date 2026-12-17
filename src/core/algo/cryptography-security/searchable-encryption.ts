@@ -117,7 +117,11 @@ function makeBars(values: number[]): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { documents?: string[]; key?: number; query?: string } | null) ?? {};
-    const documents = task.documents ?? ["the quick brown fox", "brown bears sleep", "quick results arrive"];
+    const documents = task.documents ?? [
+        "the quick brown fox",
+        "brown bears sleep",
+        "quick results arrive",
+    ];
     const key = typeof task.key === "number" ? task.key : 42;
     const query = task.query ?? "brown";
 
@@ -146,6 +150,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(traps),
+        edges: [],
+        description: "Encrypted each document identifier under its keyword trapdoor.",
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { key, buckets: index.buckets.size },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(traps),
+        edges: [],
+        description: `Stored ${index.buckets.size} identifier buckets indexed by trapdoor.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { key, buckets: index.buckets.size },
+    };
+    step += 1;
+
     const trap = trapdoor(key, query);
     const results = search(index, key, query);
     yield {
@@ -153,7 +179,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(results),
         edges: [],
         description: `Trapdoor for "${query}" matched documents ${results.join(", ") || "none"}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 4,
         layout: "array",
         meta: { query, trapdoor: trap.toString(), results },
     };
@@ -164,7 +190,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(results),
         edges: [],
         description: "Done: identifiers decrypted by the client. Toy scheme, not secure.",
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "array",
         meta: { query, results, count: results.length },
     };
@@ -211,9 +237,7 @@ const module: AlgorithmModule = {
         "derive a trapdoor from the key and each keyword",
         "encrypt the document identifier under that trapdoor",
         "store identifiers in buckets indexed by trapdoor",
-        "derive the trapdoor for the search keyword",
-        "decrypt the identifiers in the matching bucket",
-        "done: report the matching document identifiers",
+        "derive the search trapdoor, decrypt the matching bucket, and report ids",
     ],
 };
 

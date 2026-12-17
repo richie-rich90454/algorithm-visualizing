@@ -49,28 +49,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const root: DNode = { left: null, right: null, sum: 0, id: nextId };
     nextId += 1;
 
-    const insert = (node: DNode, l: number, r: number, pos: number): void => {
-        node.sum += 1;
-        if (l === r) {
-            return;
-        }
-        const mid = Math.floor((l + r) / 2);
-        if (pos <= mid) {
-            if (!node.left) {
-                node.left = { left: null, right: null, sum: 0, id: nextId };
-                nextId += 1;
-            }
-            insert(node.left, l, mid, pos);
-        } else {
-            if (!node.right) {
-                node.right = { left: null, right: null, sum: 0, id: nextId };
-                nextId += 1;
-            }
-            insert(node.right, mid + 1, r, pos);
-        }
-    };
-
-    const buildFrame = (message: string): VisualFrame => {
+    const buildFrame = (message: string, codeLine: number): VisualFrame => {
         const nodes: VisualEntity[] = [];
         const edges: VisualEdge[] = [];
         const walk = (node: DNode, parentId: string | null): void => {
@@ -112,53 +91,92 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         walk(root, null);
         return {
-            stepNumber: step,
+            stepNumber: step++,
             entities: nodes,
             edges,
             description: message,
-            codeLineNumber: 2,
+            codeLineNumber: codeLine,
             layout: "tree",
             meta: { nodes: nextId },
         };
     };
 
+    const insert = function* (
+        node: DNode,
+        l: number,
+        r: number,
+        pos: number,
+    ): Generator<VisualFrame, void, unknown> {
+        node.sum += 1;
+        yield buildFrame(`Point ${pos} lies in [${l}, ${r}] – its sum becomes ${node.sum}.`, 3);
+        if (l === r) {
+            yield buildFrame(`Reached leaf ${l} for point ${pos}.`, 4);
+            return;
+        }
+        const mid = Math.floor((l + r) / 2);
+        if (pos <= mid) {
+            yield buildFrame(
+                `Compare ${pos} with midpoint ${mid}: descend left into [${l}, ${mid}].`,
+                1,
+            );
+            if (!node.left) {
+                node.left = { left: null, right: null, sum: 0, id: nextId };
+                nextId += 1;
+                yield buildFrame(`No left child yet – create node ${node.left.id} on demand.`, 2);
+            }
+            yield* insert(node.left, l, mid, pos);
+        } else {
+            yield buildFrame(
+                `Compare ${pos} with midpoint ${mid}: descend right into [${mid + 1}, ${r}].`,
+                1,
+            );
+            if (!node.right) {
+                node.right = { left: null, right: null, sum: 0, id: nextId };
+                nextId += 1;
+                yield buildFrame(`No right child yet – create node ${node.right.id} on demand.`, 2);
+            }
+            yield* insert(node.right, mid + 1, r, pos);
+        }
+    };
+
     // Frame 0: the root only.
-    yield buildFrame("Dynamic segment tree over [0, 15] – only the root exists.");
-    step += 1;
+    yield buildFrame("Dynamic segment tree over [0, 15] – only the root exists.", 0);
 
     for (const pos of inserts) {
-        insert(root, 0, MAX - 1, pos);
-        yield buildFrame(`Inserted ${pos} – created only the O(log MAX) nodes on its path.`);
-        step += 1;
+        yield* insert(root, 0, MAX - 1, pos);
     }
 
     yield buildFrame(
         `Dynamic tree complete – ${nextId} node(s) created lazily, far fewer than the full range.`,
+        5,
     );
 }
 
 /** The Dynamic Segment Tree module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A dynamic segment tree allocates nodes only where updates actually touch a coordinate, so it can represent a huge index range without preallocating it. Nodes are created on demand along the path to an updated point. This is the go-to structure when the coordinate space is enormous but the number of operations is small.",
-        "invariants": [
+        intuition:
+            "A dynamic segment tree allocates nodes only where updates actually touch a coordinate, so it can represent a huge index range without preallocating it. Nodes are created on demand along the path to an updated point. This is the go-to structure when the coordinate space is enormous but the number of operations is small.",
+        invariants: [
             "A node exists only if some update created it.",
             "Each node covers a subinterval of the full coordinate range.",
-            "Internal node values equal the aggregate of their children."
+            "Internal node values equal the aggregate of their children.",
         ],
-        "correctness": "Creating the missing children along an update path extends the tree only where data exists, and recomputing aggregates bottom-up keeps each node correct. A range query that ignores null nodes returns the aggregate of exactly the stored points in range. Answers therefore match a full segment tree over the sparse data.",
-        "complexityRationale": "Each update or query creates or visits O(log MAX) nodes for coordinate bound MAX, giving O(log MAX) time. Total space is O(ops * log MAX) because only touched paths are stored.",
-        "uses": [
+        correctness:
+            "Creating the missing children along an update path extends the tree only where data exists, and recomputing aggregates bottom-up keeps each node correct. A range query that ignores null nodes returns the aggregate of exactly the stored points in range. Answers therefore match a full segment tree over the sparse data.",
+        complexityRationale:
+            "Each update or query creates or visits O(log MAX) nodes for coordinate bound MAX, giving O(log MAX) time. Total space is O(ops * log MAX) because only touched paths are stored.",
+        uses: [
             "Sparse range updates over large coordinates",
             "Competitive programming with 64-bit index spaces",
-            "Event sweeps over sparse time lines"
+            "Event sweeps over sparse time lines",
         ],
-        "references": [
+        references: [
             "Steven Halim, Competitive Programming 3, dynamic segment tree section",
-            "CLRS, Introduction to Algorithms, Chapter 14"
+            "CLRS, Introduction to Algorithms, Chapter 14",
         ],
-        "workedExample": "Over range [0, 15], inserting value 7 creates only the path root, [8,15], [8,11], [8,9], and leaf 7; no other nodes exist. Inserting 3 adds its own path, and a query over [2,7] combines just the nodes that were created."
+        workedExample:
+            "Over range [0, 15], inserting value 7 creates only the path root, [8,15], [8,11], [8,9], and leaf 7; no other nodes exist. Inserting 3 adds its own path, and a query over [2,7] combines just the nodes that were created.",
     },
     id: "dynamic-segment-tree",
     name: "Dynamic Segment Tree",
@@ -168,13 +186,12 @@ const module: AlgorithmModule = {
     visualType: "tree",
     run,
     pseudocode: [
-        "initialize dynamic segment tree with null root",
-        "create child nodes on demand along update path",
-        "compare query range against node interval",
-        "update point by recursing to leaf and recomputing sums",
-        "query range by combining overlapping children",
-        "count created nodes for memory usage",
-        "done: tree holds array values with range query answer",
+        "start with one root node covering the full coordinate range",
+        "descend by comparing the point against the node midpoint",
+        "create the missing child node on demand",
+        "increment the sum on every node along the path",
+        "stop at the leaf that holds the point",
+        "done: report the number of lazily created nodes",
     ],
 };
 

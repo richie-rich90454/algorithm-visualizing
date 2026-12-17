@@ -44,7 +44,7 @@ export function crtSolve(residues: bigint[], moduli: bigint[]): bigint {
     for (let i = 0; i < residues.length; i += 1) {
         const m = moduli[i]!;
         const a = residues[i]!;
-        const delta = ((((a - x) % m) + m) % m * modInverse(product % m, m)) % m;
+        const delta = (((((a - x) % m) + m) % m) * modInverse(product % m, m)) % m;
         x += product * delta;
         product *= m;
         x %= product;
@@ -58,7 +58,11 @@ export interface AsmuthShare {
 }
 
 /** Create one share per moduli entry after the secret modulus m0. */
-export function asmuthBloomShare(secret: bigint, moduli: bigint[], r: bigint): { y: bigint; shares: AsmuthShare[] } {
+export function asmuthBloomShare(
+    secret: bigint,
+    moduli: bigint[],
+    r: bigint,
+): { y: bigint; shares: AsmuthShare[] } {
     const m0 = moduli[0]!;
     const y = secret + r * m0;
     const shares: AsmuthShare[] = [];
@@ -114,14 +118,15 @@ function makeCells(values: string[], activeRow: number): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { secret?: number; moduli?: number[]; threshold?: number; r?: number } | null
-    ) ?? {};
-    const moduli = (Array.isArray(task.moduli) && task.moduli.length >= 3
-        ? task.moduli
-        : [7, 11, 13, 17]).map((m) => BigInt(m));
+    const task =
+        (input as { secret?: number; moduli?: number[]; threshold?: number; r?: number } | null) ??
+        {};
+    const moduli = (
+        Array.isArray(task.moduli) && task.moduli.length >= 3 ? task.moduli : [7, 11, 13, 17]
+    ).map((m) => BigInt(m));
     const secret = BigInt(typeof task.secret === "number" ? task.secret : 5) % moduli[0]!;
-    const threshold = typeof task.threshold === "number" ? Math.max(2, Math.floor(task.threshold)) : 2;
+    const threshold =
+        typeof task.threshold === "number" ? Math.max(2, Math.floor(task.threshold)) : 2;
     const M = moduli.slice(1).reduce((product, m) => product * m, 1n);
     // Any t shares must uniquely determine y, so y stays below the product of
     // the smallest t share moduli, not the product of all of them.
@@ -152,13 +157,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 0;
-    set(0, secret); set(1, moduli[0]!); set(2, r); set(3, y);
+    set(0, secret);
+    set(1, moduli[0]!);
+    set(2, r);
+    yield {
+        stepNumber: step,
+        entities: makeCells(values, 2),
+        edges: [],
+        description: `Choose secret ${secret} below m0 = ${moduli[0]} and random r = ${r}.`,
+        codeLineNumber: 0,
+        layout: "grid",
+        meta: metaBase,
+    };
+    step += 1;
+
+    set(3, y);
     yield {
         stepNumber: step,
         entities: makeCells(values, 3),
         edges: [],
-        description: `Hide secret ${secret} in y = ${secret} + ${r} times ${moduli[0]} = ${y}, below the ${threshold}-share bound ${bound}.`,
-        codeLineNumber: 0,
+        description: `Hide the secret in y = ${secret} + ${r} times ${moduli[0]} = ${y}, below the ${threshold}-share bound ${bound}.`,
+        codeLineNumber: 1,
         layout: "grid",
         meta: metaBase,
     };
@@ -170,7 +189,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(values, 4 + shares.length - 1),
         edges: [],
         description: `Computed ${shares.length} share(s) by reducing y modulo each larger coprime modulus.`,
-        codeLineNumber: 1,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: metaBase,
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(values, 3),
+        edges: [],
+        description: `CRT over ${threshold} share(s) reconstructs y = ${y}.`,
+        codeLineNumber: 3,
         layout: "grid",
         meta: metaBase,
     };
@@ -181,8 +211,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(values, LABELS.length - 1),
         edges: [],
-        description: `Reconstructed with ${threshold} share(s): CRT recovers y = ${y}, and y modulo m0 gives secret ${recovered}.`,
-        codeLineNumber: 3,
+        description: `Reduce y modulo m0: ${y} modulo ${moduli[0]} gives secret ${recovered}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: metaBase,
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(values, -1),
+        edges: [],
+        description: `Done: ${shares.length} share(s) issued and secret ${recovered} recovered.`,
+        codeLineNumber: 5,
         layout: "grid",
         meta: metaBase,
     };
@@ -222,10 +263,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "choose pairwise coprime moduli m0 smaller than m1 through mn",
-        "pick a secret below m0 and a random r so y is below the share product",
-        "set y to secret plus r times m0",
+        "pick a secret below m0 and a random r, then set y = secret + r times m0",
         "give each participant y reduced modulo their own modulus",
-        "collect at least t shares and solve the CRT system",
+        "collect at least t shares and solve the CRT system for y",
         "reduce the recovered y modulo m0 to reveal the secret",
         "done: report the shares and the recovered secret",
     ],

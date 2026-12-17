@@ -34,11 +34,24 @@ function parityAt(bits: number[], positions: number[]): number {
 /** The Hamming(7,4) code module. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { bits?: number[]; errorBit?: number } | null) ?? {};
-    const raw = Array.isArray(task.bits) ? task.bits.map((bit) => (Number(bit) ? 1 : 0)) : [1, 0, 1, 1];
+    const raw = Array.isArray(task.bits)
+        ? task.bits.map((bit) => (Number(bit) ? 1 : 0))
+        : [1, 0, 1, 1];
     const data = [raw[0] ?? 0, raw[1] ?? 0, raw[2] ?? 0, raw[3] ?? 0];
-    const errorBit = typeof task.errorBit === "number" ? Math.max(-1, Math.min(7, Math.floor(task.errorBit))) : 2;
+    const errorBit =
+        typeof task.errorBit === "number"
+            ? Math.max(-1, Math.min(7, Math.floor(task.errorBit)))
+            : 2;
 
-    const codeword = [0, 0, data[0] as number, 0, data[1] as number, data[2] as number, data[3] as number];
+    const codeword = [
+        0,
+        0,
+        data[0] as number,
+        0,
+        data[1] as number,
+        data[2] as number,
+        data[3] as number,
+    ];
     let emitStep = 0;
     const bars = (highlight: Set<number>, states: Map<number, EntityState>): VisualEntity[] =>
         codeword.map((bit, index) => ({
@@ -46,12 +59,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             type: "bar" as const,
             label: String(bit),
             value: bit,
-            state: (states.get(index) ?? (highlight.has(index) ? "comparing" : "idle")) as EntityState,
+            state: (states.get(index) ??
+                (highlight.has(index) ? "comparing" : "idle")) as EntityState,
             x: 0,
             y: 0,
             width: 0,
             height: 0,
-            metadata: { position: index + 1, role: [1, 2, 4].includes(index + 1) ? "parity" : "data" },
+            metadata: {
+                position: index + 1,
+                role: [1, 2, 4].includes(index + 1) ? "parity" : "data",
+            },
         }));
 
     const emit = (
@@ -70,16 +87,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { data: data.slice(), codeword: codeword.slice(), errorBit, ...extra },
     });
 
-    yield emit(`Placed the four data bits at positions 3, 5, 6 and 7.`, 0, new Set([2, 4, 5, 6]), new Map());
+    yield emit(
+        `Placed the four data bits at positions 3, 5, 6 and 7.`,
+        0,
+        new Set([2, 4, 5, 6]),
+        new Map(),
+    );
     codeword[0] = parityAt(codeword, [1, 3, 5, 7]);
-    yield emit(`Parity bit 1 covers positions 1, 3, 5, 7 and is ${codeword[0]}.`, 1, new Set([0, 2, 4, 6]), new Map());
+    yield emit(
+        `Parity bit 1 covers positions 1, 3, 5, 7 and is ${codeword[0]}.`,
+        1,
+        new Set([0, 2, 4, 6]),
+        new Map(),
+    );
     codeword[1] = parityAt(codeword, [2, 3, 6, 7]);
-    yield emit(`Parity bit 2 covers positions 2, 3, 6, 7 and is ${codeword[1]}.`, 2, new Set([1, 2, 5, 6]), new Map());
+    yield emit(
+        `Parity bit 2 covers positions 2, 3, 6, 7 and is ${codeword[1]}.`,
+        2,
+        new Set([1, 2, 5, 6]),
+        new Map(),
+    );
     codeword[3] = parityAt(codeword, [4, 5, 6, 7]);
-    yield emit(`Parity bit 4 covers positions 4, 5, 6, 7 and is ${codeword[3]}.`, 3, new Set([3, 4, 5, 6]), new Map());
+    yield emit(
+        `Parity bit 4 covers positions 4, 5, 6, 7 and is ${codeword[3]}.`,
+        3,
+        new Set([3, 4, 5, 6]),
+        new Map(),
+    );
 
     const transmitted = codeword.slice();
-    if (errorBit >= 1 && errorBit <= 7) transmitted[errorBit - 1] = (transmitted[errorBit - 1] as number) ^ 1;
+    if (errorBit >= 1 && errorBit <= 7)
+        transmitted[errorBit - 1] = (transmitted[errorBit - 1] as number) ^ 1;
     for (let i = 0; i < 7; i += 1) codeword[i] = transmitted[i] as number;
     const corruptStates = new Map<number, EntityState>();
     if (errorBit >= 1 && errorBit <= 7) corruptStates.set(errorBit - 1, "error");
@@ -105,16 +143,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { transmitted: transmitted.slice(), syndrome },
     );
 
-    if (syndrome >= 1 && syndrome <= 7) codeword[syndrome - 1] = (codeword[syndrome - 1] as number) ^ 1;
+    if (syndrome >= 1 && syndrome <= 7)
+        codeword[syndrome - 1] = (codeword[syndrome - 1] as number) ^ 1;
     const correctedStates = new Map<number, EntityState>();
     for (let i = 0; i < 7; i += 1) correctedStates.set(i, "sorted");
-    const corrected = [codeword[2] as number, codeword[4] as number, codeword[5] as number, codeword[6] as number];
+    const corrected = [
+        codeword[2] as number,
+        codeword[4] as number,
+        codeword[5] as number,
+        codeword[6] as number,
+    ];
     yield emit(
         `After correction the codeword is ${codeword.join("")} and the four data bits are ${corrected.join("")}.`,
-        7,
+        6,
         new Set(),
         correctedStates,
-        { transmitted: transmitted.slice(), syndrome, corrected, syndromeValid: data.every((bit, i) => bit === corrected[i]) },
+        {
+            transmitted: transmitted.slice(),
+            syndrome,
+            corrected,
+            syndromeValid: data.every((bit, i) => bit === corrected[i]),
+        },
     );
 }
 
@@ -158,8 +207,7 @@ const module: AlgorithmModule = {
         "set parity bit 4 for even parity over positions 4, 5, 6, 7",
         "flip the indicated bit to simulate transmission noise",
         "recompute the three checks to form the syndrome",
-        "if the syndrome is nonzero, flip that bit to correct it",
-        "done: report the corrected four data bits",
+        "done: if the syndrome is nonzero flip that bit, then report the corrected data bits",
     ],
 };
 

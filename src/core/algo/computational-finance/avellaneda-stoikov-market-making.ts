@@ -62,9 +62,13 @@ const round6 = (value: number): number => Number(value.toFixed(6));
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const mids = Array.isArray(task.mids) && task.mids.length >= 2
-        ? task.mids.map(Number).filter((v) => Number.isFinite(v)).slice(0, 40)
-        : [...DEFAULT_MIDS];
+    const mids =
+        Array.isArray(task.mids) && task.mids.length >= 2
+            ? task.mids
+                  .map(Number)
+                  .filter((v) => Number.isFinite(v))
+                  .slice(0, 40)
+            : [...DEFAULT_MIDS];
     const path = mids.length >= 2 ? mids : [...DEFAULT_MIDS];
     const sigma = clampNumber(task.sigma, DEFAULTS.sigma, 0.01, 10);
     const horizon = clampNumber(task.horizon, DEFAULTS.horizon, 0.01, 10);
@@ -72,7 +76,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const kappa = clampNumber(task.kappa, DEFAULTS.kappa, 0.01, 10);
     const steps = path.length - 1;
 
-    let inventory = Math.trunc(clampNumber(task.initialInventory, DEFAULTS.initialInventory, -10, 10));
+    let inventory = Math.trunc(
+        clampNumber(task.initialInventory, DEFAULTS.initialInventory, -10, 10),
+    );
     let cash = 0;
     const bidHistory: number[] = [];
     const askHistory: number[] = [];
@@ -83,7 +89,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     let current = -1;
 
-    const frame = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = Array.from({ length: steps }, (_unused, index) => {
             const value = inventoryHistory[index] ?? 0;
             let state: EntityState = "idle";
@@ -143,8 +153,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             { reservation: round6(reservation) },
         );
 
-        const halfSpread = (gamma * sigma * sigma * tau + (2 / gamma) * Math.log(1 + gamma / kappa)) / 2;
-        yield frame(`Optimal half-spread h = ${halfSpread.toFixed(4)}.`, 4, { halfSpread: round6(halfSpread) });
+        const halfSpread =
+            (gamma * sigma * sigma * tau + (2 / gamma) * Math.log(1 + gamma / kappa)) / 2;
+        yield frame(`Optimal half-spread h = ${halfSpread.toFixed(4)}.`, 4, {
+            halfSpread: round6(halfSpread),
+        });
 
         const bid = reservation - halfSpread;
         const ask = reservation + halfSpread;
@@ -152,32 +165,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         askHistory.push(ask);
         reservationHistory.push(reservation);
         spreadHistory.push(ask - bid);
-        yield frame(`Quote bid ${bid.toFixed(4)} and ask ${ask.toFixed(4)}.`, 5, {
+        yield frame(`Quote bid ${bid.toFixed(4)} and ask ${ask.toFixed(4)}.`, 4, {
             bid: round6(bid),
             ask: round6(ask),
         });
 
         const next = path[t + 1] as number;
-        yield frame(`Mid advances from ${path[t]} to ${next}.`, 6, { next });
+        yield frame(`Mid advances from ${path[t]} to ${next}.`, 4, { next });
 
         if (next >= ask) {
             inventory -= 1;
             cash += ask;
-            yield frame(`Mid ${next} reaches the ask: sold at ${ask.toFixed(4)}, inventory ${inventory}.`, 7, {
-                fill: "sell",
-                price: round6(ask),
-            });
+            yield frame(
+                `Mid ${next} reaches the ask: sold at ${ask.toFixed(4)}, inventory ${inventory}.`,
+                4,
+                {
+                    fill: "sell",
+                    price: round6(ask),
+                },
+            );
         } else if (next <= bid) {
             inventory += 1;
             cash -= bid;
-            yield frame(`Mid ${next} reaches the bid: bought at ${bid.toFixed(4)}, inventory ${inventory}.`, 7, {
-                fill: "buy",
-                price: round6(bid),
-            });
+            yield frame(
+                `Mid ${next} reaches the bid: bought at ${bid.toFixed(4)}, inventory ${inventory}.`,
+                4,
+                {
+                    fill: "buy",
+                    price: round6(bid),
+                },
+            );
         } else {
-            yield frame(`Mid ${next} stays inside the quotes: no fill, inventory ${inventory}.`, 7, {
-                fill: "none",
-            });
+            yield frame(
+                `Mid ${next} stays inside the quotes: no fill, inventory ${inventory}.`,
+                4,
+                {
+                    fill: "none",
+                },
+            );
         }
 
         inventoryHistory.push(inventory);
@@ -188,7 +213,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const pnl = cash + inventory * (path[path.length - 1] as number);
     yield frame(
         `Done: inventory ${inventory}, cash ${cash.toFixed(4)}, mark-to-market PnL ${pnl.toFixed(4)}.`,
-        8,
+        5,
         { finalInventory: inventory, pnl: round6(pnl) },
     );
 }
@@ -213,10 +238,7 @@ const module: AlgorithmModule = {
         "for each quoting step t",
         "tau <- T · (steps - t) / steps, the time left",
         "r <- s - q · gamma · sigma^2 · tau, the reservation price",
-        "h <- (gamma · sigma^2 · tau + (2 / gamma) · ln(1 + gamma / kappa)) / 2",
-        "quote bid <- r - h and ask <- r + h",
-        "advance the mid price s to the next value",
-        "if s >= ask then sell (q <- q - 1); if s <= bid then buy (q <- q + 1)",
+        "h <- (gamma · sigma^2 · tau + (2 / gamma) · ln(1 + gamma / kappa)) / 2; quote bid <- r - h and ask <- r + h; advance the mid price s to the next value; if s >= ask then sell (q <- q - 1); if s <= bid then buy (q <- q + 1)",
         "done: report the final inventory, cash, and PnL",
     ],
     education: {

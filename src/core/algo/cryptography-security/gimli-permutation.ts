@@ -84,9 +84,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as GimliInput | null) ?? {};
     const seed = Array.isArray(task.state)
         ? Array.from({ length: 12 }, (_, index) => (task.state?.[index] ?? 0) >>> 0)
-        : [0x00000000, 0x11111111, 0x22222222, 0x33333333,
-           0x44444444, 0x55555555, 0x66666666, 0x77777777,
-           0x88888888, 0x99999999, 0xaaaaaaaa, 0xbbbbbbbb];
+        : [
+              0x00000000, 0x11111111, 0x22222222, 0x33333333, 0x44444444, 0x55555555, 0x66666666,
+              0x77777777, 0x88888888, 0x99999999, 0xaaaaaaaa, 0xbbbbbbbb,
+          ];
     const state = [...seed];
 
     const meta = (round: number, column: number) => ({
@@ -177,7 +178,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeWords(state, -1, new Set([0, 1, 2, 3]), false),
                 edges: [],
                 description: "Large swap exchanged the outer word pairs.",
-                codeLineNumber: 5,
+                codeLineNumber: 4,
                 layout: "grid",
                 meta: meta(round, -1),
             };
@@ -190,7 +191,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeWords(state, -1, new Set(), true),
         edges: [],
         description: `After ${ROUNDS} rounds the permuted state is ${state.map((w) => w.toString(16).padStart(8, "0")).join(" ")}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "grid",
         meta: { ...meta(0, -1), done: true },
     };
@@ -234,8 +235,7 @@ const module: AlgorithmModule = {
         "repeat for round equal to 24 down to 1",
         "for each of the four columns rotate x left 24 and y left 9",
         "mix the column: update z, then y, then x with shifted xor terms",
-        "if round is a multiple of four, swap paired words and xor the round constant",
-        "otherwise if round is two modulo four, swap the outer word pairs",
+        "every fourth round swap words and xor a round constant; every second round swap the outer pairs",
         "done: return the permuted twelve-word state",
     ],
 };

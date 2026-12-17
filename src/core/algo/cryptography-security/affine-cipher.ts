@@ -63,7 +63,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const transform = (value: number): number =>
         mode === "encrypt"
             ? (key * value + b) % ALPHABET_LENGTH
-            : ((key * (value - b)) % ALPHABET_LENGTH + ALPHABET_LENGTH) % ALPHABET_LENGTH;
+            : (((key * (value - b)) % ALPHABET_LENGTH) + ALPHABET_LENGTH) % ALPHABET_LENGTH;
 
     const chars = [...text];
     const output: string[] = [];
@@ -93,6 +93,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { a, b, aInv, mode, output: "", validMultiplier: gcd(requestedA, 26) === 1 },
     };
     let step = 1;
+    yield {
+        stepNumber: step,
+        entities: entities(),
+        edges: [],
+        description: `a=${a} is coprime with 26, so its inverse is ${aInv}${mode === "decrypt" ? " (used to decrypt)" : " (used if we decrypt)"}.`,
+        codeLineNumber: 1,
+        layout: "text",
+        meta: { a, b, aInv, mode, output: "", validMultiplier: gcd(requestedA, 26) === 1 },
+    };
+    step += 1;
     for (let i = 0; i < chars.length; i += 1) {
         const ch = chars[i] as string;
         const upper = ch.toUpperCase();
@@ -101,17 +111,64 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const mapped = isLetter ? String.fromCharCode(65 + transform(code)) : ch;
         output.push(mapped);
         states.clear();
+        if (!isLetter) {
+            states.set(i, "active");
+            yield {
+                stepNumber: step,
+                entities: entities(),
+                edges: [],
+                description: `Character ${JSON.stringify(ch)} is not a letter, so it is copied unchanged.`,
+                codeLineNumber: 2,
+                layout: "text",
+                meta: {
+                    a,
+                    b,
+                    aInv,
+                    mode,
+                    output: output.join(""),
+                    index: i,
+                    validMultiplier: gcd(requestedA, 26) === 1,
+                },
+            };
+            step += 1;
+            continue;
+        }
+        states.set(i, "comparing");
+        yield {
+            stepNumber: step,
+            entities: entities(),
+            edges: [],
+            description: `Letter ${ch} is number ${code} in 0..25.`,
+            codeLineNumber: 3,
+            layout: "text",
+            meta: {
+                a,
+                b,
+                aInv,
+                mode,
+                output: output.join(""),
+                index: i,
+                validMultiplier: gcd(requestedA, 26) === 1,
+            },
+        };
+        step += 1;
         states.set(i, "active");
         yield {
             stepNumber: step,
             entities: entities(),
             edges: [],
-            description: isLetter
-                ? `Letter ${ch} is ${code}; ${mode === "encrypt" ? "a*p+b" : "inverse(a)*(c-b)"} gives ${transform(code)}, or ${mapped}.`
-                : `Character ${JSON.stringify(ch)} is not a letter, so it is copied unchanged.`,
-            codeLineNumber: isLetter ? (mode === "encrypt" ? 5 : 6) : 3,
+            description: `${mode === "encrypt" ? "a*p+b" : "inverse(a)*(c-b)"} maps ${code} to ${transform(code)}, or ${mapped}.`,
+            codeLineNumber: 4,
             layout: "text",
-            meta: { a, b, aInv, mode, output: output.join(""), index: i, validMultiplier: gcd(requestedA, 26) === 1 },
+            meta: {
+                a,
+                b,
+                aInv,
+                mode,
+                output: output.join(""),
+                index: i,
+                validMultiplier: gcd(requestedA, 26) === 1,
+            },
         };
         step += 1;
     }
@@ -120,9 +177,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: entities(),
         edges: [],
         description: `Affine ${mode} complete: "${output.join("")}".`,
-        codeLineNumber: 8,
+        codeLineNumber: 5,
         layout: "text",
-        meta: { a, b, aInv, mode, output: output.join(""), validMultiplier: gcd(requestedA, 26) === 1 },
+        meta: {
+            a,
+            b,
+            aInv,
+            mode,
+            output: output.join(""),
+            validMultiplier: gcd(requestedA, 26) === 1,
+        },
     };
 }
 
@@ -145,10 +209,7 @@ const module: AlgorithmModule = {
             "The multiplicative layer inside more complex classical ciphers",
             "Understanding why key spaces and invertibility matter in cryptography",
         ],
-        references: [
-            "Kahn, The Codebreakers",
-            "Wikipedia, Affine cipher",
-        ],
+        references: ["Kahn, The Codebreakers", "Wikipedia, Affine cipher"],
         workedExample:
             "With a=5 and b=8 the letter A (0) maps to 8, or I, and B (1) maps to 13, or N. Since the inverse of 5 modulo 26 is 21, decrypting I computes 21*(8-8)=0 and returns A.",
     },
@@ -161,14 +222,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "choose a multiplier coprime with 26 and a shift b",
-        "compute the modular inverse of the multiplier",
-        "for each character of the message",
+        "compute the modular inverse of the multiplier for decryption",
         "copy non-letters unchanged",
         "convert each letter to a number from 0 to 25",
-        "encrypt with (a * p + b) modulo 26",
-        "decrypt with inverse(a) * (c - b) modulo 26",
-        "convert back to a letter and append it",
-        "done: return the transformed message",
+        "encrypt with (a * p + b) or decrypt with inverse(a) * (c - b), modulo 26",
+        "done: convert back to letters and return the message",
     ],
 };
 

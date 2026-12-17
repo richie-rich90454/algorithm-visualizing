@@ -149,18 +149,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const current = nodes.map((n) => ({ ...n }));
     let found = false;
     let currentValue = values[0];
+    let comparisons = 0;
 
     for (let guard = 0; guard < values.length; guard += 1) {
         const idx = current.findIndex((n) => n.label === String(currentValue));
         if (idx >= 0) {
             current[idx] = { ...current[idx], state: "comparing" };
         }
+        comparisons += 1;
         yield {
             stepNumber: step,
             entities: current,
             edges: edges.map((e) => ({ ...e })),
             description: `Comparing ${search} with ${currentValue}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "tree",
             meta: { size: values.length },
         };
@@ -203,14 +205,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             currentValue = Number(current.find((n) => n.id === rightTarget)?.label ?? currentValue);
         }
+        yield {
+            stepNumber: step,
+            entities: current,
+            edges: edges.map((e) => ({ ...e })),
+            description: `Follow the guided path to ${currentValue}.`,
+            codeLineNumber: 2,
+            layout: "tree",
+            meta: { size: values.length },
+        };
+        step += 1;
     }
 
     yield {
         stepNumber: step,
         entities: current,
         edges: edges.map((e) => ({ ...e })),
-        description: found ? `Found ${search} in the BST!` : `${search} is not in the tree.`,
-        codeLineNumber: 6,
+        description: `${comparisons} comparison(s) along the search path; ${found ? "key found" : "key absent"}.`,
+        codeLineNumber: 3,
+        layout: "tree",
+        meta: { found, comparisons },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: current,
+        edges: edges.map((e) => ({ ...e })),
+        description: found
+            ? `Done: found ${search} in the BST.`
+            : `Done: ${search} is not in the tree.`,
+        codeLineNumber: 4,
         layout: "tree",
         meta: { found },
     };
@@ -218,26 +242,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The BST module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A binary search tree keeps every left-subtree key smaller than the node and every right-subtree key larger. A search compares the target with the current node and discards half the remaining tree at each step. Insert and delete are guided by the same comparisons, so cost is proportional to tree height.",
-        "invariants": [
+        intuition:
+            "A binary search tree keeps every left-subtree key smaller than the node and every right-subtree key larger. A search compares the target with the current node and discards half the remaining tree at each step. Insert and delete are guided by the same comparisons, so cost is proportional to tree height.",
+        invariants: [
             "For any node, all left keys are smaller and all right keys are larger.",
             "Inorder traversal yields keys in sorted order.",
-            "Search follows exactly one root-to-leaf path."
+            "Search follows exactly one root-to-leaf path.",
         ],
-        "correctness": "Because the subtree ranges are disjoint, if the target is smaller than the node it can only be in the left subtree, and similarly for larger. Following that rule reaches the target if it exists. Insertion attaches a new leaf in the gap where the key belongs, preserving the ordering for every ancestor.",
-        "complexityRationale": "Each operation follows a single path of length equal to height h, so time is O(h): O(log n) when balanced, O(n) when degenerate. One node per key gives O(n) space.",
-        "uses": [
+        correctness:
+            "Because the subtree ranges are disjoint, if the target is smaller than the node it can only be in the left subtree, and similarly for larger. Following that rule reaches the target if it exists. Insertion attaches a new leaf in the gap where the key belongs, preserving the ordering for every ancestor.",
+        complexityRationale:
+            "Each operation follows a single path of length equal to height h, so time is O(h): O(log n) when balanced, O(n) when degenerate. One node per key gives O(n) space.",
+        uses: [
             "In-memory ordered sets and maps",
             "Symbol tables and language runtime indexes",
-            "Basis for AVL, red-black, and splay trees"
+            "Basis for AVL, red-black, and splay trees",
         ],
-        "references": [
+        references: [
             "CLRS, Introduction to Algorithms, Chapter 12",
-            "Robert Sedgewick and Kevin Wayne, Algorithms, Section 3.2"
+            "Robert Sedgewick and Kevin Wayne, Algorithms, Section 3.2",
         ],
-        "workedExample": "Insert 8, 3, 10, 1, 6, 14: 8 is root, 3 and 10 its children, then 1 and 6 under 3 and 14 under 10. Searching 6 compares with 8, goes left to 3, then right to 6 and succeeds. Searching 7 follows the same path but reaches an empty right child of 6 and fails."
+        workedExample:
+            "Insert 8, 3, 10, 1, 6, 14: 8 is root, 3 and 10 its children, then 1 and 6 under 3 and 14 under 10. Searching 6 compares with 8, goes left to 3, then right to 6 and succeeds. Searching 7 follows the same path but reaches an empty right child of 6 and fails.",
     },
     id: "bst",
     name: "Binary Search Tree",
@@ -247,13 +274,11 @@ const module: AlgorithmModule = {
     visualType: "tree",
     run,
     pseudocode: [
-        "initialize empty binary search tree with null root",
-        "compare insert key against node and go left if smaller else right",
-        "attach new leaf where child pointer is null",
-        "compare search key against node along guided path",
+        "initialize the BST and insert each value by comparison, attaching leaves",
+        "compare the search key against the current node, counting comparisons",
         "move left on smaller and right on larger",
-        "count comparisons along search path",
-        "done: BST holds values with search found answer",
+        "report the comparison count and whether the key was found",
+        "done: BST holds values with search answer",
     ],
 };
 

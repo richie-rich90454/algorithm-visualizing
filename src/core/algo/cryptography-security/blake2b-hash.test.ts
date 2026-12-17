@@ -8,12 +8,11 @@ import mod from "./blake2b-hash";
 import type { VisualFrame } from "@/types";
 
 const IV = [
-    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
-    0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
 ];
 
 function checkFrames(frames: VisualFrame[], rounds: number): void {
-    expect(frames.length).toBe(rounds + 2);
+    expect(frames.length).toBe(rounds * 2 + 5);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -105,7 +104,7 @@ describe("Blake2bHash", () => {
             mix(1, 6, 11, 12, m[10], m[11]);
             mix(2, 7, 8, 13, m[12], m[13]);
             mix(3, 4, 9, 14, m[14], m[15]);
-            expect(frames[r]?.meta["v"]).toEqual([...v]);
+            expect(frames[2 * r + 2]?.meta["v"]).toEqual([...v]);
         }
     });
 

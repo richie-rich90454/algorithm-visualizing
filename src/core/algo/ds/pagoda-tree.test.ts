@@ -34,11 +34,11 @@ describe("Pagoda Tree", () => {
         const frames = [...mod.run(input)];
         checkFrames(frames);
         const expected = [...input.values].sort((a, b) => a - b);
-        const extracted: number[] = [];
-        for (let i = 0; i < expected.length; i += 1) {
-            extracted.push(rootValue(frames[i] as VisualFrame));
-        }
+        const extracted = frames
+            .filter((frame) => frame.codeLineNumber === 6)
+            .map((frame) => frame.meta["removed"]);
         expect(extracted).toEqual(expected);
+        expect(rootValue(frames[0] as VisualFrame)).toBe(expected[0]);
         expect(frames[frames.length - 1]?.meta["output"]).toEqual(expected);
     });
 
@@ -46,8 +46,9 @@ describe("Pagoda Tree", () => {
         for (const values of [[4, 4, 1, 9, 2], [7], [3, 6, 2, 8, 5, 1]]) {
             const frames = [...mod.run({ values })];
             checkFrames(frames);
-            const extracted: number[] = [];
-            for (let i = 0; i < values.length; i += 1) extracted.push(rootValue(frames[i] as VisualFrame));
+            const extracted = frames
+                .filter((frame) => frame.codeLineNumber === 6)
+                .map((frame) => frame.meta["removed"]);
             expect(extracted).toEqual([...values].sort((a, b) => a - b));
         }
     });

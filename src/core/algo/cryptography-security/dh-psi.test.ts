@@ -8,7 +8,7 @@ import mod, { GENERATOR, PRIME, dhPsi, hashExponent, modPow } from "./dh-psi";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[]): void {
-    expect(frames.length).toBe(4);
+    expect(frames.length).toBe(5);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -44,7 +44,10 @@ describe("DH-based PSI (toy field)", () => {
     it("matches a brute-force naive intersection across random sets", () => {
         for (let trial = 0; trial < 120; trial += 1) {
             const client = Array.from({ length: trial % 7 }, (_, i) => (trial * 13 + i * 17) % 60);
-            const server = Array.from({ length: trial % 5 }, (_, i) => (trial * 7 + i * 23 + 3) % 60);
+            const server = Array.from(
+                { length: trial % 5 },
+                (_, i) => (trial * 7 + i * 23 + 3) % 60,
+            );
             const a = 3 + (trial % 41);
             const b = 5 + (trial % 37);
             const result = dhPsi(client, server, a, b);
@@ -72,10 +75,20 @@ describe("DH-based PSI (toy field)", () => {
     });
 
     it("emits well-formed frames matching a fresh run", () => {
-        const input = mod.defaultInput as { clientItems: number[]; serverItems: number[]; clientSecret: number; serverSecret: number };
+        const input = mod.defaultInput as {
+            clientItems: number[];
+            serverItems: number[];
+            clientSecret: number;
+            serverSecret: number;
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames);
-        const expected = dhPsi(input.clientItems, input.serverItems, input.clientSecret, input.serverSecret).intersection;
+        const expected = dhPsi(
+            input.clientItems,
+            input.serverItems,
+            input.clientSecret,
+            input.serverSecret,
+        ).intersection;
         expect(frames[frames.length - 1]!.meta["intersection"]).toEqual(expected);
     });
 
@@ -83,7 +96,7 @@ describe("DH-based PSI (toy field)", () => {
         const gen = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of gen) count += 1;
-        expect(count).toBe(4);
+        expect(count).toBe(5);
         expect(gen.next().done).toBe(true);
     });
 });

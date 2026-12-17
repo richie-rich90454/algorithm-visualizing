@@ -8,7 +8,7 @@ import mod, { challenge, jPake, modPow, schnorrProve, schnorrVerify } from "./j-
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[]): void {
-    expect(frames.length).toBe(4);
+    expect(frames.length).toBe(5);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -37,8 +37,12 @@ describe("J-PAKE algebraic core (toy)", () => {
             const proof = schnorrProve(secret, "alice-1", nonce);
             expect(schnorrVerify(proof, "alice-1")).toBe(true);
             expect(schnorrVerify(proof, "alice-2")).toBe(false);
-            expect(schnorrVerify({ ...proof, response: (proof.response + 1) % 1008 }, "alice-1")).toBe(false);
-            expect(schnorrVerify({ ...proof, challenge: (proof.challenge % 1007) + 1 }, "alice-1")).toBe(false);
+            expect(
+                schnorrVerify({ ...proof, response: (proof.response + 1) % 1008 }, "alice-1"),
+            ).toBe(false);
+            expect(
+                schnorrVerify({ ...proof, challenge: (proof.challenge % 1007) + 1 }, "alice-1"),
+            ).toBe(false);
             expect(schnorrVerify({ ...proof, key: (proof.key % 1008) + 1 }, "alice-1")).toBe(false);
         }
     });
@@ -60,10 +64,20 @@ describe("J-PAKE algebraic core (toy)", () => {
     });
 
     it("emits well-formed frames matching a fresh run", () => {
-        const input = mod.defaultInput as { aliceSecrets: number[]; bobSecrets: number[]; nonces: number[] };
+        const input = mod.defaultInput as {
+            aliceSecrets: number[];
+            bobSecrets: number[];
+            nonces: number[];
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames);
-        const expected = jPake(input.aliceSecrets[0]!, input.aliceSecrets[1]!, input.bobSecrets[0]!, input.bobSecrets[1]!, input.nonces);
+        const expected = jPake(
+            input.aliceSecrets[0]!,
+            input.aliceSecrets[1]!,
+            input.bobSecrets[0]!,
+            input.bobSecrets[1]!,
+            input.nonces,
+        );
         expect(frames[frames.length - 1]!.meta["aliceSecret"]).toBe(expected.aliceSecret);
         expect(frames[frames.length - 1]!.meta["bobSecret"]).toBe(expected.bobSecret);
     });
@@ -72,7 +86,7 @@ describe("J-PAKE algebraic core (toy)", () => {
         const gen = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of gen) count += 1;
-        expect(count).toBe(4);
+        expect(count).toBe(5);
         expect(gen.next().done).toBe(true);
     });
 });
