@@ -88,11 +88,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             values?: number[];
         } | null) ?? {};
     const gridDim =
-        typeof task.gridDim === "number" && task.gridDim > 0 ? Math.floor(task.gridDim) : 2;
+        typeof task.gridDim === "number" && task.gridDim > 0
+            ? Math.min(8, Math.floor(task.gridDim))
+            : 2;
     const blockDim =
-        typeof task.blockDim === "number" && task.blockDim > 0 ? Math.floor(task.blockDim) : 8;
+        typeof task.blockDim === "number" && task.blockDim > 0
+            ? Math.min(64, Math.floor(task.blockDim))
+            : 8;
     const warpSize =
-        typeof task.warpSize === "number" && task.warpSize > 0 ? Math.floor(task.warpSize) : 4;
+        typeof task.warpSize === "number" && task.warpSize > 0
+            ? Math.min(32, Math.floor(task.warpSize))
+            : 4;
     const total = gridDim * blockDim;
     const values: number[] =
         Array.isArray(task.values) && task.values.length === total

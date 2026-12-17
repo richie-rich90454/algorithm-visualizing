@@ -18,4 +18,9 @@ describe("NewtonRaphsonRoot", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("oracle: iterates converge to sqrt(2)", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]!.meta?.x as number).toBeCloseTo(Math.SQRT2, 5);
+    });
 });

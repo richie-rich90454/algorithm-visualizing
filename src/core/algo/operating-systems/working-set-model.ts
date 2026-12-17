@@ -43,7 +43,7 @@ function normalize(input: unknown): WorkingSetSetup {
     const task = (input as WorkingSetInput | null) ?? {};
     const window = Math.max(1, Math.floor(task.window ?? 4));
     const accesses = Array.isArray(task.accesses)
-        ? task.accesses.map((value) => Math.floor(Number(value) || 0))
+        ? task.accesses.map((value) => Math.floor(Number(value) || 0)).slice(0, 32)
         : [1, 2, 3, 1, 4, 5, 1, 2, 3, 4, 5, 1];
     const pages = [...new Set(accesses)].sort((a, b) => a - b);
     return { window, accesses, pages };
@@ -121,7 +121,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(0, `Window ${window} over ${accesses.length} reference(s) to ${pages.length} distinct page(s).`, -1);
+    yield frame(
+        0,
+        `Window ${window} over ${accesses.length} reference(s) to ${pages.length} distinct page(s).`,
+        -1,
+    );
 
     for (let time = 0; time < accesses.length; time += 1) {
         const page = accesses[time] ?? 0;
@@ -151,7 +155,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
     }
 
-    yield frame(5, `Done. ${hits} hit(s), ${faults} fault(s); final working set {${resident().join(", ")}}.`, -1);
+    yield frame(
+        5,
+        `Done. ${hits} hit(s), ${faults} fault(s); final working set {${resident().join(", ")}}.`,
+        -1,
+    );
 }
 
 /** The working-set model module. */

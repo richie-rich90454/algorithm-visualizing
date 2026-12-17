@@ -18,4 +18,16 @@ describe("TabuSearch", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("oracle: best solution improves and is consistent", () => {
+        let prev = Infinity;
+        for (const frame of mod.run(mod.defaultInput)) {
+            const best = frame.meta?.best as number;
+            const fit = frame.meta?.bestFit as number;
+            expect(fit).toBe((best - 2) ** 2);
+            expect(fit).toBeLessThanOrEqual(prev);
+            prev = fit;
+        }
+        expect(prev).toBeLessThan(36);
+    });
 });

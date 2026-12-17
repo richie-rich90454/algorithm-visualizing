@@ -40,10 +40,10 @@ interface BarberSetup {
 /** Read and clamp the shop configuration. */
 function normalize(input: unknown): BarberSetup {
     const task = (input as BarberInput | null) ?? {};
-    const chairs = Math.max(0, Math.floor(task.chairs ?? 2));
+    const chairs = Math.max(0, Math.min(8, Math.floor(task.chairs ?? 2)));
     const cutTicks = Math.max(1, Math.floor(task.cutTicks ?? 2));
     const arrivals = Array.isArray(task.arrivals)
-        ? task.arrivals.map((value, index) => Math.floor(Number(value) || index + 1))
+        ? task.arrivals.map((value, index) => Math.floor(Number(value) || index + 1)).slice(0, 16)
         : [1, 2, 3, 4, 5, 6, 7, 8];
     return { chairs, arrivals, cutTicks };
 }
@@ -115,7 +115,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame(0, `Shop opens with ${chairs} waiting chair(s) and ${cutTicks} tick(s) per haircut.`);
+    yield frame(
+        0,
+        `Shop opens with ${chairs} waiting chair(s) and ${cutTicks} tick(s) per haircut.`,
+    );
 
     for (const customer of arrivals) {
         yield frame(1, `Customer ${customer} arrives.`);
@@ -129,10 +132,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         if (waiting.length < chairs) {
             waiting.push(customer);
-            yield frame(2, `Customer ${customer} takes a chair; ${waiting.length} of ${chairs} occupied.`);
+            yield frame(
+                2,
+                `Customer ${customer} takes a chair; ${waiting.length} of ${chairs} occupied.`,
+            );
         } else {
             turnedAway += 1;
-            yield frame(3, `No chair free; customer ${customer} leaves. Turned away ${turnedAway}.`);
+            yield frame(
+                3,
+                `No chair free; customer ${customer} leaves. Turned away ${turnedAway}.`,
+            );
         }
         if (!busy && waiting.length > 0) {
             const next = waiting.shift() as number;

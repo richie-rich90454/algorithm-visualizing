@@ -18,4 +18,15 @@ describe("NelderMeadSimplex", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("oracle: each displayed f matches (x-2)^2+(y-1)^2", () => {
+        for (const frame of mod.run(mod.defaultInput)) {
+            for (const e of frame.entities) {
+                const m = /^\(([-\d.]+),([-\d.]+)\)=([-\d.]+)$/.exec(String(e.label))!;
+                const x = Number(m[1]);
+                const y = Number(m[2]);
+                expect(Number(m[3])).toBeCloseTo((x - 2) ** 2 + (y - 1) ** 2, 1);
+            }
+        }
+    });
 });

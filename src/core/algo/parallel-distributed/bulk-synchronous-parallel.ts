@@ -136,7 +136,11 @@ function makeBars(
 }
 
 /** Shared metadata fields for a frame. */
-function baseMeta(result: BspPrefixResult, superstep: number, messages: number): Record<string, number | string | boolean | number[]> {
+function baseMeta(
+    result: BspPrefixResult,
+    superstep: number,
+    messages: number,
+): Record<string, number | string | boolean | number[]> {
     return {
         processors: result.chunks.length,
         superstep,
@@ -150,9 +154,10 @@ function baseMeta(result: BspPrefixResult, superstep: number, messages: number):
 /** The BSP prefix scan generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[]; processors?: number } | null) ?? {};
-    const values = Array.isArray(task.values) && task.values.length > 0
-        ? task.values.map((v) => (typeof v === "number" ? v : 0))
-        : [1, 2, 3, 4, 5, 6, 7, 8];
+    const values =
+        Array.isArray(task.values) && task.values.length > 0
+            ? task.values.map((v) => (typeof v === "number" ? v : 0)).slice(0, 32)
+            : [1, 2, 3, 4, 5, 6, 7, 8];
     const processors = typeof task.processors === "number" ? Math.floor(task.processors) : 4;
     const result = bspPrefixScan(values, processors);
     const p = result.chunks.length;

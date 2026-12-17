@@ -51,6 +51,7 @@ function normalize(input: unknown): DiskSetup {
               .map((value) => Number(value))
               .filter((value) => Number.isFinite(value))
               .map((value) => Math.min(diskSize - 1, Math.max(0, Math.floor(value))))
+              .slice(0, 32)
         : [98, 183, 37, 122, 14, 124, 65, 67];
     return {
         requests,

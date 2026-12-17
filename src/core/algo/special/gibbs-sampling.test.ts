@@ -18,4 +18,14 @@ describe("GibbsSampling", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("oracle: final mean X equals the fraction of sweeps with X=1", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        const sweeps = frames.filter(
+            (f) => (f.meta?.sweep as number) >= 1 && (f.meta?.sweep as number) <= 10,
+        );
+        const mean = sweeps.filter((f) => f.meta?.x === 1).length / sweeps.length;
+        const last = frames[frames.length - 1]!;
+        expect(last.meta?.meanX).toBeCloseTo(mean, 2);
+    });
 });

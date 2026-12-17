@@ -18,4 +18,10 @@ describe("BanditUcb", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("oracle: UCB1 tries each arm once before exploiting", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        const third = frames.find((f) => f.meta?.round === 3);
+        expect(third?.meta?.counts).toEqual([1, 1, 1]);
+    });
 });

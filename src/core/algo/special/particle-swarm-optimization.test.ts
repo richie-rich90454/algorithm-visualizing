@@ -18,4 +18,15 @@ describe("ParticleSwarmOptimization", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("oracle: global-best fitness is monotone and consistent", () => {
+        let prev = Infinity;
+        for (const frame of mod.run(mod.defaultInput)) {
+            const g = frame.meta?.gbest as number;
+            const fit = frame.meta?.gfit as number;
+            expect(fit).toBeCloseTo((g - 3) ** 2, 2);
+            expect(fit).toBeLessThanOrEqual(prev + 1e-9);
+            prev = fit;
+        }
+    });
 });

@@ -18,4 +18,9 @@ describe("MinHashLsh", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("oracle: reported true Jaccard matches |A∩B|/|A∪B|", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]!.meta?.trueJaccard as number).toBeCloseTo(2 / 6, 2);
+    });
 });

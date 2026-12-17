@@ -18,4 +18,11 @@ describe("EliasGammaCoding", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("oracle: gamma codes for [1..5] match the textbook bit string", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        const last = frames[frames.length - 1]!;
+        expect(last.meta?.bits).toBe("10100110010000101");
+        expect(last.meta?.roundTrip).toBe(true);
+    });
 });

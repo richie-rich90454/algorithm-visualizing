@@ -39,7 +39,7 @@
  * ---------------------------------------------------------------------------
  * Properties
  * ---------------------------------------------------------------------------
- *   - A is nonincreasing in sigma and lies in [0.5, 1).
+ *   - A is nonincreasing in sigma and lies in [0.5, 1].
  *   - B is nondecreasing in sigma and lies in [0, 0.45).
  *   - At sigma = 0 the curve equals the Lambert curve exactly.
  *   - L is nonnegative because every factor is clamped to its valid range.
@@ -125,7 +125,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let current = -1;
     let step = 0;
 
-    const frame = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => ({
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: makeBars(viewAngles, values, current),
         edges: [],
@@ -141,23 +145,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             lightPhi,
             lambert: Number(lambert.toFixed(9)),
             viewAngles: viewAngles.map((angle) => Number(angle.toFixed(4))),
-            values: values.map((value) => (Number.isFinite(value) ? Number(value.toFixed(9)) : null)),
+            values: values.map((value) =>
+                Number.isFinite(value) ? Number(value.toFixed(9)) : null,
+            ),
             ...extra,
         },
     });
 
-    yield frame(`Read roughness ${roughness}, albedo ${albedo}, light at ${lightTheta}° / ${lightPhi}°, ${samples} view samples.`, 0);
-    yield frame(`Square the roughness: sigma^2 = ${roughness} · ${roughness} = ${sigma2.toFixed(6)}.`, 1);
-    yield frame(`A = 1 - 0.5 · ${sigma2.toFixed(6)} / (${sigma2.toFixed(6)} + 0.33) = ${A.toFixed(6)}.`, 2);
-    yield frame(`B = 0.45 · ${sigma2.toFixed(6)} / (${sigma2.toFixed(6)} + 0.09) = ${B.toFixed(6)}.`, 3);
+    yield frame(
+        `Read roughness ${roughness}, albedo ${albedo}, light at ${lightTheta}° / ${lightPhi}°, ${samples} view samples.`,
+        0,
+    );
+    yield frame(
+        `Square the roughness: sigma^2 = ${roughness} · ${roughness} = ${sigma2.toFixed(6)}.`,
+        1,
+    );
+    yield frame(
+        `A = 1 - 0.5 · ${sigma2.toFixed(6)} / (${sigma2.toFixed(6)} + 0.33) = ${A.toFixed(6)}.`,
+        2,
+    );
+    yield frame(
+        `B = 0.45 · ${sigma2.toFixed(6)} / (${sigma2.toFixed(6)} + 0.09) = ${B.toFixed(6)}.`,
+        3,
+    );
 
     for (let index = 0; index < samples; index += 1) {
         current = index;
         const thetaR = toRadians(viewAngles[index] as number);
-        yield frame(`Sample ${index}: view angle ${(viewAngles[index] as number).toFixed(2)}°.`, 4, {
-            index,
-            thetaR: Number(thetaR.toFixed(9)),
-        });
+        yield frame(
+            `Sample ${index}: view angle ${(viewAngles[index] as number).toFixed(2)}°.`,
+            4,
+            {
+                index,
+                thetaR: Number(thetaR.toFixed(9)),
+            },
+        );
 
         const alpha = Math.max(thetaI, thetaR);
         const beta = Math.min(thetaI, thetaR);
@@ -173,7 +195,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(
             `L = (${albedo}/pi) · cos ${lightTheta}° · (${A.toFixed(6)} + ${B.toFixed(6)} · sin alpha · tan beta · ${cosPhi.toFixed(6)}) = ${radiance.toFixed(6)}.`,
             6,
-            { index, roughTerm: Number(roughTerm.toFixed(9)), radiance: Number(radiance.toFixed(9)) },
+            {
+                index,
+                roughTerm: Number(roughTerm.toFixed(9)),
+                radiance: Number(radiance.toFixed(9)),
+            },
         );
 
         yield frame(
@@ -212,7 +238,7 @@ const module: AlgorithmModule = {
         intuition:
             "A matte surface is not a mirror, but it is not a perfect cosine emitter either. At grazing angles the microscopic bumps hide part of the incoming light from the viewer, and the facets that do face the light appear foreshortened. Oren and Nayar capture both effects with a single roughness parameter, so the same formula slides smoothly from chalk-smooth Lambert to a velvety, almost flat look.",
         invariants: [
-            "The coefficient A stays in [0.5, 1) and decreases as roughness grows.",
+            "The coefficient A stays in [0.5, 1] and decreases as roughness grows.",
             "The coefficient B stays in [0, 0.45) and increases as roughness grows.",
             "Every radiance value is nonnegative.",
             "With roughness zero the curve equals the Lambert curve at every angle.",
