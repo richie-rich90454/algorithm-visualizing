@@ -114,7 +114,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const coefXt = (sqrtAlpha * (1 - prevBar)) / Math.max(1e-12, 1 - (alphaBar[t] ?? 0));
         reverse.push(xt.map((v, j) => coefX0 * (x0hat[t]?.[j] ?? 0) + coefXt * v));
     }
-    reverse.reverse();
 
     const totalLoss = mean(losses);
     const finalError =

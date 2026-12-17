@@ -94,20 +94,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         else children[parent]?.push(i);
     }
     const visited = new Set<number>();
-    const queue = root >= 0 ? [root] : [];
-    if (root >= 0) visited.add(root);
-    for (let head = 0; head < queue.length; head += 1) {
-        const node = queue[head] ?? 0;
-        for (const child of children[node] ?? []) {
-            depths[child] = (depths[node] ?? 0) + 1;
-            visited.add(child);
-            queue.push(child);
+    const bfs = (start: number): void => {
+        const queue = [start];
+        visited.add(start);
+        for (let head = 0; head < queue.length; head += 1) {
+            const node = queue[head] ?? 0;
+            for (const child of children[node] ?? []) {
+                if (visited.has(child)) continue;
+                depths[child] = (depths[node] ?? 0) + 1;
+                visited.add(child);
+                queue.push(child);
+            }
         }
-    }
+    };
+    if (root >= 0) bfs(root);
     for (let i = 0; i < parents.length; i += 1) {
         if (!visited.has(i)) {
-            depths[i] = 0;
             root = i;
+            bfs(i);
         }
     }
 

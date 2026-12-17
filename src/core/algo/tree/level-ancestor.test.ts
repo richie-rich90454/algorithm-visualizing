@@ -55,7 +55,8 @@ describe("Level Ancestor", () => {
         for (let trial = 0; trial < 50; trial += 1) {
             const n = 1 + (trial % 15);
             const parents: number[] = [];
-            for (let i = 0; i < n; i += 1) parents.push(i === 0 ? -1 : Math.floor(Math.random() * i));
+            for (let i = 0; i < n; i += 1)
+                parents.push(i === 0 ? -1 : Math.floor(Math.random() * i));
             const depths = depthsOf(parents);
             const queries: Array<[number, number]> = [];
             for (let q = 0; q < 5; q += 1) {
@@ -67,7 +68,9 @@ describe("Level Ancestor", () => {
             const final = frames[frames.length - 1];
             const actual = final?.meta.answers as number[];
             expect(actual).toHaveLength(queries.length);
-            queries.forEach(([node, depth], i) => expect(actual[i]).toBe(bruteAncestor(parents, node, depth)));
+            queries.forEach(([node, depth], i) =>
+                expect(actual[i]).toBe(bruteAncestor(parents, node, depth)),
+            );
         }
     });
 
@@ -76,8 +79,19 @@ describe("Level Ancestor", () => {
         expect(single[single.length - 1]?.meta.answers).toEqual([0]);
         const empty = [...module.run({ parents: [], queries: [] })];
         expect(empty[empty.length - 1]?.meta.answers).toEqual([]);
+        const forest = [
+            ...module.run({
+                parents: [-1, 0, -1, 2],
+                queries: [
+                    [1, 0],
+                    [3, 0],
+                ],
+            }),
+        ];
+        expect(forest[forest.length - 1]?.meta.answers).toEqual([0, 2]);
         verifyFrameShapes(single);
         verifyFrameShapes(empty);
+        verifyFrameShapes(forest);
     });
 
     it("terminates with sequential step numbers", () => {

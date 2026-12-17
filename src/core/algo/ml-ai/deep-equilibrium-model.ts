@@ -41,8 +41,7 @@ interface DeqInput {
 
 function matVec(weights: number[][], z: number[]): number[] {
     return [0, 1].map(
-        (row) =>
-            (weights[row]?.[0] ?? 0) * (z[0] ?? 0) + (weights[row]?.[1] ?? 0) * (z[1] ?? 0),
+        (row) => (weights[row]?.[0] ?? 0) * (z[0] ?? 0) + (weights[row]?.[1] ?? 0) * (z[1] ?? 0),
     );
 }
 
@@ -100,8 +99,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [0.6, 0.2],
         [0.1, -0.4],
     ];
+    // shortcut: iterations are capped so a non-contracting map cannot run away, raise the cap if larger models are ever needed
     const maxIterations =
-        typeof task.maxIterations === "number" ? Math.max(1, task.maxIterations) : 20;
+        typeof task.maxIterations === "number"
+            ? Math.min(1000, Math.max(1, task.maxIterations))
+            : 20;
     const tolerance = typeof task.tolerance === "number" ? task.tolerance : 1e-4;
 
     const path: number[][] = [z.slice()];
@@ -124,7 +126,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let t = 0; t < maxIterations && !converged; t += 1) {
         yield {
             stepNumber: step,
-            entities: makeEntities(path, new Map([[path.length - 1, "active" as EntityState]])).entities,
+            entities: makeEntities(path, new Map([[path.length - 1, "active" as EntityState]]))
+                .entities,
             edges: makeEntities(path, new Map()).edges,
             description: `Iteration ${t + 1}: start from z = (${(z[0] ?? 0).toFixed(4)}, ${(z[1] ?? 0).toFixed(4)}).`,
             codeLineNumber: 1,
@@ -199,7 +202,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : `Done after ${maxIterations} iterations without convergence; residual ${residual.toExponential(3)}.`,
         codeLineNumber: 5,
         layout: "point",
-        meta: { z0: z[0], z1: z[1], residual, iteration: path.length - 1, converged, fixedPoint: true },
+        meta: {
+            z0: z[0],
+            z1: z[1],
+            residual,
+            iteration: path.length - 1,
+            converged,
+            fixedPoint: true,
+        },
     };
 }
 

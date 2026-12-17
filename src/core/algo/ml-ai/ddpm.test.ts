@@ -34,9 +34,11 @@ function reference(input: Input) {
     const betas = input.betas;
     const T = betas.length;
     const d = x0.length;
-    const eps: number[][] = input.eps ?? Array.from({ length: T }, (_, t) =>
-        Array.from({ length: d }, (_, j) => 0.4 * Math.sin(1.7 * (t + 1) + 0.9 * (j + 1))),
-    );
+    const eps: number[][] =
+        input.eps ??
+        Array.from({ length: T }, (_, t) =>
+            Array.from({ length: d }, (_, j) => 0.4 * Math.sin(1.7 * (t + 1) + 0.9 * (j + 1))),
+        );
     const epsHat = input.epsHat ?? eps;
     const alpha = betas.map((b) => 1 - b);
     const alphaBar: number[] = [];
@@ -63,7 +65,6 @@ function reference(input: Input) {
         const cx = (Math.sqrt(alpha[t]!) * (1 - prevBar)) / (1 - alphaBar[t]!);
         reverse.push(xt.map((v, j) => c0 * x0hat[t]![j]! + cx * v));
     }
-    reverse.reverse();
     return { alpha, alphaBar, forward, x0hat, reverse, losses, totalLoss: mean(losses) };
 }
 
@@ -75,11 +76,21 @@ describe("DDPM", () => {
         checkFrames(frames);
         const meta = frames[frames.length - 1]!.meta;
         const expected = reference(input);
-        (meta["alphaBar"] as number[]).forEach((v, i) => expect(v).toBeCloseTo(expected.alphaBar[i]!, 8));
-        (meta["forward"] as number[]).forEach((v, i) => expect(v).toBeCloseTo(expected.forward.flat()[i]!, 6));
-        (meta["x0hat"] as number[]).forEach((v, i) => expect(v).toBeCloseTo(expected.x0hat.flat()[i]!, 6));
-        (meta["reverse"] as number[]).forEach((v, i) => expect(v).toBeCloseTo(expected.reverse.flat()[i]!, 6));
-        (meta["losses"] as number[]).forEach((v, i) => expect(v).toBeCloseTo(expected.losses[i]!, 8));
+        (meta["alphaBar"] as number[]).forEach((v, i) =>
+            expect(v).toBeCloseTo(expected.alphaBar[i]!, 8),
+        );
+        (meta["forward"] as number[]).forEach((v, i) =>
+            expect(v).toBeCloseTo(expected.forward.flat()[i]!, 6),
+        );
+        (meta["x0hat"] as number[]).forEach((v, i) =>
+            expect(v).toBeCloseTo(expected.x0hat.flat()[i]!, 6),
+        );
+        (meta["reverse"] as number[]).forEach((v, i) =>
+            expect(v).toBeCloseTo(expected.reverse.flat()[i]!, 6),
+        );
+        (meta["losses"] as number[]).forEach((v, i) =>
+            expect(v).toBeCloseTo(expected.losses[i]!, 8),
+        );
         expect(Number(meta["totalLoss"])).toBeCloseTo(expected.totalLoss, 8);
     });
 
@@ -109,8 +120,14 @@ describe("DDPM", () => {
         const input2: Input = {
             x0: [1, 2],
             betas: [0.1, 0.2],
-            eps: [[0.3, -0.4], [0.1, 0.5]],
-            epsHat: [[0.4, -0.2], [0.0, 0.7]],
+            eps: [
+                [0.3, -0.4],
+                [0.1, 0.5],
+            ],
+            epsHat: [
+                [0.4, -0.2],
+                [0.0, 0.7],
+            ],
         };
         const meta = [...mod.run(input2)].at(-1)!.meta;
         expect(Number(meta["totalLoss"])).toBeGreaterThan(0);
