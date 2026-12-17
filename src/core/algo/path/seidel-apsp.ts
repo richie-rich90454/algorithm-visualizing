@@ -66,7 +66,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     type: "cell" as const,
                     label: d >= INF ? "inf" : String(d),
                     value: d,
-                    state: highlight === i * n + j ? ("comparing" as const) : d >= INF ? ("idle" as const) : ("path" as const),
+                    state:
+                        highlight === i * n + j
+                            ? ("comparing" as const)
+                            : d >= INF
+                              ? ("idle" as const)
+                              : ("path" as const),
                     x: 0,
                     y: 0,
                     width: 0,
@@ -116,14 +121,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    yield snap(dist, `Adjacency matrix for ${n} vertices: 0 on the diagonal, 1 on each edge.`, 0, -1, {
-        rounds: 0,
-        distances: dist.flat(),
-    });
+    yield snap(
+        dist,
+        `Adjacency matrix for ${n} vertices: 0 on the diagonal, 1 on each edge.`,
+        0,
+        -1,
+        {
+            rounds: 0,
+            distances: dist.flat(),
+        },
+    );
     step += 1;
 
     const rounds = Math.max(0, Math.ceil(Math.log2(n)));
     for (let round = 1; round <= rounds; round += 1) {
+        yield snap(
+            dist,
+            `Squaring round ${round} of ${rounds}: D holds paths of up to ${2 ** (round - 1)} edge(s).`,
+            1,
+            -1,
+            {
+                rounds: round,
+                distances: dist.flat(),
+            },
+        );
+        step += 1;
         const next: number[][] = Array.from({ length: n }, () => Array<number>(n).fill(INF));
         for (let i = 0; i < n; i += 1) {
             for (let j = 0; j < n; j += 1) {
@@ -135,6 +157,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 (next[i] as number[])[j] = best;
             }
         }
+        yield snap(next, `Min-plus square of D computed for round ${round}.`, 2, -1, {
+            rounds: round,
+            distances: next.flat(),
+        });
+        step += 1;
         for (let i = 0; i < n; i += 1) {
             for (let j = 0; j < n; j += 1) {
                 (dist[i] as number[])[j] = (next[i] as number[])[j] as number;
@@ -143,17 +170,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap(
             dist,
             `Min-plus squaring round ${round} of ${rounds}: every path of up to ${2 ** round} edges is captured.`,
-            4,
+            3,
             round * n + 0,
             { rounds: round, distances: dist.flat() },
         );
         step += 1;
     }
 
-    yield snap(dist, `All-pairs shortest distances are final after ${rounds} squaring round(s).`, 7, -1, {
-        rounds,
-        distances: dist.flat(),
-    });
+    yield snap(
+        dist,
+        `All-pairs shortest distances are final after ${rounds} squaring round(s).`,
+        4,
+        -1,
+        {
+            rounds,
+            distances: dist.flat(),
+        },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -199,13 +232,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "build matrix with 0 diagonal and 1 on each edge",
-        "let D be the current distance matrix",
-        "repeat ceil(log2 n) times",
+        "let D be the current distance matrix; repeat ceil(log2 n) times",
         "compute the min-plus square of D",
-        "D[i][j] = min over k of D[i][k] + D[k][j]",
-        "keep the diagonal at zero",
-        "after log n rounds all simple paths are captured",
-        "done: report the all-pairs distance matrix",
+        "D[i][j] = min over k of D[i][k] + D[k][j], keeping the diagonal at zero",
+        "done: after log n rounds all simple paths are captured; report the distance matrix",
     ],
 };
 

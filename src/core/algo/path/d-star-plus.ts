@@ -174,10 +174,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     const oldWeight = findWeight(cu, cv);
     if (oldWeight === undefined) {
-        yield snap(`Edge ${cu} to ${cv} is not in the graph; no repair is needed.`, 1, initialNS, initialES, {
-            repaired: 0,
-            fullSize: labels.length,
-        });
+        yield snap(
+            `Edge ${cu} to ${cv} is not in the graph; no repair is needed.`,
+            1,
+            initialNS,
+            initialES,
+            {
+                repaired: 0,
+                fullSize: labels.length,
+            },
+        );
         return;
     }
     for (const pair of wadj[cu] ?? []) if (pair[0] === cv) pair[1] = cw;
@@ -192,7 +198,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ]);
     yield snap(
         `Edge ${cu} to ${cv} changed from ${oldWeight} to ${cw}; affected vertices become inconsistent.`,
-        2,
+        1,
         changedNS,
         changedES,
         { repaired: 0, fullSize: labels.length, oldWeight, newWeight: cw },
@@ -236,7 +242,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const v of affected) pushNS.set(v, "comparing");
     yield snap(
         `Pushed the new cost to ${affected.size} descendant(s); those values may now be too large.`,
-        3,
+        2,
         pushNS,
         changedES,
         { repaired: affected.size, fullSize: labels.length },
@@ -246,6 +252,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let repairs = 0;
     const queue = new Set<string>(affected);
     for (const v of affected) for (const [nb] of wadj[v] ?? []) queue.add(nb);
+    yield snap(
+        `${queue.size} inconsistent vertex(es) queued; the one with the smallest g is extracted first.`,
+        3,
+        pushNS,
+        changedES,
+        { repaired: queue.size, fullSize: labels.length },
+    );
+    step += 1;
     let guard = 0;
     const guardLimit = 500 * labels.length + 2000;
     while (queue.size > 0) {
@@ -289,7 +303,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (const [nb] of wadj[x] ?? []) ns.set(nb, "comparing");
             yield snap(
                 `Repair relaxed ${x} to ${rhs} and rechecked its neighbors.`,
-                5,
+                3,
                 ns,
                 changedES,
                 {
@@ -311,7 +325,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         finalES.set(`node-${finalPath[k]}|node-${finalPath[k + 1]}`, "path");
     yield snap(
         `Repaired route ${finalPath.join(" > ")} costs ${finalCost} after visiting ${repairs} vertex(es) instead of all ${labels.length}.`,
-        7,
+        4,
         finalNS,
         finalES,
         {
@@ -375,13 +389,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "build an initial shortest-path tree from the start",
         "apply the changed edge cost to the graph",
-        "identify inconsistent vertices from the changed edge",
-        "if a tree edge changed, push new costs down its subtree",
-        "place inconsistent vertices in a priority queue",
-        "extract the smallest vertex and compute its best one-step value",
-        "on improvement update its parent and push the change to children",
-        "stop when the queue is empty",
-        "done: follow parent links for the repaired route",
+        "push new costs down the changed edge's subtree, marking those vertices inconsistent",
+        "place inconsistent vertices in a priority queue, extract the smallest and update parent on improvement",
+        "stop when the queue is empty; follow parent links for the repaired route",
     ],
 };
 

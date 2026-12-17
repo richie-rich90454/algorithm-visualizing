@@ -233,8 +233,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (s.added) spannerKeys.add(key);
         checkedKeys.add(key);
         yield frame(
+            `${s.u}–${s.v}: shortest distance inside the spanner is ${s.distance === Infinity ? "∞" : s.distance}.`,
+            1,
+            key,
+            new Set(spannerKeys),
+            new Set(checkedKeys),
+            {
+                checked: i + 1,
+                added: spannerKeys.size,
+                weight: s.w,
+                distance: s.distance === Infinity ? -1 : s.distance,
+                threshold: t * s.w,
+            },
+        );
+        step += 1;
+        yield frame(
             `${s.u}–${s.v} (weight ${s.w}): current distance ${s.distance === Infinity ? "∞" : s.distance} versus stretch limit ${t * s.w} – ${s.added ? "keep it" : "discard it"}.`,
-            2,
+            s.added ? 2 : 3,
             key,
             new Set(spannerKeys),
             new Set(checkedKeys),
@@ -252,7 +267,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const verified = greedySpanner(nodes, edges, t).verified;
     yield frame(
         `Spanner has ${spanner.length} of ${edges.length} edges; all-pairs stretch ≤ ${t} is ${verified ? "verified" : "violated"}.`,
-        6,
+        4,
         null,
         new Set(spannerKeys),
         new Set(checkedKeys),
@@ -308,12 +323,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "sort all edges by nondecreasing weight",
-        "spanner starts empty; repeat for each edge (u,v,w):",
-        "compute the shortest u–v distance inside the spanner",
-        "if that distance > t·w (or v is unreachable): add the edge",
-        "otherwise discard it, the stretch guarantee is already met",
-        "after all edges, verify every pair against the original distances",
-        "done: return the sparse t-spanner subgraph",
+        "for each edge (u,v,w): compute the shortest u–v distance inside the spanner",
+        "if that distance > t·w or v is unreachable, add the edge",
+        "otherwise discard it: the stretch guarantee is already met",
+        "done: verify every pair against the original distances and return the spanner",
     ],
 };
 

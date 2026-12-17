@@ -55,7 +55,11 @@ function frontierAStar(wadj: WAdj, coords: Coords, start: string, goal: string):
         const bucket = buckets.get(minF) as string[];
         const node = bucket.pop() as string;
         if (bucket.length === 0) buckets.delete(minF);
-        expansions.push({ node, f: minF, frontier: [...buckets.values()].reduce((n, b) => n + b.length, 0) });
+        expansions.push({
+            node,
+            f: minF,
+            frontier: [...buckets.values()].reduce((n, b) => n + b.length, 0),
+        });
         if (node === goal) {
             const path: string[] = [];
             let cursor: string | undefined = goal;
@@ -88,23 +92,39 @@ function dijkstra(wadj: WAdj, start: string, goal: string): number {
         for (const [v, d] of dist) if (!done.has(v) && d < best) [u, best] = [v, d];
         if (u === undefined) break;
         done.add(u);
-        for (const [next, w] of wadj[u] ?? []) dist.set(next, Math.min(dist.get(next) ?? Infinity, best + w));
+        for (const [next, w] of wadj[u] ?? [])
+            dist.set(next, Math.min(dist.get(next) ?? Infinity, best + w));
     }
     return dist.get(goal) ?? Infinity;
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { graph?: WAdj; coords?: Coords; start?: string; goal?: string } | null) ?? {};
+    const task =
+        (input as { graph?: WAdj; coords?: Coords; start?: string; goal?: string } | null) ?? {};
     const wadj: WAdj = task.graph ?? {
-        A: [["B", 2], ["C", 4]],
-        B: [["D", 3], ["E", 6]],
-        C: [["D", 1], ["E", 5]],
+        A: [
+            ["B", 2],
+            ["C", 4],
+        ],
+        B: [
+            ["D", 3],
+            ["E", 6],
+        ],
+        C: [
+            ["D", 1],
+            ["E", 5],
+        ],
         D: [["F", 3]],
         E: [["F", 2]],
         F: [],
     };
     const coords: Coords = task.coords ?? {
-        A: [0, 0], B: [1, 0], C: [0, 1], D: [1, 1], E: [2, 1], F: [2, 2],
+        A: [0, 0],
+        B: [1, 0],
+        C: [0, 1],
+        D: [1, 1],
+        E: [2, 1],
+        F: [2, 2],
     };
     const start = task.start ?? "A";
     const goal = task.goal ?? "F";
@@ -123,7 +143,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const n of nodes) n.state = "unvisited";
         for (const e of edges) e.state = "idle";
     };
-    const snap = (description: string, codeLineNumber: number, meta: VisualFrame["meta"]): VisualFrame => ({
+    const snap = (
+        description: string,
+        codeLineNumber: number,
+        meta: VisualFrame["meta"],
+    ): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
@@ -140,14 +164,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { cost: -1, optimal: dijkstra(wadj, start, goal), frontier: 1 },
     );
     step += 1;
+    yield snap(
+        `Start ${start} placed in its bucket; the frontier is indexed by integer f = g + h.`,
+        1,
+        { cost: -1, optimal: dijkstra(wadj, start, goal), frontier: 1 },
+    );
+    step += 1;
 
     for (const exp of result.expansions.slice(0, 30)) {
         clear();
         const active = byLabel.get(exp.node);
         if (active) active.state = "active";
+        yield snap(`Scan buckets upward: the lowest nonempty one is f=${exp.f}.`, 2, {
+            cost: -1,
+            optimal: dijkstra(wadj, start, goal),
+            frontier: exp.frontier,
+            f: exp.f,
+        });
+        step += 1;
         yield snap(
             `Pop ${exp.node} from the f=${exp.f} bucket; ${exp.frontier} node(s) remain across the frontier buckets.`,
-            2,
+            3,
             { cost: -1, optimal: dijkstra(wadj, start, goal), frontier: exp.frontier, f: exp.f },
         );
         step += 1;
@@ -161,14 +198,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i + 1 < result.path.length; i += 1) {
         const e = edges.find(
             (x) =>
-                (x.sourceId === `node-${result.path[i]}` && x.targetId === `node-${result.path[i + 1]}`) ||
-                (x.sourceId === `node-${result.path[i + 1]}` && x.targetId === `node-${result.path[i]}`),
+                (x.sourceId === `node-${result.path[i]}` &&
+                    x.targetId === `node-${result.path[i + 1]}`) ||
+                (x.sourceId === `node-${result.path[i + 1]}` &&
+                    x.targetId === `node-${result.path[i]}`),
         );
         if (e) e.state = "path";
     }
     yield snap(
         `Goal expanded: ${result.path.join(" -> ")} costs ${result.cost} after ${result.expansions.length} bucket extraction(s).`,
-        7,
+        4,
         {
             cost: Number.isFinite(result.cost) ? result.cost : -1,
             optimal: dijkstra(wadj, start, goal),
@@ -209,15 +248,29 @@ const module: AlgorithmModule = {
     complexity: { time: "O(E + V * F)", space: "O(V + F)" },
     defaultInput: {
         graph: {
-            A: [["B", 2], ["C", 4]],
-            B: [["D", 3], ["E", 6]],
-            C: [["D", 1], ["E", 5]],
+            A: [
+                ["B", 2],
+                ["C", 4],
+            ],
+            B: [
+                ["D", 3],
+                ["E", 6],
+            ],
+            C: [
+                ["D", 1],
+                ["E", 5],
+            ],
             D: [["F", 3]],
             E: [["F", 2]],
             F: [],
         },
         coords: {
-            A: [0, 0], B: [1, 0], C: [0, 1], D: [1, 1], E: [2, 1], F: [2, 2],
+            A: [0, 0],
+            B: [1, 0],
+            C: [0, 1],
+            D: [1, 1],
+            E: [2, 1],
+            F: [2, 2],
         },
         start: "A",
         goal: "F",
@@ -225,15 +278,11 @@ const module: AlgorithmModule = {
     visualType: "graph",
     run,
     pseudocode: [
-        "compute integer heuristic h for each vertex from coordinates",
-        "place the start in the bucket indexed h start",
+        "compute integer heuristic h from coordinates",
+        "place the start in bucket h(start)",
         "find the lowest nonempty frontier bucket",
-        "pop a node from that bucket and expand it",
-        "stop if the node is the goal and reconstruct its path",
-        "for each neighbor compute tentative g plus h",
-        "if improved, file the neighbor in the corresponding bucket",
-        "repeat until no buckets remain",
-        "done: report the shortest path and its cost",
+        "pop a node from it, expand it, filing improved neighbors in their f buckets",
+        "done: stop at the goal and report the shortest path and cost",
     ],
 };
 

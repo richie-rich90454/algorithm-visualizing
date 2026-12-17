@@ -30,14 +30,18 @@ import { makeGraphNodes, makeWeightedEdges } from "../graph/graph-util";
 type WAdj = Record<string, Array<[string, number]>>;
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        graph?: WAdj;
-        start?: string;
-        target?: string;
-        heuristic?: Record<string, number>;
-    } | null) ?? {};
+    const task =
+        (input as {
+            graph?: WAdj;
+            start?: string;
+            target?: string;
+            heuristic?: Record<string, number>;
+        } | null) ?? {};
     const wadj: WAdj = task.graph ?? {
-        A: [["B", 1], ["C", 1]],
+        A: [
+            ["B", 1],
+            ["C", 1],
+        ],
         B: [["D", 2]],
         C: [["E", 2]],
         D: [["F", 1]],
@@ -53,7 +57,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (labels.length === 0) {
         yield {
             stepNumber: 0,
-            entities: [{ id: "node-empty", type: "node" as const, label: "", value: "", state: "unvisited", x: 0, y: 0, width: 0, height: 0, metadata: { label: "" } }],
+            entities: [
+                {
+                    id: "node-empty",
+                    type: "node" as const,
+                    label: "",
+                    value: "",
+                    state: "unvisited",
+                    x: 0,
+                    y: 0,
+                    width: 0,
+                    height: 0,
+                    metadata: { label: "" },
+                },
+            ],
             edges: [],
             description: "Empty graph: nothing to search.",
             codeLineNumber: 0,
@@ -96,15 +113,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta,
     });
 
-    yield snap(`A* plateau branching from ${start} to ${target}; tie-break favors deeper same-f nodes.`, 0, {
-        start,
-        target,
-    });
+    yield snap(
+        `A* plateau branching from ${start} to ${target}; tie-break favors deeper same-f nodes.`,
+        0,
+        {
+            start,
+            target,
+        },
+    );
     step += 1;
 
     while (open.length > 0) {
         // Plateau branching: smallest f first; on equal f, larger g first.
-        open.sort((a, b) => (a.f - b.f) || (b.g - a.g));
+        open.sort((a, b) => a.f - b.f || b.g - a.g);
+        yield snap(
+            `Choose from ${open.length} frontier node(s): smallest f first, ties go to the larger g.`,
+            1,
+            {
+                current: open[0]?.v ?? "",
+                g: open[0]?.g ?? 0,
+                h: open[0] ? hOf(open[0].v) : 0,
+                f: open[0]?.f ?? 0,
+                expanded,
+            },
+        );
+        step += 1;
         const current = open.shift() as { v: string; g: number; f: number };
         if (settled.has(current.v) || current.g > (gScore.get(current.v) as number)) continue;
         settled.add(current.v);
@@ -122,17 +155,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield snap(
             `Expand ${current.v}: g=${current.g}, h=${hOf(current.v)}, f=${current.f}; frontier size ${open.length}.`,
-            3,
+            2,
             { current: current.v, g: current.g, h: hOf(current.v), f: current.f, expanded },
         );
         step += 1;
 
         if (current.v === target) break;
 
+        let improved = 0;
         for (const [next, weight] of wadj[current.v] ?? []) {
             if (settled.has(next)) continue;
             const tentative = current.g + weight;
             if (tentative < (gScore.get(next) as number)) {
+                improved += 1;
                 gScore.set(next, tentative);
                 prev.set(next, current.v);
                 open.push({ v: next, g: tentative, f: tentative + hOf(next) });
@@ -143,6 +178,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const n = byId.get(`node-${next}`);
                 if (n) n.state = "active";
             }
+        }
+        if (improved > 0) {
+            yield snap(
+                `Relaxed ${improved} neighbor(s): g, parent and frontier entries updated.`,
+                3,
+                {
+                    current: current.v,
+                    g: current.g,
+                    h: hOf(current.v),
+                    f: current.f,
+                    expanded,
+                },
+            );
+            step += 1;
         }
     }
 
@@ -172,7 +221,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         reachable
             ? `Done: cheapest path ${start} to ${target} costs ${gScore.get(target)} via ${path.join(" → ")}, after ${expanded} expansion(s).`
             : `Done: ${target} is unreachable from ${start} after ${expanded} expansion(s).`,
-        6,
+        4,
         {
             cost: reachable ? (gScore.get(target) as number) : -1,
             path: reachable ? path.join("→") : "",
@@ -212,7 +261,10 @@ const module: AlgorithmModule = {
     complexity: { time: "O(E log V)", space: "O(V)" },
     defaultInput: {
         graph: {
-            A: [["B", 1], ["C", 1]],
+            A: [
+                ["B", 1],
+                ["C", 1],
+            ],
             B: [["D", 2]],
             C: [["E", 2]],
             D: [["F", 1]],
@@ -226,12 +278,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set g of start to zero, push it on the frontier",
-        "while the frontier is not empty do",
-        "choose the smallest f, breaking ties by largest g",
-        "remove and settle that vertex",
-        "if it is the target reconstruct the path and stop",
-        "relax each edge to an unsettled neighbor",
-        "on improvement update g, parent, and frontier entry",
+        "while the frontier is not empty: choose the smallest f, breaking ties by largest g",
+        "remove and settle that vertex; if it is the target reconstruct the path and stop",
+        "relax each edge to an unsettled neighbor, updating g, parent and frontier on improvement",
         "done: report the cheapest path and its cost",
     ],
 };

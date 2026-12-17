@@ -68,9 +68,16 @@ function bellmanFord(wadj: WAdj, start: string): Map<string, number> {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { graph?: WAdj; start?: string; target?: string } | null) ?? {};
     const wadj: WAdj = task.graph ?? {
-        A: [["B", 5], ["C", 2]],
+        A: [
+            ["B", 5],
+            ["C", 2],
+        ],
         B: [["D", 1]],
-        C: [["B", 1], ["D", 6], ["E", 3]],
+        C: [
+            ["B", 1],
+            ["D", 6],
+            ["E", 3],
+        ],
         D: [["E", 1]],
         E: [],
     };
@@ -91,7 +98,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const n of nodes) n.state = "unvisited";
         for (const e of edges) e.state = "idle";
     };
-    const snap = (description: string, codeLineNumber: number, meta: VisualFrame["meta"]): VisualFrame => ({
+    const snap = (
+        description: string,
+        codeLineNumber: number,
+        meta: VisualFrame["meta"],
+    ): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
@@ -107,6 +118,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         0,
         { cost: -1, rounds: 0 },
     );
+    step += 1;
+    yield snap(`Source ${start} pushed onto the front of the deque.`, 1, { cost: -1, rounds: 0 });
     step += 1;
 
     const shown = result.rounds.slice(0, 40);
@@ -124,7 +137,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             `Pop ${round.u} from the front of the deque; ${round.relaxed.length} label(s) improved and moved to the front.`,
             round.relaxed.length > 0 ? 3 : 2,
             {
-                cost: Number.isFinite(result.dist.get(target)) ? Number(result.dist.get(target)) : -1,
+                cost: Number.isFinite(result.dist.get(target))
+                    ? Number(result.dist.get(target))
+                    : -1,
                 rounds: step,
                 active: round.u,
             },
@@ -158,7 +173,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         Number.isFinite(cost)
             ? `Deque emptied. Shortest route ${path.join(" -> ")} costs ${cost}.`
             : `Deque emptied. ${target} is unreachable from ${start}.`,
-        6,
+        4,
         {
             cost: Number.isFinite(cost) ? cost : -1,
             optimal: Number.isFinite(reference) ? reference : -1,
@@ -199,9 +214,16 @@ const module: AlgorithmModule = {
     complexity: { time: "O(V * E)", space: "O(V + E)" },
     defaultInput: {
         graph: {
-            A: [["B", 5], ["C", 2]],
+            A: [
+                ["B", 5],
+                ["C", 2],
+            ],
             B: [["D", 1]],
-            C: [["B", 1], ["D", 6], ["E", 3]],
+            C: [
+                ["B", 1],
+                ["D", 6],
+                ["E", 3],
+            ],
             D: [["E", 1]],
             E: [],
         },
@@ -213,12 +235,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "set every distance to infinity and the source to zero",
         "push the source onto the front of the deque",
-        "pop the front vertex u from the deque",
-        "for each outgoing edge u to v of weight w",
-        "if distance u plus w is less than distance v, relax it",
-        "place v at the front of the deque, moving it if already present",
-        "repeat until the deque is empty",
-        "done: distance labels hold the shortest paths",
+        "pop the front vertex u",
+        "scan each edge u→v: if shorter, relax and move v to the front",
+        "done when the deque is empty: distance labels hold shortest paths",
     ],
 };
 

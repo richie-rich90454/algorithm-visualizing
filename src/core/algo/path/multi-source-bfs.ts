@@ -92,6 +92,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     while (queue.length > 0) {
         const u = queue.shift() as string;
         setN(u, "comparing");
+        yield snap(`Dequeue ${u} at distance ${dist.get(u)}, owned by ${owner.get(u)}.`, 1, {
+            distance: dist.get(u) as number,
+            settled: labels.filter((v) => (dist.get(v) as number) < Infinity).length,
+            visits: step,
+        });
+        step += 1;
         for (const v of adjacency[u] ?? []) {
             if ((dist.get(v) as number) === Infinity) {
                 dist.set(v, (dist.get(u) as number) + 1);
@@ -102,7 +108,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield snap(
             `Vertex ${u} owned by ${owner.get(u)} at distance ${dist.get(u)} spreads its wavefront to unvisited neighbors.`,
-            3,
+            2,
             {
                 distance: dist.get(u) as number,
                 settled: labels.filter((v) => (dist.get(v) as number) < Infinity).length,
@@ -112,6 +118,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
         setN(u, "sorted");
     }
+    yield snap("Queue empty – every reachable vertex is claimed by its nearest source.", 3, {
+        settled: labels.filter((v) => (dist.get(v) as number) < Infinity).length,
+        visits: step,
+    });
+    step += 1;
     const palette: EntityState[] = ["sorted", "visited", "highlight", "comparing"];
     const idx = new Map<string, number>();
     [...owner.values()].forEach((s) => {
@@ -121,7 +132,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         setN(v, palette[(idx.get(s) as number) % palette.length] as EntityState);
     yield snap(
         `Voronoi regions by nearest source: ${[...idx.keys()].map((s) => `${s} owns {${labels.filter((v) => owner.get(v) === s).join(",")}}`).join("; ")}.`,
-        6,
+        4,
         {
             regions: idx.size,
             settled: labels.length,
@@ -133,26 +144,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Multi-source BFS grows one shared wavefront from all sources at once. Every source enters the same queue with distance zero and its own owner label. The first wavefront to reach a vertex claims it, so the result partitions the graph into regions of vertices assigned to their nearest source.",
-        "invariants": [
+        intuition:
+            "Multi-source BFS grows one shared wavefront from all sources at once. Every source enters the same queue with distance zero and its own owner label. The first wavefront to reach a vertex claims it, so the result partitions the graph into regions of vertices assigned to their nearest source.",
+        invariants: [
             "The queue is processed in nondecreasing distance from the nearest source.",
             "The first source to reach a vertex is a nearest source.",
-            "Each non-source vertex is claimed exactly once."
+            "Each non-source vertex is claimed exactly once.",
         ],
-        "correctness": "BFS processes vertices by distance, so when a wavefront first reaches an unvisited vertex no closer source exists, making its distance and owner correct. Extending from claimed vertices continues the wavefront, so all vertices are assigned to a nearest source, forming a Voronoi-like partition.",
-        "complexityRationale": "One queue pass over vertices and edges costs O(V + E), with O(V) space for distances, owners, and the queue.",
-        "uses": [
+        correctness:
+            "BFS processes vertices by distance, so when a wavefront first reaches an unvisited vertex no closer source exists, making its distance and owner correct. Extending from claimed vertices continues the wavefront, so all vertices are assigned to a nearest source, forming a Voronoi-like partition.",
+        complexityRationale:
+            "One queue pass over vertices and edges costs O(V + E), with O(V) space for distances, owners, and the queue.",
+        uses: [
             "Nearest-facility assignment on graphs",
             "Widest-first or multi-agent flood simulations",
-            "Computing Voronoi regions on grid and road networks"
+            "Computing Voronoi regions on grid and road networks",
         ],
-        "references": [
+        references: [
             "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, breadth-first search",
-            "Okabe, Boots, Sugihara, and Chiu, Spatial Tessellations"
+            "Okabe, Boots, Sugihara, and Chiu, Spatial Tessellations",
         ],
-        "workedExample": "On the line A-B-C-D-E with sources A and E, A claims A, B, and C while E claims E and D. Each vertex's owner is the nearer source, and the boundary falls between C and D."
+        workedExample:
+            "On the line A-B-C-D-E with sources A and E, A claims A, B, and C while E claims E and D. Each vertex's owner is the nearer source, and the boundary falls between C and D.",
     },
     id: "multi-source-bfs",
     name: "Multi-Source BFS",
@@ -166,11 +180,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "enqueue all sources with distance 0 and owner set",
-        "dequeue next vertex u from shared queue",
-        "for each neighbor v still unvisited: claim it",
-        "set dist[v] ← dist[u]+1 with owner of u",
-        "mark u finished, continue with the queue",
-        "repeat until the shared queue is empty",
+        "dequeue the next vertex u from the shared queue",
+        "for each unvisited neighbor v: claim it with dist[u]+1 and owner of u",
+        "mark u finished; repeat until the shared queue is empty",
         "done: every vertex maps to its nearest source",
     ],
 };

@@ -155,7 +155,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const v of first) setN(v, "path");
     yield snap(
         `First shortest path P1 from ${start} to ${target}: ${first.join(" → ")} with cost ${cost(first)}.`,
-        1,
+        0,
         { paths: 1, settled: 1, visits: 1 },
     );
     step += 1;
@@ -163,6 +163,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const cands: Array<{ p: string[]; c: number }> = [];
     for (let ki = 1; ki < k; ki += 1) {
         const prev = A[A.length - 1] as string[];
+        yield snap(`Round ${ki + 1}: spur from each node of ${prev.join(" → ")}.`, 1, {
+            paths: A.length,
+            settled: A.length,
+            visits: A.length,
+        });
+        step += 1;
         for (let i = 0; i + 1 < prev.length; i += 1) {
             const root = prev.slice(0, i + 1);
             const banE = new Set<string>();
@@ -172,6 +178,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     banE.add(`${p[i]}|${p[i + 1]}`);
             }
             const spur = dijkstra(banN, banE, root[root.length - 1] as string);
+            yield snap(
+                `Spur from ${root[root.length - 1]} with ${banE.size} banned edge(s): ${spur ? `found a route of cost ${cost(spur)}` : "none"}.`,
+                2,
+                { paths: A.length, settled: A.length, visits: A.length },
+            );
+            step += 1;
             if (spur && spur[0] === root[root.length - 1]) {
                 const full = [...root.slice(0, -1), ...spur];
                 const key = full.join(",");
@@ -189,14 +201,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const v of next.p) setN(v, "comparing");
         yield snap(
             `Path P${ki + 1} from ${start} to ${target}: ${next.p.join(" → ")} with cost ${next.c} as the best surviving spur candidate.`,
-            4,
+            3,
             { paths: A.length, settled: A.length, visits: A.length },
         );
         step += 1;
     }
     yield snap(
         `${A.length} shortest paths from ${start} to ${target}: ${A.map((p) => `${p.join(" → ")} with cost ${cost(p)}`).join("; ")}.`,
-        6,
+        4,
         {
             paths: A.length,
             settled: A.length,
@@ -208,26 +220,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Yen's algorithm lists the K best loopless paths in increasing cost order. Starting from the shortest path, it treats each vertex on the previous path as a spur node, forbids the edge used to reach it and any root vertices that would create a loop, and runs Dijkstra for the spur. The cheapest new candidate becomes the next path.",
-        "invariants": [
+        intuition:
+            "Yen's algorithm lists the K best loopless paths in increasing cost order. Starting from the shortest path, it treats each vertex on the previous path as a spur node, forbids the edge used to reach it and any root vertices that would create a loop, and runs Dijkstra for the spur. The cheapest new candidate becomes the next path.",
+        invariants: [
             "Accepted paths are loopless and in nondecreasing cost order.",
             "Each spur search finds the best path deviating at that node.",
-            "Candidates that duplicate an accepted path are discarded."
+            "Candidates that duplicate an accepted path are discarded.",
         ],
-        "correctness": "The k-shortest path lemma says the next best path after an accepted path differs at exactly one spur, so enumerating spurs and forbidding earlier root vertices covers all candidates. Taking the cheapest valid new one each round therefore produces the correct ordered list of K shortest loopless paths.",
-        "complexityRationale": "K rounds with up to V spur Dijkstra runs cost O(K V (E log V)), with O(K V + E) space for stored paths and candidates.",
-        "uses": [
+        correctness:
+            "The k-shortest path lemma says the next best path after an accepted path differs at exactly one spur, so enumerating spurs and forbidding earlier root vertices covers all candidates. Taking the cheapest valid new one each round therefore produces the correct ordered list of K shortest loopless paths.",
+        complexityRationale:
+            "K rounds with up to V spur Dijkstra runs cost O(K V (E log V)), with O(K V + E) space for stored paths and candidates.",
+        uses: [
             "Offering alternative routes in navigation services",
             "K shortest path routing with diversity",
-            "A building block for constrained path optimization"
+            "A building block for constrained path optimization",
         ],
-        "references": [
+        references: [
             "Yen, Finding the K Shortest Loopless Paths in a Network (1971)",
-            "Eppstein, Finding the k Shortest Paths (1998)"
+            "Eppstein, Finding the k Shortest Paths (1998)",
         ],
-        "workedExample": "With k=3 the algorithm first finds the shortest path of cost 4. Spur searches then produce candidates, and after discarding duplicates the next two accepted paths both cost 6, giving the ordered list 4, 6, 6."
+        workedExample:
+            "With k=3 the algorithm first finds the shortest path of cost 4. Spur searches then produce candidates, and after discarding duplicates the next two accepted paths both cost 6, giving the ordered list 4, 6, 6.",
     },
     id: "yen-k-shortest-paths",
     name: "Yen's K Shortest Paths",
@@ -254,12 +269,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "compute P1 shortest path from s to t via Dijkstra",
-        "for k ← 2 to K for next best path",
-        "for each spur node on previous path Pk-1",
-        "forbid used edge plus root vertices, run spur Dijkstra",
+        "for k ← 2 to K: for each spur node on the previous path Pk-1",
+        "forbid used edges plus root vertices, run spur Dijkstra",
         "join root plus spur into a loopless candidate",
-        "take cheapest new candidate as next path Pk",
-        "done: K shortest paths in increasing cost order",
+        "done: take the cheapest new candidate as Pk; K paths in increasing cost order",
     ],
 };
 

@@ -125,6 +125,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         done.add(u);
         clr();
         setN(u, "comparing");
+        yield snap(`Depart from ${u} at t=${bt}: scanning each outgoing edge.`, 2, {
+            time: bt,
+            settled: done.size,
+            visits: done.size,
+        });
+        step += 1;
+        const improved: string[] = [];
         for (const [v] of wadj[u] ?? []) {
             const at = arr(u, v, bt);
             if (at < (best.get(v) as number)) {
@@ -132,15 +139,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 prev.set(v, u);
                 setE(u, v, "active");
                 setN(v, "visited");
+                improved.push(v);
             }
         }
         setN(u, "sorted");
         yield snap(
             `Settle vertex ${u} at arrival time t=${bt}: relaxing each departure edge from here.`,
-            3,
+            1,
             { time: bt, settled: done.size, visits: done.size },
         );
         step += 1;
+        if (improved.length > 0) {
+            yield snap(`Improved the arrival time of ${improved.join(", ")} via ${u}.`, 3, {
+                time: bt,
+                settled: done.size,
+                visits: done.size,
+            });
+            step += 1;
+        }
     }
     const path: string[] = [];
     let cur: string | null = target;
@@ -155,7 +171,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ok
             ? `Earliest arrival at ${target} is t=${best.get(target)} via ${path.join(" → ")} departing at t=${t0}.`
             : `${target} is unreachable from ${start}.`,
-        6,
+        4,
         {
             arrival: ok ? (best.get(target) as number) : -1,
             distance: ok ? (best.get(target) as number) : -1,
@@ -167,26 +183,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "In a time-dependent network, edge travel time depends on when you enter it. If the FIFO property holds, departing later never arrives earlier, so waiting is never useful. A Dijkstra-like search can then settle vertices by earliest arrival time, using a priority queue ordered by arrival rather than distance.",
-        "invariants": [
+        intuition:
+            "In a time-dependent network, edge travel time depends on when you enter it. If the FIFO property holds, departing later never arrives earlier, so waiting is never useful. A Dijkstra-like search can then settle vertices by earliest arrival time, using a priority queue ordered by arrival rather than distance.",
+        invariants: [
             "The FIFO property makes arrival-time functions non-decreasing.",
             "The unsettled vertex with smallest arrival time has its earliest possible arrival.",
-            "Relaxing an edge computes arrival from the current vertex's arrival time."
+            "Relaxing an edge computes arrival from the current vertex's arrival time.",
         ],
-        "correctness": "FIFO ensures that a path arriving at a vertex later cannot leave and beat an earlier arrival, so the earliest-arrival label is final when popped. This restores Dijkstra's greedy choice, and relaxing edges with their time-dependent costs gives correct earliest-arrival paths.",
-        "complexityRationale": "A heap ordered by arrival time gives O(E log V) time, with O(V + E) space for arrival labels and predecessors.",
-        "uses": [
+        correctness:
+            "FIFO ensures that a path arriving at a vertex later cannot leave and beat an earlier arrival, so the earliest-arrival label is final when popped. This restores Dijkstra's greedy choice, and relaxing edges with their time-dependent costs gives correct earliest-arrival paths.",
+        complexityRationale:
+            "A heap ordered by arrival time gives O(E log V) time, with O(V + E) space for arrival labels and predecessors.",
+        uses: [
             "Routing with traffic and time-of-day travel times",
             "Public transit itinerary planning under the FIFO assumption",
-            "Scheduling deliveries with departure-dependent durations"
+            "Scheduling deliveries with departure-dependent durations",
         ],
-        "references": [
+        references: [
             "Ausiello, Gentile, and Spaccamela, Dynamic Shortest Paths with FIFO Travel Times (research literature)",
-            "Dijkstra, A Note on Two Problems in Connexion with Graphs (1959)"
+            "Dijkstra, A Note on Two Problems in Connexion with Graphs (1959)",
         ],
-        "workedExample": "Departing A at time 0, route A-B-D arrives at 4 while A-C-D arrives at 6. The search settles B before C and finalizes D at time 4, giving the earliest-arrival path A-B-D."
+        workedExample:
+            "Departing A at time 0, route A-B-D arrives at 4 while A-C-D arrives at 6. The search settles B before C and finalizes D at time 4, giving the earliest-arrival path A-B-D.",
     },
     id: "time-dependent-fifo-shortest-path",
     name: "Time-Dependent FIFO Shortest Path",
@@ -210,12 +229,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "earliest[s] ← departure time t0, others infinite",
-        "pop unsettled u with smallest arrival time",
+        "pop unsettled u with smallest arrival time and settle it",
         "for each edge u→v compute arrival from u at t",
         "if arrival beats best[v]: update best[v] via u",
-        "settle u, its arrival time is now final",
-        "repeat until target settles or all are reached",
-        "done: earliest-arrival path via predecessors",
+        "done: repeat until target settles; earliest-arrival path via predecessors",
     ],
 };
 

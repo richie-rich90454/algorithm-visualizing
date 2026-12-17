@@ -30,9 +30,8 @@ import { makeGraphNodes } from "../graph/graph-util";
 type Weighted = Record<string, Array<[string, number]>>;
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { graph?: Weighted; source?: string; target?: string; k?: number } | null
-    ) ?? {};
+    const task =
+        (input as { graph?: Weighted; source?: string; target?: string; k?: number } | null) ?? {};
     const graph: Weighted = task.graph ?? {
         A: [
             ["B", 2],
@@ -70,8 +69,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         return;
     }
-    const source = task.source && labels.includes(task.source) ? task.source : (labels[0] as string);
-    const target = task.target && labels.includes(task.target) ? task.target : labels[labels.length - 1] as string;
+    const source =
+        task.source && labels.includes(task.source) ? task.source : (labels[0] as string);
+    const target =
+        task.target && labels.includes(task.target)
+            ? task.target
+            : (labels[labels.length - 1] as string);
     const k = typeof task.k === "number" ? Math.max(0, Math.min(6, Math.floor(task.k))) : 3;
     const banned = new Set<string>();
     const accepted: Array<{ path: string[]; cost: number }> = [];
@@ -139,7 +142,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         const currentArcs = new Set<string>();
         if (current) {
-            for (let i = 0; i + 1 < current.length; i += 1) currentArcs.add(`${current[i]}|${current[i + 1]}`);
+            for (let i = 0; i + 1 < current.length; i += 1)
+                currentArcs.add(`${current[i]}|${current[i + 1]}`);
         }
         const edges: VisualEdge[] = [];
         for (const [from, neighbors] of Object.entries(graph)) {
@@ -179,14 +183,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let round = 0; round < k; round += 1) {
         const found = dijkstra();
         if (found === null) {
-            yield snap(`Round ${round + 1}: no route remains after banning ${banned.size} vertex(es).`, 4, null);
+            yield snap(
+                `Round ${round + 1}: no route remains after banning ${banned.size} vertex(es).`,
+                2,
+                null,
+            );
             step += 1;
             break;
         }
         accepted.push(found);
         yield snap(
             `Round ${round + 1}: cheapest remaining route ${found.path.join(" -> ")} costs ${found.cost}.`,
-            3,
+            1,
             found.path,
         );
         step += 1;
@@ -194,7 +202,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const v of internals) banned.add(v);
         yield snap(
             `Ban ${internals.length} internal vertex(es) so later routes stay disjoint.`,
-            5,
+            3,
             found.path,
         );
         step += 1;
@@ -202,7 +210,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield snap(
         `Found ${accepted.length} vertex-disjoint route(s) with total cost ${accepted.reduce((sum, p) => sum + p.cost, 0)}.`,
-        7,
+        4,
         null,
     );
 }
@@ -264,13 +272,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with no banned vertices and an empty route list",
-        "while fewer than k routes have been accepted",
-        "run Dijkstra avoiding all banned vertices",
+        "run Dijkstra avoiding banned vertices and append the cheapest route",
         "if no route reaches the target, stop",
-        "append the cheapest route to the accepted list",
         "ban every internal vertex of that route",
-        "continue to the next round",
-        "report the routes and their combined cost",
+        "done: report the routes and their combined cost",
     ],
 };
 

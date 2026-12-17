@@ -59,33 +59,47 @@ function makeNodes(labels: string[], states: Map<string, EntityState>): VisualFr
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             graph?: Record<string, Array<[string, number]>>;
             queries?: Array<[string, string]>;
             transit?: string[];
             accessCount?: number;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const graph = task.graph && typeof task.graph === "object" ? task.graph : defaultGraph;
-    const labels = [...new Set([
-        ...Object.keys(graph),
-        ...Object.values(graph).flatMap((list) => (Array.isArray(list) ? list.map(([v]) => String(v)) : [])),
-    ])];
+    const labels = [
+        ...new Set([
+            ...Object.keys(graph),
+            ...Object.values(graph).flatMap((list) =>
+                Array.isArray(list) ? list.map(([v]) => String(v)) : [],
+            ),
+        ]),
+    ];
     const n = labels.length;
     const index = new Map(labels.map((v, i) => [v, i]));
-    const queries = Array.isArray(task.queries) && task.queries.length > 0
-        ? task.queries.map((q) => [String(q[0]), String(q[1])] as [string, string])
-        : ([["A", "E"], ["C", "E"], ["D", "A"]] as Array<[string, string]>);
-    const transit = Array.isArray(task.transit) && task.transit.length > 0
-        ? task.transit.filter((v) => index.has(v))
-        : [...labels];
-    const accessCount = Math.max(1, Math.min(transit.length || 1, Math.floor(task.accessCount ?? (transit.length || 1))));
+    const queries =
+        Array.isArray(task.queries) && task.queries.length > 0
+            ? task.queries.map((q) => [String(q[0]), String(q[1])] as [string, string])
+            : ([
+                  ["A", "E"],
+                  ["C", "E"],
+                  ["D", "A"],
+              ] as Array<[string, string]>);
+    const transit =
+        Array.isArray(task.transit) && task.transit.length > 0
+            ? task.transit.filter((v) => index.has(v))
+            : [...labels];
+    const accessCount = Math.max(
+        1,
+        Math.min(transit.length || 1, Math.floor(task.accessCount ?? (transit.length || 1))),
+    );
 
     const d: number[][] = Array.from({ length: n }, (_, i) =>
         Array.from({ length: n }, (_, j) => (i === j ? 0 : Infinity)),
     );
-    const next: Array<Array<number | null>> = Array.from({ length: n }, () => Array.from({ length: n }, () => null));
+    const next: Array<Array<number | null>> = Array.from({ length: n }, () =>
+        Array.from({ length: n }, () => null),
+    );
     for (const [u, list] of Object.entries(graph)) {
         const i = index.get(u);
         if (i === undefined || !Array.isArray(list)) {
@@ -129,7 +143,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const access = new Map<string, string[]>(
         labels.map((v) => [
             v,
-            [...transit].sort((a, b) => (d[index.get(v)!]![index.get(a)!] ?? Infinity) - (d[index.get(v)!]![index.get(b)!] ?? Infinity)).slice(0, accessCount),
+            [...transit]
+                .sort(
+                    (a, b) =>
+                        (d[index.get(v)!]![index.get(a)!] ?? Infinity) -
+                        (d[index.get(v)!]![index.get(b)!] ?? Infinity),
+                )
+                .slice(0, accessCount),
         ]),
     );
 
@@ -141,7 +161,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const makeEdges = (activePath: string[]): VisualEdge[] =>
         edgeList.map((e, i) => {
-            const active = activePath.some((v, k) => k + 1 < activePath.length && activePath[k] === e.from && activePath[k + 1] === e.to);
+            const active = activePath.some(
+                (v, k) =>
+                    k + 1 < activePath.length &&
+                    activePath[k] === e.from &&
+                    activePath[k + 1] === e.to,
+            );
             return {
                 id: `edge-${i}`,
                 sourceId: `node-${e.from}`,
@@ -176,7 +201,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    const initialStates = new Map<string, EntityState>(transit.map((v) => [v, "sorted" as EntityState]));
+    const initialStates = new Map<string, EntityState>(
+        transit.map((v) => [v, "sorted" as EntityState]),
+    );
     if (n === 0) {
         yield frame("Empty graph - there are no routes to precompute.", 0, new Map(), [], []);
         return;
@@ -188,22 +215,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [],
         [],
     );
+    yield frame(
+        `Access lists: ${accessCount} closest transit node(s) per vertex, chosen from ${transit.length} hub(s).`,
+        1,
+        initialStates,
+        [],
+        [],
+    );
 
     const results: Array<{ query: string; distance: number; hubs: string }> = [];
     for (const [source, target] of queries) {
         if (!index.has(source) || !index.has(target)) {
             results.push({ query: `${source}->${target}`, distance: Infinity, hubs: "none" });
-            yield frame(`Query ${source} to ${target} is invalid because an endpoint is not in the graph.`, 2, initialStates, [], results);
+            yield frame(
+                `Query ${source} to ${target} is invalid because an endpoint is not in the graph.`,
+                2,
+                initialStates,
+                [],
+                results,
+            );
             continue;
         }
         let best = Infinity;
         let bestA = "";
         let bestB = "";
+        yield frame(
+            `Query ${source} to ${target}: try every access hub pair (${(access.get(source) ?? []).join(",")}) × (${(access.get(target) ?? []).join(",")}).`,
+            2,
+            initialStates,
+            [],
+            results,
+        );
         for (const a of access.get(source) ?? []) {
             for (const b of access.get(target) ?? []) {
                 const ia = index.get(a)!;
                 const ib = index.get(b)!;
-                const total = (d[index.get(source)!]![ia] ?? Infinity) + (d[ia]![ib] ?? Infinity) + (d[ib]![index.get(target)!] ?? Infinity);
+                const total =
+                    (d[index.get(source)!]![ia] ?? Infinity) +
+                    (d[ia]![ib] ?? Infinity) +
+                    (d[ib]![index.get(target)!] ?? Infinity);
                 if (total < best) {
                     best = total;
                     bestA = a;
@@ -232,7 +282,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
         yield frame(
             `Query ${source} to ${target} via hubs ${bestA || "?"} and ${bestB || "?"} costs ${best === Infinity ? "unreachable" : best}.`,
-            4,
+            3,
             states,
             route,
             results,
@@ -241,7 +291,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(
         `Answered ${results.length} query(s) using ${transit.length} transit node(s); distances are combined from the precomputed table.`,
-        7,
+        4,
         initialStates,
         [],
         results,
@@ -277,17 +327,21 @@ const module: AlgorithmModule = {
     name: "Transit Node Routing",
     category: "shortest-path",
     complexity: { time: "O(V^3) preprocessing, O(a^2) per query", space: "O(V^2)" },
-    defaultInput: { graph: defaultGraph, queries: [["A", "E"], ["C", "E"], ["D", "A"]] },
+    defaultInput: {
+        graph: defaultGraph,
+        queries: [
+            ["A", "E"],
+            ["C", "E"],
+            ["D", "A"],
+        ],
+    },
     visualType: "graph",
     run,
     pseudocode: [
         "precompute all-pairs shortest distances and next hops",
-        "select a set of transit vertices or use all vertices",
-        "for each vertex store its closest access transit nodes",
-        "for each query from s to t",
-        "try every pair of access hubs a near s and b near t",
-        "combine distance s-a plus a-b plus b-t",
-        "keep the smallest combined distance as the answer",
+        "select transit vertices and store each vertex's closest access hubs",
+        "for each query from s to t: try every pair of access hubs a near s and b near t",
+        "combine distance s-a plus a-b plus b-t, keeping the smallest as the answer",
         "done: report the query distances and chosen hubs",
     ],
 };

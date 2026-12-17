@@ -44,7 +44,11 @@ function makeBars(values: number[], changed: number, labels: string[]): VisualEn
         type: "bar" as const,
         label: `${labels[index] ?? `s${index}`}=${Number.isFinite(value) ? value.toFixed(2) : "inf"}`,
         value: Number.isFinite(value) ? value : 0,
-        state: (index === changed ? "comparing" : index === values.length - 1 ? "sorted" : "idle") as EntityState,
+        state: (index === changed
+            ? "comparing"
+            : index === values.length - 1
+              ? "sorted"
+              : "idle") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -59,10 +63,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const states = transitions.length;
     const goal = typeof task.goal === "number" ? task.goal : states - 1;
     const tolerance = typeof task.tolerance === "number" ? Math.max(0, task.tolerance) : 1e-9;
-    const maxIterations = typeof task.maxIterations === "number" ? Math.max(1, task.maxIterations) : 200;
-    const labels = states > 0
-        ? Array.from({ length: states }, (_, i) => task.labels?.[i] ?? `s${i}`)
-        : ["goal"];
+    const maxIterations =
+        typeof task.maxIterations === "number" ? Math.max(1, task.maxIterations) : 200;
+    const labels =
+        states > 0
+            ? Array.from({ length: states }, (_, i) => task.labels?.[i] ?? `s${i}`)
+            : ["goal"];
 
     const frame = (
         stepNumber: number,
@@ -83,18 +89,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let step = 0;
     if (states === 0) {
-        yield frame(step, [0], -1, "Empty problem - there are no states to evaluate.", 0, { states: 0, converged: true });
+        yield frame(step, [0], -1, "Empty problem - there are no states to evaluate.", 0, {
+            states: 0,
+            converged: true,
+        });
         return;
     }
 
     const values = new Array<number>(states).fill(0);
     if (goal >= 0 && goal < states) values[goal] = 0;
     const policy = new Array<number>(states).fill(-1);
-    yield frame(step, values, -1, `Solving a stochastic shortest path over ${states} state(s) with goal ${labels[goal] ?? goal}.`, 0, {
-        states,
-        goal,
-        tolerance,
-    });
+    yield frame(
+        step,
+        values,
+        -1,
+        `Solving a stochastic shortest path over ${states} state(s) with goal ${labels[goal] ?? goal}.`,
+        0,
+        {
+            states,
+            goal,
+            tolerance,
+        },
+    );
     step += 1;
 
     let iterations = 0;
@@ -103,6 +119,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const next = values.slice();
         let maxDelta = 0;
         let changedState = -1;
+        yield frame(
+            step,
+            values,
+            -1,
+            `Iteration ${iteration}: evaluating every non-goal state's actions.`,
+            1,
+            {
+                iteration,
+                delta: maxDelta,
+                values: values.slice(0, Math.min(states, 32)),
+                converged: false,
+            },
+        );
+        step += 1;
         for (let s = 0; s < states; s += 1) {
             if (s === goal) continue;
             const actions = transitions[s] ?? [];
@@ -139,8 +169,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             values,
             changedState,
             `Iteration ${iteration}: largest value change ${maxDelta.toExponential(2)} at ${labels[changedState] ?? "goal"}.`,
-            4,
-            { iteration, delta: maxDelta, values: before.slice(0, Math.min(states, 32)), converged: maxDelta < tolerance },
+            maxDelta < tolerance ? 3 : 2,
+            {
+                iteration,
+                delta: maxDelta,
+                values: before.slice(0, Math.min(states, 32)),
+                converged: maxDelta < tolerance,
+            },
         );
         step += 1;
         if (maxDelta < tolerance) {
@@ -154,8 +189,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         values,
         -1,
         `Done after ${iterations} iteration(s): ${converged ? "converged" : "stopped at the iteration limit"}; goal cost ${(values[goal] ?? 0).toFixed(3)}.`,
-        7,
-        { values: values.slice(0, Math.min(states, 64)), policy: policy.slice(0, Math.min(states, 64)), iterations, converged },
+        4,
+        {
+            values: values.slice(0, Math.min(states, 64)),
+            policy: policy.slice(0, Math.min(states, 64)),
+            iterations,
+            converged,
+        },
     );
 }
 
@@ -191,16 +231,14 @@ const module: AlgorithmModule = {
     defaultInput: {
         transitions: [
             [
-                [[1, 0.5, 1], [2, 0.5, 4]],
+                [
+                    [1, 0.5, 1],
+                    [2, 0.5, 4],
+                ],
                 [[2, 1, 2]],
             ],
-            [
-                [[2, 1, 1]],
-                [[3, 1, 5]],
-            ],
-            [
-                [[3, 1, 3]],
-            ],
+            [[[2, 1, 1]], [[3, 1, 5]]],
+            [[[3, 1, 3]]],
             [],
         ],
         goal: 3,
@@ -212,12 +250,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set the goal state value to zero and all others to zero",
+        "for every state other than the goal: compute each action's expected cost",
+        "choose the action with the smallest expected cost and record it",
         "repeat until the largest value change is below the tolerance",
-        "for every state other than the goal",
-        "compute each action expected cost from its outcome probabilities",
-        "choose the action with the smallest expected cost",
-        "record that value and the greedy action for the state",
-        "stop early when a full pass changes no value appreciably",
         "done: report optimal values and the greedy policy",
     ],
 };

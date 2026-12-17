@@ -115,6 +115,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         done.add(u);
         clr();
         setN(u, "comparing");
+        yield snap(`Pop ${u}: the unsettled vertex with the largest bottleneck width ${bw}.`, 1, {
+            bottleneck: bw,
+            settled: done.size,
+            visits: done.size,
+        });
+        step += 1;
+        let improved = 0;
         for (const [v, c] of wadj[u] ?? []) {
             const nw = Math.min(bw, c);
             if (nw > (width.get(v) as number)) {
@@ -122,6 +129,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 prev.set(v, u);
                 setE(u, v, "active");
                 setN(v, "visited");
+                improved += 1;
             }
         }
         setN(u, "sorted");
@@ -131,6 +139,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             { bottleneck: bw, settled: done.size, visits: done.size },
         );
         step += 1;
+        if (improved > 0) {
+            yield snap(`${improved} neighbor(s) of ${u} got a wider bottleneck.`, 2, {
+                bottleneck: bw,
+                settled: done.size,
+                visits: done.size,
+            });
+            step += 1;
+        }
     }
     const path: string[] = [];
     let cur: string | null = target;
@@ -149,7 +165,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ok
             ? `Widest path ${start} to ${target} has capacity ${width.get(target)} via ${path.join(" → ")}.`
             : `${target} is unreachable from ${start}.`,
-        6,
+        4,
         {
             capacity: ok ? (width.get(target) as number) : -1,
             distance: ok ? (width.get(target) as number) : -1,
@@ -161,26 +177,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "The widest path maximizes the bottleneck capacity along a route, which models the heaviest truck a bridge network can carry or the best throughput of a link chain. Like Dijkstra with a max-heap, each vertex tracks the best bottleneck seen so far, and expansion always chooses the largest one.",
-        "invariants": [
+        intuition:
+            "The widest path maximizes the bottleneck capacity along a route, which models the heaviest truck a bridge network can carry or the best throughput of a link chain. Like Dijkstra with a max-heap, each vertex tracks the best bottleneck seen so far, and expansion always chooses the largest one.",
+        invariants: [
             "width[v] is the maximum bottleneck capacity of any path found to v.",
             "The frontier always expands the unsettled vertex with largest width.",
-            "When the target is settled, its width is optimal."
+            "When the target is settled, its width is optimal.",
         ],
-        "correctness": "The width of a path is the minimum edge capacity on it, and extending a path can only lower its width. Therefore expanding the largest-width vertex first is analogous to Dijkstra: any alternate route to it passes through a vertex of no greater width, so its width is final, giving the widest path when the target is settled.",
-        "complexityRationale": "A max-heap frontier gives O(E log V) time, with O(V + E) space for widths, predecessors, and adjacency.",
-        "uses": [
+        correctness:
+            "The width of a path is the minimum edge capacity on it, and extending a path can only lower its width. Therefore expanding the largest-width vertex first is analogous to Dijkstra: any alternate route to it passes through a vertex of no greater width, so its width is final, giving the widest path when the target is settled.",
+        complexityRationale:
+            "A max-heap frontier gives O(E log V) time, with O(V + E) space for widths, predecessors, and adjacency.",
+        uses: [
             "Finding maximum-bandwidth routes in communication networks",
             "Heavy-load routing and bridge capacity planning",
-            "A max-min variant of Dijkstra"
+            "A max-min variant of Dijkstra",
         ],
-        "references": [
+        references: [
             "Hu, On the Shortest Route and the Widest Route (1961)",
-            "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, shortest paths"
+            "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, shortest paths",
         ],
-        "workedExample": "From A to D, the route via C has bottleneck min(3,4) = 3 while the route via B has min(5,2) = 2. Expanding the larger-width frontier first settles C and reports the widest path with bottleneck 3."
+        workedExample:
+            "From A to D, the route via C has bottleneck min(3,4) = 3 while the route via B has min(5,2) = 2. Expanding the larger-width frontier first settles C and reports the widest path with bottleneck 3.",
     },
     id: "widest-path-max-capacity",
     name: "Widest Path (Max Capacity)",
@@ -202,13 +221,11 @@ const module: AlgorithmModule = {
     visualType: "graph",
     run,
     pseudocode: [
-        "width[s] ← infinite, width[v] ← 0 for v not equal to s",
+        "width[s] ← ∞, width[v] ← 0 for v not equal to s",
         "pop unsettled u with largest bottleneck width",
-        "for each edge u→v with capacity c: relax edge",
-        "candidate ← min(width[u], c) through this edge",
+        "candidate ← min(width[u], c) for each edge u→v with capacity c",
         "if candidate > width[v]: update width[v] via u",
-        "settle u, repeat until target is settled",
-        "done: rebuild widest path via predecessors",
+        "done: settle u, repeat until target is settled, rebuild widest path",
     ],
 };
 

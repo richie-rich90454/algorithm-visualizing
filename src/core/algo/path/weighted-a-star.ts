@@ -38,10 +38,22 @@ interface Input {
 }
 
 const DEFAULT_GRAPH: Graph = {
-    A: [["B", 4], ["C", 2]],
-    B: [["D", 5], ["E", 3]],
-    C: [["B", 1], ["D", 8]],
-    D: [["E", 2], ["F", 6]],
+    A: [
+        ["B", 4],
+        ["C", 2],
+    ],
+    B: [
+        ["D", 5],
+        ["E", 3],
+    ],
+    C: [
+        ["B", 1],
+        ["D", 8],
+    ],
+    D: [
+        ["E", 2],
+        ["F", 6],
+    ],
     E: [["F", 1]],
     F: [],
 };
@@ -110,7 +122,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const value = heuristic.get(node) ?? Number.POSITIVE_INFINITY;
         return Number.isFinite(value) ? value : 0;
     };
-    const open: Array<{ node: string; priority: number }> = [{ node: start, priority: weight * hAt(start) }];
+    const open: Array<{ node: string; priority: number }> = [
+        { node: start, priority: weight * hAt(start) },
+    ];
     let expanded = 0;
     let path: string[] = [];
     let cost = Number.POSITIVE_INFINITY;
@@ -127,10 +141,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const styledEdges = (activeEdges: Set<string>, pathEdges: Set<string>) =>
         edges.map((edge) => ({
             ...edge,
-            state: (pathEdges.has(edge.id) ? "path" : activeEdges.has(edge.id) ? "active" : "idle") as EntityState,
+            state: (pathEdges.has(edge.id)
+                ? "path"
+                : activeEdges.has(edge.id)
+                  ? "active"
+                  : "idle") as EntityState,
         }));
 
     let step = 0;
+    yield {
+        stepNumber: step,
+        entities: styledNodes(),
+        edges: styledEdges(new Set(), new Set()),
+        description: `Start ${start} pushed with priority w·h = ${(weight * hAt(start)).toFixed(2)}; every other g-score is ∞.`,
+        codeLineNumber: 1,
+        layout: "graph",
+        meta: { start, target, weight, expanded, optimal, cost, path },
+    };
+    step += 1;
     yield {
         stepNumber: step,
         entities: styledNodes(),
@@ -154,6 +182,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         closed.add(current.node);
         expanded += 1;
         const activeEdges = new Set<string>();
+        yield {
+            stepNumber: step,
+            entities: styledNodes(current.node),
+            edges: styledEdges(activeEdges, new Set()),
+            description: `Pop ${current.node} with priority ${current.priority.toFixed(2)}; mark it closed.`,
+            codeLineNumber: 2,
+            layout: "graph",
+            meta: {
+                start,
+                target,
+                weight,
+                expanded,
+                current: current.node,
+                g: gScore.get(current.node) ?? 0,
+                relaxed: 0,
+                optimal,
+            },
+        };
+        step += 1;
         if (current.node === target) {
             const chain: string[] = [];
             let cursor: string | undefined = target;
@@ -195,9 +242,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: styledNodes(current.node),
             edges: styledEdges(activeEdges, new Set()),
             description: `Expanded ${current.node} with g=${(gScore.get(current.node) ?? 0).toFixed(2)}; relaxed ${activeEdges.size} outgoing edge(s).`,
-            codeLineNumber: 2,
+            codeLineNumber: 3,
             layout: "graph",
-            meta: { expanded, current: current.node, g: gScore.get(current.node) ?? 0, relaxed: activeEdges.size, optimal },
+            meta: {
+                expanded,
+                current: current.node,
+                g: gScore.get(current.node) ?? 0,
+                relaxed: activeEdges.size,
+                optimal,
+            },
         };
         step += 1;
     }
@@ -210,7 +263,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         })),
         edges: styledEdges(new Set(), new Set()),
         description: `Search finished: cost ${Number.isFinite(cost) ? cost : "unreachable"} with weight ${weight}; ${expanded} node(s) expanded.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "graph",
         meta: { start, target, weight, expanded, cost, optimal, path },
     };
@@ -250,12 +303,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "compute true remaining costs to the goal by reverse Dijkstra",
-        "set each node's g-score to infinity except the start at zero",
-        "push the start with priority weight times its remaining cost",
+        "set each node's g-score to ∞ except the start at zero; push the start",
         "pop the node with smallest priority and mark it closed",
-        "relax each outgoing edge using g of the current node plus its cost",
-        "push updated neighbors with priority g plus weight times remaining cost",
-        "when the goal is popped reconstruct the path and report its cost",
+        "relax each outgoing edge; push neighbors with g plus weight times remaining cost",
+        "done: when the goal is popped reconstruct the path and report its cost",
     ],
 };
 

@@ -99,8 +99,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     const ways = new Map(labels.map((v) => [v, 0]));
     ways.set(start, 1);
+    yield snap(`Ways initialized: ${start} starts with 1, every other vertex with 0.`, 1, {
+        settled: 0,
+        visits: 0,
+    });
+    step += 1;
     for (const u of topo) {
         setN(u, "comparing");
+        yield snap(
+            `Processing ${u} in topological order: its count ways=${ways.get(u)} is final.`,
+            2,
+            {
+                ways: ways.get(u) as number,
+                settled: topo.indexOf(u),
+                visits: topo.indexOf(u),
+            },
+        );
+        step += 1;
         for (const v of adjacency[u] ?? []) {
             ways.set(v, (ways.get(v) as number) + (ways.get(u) as number));
             setE(u, v, "active");
@@ -117,10 +132,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
         setN(u, "sorted");
     }
+    yield snap(`All ${topo.length} vertices processed – no count can change again.`, 4, {
+        settled: topo.length,
+        visits: topo.length,
+    });
+    step += 1;
     setN(target, "path");
     yield snap(
         `${ways.get(target)} distinct directed paths from ${start} to ${target} through the DAG.`,
-        6,
+        5,
         {
             paths: ways.get(target) as number,
             settled: topo.length,
@@ -132,26 +152,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "This counts how many distinct directed paths run from a source to a target in a DAG. Processing vertices in topological order guarantees every predecessor is finished before a vertex is handled, so the number of ways to reach a vertex is just the sum over its incoming edges of the ways to reach each predecessor.",
-        "invariants": [
+        intuition:
+            "This counts how many distinct directed paths run from a source to a target in a DAG. Processing vertices in topological order guarantees every predecessor is finished before a vertex is handled, so the number of ways to reach a vertex is just the sum over its incoming edges of the ways to reach each predecessor.",
+        invariants: [
             "When a vertex is processed, all its predecessors already have final counts.",
             "ways[v] equals the number of directed paths from the source to v.",
-            "The source starts with one empty path to itself."
+            "The source starts with one empty path to itself.",
         ],
-        "correctness": "Every path to v ends with exactly one incoming edge u to v and extends a unique path to u, so ways[v] is the sum of ways[u] over incoming edges. Topological order ensures those sums use finished values, giving the correct count by induction.",
-        "complexityRationale": "One topological sort plus one pass over edges costs O(V + E) time and uses O(V + E) space for the order and counts.",
-        "uses": [
+        correctness:
+            "Every path to v ends with exactly one incoming edge u to v and extends a unique path to u, so ways[v] is the sum of ways[u] over incoming edges. Topological order ensures those sums use finished values, giving the correct count by induction.",
+        complexityRationale:
+            "One topological sort plus one pass over edges costs O(V + E) time and uses O(V + E) space for the order and counts.",
+        uses: [
             "Counting execution paths in acyclic control flow graphs",
             "Probability propagation in Bayesian networks",
-            "Combinatorial counting on dependency DAGs"
+            "Combinatorial counting on dependency DAGs",
         ],
-        "references": [
+        references: [
             "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, dynamic programming on DAGs",
-            "Kleinberg and Tardos, Algorithm Design, dynamic programming"
+            "Kleinberg and Tardos, Algorithm Design, dynamic programming",
         ],
-        "workedExample": "For A to B, C and B, C to D, topological order processes A with ways 1, then B and C each get 1, then D gets ways[B] plus ways[C] = 2. The path A-B-D and A-C-D are the two distinct routes."
+        workedExample:
+            "For A to B, C and B, C to D, topological order processes A with ways 1, then B and C each get 1, then D gets ways[B] plus ways[C] = 2. The path A-B-D and A-C-D are the two distinct routes.",
     },
     id: "dag-path-counting",
     name: "Path Counting in a DAG",
@@ -166,11 +189,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "compute topological order of all vertices",
-        "ways[s] ← 1, ways[v] ← 0 for v not equal to s",
+        "initialize ways: source 1, every other vertex 0",
         "process next vertex u in topological order",
         "for each edge u→v: ways[v] ← ways[v] + ways[u]",
-        "mark u finished, its count never changes again",
-        "repeat until every vertex in order is processed",
+        "mark u finished; repeat until every vertex is processed",
         "done: ways[t] holds the total path count",
     ],
 };

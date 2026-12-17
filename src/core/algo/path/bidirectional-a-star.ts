@@ -134,17 +134,29 @@ function dijkstra(wadj: WAdj, start: string, goal: string): number {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { graph?: WAdj; coords?: Coords; start?: string; goal?: string } | null) ?? {};
+    const task =
+        (input as { graph?: WAdj; coords?: Coords; start?: string; goal?: string } | null) ?? {};
     const wadj: WAdj = task.graph ?? {
-        A: [["B", 1], ["D", 4]],
-        B: [["C", 1], ["E", 4]],
+        A: [
+            ["B", 1],
+            ["D", 4],
+        ],
+        B: [
+            ["C", 1],
+            ["E", 4],
+        ],
         C: [["F", 2]],
         D: [["E", 1]],
         E: [["F", 1]],
         F: [],
     };
     const coords: Coords = task.coords ?? {
-        A: [0, 0], B: [1, 0], C: [2, 0], D: [0, 1], E: [1, 1], F: [2, 1],
+        A: [0, 0],
+        B: [1, 0],
+        C: [2, 0],
+        D: [0, 1],
+        E: [1, 1],
+        F: [2, 1],
     };
     const start = task.start ?? "A";
     const goal = task.goal ?? "F";
@@ -162,7 +174,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const n of nodes) n.state = "unvisited";
         for (const e of edges) e.state = "idle";
     };
-    const snap = (description: string, codeLineNumber: number, meta: VisualFrame["meta"]): VisualFrame => ({
+    const snap = (
+        description: string,
+        codeLineNumber: number,
+        meta: VisualFrame["meta"],
+    ): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
@@ -203,6 +219,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
     clear();
+    const meeting = result.path[Math.floor(result.path.length / 2)] ?? "?";
+    yield snap(
+        `Best meeting vertex ${meeting}: forward g + backward g gives a complete route of cost ${result.cost}.`,
+        2,
+        { cost: result.cost, optimal: dijkstra(wadj, start, goal), path: result.path },
+    );
+    step += 1;
+    yield snap(
+        `Forward minimum f plus backward minimum f reached the best meeting cost ${result.cost}; no cheaper route can exist, so the search stops.`,
+        3,
+        { cost: result.cost, optimal: dijkstra(wadj, start, goal), path: result.path },
+    );
+    step += 1;
     for (const v of result.path) {
         const n = byLabel.get(v);
         if (n) n.state = "path";
@@ -210,8 +239,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i + 1 < result.path.length; i += 1) {
         const e = edges.find(
             (x) =>
-                (x.sourceId === `node-${result.path[i]}` && x.targetId === `node-${result.path[i + 1]}`) ||
-                (x.sourceId === `node-${result.path[i + 1]}` && x.targetId === `node-${result.path[i]}`),
+                (x.sourceId === `node-${result.path[i]}` &&
+                    x.targetId === `node-${result.path[i + 1]}`) ||
+                (x.sourceId === `node-${result.path[i + 1]}` &&
+                    x.targetId === `node-${result.path[i]}`),
         );
         if (e) e.state = "path";
     }
@@ -259,15 +290,26 @@ const module: AlgorithmModule = {
     complexity: { time: "O(E log V)", space: "O(V)" },
     defaultInput: {
         graph: {
-            A: [["B", 1], ["D", 4]],
-            B: [["C", 1], ["E", 4]],
+            A: [
+                ["B", 1],
+                ["D", 4],
+            ],
+            B: [
+                ["C", 1],
+                ["E", 4],
+            ],
             C: [["F", 2]],
             D: [["E", 1]],
             E: [["F", 1]],
             F: [],
         },
         coords: {
-            A: [0, 0], B: [1, 0], C: [2, 0], D: [0, 1], E: [1, 1], F: [2, 1],
+            A: [0, 0],
+            B: [1, 0],
+            C: [2, 0],
+            D: [0, 1],
+            E: [1, 1],
+            F: [2, 1],
         },
         start: "A",
         goal: "F",
@@ -276,13 +318,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize forward frontier at start and backward frontier at goal",
-        "compute minimum f on each frontier using its own heuristic",
-        "expand the frontier with the smaller minimum f",
-        "relax neighbors and update that side's g values",
-        "if a vertex is reached from both sides, update the best meeting cost",
+        "expand the side with the smaller minimum f, relaxing neighbors and updating g",
+        "update the best meeting cost when a vertex is reached from both sides",
         "stop when the sum of both minimum f values reaches the best cost",
-        "splice the two predecessor chains at the meeting vertex",
-        "done: report the combined path and its cost",
+        "splice the predecessor chains at the meeting vertex and report the path and cost",
     ],
 };
 

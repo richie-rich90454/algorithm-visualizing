@@ -29,8 +29,7 @@ import { makeGraphNodes, makeWeightedEdges } from "../graph/graph-util";
 type Weighted = Record<string, Array<[string, number]>>;
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task =
-        (input as { graph?: Weighted; start?: string; target?: string } | null) ?? {};
+    const task = (input as { graph?: Weighted; start?: string; target?: string } | null) ?? {};
     const graph: Weighted = task.graph ?? {
         A: [
             ["B", 0.9],
@@ -62,7 +61,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
     const start = task.start && labels.includes(task.start) ? task.start : (labels[0] as string);
-    const target = task.target && labels.includes(task.target) ? task.target : (labels[labels.length - 1] as string);
+    const target =
+        task.target && labels.includes(task.target)
+            ? task.target
+            : (labels[labels.length - 1] as string);
 
     const nodes = makeGraphNodes(labels);
     let edges = makeWeightedEdges(graph);
@@ -111,19 +113,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         passes += 1;
+        yield snap(
+            changed
+                ? `Pass ${passes}: relaxed every edge where the transformed distance improved.`
+                : `Pass ${passes}: no distance changed – stopping early.`,
+            changed ? 1 : 2,
+            { passes, changed, vertices: labels.length },
+        );
+        step += 1;
         if (!changed) break;
     }
 
     const reached = labels.filter((v) => Number.isFinite(cost.get(v))).length;
     yield snap(
         `After ${passes} pass(es), ${reached} vertex/vertices have a finite transformed distance.`,
-        5,
+        3,
         { passes, reached, vertices: labels.length },
     );
     step += 1;
 
     if (!Number.isFinite(cost.get(target))) {
-        yield snap(`No reliable path reaches ${target} from ${start}.`, 6, { reliability: 0, passes });
+        yield snap(`No reliable path reaches ${target} from ${start}.`, 4, {
+            reliability: 0,
+            passes,
+        });
         return;
     }
 
@@ -149,7 +162,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i + 1 < path.length; i += 1) {
         const from = path[i] as string;
         const to = path[i + 1] as string;
-        const edge = edges.find((e) => e.sourceId === `node-${from}` && e.targetId === `node-${to}`);
+        const edge = edges.find(
+            (e) => e.sourceId === `node-${from}` && e.targetId === `node-${to}`,
+        );
         if (edge) edge.state = "path";
     }
     const byId = new Map(nodes.map((node) => [node.id, node]));
@@ -161,7 +176,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodes.map((node) => ({ ...node })),
         edges: edges.map((edge) => ({ ...edge })),
         description: `Most reliable path ${path.join(" -> ")} with reliability ${reliability.toFixed(4)} after ${passes} relaxation pass(es).`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "graph",
         meta: {
             reliability: Math.round(reliability * 1e9) / 1e9,
@@ -220,14 +235,11 @@ const module: AlgorithmModule = {
     visualType: "graph",
     run,
     pseudocode: [
-        "replace each edge probability p with the cost minus log of p",
-        "initialize all transformed distances to infinity except the source",
-        "repeat for at most vertex count minus one passes",
-        "relax every edge when a shorter transformed distance is found",
+        "replace each edge probability p with the cost minus log of p; distances ∞ except the source",
+        "repeat for at most V-1 passes, relaxing every edge when a shorter transformed distance is found",
         "stop early if a pass makes no change",
         "reconstruct the path from predecessors and multiply its probabilities",
-        "report the reliability of the reconstructed path",
-        "done: the path with maximum reliability",
+        "done: report the path with maximum reliability",
     ],
 };
 

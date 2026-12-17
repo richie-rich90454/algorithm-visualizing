@@ -193,7 +193,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         new Set([...edges.flatMap((edge) => [edge.u, edge.v]), start, target]),
     );
     const cellOf = (v: string): number => cells[v] ?? 0;
-    const weightOf = (edge: WeightedEdge): number => customization[edgeKey(edge.u, edge.v)] ?? edge.w;
+    const weightOf = (edge: WeightedEdge): number =>
+        customization[edgeKey(edge.u, edge.v)] ?? edge.w;
     const crossing = edges.filter((edge) => cellOf(edge.u) !== cellOf(edge.v));
     const intra = edges.filter((edge) => cellOf(edge.u) === cellOf(edge.v));
     const crossingNodes = new Set(crossing.flatMap((edge) => [edge.u, edge.v]));
@@ -208,7 +209,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const cellIds = Array.from(new Set(nodes.map(cellOf))).sort((a, b) => a - b);
 
-    const fullFrame = (message: string, codeLine: number, phase: string, cell: number): VisualFrame => {
+    const fullFrame = (
+        message: string,
+        codeLine: number,
+        phase: string,
+        cell: number,
+    ): VisualFrame => {
         const entities: VisualEntity[] = nodes.map((label) => ({
             id: `node-${label}`,
             type: "node" as const,
@@ -258,7 +264,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const boundary = Array.from(boundaryByCell.get(cell) ?? []);
         yield fullFrame(
             `Preprocess cell ${cell}: ${members.length} node(s), ${boundary.length} boundary node(s) become overlay vertices.`,
-            2,
+            1,
             "preprocess",
             cell,
         );
@@ -269,14 +275,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const shortcuts: Array<{ cell: number; a: string; b: string; distance: number }> = [];
     for (const cell of cellIds) {
         const boundary = Array.from(boundaryByCell.get(cell) ?? []);
-        const cellEdges = intra.filter((edge) => cellOf(edge.u) === cell && cellOf(edge.v) === cell);
+        const cellEdges = intra.filter(
+            (edge) => cellOf(edge.u) === cell && cellOf(edge.v) === cell,
+        );
         const computed = cellShortcuts(boundary, cellEdges, weightOf);
         for (const shortcut of computed) {
             shortcuts.push({ cell, ...shortcut });
         }
         yield fullFrame(
             `Customize cell ${cell}: recomputed ${computed.length} shortcut distance(s) with the current weights.`,
-            4,
+            2,
             "customize",
             cell,
         );
@@ -395,7 +403,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             new Set(),
             new Set(),
             `Query settled overlay node ${current} at distance ${(dist.get(current) as number).toFixed(2)}.`,
-            6,
+            3,
             { phase: "query", current, settled: settled.size, found: false },
         );
         step += 1;
@@ -431,7 +439,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         reachable
             ? `Query found ${start} to ${target} with cost ${(dist.get(target) as number).toFixed(2)} on the overlay.`
             : `${target} is unreachable from ${start}.`,
-        7,
+        4,
         {
             phase: "done",
             found: reachable,
@@ -518,13 +526,10 @@ const module: AlgorithmModule = {
     visualType: "graph",
     run,
     pseudocode: [
-        "read the weighted graph and a partition into cells",
-        "mark nodes incident to crossing edges as boundary nodes",
+        "read the weighted graph, partition it into cells, and mark boundary nodes",
         "for each cell list its boundary-to-boundary pairs",
-        "recompute each pair's shortest intra-cell distance for current weights",
-        "build the overlay from shortcut distances and crossing edges",
-        "run Dijkstra on the overlay from the start node",
-        "reconstruct the path through predecessor overlay edges",
+        "recompute each pair's shortest distance and build the overlay",
+        "run Dijkstra on the overlay and reconstruct the path via predecessors",
         "done: report the query cost on the overlay",
     ],
 };

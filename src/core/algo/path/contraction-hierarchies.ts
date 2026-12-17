@@ -114,6 +114,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const v of order) {
         if (v === order[order.length - 1]) break;
         contracted.add(v);
+        const shortcutsBefore = shortcuts.length;
         const preds = labels.filter(
             (u) => !contracted.has(u) && (up[u] ?? []).some(([t]) => t === v) && u !== v,
         );
@@ -147,7 +148,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         setN(v, "swapped");
         yield snap(
             `Contract vertex ${v}: preserving distances with ${shortcuts.length} shortcut(s) added so far.`,
-            2,
+            1,
             {
                 shortcuts: shortcuts.length,
                 settled: contracted.size,
@@ -155,6 +156,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         );
         step += 1;
+        if (shortcuts.length > shortcutsBefore) {
+            yield snap(
+                `${shortcuts.length - shortcutsBefore} shortcut(s) added through ${v} – it was the only short route for those pairs.`,
+                1,
+                {
+                    shortcuts: shortcuts.length,
+                    settled: contracted.size,
+                    visits: contracted.size,
+                },
+            );
+            step += 1;
+        }
         if (step > 10) break;
     }
     const upF = (u: string): Array<[string, number]> =>
@@ -204,14 +217,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     setN(target, "highlight");
     setN(meet, "visited");
     yield snap(
+        `Upward Dijkstra from ${start} and ${target} over higher ranks settles only vertices above them.`,
+        2,
+        { distance: dExact, settled: labels.length, visits: labels.length },
+    );
+    step += 1;
+    yield snap(
         `Upward query from ${start} and ${target} meets at ${meet}: distance ${dExact} using ${shortcuts.length} shortcut(s).`,
-        5,
+        3,
         { distance: dExact, settled: labels.length, visits: labels.length },
     );
     step += 1;
     yield snap(
         `Contraction hierarchies: shortest path ${start} to ${target} costs ${dExact} with shortcut A to C of weight 3.`,
-        6,
+        4,
         {
             distance: dExact,
             settled: labels.length,
@@ -221,26 +240,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Contraction Hierarchies accelerate road-network queries with preprocessing. Vertices are contracted in order of importance, and whenever removing a vertex would be the only short route between two neighbors, a shortcut edge preserves the distance. A query then runs Dijkstra only upward through higher-ranked vertices from both ends, meeting in the middle.",
-        "invariants": [
+        intuition:
+            "Contraction Hierarchies accelerate road-network queries with preprocessing. Vertices are contracted in order of importance, and whenever removing a vertex would be the only short route between two neighbors, a shortcut edge preserves the distance. A query then runs Dijkstra only upward through higher-ranked vertices from both ends, meeting in the middle.",
+        invariants: [
             "Shortcuts preserve all pairwise shortest distances after a contraction.",
             "Upward edges always lead to a higher-ranked vertex.",
-            "The upward searches from source and target meet on an optimal path."
+            "The upward searches from source and target meet on an optimal path.",
         ],
-        "correctness": "Contraction only bypasses a vertex when every shortest path through it can be replaced by a shortcut, so distances are unchanged. In the upward graph any globally shortest path has a unique highest-ranked vertex, which both searches reach; taking the minimum sum at a meeting vertex therefore recovers the true shortest path.",
-        "complexityRationale": "Preprocessing adds shortcuts at about O(E log V) cost and a query runs two restricted Dijkstras in O(E log V), with O(V + E) space including shortcuts.",
-        "uses": [
+        correctness:
+            "Contraction only bypasses a vertex when every shortest path through it can be replaced by a shortcut, so distances are unchanged. In the upward graph any globally shortest path has a unique highest-ranked vertex, which both searches reach; taking the minimum sum at a meeting vertex therefore recovers the true shortest path.",
+        complexityRationale:
+            "Preprocessing adds shortcuts at about O(E log V) cost and a query runs two restricted Dijkstras in O(E log V), with O(V + E) space including shortcuts.",
+        uses: [
             "Millisecond shortest path queries in navigation systems",
             "Large-scale road network routing engines",
-            "A standard technique for time-dependent and traffic-aware routing"
+            "A standard technique for time-dependent and traffic-aware routing",
         ],
-        "references": [
+        references: [
             "Geisberger, Sanders, Schultes, and Delling, Contraction Hierarchies: Faster and Simpler Hierarchical Routing in Road Networks (2008)",
-            "Dijkstra, A Note on Two Problems in Connexion with Graphs (1959)"
+            "Dijkstra, A Note on Two Problems in Connexion with Graphs (1959)",
         ],
-        "workedExample": "Contracting B adds shortcut A-C of weight 3 because the only short route from A to C went through B. A query from A to D then follows upward edges from both ends and meets with total cost 4, the same as an unrestricted search."
+        workedExample:
+            "Contracting B adds shortcut A-C of weight 3 because the only short route from A to C went through B. A query from A to D then follows upward edges from both ends and meets with total cost 4, the same as an unrestricted search.",
     },
     id: "contraction-hierarchies",
     name: "Contraction Hierarchies",
@@ -266,9 +288,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "rank vertices least-important-first by degree",
-        "contract next vertex v in rank order",
-        "add shortcut u→t when via v is the only short route",
-        "repeat until one vertex remains uncontracted",
+        "contract next vertex v in rank order, adding shortcuts where v is the only short route",
         "upward Dijkstra from s and t over higher ranks",
         "meet at vertex minimizing forward plus backward distance",
         "done: shortest distance preserved through shortcuts",

@@ -41,7 +41,9 @@ function dijkstra(
     start: string,
     allowed: (edge: WeightedEdge) => boolean,
 ): Map<string, number> {
-    const adjacency = new Map<string, Array<{ to: string; w: number }>>(vertices.map((v) => [v, []]));
+    const adjacency = new Map<string, Array<{ to: string; w: number }>>(
+        vertices.map((v) => [v, []]),
+    );
     for (const edge of edges) {
         if (allowed(edge)) {
             adjacency.get(edge.u)?.push({ to: edge.v, w: edge.w });
@@ -75,21 +77,41 @@ function dijkstra(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             graph?: Record<string, Array<[string, number]>>;
             start?: string;
             target?: string;
             regions?: Record<string, number>;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const graph = task.graph ?? {
-        A: [["B", 2], ["C", 5]],
-        B: [["A", 2], ["C", 1], ["D", 4]],
-        C: [["A", 5], ["B", 1], ["D", 1]],
-        D: [["B", 4], ["C", 1]],
+        A: [
+            ["B", 2],
+            ["C", 5],
+        ],
+        B: [
+            ["A", 2],
+            ["C", 1],
+            ["D", 4],
+        ],
+        C: [
+            ["A", 5],
+            ["B", 1],
+            ["D", 1],
+        ],
+        D: [
+            ["B", 4],
+            ["C", 1],
+        ],
     };
-    const vertices = [...new Set([...Object.keys(graph), ...Object.values(graph).flat().map((pair) => String(pair[0]))])].sort();
+    const vertices = [
+        ...new Set([
+            ...Object.keys(graph),
+            ...Object.values(graph)
+                .flat()
+                .map((pair) => String(pair[0])),
+        ]),
+    ].sort();
     const edges: WeightedEdge[] = [];
     for (const u of vertices) {
         for (const pair of graph[u] ?? []) {
@@ -101,13 +123,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
     const regions = new Map<string, number>(
-        vertices.map((v) => [v, typeof task.regions?.[v] === "number" ? (task.regions[v] as number) : 0]),
+        vertices.map((v) => [
+            v,
+            typeof task.regions?.[v] === "number" ? (task.regions[v] as number) : 0,
+        ]),
     );
-    const start = typeof task.start === "string" && vertices.includes(task.start) ? task.start : (vertices[0] ?? "");
-    const target = typeof task.target === "string" && vertices.includes(task.target) ? task.target : (vertices[vertices.length - 1] ?? "");
+    const start =
+        typeof task.start === "string" && vertices.includes(task.start)
+            ? task.start
+            : (vertices[0] ?? "");
+    const target =
+        typeof task.target === "string" && vertices.includes(task.target)
+            ? task.target
+            : (vertices[vertices.length - 1] ?? "");
     const regionIds = [...new Set([...regions.values()])].sort((a, b) => a - b);
 
-    const reverseEdges: WeightedEdge[] = edges.map((edge) => ({ u: edge.v, v: edge.u, w: edge.w, id: `rev-${edge.id}` }));
+    const reverseEdges: WeightedEdge[] = edges.map((edge) => ({
+        u: edge.v,
+        v: edge.u,
+        w: edge.w,
+        id: `rev-${edge.id}`,
+    }));
     const flags = new Map<string, Set<number>>(edges.map((edge) => [edge.id, new Set<number>()]));
 
     const nodes: VisualEntity[] = vertices.map((v) => ({
@@ -124,7 +160,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }));
     const pathEdges = new Set<string>();
 
-    const snap = (message: string, line: number, region: number | null, active: string): VisualFrame => {
+    const snap = (
+        message: string,
+        line: number,
+        region: number | null,
+        active: string,
+    ): VisualFrame => {
         for (const node of nodes) {
             const v = String(node.value);
             node.state = v === active ? "active" : v === target ? "path" : "unvisited";
@@ -171,14 +212,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let step = 0;
     yield {
-        ...snap(`Preprocessing arc flags for ${regionIds.length} region(s).`, 1, null, ""),
+        ...snap(`Preprocessing arc flags for ${regionIds.length} region(s).`, 0, null, ""),
         stepNumber: step,
     };
     step += 1;
 
     for (const region of regionIds) {
         const sources = vertices.filter((v) => (regions.get(v) ?? 0) === region);
-        const adjacency = new Map<string, Array<{ to: string; w: number }>>(vertices.map((v) => [v, []]));
+        const adjacency = new Map<string, Array<{ to: string; w: number }>>(
+            vertices.map((v) => [v, []]),
+        );
         for (const edge of reverseEdges) {
             adjacency.get(edge.u)?.push({ to: edge.v, w: edge.w });
         }
@@ -208,6 +251,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             }
         }
+        yield {
+            ...snap(
+                `Region ${region}: backward Dijkstra from ${sources.length} member(s) settled every distance to the region.`,
+                1,
+                region,
+                sources[0] ?? "",
+            ),
+            stepNumber: step,
+        };
+        step += 1;
         for (const edge of edges) {
             const from = dTo.get(edge.u) ?? Infinity;
             const through = edge.w + (dTo.get(edge.v) ?? Infinity);
@@ -218,7 +271,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield {
             ...snap(
                 `Region ${region}: flagged edges that lie on a shortest route toward the region.`,
-                3,
+                2,
                 region,
                 sources[0] ?? "",
             ),
@@ -229,10 +282,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const targetRegion = regions.get(target) ?? 0;
     const startInRegion = (regions.get(start) ?? 0) === targetRegion;
-    const filtered = dijkstra(vertices, edges, start, (edge) =>
-        startInRegion ||
-        (flags.get(edge.id)?.has(targetRegion) ?? false) ||
-        ((regions.get(edge.u) ?? 0) === targetRegion && (regions.get(edge.v) ?? 0) === targetRegion),
+    const filtered = dijkstra(
+        vertices,
+        edges,
+        start,
+        (edge) =>
+            startInRegion ||
+            (flags.get(edge.id)?.has(targetRegion) ?? false) ||
+            ((regions.get(edge.u) ?? 0) === targetRegion &&
+                (regions.get(edge.v) ?? 0) === targetRegion),
     );
     const full = dijkstra(vertices, edges, start, () => true);
     let cursor = target;
@@ -258,9 +316,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         guard += 1;
     }
 
+    yield {
+        ...snap(
+            `Query ${start} to ${target}: flagged Dijkstra settled the target region; walking predecessors to rebuild the path.`,
+            3,
+            targetRegion,
+            target,
+        ),
+        stepNumber: step,
+    };
+    step += 1;
     const finalFrame = snap(
         `Query ${start} to ${target}: flagged search gives ${filtered.get(target) ?? Infinity}, full Dijkstra gives ${full.get(target) ?? Infinity}.`,
-        6,
+        4,
         targetRegion,
         target,
     );
@@ -304,10 +372,24 @@ const module: AlgorithmModule = {
     complexity: { time: "O(R * (V + E) log V) preprocessing", space: "O(E * R)" },
     defaultInput: {
         graph: {
-            A: [["B", 2], ["C", 5]],
-            B: [["A", 2], ["C", 1], ["D", 4]],
-            C: [["A", 5], ["B", 1], ["D", 1]],
-            D: [["B", 4], ["C", 1]],
+            A: [
+                ["B", 2],
+                ["C", 5],
+            ],
+            B: [
+                ["A", 2],
+                ["C", 1],
+                ["D", 4],
+            ],
+            C: [
+                ["A", 5],
+                ["B", 1],
+                ["D", 1],
+            ],
+            D: [
+                ["B", 4],
+                ["C", 1],
+            ],
         },
         start: "A",
         target: "D",
@@ -319,11 +401,8 @@ const module: AlgorithmModule = {
         "partition vertices into numbered regions",
         "for each region, run Dijkstra backward from all its members",
         "flag an edge when it lies on a shortest route to that region",
-        "repeat until every region has been processed",
-        "for a query, find the target region",
-        "run Dijkstra from the start using only flagged edges",
-        "reconstruct the path from the settled distances",
-        "report the query distance and the flagged path",
+        "for a query, run flagged Dijkstra and reconstruct the path",
+        "report the flagged distance against a full Dijkstra reference",
     ],
 };
 

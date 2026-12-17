@@ -53,10 +53,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const goal: Cell = task.goal ?? [rows - 1, cols - 1];
     const weights = task.weights ?? [1, 3];
     const anchorWeight = Math.min(...weights.filter((w) => w >= 1), 1);
-    const heuristics = weights.map((w) => (r: number, c: number): number =>
-        w * (Math.abs(r - goal[0]) + Math.abs(c - goal[1])),
+    const heuristics = weights.map(
+        (w) =>
+            (r: number, c: number): number =>
+                w * (Math.abs(r - goal[0]) + Math.abs(c - goal[1])),
     );
-    const anchor = (r: number, c: number): number => anchorWeight * (Math.abs(r - goal[0]) + Math.abs(c - goal[1]));
+    const anchor = (r: number, c: number): number =>
+        anchorWeight * (Math.abs(r - goal[0]) + Math.abs(c - goal[1]));
 
     const g = new Map<string, number>();
     const parent = new Map<string, string>();
@@ -92,7 +95,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities.push({
                     id: `cell-${key}`,
                     type: "cell" as const,
-                    label: grid[r]?.[c] === 1 ? "#" : key === goalKey ? "G" : key === startKey ? "S" : "",
+                    label:
+                        grid[r]?.[c] === 1
+                            ? "#"
+                            : key === goalKey
+                              ? "G"
+                              : key === startKey
+                                ? "S"
+                                : "",
                     value: g.get(key) ?? 0,
                     state,
                     x: 0,
@@ -136,7 +146,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     g.set(startKey, 0);
     push(startKey, 0);
-    yield frame(`Insert the start into every open list and the anchor, with g = 0.`, 1, new Map([[startKey, "active"]]));
+    yield frame(
+        `Insert the start into every open list and the anchor, with g = 0.`,
+        1,
+        new Map([[startKey, "active"]]),
+    );
     step += 1;
 
     while (open.some((list) => list.length > 0)) {
@@ -155,7 +169,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield frame(
             `Pop ${entry.key} with f = g + h = ${entry.g} + ${entry.f - entry.g} = ${entry.f}.`,
-            3,
+            2,
             new Map([[entry.key, "comparing"]]),
         );
         step += 1;
@@ -163,20 +177,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (entry.g !== (g.get(entry.key) ?? Infinity)) {
             yield frame(
                 `Skip ${entry.key}: its stored g ${entry.g} is stale (current ${g.get(entry.key)}).`,
-                4,
+                2,
                 new Map([[entry.key, "unvisited"]]),
             );
             step += 1;
             continue;
         }
-        yield frame(`Entry for ${entry.key} is current at g = ${entry.g}.`, 4, new Map([[entry.key, "active"]]));
+        yield frame(
+            `Entry for ${entry.key} is current at g = ${entry.g}.`,
+            2,
+            new Map([[entry.key, "active"]]),
+        );
         step += 1;
 
         if (entry.key === goalKey) {
             incumbent = Math.min(incumbent, entry.g);
             yield frame(
                 `Goal reached with cost ${entry.g} – incumbent is now ${incumbent}.`,
-                5,
+                3,
                 new Map([[goalKey, "sorted"]]),
                 { goalCost: entry.g },
             );
@@ -192,7 +210,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (entry.g + anchor(r, c) >= incumbent) {
             yield frame(
                 `Prune ${entry.key}: anchor bound ${entry.g + anchor(r, c)} cannot beat ${incumbent}.`,
-                7,
+                4,
                 new Map([[entry.key, "swapped"]]),
             );
             step += 1;
@@ -200,7 +218,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield frame(
             `Keep ${entry.key}: anchor bound ${entry.g + anchor(r, c)} is below ${incumbent === Infinity ? "infinity" : incumbent}.`,
-            7,
+            4,
             new Map([[entry.key, "active"]]),
         );
         step += 1;
@@ -232,7 +250,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             improved > 0
                 ? `Relaxed ${improved} neighbor(s) of ${entry.key} into every list.`
                 : `No neighbor of ${entry.key} improved.`,
-            6,
+            4,
             new Map([[entry.key, "visited"]]),
         );
         step += 1;
@@ -242,7 +260,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         optimal !== null
             ? `The admissible list settled the goal – no cheaper path can exist.`
             : `Open lists are exhausted – best goal cost found is ${Number.isFinite(incumbent) ? incumbent : "none"}.`,
-        8,
+        5,
         new Map(),
         { optimal: optimal !== null },
     );
@@ -264,7 +282,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         optimal !== null
             ? `Done: optimal cost ${optimal} along ${path.length - 1} moves.`
             : "Done: no path reaches the goal.",
-        9,
+        5,
         new Map(path.map((key) => [key, "path"] as [string, EntityState])),
         { cost: optimal ?? -1, pathLength: Math.max(0, path.length - 1) },
     );
@@ -316,14 +334,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "compute admissible and inadmissible heuristics for every cell",
         "insert the start into every open list and the anchor list",
-        "choose the next open list in round-robin order",
-        "pop the entry with the smallest f = g + h_i",
-        "skip stale entries whose recorded g is no longer current",
+        "choose the next open list and pop the smallest f = g + h_i (skip stale)",
         "if the cell is the goal, update the incumbent cost",
-        "relax each neighbor, pushing improved entries into every list",
-        "prune entries whose anchor bound cannot beat the incumbent",
-        "stop when the admissible list settles the goal",
-        "done: report the optimal cost and path",
+        "relax neighbors into every list; prune when the anchor bound cannot beat",
+        "stop when the admissible list settles the goal; done: report cost and path",
     ],
 };
 

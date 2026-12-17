@@ -186,21 +186,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const analysis = enumerate(nodes, edges, start, target);
     if (!analysis) {
-        yield frame("No route exists from the start to the target.", 6, [], [], { candidates: 0 });
+        yield frame("No route exists from the start to the target.", 4, [], [], { candidates: 0 });
         return;
     }
 
     let bestSoFar: string[] = [];
     let bestRegret = Infinity;
+    yield frame(
+        `Scenario optima over ${analysis.candidates.length} candidate path(s): [${analysis.optimum.join(", ")}].`,
+        1,
+        [],
+        [],
+        { candidates: analysis.candidates.length, optimum: analysis.optimum },
+    );
+    step += 1;
     for (let i = 0; i < analysis.candidates.length; i += 1) {
         const candidate = analysis.candidates[i] as Candidate;
-        if (candidate.regret < bestRegret) {
+        const isBest = candidate.regret < bestRegret;
+        if (isBest) {
             bestRegret = candidate.regret;
             bestSoFar = candidate.path;
         }
         yield frame(
-            `Candidate ${candidate.path.join("→")}: costs [${candidate.costs.join(", ")}], regret ${candidate.regret}${candidate.path === bestSoFar ? " – new best" : ""}.`,
-            2,
+            `Candidate ${candidate.path.join("→")}: costs [${candidate.costs.join(", ")}], regret ${candidate.regret}${isBest ? " – new best" : ""}.`,
+            isBest ? 3 : 2,
             candidate.path,
             bestSoFar,
             {
@@ -215,7 +224,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(
         `Best min-max-regret route is ${analysis.best.path.join("→")} with regret ${analysis.best.regret} and costs [${analysis.best.costs.join(", ")}].`,
-        6,
+        4,
         analysis.best.path,
         analysis.best.path,
         {
@@ -272,11 +281,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "enumerate every simple path from the start to the target",
-        "for each scenario s: opt[s] ← minimum cost over all candidate paths",
+        "for each scenario: the optimum is the minimum cost over all candidate paths",
         "for each path P and scenario s: excess ← cost(P,s) − opt[s]",
-        "regret(P) ← maximum excess over all scenarios",
-        "keep the path with the smallest regret, breaking ties by name",
-        "highlight each candidate against the best found so far",
+        "regret(P) ← maximum excess; keep the path with the smallest regret",
         "done: return the min-max-regret route and its per-scenario costs",
     ],
 };
