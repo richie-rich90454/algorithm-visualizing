@@ -69,9 +69,18 @@ function solve(terminals: Point[]): TreeResult {
     }
     if (n === 4) {
         const pairings: Array<[[number, number], [number, number]]> = [
-            [[0, 1], [2, 3]],
-            [[0, 2], [1, 3]],
-            [[0, 3], [1, 2]],
+            [
+                [0, 1],
+                [2, 3],
+            ],
+            [
+                [0, 2],
+                [1, 3],
+            ],
+            [
+                [0, 3],
+                [1, 2],
+            ],
         ];
         let bestLength = Infinity;
         let bestSegments: Segment[] = [];
@@ -111,10 +120,18 @@ function solve(terminals: Point[]): TreeResult {
                 bestIterations = iter;
             }
         }
-        return { length: bestLength, segments: bestSegments, steiners: bestSteiners, iterations: bestIterations };
+        return {
+            length: bestLength,
+            segments: bestSegments,
+            steiners: bestSteiners,
+            iterations: bestIterations,
+        };
     }
     // More than four terminals: constructive three-point reduction.
-    let points: Array<{ id: string; p: Point }> = terminals.map((p, i) => ({ id: `node-p${i}`, p }));
+    let points: Array<{ id: string; p: Point }> = terminals.map((p, i) => ({
+        id: `node-p${i}`,
+        p,
+    }));
     const segments: Segment[] = [];
     const steiners: Point[] = [];
     let index = 0;
@@ -146,7 +163,12 @@ function termPoint(id: string, terminals: Point[], steiners: Point[]): Point | u
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { terminals?: Point[] } | null) ?? {};
-    const terminals: Point[] = task.terminals ?? [[0, 0], [1, 0], [1, 1], [0, 1]];
+    const terminals: Point[] = task.terminals ?? [
+        [0, 0],
+        [1, 0],
+        [1, 1],
+        [0, 1],
+    ];
     if (terminals.length < 2) {
         yield {
             stepNumber: 0,
@@ -199,7 +221,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             directed: false,
         }));
     let step = 0;
-    const snap = (description: string, codeLineNumber: number, meta: Record<string, number | string | boolean>, segmentCount = 0): VisualFrame => ({
+    const snap = (
+        description: string,
+        codeLineNumber: number,
+        meta: Record<string, number | string | boolean>,
+        segmentCount = 0,
+    ): VisualFrame => ({
         stepNumber: step,
         entities: entities(),
         edges: edges(segmentCount),
@@ -235,8 +262,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield snap(
+        `Best construction keeps ${result.steiners.length} Steiner point(s) and total length ${result.length.toFixed(4)}.`,
+        3,
+        { cost: result.length, steiners: result.steiners.length, iterations: result.iterations },
+        result.segments.length,
+    );
+    step += 1;
+
+    yield snap(
         `All 120 degree conditions hold. The Euclidean Steiner tree has length ${result.length.toFixed(4)} using ${result.steiners.length} Steiner point(s).`,
-        6,
+        4,
         {
             cost: result.length,
             optimal: result.length,
@@ -277,20 +312,21 @@ const module: AlgorithmModule = {
     category: "mst",
     complexity: { time: "O(iterations)", space: "O(t)" },
     defaultInput: {
-        terminals: [[0, 0], [1, 0], [1, 1], [0, 1]],
+        terminals: [
+            [0, 0],
+            [1, 0],
+            [1, 1],
+            [0, 1],
+        ],
     },
     visualType: "point",
     run,
     pseudocode: [
         "list the terminal points and their coordinates",
-        "for three terminals place one Fermat point junction",
-        "for four terminals try all three pairings of terminals",
-        "initialize each Steiner point near its pair midpoint",
-        "replace each Steiner point by the Fermat point of its neighbors",
-        "repeat until the 120 degree positions stabilize",
+        "initialize the junctions from the terminal geometry",
+        "move each Steiner point to the Fermat point of its neighbors until 120 degrees",
         "keep the pairing and length with the smallest total",
-        "sum the segment lengths as the tree length",
-        "done: report the Euclidean Steiner tree length",
+        "report the Euclidean Steiner tree length",
     ],
 };
 

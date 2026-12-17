@@ -34,7 +34,11 @@
 
 import type { AlgorithmModule, EntityState, VisualEdge, VisualEntity, VisualFrame } from "@/types";
 
-interface Input { lambda?: number; alpha?: number; bits?: number }
+interface Input {
+    lambda?: number;
+    alpha?: number;
+    bits?: number;
+}
 
 /** Phase-estimation probability for outcome y of an eigenphase theta. */
 function outcomeProbability(theta: number, y: number, N: number): number {
@@ -119,7 +123,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `The walk matrix in the eigenstate subspace is [[${cosTheta.toFixed(3)}, ${(-sinTheta).toFixed(3)}], [${sinTheta.toFixed(3)}, ${cosTheta.toFixed(3)}]], a rotation by ${theta.toFixed(4)} radians.`,
         codeLineNumber: 1,
         layout: "point",
-        meta: { lambda, alpha, cosTheta, theta, sinTheta, eigenvalues: [theta, -theta], walkElement: cosTheta, bits, outcomes: N, bestY: 0, lambdaEstimate: 0 },
+        meta: {
+            lambda,
+            alpha,
+            cosTheta,
+            theta,
+            sinTheta,
+            eigenvalues: [theta, -theta],
+            walkElement: cosTheta,
+            bits,
+            outcomes: N,
+            bestY: 0,
+            lambdaEstimate: 0,
+        },
     };
     step += 1;
 
@@ -137,9 +153,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: built.entities,
             edges: built.edges,
             description: `Phase outcome ${y}/${N}: probability ${(prob * 100).toFixed(2)}%; best so far is ${bestY}/${N}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "point",
-            meta: { lambda, alpha, cosTheta, theta, bits, outcomes: N, currentY: y, probability: prob, bestY, bestProb },
+            meta: {
+                lambda,
+                alpha,
+                cosTheta,
+                theta,
+                bits,
+                outcomes: N,
+                currentY: y,
+                probability: prob,
+                bestY,
+                bestProb,
+            },
         };
         step += 1;
     }
@@ -151,10 +178,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: built.entities,
         edges: built.edges,
-        description: `Done: phase estimation selects outcome ${bestY}/${N}, giving lambda approximately ${lambdaEstimate.toFixed(4)} versus true ${lambda.toFixed(4)}.`,
-        codeLineNumber: 6,
+        description: `Tracking finished: outcome ${bestY}/${N} has the largest probability ${(bestProb * 100).toFixed(2)}%.`,
+        codeLineNumber: 3,
         layout: "point",
-        meta: { lambda, alpha, cosTheta, theta, bits, outcomes: N, bestY, bestProb, thetaEstimate, lambdaEstimate, done: true },
+        meta: { lambda, alpha, cosTheta, theta, bits, outcomes: N, bestY, bestProb },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: built.entities,
+        edges: built.edges,
+        description: `Done: phase estimation selects outcome ${bestY}/${N}, giving lambda approximately ${lambdaEstimate.toFixed(4)} versus true ${lambda.toFixed(4)}.`,
+        codeLineNumber: 4,
+        layout: "point",
+        meta: {
+            lambda,
+            alpha,
+            cosTheta,
+            theta,
+            bits,
+            outcomes: N,
+            bestY,
+            bestProb,
+            thetaEstimate,
+            lambdaEstimate,
+            done: true,
+        },
     };
 }
 
@@ -193,13 +243,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "normalize the eigenvalue by the known scale alpha",
-        "set cos theta to lambda divided by alpha",
-        "build the walk as a product of two reflections",
-        "for each phase outcome y out of two to the m",
-        "compute the Dirichlet-kernel measurement probability",
+        "set cos theta to lambda over alpha and build the walk as two reflections",
+        "for each phase outcome y out of N compute the Dirichlet-kernel probability",
         "track the outcome with the largest probability",
-        "convert the winning phase back to an eigenvalue",
-        "done: report the estimated lambda",
+        "convert the winning phase back to an eigenvalue and report lambda",
     ],
 };
 

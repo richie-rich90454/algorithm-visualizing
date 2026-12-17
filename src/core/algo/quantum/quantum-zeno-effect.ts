@@ -114,7 +114,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield emit(
             [cos * cos, sin * sin],
             "measure",
-            `Step ${k}: measuring finds |0> with probability ${(cos * cos).toFixed(4)} and resets the state; cumulative survival is ${survival.toFixed(6)}.`,
+            `Step ${k}: measuring finds |0> with probability ${(cos * cos).toFixed(4)}; cumulative survival is ${survival.toFixed(6)}.`,
+            2,
+            k,
+        );
+
+        yield emit(
+            [1, 0],
+            "reset",
+            `Step ${k}: outcome 0 renormalizes the state back to |0>, ready for the next rotation.`,
             3,
             k,
         );
@@ -123,9 +131,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const total = steps * angle;
     yield emit(
         [survival, 1 - survival],
+        "compare",
+        `Measured escape ${(1 - survival).toFixed(6)} versus the unmeasured estimate ${(Math.sin(total) ** 2).toFixed(6)} at total rotation ${total.toFixed(3)}.`,
+        4,
+        steps,
+    );
+    yield emit(
+        [survival, 1 - survival],
         "done",
         `After ${steps} measurement(s): survival ${survival.toExponential(4)}, measured escape ${(1 - survival).toExponential(4)}, versus unmeasured escape ${(Math.sin(total) ** 2).toExponential(4)} at total rotation ${total.toFixed(3)}.`,
-        8,
+        5,
         steps,
     );
 }
@@ -164,13 +179,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start in the ground state |0>",
-        "apply a small rotation R(theta) to the state vector",
-        "the rotation puts probability sin^2(theta) on |1>",
+        "apply a small rotation R(theta) putting sin^2(theta) on |1>",
         "measure in the computational basis",
-        "on outcome 0 renormalize back to |0> and continue",
-        "on outcome 1 the system has escaped the Zeno subspace",
-        "accumulate the survival probability cos^(2k)(theta)",
-        "compare with the unmeasured escape probability sin^2(k theta)",
+        "on outcome 0 renormalize back to |0> and continue; on 1 the system escaped",
+        "accumulate the survival probability and compare with the unmeasured estimate",
         "done: report survival, measured escape, and the measurement count",
     ],
 };

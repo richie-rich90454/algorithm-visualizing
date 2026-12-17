@@ -38,11 +38,22 @@ interface DecisionTreeInput {
     leaves?: number[];
 }
 
-function makeBars(values: number[], marked: number[], active: number, done: boolean): VisualEntity[] {
+function makeBars(
+    values: number[],
+    marked: number[],
+    active: number,
+    done: boolean,
+): VisualEntity[] {
     return values.map((value, index) => {
         const state: EntityState = done
-            ? marked.includes(index) ? "sorted" : "visited"
-            : index === active ? "active" : marked.includes(index) ? "highlight" : "idle";
+            ? marked.includes(index)
+                ? "sorted"
+                : "visited"
+            : index === active
+              ? "active"
+              : marked.includes(index)
+                ? "highlight"
+                : "idle";
         return {
             id: `leaf-${index}`,
             type: "bar" as const,
@@ -60,9 +71,10 @@ function makeBars(values: number[], marked: number[], active: number, done: bool
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as DecisionTreeInput | null) ?? {};
-    const provided = Array.isArray(task.leaves) && task.leaves.length >= 2
-        ? task.leaves.map((value) => (value ? 1 : 0))
-        : [0, 0, 1, 0];
+    const provided =
+        Array.isArray(task.leaves) && task.leaves.length >= 2
+            ? task.leaves.map((value) => (value ? 1 : 0))
+            : [0, 0, 1, 0];
     const leaves = provided.slice(0, 8);
     const size = leaves.length;
     const marked: number[] = [];
@@ -74,9 +86,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const uniform = 1 / Math.sqrt(size);
     const amplitudes: number[] = Array.from({ length: size }, () => uniform);
     const height = Math.round(Math.log2(size));
-    const iterations = marked.length === 0
-        ? 0
-        : Math.min(4, Math.max(0, Math.floor((Math.PI / 4) * Math.sqrt(size / marked.length))));
+    const iterations =
+        marked.length === 0
+            ? 0
+            : Math.min(4, Math.max(0, Math.floor((Math.PI / 4) * Math.sqrt(size / marked.length))));
     let step = 0;
 
     const pathFor = (leaf: number) => {
@@ -96,7 +109,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Prepared a uniform superposition over ${size} leaves; ${marked.length} leaf or leaves accept.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { size, leaves, marked, amplitudes: [...amplitudes], probabilities: probabilities(), iteration: 0, success: success(), path: [], selected: -1, done: false },
+        meta: {
+            size,
+            leaves,
+            marked,
+            amplitudes: [...amplitudes],
+            probabilities: probabilities(),
+            iteration: 0,
+            success: success(),
+            path: [],
+            selected: -1,
+            done: false,
+        },
     };
     step += 1;
 
@@ -109,9 +133,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(amplitudes, marked, -1, false),
             edges: [],
             description: `Iteration ${iteration + 1} oracle: flipped the phase of each accepting leaf.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "array",
-            meta: { size, leaves, marked, amplitudes: [...amplitudes], probabilities: probabilities(), iteration: iteration + 1, success: success(), path: [], selected: -1, done: false },
+            meta: {
+                size,
+                leaves,
+                marked,
+                amplitudes: [...amplitudes],
+                probabilities: probabilities(),
+                iteration: iteration + 1,
+                success: success(),
+                path: [],
+                selected: -1,
+                done: false,
+            },
         };
         step += 1;
 
@@ -124,12 +159,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(amplitudes, marked, -1, false),
             edges: [],
             description: `Iteration ${iteration + 1} diffusion: reflected amplitudes about the mean; acceptance probability ${success().toFixed(4)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "array",
-            meta: { size, leaves, marked, amplitudes: [...amplitudes], probabilities: probabilities(), iteration: iteration + 1, success: success(), path: [], selected: -1, done: false },
+            meta: {
+                size,
+                leaves,
+                marked,
+                amplitudes: [...amplitudes],
+                probabilities: probabilities(),
+                iteration: iteration + 1,
+                success: success(),
+                path: [],
+                selected: -1,
+                done: false,
+            },
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(amplitudes, marked, -1, false),
+        edges: [],
+        description: `${iterations} round(s) complete; acceptance probability ${success().toFixed(4)}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            size,
+            leaves,
+            marked,
+            amplitudes: [...amplitudes],
+            probabilities: probabilities(),
+            iteration: iterations,
+            success: success(),
+            path: [],
+            selected: -1,
+            done: false,
+        },
+    };
+    step += 1;
 
     let selected = 0;
     for (let index = 1; index < size; index += 1) {
@@ -145,10 +213,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(amplitudes, marked, -1, true),
         edges: [],
-        description: marked.length === 0
-            ? "No accepting leaf exists, so the search reports no decision."
-            : `Measured leaf ${selected} along path ${pathFor(selected).join(" -> ")} with acceptance probability ${success().toFixed(4)}.`,
-        codeLineNumber: 5,
+        description:
+            marked.length === 0
+                ? "No accepting leaf exists, so the search reports no decision."
+                : `Measured leaf ${selected} along path ${pathFor(selected).join(" -> ")} with acceptance probability ${success().toFixed(4)}.`,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             size,
@@ -200,14 +269,11 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "read the accept and reject labels of the leaves",
         "prepare the uniform superposition over all leaves",
         "flip the phase of every accepting leaf with the oracle",
         "reflect all amplitudes about their mean",
         "repeat the oracle and reflection a chosen number of rounds",
-        "measure the leaf with the largest probability",
-        "decode the leaf index into a root-to-leaf path",
-        "done: report the selected leaf and acceptance probability",
+        "measure the most likely leaf and decode its root-to-leaf path",
     ],
 };
 

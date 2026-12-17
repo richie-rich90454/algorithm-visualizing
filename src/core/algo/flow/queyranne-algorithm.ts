@@ -87,21 +87,32 @@ function maxFlow(capacity: number[][], source: number, sink: number): FlowResult
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const rawEdges = Array.isArray(task.edges) && task.edges.length > 0
-        ? task.edges
-        : ([
-            ["A", "B", 2], ["A", "C", 1], ["B", "C", 3], ["C", "D", 2],
-            ["D", "E", 4], ["E", "F", 1], ["F", "D", 2], ["G", "A", 3],
-        ] as Array<[string, string, number?]>);
+    const rawEdges =
+        Array.isArray(task.edges) && task.edges.length > 0
+            ? task.edges
+            : ([
+                  ["A", "B", 2],
+                  ["A", "C", 1],
+                  ["B", "C", 3],
+                  ["C", "D", 2],
+                  ["D", "E", 4],
+                  ["E", "F", 1],
+                  ["F", "D", 2],
+                  ["G", "A", 3],
+              ] as Array<[string, string, number?]>);
     const clean = rawEdges
         .filter((e) => Array.isArray(e) && typeof e[0] === "string" && typeof e[1] === "string")
-        .map(([a, b, w]) => [a, b, typeof w === "number" && w > 0 ? w : 1] as [string, string, number]);
+        .map(
+            ([a, b, w]) =>
+                [a, b, typeof w === "number" && w > 0 ? w : 1] as [string, string, number],
+        );
     const vertices = [...new Set(clean.flatMap(([a, b]) => [a, b]))].sort();
     const n = vertices.length;
     const index = new Map(vertices.map((v, i) => [v, i]));
-    const rootIndex = typeof task.root === "string" && index.has(task.root)
-        ? index.get(task.root) as number
-        : n - 1;
+    const rootIndex =
+        typeof task.root === "string" && index.has(task.root)
+            ? (index.get(task.root) as number)
+            : n - 1;
 
     const base: number[][] = Array.from({ length: n }, () => new Array<number>(n).fill(0));
     for (const [a, b, w] of clean) {
@@ -121,7 +132,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let bestSource = -1;
     let step = 0;
 
-    const makeFrame = (description: string, codeLine: number, phase: string, side: boolean[]): VisualFrame => {
+    const makeFrame = (
+        description: string,
+        codeLine: number,
+        phase: string,
+        side: boolean[],
+    ): VisualFrame => {
         const cutEdges = new Set<string>();
         for (const e of edgeIds) {
             const u = index.get(e.a) as number;
@@ -159,25 +175,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 phase,
                 labels: vertices,
                 bestValue: bestValue === Infinity ? -1 : bestValue,
-                bestCut: edgeIds.filter((e) => {
-                    const u = index.get(e.a) as number;
-                    const v = index.get(e.b) as number;
-                    return bestSide[u] !== bestSide[v];
-                }).map((e) => `${e.a}-${e.b}`).join(","),
-                bestSource: bestSource < 0 ? "" : vertices[bestSource] ?? "",
+                bestCut: edgeIds
+                    .filter((e) => {
+                        const u = index.get(e.a) as number;
+                        const v = index.get(e.b) as number;
+                        return bestSide[u] !== bestSide[v];
+                    })
+                    .map((e) => `${e.a}-${e.b}`)
+                    .join(","),
+                bestSource: bestSource < 0 ? "" : (vertices[bestSource] ?? ""),
                 checks: 0,
             },
         };
     };
 
-    const initial = makeFrame(`Fix root ${vertices[rootIndex]}; scan every other vertex as a source.`, 0, "setup", new Array<boolean>(n).fill(false));
+    const initial = makeFrame(
+        `Fix root ${vertices[rootIndex]}; scan every other vertex as a source.`,
+        0,
+        "setup",
+        new Array<boolean>(n).fill(false),
+    );
     yield initial;
     step += 1;
 
     let checks = 0;
     for (let source = 0; source < n; source += 1) {
         if (source === rootIndex) continue;
-        const result = maxFlow(base.map((row) => [...row]), source, rootIndex);
+        const result = maxFlow(
+            base.map((row) => [...row]),
+            source,
+            rootIndex,
+        );
         checks += 1;
         if (result.flow < bestValue) {
             bestValue = result.flow;
@@ -206,13 +234,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const final = makeFrame(
         `Minimum directed cut is ${bestValue}, found from source ${vertices[bestSource] ?? "?"}.`,
-        5,
+        3,
         "done",
         bestSide,
     );
     final.meta["checks"] = checks;
     final.meta["root"] = vertices[rootIndex] ?? "";
     yield final;
+    step += 1;
+
+    const summary = makeFrame(
+        `Reported the minimum directed cut value ${bestValue} after ${checks} max-flow check(s).`,
+        4,
+        "report",
+        bestSide,
+    );
+    summary.meta["checks"] = checks;
+    summary.meta["root"] = vertices[rootIndex] ?? "";
+    yield summary;
 }
 
 const module: AlgorithmModule = {
@@ -245,20 +284,26 @@ const module: AlgorithmModule = {
     category: "flow",
     complexity: { time: "O(n * MF(n, m))", space: "O(n^2)" },
     defaultInput: {
-        edges: [["A", "B", 2], ["A", "C", 1], ["B", "C", 3], ["C", "D", 2], ["D", "E", 4], ["E", "F", 1], ["F", "D", 2], ["G", "A", 3]],
+        edges: [
+            ["A", "B", 2],
+            ["A", "C", 1],
+            ["B", "C", 3],
+            ["C", "D", 2],
+            ["D", "E", 4],
+            ["E", "F", 1],
+            ["F", "D", 2],
+            ["G", "A", 3],
+        ],
         root: "G",
     },
     visualType: "graph",
     run,
     pseudocode: [
-        "build the undirected capacity matrix with both arc directions",
-        "choose an arbitrary root vertex",
-        "for each other vertex as source",
-        "compute the minimum source-to-root cut with max flow",
-        "if its value beats the best, record its source side",
-        "after all sources, take the smallest recorded cut",
-        "read off the edges leaving the recorded source side",
-        "done: report the minimum directed cut and its value",
+        "build the capacity matrix and choose a root vertex",
+        "for each other vertex as source compute the min source-to-root cut",
+        "if it improves the best, record its value and source side",
+        "after all sources read off the edges of the best cut",
+        "report the minimum directed cut and its value",
     ],
 };
 

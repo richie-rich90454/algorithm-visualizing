@@ -23,9 +23,14 @@ function depthOf(size: number): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { leaves?: number[] } | null) ?? {};
-    const supplied = Array.isArray(task.leaves) && task.leaves.length >= 2 ? task.leaves : [3, 5, 2, 6, 1, 4, 7, 2];
+    const supplied =
+        Array.isArray(task.leaves) && task.leaves.length >= 2
+            ? task.leaves
+            : [3, 5, 2, 6, 1, 4, 7, 2];
     const depth = depthOf(supplied.length);
-    const leaves = supplied.slice(0, 2 ** depth).map((v) => (typeof v === "number" && Number.isFinite(v) ? v : 0));
+    const leaves = supplied
+        .slice(0, 2 ** depth)
+        .map((v) => (typeof v === "number" && Number.isFinite(v) ? v : 0));
     const firstLeaf = 2 ** depth;
     const total = 2 ** (depth + 1) - 1;
 
@@ -33,14 +38,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const values: number[] = new Array(total + 1).fill(0);
     const edges = Array.from({ length: total }, (_, i) => i + 1)
         .filter((i) => i * 2 <= total)
-        .flatMap((i) => [i * 2, i * 2 + 1].filter((c) => c <= total).map((c) => ({
-            id: `edge-${i}-${c}`,
-            sourceId: `node-${i}`,
-            targetId: `node-${c}`,
-            label: "",
-            state: "idle" as EntityState,
-            directed: false,
-        })));
+        .flatMap((i) =>
+            [i * 2, i * 2 + 1]
+                .filter((c) => c <= total)
+                .map((c) => ({
+                    id: `edge-${i}-${c}`,
+                    sourceId: `node-${i}`,
+                    targetId: `node-${c}`,
+                    label: "",
+                    state: "idle" as EntityState,
+                    directed: false,
+                })),
+        );
 
     const view = (): VisualEntity[] =>
         Array.from({ length: total }, (_, i) => i + 1).map((i) => {
@@ -56,7 +65,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 y: 0,
                 width: 0,
                 height: 0,
-                metadata: { parentId: i === 1 ? "root" : `node-${Math.floor(i / 2)}`, level, index: i },
+                metadata: {
+                    parentId: i === 1 ? "root" : `node-${Math.floor(i / 2)}`,
+                    level,
+                    index: i,
+                },
             };
         });
 
@@ -79,6 +92,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const score = level % 2 === 0 ? raw : -raw;
             values[i] = score;
             states[i] = "visited";
+            yield {
+                stepNumber: step,
+                entities: view(),
+                edges,
+                description: `Leaf ${i} returns ${score} from the mover's perspective.`,
+                codeLineNumber: 1,
+                layout: "tree",
+                meta: { node: i, level, value: score, leaf: true },
+            };
+            step += 1;
             return score;
         }
         let best = -Infinity;
@@ -94,7 +117,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: view(),
             edges,
             description: `Node ${i} negates each child score and keeps the maximum: -children gives ${best}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "tree",
             meta: { node: i, level, value: best },
         };
@@ -109,8 +132,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: view(),
         edges,
+        description: `Stored the root best value ${rootValue} after unwinding the recursion.`,
+        codeLineNumber: 3,
+        layout: "tree",
+        meta: { value: rootValue, depth },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: view(),
+        edges,
         description: `Negamax root value ${rootValue} equals the minimax score under optimal play.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "tree",
         meta: { value: rootValue, optimal: rootValue, depth },
     };
@@ -151,10 +184,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "build a binary game tree with fixed leaf scores",
         "at a leaf return its score from the mover's perspective",
-        "for each child compute the negamax value of that child",
-        "negate the child value and keep the largest result",
-        "store the best value at the current node",
-        "unwind the recursion toward the root",
+        "negate each child value and keep the largest result",
+        "store the best value at the current node while unwinding",
         "report the root value as the minimax game value",
     ],
 };

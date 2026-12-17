@@ -79,8 +79,8 @@ function applyLogicalZ(amplitudes: number[]): number[] {
 function stabilizer(amplitudes: number[], maskA: number, maskB: number): number {
     let total = 0;
     for (let i = 0; i < 8; i += 1) {
-        const parityA = ((i & maskA) !== 0) ? -1 : 1;
-        const parityB = ((i & maskB) !== 0) ? -1 : 1;
+        const parityA = (i & maskA) !== 0 ? -1 : 1;
+        const parityB = (i & maskB) !== 0 ? -1 : 1;
         total += (amplitudes[i] ?? 0) ** 2 * parityA * parityB;
     }
     return total;
@@ -108,10 +108,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             gateCount: gates.length,
             logicalAmplitudes: [a, b],
             codeFidelity: a * a + b * b,
-            stabilizers: [
-                stabilizer(amplitudes, 1, 2),
-                stabilizer(amplitudes, 2, 4),
-            ],
+            stabilizers: [stabilizer(amplitudes, 1, 2), stabilizer(amplitudes, 2, 4)],
         };
     };
 
@@ -136,19 +133,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(amplitudes, active),
             edges: [],
             description: `Apply transversal logical ${gate}${gate === "X" ? " across all three physical qubits" : " on the first physical qubit"}; the state stays inside the code space.`,
-            codeLineNumber: gate === "X" ? 3 : 4,
+            codeLineNumber: gate === "X" ? 1 : 2,
             layout: "array",
             meta: metaFor("gate", index, gate),
         };
         step += 1;
     }
 
+    const verify = metaFor("verify", gates.length, "none");
+    yield {
+        stepNumber: step,
+        entities: makeBars(amplitudes, active),
+        edges: [],
+        description: `Verify the code space: fidelity ${verify.codeFidelity.toFixed(4)} and stabilizer expectations [${verify.stabilizers.map((s) => s.toFixed(3)).join(", ")}].`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: verify,
+    };
+    step += 1;
+
     yield {
         stepNumber: step,
         entities: makeBars(amplitudes, active),
         edges: [],
         description: `Applied ${gates.length} transversal gate(s); the encoded amplitudes are (${(amplitudes[0] ?? 0).toFixed(3)}, ${(amplitudes[7] ?? 0).toFixed(3)}).`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: metaFor("complete", gates.length, "none"),
     };
@@ -188,13 +197,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "encode alpha on 000 and beta on 111",
-        "for each requested logical gate",
         "for logical X apply physical X to every qubit in the block",
         "for logical Z apply physical Z to the first qubit",
         "verify the state still lies in the code space",
-        "measure stabilizer expectations to confirm correctness",
-        "advance to the next gate",
-        "done: report the final encoded logical state",
+        "report the final encoded logical state",
     ],
 };
 

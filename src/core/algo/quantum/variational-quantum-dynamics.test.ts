@@ -26,7 +26,11 @@ function exactEnergies(h: number, j: number): number[] {
 
 describe("Variational Quantum Dynamics", () => {
     it("recovers the exact ground and first excited energies", () => {
-        for (const [h, j] of [[0.6, 0.8], [0.3, 0.4], [0.9, 0.2]]) {
+        for (const [h, j] of [
+            [0.6, 0.8],
+            [0.3, 0.4],
+            [0.9, 0.2],
+        ]) {
             const frames = [...mod.run({ h, j, grid: 97, sweeps: 10, beta: 250 })];
             checkFrames(frames);
             const final = frames[frames.length - 1]?.meta;
@@ -53,7 +57,7 @@ describe("Variational Quantum Dynamics", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(4);
+        expect(count).toBe(5);
         expect(generator.next().done).toBe(true);
     });
 });

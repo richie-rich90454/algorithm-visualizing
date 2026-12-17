@@ -67,7 +67,10 @@ function orthonormalComplement(state: number[]): number[][] {
         const vector = [0, 0, 0, 0];
         vector[index] = 1;
         for (const existing of basis) {
-            const projection = vector.reduce((sum, value, k) => sum + value * (existing[k] ?? 0), 0);
+            const projection = vector.reduce(
+                (sum, value, k) => sum + value * (existing[k] ?? 0),
+                0,
+            );
             vector.forEach((_, k) => {
                 vector[k] = (vector[k] ?? 0) - projection * (existing[k] ?? 0);
             });
@@ -95,8 +98,11 @@ function optimize(
         const first = Math.cos(candidate[0] ?? 0);
         const second = Math.sin(candidate[0] ?? 0) * Math.cos(candidate[1] ?? 0);
         const third = Math.sin(candidate[0] ?? 0) * Math.sin(candidate[1] ?? 0);
-        return [0, 1, 2, 3].map((index) =>
-            first * (basis[0]?.[index] ?? 0) + second * (basis[1]?.[index] ?? 0) + third * (basis[2]?.[index] ?? 0),
+        return [0, 1, 2, 3].map(
+            (index) =>
+                first * (basis[0]?.[index] ?? 0) +
+                second * (basis[1]?.[index] ?? 0) +
+                third * (basis[2]?.[index] ?? 0),
         );
     };
     const evaluate = (candidate: number[]): number => {
@@ -168,7 +174,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Built a two-qubit Hamiltonian with field ${h} and coupling ${j}; exact extremal energies are plus or minus ${exactGap.toFixed(3)}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { h, j, energies: [], ground: 0, firstExcited: 0, overlap: 0, sweeps: 0, hamiltonian: matrix.flat(), ready: false },
+        meta: {
+            h,
+            j,
+            energies: [],
+            ground: 0,
+            firstExcited: 0,
+            overlap: 0,
+            sweeps: 0,
+            hamiltonian: matrix.flat(),
+            ready: false,
+        },
     };
 
     const groundTrace: number[] = [];
@@ -180,9 +196,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars([ground.state]),
         edges: [],
         description: `Ground search finished at ${groundEnergy.toFixed(4)} after ${sweeps} sweeps; exact value is ${(-exactGap).toFixed(4)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 1,
         layout: "array",
-        meta: { h, j, energies: [groundEnergy], ground: groundEnergy, firstExcited: 0, overlap: 0, sweeps, trace: groundTrace, angles: ground.angles },
+        meta: {
+            h,
+            j,
+            energies: [groundEnergy],
+            ground: groundEnergy,
+            firstExcited: 0,
+            overlap: 0,
+            sweeps,
+            trace: groundTrace,
+            angles: ground.angles,
+        },
     };
 
     const excitedTrace: number[] = [];
@@ -196,7 +222,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars([ground.state, excited.state]),
         edges: [],
         description: `Orthogonality penalty found a second state at ${excitedEnergy.toFixed(4)} with overlap ${residualOverlap.toFixed(4)} to the ground state.`,
-        codeLineNumber: 7,
+        codeLineNumber: 2,
         layout: "array",
         meta: {
             h,
@@ -216,8 +242,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 3,
         entities: makeBars([ground.state, excited.state]),
         edges: [],
+        description: `Compare with the exact spectrum: ground error ${Math.abs(groundEnergy + exactGap).toFixed(4)}, excited error ${Math.abs(excitedEnergy).toFixed(4)}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            h,
+            j,
+            energies,
+            ground: groundEnergy,
+            firstExcited: excitedEnergy,
+            overlap: residualOverlap,
+            sweeps,
+            exactGround: -exactGap,
+            exactExcited: 0,
+        },
+    };
+
+    yield {
+        stepNumber: 4,
+        entities: makeBars([ground.state, excited.state]),
+        edges: [],
         description: `VQD reports energies ${energies.map((e) => e.toFixed(4)).join(" and ")}; the exact pair is ${(-exactGap).toFixed(4)} and 0.0000.`,
-        codeLineNumber: 8,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             h,
@@ -267,14 +313,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "build the small Hermitian Hamiltonian matrix",
-        "choose a normalized real ansatz with three angles",
-        "evaluate the energy expectation of the trial state",
-        "build an orthonormal basis orthogonal to the states already found",
-        "sweep each angle over a fixed grid and keep the best cost",
-        "repeat the sweeps until the cost stops improving",
-        "store the optimized state and record its true energy",
-        "return to the sweep for the next eigenstate",
-        "done: report the variational energies and residual overlaps",
+        "choose a normalized ansatz and sweep each angle over the grid until the cost stops improving",
+        "build an orthogonal complement and optimize the next eigenstate",
+        "compare the variational energies with the exact spectrum",
+        "report the variational energies and residual overlaps",
     ],
 };
 

@@ -53,7 +53,8 @@ function makeBars(amplitude0: number, amplitude1: number, measured: number | nul
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { bits?: number; seed?: number; angle?: number } | null) ?? {};
     const bitCount = Math.max(1, Math.min(32, Math.floor(task.bits ?? 8)));
-    const angle = typeof task.angle === "number" && Number.isFinite(task.angle) ? task.angle : Math.PI / 4;
+    const angle =
+        typeof task.angle === "number" && Number.isFinite(task.angle) ? task.angle : Math.PI / 4;
     let seed = (typeof task.seed === "number" ? task.seed : 12345) >>> 0;
     const nextUniform = () => {
         seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -65,7 +66,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const bits: number[] = [];
     let step = 0;
 
-    const emit = (description: string, codeLine: number, a0: number, a1: number, measured: number | null, extra: object = {}) => {
+    const emit = (
+        description: string,
+        codeLine: number,
+        a0: number,
+        a1: number,
+        measured: number | null,
+        extra: object = {},
+    ) => {
         const frame: VisualFrame = {
             stepNumber: step,
             entities: makeBars(a0, a1, measured),
@@ -87,22 +95,64 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
+    yield emit(
+        `Choose ${bitCount} bits with rotation angle ${angle.toFixed(3)} radians.`,
+        0,
+        1,
+        0,
+        null,
+        {},
+    );
+
     for (let i = 0; i < bitCount; i += 1) {
-        yield emit(`Bit ${i + 1}: reset the qubit to |0> and rotate by ${angle.toFixed(3)} radians.`, 1, 1, 0, null, {
-            bitIndex: i,
-        });
-        yield emit(`The qubit is now cos(angle)|0> + sin(angle)|1>, with P(0)=${prob0.toFixed(3)}.`, 2, amplitude0, amplitude1, null, {
-            bitIndex: i,
-        });
+        yield emit(
+            `Bit ${i + 1}: reset the qubit to |0> and rotate by ${angle.toFixed(3)} radians.`,
+            1,
+            1,
+            0,
+            null,
+            {
+                bitIndex: i,
+            },
+        );
+        yield emit(
+            `The qubit is now cos(angle)|0> + sin(angle)|1>, with P(0)=${prob0.toFixed(3)}.`,
+            2,
+            amplitude0,
+            amplitude1,
+            null,
+            {
+                bitIndex: i,
+            },
+        );
         const outcome = nextUniform() < prob0 ? 0 : 1;
         bits.push(outcome);
-        yield emit(`Measurement collapsed the qubit to |${outcome}> and appended bit ${outcome}.`, 3, outcome === 0 ? 1 : 0, outcome === 1 ? 1 : 0, outcome, {
-            bitIndex: i,
-        });
+        yield emit(
+            `Measurement collapsed the qubit to |${outcome}> and appended bit ${outcome}.`,
+            3,
+            outcome === 0 ? 1 : 0,
+            outcome === 1 ? 1 : 0,
+            outcome,
+            {
+                bitIndex: i,
+            },
+        );
     }
 
     const value = bits.reduce((acc, bit) => acc * 2 + bit, 0);
-    yield emit(`Collected ${bitCount} random bits: ${bits.join("")}, which is ${value} in binary.`, 5, 1, 0, null, {
+    yield emit(
+        `Collected ${bitCount} random bits: ${bits.join("")}, which is ${value} in binary.`,
+        4,
+        1,
+        0,
+        null,
+        {
+            done: true,
+            value,
+            bitString: bits.join(""),
+        },
+    );
+    yield emit(`Interpreted the bit string as the random integer ${value}.`, 5, 1, 0, null, {
         done: true,
         value,
         bitString: bits.join(""),
@@ -143,12 +193,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "choose the number of bits and the rotation angle",
-        "reset one qubit to the zero state",
-        "rotate the qubit into cos(angle) zero plus sin(angle) one",
-        "sample an outcome with probability equal to the squared amplitude",
-        "collapse the state to the measured basis state",
-        "append the outcome to the random bit string",
-        "repeat until the requested number of bits is collected",
+        "reset the qubit to zero and rotate it by the angle",
+        "the state is cos(angle)|0> plus sin(angle)|1>",
+        "measure and collapse the qubit to the outcome",
+        "append the bit and repeat until enough bits are collected",
         "done: interpret the bit string as a random integer",
     ],
 };

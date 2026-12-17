@@ -140,8 +140,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { vertices?: string[]; edges?: Edge[] } | null) ?? {};
     const vertices = task.vertices ?? ["A", "B", "C", "D", "E", "F"];
     const edges: Edge[] = task.edges ?? [
-        ["A", "B", 4], ["A", "C", 2], ["B", "C", 1], ["B", "D", 5],
-        ["C", "D", 8], ["C", "E", 10], ["D", "E", 2], ["D", "F", 6], ["E", "F", 3],
+        ["A", "B", 4],
+        ["A", "C", 2],
+        ["B", "C", 1],
+        ["B", "D", 5],
+        ["C", "D", 8],
+        ["C", "E", 10],
+        ["D", "E", 2],
+        ["D", "F", 6],
+        ["E", "F", 3],
     ];
     const nodes = makeGraphNodes(vertices);
     const visualEdges: VisualEdge[] = edges.map(([a, b, w], index) => ({
@@ -163,7 +170,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const n of nodes) n.state = "unvisited";
         for (const e of visualEdges) e.state = "idle";
     };
-    const snap = (description: string, codeLineNumber: number, meta: Record<string, number | string | boolean>): VisualFrame => ({
+    const snap = (
+        description: string,
+        codeLineNumber: number,
+        meta: Record<string, number | string | boolean>,
+    ): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((n) => ({ ...n })),
         edges: visualEdges.map((e) => ({ ...e })),
@@ -213,16 +224,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield snap(
             `Extract ${u} (key ${min.key})${par ? ` and attach via ${par}-${u}` : " as the root"}; the Fibonacci heap consolidates equal-degree trees.`,
-            par ? 4 : 2,
+            par ? 2 : 1,
             { cost: weight, accepted: mst.length },
         );
         step += 1;
+        let decreased = 0;
         for (const [v, w] of adj.get(u) ?? []) {
             const handle = handles.get(v);
             if (!inHeap.has(v) || !handle || w >= (key.get(v) ?? Infinity)) continue;
             key.set(v, w);
             parent.set(v, u);
             heap.decreaseKey(handle, w);
+            decreased += 1;
+        }
+        if (decreased > 0) {
+            clear();
+            const active = byLabel.get(u);
+            if (active) active.state = "active";
+            for (const [v] of adj.get(u) ?? []) {
+                const n = byLabel.get(v);
+                if (n && parent.get(v) === u) n.state = "comparing";
+            }
+            yield snap(
+                `Relaxed ${decreased} neighbor(s) of ${u}: decrease-key cut them from their heap parents and cascaded marks.`,
+                3,
+                { cost: weight, accepted: mst.length, decreased },
+            );
+            step += 1;
         }
     }
 
@@ -243,7 +271,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield snap(
         `MST complete with weight ${weight}, matching the cut property; Fibonacci heap kept decrease-key amortized constant.`,
-        6,
+        4,
         {
             cost: weight,
             optimal: kruskalWeight(vertices, edges),
@@ -284,21 +312,24 @@ const module: AlgorithmModule = {
     defaultInput: {
         vertices: ["A", "B", "C", "D", "E", "F"],
         edges: [
-            ["A", "B", 4], ["A", "C", 2], ["B", "C", 1], ["B", "D", 5],
-            ["C", "D", 8], ["C", "E", 10], ["D", "E", 2], ["D", "F", 6], ["E", "F", 3],
+            ["A", "B", 4],
+            ["A", "C", 2],
+            ["B", "C", 1],
+            ["B", "D", 5],
+            ["C", "D", 8],
+            ["C", "E", 10],
+            ["D", "E", 2],
+            ["D", "F", 6],
+            ["E", "F", 3],
         ],
     },
     visualType: "graph",
     run,
     pseudocode: [
         "insert every vertex into a Fibonacci heap with infinite key",
-        "set the start vertex key to zero and mark it as the tree root",
-        "extract the heap minimum vertex u and add it to the tree",
+        "extract the heap minimum u and add it to the tree",
         "attach u using the edge that gave it its current key",
-        "for each neighbor v of u still in the heap",
-        "if edge u-v is cheaper than v's key, decrease v's key",
-        "cut v from its heap parent and cascade if needed",
-        "repeat until the heap is empty",
+        "for each neighbor v still in the heap, decrease its key with cut and cascade",
         "done: report the spanning tree weight",
     ],
 };

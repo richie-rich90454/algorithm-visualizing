@@ -40,7 +40,10 @@ interface Complex {
     im: number;
 }
 
-const cMul = (a: Complex, b: Complex): Complex => ({ re: a.re * b.re - a.im * b.im, im: a.re * b.im + a.im * b.re });
+const cMul = (a: Complex, b: Complex): Complex => ({
+    re: a.re * b.re - a.im * b.im,
+    im: a.re * b.im + a.im * b.re,
+});
 const cConj = (a: Complex): Complex => ({ re: a.re, im: -a.im });
 const cAbsSquared = (a: Complex): number => a.re * a.re + a.im * a.im;
 const INV_SQRT2 = 1 / Math.sqrt(2);
@@ -56,8 +59,14 @@ export function applySingle(state: Complex[], qubit: number, gate: Complex[][]):
         const partner = index | bit;
         const a = state[index] as Complex;
         const b = state[partner] as Complex;
-        result[index] = cAdd2(cMul((gate[0] as Complex[])[0] as Complex, a), cMul((gate[0] as Complex[])[1] as Complex, b));
-        result[partner] = cAdd2(cMul((gate[1] as Complex[])[0] as Complex, a), cMul((gate[1] as Complex[])[1] as Complex, b));
+        result[index] = cAdd2(
+            cMul((gate[0] as Complex[])[0] as Complex, a),
+            cMul((gate[0] as Complex[])[1] as Complex, b),
+        );
+        result[partner] = cAdd2(
+            cMul((gate[1] as Complex[])[0] as Complex, a),
+            cMul((gate[1] as Complex[])[1] as Complex, b),
+        );
     }
     return result;
 }
@@ -82,24 +91,47 @@ export function applyCNOT(state: Complex[], control: number, target: number): Co
 }
 
 const HADAMARD: Complex[][] = [
-    [{ re: INV_SQRT2, im: 0 }, { re: INV_SQRT2, im: 0 }],
-    [{ re: INV_SQRT2, im: 0 }, { re: -INV_SQRT2, im: 0 }],
+    [
+        { re: INV_SQRT2, im: 0 },
+        { re: INV_SQRT2, im: 0 },
+    ],
+    [
+        { re: INV_SQRT2, im: 0 },
+        { re: -INV_SQRT2, im: 0 },
+    ],
 ];
 
 /** Build the feature state |phi(x)> for a two-feature point. */
 export function featureState(x: number[]): Complex[] {
-    let state: Complex[] = [{ re: 1, im: 0 }, { re: 0, im: 0 }, { re: 0, im: 0 }, { re: 0, im: 0 }];
+    let state: Complex[] = [
+        { re: 1, im: 0 },
+        { re: 0, im: 0 },
+        { re: 0, im: 0 },
+        { re: 0, im: 0 },
+    ];
     state = applySingle(state, 0, HADAMARD);
     state = applySingle(state, 1, HADAMARD);
     const theta0 = x[0] ?? 0;
     const theta1 = x[1] ?? 0;
     const rz0: Complex[][] = [
-        [{ re: Math.cos(-theta0 / 2), im: Math.sin(-theta0 / 2) }, { re: 0, im: 0 }],
-        [{ re: 0, im: 0 }, { re: Math.cos(theta0 / 2), im: Math.sin(theta0 / 2) }],
+        [
+            { re: Math.cos(-theta0 / 2), im: Math.sin(-theta0 / 2) },
+            { re: 0, im: 0 },
+        ],
+        [
+            { re: 0, im: 0 },
+            { re: Math.cos(theta0 / 2), im: Math.sin(theta0 / 2) },
+        ],
     ];
     const rz1: Complex[][] = [
-        [{ re: Math.cos(-theta1 / 2), im: Math.sin(-theta1 / 2) }, { re: 0, im: 0 }],
-        [{ re: 0, im: 0 }, { re: Math.cos(theta1 / 2), im: Math.sin(theta1 / 2) }],
+        [
+            { re: Math.cos(-theta1 / 2), im: Math.sin(-theta1 / 2) },
+            { re: 0, im: 0 },
+        ],
+        [
+            { re: 0, im: 0 },
+            { re: Math.cos(theta1 / 2), im: Math.sin(theta1 / 2) },
+        ],
     ];
     state = applySingle(state, 0, rz0);
     state = applySingle(state, 1, rz1);
@@ -133,7 +165,14 @@ function makeCells(data: number[][], gram: number[][], visible: number): VisualE
             const shown = index <= visible;
             let state: EntityState = "unvisited";
             if (shown) {
-                state = i === j ? "sorted" : j === visible % data.length ? "comparing" : (gram[i]?.[j] as number) > 0.5 ? "active" : "idle";
+                state =
+                    i === j
+                        ? "sorted"
+                        : j === visible % data.length
+                          ? "comparing"
+                          : (gram[i]?.[j] as number) > 0.5
+                            ? "active"
+                            : "idle";
             }
             entities.push({
                 id: `gram-${i}-${j}`,
@@ -155,9 +194,14 @@ function makeCells(data: number[][], gram: number[][], visible: number): VisualE
 /** The quantum-kernel generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { data?: number[][] } | null) ?? {};
-    const data: number[][] = Array.isArray(task.data) && task.data.length > 0
-        ? task.data.map((point) => [...point])
-        : [[0, 0], [1, 0], [0, 1]];
+    const data: number[][] =
+        Array.isArray(task.data) && task.data.length > 0
+            ? task.data.map((point) => [...point])
+            : [
+                  [0, 0],
+                  [1, 0],
+                  [0, 1],
+              ];
     const n = data.length;
     const gram: number[][] = Array.from({ length: n }, () => Array.from({ length: n }, () => 0));
 
@@ -169,7 +213,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Quantum kernel on ${n} two-feature points; each point is encoded into a two-qubit feature state.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: n, cols: n, points: n, pairs: 0, gram: [] as number[], diagonal: false, data: data.flat() },
+        meta: {
+            rows: n,
+            cols: n,
+            points: n,
+            pairs: 0,
+            gram: [] as number[],
+            diagonal: false,
+            data: data.flat(),
+        },
     };
 
     for (let i = 0; i < n; i += 1) {
@@ -180,24 +232,60 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(data, gram, i * n + j),
                 edges: [],
                 description: `K(x${i}, x${j}) = |<phi(x${i})|phi(x${j})>|^2 = ${(gram[i] as number[])[j]?.toFixed(6)}.`,
-                codeLineNumber: i === j ? 3 : 4,
+                codeLineNumber: i === j ? 1 : 2,
                 layout: "grid",
-                meta: { rows: n, cols: n, points: n, pairs: i * n + j + 1, gram: gram.flat(), diagonal: i === j, data: data.flat() },
+                meta: {
+                    rows: n,
+                    cols: n,
+                    points: n,
+                    pairs: i * n + j + 1,
+                    gram: gram.flat(),
+                    diagonal: i === j,
+                    data: data.flat(),
+                },
             };
         }
     }
 
     const diagonal = gram.every((row, index) => Math.abs((row[index] as number) - 1) < 1e-9);
-    const symmetric = gram.every((row, i) => row.every((value, j) => Math.abs(value - (gram[j]?.[i] as number)) < 1e-9));
-    const meanOffDiagonal = n > 1
-        ? gram.reduce((sum, row, i) => sum + row.reduce((inner, value, j) => inner + (i === j ? 0 : value), 0), 0) / (n * (n - 1))
-        : 0;
+    const symmetric = gram.every((row, i) =>
+        row.every((value, j) => Math.abs(value - (gram[j]?.[i] as number)) < 1e-9),
+    );
+    const meanOffDiagonal =
+        n > 1
+            ? gram.reduce(
+                  (sum, row, i) =>
+                      sum + row.reduce((inner, value, j) => inner + (i === j ? 0 : value), 0),
+                  0,
+              ) /
+              (n * (n - 1))
+            : 0;
     yield {
         stepNumber: step,
         entities: makeCells(data, gram, n * n - 1),
         edges: [],
         description: `Gram matrix complete: unit diagonal ${diagonal}, symmetric ${symmetric}; mean off-diagonal kernel ${meanOffDiagonal.toFixed(4)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            rows: n,
+            cols: n,
+            points: n,
+            pairs: n * n,
+            gram: gram.flat(),
+            diagonal,
+            symmetric,
+            meanOffDiagonal,
+            data: data.flat(),
+            note: "exact two-qubit state-vector simulation, no shot noise or hardware error",
+        },
+    };
+    yield {
+        stepNumber: step + 1,
+        entities: makeCells(data, gram, n * n - 1),
+        edges: [],
+        description: `Hand the ${n}x${n} Gram matrix to a classical kernel learner with mean off-diagonal ${meanOffDiagonal.toFixed(4)}.`,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: n,
@@ -244,19 +332,21 @@ const module: AlgorithmModule = {
     name: "Quantum Kernel Estimation",
     category: "quantum",
     complexity: { time: "O(N^2 * 2^q)", space: "O(N^2 + 2^q)" },
-    defaultInput: { data: [[0, 0], [1, 0], [0, 1]] },
+    defaultInput: {
+        data: [
+            [0, 0],
+            [1, 0],
+            [0, 1],
+        ],
+    },
     visualType: "grid",
     run,
     pseudocode: [
-        "choose a set of classical feature vectors",
-        "prepare each feature state with Hadamard and rotation gates",
-        "entangle the qubits with a controlled not",
-        "for every pair of points compute the state overlap",
-        "square the overlap magnitude to form the kernel",
+        "choose classical feature vectors and prepare each feature state",
+        "for every pair of points compute the state overlap and square it",
         "fill the symmetric Gram matrix entry by entry",
         "verify the unit diagonal and symmetry",
-        "pass the Gram matrix to a classical kernel learner",
-        "done: report the Gram matrix and its properties",
+        "report the Gram matrix and its properties",
     ],
 };
 

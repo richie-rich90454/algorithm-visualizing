@@ -42,18 +42,31 @@ function multiply(left: Complex, right: Complex): Complex {
 }
 
 /** Return one tensor entry for a site and a choice of physical and virtual indices. */
-function tensorValue(site: number, spin: number, left: number, right: number, up: number, down: number, product: boolean): Complex {
+function tensorValue(
+    site: number,
+    spin: number,
+    left: number,
+    right: number,
+    up: number,
+    down: number,
+    product: boolean,
+): Complex {
     if (product) {
         const factor = Math.sin((site + 1) * (spin + 1) * 0.7);
         return left === 0 && right === 0 && up === 0 && down === 0 ? [factor, 0] : [0, 0];
     }
-    const magnitude = (spin + 1) + 0.5 * (left + 2 * right + 3 * up + 4 * down) + site * 0.25;
+    const magnitude = spin + 1 + 0.5 * (left + 2 * right + 3 * up + 4 * down) + site * 0.25;
     const angle = 0.3 * (left + 2 * right + 3 * up + 4 * down + spin + site);
     return [magnitude * Math.cos(angle), magnitude * Math.sin(angle)];
 }
 
 /** Contract the four-site network over its two horizontal and two vertical bonds. */
-function contract(product: boolean): { re: number[]; im: number[]; probabilities: number[]; norm: number } {
+function contract(product: boolean): {
+    re: number[];
+    im: number[];
+    probabilities: number[];
+    norm: number;
+} {
     const re = new Array<number>(16).fill(0);
     const im = new Array<number>(16).fill(0);
     for (let s00 = 0; s00 < 2; s00 += 1) {
@@ -84,9 +97,13 @@ function contract(product: boolean): { re: number[]; im: number[]; probabilities
             }
         }
     }
-    const norm = Math.sqrt(re.reduce((sum, value, index) => sum + value * value + (im[index] ?? 0) ** 2, 0));
+    const norm = Math.sqrt(
+        re.reduce((sum, value, index) => sum + value * value + (im[index] ?? 0) ** 2, 0),
+    );
     const safeNorm = norm > 0 ? norm : 1;
-    const probabilities = re.map((value, index) => ((value * value + (im[index] ?? 0) ** 2) / (safeNorm * safeNorm)));
+    const probabilities = re.map(
+        (value, index) => (value * value + (im[index] ?? 0) ** 2) / (safeNorm * safeNorm),
+    );
     return {
         re: re.map((value) => value / safeNorm),
         im: im.map((value) => value / safeNorm),
@@ -128,17 +145,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : "A PEPS on a 2x2 lattice with virtual bond dimension two; begin with uniform probabilities.",
         codeLineNumber: 0,
         layout: "array",
-        meta: { product, re: [...equal], im: new Array<number>(16).fill(0), probabilities: equal, norm: 1, maxIndex: -1, checked: false },
+        meta: {
+            product,
+            re: [...equal],
+            im: new Array<number>(16).fill(0),
+            probabilities: equal,
+            norm: 1,
+            maxIndex: -1,
+            checked: false,
+        },
     };
 
     yield {
         stepNumber: step++,
         entities: makeBars(equal, -1, false),
         edges: [],
-        description: "Each site tensor carries one physical qubit index and four virtual bond indices.",
+        description:
+            "Each site tensor carries one physical qubit index and four virtual bond indices.",
         codeLineNumber: 1,
         layout: "array",
-        meta: { product, re: [...equal], im: new Array<number>(16).fill(0), probabilities: equal, norm: 1, maxIndex: -1, checked: false },
+        meta: {
+            product,
+            re: [...equal],
+            im: new Array<number>(16).fill(0),
+            probabilities: equal,
+            norm: 1,
+            maxIndex: -1,
+            checked: false,
+        },
     };
 
     yield {
@@ -146,9 +180,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(state.probabilities, maxIndex, false),
         edges: [],
         description: `Contracting the two horizontal and two vertical bonds yields ${state.norm.toFixed(6)} times the normalized state.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            product,
+            re: [...state.re],
+            im: [...state.im],
+            probabilities: [...state.probabilities],
+            norm: state.norm,
+            maxIndex,
+            checked: false,
+        },
+    };
+
+    yield {
+        stepNumber: step++,
+        entities: makeBars(state.probabilities, maxIndex, false),
+        edges: [],
+        description: `Dividing every amplitude by the norm ${state.norm.toFixed(6)} makes the sixteen squared magnitudes sum to one.`,
         codeLineNumber: 3,
         layout: "array",
-        meta: { product, re: [...state.re], im: [...state.im], probabilities: [...state.probabilities], norm: state.norm, maxIndex, checked: false },
+        meta: {
+            product,
+            re: [...state.re],
+            im: [...state.im],
+            probabilities: [...state.probabilities],
+            norm: state.norm,
+            maxIndex,
+            checked: false,
+        },
     };
 
     yield {
@@ -156,9 +216,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(state.probabilities, maxIndex, true),
         edges: [],
         description: `The sixteen probabilities sum to one; configuration ${maxIndex.toString(2).padStart(4, "0")} is most likely at ${state.probabilities[maxIndex]!.toFixed(4)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { product, re: [...state.re], im: [...state.im], probabilities: [...state.probabilities], norm: state.norm, maxIndex, checked: true },
+        meta: {
+            product,
+            re: [...state.re],
+            im: [...state.im],
+            probabilities: [...state.probabilities],
+            norm: state.norm,
+            maxIndex,
+            checked: true,
+        },
     };
 }
 
@@ -198,13 +266,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "place one rank-five tensor on each of four lattice sites",
-        "choose a physical bit string of length four",
-        "assign both values to each of the four virtual bonds",
-        "multiply the four tensor entries for the assignment",
-        "sum the products over every virtual assignment",
-        "repeat for all sixteen physical bit strings",
-        "normalize the amplitudes and square them for probabilities",
-        "done: report the normalized state and its largest probability",
+        "assign both values to each virtual bond and multiply the site entries",
+        "sum the products over every virtual assignment to get each amplitude",
+        "normalize the amplitudes by the overall norm",
+        "square them into probabilities and report the most likely configuration",
     ],
 };
 
