@@ -37,10 +37,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const ids = task.ids ?? ["A", "B", "C", "D", "E", "F"];
     const observations: Record<string, number> = task.observations ?? { D: 0, E: 1, F: 1 };
     const p = Math.min(0.5, Math.max(0, task.transition ?? 0.1));
-    const prior: Pair = [
-        Math.max(0, task.prior?.[0] ?? 0.5),
-        Math.max(0, task.prior?.[1] ?? 0.5),
-    ];
+    const prior: Pair = [Math.max(0, task.prior?.[0] ?? 0.5), Math.max(0, task.prior?.[1] ?? 0.5)];
 
     const nodes = makeTreeNodes(parentMap, ids);
     const edges = makeTreeEdges(parentMap, ids);
@@ -57,7 +54,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const root = roots[0] ?? ids[0] ?? "";
 
     const order: string[] = [];
+    const ordered = new Set<string>();
     const visit = (id: string): void => {
+        if (ordered.has(id)) {
+            return;
+        }
+        ordered.add(id);
         order.push(id);
         for (const child of children.get(id) ?? []) {
             visit(child);
@@ -105,14 +107,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     if (ids.length === 0) {
-        yield emit({}, "Empty tree - the likelihood of no observations is 1.", 0, { likelihood: 1 });
+        yield emit({}, "Empty tree - the likelihood of no observations is 1.", 0, {
+            likelihood: 1,
+        });
         return;
     }
 
-    yield emit({}, `Root the tree at ${root} and visit nodes in postorder ${postorder.join(", ")}.`, 0, {
-        transition: p,
-        prior,
-    });
+    yield emit(
+        {},
+        `Root the tree at ${root} and visit nodes in postorder ${postorder.join(", ")}.`,
+        0,
+        {
+            transition: p,
+            prior,
+        },
+    );
 
     const leafStates: Record<string, EntityState> = {};
     for (const id of ids) {
@@ -122,9 +131,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             leafStates[id] = "visited";
         }
     }
-    yield emit(leafStates, `Leaf messages are indicators of the observed states: ${Object.entries(observations).map(([id, value]) => `${id}=${value}`).join(", ")}.`, 1, {
-        observations,
-    });
+    yield emit(
+        leafStates,
+        `Leaf messages are indicators of the observed states: ${Object.entries(observations)
+            .map(([id, value]) => `${id}=${value}`)
+            .join(", ")}.`,
+        1,
+        {
+            observations,
+        },
+    );
 
     for (const id of postorder) {
         const kids = children.get(id) ?? [];
@@ -135,12 +151,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let state = 0; state < 2; state += 1) {
             const stateStates: Record<string, EntityState> = {};
             for (const nodeId of ids) {
-                stateStates[nodeId] = nodeId === id ? "active" : message.has(nodeId) ? "visited" : "idle";
+                stateStates[nodeId] =
+                    nodeId === id ? "active" : message.has(nodeId) ? "visited" : "idle";
             }
-            yield emit(stateStates, `At ${id}, suppose its state is ${state}; combine the child messages.`, 2, {
-                node: id,
-                state,
-            });
+            yield emit(
+                stateStates,
+                `At ${id}, suppose its state is ${state}; combine the child messages.`,
+                2,
+                {
+                    node: id,
+                    state,
+                },
+            );
             let product = 1;
             for (const child of kids) {
                 const childMessage = message.get(child) ?? [1, 1];
@@ -159,12 +181,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                                 ? "visited"
                                 : "idle";
                 }
-                yield emit(childStates, `Child ${child} contributes ${format(childMessage)} through the transition, giving ${through.toFixed(3)}.`, 3, {
-                    node: id,
-                    state,
-                    child,
-                    contribution: through,
-                });
+                yield emit(
+                    childStates,
+                    `Child ${child} contributes ${format(childMessage)} through the transition, giving ${through.toFixed(3)}.`,
+                    3,
+                    {
+                        node: id,
+                        state,
+                        child,
+                        contribution: through,
+                    },
+                );
             }
             next[state] = product;
             const productStates: Record<string, EntityState> = {};
@@ -172,29 +199,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 productStates[nodeId] =
                     nodeId === id ? "active" : message.has(nodeId) ? "visited" : "idle";
             }
-            yield emit(productStates, `Multiply the child contributions: message ${id}[${state}] = ${product.toFixed(3)}.`, 4, {
-                node: id,
-                state,
-                value: product,
-            });
+            yield emit(
+                productStates,
+                `Multiply the child contributions: message ${id}[${state}] = ${product.toFixed(3)}.`,
+                4,
+                {
+                    node: id,
+                    state,
+                    value: product,
+                },
+            );
         }
         message.set(id, next);
     }
 
     const rootMessage = message.get(root) ?? [1, 1];
     const likelihood = prior[0] * rootMessage[0] + prior[1] * rootMessage[1];
-    yield emit({}, `Average the root message ${format(rootMessage)} over the prior ${format(prior)}.`, 5, {
-        rootMessage,
-        prior,
-    });
+    yield emit(
+        {},
+        `Average the root message ${format(rootMessage)} over the prior ${format(prior)}.`,
+        5,
+        {
+            rootMessage,
+            prior,
+        },
+    );
 
     const finalStates: Record<string, EntityState> = {};
     for (const id of ids) {
         finalStates[id] = "sorted";
     }
-    yield emit(finalStates, `Total likelihood of the observed leaves is ${likelihood.toPrecision(10)}.`, 6, {
-        likelihood,
-    });
+    yield emit(
+        finalStates,
+        `Total likelihood of the observed leaves is ${likelihood.toPrecision(10)}.`,
+        6,
+        {
+            likelihood,
+        },
+    );
 }
 
 const module: AlgorithmModule = {

@@ -95,6 +95,10 @@ export function categoryUtility(children: Counts[], parent: Counts): number {
 function subsets(values: string[]): string[][][] {
     const result: string[][][] = [];
     const size = values.length;
+    // shortcut: 2^size enumeration, capped at 16 values per node; raise only if real data needs wider alphabets.
+    if (size > 16) {
+        return result;
+    }
     for (let mask = 1; mask < (1 << size) - 1; mask += 1) {
         const left: string[] = [];
         const right: string[] = [];
@@ -214,13 +218,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         node.children.forEach((child) => {
             const values = [...child.counts.keys()];
             for (const [leftValues, rightValues] of subsets(values)) {
-                const leftCounts = splitCounts(child.counts, leftValues);
-                const rightCounts = splitCounts(child.counts, rightValues);
-                const hosts = [
-                    makeNode(addOne(leftCounts, value), node.depth + 1),
-                    makeNode(addOne(rightCounts, value), node.depth + 1),
+                const halves = [
+                    splitCounts(child.counts, leftValues),
+                    splitCounts(child.counts, rightValues),
                 ];
-                for (const host of hosts) {
+                for (let pick = 0; pick < halves.length; pick += 1) {
+                    const hosts = halves.map((counts, index) =>
+                        makeNode(index === pick ? addOne(counts, value) : counts, node.depth + 1),
+                    );
                     const children = node.children.filter((candidate) => candidate !== child);
                     children.push(...hosts);
                     const score = categoryUtility(
@@ -228,7 +233,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         parent,
                     );
                     if (score > best.score) {
-                        best = { score, children, host, kind: "split", line: 5 };
+                        best = {
+                            score,
+                            children,
+                            host: hosts[pick] as CobwebNode,
+                            kind: "split",
+                            line: 5,
+                        };
                     }
                 }
             }
@@ -279,6 +290,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         visit(root, -1);
         return { entities, edges };
     };
+
+    const countConcepts = (node: CobwebNode): number =>
+        1 + node.children.reduce((sum, child) => sum + countConcepts(child), 0);
 
     const emit = (
         description: string,
@@ -368,7 +382,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield emit(
-        `Done: ${nextId} concepts with root category utility ${categoryUtility(
+        `Done: ${countConcepts(root)} concepts with root category utility ${categoryUtility(
             root.children.map((child) => child.counts),
             root.counts,
         ).toFixed(4)}.`,

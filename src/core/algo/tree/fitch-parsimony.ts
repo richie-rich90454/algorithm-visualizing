@@ -63,15 +63,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const parentMap = new Map<string, string | null>(
         Object.entries(task.parentMap ?? DEFAULT_PARENTS),
     );
-    const ids =
-        task.ids ??
-        [
-            ...new Set([
-                ...parentMap.keys(),
-                ...[...parentMap.values()].filter((p): p is string => p !== null),
-            ]),
-        ];
+    const ids = task.ids ?? [
+        ...new Set([
+            ...parentMap.keys(),
+            ...[...parentMap.values()].filter((p): p is string => p !== null),
+        ]),
+    ];
     const leafStates = task.leafStates ?? DEFAULT_LEAF_STATES;
+    const alphabet = [...new Set(Object.values(leafStates))].sort();
 
     const children = new Map<string, string[]>();
     for (const id of ids) children.set(id, []);
@@ -171,12 +170,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const kids = children.get(id) ?? [];
         childSet = [...kids];
         if (kids.length === 0) {
-            const observed = leafStates[id] ?? "?";
-            stateSets.set(id, [observed]);
+            const observed = leafStates[id];
+            const states =
+                observed === undefined ? (alphabet.length > 0 ? alphabet : ["?"]) : [observed];
+            stateSets.set(id, states);
             processed.add(id);
-            yield snap(`Leaf ${id} keeps its observed state ${observed}.`, 2, {
+            yield snap(`Leaf ${id} contributes state(s) ${states.join("/")}.`, 2, {
                 node: id,
-                stateSet: observed,
+                stateSet: states.join("/"),
                 score,
             });
             continue;

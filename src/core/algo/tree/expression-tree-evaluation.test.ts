@@ -9,6 +9,12 @@ describe("ExpressionTreeEvaluation", () => {
         expect(Array.isArray(first.value?.entities)).toBe(true);
     });
 
+    it("evaluates the default postfix to the hand-computed value", () => {
+        const frames = [...expressionTreeEvaluation.run(expressionTreeEvaluation.defaultInput)];
+        // (3 + 4) * 2 / 7 = 2, computed independently of the module.
+        expect(frames.at(-1)?.meta["value"]).toBe(2);
+    });
+
     it("finishes and the generator terminates cleanly", () => {
         const generator = expressionTreeEvaluation.run(expressionTreeEvaluation.defaultInput);
         let frames = 0;

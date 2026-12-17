@@ -115,7 +115,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < steps; i += 1) {
         const base = uncond[i] ?? [];
         const target = cond[i] ?? [];
-        const diff = base.map((u, d) => (target[d] ?? 0) - u);
+        const diff = base
+            .slice(0, Math.min(base.length, target.length))
+            .map((u, d) => (target[d] ?? 0) - u);
         yield frame(
             i,
             `Step ${i}: cond - uncond = [${diff.map((v) => v.toFixed(3)).join(", ")}].`,
