@@ -95,6 +95,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meanTarget: meanT,
             meanControl: meanC,
             controlMean,
+            covariance,
+            controlVariance,
             coefficient,
             naiveEstimate: meanT,
             controlledEstimate: estimate,
@@ -128,15 +130,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const final = summary();
-    yield {
+    const finalFrame = (description: string, codeLineNumber: number): VisualFrame => ({
         stepNumber: step,
         entities: makeCells(rows, completed, true),
         edges: [],
-        description: `Optimal coefficient c=${final.coefficient.toFixed(4)}; controlled estimate ${final.controlledEstimate.toFixed(4)} versus naive ${final.naiveEstimate.toFixed(4)}.`,
-        codeLineNumber: 5,
+        description,
+        codeLineNumber,
         layout: "grid",
         meta: final,
-    };
+    });
+    yield finalFrame(
+        `Sample means: target ${final.meanTarget.toFixed(4)}, control ${final.meanControl.toFixed(4)}.`,
+        2,
+    );
+    step += 1;
+    yield finalFrame(
+        `Sample covariance between target and control: ${final.covariance.toFixed(4)}.`,
+        3,
+    );
+    step += 1;
+    yield finalFrame(`Sample variance of the control: ${final.controlVariance.toFixed(4)}.`, 4);
+    step += 1;
+    yield finalFrame(
+        `Optimal coefficient c = covariance / control variance = ${final.coefficient.toFixed(4)}.`,
+        5,
+    );
+    step += 1;
+    yield finalFrame(
+        `Subtract c times the control error (${final.meanControl.toFixed(4)} - ${controlMean}): controlled estimate ${final.controlledEstimate.toFixed(4)} vs naive ${final.naiveEstimate.toFixed(4)}.`,
+        6,
+    );
+    step += 1;
+    yield finalFrame(
+        `Done: coefficient c=${final.coefficient.toFixed(4)}; controlled estimate ${final.controlledEstimate.toFixed(4)} versus naive ${final.naiveEstimate.toFixed(4)}.`,
+        7,
+    );
 }
 
 const module: AlgorithmModule = {

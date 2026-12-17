@@ -43,9 +43,7 @@ function makeBars(values: number[], states: Map<number, EntityState> = new Map()
 /** Accumulate reciprocals, then divide the count by their sum. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[] } | null) ?? {};
-    const values = Array.isArray(task.values)
-        ? task.values.map(Number)
-        : [1, 2, 4, 8];
+    const values = Array.isArray(task.values) ? task.values.map(Number) : [1, 2, 4, 8];
 
     let step = 0;
     if (values.length === 0) {
@@ -72,10 +70,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(values),
+        edges: [],
+        description: `The list has ${values.length} value(s), so it is not empty and the harmonic mean is defined.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { count: values.length, reciprocalSum: 0, valid: true },
+    };
+    step += 1;
+
     let reciprocalSum = 0;
     let valid = true;
     for (let i = 0; i < values.length; i += 1) {
         const value = values[i] ?? 0;
+        yield {
+            stepNumber: step,
+            entities: makeBars(values, new Map([[i, "comparing" as EntityState]])),
+            edges: [],
+            description: `Value ${i + 1} of ${values.length}: ${value}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { count: values.length, index: i, reciprocalSum, valid },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(
+                values,
+                new Map<number, EntityState>([[i, value > 0 ? "comparing" : "error"]]),
+            ),
+            edges: [],
+            description: `Check whether value ${value} is positive (${value > 0 ? "yes" : "no"}); the invalid flag is currently ${valid}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { count: values.length, index: i, reciprocalSum, valid },
+        };
+        step += 1;
         if (value > 0) {
             reciprocalSum += 1 / value;
         } else {
@@ -103,6 +135,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < values.length; i += 1) {
         finalStates.set(i, valid ? "sorted" : "idle");
     }
+    yield {
+        stepNumber: step,
+        entities: makeBars(values, finalStates),
+        edges: [],
+        description: valid
+            ? `Divide the count ${values.length} by the reciprocal sum ${reciprocalSum.toFixed(4)}.`
+            : "A nonpositive value was seen, so the harmonic mean is undefined.",
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { count: values.length, reciprocalSum, result, valid },
+    };
+    step += 1;
     yield {
         stepNumber: step,
         entities: makeBars(values, finalStates),

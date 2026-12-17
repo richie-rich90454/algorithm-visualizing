@@ -40,7 +40,14 @@ function makeBars(density: number[], current: number, done: boolean): VisualEnti
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { xi?: number; sigma?: number; mu?: number; steps?: number; maxX?: number } | null) ?? {};
+    const task =
+        (input as {
+            xi?: number;
+            sigma?: number;
+            mu?: number;
+            steps?: number;
+            maxX?: number;
+        } | null) ?? {};
     const xi = typeof task.xi === "number" ? task.xi : 0.2;
     const sigma = typeof task.sigma === "number" && task.sigma > 0 ? task.sigma : 1;
     const mu = typeof task.mu === "number" ? task.mu : 0;
@@ -72,7 +79,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const pdf: number[] = [];
     const cdf: number[] = [];
-    const base = { xi, sigma, mu, steps, maxX, upper: Number.isFinite(upper) ? upper : -1, mean: Number.isFinite(mean) ? mean : -1 };
+    const base = {
+        xi,
+        sigma,
+        mu,
+        steps,
+        maxX,
+        upper: Number.isFinite(upper) ? upper : -1,
+        mean: Number.isFinite(mean) ? mean : -1,
+    };
     yield {
         stepNumber: 0,
         entities: makeBars(new Array<number>(steps + 1).fill(0), -1, false),
@@ -85,21 +100,62 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 1;
     for (let i = 0; i < xs.length; i += 1) {
         const x = xs[i]!;
-        pdf.push(density(x));
-        cdf.push(1 - survival(x));
-        const display = [...pdf, ...new Array<number>(steps - i).fill(0)];
-        const area = pdf.reduce((s, v, k) => s + (k === 0 || k === pdf.length - 1 ? v / 2 : v), 0) * ((maxX - mu) / steps);
+        const survivalAtX = survival(x);
         yield {
             stepNumber: step++,
-            entities: makeBars(display, i, false),
+            entities: makeBars(
+                [...pdf, ...new Array<number>(steps + 1 - pdf.length).fill(0)],
+                i,
+                false,
+            ),
             edges: [],
-            description: `At x = ${x.toFixed(3)}: density ${(pdf[i] ?? 0).toFixed(5)}, cumulative ${(cdf[i] ?? 0).toFixed(5)}.`,
+            description: `Survival at x = ${x.toFixed(3)}: S(x) = ${survivalAtX.toFixed(5)}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { ...base, xs, pdf: [...pdf], cdf: [...cdf], area: 0, median: quantile(0.5) },
+        };
+        pdf.push(density(x));
+        yield {
+            stepNumber: step++,
+            entities: makeBars([...pdf, ...new Array<number>(steps - i).fill(0)], i, false),
+            edges: [],
+            description: `At x = ${x.toFixed(3)}: density ${(pdf[i] ?? 0).toFixed(5)} as minus the derivative of survival.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { ...base, xs, pdf: [...pdf], cdf: [...cdf], area, median: quantile(0.5) },
+            meta: { ...base, xs, pdf: [...pdf], cdf: [...cdf], area: 0, median: quantile(0.5) },
+        };
+        cdf.push(1 - survivalAtX);
+        yield {
+            stepNumber: step++,
+            entities: makeBars([...pdf, ...new Array<number>(steps - i).fill(0)], i, false),
+            edges: [],
+            description: `Cumulative F(x) = 1 - S(x) = ${(cdf[i] ?? 0).toFixed(5)} at x = ${x.toFixed(3)}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { ...base, xs, pdf: [...pdf], cdf: [...cdf], area: 0, median: quantile(0.5) },
         };
     }
-    const area = pdf.reduce((s, v, k) => s + (k === 0 || k === pdf.length - 1 ? v / 2 : v), 0) * ((maxX - mu) / steps);
+    const area =
+        pdf.reduce((s, v, k) => s + (k === 0 || k === pdf.length - 1 ? v / 2 : v), 0) *
+        ((maxX - mu) / steps);
+    yield {
+        stepNumber: step++,
+        entities: makeBars(pdf, -1, false),
+        edges: [],
+        description: `Invert the cumulative curve: the quantile at 0.5 is ${quantile(0.5).toFixed(4)}, which maps back to the median.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { ...base, xs, pdf: [...pdf], cdf: [...cdf], area, median: quantile(0.5) },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(pdf, -1, false),
+        edges: [],
+        description: `Trapezoidal area under the density is ${area.toFixed(4)}, the total probability mass.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { ...base, xs, pdf: [...pdf], cdf: [...cdf], area, median: quantile(0.5) },
+    };
     yield {
         stepNumber: step,
         entities: makeBars(pdf, steps, true),

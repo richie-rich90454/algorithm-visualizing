@@ -43,15 +43,24 @@ export function allOrders(n: number): number[][] {
         }
         for (let i = 0; i < remaining.length; i += 1) {
             const next = remaining[i] as number;
-            visit([...prefix, next], remaining.filter((_, k) => k !== i));
+            visit(
+                [...prefix, next],
+                remaining.filter((_, k) => k !== i),
+            );
         }
     };
-    visit([], Array.from({ length: n }, (_, i) => i));
+    visit(
+        [],
+        Array.from({ length: n }, (_, i) => i),
+    );
     return result;
 }
 
 /** Verify the linearizability invariants across every interleaving. */
-export function fetchAddInvariants(n: number, initial: number): {
+export function fetchAddInvariants(
+    n: number,
+    initial: number,
+): {
     interleavings: number;
     uniqueTickets: boolean;
     correctFinal: boolean;
@@ -76,18 +85,20 @@ export function fetchAddInvariants(n: number, initial: number): {
 }
 
 function makeCells(calls: Call[], active: number, initial: number): VisualEntity[] {
-    const cells: VisualEntity[] = [{
-        id: "cell-counter",
-        type: "cell" as const,
-        label: `counter=${calls[active]?.newValue ?? initial}`,
-        value: calls[active]?.newValue ?? initial,
-        state: "pivot" as const,
-        x: 0,
-        y: 0,
-        width: 0,
-        height: 0,
-        metadata: { index: -1, role: "counter" },
-    }];
+    const cells: VisualEntity[] = [
+        {
+            id: "cell-counter",
+            type: "cell" as const,
+            label: `counter=${calls[active]?.newValue ?? initial}`,
+            value: calls[active]?.newValue ?? initial,
+            state: "pivot" as const,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
+            metadata: { index: -1, role: "counter" },
+        },
+    ];
     for (let i = 0; i < calls.length; i += 1) {
         const call = calls[i] as Call;
         cells.push({
@@ -125,6 +136,66 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells([], -1, initial),
+        edges: [],
+        description: `Enumerate every ordering of the ${processes} process calls: ${orders.map((order) => order.join("")).join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { processes, initial, orders },
+    };
+    step += 1;
+
+    const traceOrder = orders[0] as number[];
+    const traceCalls = executeInterleaving(traceOrder, initial);
+    for (let c = 0; c < traceCalls.length; c += 1) {
+        const call = traceCalls[c] as Call;
+        const before = traceCalls.slice(0, c);
+        yield {
+            stepNumber: step,
+            entities: makeCells(before, -1, initial),
+            edges: [],
+            description: `P${call.process} reads the counter, which is ${call.oldValue}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { processes, initial, order: traceOrder, call: c, oldValue: call.oldValue },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(traceCalls.slice(0, c + 1), c, initial),
+            edges: [],
+            description: `Counter increments atomically from ${call.oldValue} to ${call.newValue}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { processes, initial, order: traceOrder, call: c, newValue: call.newValue },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(traceCalls.slice(0, c + 1), c, initial),
+            edges: [],
+            description: `P${call.process} receives the old value ${call.oldValue} as its ticket.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: { processes, initial, order: traceOrder, call: c, ticket: call.oldValue },
+        };
+        step += 1;
+    }
+
+    const traceTickets = traceCalls.map((call) => call.oldValue);
+    yield {
+        stepNumber: step,
+        entities: makeCells(traceCalls, -1, initial),
+        edges: [],
+        description: `Collect the tickets from the first interleaving: ${traceTickets.join(", ")} (${new Set(traceTickets).size} distinct).`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { processes, initial, order: traceOrder, tickets: traceTickets },
+    };
+    step += 1;
+
     for (let i = 0; i < orders.length; i += 1) {
         const order = orders[i] as number[];
         const calls = executeInterleaving(order, initial);
@@ -133,10 +204,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(calls, i === orders.length - 1 ? calls.length - 1 : -1, initial),
             edges: [],
             description: `Interleaving ${i + 1}: order ${order.join(",")} issues tickets ${calls.map((call) => call.oldValue).join(",")}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 5,
             layout: "grid",
             meta: {
-                processes, initial, order,
+                processes,
+                initial,
+                order,
                 calls: calls.map((call) => ({ ...call })),
                 tickets: calls.map((call) => call.oldValue),
                 finalCounter: calls[calls.length - 1]?.newValue ?? initial,
@@ -153,9 +226,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         codeLineNumber: 6,
         layout: "grid",
         meta: {
-            processes, initial,
+            processes,
+            initial,
             ...invariants,
             correct: invariants.uniqueTickets && invariants.correctFinal,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(executeInterleaving(orders[0] as number[], initial), -1, initial),
+        edges: [],
+        description: `Done: ${invariants.interleavings} interleavings checked, unique tickets ${invariants.uniqueTickets}, final counter correct ${invariants.correctFinal}.`,
+        codeLineNumber: 7,
+        layout: "grid",
+        meta: {
+            processes,
+            initial,
+            ...invariants,
+            correct: invariants.uniqueTickets && invariants.correctFinal,
+            done: true,
         },
     };
 }

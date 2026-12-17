@@ -39,7 +39,13 @@ interface Counts {
 }
 
 function makeCells(counts: Counts, active: number, done: boolean): VisualEntity[] {
-    const grid: Array<{ row: number; col: number; key: keyof Counts; label: string; value: number }> = [
+    const grid: Array<{
+        row: number;
+        col: number;
+        key: keyof Counts;
+        label: string;
+        value: number;
+    }> = [
         { row: 0, col: 0, key: "tn", label: "TN", value: counts.tn },
         { row: 0, col: 1, key: "fp", label: "FP", value: counts.fp },
         { row: 1, col: 0, key: "fn", label: "FN", value: counts.fn },
@@ -77,7 +83,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
 
     const counts: Counts = { tn: 0, fp: 0, fn: 0, tp: 0 };
-    const frame = (active: number, done: boolean, description: string, codeLineNumber: number): VisualFrame => {
+    const frame = (
+        active: number,
+        done: boolean,
+        description: string,
+        codeLineNumber: number,
+    ): VisualFrame => {
         const precision = counts.tp + counts.fp === 0 ? 0 : counts.tp / (counts.tp + counts.fp);
         const recall = counts.tp + counts.fn === 0 ? 0 : counts.tp / (counts.tp + counts.fn);
         const accuracy = n === 0 ? 0 : (counts.tp + counts.tn) / n;
@@ -106,9 +117,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(-1, false, `Building a 2x2 confusion matrix from ${n} classified items.`, 0);
     step += 1;
 
+    yield frame(
+        -1,
+        false,
+        "Initialize true negative, false positive, false negative, and true positive counts to zero.",
+        1,
+    );
+    step += 1;
+
     for (let i = 0; i < n; i += 1) {
         const truth = actual[i] ?? 0;
         const decision = predicted[i] ?? 0;
+        yield frame(
+            -1,
+            false,
+            `Item ${i}: threshold labels to true ${truth}, predicted ${decision}.`,
+            2,
+        );
+        step += 1;
         let active: number;
         if (decision === 1 && truth === 1) {
             counts.tp += 1;
@@ -123,11 +149,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             counts.tn += 1;
             active = 0;
         }
-        yield frame(active, false, `Item ${i}: true ${truth}, predicted ${decision}; cell ${active} incremented.`, 3);
+        yield frame(
+            active,
+            false,
+            `Item ${i}: true ${truth}, predicted ${decision}; cell ${active} incremented.`,
+            3,
+        );
         step += 1;
     }
 
-    yield frame(-1, true, `Matrix complete: TN ${counts.tn}, FP ${counts.fp}, FN ${counts.fn}, TP ${counts.tp}.`, 5);
+    const precision = counts.tp + counts.fp === 0 ? 0 : counts.tp / (counts.tp + counts.fp);
+    const recall = counts.tp + counts.fn === 0 ? 0 : counts.tp / (counts.tp + counts.fn);
+    yield frame(
+        -1,
+        false,
+        `Precision = TP/(TP+FP) = ${precision.toFixed(4)}, recall = TP/(TP+FN) = ${recall.toFixed(4)}.`,
+        4,
+    );
+    step += 1;
+
+    yield frame(
+        -1,
+        true,
+        `Matrix complete: TN ${counts.tn}, FP ${counts.fp}, FN ${counts.fn}, TP ${counts.tp}; accuracy ${((counts.tp + counts.tn) / Math.max(1, n)).toFixed(4)}.`,
+        5,
+    );
 }
 
 const module: AlgorithmModule = {

@@ -46,7 +46,12 @@ function entropy(counts: number[], total: number): number {
     return sum;
 }
 
-function makeBars(labels: string[], contributions: number[], current: number, done: boolean): VisualEntity[] {
+function makeBars(
+    labels: string[],
+    contributions: number[],
+    current: number,
+    done: boolean,
+): VisualEntity[] {
     return labels.map((label, index) => {
         let state: EntityState = "idle";
         if (done) {
@@ -71,7 +76,9 @@ function makeBars(labels: string[], contributions: number[], current: number, do
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as EntropyInput | null) ?? {};
-    const rawX: Array<number | string> = Array.isArray(task.xs) ? task.xs : ["a", "a", "b", "b", "c", "c"];
+    const rawX: Array<number | string> = Array.isArray(task.xs)
+        ? task.xs
+        : ["a", "a", "b", "b", "c", "c"];
     const rawY: Array<number | string> = Array.isArray(task.ys) ? task.ys : [0, 1, 0, 1, 0, 1];
     const n = Math.min(rawX.length, rawY.length);
 
@@ -90,21 +97,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const labels = [...perX.keys()];
     const hxy = entropy([...joint.values()], n);
-    const hx = entropy(labels.map((x) => {
-        let total = 0;
-        const group = perX.get(x);
-        if (group) for (const count of group.values()) total += count;
-        return total;
-    }), n);
+    const hx = entropy(
+        labels.map((x) => {
+            let total = 0;
+            const group = perX.get(x);
+            if (group) for (const count of group.values()) total += count;
+            return total;
+        }),
+        n,
+    );
     const hy = entropy([...marginalY.values()], n);
     const conditional = hxy - hx;
     const mutual = hx + hy - hxy;
 
     const contributions: number[] = [];
     let step = 0;
-    const frame = (current: number, done: boolean, description: string, codeLineNumber: number): VisualFrame => ({
+    const frame = (
+        current: number,
+        done: boolean,
+        description: string,
+        codeLineNumber: number,
+    ): VisualFrame => ({
         stepNumber: step,
-        entities: makeBars(labels, contributions.length === 0 ? labels.map(() => 0) : contributions, current, done),
+        entities: makeBars(
+            labels,
+            contributions.length === 0 ? labels.map(() => 0) : contributions,
+            current,
+            done,
+        ),
         edges: [],
         description,
         codeLineNumber,
@@ -121,22 +141,78 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame(-1, false, `Estimating H(Y|X) from ${n} paired observations across ${labels.length} group(s).`, 0);
+    yield frame(
+        -1,
+        false,
+        `Estimating H(Y|X) from ${n} paired observations across ${labels.length} group(s).`,
+        0,
+    );
     step += 1;
 
+    yield frame(
+        -1,
+        false,
+        `Counted ${n} pairs into ${joint.size} joint cells; H(X)=${hx.toFixed(4)}, H(Y)=${hy.toFixed(4)}, H(X,Y)=${hxy.toFixed(4)}.`,
+        1,
+    );
+    step += 1;
+
+    yield frame(
+        -1,
+        false,
+        "Start the weighted conditional sum at zero before averaging group entropies.",
+        2,
+    );
+    step += 1;
+
+    let conditionalSoFar = 0;
     for (let g = 0; g < labels.length; g += 1) {
         const x = labels[g] ?? "";
         const group = perX.get(x);
         const counts = group ? [...group.values()] : [];
         const total = counts.reduce((a, b) => a + b, 0);
+        const groupEntropy = entropy(counts, total);
+        yield frame(
+            g,
+            false,
+            `Group X=${x}: H(Y|X=${x})=${groupEntropy.toFixed(4)} over ${total} observations.`,
+            3,
+        );
+        step += 1;
         const px = n === 0 ? 0 : total / n;
-        const contribution = px * entropy(counts, total);
+        const contribution = px * groupEntropy;
         contributions.push(contribution);
-        yield frame(g, false, `Group X=${x}: p=${px.toFixed(4)}, H(Y|X=${x})=${entropy(counts, total).toFixed(4)}, weighted ${contribution.toFixed(4)}.`, 3);
+        yield frame(
+            g,
+            false,
+            `Weight by p(X=${x})=${px.toFixed(4)}: contribution ${contribution.toFixed(4)}.`,
+            4,
+        );
+        step += 1;
+        conditionalSoFar += contribution;
+        yield frame(
+            g,
+            false,
+            `Add to the conditional total: running sum ${conditionalSoFar.toFixed(4)}.`,
+            5,
+        );
         step += 1;
     }
 
-    yield frame(-1, true, `H(Y|X) = ${conditional.toFixed(4)}, equal to H(X,Y) minus H(X); mutual information ${mutual.toFixed(4)}.`, 5);
+    yield frame(
+        -1,
+        false,
+        `Check: weighted sum ${conditionalSoFar.toFixed(4)} equals H(X,Y) - H(X) = ${(hxy - hx).toFixed(4)}.`,
+        6,
+    );
+    step += 1;
+
+    yield frame(
+        -1,
+        true,
+        `H(Y|X) = ${conditional.toFixed(4)}, equal to H(X,Y) minus H(X); mutual information ${mutual.toFixed(4)}.`,
+        7,
+    );
 }
 
 const module: AlgorithmModule = {
