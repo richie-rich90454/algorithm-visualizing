@@ -30,7 +30,10 @@ interface CommunityTask {
     graph?: Record<string, string[]>;
 }
 
-function normalize(adjacency: Record<string, string[]>): { labels: string[]; edges: Array<[string, string]> } {
+function normalize(adjacency: Record<string, string[]>): {
+    labels: string[];
+    edges: Array<[string, string]>;
+} {
     const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])];
     const seen = new Set<string>();
     const edges: Array<[string, string]> = [];
@@ -109,7 +112,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 0;
-    const updateEntities = (states: Map<string, EntityState>, edgeStates: Map<string, EntityState>): void => {
+    const updateEntities = (
+        states: Map<string, EntityState>,
+        edgeStates: Map<string, EntityState>,
+    ): void => {
         for (const node of nodes) {
             node.state = states.get(String(node.metadata.label)) ?? "unvisited";
             node.metadata.community = community.get(String(node.metadata.label)) as string;
@@ -118,7 +124,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             edge.state = edgeStates.get(edge.id) ?? "idle";
         }
     };
-    const emit = (description: string, codeLineNumber: number, states: Map<string, EntityState>, edgeStates: Map<string, EntityState>, extra: VisualFrame["meta"] = {}): VisualFrame => {
+    const emit = (
+        description: string,
+        codeLineNumber: number,
+        states: Map<string, EntityState>,
+        edgeStates: Map<string, EntityState>,
+        extra: VisualFrame["meta"] = {},
+    ): VisualFrame => {
         updateEntities(states, edgeStates);
         return {
             stepNumber: step,
@@ -127,7 +139,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description,
             codeLineNumber,
             layout: "graph",
-            meta: { communities: new Set(community.values()).size, modularity: Math.round(modularity() * 1000) / 1000, edges: m, ...extra },
+            meta: {
+                communities: new Set(community.values()).size,
+                modularity: Math.round(modularity() * 1000) / 1000,
+                edges: m,
+                ...extra,
+            },
         };
     };
 
@@ -164,7 +181,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     }
                 }
             }
-            if (!best) break;
+            if (!best) {
+                yield emit(
+                    "No pair with a positive gain remains; stop merging.",
+                    2,
+                    new Map(),
+                    new Map(),
+                    { merges },
+                );
+                step += 1;
+                break;
+            }
             const [ci, cj] = best;
             const crossing = new Map<string, EntityState>();
             for (const edge of visualEdges) {
@@ -172,7 +199,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const b = String(edge.targetId).slice(5);
                 const ca = community.get(a);
                 const cb = community.get(b);
-                if ((ca === ci && cb === cj) || (ca === cj && cb === ci)) crossing.set(edge.id, "highlight");
+                if ((ca === ci && cb === cj) || (ca === cj && cb === ci))
+                    crossing.set(edge.id, "highlight");
             }
             const states = new Map<string, EntityState>();
             for (const [node, c] of community) {
@@ -191,7 +219,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (c === cj) community.set(node, ci);
             }
             merges += 1;
-            yield emit(`Merged ${ci} and ${cj}; Q is now ${modularity().toFixed(3)}.`, 2, new Map(), new Map(), { merges });
+            yield emit(
+                `Merged ${ci} and ${cj}; Q is now ${modularity().toFixed(3)}.`,
+                3,
+                new Map(),
+                new Map(),
+                { merges },
+            );
             step += 1;
         }
     }
@@ -260,11 +294,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with every vertex in its own community",
-        "compute the modularity gain for every pair of communities",
-        "choose the pair with the largest positive gain",
+        "compute the modularity gain for every pair and choose the largest positive one",
         "if no gain is positive, stop",
-        "merge the chosen pair and update the gain matrix",
-        "repeat until communities can no longer improve",
+        "merge the chosen pair, update the gain matrix, and repeat until communities can no longer improve",
         "done: report the final community partition",
     ],
 };

@@ -43,11 +43,26 @@ interface Constraint {
 const key = (v: string, value: number): string => `${v}|${value}`;
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { domains?: Record<string, number[]>; constraints?: Constraint[] } | null) ?? {};
+    const task =
+        (input as { domains?: Record<string, number[]>; constraints?: Constraint[] } | null) ?? {};
     const source = task.domains ?? { A: [1, 2, 3], B: [1, 2, 3], C: [1, 2, 3] };
     const constraints: Constraint[] = task.constraints ?? [
-        { a: "A", b: "B", pairs: [[1, 2], [2, 1], [3, 3]] },
-        { a: "B", b: "C", pairs: [[1, 3], [2, 2], [3, 1]] },
+        {
+            a: "A",
+            b: "B",
+            pairs: [
+                [2, 1],
+                [3, 1],
+            ],
+        },
+        {
+            a: "B",
+            b: "C",
+            pairs: [
+                [2, 2],
+                [3, 1],
+            ],
+        },
     ];
 
     const original: Record<string, number[]> = {};
@@ -71,8 +86,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const state: EntityState = !alive
                     ? "error"
                     : queued.has(k)
-                        ? "comparing"
-                        : "active";
+                      ? "comparing"
+                      : "active";
                 cells.push({
                     id: `cell-${variable}-${value}`,
                     type: "cell",
@@ -198,7 +213,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    yield frame(`Arc consistency reached after ${pruned} deletion(s).`, 5);
+    yield frame(`Arc consistency reached after ${pruned} deletion(s).`, 4);
 }
 
 const module: AlgorithmModule = {
@@ -233,8 +248,22 @@ const module: AlgorithmModule = {
     defaultInput: {
         domains: { A: [1, 2, 3], B: [1, 2, 3], C: [1, 2, 3] },
         constraints: [
-            { a: "A", b: "B", pairs: [[1, 2], [2, 1], [3, 3]] },
-            { a: "B", b: "C", pairs: [[1, 3], [2, 2], [3, 1]] },
+            {
+                a: "A",
+                b: "B",
+                pairs: [
+                    [2, 1],
+                    [3, 1],
+                ],
+            },
+            {
+                a: "B",
+                b: "C",
+                pairs: [
+                    [2, 2],
+                    [3, 1],
+                ],
+            },
         ],
     },
     visualType: "grid",
@@ -243,9 +272,7 @@ const module: AlgorithmModule = {
         "start with the full domain of every variable",
         "build support sets for each variable-value pair per constraint",
         "count live supports and queue every zero-count pair",
-        "while the deletion queue is not empty, remove the next pair",
-        "decrement counters of pairs that relied on the deleted value",
-        "queue any pair whose counter has just reached zero",
+        "while the deletion queue is not empty: remove the next pair and lower the counters of pairs that relied on it",
         "done: every surviving value is arc consistent",
     ],
 };

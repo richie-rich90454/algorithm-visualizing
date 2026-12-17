@@ -53,7 +53,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 .map((value) => String(value)),
         ]),
     ].sort();
-    const neighbors = new Map<string, Set<string>>(labels.map((label) => [label, new Set<string>()]));
+    const neighbors = new Map<string, Set<string>>(
+        labels.map((label) => [label, new Set<string>()]),
+    );
     for (const [from, targets] of Object.entries(adjacency)) {
         for (const target of targets) {
             if (from === target || !neighbors.has(from) || !neighbors.has(target)) continue;
@@ -62,7 +64,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
     const order = [...labels].sort(
-        (a, b) => (neighbors.get(b)?.size ?? 0) - (neighbors.get(a)?.size ?? 0) || a.localeCompare(b),
+        (a, b) =>
+            (neighbors.get(b)?.size ?? 0) - (neighbors.get(a)?.size ?? 0) || a.localeCompare(b),
     );
     const nodes = makeGraphNodes(labels);
 
@@ -148,16 +151,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (index >= order.length) {
             bestSum = partial;
             bestAssignment = { ...assignment };
-            yield* emit(`Complete coloring with sum ${partial}; it becomes the new best.`, 5, null, partial);
+            yield* emit(
+                `Complete coloring with sum ${partial}; it becomes the new best.`,
+                5,
+                null,
+                partial,
+            );
             return;
         }
 
         const vertex = order[index] as string;
-        yield* emit(`Color ${vertex} next (position ${index + 1} of ${order.length}).`, 1, vertex, partial);
+        yield* emit(
+            `Color ${vertex} next (position ${index + 1} of ${order.length}).`,
+            1,
+            vertex,
+            partial,
+        );
 
         const limit = Math.max(1, order.length);
         for (let color = 1; color <= limit; color += 1) {
-            const proper = [...(neighbors.get(vertex) ?? [])].every((other) => assignment[other] !== color);
+            const proper = [...(neighbors.get(vertex) ?? [])].every(
+                (other) => assignment[other] !== color,
+            );
             yield* emit(
                 proper
                     ? `Color ${color} is free at ${vertex}.`
@@ -179,7 +194,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
             yield* search(index + 1, partial + color);
             delete assignment[vertex];
-            yield* emit(`Undo the color of ${vertex} and try the next option.`, 6, vertex, partial, { color });
+            yield* emit(
+                `Undo the color of ${vertex} and try the next option.`,
+                5,
+                vertex,
+                partial,
+                { color },
+            );
         }
     }
 
@@ -209,7 +230,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 })),
         ),
         description: `Done: the chromatic sum is ${bestSum}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 6,
         layout: "graph",
         meta: { bestSum, bestAssignment: { ...bestAssignment } },
     };
@@ -229,8 +250,7 @@ const module: AlgorithmModule = {
         "try each color that keeps the coloring proper",
         "add the color to the partial sum",
         "stop a branch when its partial sum cannot beat the best",
-        "when all vertices are colored, record the sum",
-        "undo the color and try the next option",
+        "when all vertices are colored, record the sum; then undo the color and try the next option",
         "done: report the minimum chromatic sum",
     ],
     education: {

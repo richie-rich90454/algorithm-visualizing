@@ -31,7 +31,14 @@
  *   - A failed state is cached, so it is explored at most once per budget.
  */
 
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 
 interface Task {
     vertices?: Array<string | number>;
@@ -40,7 +47,10 @@ interface Task {
 
 const DEFAULT_VERTICES = [0, 1, 2, 3, 4];
 const DEFAULT_EDGES: Array<[number, number]> = [
-    [0, 1], [1, 2], [2, 3], [3, 4],
+    [0, 1],
+    [1, 2],
+    [2, 3],
+    [3, 4],
 ];
 
 interface Event {
@@ -54,7 +64,9 @@ interface Event {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const vertices = [...new Set((task.vertices ?? DEFAULT_VERTICES).map((value) => String(value)))];
+    const vertices = [
+        ...new Set((task.vertices ?? DEFAULT_VERTICES).map((value) => String(value))),
+    ];
     const present = new Set(vertices);
     const seen = new Set<string>();
     const edges: Array<[string, string]> = [];
@@ -84,20 +96,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         budget: number,
         extra: Record<string, MetaValue> = {},
     ): void => {
-        events.push({ line, description, deleted: [...deleted], remaining: [...remaining], budget, extra });
+        events.push({
+            line,
+            description,
+            deleted: [...deleted],
+            remaining: [...remaining],
+            budget,
+            extra,
+        });
     };
 
-    record(0, `Read the graph: ${vertices.length} vertices and ${edges.length} edges.`, [], vertices, 0, {
-        vertices: vertices.length,
-        edges: edges.length,
-    });
+    record(
+        0,
+        `Read the graph: ${vertices.length} vertices and ${edges.length} edges.`,
+        [],
+        vertices,
+        0,
+        {
+            vertices: vertices.length,
+            edges: edges.length,
+        },
+    );
 
     const inducedPath = (remaining: Set<string>): [string, string, string] | null => {
         for (const middle of vertices) {
             if (!remaining.has(middle)) {
                 continue;
             }
-            const neighbors = [...(adjacency.get(middle) ?? [])].filter((vertex) => remaining.has(vertex));
+            const neighbors = [...(adjacency.get(middle) ?? [])].filter((vertex) =>
+                remaining.has(vertex),
+            );
             for (let i = 0; i < neighbors.length; i += 1) {
                 for (let j = i + 1; j < neighbors.length; j += 1) {
                     const left = neighbors[i] as string;
@@ -115,7 +143,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let bestDeleted: string[] = [];
 
     for (let budget = 0; budget <= vertices.length; budget += 1) {
-        record(5, `Try a deletion budget of ${budget}.`, [], vertices, budget);
+        record(4, `Try a deletion budget of ${budget}.`, [], vertices, budget);
         const failed = new Set<string>();
         const key = (remaining: Set<string>): string => [...remaining].sort().join(",");
 
@@ -126,26 +154,59 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             const path = inducedPath(remaining);
             if (!path) {
-                record(4, `No induced path remains; the remaining vertices form a cluster graph.`, deleted, [...remaining], left);
+                record(
+                    4,
+                    `No induced path remains; the remaining vertices form a cluster graph.`,
+                    deleted,
+                    [...remaining],
+                    left,
+                );
                 return true;
             }
-            record(1, `Found the induced path ${path[0]}-${path[1]}-${path[2]}, so this is not a cluster graph.`, deleted, [...remaining], left, {
-                path: path.join("-"),
-            });
+            record(
+                1,
+                `Found the induced path ${path[0]}-${path[1]}-${path[2]}, so this is not a cluster graph.`,
+                deleted,
+                [...remaining],
+                left,
+                {
+                    path: path.join("-"),
+                },
+            );
             if (left === 0) {
-                record(5, `The budget is exhausted; this branch fails.`, deleted, [...remaining], left);
+                record(
+                    4,
+                    `The budget is exhausted; this branch fails.`,
+                    deleted,
+                    [...remaining],
+                    left,
+                );
                 failed.add(stateKey);
                 return false;
             }
             for (const vertex of path) {
-                record(2, `Any solution deletes ${path[0]}, ${path[1]}, or ${path[2]}; try deleting ${vertex}.`, deleted, [...remaining], left, {
-                    branch: vertex,
-                });
+                record(
+                    2,
+                    `Any solution deletes ${path[0]}, ${path[1]}, or ${path[2]}; try deleting ${vertex}.`,
+                    deleted,
+                    [...remaining],
+                    left,
+                    {
+                        branch: vertex,
+                    },
+                );
                 const next = new Set(remaining);
                 next.delete(vertex);
-                record(3, `Recurse on the graph without ${vertex} using budget ${left - 1}.`, [...deleted, vertex], [...next], left - 1, {
-                    branch: vertex,
-                });
+                record(
+                    3,
+                    `Recurse on the graph without ${vertex} using budget ${left - 1}.`,
+                    [...deleted, vertex],
+                    [...next],
+                    left - 1,
+                    {
+                        branch: vertex,
+                    },
+                );
                 if (solve(next, left - 1, [...deleted, vertex])) {
                     return true;
                 }
@@ -162,9 +223,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const last = events[events.length - 1];
     bestDeleted = last ? last.deleted : [];
-    record(6, `The minimum cluster vertex deletion has size ${best}.`, bestDeleted, vertices, best, {
-        minimum: best,
-    });
+    record(
+        5,
+        `The minimum cluster vertex deletion has size ${best}.`,
+        bestDeleted,
+        vertices,
+        best,
+        {
+            minimum: best,
+        },
+    );
 
     let step = 0;
     for (const event of events) {
@@ -230,8 +298,7 @@ const module: AlgorithmModule = {
         "if an induced path u-v-w exists, the graph is not a cluster graph",
         "any solution must delete u, v, or w",
         "recurse on each of the three smaller graphs",
-        "a graph with no induced path is a disjoint union of cliques",
-        "increase the deletion budget until some branch succeeds",
+        "a graph with no induced path is a disjoint union of cliques, so increase the budget until some branch succeeds",
         "done: the smallest budget is the answer",
     ],
     education: {

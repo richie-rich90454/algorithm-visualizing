@@ -64,9 +64,10 @@ function reachableFrom(start: string, edges: Set<string>, vertices: string[]): S
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { vertices?: string[]; updates?: Update[] } | null) ?? {};
-    const vertices = Array.isArray(task.vertices) && task.vertices.length > 0
-        ? task.vertices.map(String)
-        : ["A", "B", "C", "D"];
+    const vertices =
+        Array.isArray(task.vertices) && task.vertices.length > 0
+            ? task.vertices.map(String)
+            : ["A", "B", "C", "D"];
     const updates: Update[] = Array.isArray(task.updates)
         ? task.updates
               .filter((u) => u && typeof u.from === "string" && typeof u.to === "string")
@@ -128,7 +129,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let step = 0;
     yield {
-        ...snap("Start with no edges and an empty transitive closure.", 1, 0, []),
+        ...snap("Start with no edges and an empty transitive closure.", 0, 0, []),
+        stepNumber: step,
+    };
+    step += 1;
+    yield {
+        ...snap(`Process ${updates.length} update(s) in sequence.`, 1, 0, []),
         stepNumber: step,
     };
     step += 1;
@@ -159,6 +165,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             }
             yield {
+                ...snap(`Insert ${key}: scanning sources that reach ${update.from}.`, 2, i + 1, []),
+                stepNumber: step,
+            };
+            step += 1;
+            yield {
                 ...snap(
                     `Insert ${key}: ${affected.length} reachability row(s) changed.`,
                     already ? 2 : 3,
@@ -170,6 +181,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step += 1;
         } else {
             edges.delete(key);
+            yield {
+                ...snap(
+                    `Delete ${key}: edge removed, checking sources that reached both endpoints.`,
+                    4,
+                    i + 1,
+                    [],
+                ),
+                stepNumber: step,
+            };
+            step += 1;
             for (const s of vertices) {
                 const row = reach.get(s);
                 if (!row) {
@@ -194,6 +215,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
+    yield {
+        ...snap(
+            `Recorded ${[...reach.values()].reduce((a, r) => a + r.size, 0)} reachable pair(s) after the last update.`,
+            6,
+            updates.length,
+            [],
+        ),
+        stepNumber: step,
+    };
+    step += 1;
     yield {
         ...snap(
             `After ${updates.length} update(s), ${[...reach.values()].reduce((a, r) => a + r.size, 0)} vertex pair(s) are reachable.`,

@@ -139,7 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         yield emit(
             `N(${v}) = {${neighborhood.join(", ")}} with ${neighborhood.length} neighbor(s).`,
-            2,
+            1,
             { vertex: v, degree: neighborhood.length },
         );
 
@@ -157,7 +157,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     for (const u of triple) {
                         setNode(u, "highlight");
                     }
-                    yield emit(`Triple (${triple.join(", ")}) inside N(${v}).`, 3, {
+                    yield emit(`Triple (${triple.join(", ")}) inside N(${v}).`, 2, {
                         vertex: v,
                         triple: triple.join(","),
                     });
@@ -169,7 +169,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     const pairwise = !xy && !yz && !zx;
                     yield emit(
                         `Edges ${x}-${y}: ${xy ? "yes" : "no"}, ${y}-${z}: ${yz ? "yes" : "no"}, ${z}-${x}: ${zx ? "yes" : "no"}.`,
-                        4,
+                        2,
                         { vertex: v, triple: triple.join(","), pairwise },
                     );
 
@@ -188,13 +188,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         }
                         yield emit(
                             `All three pairs are nonadjacent: ${v} is the center of a claw.`,
-                            5,
+                            3,
                             { vertex: v, triple: triple.join(","), claw: true, found },
                         );
                     } else {
                         yield emit(
                             `At least one pair is adjacent, so this triple is not a claw.`,
-                            5,
+                            3,
                             {
                                 vertex: v,
                                 triple: triple.join(","),
@@ -213,7 +213,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             found > 0
                 ? `${v} is a claw center (${found} witness(es)).`
                 : `${v} is safe: no independent triple in its neighborhood.`,
-            6,
+            4,
             { vertex: v, found },
         );
     }
@@ -225,7 +225,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         claws.length === 0
             ? "Done: no claw exists – the graph is claw-free."
             : `Done: ${claws.length} claw(s) found – the graph is not claw-free.`,
-        7,
+        4,
         { clawFree: claws.length === 0, witnesses: claws },
     );
 }
@@ -274,13 +274,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the undirected graph",
-        "for each vertex v",
-        "N ← the neighbors of v",
-        "for each triple a < b < c in N",
-        "test whether a, b, c are pairwise nonadjacent",
+        "for each vertex v let N be its neighbors",
+        "for each triple a < b < c in N test whether a, b, c are pairwise nonadjacent",
         "if so, record the claw centered at v",
-        "v is safe when no claw was recorded for it",
-        "done: the graph is claw-free iff no claw was found",
+        "v is safe when no claw was recorded for it; done: the graph is claw-free iff no claw was found",
     ],
 };
 

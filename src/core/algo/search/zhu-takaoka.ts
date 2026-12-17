@@ -10,7 +10,11 @@
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 import { makeCharacters } from "../string/string-util";
 
-function makeText(text: string, states: Map<number, EntityState> = new Map(), matches: number[] = []): VisualEntity[] {
+function makeText(
+    text: string,
+    states: Map<number, EntityState> = new Map(),
+    matches: number[] = [],
+): VisualEntity[] {
     return makeCharacters(text).map((char) => {
         const index = Number(char.metadata["index"]);
         let state = states.get(index) ?? "idle";
@@ -48,7 +52,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     push(new Map(), `Zhu-Takaoka search for "${pattern}" in "${text}".`, 0);
     if (m === 0 || m > n) {
-        push(new Map(), m === 0 ? "Empty pattern - no search performed." : "Pattern longer than text - no matches.", 6);
+        push(
+            new Map(),
+            m === 0
+                ? "Empty pattern - no search performed."
+                : "Pattern longer than text - no matches.",
+            6,
+        );
         for (const frame of frames) yield frame;
         return;
     }
@@ -58,6 +68,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         shift.set(pairKey(pattern[j]!, pattern[j + 1]!), m - 2 - j);
     }
     push(new Map(), `Built a two-character shift table with ${shift.size} pair(s).`, 1);
+    push(new Map(), `Align the pattern at text index 0.`, 2);
 
     let i = 0;
     while (i + m <= n) {
@@ -70,9 +81,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         if (j === m) {
             found.push(i);
-            push(states, `Match of "${pattern}" at index ${i}.`, 3);
+            push(states, `Match of "${pattern}" at index ${i}.`, 4);
         } else {
-            push(states, `Mismatch at alignment ${i} after ${j} character match(es).`, 2);
+            push(states, `Mismatch at alignment ${i} after ${j} character match(es).`, 3);
         }
         let skip: number;
         if (m < 3) {
@@ -83,9 +94,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             skip = shift.get(pairKey(a, b)) ?? m - 1;
         }
         shifts += 1;
+        push(new Map(), `Shift the window by ${skip} using the pair table.`, 5);
         i += skip;
     }
 
+    push(new Map(), `Window passed the end of the text after ${shifts} shift(s).`, 6);
     for (const frame of frames) yield frame;
     yield {
         stepNumber: frames.length,

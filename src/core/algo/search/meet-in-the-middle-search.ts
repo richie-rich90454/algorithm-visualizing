@@ -132,10 +132,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(values),
         edges: [],
-        description: `Enumerated ${left.length} left subset sum(s) and ${right.length} right subset sum(s); the right list is sorted for binary search.`,
+        description: `Enumerated ${left.length} left subset sum(s) and ${right.length} right subset sum(s).`,
         codeLineNumber: 1,
         layout: "array",
-        meta: { target, leftCount: left.length, rightCount: right.length, tested, found: false, bestSize: -1 },
+        meta: {
+            target,
+            leftCount: left.length,
+            rightCount: right.length,
+            tested,
+            found: false,
+            bestSize: -1,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(values),
+        edges: [],
+        description: `Sorted the right-hand list of ${right.length} sums for binary search.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            target,
+            leftCount: left.length,
+            rightCount: right.length,
+            tested,
+            found: false,
+            bestSize: -1,
+        },
     };
     step += 1;
 
@@ -164,6 +188,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         bestIndices.push(half + i);
                     }
                 }
+                const improvementStates = statesFor(leftEntry.mask, candidate.mask);
+                for (const index of bestIndices) {
+                    improvementStates.set(index, "sorted");
+                }
+                yield {
+                    stepNumber: step,
+                    entities: makeBars(values, improvementStates),
+                    edges: [],
+                    description: `Combined left sum ${leftEntry.sum} with right sum ${candidate.sum}: new best subset of size ${size}.`,
+                    codeLineNumber: 4,
+                    layout: "array",
+                    meta: {
+                        target,
+                        leftCount: left.length,
+                        rightCount: right.length,
+                        tested,
+                        found,
+                        bestSize,
+                        subset: [...bestIndices],
+                    },
+                };
+                step += 1;
             }
         }
         if (match && match.sum !== need) {
@@ -172,7 +218,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (tested % stride === 0 || bestSize === 1) {
             yield {
                 stepNumber: step,
-                entities: makeBars(values, statesFor(leftEntry.mask, match && match.sum === need ? match.mask : 0)),
+                entities: makeBars(
+                    values,
+                    statesFor(leftEntry.mask, match && match.sum === need ? match.mask : 0),
+                ),
                 edges: [],
                 description: `Probe ${tested}: left sum ${leftEntry.sum} needs ${need}; ${match && match.sum === need ? "a matching right subset exists" : "no right subset matches"}.`,
                 codeLineNumber: 3,
@@ -200,10 +249,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(values, finalStates),
         edges: [],
+        description: `Probed all ${left.length} left sums; best size so far ${found ? bestSize : "none"}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            target,
+            leftCount: left.length,
+            rightCount: right.length,
+            tested,
+            found,
+            bestSize: found ? bestSize : -1,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(values, finalStates),
+        edges: [],
         description: found
             ? `Found subset ${bestIndices.join(", ")} summing to ${bestSum} with ${bestSize} value(s) after ${tested} binary search(es).`
             : `No subset of the given values sums to ${target}; ${tested} complement(s) were checked.`,
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "array",
         meta: {
             target,

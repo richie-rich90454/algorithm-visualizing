@@ -42,7 +42,9 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { leaves?: number[] } | null) ?? {};
-    const raw = Array.isArray(task.leaves) ? task.leaves.filter((value) => Number.isFinite(value)) : [3, 1, 4, 1, 5, 9, 2, 6];
+    const raw = Array.isArray(task.leaves)
+        ? task.leaves.filter((value) => Number.isFinite(value))
+        : [3, 1, 4, 1, 5, 9, 2, 6];
 
     let depth = 1;
     while (2 ** depth < raw.length) {
@@ -158,7 +160,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const index = leafIndex(node);
                 const done = expanded[index];
                 const state: EntityState =
-                    index === current ? "comparing" : critical.has(node) ? "highlight" : done ? "sorted" : "unvisited";
+                    index === current
+                        ? "comparing"
+                        : critical.has(node)
+                          ? "highlight"
+                          : done
+                            ? "sorted"
+                            : "unvisited";
                 entities.push({
                     id: `node-${node}`,
                     type: "node" as const,
@@ -217,7 +225,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let round = 0;
     while (alpha < beta && expanded.some((done) => !done)) {
         round += 1;
-        yield frame(-1, new Set(), `Round ${round}: the root is still uncertain between ${alpha} and ${beta}.`, 2);
+        yield frame(
+            -1,
+            new Set(),
+            `Round ${round}: the root is still uncertain between ${alpha} and ${beta}.`,
+            2,
+        );
 
         const raiseT = alpha + 1;
         const lowerT = beta;
@@ -269,7 +282,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             -1,
             new Set(),
             `Recompute: bounds move from [${alpha}, ${beta}] to [${nextAlpha}, ${nextBeta}].`,
-            6,
+            5,
             { alpha: nextAlpha, beta: nextBeta },
         );
         alpha = nextAlpha;
@@ -282,7 +295,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         alpha === beta
             ? `Done: the minimax value is ${alpha} after ${expanded.filter(Boolean).length} leaf evaluation(s).`
             : `Done: bounds [${alpha}, ${beta}] after every leaf was evaluated.`,
-        7,
+        6,
         { value: alpha === beta ? alpha : beta },
     );
 }
@@ -327,8 +340,7 @@ const module: AlgorithmModule = {
         "while α < β:",
         "compute the conspiracy number of each threshold between α and β",
         "pick the threshold with the smallest conspiracy number",
-        "expand an unevaluated leaf that lies on its conspiracy path",
-        "recompute the bounds; the new value can raise α or lower β",
+        "expand an unevaluated leaf that lies on its conspiracy path and recompute the bounds",
         "done: report the value once α = β",
     ],
 };

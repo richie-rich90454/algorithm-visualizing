@@ -142,7 +142,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     if (!connected) {
-        yield snap("Done: disconnected graphs have no median for all triples.", 8, {
+        yield snap("Done: disconnected graphs have no median for all triples.", 6, {
             medianGraph: false,
             violations: 0,
         });
@@ -234,13 +234,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         median.length === 0
                             ? "No common vertex: this triple has no median."
                             : `${median.length} common vertices: the median is not unique.`,
-                        6,
+                        5,
                         { medianCount: median.length, violations, triples },
                     );
                 }
                 step += 1;
 
-                yield snap(`Triple finished; move to the next one.`, 7, {
+                yield snap(`Triple finished; move to the next one.`, 2, {
                     violations,
                     triples,
                 });
@@ -254,7 +254,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         violations === 0
             ? `Done: every one of the ${triples} triples has a unique median – the graph is median.`
             : `Done: ${violations} of ${triples} triples violate uniqueness – not a median graph.`,
-        8,
+        6,
         {
             medianGraph: violations === 0,
             violations,
@@ -312,9 +312,7 @@ const module: AlgorithmModule = {
         "for each triple u < v < w",
         "I(u,v) ← vertices x with d(u,x) + d(x,v) = d(u,v)",
         "M ← I(u,v) ∩ I(v,w) ∩ I(w,u)",
-        "if M has exactly one vertex, it is the median of the triple",
-        "otherwise record a violation with the size of M",
-        "repeat for every triple",
+        "if M has exactly one vertex it is the median of the triple, otherwise record a violation with the size of M",
         "done: the graph is median iff no violation was recorded",
     ],
 };

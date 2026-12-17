@@ -56,7 +56,8 @@ function lcg(seed: number): () => number {
 }
 
 function clampInt(value: unknown, fallback: number, low: number, high: number): number {
-    const number = typeof value === "number" && Number.isFinite(value) ? Math.floor(value) : fallback;
+    const number =
+        typeof value === "number" && Number.isFinite(value) ? Math.floor(value) : fallback;
     return Math.max(low, Math.min(high, number));
 }
 
@@ -118,7 +119,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (iteration = 1; iteration <= iterations; iteration += 1) {
         const c1 = 2 * Math.exp(-Math.pow((4 * iteration) / iterations, 2));
-        yield frame(new Map(), `Iteration ${iteration}: c1 = 2·exp(-(4t/T)²) = ${c1.toFixed(3)}.`, 2, { c1 });
+        yield frame(
+            new Map(),
+            `Iteration ${iteration}: c1 = 2·exp(-(4t/T)²) = ${c1.toFixed(3)}.`,
+            2,
+            { c1 },
+        );
         step += 1;
 
         for (let i = 0; i < salps; i += 1) {
@@ -171,20 +177,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 improved
                     ? `Salp ${i} improves the food to x = ${food.toFixed(2)}.`
                     : `Salp ${i} does not beat the food at x = ${food.toFixed(2)}.`,
-                6,
+                5,
                 { salp: i, improved },
             );
             step += 1;
         }
 
-        yield frame(new Map<number, EntityState>([[bestIndex(), "sorted"]]), `Chain updated; food is x = ${food.toFixed(2)}.`, 7);
+        yield frame(
+            new Map<number, EntityState>([[bestIndex(), "sorted"]]),
+            `Chain updated; food is x = ${food.toFixed(2)}.`,
+            2,
+        );
         step += 1;
     }
 
     yield frame(
         new Map<number, EntityState>(positions.map((_, index) => [index, "sorted"])),
         `Done after ${evaluations} evaluations: food = ${food.toFixed(2)}, f = ${foodValue.toFixed(3)}.`,
-        8,
+        6,
     );
 }
 
@@ -226,9 +236,7 @@ const module: AlgorithmModule = {
         "for each iteration: c1 ← 2·exp(-(4·t/T)²)",
         "leader (i = 0): draw c2, c3 and step toward or away from food by c1",
         "follower i > 0: x_i ← (x_i + x_{i-1}) / 2",
-        "clamp each position to [lo, hi] and evaluate it",
-        "update food whenever a salp improves on it",
-        "repeat until the iteration budget is spent",
+        "clamp each position to [lo, hi], evaluate it, and update food whenever a salp improves on it; repeat until the budget is spent",
         "done: return the food position",
     ],
 };

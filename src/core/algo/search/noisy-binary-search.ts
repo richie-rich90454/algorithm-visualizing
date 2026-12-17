@@ -43,16 +43,21 @@ function makeBars(arr: number[], states: Map<number, EntityState> = new Map()): 
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { array?: number[]; target?: number; repeats?: number; noise?: number[] } | null
-    ) ?? {};
+    const task =
+        (input as {
+            array?: number[];
+            target?: number;
+            repeats?: number;
+            noise?: number[];
+        } | null) ?? {};
     const arr = Array.isArray(task.array)
         ? [...(task.array as number[])]
         : [1, 3, 5, 7, 9, 11, 13, 15, 17, 19];
     const target = typeof task.target === "number" ? task.target : 13;
-    const repeats = typeof task.repeats === "number" && task.repeats >= 3 && task.repeats % 2 === 1
-        ? task.repeats
-        : 3;
+    const repeats =
+        typeof task.repeats === "number" && task.repeats >= 3 && task.repeats % 2 === 1
+            ? task.repeats
+            : 3;
     const noise = Array.isArray(task.noise) ? task.noise : [1, 0, 1, 0, 1, 0, 1, 0];
 
     let step = 0;
@@ -104,7 +109,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(arr, states),
             edges: [],
             description: `Round ${round + 1}: probed index ${mid} (${value}) with ${flips} flipped vote(s); majority says ${decidedLess ? "go left" : "go right"}.`,
-            codeLineNumber: 1,
+            codeLineNumber: value === target ? 3 : 1,
             layout: "array",
             meta: {
                 comparisons,
@@ -130,7 +135,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeBars(
                 arr,
-                new Map<number, EntityState>([[lo, "highlight"], [hi, "highlight"]]),
+                new Map<number, EntityState>([
+                    [lo, "highlight"],
+                    [hi, "highlight"],
+                ]),
             ),
             edges: [],
             description: `Majority says ${decidedLess ? "larger" : "smaller"} – searching [${lo}..${hi}].`,
@@ -161,10 +169,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(arr, finalStates),
         edges: [],
-        description: found >= 0
-            ? `Found ${target} at index ${found} after ${round + 1} noisy round(s) and ${comparisons} comparisons.`
-            : `${target} is absent after ${round + 1} noisy round(s) and ${comparisons} comparisons.`,
-        codeLineNumber: found >= 0 ? 3 : 4,
+        description:
+            found >= 0
+                ? `Found ${target} at index ${found} after ${round + 1} noisy round(s) and ${comparisons} comparisons.`
+                : `${target} is absent after ${round + 1} noisy round(s) and ${comparisons} comparisons.`,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             comparisons,
@@ -218,8 +227,8 @@ const module: AlgorithmModule = {
         "set lo to zero and hi to the last index",
         "while lo is at most hi choose mid and compare A[mid] with target repeats times",
         "let the majority vote decide which half can contain the target",
-        "if A[mid] equals target record the match and stop",
-        "otherwise shrink to the decided half; done: report the index or absence",
+        "if A[mid] equals target: stop with the match",
+        "done: report the found index or absence",
     ],
 };
 

@@ -42,7 +42,13 @@ import { makeGraphNodes } from "./graph-util";
 
 type Adjacency = Record<string, string[]>;
 
-const DEFAULT_GRAPH: Adjacency = { A: ["B"], B: ["A", "C"], C: ["B", "D"], D: ["C", "E"], E: ["D"] };
+const DEFAULT_GRAPH: Adjacency = {
+    A: ["B"],
+    B: ["A", "C"],
+    C: ["B", "D"],
+    D: ["C", "E"],
+    E: ["D"],
+};
 
 function undirectedPairs(adjacency: Adjacency, vertices: string[]): Array<[string, string]> {
     const order = new Map(vertices.map((v, i) => [v, i]));
@@ -75,7 +81,9 @@ function popcount(value: number): number {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { graph?: Adjacency } | null) ?? {};
     const adjacency: Adjacency = task.graph ?? DEFAULT_GRAPH;
-    const vertices = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const labels = vertices.length > 0 ? vertices : ["A"];
     const n = labels.length;
     const index = new Map(labels.map((label, i) => [label, i]));
@@ -161,18 +169,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         hull.add(v);
                         states[v] = "visited";
                     }
-                    yield snap(`Add {${added.map((v) => labels[v]).join(", ")}} as middles of new P3 paths.`, 3, {
-                        subset: name,
-                        size,
-                        hullSize: hull.size,
-                        rounds: round,
-                        added: added.length,
-                    });
+                    yield snap(
+                        `Add {${added.map((v) => labels[v]).join(", ")}} as middles of new P3 paths.`,
+                        2,
+                        {
+                            subset: name,
+                            size,
+                            hullSize: hull.size,
+                            rounds: round,
+                            added: added.length,
+                        },
+                    );
                 }
                 changed = added.length > 0;
                 yield snap(
-                    changed ? `Round ${round} grew the hull to ${hull.size}.` : `Round ${round} added nothing; the hull is closed.`,
-                    4,
+                    changed
+                        ? `Round ${round} grew the hull to ${hull.size}.`
+                        : `Round ${round} added nothing; the hull is closed.`,
+                    3,
                     { subset: name, size, hullSize: hull.size, rounds: round },
                 );
             }
@@ -186,7 +200,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 full
                     ? `{${name}} is a hull set, so the hull number is at most ${size}.`
                     : `The hull of {${name}} misses ${n - hull.size} vertex(s); this seed is not a hull set.`,
-                5,
+                3,
                 { subset: name, size, hullSize: hull.size, rounds: round, hullSet: full },
             );
             if (full) break;
@@ -194,7 +208,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     if (hullNumber === 0) hullNumber = n;
-    yield snap(`Smallest hull set has size ${hullNumber}; the hull number is ${hullNumber}.`, 6, {
+    yield snap(`Smallest hull set has size ${hullNumber}; the hull number is ${hullNumber}.`, 4, {
         hullNumber,
         done: true,
     });
@@ -233,12 +247,10 @@ const module: AlgorithmModule = {
     visualType: "graph",
     run,
     pseudocode: [
-        "hull <- seed set S",
+        "for every seed S in increasing size: hull <- S",
         "repeat the closure until the hull is stable",
-        "  scan every vertex outside the hull",
-        "  add v if v has two neighbors already in the hull",
-        "until no vertex was added",
-        "if the hull is all vertices, S is a hull set",
+        "  scan every vertex outside the hull; add v if it has two hull neighbors",
+        "until no vertex was added: S is a hull set when the hull covers every vertex",
         "report the smallest hull-set size as the hull number",
     ],
 };

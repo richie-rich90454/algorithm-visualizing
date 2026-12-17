@@ -72,7 +72,8 @@ function makeBars(states: Map<number, EntityState> = new Map()): VisualEntity[] 
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { population?: number; iterations?: number; seed?: number } | null) ?? {};
+    const task =
+        (input as { population?: number; iterations?: number; seed?: number } | null) ?? {};
     const populationSize = Math.max(5, Math.min(20, Math.floor(task.population ?? 10)));
     const iterations = Math.max(1, Math.min(40, Math.floor(task.iterations ?? 20)));
     const rand = makeRng(task.seed ?? 6161);
@@ -150,7 +151,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     sparrow: position,
                 });
             } else {
-                position = clamp(best + Math.round(Math.abs(position - best) * (rand() < 0.5 ? -1 : 1)));
+                position = clamp(
+                    best + Math.round(Math.abs(position - best) * (rand() < 0.5 ? -1 : 1)),
+                );
                 population[i] = position;
                 yield emit(`Scrounger ${i} follows the best to ${position}.`, 3, {
                     iteration: iteration + 1,
@@ -169,7 +172,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             scoutPosition = clamp(
                 scoutPosition +
                     Math.round(
-                        ((scoutPosition - worst) / (objective(scoutPosition) - objective(worst) + 1e-6)) *
+                        ((scoutPosition - worst) /
+                            (objective(scoutPosition) - objective(worst) + 1e-6)) *
                             (rand() * 2 - 1),
                     ),
             );
@@ -185,16 +189,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 best = point;
             }
         }
-        yield emit(`Flock evaluated; best is ${best} with objective ${objective(best).toFixed(3)}.`, 6, {
-            iteration: iteration + 1,
-        });
+        yield emit(
+            `Flock evaluated; best is ${best} with objective ${objective(best).toFixed(3)}.`,
+            4,
+            {
+                iteration: iteration + 1,
+            },
+        );
 
-        yield emit(`Clamp every sparrow to the domain and continue.`, 5, {
+        yield emit(`Clamp every sparrow to the domain and continue.`, 4, {
             iteration: iteration + 1,
         });
     }
 
-    yield emit(`Done: best sparrow ${best} with objective ${objective(best).toFixed(6)}.`, 7, {
+    yield emit(`Done: best sparrow ${best} with objective ${objective(best).toFixed(6)}.`, 5, {
         iteration: iterations,
     });
 }
@@ -212,9 +220,7 @@ const module: AlgorithmModule = {
         "evaluate and sort the flock; the best fifth are producers",
         "producers search widely around their positions",
         "scroungers follow the best or are pushed to the worst region",
-        "a scout in danger flees or jumps toward the flock center",
-        "clamp every sparrow to the domain",
-        "update the best position found so far",
+        "a scout in danger flees or jumps toward the flock center; clamp every sparrow to the domain and update the best position found",
         "done: report the best sparrow",
     ],
     education: {

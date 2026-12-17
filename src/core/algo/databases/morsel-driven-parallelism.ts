@@ -75,13 +75,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let activeMorsel = -1;
     let step = 0;
 
-    const snap = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const snap = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const cols = Math.max(1, ...assignments.map((assignment) => assignment.finish));
         const entities: VisualEntity[] = [];
         for (let row = 0; row < workers; row += 1) {
             for (let col = 0; col < cols; col += 1) {
                 const here = assignments.find(
-                    (assignment) => assignment.worker === row && assignment.start <= col && col < assignment.finish,
+                    (assignment) =>
+                        assignment.worker === row &&
+                        assignment.start <= col &&
+                        col < assignment.finish,
                 );
                 let state: EntityState = "unvisited";
                 if (here) state = here.morsel === activeMorsel ? "comparing" : "visited";
@@ -127,12 +134,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield snap(`Read ${costs.length} morsel(s) with total cost ${total} and ${workers} worker(s).`, 0);
+    yield snap(
+        `Read ${costs.length} morsel(s) with total cost ${total} and ${workers} worker(s).`,
+        0,
+    );
 
     for (let morsel = 0; morsel < costs.length; morsel += 1) {
         activeMorsel = morsel;
         yield snap(`Take morsel ${morsel} (cost ${costs[morsel]}) from the shared queue.`, 1);
-        yield snap(`${costs.length - morsel} morsel(s) remain in the pipeline; keep scheduling.`, 2);
 
         let chosen = 0;
         for (let worker = 1; worker < workers; worker += 1) {
@@ -154,9 +163,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             finish,
         });
 
-        yield snap(`Worker ${chosen} is free again at ${finish} and will take the next morsel.`, 5, {
-            chosenWorker: chosen,
-        });
+        yield snap(
+            `Worker ${chosen} is free again at ${finish} and will take the next morsel.`,
+            5,
+            {
+                chosenWorker: chosen,
+            },
+        );
+        yield snap(
+            `${costs.length - morsel - 1} morsel(s) remain in the pipeline; keep scheduling.`,
+            2,
+        );
     }
 
     activeMorsel = -1;

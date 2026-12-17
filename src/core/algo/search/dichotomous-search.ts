@@ -27,7 +27,12 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 
 type SearchInput = { array?: number[]; target?: number };
 
-function makeBars(arr: number[], states: Map<number, EntityState>, lo: number, hi: number): VisualEntity[] {
+function makeBars(
+    arr: number[],
+    states: Map<number, EntityState>,
+    lo: number,
+    hi: number,
+): VisualEntity[] {
     return arr.map((value, index) => {
         const inRange = index >= lo && index <= hi;
         const state = states.get(index) ?? (inRange ? "highlight" : "idle");
@@ -73,7 +78,7 @@ function probeStep(arr: number[], target: number, lo: number, hi: number) {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SearchInput | null) ?? {};
     const arr = Array.isArray(task.array) ? [...task.array] : [1, 3, 5, 7, 9, 11, 13, 15];
-    const target = typeof task.target === "number" ? task.target : 9;
+    const target = typeof task.target === "number" ? task.target : 13;
 
     let lo = 0;
     let hi = arr.length - 1;
@@ -103,7 +108,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Probes are ${result.p1} and ${result.p2} inside [${lo}..${hi}].`,
                 codeLineNumber: 1,
                 layout: "array",
-                meta: { lo, hi, p1: result.p1, p2: result.p2, kind: result.kind, found, probes: step },
+                meta: {
+                    lo,
+                    hi,
+                    p1: result.p1,
+                    p2: result.p2,
+                    kind: result.kind,
+                    found,
+                    probes: step,
+                },
             };
             step += 1;
         }
@@ -151,7 +164,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(arr, finalStates, 0, arr.length - 1),
         edges: [],
-        description: found >= 0 ? `Search succeeded at index ${found}.` : `Key ${target} is not in the array.`,
+        description:
+            found >= 0
+                ? `Search succeeded at index ${found}.`
+                : `Key ${target} is not in the array.`,
         codeLineNumber: 4,
         layout: "array",
         meta: { found, present: found >= 0, probes: Math.max(0, step - 1), target },
@@ -187,7 +203,7 @@ const module: AlgorithmModule = {
     name: "Dichotomous Search",
     category: "searching",
     complexity: { time: "O(log n)", space: "O(1)" },
-    defaultInput: { array: [1, 3, 5, 7, 9, 11, 13, 15], target: 9 },
+    defaultInput: { array: [1, 3, 5, 7, 9, 11, 13, 15], target: 13 },
     visualType: "array",
     run,
     pseudocode: [

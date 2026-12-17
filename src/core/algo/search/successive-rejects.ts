@@ -75,9 +75,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const arms = Array.isArray(task.arms)
         ? [...(task.arms as number[])].map((value) => Number(value) || 0)
         : [0.62, 0.81, 0.43, 0.74, 0.55, 0.91, 0.37, 0.68];
-    const budget = typeof task.budget === "number" && task.budget > 0
-        ? Math.floor(task.budget)
-        : 60;
+    const budget =
+        typeof task.budget === "number" && task.budget > 0 ? Math.floor(task.budget) : 60;
 
     const k = arms.length;
     const survivors = arms.map((_, index) => index);
@@ -165,7 +164,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         eliminated.add(worst);
         const afterEliminate = new Map<number, EntityState>();
-        for (const index of survivors) afterEliminate.set(index, index === worst ? "error" : "highlight");
+        for (const index of survivors)
+            afterEliminate.set(index, index === worst ? "error" : "highlight");
         yield frame(
             afterEliminate,
             `Arm #${worst} has the smallest mean (${(arms[worst] ?? 0).toFixed(2)}) and is eliminated.`,
@@ -181,7 +181,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(
             new Map<number, EntityState>(survivors.map((index) => [index, "highlight"])),
             `One arm removed; ${survivors.length} arm(s) continue with n_${p} = ${nk}.`,
-            5,
+            4,
             { nk },
         );
     }
@@ -191,7 +191,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         best >= 0
             ? `Done: arm #${best} wins with mean ${(arms[best] ?? 0).toFixed(2)} after ${budgetUsed} pulls.`
             : "Done: no arms were supplied.",
-        6,
+        5,
         { best },
     );
 }
@@ -237,8 +237,7 @@ const module: AlgorithmModule = {
         "for phase k ← 1 to K−1:",
         "   n_k ← ⌈(n − K) / (logBar · (K + 1 − k))⌉",
         "   pull each survivor n_k − n_{k−1} times and update its mean",
-        "   eliminate the survivor with the smallest empirical mean",
-        "   n_{k−1} ← n_k and repeat with one fewer arm",
+        "   eliminate the survivor with the smallest empirical mean; n_{k−1} ← n_k and repeat with one fewer arm",
         "done: return the last surviving arm",
     ],
 };

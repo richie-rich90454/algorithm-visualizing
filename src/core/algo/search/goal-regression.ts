@@ -195,13 +195,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit(queue[0] as string[], "Start: the goal set is the first obligation; plan backward.", 0);
+    yield emit(
+        queue[0] as string[],
+        "Start: the goal set is the first obligation; plan backward.",
+        0,
+    );
 
     let solved: string[] | null = null;
     while (queue.length > 0) {
         const goals = queue.shift() as string[];
         const satisfied = goals.every((literal) => initSet.has(literal));
-        yield emit(goals, satisfied ? "Every required literal already holds initially." : "Not yet satisfied by the initial state.", 1);
+        yield emit(
+            goals,
+            satisfied
+                ? "Every required literal already holds initially."
+                : "Not yet satisfied by the initial state.",
+            1,
+        );
         if (satisfied) {
             solved = chainFor(goalKey(goals));
             break;
@@ -209,7 +219,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         for (const action of problem.actions) {
             if (!action.add.some((literal) => goals.includes(literal))) continue;
-            yield emit(goals, `Action ${action.name} can establish a needed literal.`, 2, { action: action.name });
+            yield emit(goals, `Action ${action.name} can establish a needed literal.`, 2, {
+                action: action.name,
+            });
 
             const conflict = action.del.filter((literal) => goals.includes(literal));
             if (conflict.length > 0) {
@@ -221,7 +233,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 );
                 continue;
             }
-            yield emit(goals, `${action.name} deletes nothing in the goal set.`, 3, { action: action.name });
+            yield emit(goals, `${action.name} deletes nothing in the goal set.`, 3, {
+                action: action.name,
+            });
 
             const next = [
                 ...new Set([
@@ -229,33 +243,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     ...action.pre,
                 ]),
             ].sort();
-            yield emit(next, `Regress to ${next.length > 0 ? next.join(", ") : "(empty)"}.`, 4, { action: action.name });
+            yield emit(next, `Regress to ${next.length > 0 ? next.join(", ") : "(empty)"}.`, 4, {
+                action: action.name,
+            });
 
             const key = goalKey(next);
             if (visited.has(key)) {
-                yield emit(next, "That goal set was already explored; keep the earlier plan.", 5, { action: action.name, duplicate: true });
+                yield emit(next, "That goal set was already explored; keep the earlier plan.", 4, {
+                    action: action.name,
+                    duplicate: true,
+                });
                 continue;
             }
             visited.add(key);
             explored += 1;
             parent.set(key, { prev: goalKey(goals), action: action.name });
             queue.push(next);
-            yield emit(next, `Enqueue ${action.name} in the backward plan.`, 5, { action: action.name });
+            yield emit(next, `Enqueue ${action.name} in the backward plan.`, 4, {
+                action: action.name,
+            });
         }
 
-        yield emit(goals, `Queue holds ${queue.length} goal set(s); take the next one.`, 6);
+        yield emit(goals, `Queue holds ${queue.length} goal set(s); take the next one.`, 4);
     }
 
     if (solved !== null) {
         yield emit(
             [...new Set(problem.goal)].sort(),
             `Plan found: ${solved.length > 0 ? solved.join(" -> ") : "(empty)"}.`,
-            7,
+            5,
             { found: true, length: solved.length },
             solved,
         );
     } else {
-        yield emit([], "No plan exists: the goal sets were exhausted.", 7, { found: false });
+        yield emit([], "No plan exists: the goal sets were exhausted.", 5, { found: false });
     }
 }
 
@@ -272,9 +293,7 @@ const module: AlgorithmModule = {
         "if every literal in G already holds in init: return the plan",
         "choose an action a whose add effects intersect G",
         "require that a deletes nothing in G (otherwise it breaks a goal)",
-        "regress: G' ← (G − add(a)) ∪ pre(a)",
-        "record a in the backward plan and enqueue G'",
-        "if the queue has more goal sets: continue with the next one",
+        "regress G' ← (G − add(a)) ∪ pre(a); record a in the backward plan and enqueue G'",
         "done: read the plan forward, or report unsolvable if none was found",
     ],
     education: {

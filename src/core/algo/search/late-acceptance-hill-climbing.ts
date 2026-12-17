@@ -110,7 +110,10 @@ function assignmentKey(assignment: boolean[]): string {
     return assignment.map((value) => (value ? "1" : "0")).join("");
 }
 
-function makeCells(assignment: boolean[], states: Map<number, EntityState> = new Map()): VisualEntity[] {
+function makeCells(
+    assignment: boolean[],
+    states: Map<number, EntityState> = new Map(),
+): VisualEntity[] {
     return assignment.map((value, index) => ({
         id: `cell-${index}`,
         type: "cell" as const,
@@ -168,7 +171,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let iteration = 0; iteration < ITERATIONS; iteration += 1) {
         const slot = iteration % HISTORY_LENGTH;
         const remembered = history[slot] ?? 0;
-        yield frame(`Iteration ${iteration}: the history slot under test is ${slot} (${remembered}).`, 1, current);
+        yield frame(
+            `Iteration ${iteration}: the history slot under test is ${slot} (${remembered}).`,
+            1,
+            current,
+        );
         step += 1;
 
         const flipIndex = rand() % variables;
@@ -211,10 +218,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield frame(
             `History[${slot}] ← ${currentScore}; the best score so far is ${best}.`,
-            5,
+            4,
             current,
             new Map<number, EntityState>(
-                bestAssignment.map((value, index) => [index, value ? "sorted" : "idle"] as [number, EntityState]),
+                bestAssignment.map(
+                    (value, index) => [index, value ? "sorted" : "idle"] as [number, EntityState],
+                ),
             ),
         );
         step += 1;
@@ -222,9 +231,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(
         `Done: best score ${best} on assignment ${assignmentKey(bestAssignment)}.`,
-        6,
+        5,
         bestAssignment,
-        new Map<number, EntityState>(bestAssignment.map((_, index) => [index, "sorted"] as [number, EntityState])),
+        new Map<number, EntityState>(
+            bestAssignment.map((_, index) => [index, "sorted"] as [number, EntityState]),
+        ),
     );
 }
 
@@ -241,8 +252,7 @@ const module: AlgorithmModule = {
         "for each iteration: v ← iteration mod L is the history slot under test",
         "flip one variable to form a neighbor and score it",
         "if neighbor ≥ current or neighbor ≥ history[v]: accept the neighbor",
-        "otherwise: keep the current assignment",
-        "history[v] ← current score; update the best if beaten",
+        "otherwise: keep the current assignment and set history[v] ← its score; update the best if beaten",
         "done: return the best assignment seen",
     ],
     education: {

@@ -92,20 +92,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { node: start, g: 0, limit: Number.POSITIVE_INFINITY, childIdx: 0, kids: neighbors(start) },
     ];
     const path = [start];
+    let solutionCost = -1;
     while (stack.length > 0 && step < 13) {
         const top = stack[stack.length - 1] as Frame;
         calls += 1;
         if (top.node === goal) {
+            solutionCost = top.g;
             yield {
                 stepNumber: step,
                 entities: makeNodes(new Map([[goal, "sorted"]])),
                 edges: [],
                 description: `Goal ${goal} reached with cost ${top.g}. Path: ${path.join("→")}.`,
-                codeLineNumber: 4,
+                codeLineNumber: 3,
                 layout: "graph",
                 meta: { calls, start, goal, cost: top.g },
             };
-            return;
+            step += 1;
+            break;
         }
         if (top.childIdx >= top.kids.length) {
             stack.pop();
@@ -147,6 +150,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: { calls, start, goal },
         };
         step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeNodes(new Map([[nb, "visited"]])),
+            edges: [],
+            description: `Child ${nb} limit capped at ${childLimit === Number.POSITIVE_INFINITY ? "∞" : childLimit}.`,
+            codeLineNumber: 2,
+            layout: "graph",
+            meta: { calls, start, goal, childLimit },
+        };
+        step += 1;
         if (f > top.limit) continue;
         stack.push({
             node: nb,
@@ -161,33 +174,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeNodes(),
         edges: [],
-        description: `Goal ${goal} is unreachable after ${calls} recursive call(s).`,
-        codeLineNumber: 5,
+        description:
+            solutionCost >= 0
+                ? `Done: optimal cost ${solutionCost} for ${goal}.`
+                : `Done: goal ${goal} is unreachable after ${calls} recursive call(s).`,
+        codeLineNumber: 4,
         layout: "graph",
         meta: { calls, start, goal },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Recursive best-first search is A star in linear space. It follows the most promising child but remembers each sibling's f-value as a backup limit; when all children exceed the limit it unwinds, keeping only the best f for the forgotten subtree.",
-        "invariants": [
+        intuition:
+            "Recursive best-first search is A star in linear space. It follows the most promising child but remembers each sibling's f-value as a backup limit; when all children exceed the limit it unwinds, keeping only the best f for the forgotten subtree.",
+        invariants: [
             "Each stack frame stores the f-value of the best forgotten alternative.",
-            "The current path never exceeds its inherited f-limit."
+            "The current path never exceeds its inherited f-limit.",
         ],
-        "correctness": "With an admissible heuristic, backing up the minimum exceeded f-value preserves the information needed to resume the best path later, so RBFS finds an optimal goal when memory is sufficient.",
-        "complexityRationale": "Forgotten subtrees are re-expanded, so time can be O(b^d) despite good heuristics. Only the recursion path and sibling limits are stored, O(d) space.",
-        "uses": [
+        correctness:
+            "With an admissible heuristic, backing up the minimum exceeded f-value preserves the information needed to resume the best path later, so RBFS finds an optimal goal when memory is sufficient.",
+        complexityRationale:
+            "Forgotten subtrees are re-expanded, so time can be O(b^d) despite good heuristics. Only the recursion path and sibling limits are stored, O(d) space.",
+        uses: [
             "Optimal search with limited memory",
             "Puzzle solving where A star exhausts memory",
-            "Teaching memory-bounded search trade-offs"
+            "Teaching memory-bounded search trade-offs",
         ],
-        "references": [
+        references: [
             "Korf, Real-Time Heuristic Search and the Pathfinding Search Problem, AI Magazine, 1990",
-            "Russell and Norvig, Artificial Intelligence: A Modern Approach, Chapter 3"
+            "Russell and Norvig, Artificial Intelligence: A Modern Approach, Chapter 3",
         ],
-        "workedExample": "From A, explore child B with f=4 while sibling C has f=6 backed up; if B's subtree grows past 6, unwind and explore C, regenerating B's best path later if C fails."
+        workedExample:
+            "From A, explore child B with f=4 while sibling C has f=6 backed up; if B's subtree grows past 6, unwind and explore C, regenerating B's best path later if C fails.",
     },
     id: "rbfs-search",
     name: "RBFS Search",
@@ -199,10 +218,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with limit ← ∞ at the start node and path ← [start]",
         "recurse into the child with smallest f = g+cost+h",
-        "pass each child limit ← min(parent limit, best sibling f)",
-        "if every child exceeds the limit: backtrack with best f kept",
-        "if the popped node = goal: return its cost and path",
-        "done: return optimum or report that goal is unreachable",
+        "cap each child limit at min(parent limit, best sibling f); backtrack when none fits",
+        "if the popped node = goal: report its cost and path",
+        "done: report the optimum or that the goal is unreachable",
     ],
 };
 

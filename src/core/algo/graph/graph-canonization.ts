@@ -85,6 +85,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { vertices: n, edges: edges.length / 2 },
     );
     step += 1;
+    yield snap("Encode each permutation as upper-triangular adjacency bits.", 1, { vertices: n });
+    step += 1;
 
     let best = "1".repeat(n * n);
     let bestOrder: string[] = [];
@@ -123,6 +125,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     };
     visit(0);
+    yield snap(`Tried ${tried} permutation(s); ${improvements} improved the encoding.`, 2, {
+        permutations: tried,
+        improvements,
+    });
+    step += 1;
 
     for (const item of improved) {
         reset();
@@ -133,11 +140,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 node.label = `${label}${index + 1}`;
             }
         });
-        yield snap(
-            `New smallest encoding ${item.bits} from order ${item.order.join(", ")}.`,
-            5,
-            { canonical: item.bits, order: item.order.join(","), improvements },
-        );
+        yield snap(`New smallest encoding ${item.bits} from order ${item.order.join(", ")}.`, 3, {
+            canonical: item.bits,
+            order: item.order.join(","),
+            improvements,
+        });
         step += 1;
     }
 
@@ -152,7 +159,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodes.map((node) => ({ ...node })),
         edges: edges.map((edge) => ({ ...edge })),
         description: `Canonical order ${bestOrder.join(", ")} encodes as ${best} after ${tried} permutation(s).`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "graph",
         meta: {
             canonical: best,
@@ -204,11 +211,9 @@ const module: AlgorithmModule = {
     visualType: "graph",
     run,
     pseudocode: [
-        "symmetrize the input into an undirected adjacency structure",
-        "initialize the best encoding to the largest possible bit string",
-        "for every permutation of the vertex set in lexicographic order",
-        "write the upper-triangular adjacency bits for that permutation",
-        "if the encoding is smaller, save it and its permutation",
+        "symmetrize the input and enumerate every permutation of the vertex set",
+        "write the upper-triangular adjacency bits for each permutation",
+        "keep the smallest encoding and its permutation",
         "mark the new best permutation on the graph",
         "done: the invariant canonical string and its labeling",
     ],

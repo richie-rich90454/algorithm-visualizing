@@ -43,7 +43,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const vertices = Object.keys(adjacency).sort();
     const neighbor = new Map<string, Set<string>>();
     for (const v of vertices) {
-        neighbor.set(v, new Set((adjacency[v] ?? []).filter((u) => Object.prototype.hasOwnProperty.call(adjacency, String(u))).map(String)));
+        neighbor.set(
+            v,
+            new Set(
+                (adjacency[v] ?? [])
+                    .filter((u) => Object.prototype.hasOwnProperty.call(adjacency, String(u)))
+                    .map(String),
+            ),
+        );
     }
     const edges: UndirectedEdge[] = [];
     const seen = new Set<string>();
@@ -64,11 +71,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let total = 0;
     let maximumSize = 0;
 
-    const snap = (
-        message: string,
-        line: number,
-        current: string[],
-    ): VisualFrame => {
+    const snap = (message: string, line: number, current: string[]): VisualFrame => {
         const active = new Set(current);
         for (const node of nodes) {
             node.state = active.has(String(node.value)) ? "active" : "unvisited";
@@ -102,10 +105,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     yield {
-        ...snap(`Enumerating every clique in a graph of ${vertices.length} vertices.`, 1, []),
+        ...snap(`Enumerating every clique in a graph of ${vertices.length} vertices.`, 0, []),
         stepNumber: 0,
     };
     let step = 1;
+    yield {
+        ...snap(`Start from the empty clique with all vertices as candidates.`, 1, []),
+        stepNumber: step,
+    };
+    step += 1;
 
     /** Extend a clique with candidates of strictly larger index. */
     const expand = (current: string[], candidates: string[]): void => {
@@ -118,7 +126,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         for (const candidate of candidates) {
-            const later = candidates.filter((v) => v > candidate && (neighbor.get(candidate) ?? new Set()).has(v));
+            const later = candidates.filter(
+                (v) => v > candidate && (neighbor.get(candidate) ?? new Set()).has(v),
+            );
             expand([...current, candidate], later);
         }
     };
@@ -126,11 +136,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (const clique of found) {
         yield {
-            ...snap(`Counted clique {${clique.join(", ")}} of size ${clique.length}.`, 4, clique),
+            ...snap(`Counted clique {${clique.join(", ")}} of size ${clique.length}.`, 2, clique),
             stepNumber: step,
         };
         step += 1;
     }
+    yield {
+        ...snap(`Extension finished: each candidate kept only later adjacent vertices.`, 3, []),
+        stepNumber: step,
+    };
+    step += 1;
 
     const summary = Object.entries(counts)
         .sort((a, b) => Number(a[0]) - Number(b[0]))
@@ -139,7 +154,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield {
         ...snap(
             `Found ${total} clique(s) total: ${summary}; largest has ${maximumSize} vertex(es).`,
-            6,
+            4,
             [],
         ),
         stepNumber: step,
@@ -186,13 +201,10 @@ const module: AlgorithmModule = {
     visualType: "graph",
     run,
     pseudocode: [
-        "sort the vertices into a fixed order",
-        "build the adjacency set of each vertex",
+        "sort the vertices into a fixed order and build adjacency sets",
         "define a recursive extension with a candidate set",
         "count the current clique and increment its size bucket",
-        "for each candidate, keep only later adjacent vertices",
-        "recurse with the candidate appended to the clique",
-        "repeat until the candidate set is empty",
+        "extend each candidate with only later adjacent vertices",
         "report the total count and counts by size",
     ],
 };

@@ -43,10 +43,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         F: ["G"],
         G: ["F"],
     };
-    const labels = [...new Set([...Object.keys(raw), ...Object.values(raw).flat()])].sort((a, b) => {
-        const degree = (v: string): number => (raw[v] ?? []).length;
-        return degree(b) - degree(a) || a.localeCompare(b);
-    });
+    const labels = [...new Set([...Object.keys(raw), ...Object.values(raw).flat()])].sort(
+        (a, b) => {
+            const degree = (v: string): number => (raw[v] ?? []).length;
+            return degree(b) - degree(a) || a.localeCompare(b);
+        },
+    );
     const adjacency = new Map<string, Set<string>>(labels.map((v) => [v, new Set<string>()]));
     for (const [u, neighbors] of Object.entries(raw)) {
         for (const v of neighbors) {
@@ -151,7 +153,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     step += 1;
 
-    function* expand(R: string[], colors: Map<string, number>, Q: string[]): Generator<VisualFrame, void, unknown> {
+    yield frame(
+        `Greedy coloring of the initial candidate set gives bounds up to ${Math.max(0, ...initialColors.values())}.`,
+        1,
+        [],
+        labels,
+        false,
+    );
+    step += 1;
+
+    function* expand(
+        R: string[],
+        colors: Map<string, number>,
+        Q: string[],
+    ): Generator<VisualFrame, void, unknown> {
         const sorted = [...R].sort(
             (a, b) => (colors.get(a) as number) - (colors.get(b) as number) || a.localeCompare(b),
         );
@@ -196,7 +211,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     best = [...Q];
                     const improved = frame(
                         `New maximum clique of size ${best.length}: {${best.join(", ")}}.`,
-                        4,
+                        5,
                         Q,
                         [],
                         false,
@@ -206,6 +221,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     step += 1;
                 }
             } else {
+                const recurseFrame = frame(
+                    `Recolor ${next.length} candidate neighbor(s) of ${p} and recurse.`,
+                    4,
+                    Q,
+                    next,
+                    false,
+                    { color },
+                );
+                recurseFrame.stepNumber = step;
+                yield recurseFrame;
+                step += 1;
                 yield* expand(next, colorSort(next), Q);
             }
             Q.pop();
@@ -271,10 +297,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "sort vertices by decreasing degree",
         "greedily color the candidate set to obtain clique-size bounds",
-        "while candidates remain and the bound can improve the best",
+        "while candidates remain: prune when the color bound cannot beat the best",
         "take the highest-color candidate and extend the current clique",
         "recolor its candidate neighborhood and recurse",
-        "prune branches whose color bound cannot beat the best",
         "update the best clique whenever a larger one is completed",
         "done: report the maximum clique",
     ],

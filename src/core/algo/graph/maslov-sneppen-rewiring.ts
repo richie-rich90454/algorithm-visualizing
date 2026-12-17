@@ -66,7 +66,8 @@ const key = (a: string, b: string): string => (a < b ? `${a}-${b}` : `${b}-${a}`
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as RewireInput | null) ?? {};
-    const rawEdges = Array.isArray(task.edges) && task.edges.length > 0 ? task.edges : DEFAULT_EDGES;
+    const rawEdges =
+        Array.isArray(task.edges) && task.edges.length > 0 ? task.edges : DEFAULT_EDGES;
     const seen = new Set<string>();
     const edges: Edge[] = [];
     for (const pair of rawEdges) {
@@ -177,13 +178,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const e2 = edges[second] as Edge;
         const [a, b] = e1;
         const [c, d] = e2;
-        yield frame(
-            `Picked edges ${a}-${b} and ${c}-${d}.`,
-            2,
-            edges,
-            [e1, e2],
-            false,
-        );
+        yield frame(`Picked edges ${a}-${b} and ${c}-${d}.`, 2, edges, [e1, e2], false);
         step += 1;
 
         const flip = rng() < 0.5;
@@ -216,7 +211,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         if (!valid) {
             rejected += 1;
-            yield frame("Rejected: the proposal would create a self-loop or duplicate.", 4, edges, [e1, e2], true);
+            yield frame(
+                "Rejected: the proposal would create a self-loop or duplicate.",
+                4,
+                edges,
+                [e1, e2],
+                true,
+            );
             step += 1;
             continue;
         }
@@ -224,7 +225,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges[first] = proposal[0];
         edges[second] = proposal[1];
         accepted += 1;
-        yield frame("Proposal is simple, so replace the two edges.", 5, edges, proposal, false);
+        yield frame("Proposal is simple, so replace the two edges.", 4, edges, proposal, false);
         step += 1;
     }
 
@@ -233,7 +234,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield frame(
         `Done: ${accepted} swap(s) applied and ${rejected} rejected; every degree is unchanged.`,
-        6,
+        5,
         edges,
         [],
         false,
@@ -278,8 +279,7 @@ const module: AlgorithmModule = {
         "repeat for the requested number of swaps",
         "pick two distinct edges (a, b) and (c, d) at random",
         "propose exchanging their endpoints to (a, d) and (c, b)",
-        "reject the move if it creates a self-loop or duplicate edge",
-        "otherwise replace the two edges, keeping every degree fixed",
+        "reject the move if it creates a self-loop or duplicate edge, otherwise replace the two edges, keeping every degree fixed",
         "done: a randomized graph with the original degree sequence",
     ],
 };

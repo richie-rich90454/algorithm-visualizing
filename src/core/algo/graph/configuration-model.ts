@@ -45,12 +45,18 @@ const key = (a: number, b: number): string => (a < b ? `${a}-${b}` : `${b}-${a}`
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as GenInput | null) ?? {};
-    const raw = Array.isArray(task.degrees) && task.degrees.length > 0 ? task.degrees : [3, 2, 2, 2, 1];
-    const degrees = raw.slice(0, 40).map((value) => Math.max(0, Math.min(20, Math.floor(Number(value)) || 0)));
+    const raw =
+        Array.isArray(task.degrees) && task.degrees.length > 0 ? task.degrees : [3, 2, 2, 2, 1];
+    const degrees = raw
+        .slice(0, 40)
+        .map((value) => Math.max(0, Math.min(20, Math.floor(Number(value)) || 0)));
     const n = degrees.length;
     const seed = Math.floor(Number(task.seed ?? 1)) || 1;
     const rng = makeRng(seed);
-    const labels = Array.from({ length: n }, (_, i) => String.fromCharCode(65 + (i % 26)) + (i >= 26 ? String(Math.floor(i / 26)) : ""));
+    const labels = Array.from(
+        { length: n },
+        (_, i) => String.fromCharCode(65 + (i % 26)) + (i >= 26 ? String(Math.floor(i / 26)) : ""),
+    );
     const nodes = makeGraphNodes(labels);
 
     const stubs: number[] = [];
@@ -74,7 +80,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const edgeLabels: string[] = [];
     let rejected = 0;
 
-    const buildEdges = (): Array<{ id: string; sourceId: string; targetId: string; label: string; state: EntityState; directed: boolean }> =>
+    const buildEdges = (): Array<{
+        id: string;
+        sourceId: string;
+        targetId: string;
+        label: string;
+        state: EntityState;
+        directed: boolean;
+    }> =>
         [...edgeSet].sort().map((pair) => {
             const [a, b] = pair.split("-").map(Number);
             return {
@@ -108,12 +121,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: meta(0),
     };
     step += 1;
+    yield {
+        stepNumber: step,
+        entities: nodes.map((node) => ({ ...node })),
+        edges: [],
+        description: `Shuffled ${stubs.length} stubs with the seeded generator.`,
+        codeLineNumber: 1,
+        layout: "graph",
+        meta: meta(0),
+    };
+    step += 1;
 
     let guard = 0;
     while (stubs.length >= 2 && guard < 10000) {
         guard += 1;
         const a = stubs[0] as number;
         const b = stubs[1] as number;
+        yield {
+            stepNumber: step,
+            entities: nodes.map((node) => ({ ...node })),
+            edges: buildEdges(),
+            description: `Take the first two stubs: ${labels[a]}-${labels[b]} (${stubs.length} left).`,
+            codeLineNumber: 2,
+            layout: "graph",
+            meta: meta(rejected),
+        };
+        step += 1;
         const kk = key(a, b);
         if (a !== b && !edgeSet.has(kk)) {
             edgeSet.add(kk);
@@ -164,7 +197,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodes.map((node) => ({ ...node })),
         edges: buildEdges(),
         description: `Configuration model complete: ${edgeSet.size} simple edges, ${rejected} rejected pairings.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "graph",
         meta: meta(rejected),
     };
@@ -205,10 +238,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "give each vertex a number of stubs equal to its target degree",
         "shuffle all stubs with a seeded random generator",
-        "while at least two stubs remain take the first two",
-        "if they form a self-loop or duplicate edge find a valid partner",
-        "join the stubs into an edge and remove them",
-        "discard stubs that cannot form any valid edge",
+        "take the first two stubs and check for a self-loop or duplicate",
+        "if valid join them into an edge and remove them, else find a partner or discard",
         "done: report the simple graph and realized degrees",
     ],
 };

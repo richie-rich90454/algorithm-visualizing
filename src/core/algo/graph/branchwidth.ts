@@ -169,20 +169,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     if (vertices.length > MAX_VERTICES) {
-        yield snap(`Input has ${vertices.length} vertices; the exact DP is capped at ${MAX_VERTICES}.`, 7, {
-            meta: { branchwidth: 0 },
-        });
+        yield snap(
+            `Input has ${vertices.length} vertices; the exact DP is capped at ${MAX_VERTICES}.`,
+            5,
+            {
+                meta: { branchwidth: 0 },
+            },
+        );
         return;
     }
 
     for (let mask = 1; mask <= full && step < MAX_FRAMES; mask += 1) {
-        yield snap(`Boundary of {${edgeNames(mask).join(", ")}} is [${vertexNames(boundary[mask]).join(", ")}].`, 1, {
-            subset: mask,
-        });
+        yield snap(
+            `Boundary of {${edgeNames(mask).join(", ")}} is [${vertexNames(boundary[mask]).join(", ")}].`,
+            1,
+            {
+                subset: mask,
+            },
+        );
 
         if (popcount(mask) <= 1) {
             dp[mask] = 0;
-            yield snap(`A single edge has no internal split, so its width is 0.`, 2, { subset: mask, meta: { dp: 0 } });
+            yield snap(`A single edge has no internal split, so its width is 0.`, 2, {
+                subset: mask,
+                meta: { dp: 0 },
+            });
             continue;
         }
 
@@ -215,10 +226,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         dp[mask] = bestCost;
         yield snap(
             `Best split {${edgeNames(bestSplit).join(", ")}} | {${edgeNames(mask ^ bestSplit).join(", ")}} costs max(widths, ${popcount(bestMiddle)}) = ${bestCost}.`,
-            5,
+            4,
             { subset: mask, split: bestSplit, middle: bestMiddle, meta: { cost: bestCost } },
         );
-        yield snap(`dp[{${edgeNames(mask).join(", ")}}] = ${bestCost}.`, 6, {
+        yield snap(`dp[{${edgeNames(mask).join(", ")}}] = ${bestCost}.`, 4, {
             subset: mask,
             split: bestSplit,
             middle: bestMiddle,
@@ -228,7 +239,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const raw = m === 0 ? 0 : dp[full];
     const branchwidth = m === 0 ? 0 : Math.max(1, raw);
-    yield snap(`Done: the branchwidth is ${branchwidth}.`, 7, { subset: full, meta: { branchwidth } });
+    yield snap(`Done: the branchwidth is ${branchwidth}.`, 5, {
+        subset: full,
+        meta: { branchwidth },
+    });
 }
 
 const module: AlgorithmModule = {
@@ -244,9 +258,7 @@ const module: AlgorithmModule = {
         "for every edge subset, compute its boundary vertices",
         "a subset with at most one edge has width 0",
         "for a larger subset, try every split into two parts",
-        "the middle set at a split is the shared boundary",
-        "the split costs the largest of the two widths and the middle size",
-        "keep the smallest cost over all splits",
+        "the middle set at a split is the shared boundary; the split costs the largest of the two widths and the middle size, so keep the smallest cost",
         "done: the full edge set's cost is the branchwidth",
     ],
     education: {

@@ -104,7 +104,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
     };
-    const statesFor = (clique: string[], candidates: string[], active?: string, pruned?: string): Map<string, EntityState> => {
+    const statesFor = (
+        clique: string[],
+        candidates: string[],
+        active?: string,
+        pruned?: string,
+    ): Map<string, EntityState> => {
         const s = new Map<string, EntityState>();
         for (const v of candidates) s.set(v, "comparing");
         for (const v of clique) s.set(v, "sorted");
@@ -113,15 +118,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return s;
     };
 
-    yield snap("Graph loaded; grow a clique and prune with a coloring bound.", 0, new Map(), { vertices: labels.length });
+    yield snap("Graph loaded; grow a clique and prune with a coloring bound.", 0, new Map(), {
+        vertices: labels.length,
+    });
     step += 1;
 
-    function* expand(clique: string[], candidates: string[]): Generator<VisualFrame, void, unknown> {
+    function* expand(
+        clique: string[],
+        candidates: string[],
+    ): Generator<VisualFrame, void, unknown> {
         branches += 1;
         const { order, bounds } = colorSort(candidates, adj);
         yield snap(
             `Branch ${branches}: clique {${clique.join(",")}}, ${order.length} candidate(s), coloring bound ${bounds[bounds.length - 1] ?? 0}.`,
-            2,
+            1,
             statesFor(clique, candidates),
             { clique: [...clique], candidates: [...order], bound: bounds[bounds.length - 1] ?? 0 },
         );
@@ -133,7 +143,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 prunes += 1;
                 yield snap(
                     `Prune: ${clique.length} + bound ${bounds[i]} cannot exceed best size ${best.length}.`,
-                    4,
+                    2,
                     statesFor(clique, pool, undefined, order[i]),
                     { prunedAt: order[i] },
                 );
@@ -142,12 +152,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             const v = order[i] as string;
             const nextCandidates = pool.filter((u) => u !== v && adj.get(v)!.has(u));
+            yield snap(
+                `Add ${v} to the clique; recurse on ${nextCandidates.length} adjacent candidate(s).`,
+                3,
+                statesFor([...clique, v], nextCandidates),
+                { added: v, nextCount: nextCandidates.length },
+            );
+            step += 1;
             yield* expand([...clique, v], nextCandidates);
             pool = pool.filter((u) => u !== v);
         }
         if (pool.length === 0 && clique.length > best.length) {
             best = [...clique];
-            yield snap(`New maximum clique of size ${best.length}: {${best.join(",")}}.`, 6, statesFor(best, []), { best: [...best] });
+            yield snap(
+                `New maximum clique of size ${best.length}: {${best.join(",")}}.`,
+                4,
+                statesFor(best, []),
+                { best: [...best] },
+            );
             step += 1;
         }
     }
@@ -156,7 +178,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield snap(
         `Done: maximum clique size ${best.length} with vertices {${best.join(",")}} after ${branches} branch(es).`,
-        7,
+        5,
         statesFor(best, []),
         { best: [...best], bestSize: best.length },
     );
@@ -205,11 +227,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "build the undirected graph and set best clique to empty",
-        "color the candidate vertices greedily to get upper bounds",
-        "visit candidates from last to first in color order",
+        "color the candidate vertices greedily and visit them from last to first",
         "if clique size plus the bound cannot beat best, prune",
-        "add the chosen vertex to the growing clique",
-        "recurse on candidates adjacent to the chosen vertex",
+        "add the chosen vertex to the growing clique and recurse on its adjacent candidates",
         "when no extension remains, update the best clique",
         "done: report the maximum clique",
     ],

@@ -28,7 +28,11 @@ import type { AlgorithmModule, VisualEdge, VisualEntity, VisualFrame } from "@/t
 import { makeGraphNodes } from "./graph-util";
 
 /** Find one directed cycle, returning the vertices on it in order. */
-function findCycle(vertices: string[], adjacency: Map<string, string[]>, removed: Set<string>): string[] {
+function findCycle(
+    vertices: string[],
+    adjacency: Map<string, string[]>,
+    removed: Set<string>,
+): string[] {
     const color = new Map<string, number>(vertices.map((v) => [v, 0]));
     const stack: string[] = [];
     let result: string[] = [];
@@ -107,10 +111,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ]),
     );
     const nodes = makeGraphNodes(vertices);
-    const state: { best: string[] | null; explored: number } = { best: null, explored: 0 };
+    const state: { best: string[] | null; explored: number; pruned: number } = {
+        best: null,
+        explored: 0,
+        pruned: 0,
+    };
     const snapshots: Array<{ cycle: string[]; removed: string[]; size: number }> = [];
 
-    const snap = (message: string, line: number, cycle: string[], removed: string[]): VisualFrame => {
+    const snap = (
+        message: string,
+        line: number,
+        cycle: string[],
+        removed: string[],
+    ): VisualFrame => {
         const cycleSet = new Set(cycle);
         const removedSet = new Set(removed);
         for (const node of nodes) {
@@ -155,6 +168,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const solve = (removed: Set<string>, banned: Set<string>): void => {
         state.explored += 1;
         if (state.best && removed.size >= state.best.length) {
+            state.pruned += 1;
             return;
         }
         const cycle = findCycle(vertices, adjacency, removed);
@@ -166,8 +180,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         if (
             state.best &&
-            removed.size + cyclePackingBound(vertices, adjacency, removed, banned) >= state.best.length
+            removed.size + cyclePackingBound(vertices, adjacency, removed, banned) >=
+                state.best.length
         ) {
+            state.pruned += 1;
             return;
         }
         const candidates = cycle.filter((v) => !banned.has(v));
@@ -185,10 +201,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     yield {
-        ...snap("Searching for a minimum set of vertices to delete to break every cycle.", 1, [], []),
+        ...snap("Start from an empty deletion set and no banned vertices.", 0, [], []),
         stepNumber: 0,
     };
     let step = 1;
+    yield {
+        ...snap("Searching for a directed cycle outside the deletion set.", 1, [], []),
+        stepNumber: step,
+    };
+    step += 1;
 
     solve(new Set<string>(), new Set<string>());
 
@@ -196,7 +217,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield {
             ...snap(
                 `Cycle ${shot.cycle.join(" -> ")} -> ${shot.cycle[0]} must lose a vertex; branching now.`,
-                3,
+                4,
                 shot.cycle,
                 shot.removed,
             ),
@@ -208,8 +229,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const answer = state.best ?? [];
     yield {
         ...snap(
+            `Record the best candidate set so far: {${answer.join(", ")}} (${state.explored} branch node(s) explored).`,
+            2,
+            [],
+            answer,
+        ),
+        stepNumber: step,
+    };
+    step += 1;
+    yield {
+        ...snap(
+            `Cycle packing pruned ${state.pruned} branch(es) that could not beat the best set.`,
+            3,
+            [],
+            answer,
+        ),
+        stepNumber: step,
+    };
+    step += 1;
+    yield {
+        ...snap(
             `Minimum feedback vertex set has ${answer.length} vertex(es): {${answer.join(", ")}}.`,
-            7,
+            5,
             [],
             answer,
         ),
@@ -261,10 +302,8 @@ const module: AlgorithmModule = {
         "start with an empty deletion set and no banned vertices",
         "search for a directed cycle outside the deletion set",
         "if none exists, record the current set as a candidate",
-        "pack vertex-disjoint cycles to bound further deletions",
-        "prune when the bound cannot beat the best set",
+        "pack cycles and prune when the bound cannot beat the best set",
         "for each removable vertex on the cycle, branch and recurse",
-        "continue until all branches are explored",
         "report the smallest feedback vertex set",
     ],
 };

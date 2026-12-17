@@ -60,8 +60,13 @@ function popMax(heap: Entry[]): Entry | undefined {
             const left = 2 * i + 1;
             const right = 2 * i + 2;
             let largest = i;
-            if (left < heap.length && (heap[left] as Entry).value > (heap[largest] as Entry).value) largest = left;
-            if (right < heap.length && (heap[right] as Entry).value > (heap[largest] as Entry).value) largest = right;
+            if (left < heap.length && (heap[left] as Entry).value > (heap[largest] as Entry).value)
+                largest = left;
+            if (
+                right < heap.length &&
+                (heap[right] as Entry).value > (heap[largest] as Entry).value
+            )
+                largest = right;
             if (largest === i) break;
             [heap[largest], heap[i]] = [heap[i] as Entry, heap[largest] as Entry];
             i = largest;
@@ -91,8 +96,13 @@ function popMin(heap: Entry[]): Entry | undefined {
             const left = 2 * i + 1;
             const right = 2 * i + 2;
             let smallest = i;
-            if (left < heap.length && (heap[left] as Entry).value < (heap[smallest] as Entry).value) smallest = left;
-            if (right < heap.length && (heap[right] as Entry).value < (heap[smallest] as Entry).value) smallest = right;
+            if (left < heap.length && (heap[left] as Entry).value < (heap[smallest] as Entry).value)
+                smallest = left;
+            if (
+                right < heap.length &&
+                (heap[right] as Entry).value < (heap[smallest] as Entry).value
+            )
+                smallest = right;
             if (smallest === i) break;
             [heap[smallest], heap[i]] = [heap[i] as Entry, heap[smallest] as Entry];
             i = smallest;
@@ -145,7 +155,9 @@ function makeBars(arr: number[], states: Map<number, EntityState> = new Map()): 
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { stream?: number[] } | null) ?? {};
-    const stream = Array.isArray(task.stream) ? [...(task.stream as number[])] : [5, 2, 9, 1, 7, 3, 8, 4];
+    const stream = Array.isArray(task.stream)
+        ? [...(task.stream as number[])]
+        : [5, 2, 9, 1, 7, 3, 8, 4];
     const low: Entry[] = [];
     const high: Entry[] = [];
     const medians: number[] = [];
@@ -195,9 +207,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         if (low.length === 0 || x <= (low[0] as Entry).value) pushMax(low, { value: x, index: i });
         else pushMin(high, { value: x, index: i });
-        yield emit(i + 1, i, membershipStates(i), `Push ${x} into ${low.some((e) => e.index === i) ? "low" : "high"}.`, 2, {
-            value: x,
-        });
+        yield emit(
+            i + 1,
+            i,
+            membershipStates(i),
+            `Push ${x} into ${low.some((e) => e.index === i) ? "low" : "high"}.`,
+            2,
+            {
+                value: x,
+            },
+        );
 
         let rebalanced = false;
         if (low.length > high.length + 1) {
@@ -210,9 +229,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             rebalanced = true;
         }
         if (rebalanced) {
-            yield emit(i + 1, i, membershipStates(i), "Sizes diverged – move one top between the heaps.", 3, {
-                value: x,
-            });
+            yield emit(
+                i + 1,
+                i,
+                membershipStates(i),
+                "Sizes diverged – move one top between the heaps.",
+                3,
+                {
+                    value: x,
+                },
+            );
         }
 
         yield emit(
@@ -228,8 +254,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         medians.push(median);
         const medianStates = membershipStates(i);
         if (low.length > 0) medianStates.set((low[0] as Entry).index, "pivot");
-        if (low.length === high.length && high.length > 0) medianStates.set((high[0] as Entry).index, "pivot");
-        yield emit(i + 1, i, medianStates, `Median of the first ${i + 1} values is ${median}.`, 5, {
+        if (low.length === high.length && high.length > 0)
+            medianStates.set((high[0] as Entry).index, "pivot");
+        yield emit(i + 1, i, medianStates, `Median of the first ${i + 1} values is ${median}.`, 4, {
             value: x,
             median,
         });
@@ -240,7 +267,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         -1,
         new Map(stream.map((_, index) => [index, "visited"] as [number, EntityState])),
         `Recorded ${medians.length} prefix medians: [${medians.join(", ")}].`,
-        6,
+        4,
         { medians: medians.join(",") },
     );
     yield emit(
@@ -248,7 +275,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         -1,
         new Map(stream.map((_, index) => [index, "visited"] as [number, EntityState])),
         "Done: every prefix median has been reported.",
-        7,
+        5,
         { medians: medians.join(",") },
     );
 }
@@ -266,9 +293,7 @@ const module: AlgorithmModule = {
         "read the next value x from the stream",
         "push x into low if x ≤ max(low) (or low is empty), else into high",
         "rebalance: move the top of the larger heap to the other heap",
-        "keep |low| = |high| or |low| = |high| + 1",
-        "median is max(low) for an odd count, else the mean of both tops",
-        "record the median after each prefix",
+        "keep |low| = |high| or |low| = |high| + 1; the median is max(low) for an odd count, else the mean of both tops, recorded after each prefix",
         "done: all prefix medians reported",
     ],
     education: {

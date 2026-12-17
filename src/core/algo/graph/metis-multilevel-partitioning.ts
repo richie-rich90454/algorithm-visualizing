@@ -35,7 +35,9 @@ interface Graph {
 const PALETTE: EntityState[] = ["comparing", "highlight", "path", "active", "visited", "pivot"];
 
 function buildGraph(adjacency: Record<string, string[]>): Graph {
-    const nodes = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const nodes = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const adj = new Map<string, Set<string>>(nodes.map((n) => [n, new Set<string>()]));
     const seen = new Set<string>();
     const edges: Array<[string, string]> = [];
@@ -80,7 +82,9 @@ function coarsen(g: Graph): { graph: Graph; mapping: Map<string, string[]> } {
     }
     const coarseNodes = clusters.map((_, i) => `g${i}`);
     const nameOf = new Map<string, string>();
-    clusters.forEach((members, i) => members.forEach((m) => nameOf.set(m, coarseNodes[i] as string)));
+    clusters.forEach((members, i) =>
+        members.forEach((m) => nameOf.set(m, coarseNodes[i] as string)),
+    );
     const adj = new Map<string, Set<string>>(coarseNodes.map((n) => [n, new Set<string>()]));
     const seen = new Set<string>();
     const edges: Array<[string, string]> = [];
@@ -96,7 +100,10 @@ function coarsen(g: Graph): { graph: Graph; mapping: Map<string, string[]> } {
             edges.push([a, b]);
         }
     }
-    return { graph: { nodes: coarseNodes, adj, edges }, mapping: new Map(coarseNodes.map((n, i) => [n, clusters[i] as string[]])) };
+    return {
+        graph: { nodes: coarseNodes, adj, edges },
+        mapping: new Map(coarseNodes.map((n, i) => [n, clusters[i] as string[]])),
+    };
 }
 
 function cutOf(g: Graph, part: Map<string, number>): number {
@@ -191,7 +198,9 @@ function makeEntities(
             type: "node" as const,
             label,
             value: label,
-            state: (color === null ? "sorted" : PALETTE[color % PALETTE.length] ?? "idle") as EntityState,
+            state: (color === null
+                ? "sorted"
+                : (PALETTE[color % PALETTE.length] ?? "idle")) as EntityState,
             x: 0,
             y: 0,
             width: 0,
@@ -204,7 +213,9 @@ function makeEntities(
         sourceId: `node-${u}`,
         targetId: `node-${v}`,
         label: "",
-        state: (colorOf(u) !== null && colorOf(v) !== null && colorOf(u) !== colorOf(v) ? "swapped" : "idle") as EntityState,
+        state: (colorOf(u) !== null && colorOf(v) !== null && colorOf(u) !== colorOf(v)
+            ? "swapped"
+            : "idle") as EntityState,
         directed: false,
     }));
     return { entities, visualEdges };
@@ -303,7 +314,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         `Multilevel partition of ${original.nodes.length} vertices into ${k} balanced parts.`,
         0,
         () => null,
-        { levels: clusterFrames.length, vertices: original.nodes.length, parts: k, cut: cutOf(original, initialPart) },
+        {
+            levels: clusterFrames.length,
+            vertices: original.nodes.length,
+            parts: k,
+            cut: cutOf(original, initialPart),
+        },
     );
     step += 1;
 
@@ -313,7 +329,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             `Coarsening level ${index + 1}: matched heavy edges into ${new Set(clusterOf.values()).size} clusters.`,
             1,
             (node) => clusterOf.get(node) ?? 0,
-            { levels: clusterFrames.length, level: index + 1, clusters: new Set(clusterOf.values()).size, parts: k },
+            {
+                levels: clusterFrames.length,
+                level: index + 1,
+                clusters: new Set(clusterOf.values()).size,
+                parts: k,
+            },
         );
         step += 1;
     }
@@ -322,7 +343,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         `Initial partition on the coarsest graph, projected back: cut = ${cutOf(original, initialPart)}.`,
         3,
         (node) => initialPart.get(node) ?? 0,
-        { levels: clusterFrames.length, parts: k, cut: cutOf(original, initialPart), phase: "initial" },
+        {
+            levels: clusterFrames.length,
+            parts: k,
+            cut: cutOf(original, initialPart),
+            phase: "initial",
+        },
+    );
+    step += 1;
+
+    yield frame(
+        `Coarsening stopped at ${clusterFrames.length} level(s); the coarsest graph has ${g.nodes.length} vertex(es).`,
+        2,
+        () => null,
+        { levels: clusterFrames.length, coarsest: g.nodes.length, parts: k },
+    );
+    step += 1;
+    yield frame(
+        `Projected the partition back through ${clusterFrames.length} level(s) to the original graph.`,
+        4,
+        (node) => initialPart.get(node) ?? 0,
+        {
+            levels: clusterFrames.length,
+            parts: k,
+            cut: cutOf(original, initialPart),
+            phase: "project",
+        },
     );
     step += 1;
 
@@ -398,7 +444,6 @@ const module: AlgorithmModule = {
         "partition the coarsest graph greedily under a balance bound",
         "project the partition back through each coarsening level",
         "at each level move border vertices that reduce the cut",
-        "repeat until no improving balanced move remains",
         "done: return the balanced partition and its cut size",
     ],
 };

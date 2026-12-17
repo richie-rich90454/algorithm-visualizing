@@ -140,7 +140,7 @@ function search(root: Node): { events: Event[]; answer: number } {
                 h: p.h,
                 open: [...open],
                 desc: `Root solved: the minimax value of the game tree is ${p.h}.`,
-                line: 8,
+                line: 5,
                 answer,
             });
             break;
@@ -162,7 +162,7 @@ function search(root: Node): { events: Event[]; answer: number } {
                     push([...p.path, j], "L", p.h);
                 }
                 desc = `MAX node ${node.key}: open all ${node.children.length} child(ren).`;
-                line = 4;
+                line = 3;
             }
         } else {
             // A solved child of a MAX node closes that parent and purges its
@@ -177,17 +177,17 @@ function search(root: Node): { events: Event[]; answer: number } {
                     (st) => !(st.path.length > parent.length && startsWith(st.path, parent)),
                 );
                 desc = `Node ${node.key} solved: close MAX parent ${parent.join(".")} and purge its open branches.`;
-                line = 5;
+                line = 4;
             } else {
                 const k = p.path[p.path.length - 1]!;
                 if (!parentNode || k >= parentNode.children.length) {
                     push(parent, "S", p.h);
                     desc = `Node ${node.key} solved and is the last child: close parent ${parent.join(".")}.`;
-                    line = 6;
+                    line = 4;
                 } else {
                     push([...parent, k + 1], "L", p.h);
                     desc = `Node ${node.key} solved: open the next sibling ${[...parent, k + 1].join(".")}.`;
-                    line = 7;
+                    line = 4;
                 }
             }
         }
@@ -273,7 +273,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     yield {
         stepNumber: step,
-        entities: makeEntities(nodes, { focus: "", h: INF, open: [], desc: "", line: 0, answer: null }),
+        entities: makeEntities(nodes, {
+            focus: "",
+            h: INF,
+            open: [],
+            desc: "",
+            line: 0,
+            answer: null,
+        }),
         edges,
         description: "OPEN ← {(root, LIVE, +infinity)}.",
         codeLineNumber: 0,
@@ -346,11 +353,8 @@ const module: AlgorithmModule = {
         "OPEN ← {(root, LIVE, +infinity)}",
         "pop the state p with the largest bound from OPEN",
         "if p is a terminal, push (p, SOLVED, min(bound, leaf value))",
-        "if p is a LIVE MIN node, push its first child LIVE",
-        "if p is a LIVE MAX node, push all its children LIVE",
-        "if p is a SOLVED MIN node, solve its parent and purge siblings",
-        "if p is a SOLVED MAX node with no next sibling, solve its parent",
-        "otherwise push the next sibling of that MAX node LIVE",
+        "if p is a LIVE MIN node push its first child LIVE; if p is a LIVE MAX node push all its children LIVE",
+        "if p is a SOLVED MIN node solve its parent and purge siblings; if p is a SOLVED MAX node with no next sibling solve its parent, otherwise push the next sibling LIVE",
         "stop when the root is SOLVED and return its bound",
     ],
 };

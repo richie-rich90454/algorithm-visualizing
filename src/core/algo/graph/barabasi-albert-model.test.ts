@@ -27,9 +27,10 @@ describe("Barabasi-Albert Model", () => {
         checkFrames(frames);
         const seedEdges = (input.m0 * (input.m0 - 1)) / 2;
         expect((frames[0]!.meta["edges"] as string[]).length).toBe(seedEdges);
-        for (let i = 1; i <= input.n - input.m0; i += 1) {
-            const previous = (frames[i - 1]!.meta["edges"] as string[]).length;
-            const current = (frames[i]!.meta["edges"] as string[]).length;
+        const added = frames.filter((frame) => frame.codeLineNumber === 3);
+        for (let i = 1; i < added.length; i += 1) {
+            const previous = (added[i - 1]!.meta["edges"] as string[]).length;
+            const current = (added[i]!.meta["edges"] as string[]).length;
             expect(current - previous).toBe(input.m);
         }
         const finalMeta = frames[frames.length - 1]!.meta;
@@ -43,7 +44,8 @@ describe("Barabasi-Albert Model", () => {
     });
 
     it("is deterministic and produces a hub with the top degree", () => {
-        const run = (): Record<string, unknown> => [...mod.run({ n: 12, m0: 3, m: 2, seed: 5 })].at(-1)!.meta;
+        const run = (): Record<string, unknown> =>
+            [...mod.run({ n: 12, m0: 3, m: 2, seed: 5 })].at(-1)!.meta;
         const a = run();
         const b = run();
         expect(JSON.stringify(a)).toBe(JSON.stringify(b));

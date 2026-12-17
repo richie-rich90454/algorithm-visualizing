@@ -40,7 +40,8 @@ function makeBars(
     sentinelIndex: number = -1,
 ): VisualEntity[] {
     return arr.map((value, index) => {
-        const state: EntityState = index === sentinelIndex ? "highlight" : (states.get(index) ?? "idle");
+        const state: EntityState =
+            index === sentinelIndex ? "highlight" : (states.get(index) ?? "idle");
         return {
             id: `bar-${index}`,
             type: "bar" as const,
@@ -58,7 +59,9 @@ function makeBars(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { array?: number[]; target?: number } | null) ?? {};
-    const arr = Array.isArray(task.array) ? [...(task.array as number[])] : [5, 3, 8, 1, 9, 2, 7, 4];
+    const arr = Array.isArray(task.array)
+        ? [...(task.array as number[])]
+        : [5, 3, 8, 1, 9, 2, 7, 4];
     const target = typeof task.target === "number" ? task.target : 7;
     const withSentinel = [...arr, target];
     const sentinelIndex = arr.length;
@@ -73,7 +76,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         showSentinel: boolean = false,
     ): VisualFrame => ({
         stepNumber: step++,
-        entities: makeBars(showSentinel ? withSentinel : arr, states, showSentinel ? sentinelIndex : -1),
+        entities: makeBars(
+            showSentinel ? withSentinel : arr,
+            states,
+            showSentinel ? sentinelIndex : -1,
+        ),
         edges: [],
         description,
         codeLineNumber,
@@ -91,13 +98,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
 
     let i = 0;
+    yield frame(
+        `Start the scan at index 0; the sentinel guarantees it stops.`,
+        new Map(),
+        2,
+        -2,
+        true,
+    );
     for (;;) {
         comparisons += 1;
         const value = withSentinel[i] as number;
         yield frame(
             `Compare index ${i}: ${value} against target ${target}.`,
             new Map<number, EntityState>([[i, "comparing"]]),
-            2,
+            3,
             -2,
             true,
         );
@@ -112,7 +126,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(
             `Found ${target} at index ${foundIndex} after ${comparisons} comparisons.`,
             new Map<number, EntityState>([[foundIndex, "sorted"]]),
-            3,
+            4,
+            foundIndex,
+            true,
+        );
+        yield frame(
+            `Done: returning index ${foundIndex}.`,
+            new Map<number, EntityState>([[foundIndex, "sorted"]]),
+            5,
             foundIndex,
             true,
         );
@@ -120,7 +141,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(
             `Only the sentinel matched; ${target} is absent after ${comparisons} comparisons.`,
             new Map<number, EntityState>([[sentinelIndex, "error"]]),
-            4,
+            5,
             -1,
             true,
         );
@@ -165,8 +186,7 @@ const module: AlgorithmModule = {
         "set the scan index to zero",
         "while the current value differs from the target, advance",
         "if the stopping index is before the extra slot, report found",
-        "otherwise report that the target is absent",
-        "done: return the found index or not present",
+        "done: return the found index or report that the target is absent",
     ],
 };
 

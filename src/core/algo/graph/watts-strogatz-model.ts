@@ -55,7 +55,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const p = Math.max(0, Math.min(1, typeof task.p === "number" ? task.p : 0.3));
     const seed = Math.floor(Number(task.seed ?? 1)) || 1;
     const rng = makeRng(seed);
-    const labels = Array.from({ length: n }, (_, i) => String.fromCharCode(65 + (i % 26)) + (i >= 26 ? String(Math.floor(i / 26)) : ""));
+    const labels = Array.from(
+        { length: n },
+        (_, i) => String.fromCharCode(65 + (i % 26)) + (i >= 26 ? String(Math.floor(i / 26)) : ""),
+    );
     const nodes = makeGraphNodes(labels);
 
     const edgeSet = new Set<string>();
@@ -77,10 +80,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const degree = (): number[] => adjacency.map((set) => set.size);
-    const edgeLabels = (): string[] => [...edgeSet].sort().map((pair) => {
-        const [a, b] = pair.split("-").map(Number);
-        return `${labels[a ?? 0]}-${labels[b ?? 0]}`;
-    });
+    const edgeLabels = (): string[] =>
+        [...edgeSet].sort().map((pair) => {
+            const [a, b] = pair.split("-").map(Number);
+            return `${labels[a ?? 0]}-${labels[b ?? 0]}`;
+        });
     const meta = (processed: number, rewired: number) => ({
         n,
         k,
@@ -94,7 +98,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     let step = 0;
-    const render = (edges: Array<{ id: string; sourceId: string; targetId: string; label: string; state: EntityState; directed: boolean }>, description: string, codeLineNumber: number, processed: number, rewired: number): VisualFrame => ({
+    const render = (
+        edges: Array<{
+            id: string;
+            sourceId: string;
+            targetId: string;
+            label: string;
+            state: EntityState;
+            directed: boolean;
+        }>,
+        description: string,
+        codeLineNumber: number,
+        processed: number,
+        rewired: number,
+    ): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((node) => ({ ...node })),
         edges: edges.map((edge) => ({ ...edge })),
@@ -103,7 +120,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "graph",
         meta: meta(processed, rewired),
     });
-    const buildEdges = (): Array<{ id: string; sourceId: string; targetId: string; label: string; state: EntityState; directed: boolean }> =>
+    const buildEdges = (): Array<{
+        id: string;
+        sourceId: string;
+        targetId: string;
+        label: string;
+        state: EntityState;
+        directed: boolean;
+    }> =>
         [...edgeSet].sort().map((pair) => {
             const [a, b] = pair.split("-").map(Number);
             return {
@@ -116,7 +140,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             };
         });
 
-    yield render(buildEdges(), `Ring lattice with n=${n} and k=${k}; rewiring each edge with probability ${p}.`, 0, 0, 0);
+    yield render(
+        buildEdges(),
+        `Ring lattice with n=${n} and k=${k}; rewiring each edge with probability ${p}.`,
+        0,
+        0,
+        0,
+    );
+    step += 1;
+    yield render(
+        buildEdges(),
+        `Ring lattice: ${lattice.length} edge(s), each vertex joined to ${k / 2} neighbor(s) per side.`,
+        1,
+        0,
+        0,
+    );
     step += 1;
 
     let rewired = 0;
@@ -145,13 +183,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (active) {
                     active.state = "active";
                 }
-                yield render(edges, `Rewired ${labels[u]}-${labels[v]} to ${labels[u]}-${labels[target]}.`, 3, index + 1, rewired);
+                yield render(
+                    edges,
+                    `Rewired ${labels[u]}-${labels[v]} to ${labels[u]}-${labels[target]}.`,
+                    3,
+                    index + 1,
+                    rewired,
+                );
                 step += 1;
                 continue;
             }
         }
         if (index % Math.max(1, Math.floor(lattice.length / 8)) === 0) {
-            yield render(buildEdges(), `Considered lattice edge ${index + 1} of ${lattice.length}.`, 2, index + 1, rewired);
+            yield render(
+                buildEdges(),
+                `Considered lattice edge ${index + 1} of ${lattice.length}.`,
+                2,
+                index + 1,
+                rewired,
+            );
             step += 1;
         }
     }
@@ -159,7 +209,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const node of nodes) {
         node.state = "sorted";
     }
-    yield render(buildEdges(), `Small-world graph complete: ${rewired} rewire(s), ${edgeSet.size} edges.`, 6, lattice.length, rewired);
+    yield render(
+        buildEdges(),
+        `All ${lattice.length} lattice edge(s) considered.`,
+        4,
+        lattice.length,
+        rewired,
+    );
+    step += 1;
+    yield render(
+        buildEdges(),
+        `Small-world graph complete: ${rewired} rewire(s), ${edgeSet.size} edges.`,
+        5,
+        lattice.length,
+        rewired,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -198,8 +262,7 @@ const module: AlgorithmModule = {
         "place n vertices on a ring",
         "join each vertex to k over two neighbors on each side",
         "for every lattice edge draw a random number",
-        "with probability p rewire one end to a random new vertex",
-        "skip choices that make a self-loop or duplicate edge",
+        "with probability p rewire one end to a random new vertex, skipping self-loops and duplicates",
         "repeat until all lattice edges are considered",
         "done: report the small-world graph",
     ],

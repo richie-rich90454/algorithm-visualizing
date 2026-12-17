@@ -75,11 +75,16 @@ function fitnessOf(genome: number[]): number {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { iterations?: number; seed?: number } | null) ?? {};
-    const iterations = typeof task.iterations === "number" && task.iterations > 0 ? Math.floor(task.iterations) : 60;
+    const iterations =
+        typeof task.iterations === "number" && task.iterations > 0
+            ? Math.floor(task.iterations)
+            : 60;
     const seed = typeof task.seed === "number" ? task.seed : 7;
     const random = makeRandom(seed);
 
-    const archive: Array<{ genome: number[]; fitness: number } | null> = new Array(SIDE * SIDE).fill(null);
+    const archive: Array<{ genome: number[]; fitness: number } | null> = new Array(
+        SIDE * SIDE,
+    ).fill(null);
     let evaluations = 0;
     let step = 0;
 
@@ -141,7 +146,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame(-1, "idle", `Start: a ${SIDE}×${SIDE} archive indexed by behavior, all cells empty.`, 0);
+    yield frame(
+        -1,
+        "idle",
+        `Start: a ${SIDE}×${SIDE} archive indexed by behavior, all cells empty.`,
+        0,
+    );
 
     const seedGenome = Array.from({ length: BITS }, () => (random() < 0.5 ? 1 : 0));
     const seedBehavior = behaviorOf(seedGenome);
@@ -205,7 +215,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 target,
                 "highlight",
                 `Store ${child.join("")} in cell (${behavior.row}, ${behavior.col}) with fitness ${fitness}.`,
-                6,
+                5,
                 { placed: true, genome: child.join("") },
             );
         } else {
@@ -213,7 +223,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 target,
                 "comparing",
                 `Reject ${child.join("")}: cell (${behavior.row}, ${behavior.col}) already holds fitness ${current.fitness}.`,
-                6,
+                5,
                 { placed: false, genome: child.join("") },
             );
         }
@@ -226,7 +236,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             (best, elite) => Math.max(best, elite ? elite.fitness : -1),
             -1,
         )}.`,
-        7,
+        6,
         { filled: filledCount() },
     );
 }
@@ -271,8 +281,7 @@ const module: AlgorithmModule = {
         "repeat until the evaluation budget is spent:",
         "pick a random elite from the archive",
         "mutate it by flipping one bit",
-        "evaluate the genome: fitness and behavior",
-        "if its cell is empty or its fitness is higher: store the genome",
+        "evaluate the genome (fitness and behavior) and store it if its cell is empty or its fitness is higher",
         "done: return the archive",
     ],
 };

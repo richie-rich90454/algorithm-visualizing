@@ -48,13 +48,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const savings: Array<{ i: number; j: number; value: number }> = [];
     for (let i = 0; i < count; i += 1) {
         for (let j = i + 1; j < count; j += 1) {
-            const between = distance(customers[i] as [number, number], customers[j] as [number, number]);
-            savings.push({ i, j, value: (toDepot[i] as number) + (toDepot[j] as number) - between });
+            const between = distance(
+                customers[i] as [number, number],
+                customers[j] as [number, number],
+            );
+            savings.push({
+                i,
+                j,
+                value: (toDepot[i] as number) + (toDepot[j] as number) - between,
+            });
         }
     }
     savings.sort((a, b) => b.value - a.value || a.i - b.i || a.j - b.j);
 
-    let routes: Route[] = customers.map((_, index) => ({ stops: [index], load: demand[index] ?? 0 }));
+    let routes: Route[] = customers.map((_, index) => ({
+        stops: [index],
+        load: demand[index] ?? 0,
+    }));
 
     const makeEntities = (states: Map<number, EntityState>): VisualEntity[] => {
         const entities: VisualEntity[] = [
@@ -90,7 +100,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const makeEdges = (): VisualEdge[] => {
         const result: VisualEdge[] = [];
         routes.forEach((route, r) => {
-            const sequence = ["node-depot", ...route.stops.map((stop) => `node-${stop}`), "node-depot"];
+            const sequence = [
+                "node-depot",
+                ...route.stops.map((stop) => `node-${stop}`),
+                "node-depot",
+            ];
             for (let k = 0; k + 1 < sequence.length; k += 1) {
                 result.push({
                     id: `edge-${r}-${k}`,
@@ -108,7 +122,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     let joined = 0;
     let totalSaving = 0;
-    const frame = (states: Map<number, EntityState>, description: string, line: number): VisualFrame => {
+    const frame = (
+        states: Map<number, EntityState>,
+        description: string,
+        line: number,
+    ): VisualFrame => {
         const result: VisualFrame = {
             stepNumber: step,
             entities: makeEntities(states),
@@ -129,11 +147,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return result;
     };
 
+    yield frame(new Map(), `Computed ${savings.length} pairwise savings from depot distances.`, 0);
     yield frame(
         new Map(),
-        `Computed ${savings.length} pairwise savings from depot distances.`,
-        0,
+        `Sorted savings from largest (${(savings[0]?.value ?? 0).toFixed(2)}) to smallest.`,
+        1,
     );
+    yield frame(new Map(), `Started with ${routes.length} single-customer route(s).`, 2);
 
     for (const pair of savings) {
         const routeI = routes.findIndex((route) => route.stops.includes(pair.i));
@@ -182,7 +202,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         new Map(customers.map((_, index) => [index, "sorted" as EntityState])),
         `Built ${routes.length} route(s) with total saving ${totalSaving.toFixed(2)}.`,
-        5,
+        4,
     );
 }
 
@@ -230,12 +250,10 @@ const module: AlgorithmModule = {
     visualType: "graph",
     run,
     pseudocode: [
-        "compute each customer's distance from the depot",
-        "for every customer pair, compute depot distance sum minus pair distance",
+        "compute each customer's distance from the depot and every pairwise saving",
         "sort all savings from largest to smallest",
         "start one route per customer",
-        "for each pair in savings order, join two different routes at their ends if capacity allows",
-        "record the saving and continue to the next pair",
+        "in savings order, join two different routes at their ends if capacity allows, recording the saving",
         "done: report the feasible routes and total saving",
     ],
 };

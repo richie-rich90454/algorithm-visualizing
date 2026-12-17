@@ -53,7 +53,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     m = Math.min(m, m0);
     const seed = Math.floor(Number(task.seed ?? 1)) || 1;
     const rng = makeRng(seed);
-    const labels = Array.from({ length: n }, (_, i) => String.fromCharCode(65 + (i % 26)) + (i >= 26 ? String(Math.floor(i / 26)) : ""));
+    const labels = Array.from(
+        { length: n },
+        (_, i) => String.fromCharCode(65 + (i % 26)) + (i >= 26 ? String(Math.floor(i / 26)) : ""),
+    );
     const nodes = makeGraphNodes(labels);
     const edgeSet = new Set<string>();
     const degree = new Array<number>(n).fill(0);
@@ -72,11 +75,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    const edgeLabels = (): string[] => [...edgeSet].sort().map((pair) => {
-        const [a, b] = pair.split("-").map(Number);
-        return `${labels[a ?? 0]}-${labels[b ?? 0]}`;
-    });
-    const buildEdges = (): Array<{ id: string; sourceId: string; targetId: string; label: string; state: EntityState; directed: boolean }> =>
+    const edgeLabels = (): string[] =>
+        [...edgeSet].sort().map((pair) => {
+            const [a, b] = pair.split("-").map(Number);
+            return `${labels[a ?? 0]}-${labels[b ?? 0]}`;
+        });
+    const buildEdges = (): Array<{
+        id: string;
+        sourceId: string;
+        targetId: string;
+        label: string;
+        state: EntityState;
+        directed: boolean;
+    }> =>
         [...edgeSet].sort().map((pair) => {
             const [a, b] = pair.split("-").map(Number);
             return {
@@ -114,6 +125,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = m0; i < n; i += 1) {
         const chosen = new Set<number>();
         let attempts = 0;
+        const stubFrame = {
+            stepNumber: step,
+            entities: nodes.map((item) => ({ ...item })),
+            edges: buildEdges(),
+            description: `New vertex ${labels[i]}: building a degree-weighted stub list over ${i} existing vertex(es).`,
+            codeLineNumber: 1,
+            layout: "graph" as const,
+            meta: meta(i - m0),
+        };
+        yield stubFrame;
+        step += 1;
         while (chosen.size < m && attempts < 1000) {
             attempts += 1;
             const stubs: number[] = [];
@@ -147,6 +169,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield {
             stepNumber: step,
             entities: nodes.map((item) => ({ ...item })),
+            edges: buildEdges(),
+            description: `Preferential draw made ${attempts} attempt(s), skipping repeats; picked {${[...chosen].map((v) => labels[v]).join(", ")}}.`,
+            codeLineNumber: 2,
+            layout: "graph",
+            meta: { ...meta(i - m0), attempts, skipped: attempts - chosen.size },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: nodes.map((item) => ({ ...item })),
             edges,
             description: `Added vertex ${labels[i]} linked to ${[...chosen].map((v) => labels[v]).join(", ")}.`,
             codeLineNumber: 3,
@@ -169,7 +201,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodes.map((node) => ({ ...node })),
         edges: buildEdges(),
         description: `Scale-free graph complete with ${edgeSet.size} edges; hub ${labels[hub]} has degree ${degree[hub]}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "graph",
         meta: { ...meta(n - m0), hub: labels[hub], hubDegree: degree[hub] },
     };
@@ -209,10 +241,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start from a complete seed graph of m0 vertices",
-        "for each new vertex repeat m times",
-        "build a list with one entry per unit of current degree",
-        "draw an entry uniformly to pick a neighbor by preference",
-        "skip vertices already chosen for this new vertex",
+        "for each new vertex, build a degree-weighted stub list",
+        "draw a stub uniformly, skipping vertices already chosen",
         "add the m edges to the graph",
         "done: report the grown scale-free graph",
     ],

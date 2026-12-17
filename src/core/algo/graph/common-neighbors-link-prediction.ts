@@ -30,14 +30,24 @@ interface Pair {
 }
 
 const FALLBACK_EDGES: Array<[string, string]> = [
-    ["A", "B"], ["A", "C"], ["B", "C"], ["B", "D"], ["C", "D"], ["D", "E"],
+    ["A", "B"],
+    ["A", "C"],
+    ["B", "C"],
+    ["B", "D"],
+    ["C", "D"],
+    ["D", "E"],
 ];
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Pair | null) ?? {};
-    const rawEdges = Array.isArray(task.edges) && task.edges.length > 0 ? task.edges : FALLBACK_EDGES;
+    const rawEdges =
+        Array.isArray(task.edges) && task.edges.length > 0 ? task.edges : FALLBACK_EDGES;
     const edgesIn = rawEdges.filter(
-        (pair) => Array.isArray(pair) && typeof pair[0] === "string" && typeof pair[1] === "string" && pair[0] !== pair[1],
+        (pair) =>
+            Array.isArray(pair) &&
+            typeof pair[0] === "string" &&
+            typeof pair[1] === "string" &&
+            pair[0] !== pair[1],
     );
     const labels = [...new Set(edgesIn.flatMap(([a, b]) => [a, b]))].sort();
     const adjacency: Record<string, Set<string>> = {};
@@ -60,23 +70,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const pairsIn = Array.isArray(task.pairs) ? task.pairs : [];
-    const supplied = pairsIn.filter(
-        (pair) => Array.isArray(pair) && typeof pair[0] === "string" && typeof pair[1] === "string"
-            && pair[0] !== pair[1] && adjacency[pair[0]] && adjacency[pair[1]] && !adjacency[pair[0]]?.has(pair[1]),
-    ).map(([a, b]) => [a, b] as [string, string]);
-    const candidates: Array<[string, string]> = supplied.length > 0 ? supplied : (() => {
-        const result: Array<[string, string]> = [];
-        for (let i = 0; i < labels.length; i += 1) {
-            for (let j = i + 1; j < labels.length; j += 1) {
-                const a = labels[i] ?? "";
-                const b = labels[j] ?? "";
-                if (!adjacency[a]?.has(b)) {
-                    result.push([a, b]);
-                }
-            }
-        }
-        return result;
-    })();
+    const supplied = pairsIn
+        .filter(
+            (pair) =>
+                Array.isArray(pair) &&
+                typeof pair[0] === "string" &&
+                typeof pair[1] === "string" &&
+                pair[0] !== pair[1] &&
+                adjacency[pair[0]] &&
+                adjacency[pair[1]] &&
+                !adjacency[pair[0]]?.has(pair[1]),
+        )
+        .map(([a, b]) => [a, b] as [string, string]);
+    const candidates: Array<[string, string]> =
+        supplied.length > 0
+            ? supplied
+            : (() => {
+                  const result: Array<[string, string]> = [];
+                  for (let i = 0; i < labels.length; i += 1) {
+                      for (let j = i + 1; j < labels.length; j += 1) {
+                          const a = labels[i] ?? "";
+                          const b = labels[j] ?? "";
+                          if (!adjacency[a]?.has(b)) {
+                              result.push([a, b]);
+                          }
+                      }
+                  }
+                  return result;
+              })();
 
     const shared = (a: string, b: string): string[] => {
         const setA = adjacency[a] ?? new Set<string>();
@@ -132,9 +153,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 0;
-    const setup = snapshot(null, [], "Score each missing link by the number of shared neighbors.", 0, []);
+    const setup = snapshot(
+        null,
+        [],
+        "Score each missing link by the number of shared neighbors.",
+        0,
+        [],
+    );
     setup.stepNumber = step;
     yield setup;
+    step += 1;
+
+    const listed = snapshot(
+        null,
+        [],
+        `Scoring ${candidates.length} non-adjacent candidate pair(s).`,
+        1,
+        [],
+    );
+    listed.stepNumber = step;
+    yield listed;
     step += 1;
 
     for (let index = 0; index < candidates.length; index += 1) {
@@ -152,6 +190,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
+    const scored = snapshot(null, [], `Scored all ${candidates.length} pair(s).`, 3, []);
+    scored.stepNumber = step;
+    yield scored;
+    step += 1;
+
     const ranking = candidates
         .map((pair, index) => ({ pair: pairLabels[index] ?? "", score: scores[index] ?? 0 }))
         .sort((a, b) => b.score - a.score || a.pair.localeCompare(b.pair))
@@ -159,7 +202,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const node of nodes) {
         node.state = "sorted";
     }
-    const final = snapshot(null, [], `Best candidate ${pairLabels[leader] ?? ""} scores ${scores[leader] ?? 0}.`, 4, ranking);
+    const final = snapshot(
+        null,
+        [],
+        `Best candidate ${pairLabels[leader] ?? ""} scores ${scores[leader] ?? 0}.`,
+        4,
+        ranking,
+    );
     final.stepNumber = step;
     yield final;
 }
@@ -194,18 +243,23 @@ const module: AlgorithmModule = {
     category: "graph",
     complexity: { time: "O(P * min(deg(u), deg(v)))", space: "O(V + E)" },
     defaultInput: {
-        edges: [["A", "B"], ["A", "C"], ["B", "C"], ["B", "D"], ["C", "D"], ["D", "E"]],
+        edges: [
+            ["A", "B"],
+            ["A", "C"],
+            ["B", "C"],
+            ["B", "D"],
+            ["C", "D"],
+            ["D", "E"],
+        ],
     },
     visualType: "graph",
     run,
     pseudocode: [
         "build the symmetric neighbor set of every vertex",
         "list every non-adjacent pair to evaluate",
-        "for a candidate pair intersect its two neighbor sets",
-        "let the score be the size of that intersection",
+        "for a candidate pair, intersect its neighbor sets and score the size",
         "repeat for all candidate pairs",
-        "rank pairs by descending score",
-        "done: report the best predicted link",
+        "rank pairs by descending score and report the best link",
     ],
 };
 

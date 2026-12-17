@@ -90,6 +90,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     for (let iter = 0; iter < 4 && step < 13; iter += 1) {
         const bad = conflicts(assign);
+        yield {
+            stepNumber: step,
+            entities: makeCells(assign),
+            edges: [],
+            description: `Loop check: ${bad.length} conflicted variable(s) remain.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { repairs },
+        };
+        step += 1;
         if (bad.length === 0) {
             const done = new Map<string, EntityState>(
                 VARS.map((v) => [v, "sorted"] as [string, EntityState]),
@@ -106,6 +116,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             return;
         }
         const variable = bad[rand() % bad.length] as string;
+        yield {
+            stepNumber: step,
+            entities: makeCells(assign, new Map([[variable, "highlight"]])),
+            edges: [],
+            description: `Repair round with ${bad.length} conflicted variable(s); picked ${variable}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { repairs },
+        };
+        step += 1;
         let bestVal = assign.get(variable) as number;
         let bestCost = Number.POSITIVE_INFINITY;
         for (const value of [1, 2]) {
@@ -149,7 +169,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(assign),
             edges: [],
             description: `Stuck with ${bad.length} conflicted variable(s) after ${repairs} repairs; a restart would follow.`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { repairs },
         };
@@ -157,25 +177,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Min-conflicts repair starts with a complete but possibly inconsistent assignment and repeatedly fixes a conflicted variable by giving it the value that violates the fewest constraints. A random walk of a few repairs often reaches a solution quickly.",
-        "invariants": [
+        intuition:
+            "Min-conflicts repair starts with a complete but possibly inconsistent assignment and repeatedly fixes a conflicted variable by giving it the value that violates the fewest constraints. A random walk of a few repairs often reaches a solution quickly.",
+        invariants: [
             "Every state is a complete assignment of all variables.",
-            "Each repair never increases the number of conflicts of the chosen variable."
+            "Each repair never increases the number of conflicts of the chosen variable.",
         ],
-        "correctness": "Min-conflicts is an incomplete local search: it finds a solution if the repair walk happens to reach one, but it offers no guarantee and may require restarts. Each step is a well-defined locally best repair.",
-        "complexityRationale": "A run of a few iterations each scanning n variables costs O(iterations * n) time. Only the current assignment is stored, O(n) space.",
-        "uses": [
+        correctness:
+            "Min-conflicts is an incomplete local search: it finds a solution if the repair walk happens to reach one, but it offers no guarantee and may require restarts. Each step is a well-defined locally best repair.",
+        complexityRationale:
+            "A run of a few iterations each scanning n variables costs O(iterations * n) time. Only the current assignment is stored, O(n) space.",
+        uses: [
             "N-queens and scheduling repair",
             "Local search in AI planning",
-            "Quick solutions when completeness is not required"
+            "Quick solutions when completeness is not required",
         ],
-        "references": [
+        references: [
             "Minton et al., Minimizing Conflicts: A Heuristic Repair Method for Constraint Satisfaction and Scheduling Problems, Artificial Intelligence, 1992",
-            "Russell and Norvig, Artificial Intelligence: A Modern Approach, Chapter 6"
+            "Russell and Norvig, Artificial Intelligence: A Modern Approach, Chapter 6",
         ],
-        "workedExample": "For the seeded X != Y and Y < Z puzzle, start with X=1,Y=1,Z=1, which has conflicts; pick Y and change it to 2 because that violates fewer constraints, then repair Z until no conflict remains."
+        workedExample:
+            "For the seeded X != Y and Y < Z puzzle, start with X=1,Y=1,Z=1, which has conflicts; pick Y and change it to 2 because that violates fewer constraints, then repair Z until no conflict remains.",
     },
     id: "min-conflicts-search",
     name: "Min-Conflicts Search",
@@ -189,8 +212,7 @@ const module: AlgorithmModule = {
         "while conflicted variables remain and repairs are left",
         "pick a random conflicted variable to repair next",
         "set it to the value minimizing violated constraints",
-        "if no conflicts remain: return the assignment as solved",
-        "done: return solution or report being stuck pending restart",
+        "done: return the solution or report being stuck pending restart",
     ],
 };
 

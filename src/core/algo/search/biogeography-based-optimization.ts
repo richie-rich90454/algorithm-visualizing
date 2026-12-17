@@ -63,7 +63,8 @@ function makeBars(values: number[], states: Map<number, EntityState> = new Map()
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const cfg = (input as { generations?: number; population?: number; seed?: number } | null) ?? {};
+    const cfg =
+        (input as { generations?: number; population?: number; seed?: number } | null) ?? {};
     const generations = Math.max(1, Math.min(20, Math.floor(cfg.generations ?? 12)));
     const population = Math.max(4, Math.min(8, Math.floor(cfg.population ?? 6)));
     const seed = Number.isInteger(cfg.seed) ? (cfg.seed as number) : 12345;
@@ -116,7 +117,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
         step += 1;
 
-        const order = values.map((_, index) => index).sort((a, b) => objective(values[a] as number) - objective(values[b] as number));
+        const order = values
+            .map((_, index) => index)
+            .sort((a, b) => objective(values[a] as number) - objective(values[b] as number));
         const rank = new Array<number>(population).fill(0);
         order.forEach((habitat, position) => {
             rank[habitat] = population - 1 - position;
@@ -124,9 +127,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const mu = rank.map((value) => value / (population - 1));
         const totalMu = mu.reduce((sum, value) => sum + value, 0);
 
-        yield frame(new Map([[order[0] as number, "sorted"]]), `Ranked by fitness – the best habitat is ${(values[order[0] as number] as number).toFixed(2)}.`, 2, {
-            generation,
-        });
+        yield frame(
+            new Map([[order[0] as number, "sorted"]]),
+            `Ranked by fitness – the best habitat is ${(values[order[0] as number] as number).toFixed(2)}.`,
+            2,
+            {
+                generation,
+            },
+        );
         step += 1;
 
         const eliteIndex = order[0] as number;
@@ -166,25 +174,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (rnd() < 0.2) {
                 values[habitat] = clamp((values[habitat] as number) + (rnd() * 2 - 1));
                 evaluations += 1;
-                yield frame(new Map([[habitat, "swapped"]]), `Mutation nudges habitat ${habitat} to ${(values[habitat] as number).toFixed(2)}.`, 4, {
-                    generation,
-                });
+                yield frame(
+                    new Map([[habitat, "swapped"]]),
+                    `Mutation nudges habitat ${habitat} to ${(values[habitat] as number).toFixed(2)}.`,
+                    3,
+                    {
+                        generation,
+                    },
+                );
                 step += 1;
             }
         }
 
         values[eliteIndex] = eliteValue;
-        yield frame(new Map([[eliteIndex, "sorted"]]), `Elitism keeps the best habitat at ${eliteValue.toFixed(2)}.`, 5, {
-            generation,
-        });
+        yield frame(
+            new Map([[eliteIndex, "sorted"]]),
+            `Elitism keeps the best habitat at ${eliteValue.toFixed(2)}.`,
+            4,
+            {
+                generation,
+            },
+        );
         step += 1;
     }
 
     const best = bestIndex();
     yield frame(
-        new Map(values.map((_, index) => [index, index === best ? "sorted" : "idle"] as [number, EntityState])),
+        new Map(
+            values.map(
+                (_, index) => [index, index === best ? "sorted" : "idle"] as [number, EntityState],
+            ),
+        ),
         `Done: best x = ${(values[best] as number).toFixed(3)} with f = ${objective(values[best] as number).toFixed(3)}.`,
-        6,
+        5,
         { bestObjective: Math.round(objective(values[best] as number) * 100) / 100 },
     );
 }
@@ -225,8 +247,7 @@ const module: AlgorithmModule = {
         "initialize habitats with random feature values",
         "evaluate the fitness of every habitat",
         "rank habitats: poor ones get high λ, good ones high μ",
-        "for each habitat: with probability λ, copy a feature from a donor chosen by μ",
-        "mutate a feature with a small probability",
+        "for each habitat: with probability λ, copy a feature from a donor chosen by μ, or mutate one",
         "keep the best habitat unchanged (elitism)",
         "done: report the best habitat",
     ],

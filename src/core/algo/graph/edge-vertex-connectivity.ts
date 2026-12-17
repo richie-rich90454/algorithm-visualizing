@@ -119,9 +119,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const n = vertices.length;
     const index = new Map<string, number>(vertices.map((v, i) => [v, i]));
     const edges = uniqueEdges(adj);
-    const edgeList: Array<[number, number]> = edges.map(
-        ([u, v]) => [index.get(u) as number, index.get(v) as number],
-    );
+    const edgeList: Array<[number, number]> = edges.map(([u, v]) => [
+        index.get(u) as number,
+        index.get(v) as number,
+    ]);
 
     const visualEdges: VisualEdge[] = edges.map(([u, v]) => ({
         id: `edge-${u}-${v}`,
@@ -148,7 +149,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: "Computing edge and vertex connectivity by minimum cuts over all pairs.",
         codeLineNumber: 0,
         layout: "graph",
-        meta: { n, edges: edges.length, edgeConnectivity: "pending", vertexConnectivity: "pending" },
+        meta: {
+            n,
+            edges: edges.length,
+            edgeConnectivity: "pending",
+            vertexConnectivity: "pending",
+        },
     };
     step += 1;
 
@@ -158,7 +164,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodesWith("", ""),
             edges: visualEdges,
             description: "A graph with fewer than two vertices has connectivity zero.",
-            codeLineNumber: 6,
+            codeLineNumber: 5,
             layout: "graph",
             meta: { n, edges: edges.length, edgeConnectivity: 0, vertexConnectivity: 0 },
         };
@@ -171,6 +177,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const [u, v] of edgeList) {
         edgeArcs.push([u, v, 1], [v, u, 1]);
     }
+    yield {
+        stepNumber: step,
+        entities: nodesWith("", ""),
+        edges: visualEdges,
+        description: `Each undirected edge becomes two unit-capacity arcs (${edgeArcs.length} total).`,
+        codeLineNumber: 1,
+        layout: "graph",
+        meta: { n, edges: edges.length, arcs: edgeArcs.length },
+    };
+    step += 1;
     for (let s = 0; s < n; s += 1) {
         for (let t = s + 1; t < n; t += 1) {
             const flow = maxflow(n, edgeArcs, s, t);
@@ -182,7 +198,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Edge cut between ${vertices[s]} and ${vertices[t]} is ${flow}; best so far ${edgeConn}.`,
                 codeLineNumber: 2,
                 layout: "graph",
-                meta: { n, edges: edges.length, edgeConnectivity: edgeConn, pair: [vertices[s], vertices[t]] },
+                meta: {
+                    n,
+                    edges: edges.length,
+                    edgeConnectivity: edgeConn,
+                    pair: [vertices[s], vertices[t]],
+                },
             };
             step += 1;
         }
@@ -195,6 +216,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const adjSet = new Map<string, Set<string>>(vertices.map((v) => [v, new Set(adj[v] ?? [])]));
     let vertexConn = Number.POSITIVE_INFINITY;
     let testedPairs = 0;
+    yield {
+        stepNumber: step,
+        entities: nodesWith("", ""),
+        edges: visualEdges,
+        description: "Split every vertex into in and out nodes with a unit arc between them.",
+        codeLineNumber: 3,
+        layout: "graph",
+        meta: { n, edges: edges.length, splitNodes: 2 * n },
+    };
+    step += 1;
     for (let s = 0; s < n; s += 1) {
         for (let t = s + 1; t < n; t += 1) {
             const sv = vertices[s] as string;
@@ -237,9 +268,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeGraphNodes(vertices).map((node) => ({ ...node, state: "sorted" as const })),
         edges: visualEdges,
         description: `Edge connectivity ${edgeConn}, vertex connectivity ${vertexConn}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "graph",
-        meta: { n, edges: edges.length, edgeConnectivity: edgeConn, vertexConnectivity: vertexConn },
+        meta: {
+            n,
+            edges: edges.length,
+            edgeConnectivity: edgeConn,
+            vertexConnectivity: vertexConn,
+        },
     };
 }
 
@@ -280,8 +316,7 @@ const module: AlgorithmModule = {
         "for edge connectivity give every edge unit capacity",
         "for each pair compute the max-flow minimum edge cut",
         "for vertex connectivity split each vertex into in and out nodes",
-        "join them by a unit arc except at the terminal pair",
-        "for each non-adjacent pair compute the minimum vertex cut",
+        "join them by a unit arc and compute the minimum vertex cut for each non-adjacent pair",
         "done: report the smallest edge cut and vertex cut",
     ],
 };

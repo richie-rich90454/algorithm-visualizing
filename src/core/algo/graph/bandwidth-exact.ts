@@ -110,7 +110,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ): VisualFrame => {
         const entities: VisualEntity[] = nodes.map((node, i) => ({
             ...node,
-            label: pos[i] >= 0 && pos[i] !== undefined ? `${labels[i]}@${pos[i]}` : labels[i] ?? "",
+            label:
+                pos[i] >= 0 && pos[i] !== undefined ? `${labels[i]}@${pos[i]}` : (labels[i] ?? ""),
             state:
                 mode === "final"
                     ? "sorted"
@@ -193,7 +194,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 bestOrder = [...order];
                 yield snap(`Complete ordering with bandwidth ${curMax} – new best.`, 5);
             } else {
-                yield snap(`Descend to position ${p + 1}.`, 6);
+                yield snap(`Descend to position ${p + 1}.`, 4);
                 yield* dfs(p + 1);
             }
 
@@ -201,7 +202,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             order.pop();
             curMax = saved;
             current = -1;
-            yield snap(`Backtrack from ${labels[v]}.`, 7);
+            yield snap(`Backtrack from ${labels[v]}.`, 4);
         }
     }
 
@@ -215,7 +216,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield snap(
         `Done – minimum bandwidth ${best} for order [${bestOrder.map((v) => labels[v]).join(", ")}].`,
-        8,
+        6,
         { bandwidth: best, order: bestOrder.map((v) => labels[v] ?? "") },
         "final",
     );
@@ -269,10 +270,8 @@ const module: AlgorithmModule = {
         "best ← n (no edge can span more than n − 1 positions)",
         "pick an unplaced vertex v for the next position p",
         "place v at p and update the partial bandwidth",
-        "if the partial bandwidth is already ≥ best, prune this branch",
+        "if the partial bandwidth is already ≥ best, prune this branch; otherwise descend to p + 1 or undo and try the next candidate",
         "if p is the last position, record the ordering as the new best",
-        "otherwise descend to position p + 1",
-        "undo the placement and try the next candidate",
         "done: report the ordering with the smallest maximum edge stretch",
     ],
 };

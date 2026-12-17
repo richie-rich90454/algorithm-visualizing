@@ -103,7 +103,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(matrix),
             edges: [],
             description: "Empty matrix holds no entries, so no k-th value exists here.",
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { comparisons, k },
         };
@@ -120,14 +120,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(matrix),
             edges: [],
             description: `mid=${mid}: ${cnt} element(s) ≤ mid – k=${k} is ${cnt < k ? "above" : "at or below"}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { comparisons, k, mid },
         };
         step += 1;
         if (cnt < k) lo = mid + 1;
         else hi = mid;
+        yield {
+            stepNumber: step,
+            entities: makeCells(matrix),
+            edges: [],
+            description: `Narrowed the value range to [${lo}..${hi}].`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { comparisons, k, lo, hi },
+        };
+        step += 1;
     }
+    yield {
+        stepNumber: step,
+        entities: makeCells(matrix),
+        edges: [],
+        description: `Value range collapsed to lo = hi = ${lo}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { comparisons, k, lo, hi },
+    };
+    step += 1;
     const verified = [...flat].sort((x, y) => x - y)[k - 1] as number;
     const states = new Map<string, EntityState>();
     for (let r = 0; r < matrix.length; r += 1) {
@@ -144,32 +164,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(matrix, states),
         edges: [],
         description: `${k}-th smallest is ${verified} (range narrowed to ${lo}).`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { comparisons, k, answer: verified },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "This algorithm finds the kth smallest value in a matrix sorted by row and column by binary searching the value range. For a candidate value it counts how many entries are at most it, then keeps the half that must contain the kth value.",
-        "invariants": [
+        intuition:
+            "This algorithm finds the kth smallest value in a matrix sorted by row and column by binary searching the value range. For a candidate value it counts how many entries are at most it, then keeps the half that must contain the kth value.",
+        invariants: [
             "The kth smallest value lies within the current [low, high] value range.",
-            "The count of entries at most mid decides which half to keep."
+            "The count of entries at most mid decides which half to keep.",
         ],
-        "correctness": "If at least k entries are at most mid, the kth value is at most mid; otherwise it is greater. This monotone predicate makes binary search on values correct, and when the range collapses its single value is the answer.",
-        "complexityRationale": "The value range is up to max minus min and each predicate counts all rows and columns, costing O(rows*cols*log(max-min)) in this implementation. Only a few scalars are stored, O(1) space.",
-        "uses": [
+        correctness:
+            "If at least k entries are at most mid, the kth value is at most mid; otherwise it is greater. This monotone predicate makes binary search on values correct, and when the range collapses its single value is the answer.",
+        complexityRationale:
+            "The value range is up to max minus min and each predicate counts all rows and columns, costing O(rows*cols*log(max-min)) in this implementation. Only a few scalars are stored, O(1) space.",
+        uses: [
             "Selecting quantiles from sorted matrices",
             "Rank queries in ordered grids",
-            "Teaching binary search over answer values"
+            "Teaching binary search over answer values",
         ],
-        "references": [
+        references: [
             "Sedgewick and Wayne, Algorithms, Section 1.1 exercises",
-            "Knuth, The Art of Computer Programming, Vol. 3, Section 5.3.2 (selection)"
+            "Knuth, The Art of Computer Programming, Vol. 3, Section 5.3.2 (selection)",
         ],
-        "workedExample": "For a 2 by 3 matrix [[1,3,5],[2,4,6]] and k=4, binary search values 1 through 6; a midpoint of 3 has three entries at most 3, so the answer is above 3, and the search narrows to 4."
+        workedExample:
+            "For a 2 by 3 matrix [[1,3,5],[2,4,6]] and k=4, binary search values 1 through 6; a midpoint of 3 has three entries at most 3, so the answer is above 3, and the search narrows to 4.",
     },
     id: "kth-in-sorted-matrix-search",
     name: "Kth Smallest in Sorted Matrix",
@@ -187,10 +210,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with lo ← matrix minimum and hi ← matrix maximum",
-        "while lo < hi: keep probing the middle of the value range",
-        "mid ← ⌊(lo+hi)/2⌋; count elements ≤ mid across all rows",
-        "if count < k: lo ← mid+1 else hi ← mid",
-        "narrow until lo = hi, which must be the k-th smallest value",
+        "while lo < hi: probe mid ← ⌊(lo+hi)/2⌋ and count elements ≤ mid",
+        "if count < k: lo ← mid+1, else hi ← mid",
+        "repeat until lo = hi, which must be the k-th smallest value",
         "done: return value lo and highlight one matching cell",
     ],
 };

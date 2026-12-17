@@ -144,6 +144,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         0,
     );
 
+    yield frame(
+        new Map(),
+        new Set(),
+        `${maximum.length} maximum matching(s) of size ${bestSize} recorded from the edge subsets.`,
+        1,
+    );
+
     for (const matching of maximum.slice(0, 8)) {
         const active = new Set(matching.edges.map((index) => `edge-${index}`));
         const states = new Map<string, EntityState>();
@@ -160,6 +167,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
     }
 
+    yield frame(
+        new Map([...deficient].map((node) => [node, "highlight" as EntityState])),
+        new Set(),
+        `Deficient vertices D = {${[...deficient].sort().join(", ")}}.`,
+        3,
+    );
+    yield frame(
+        new Map([...adjacent].map((node) => [node, "active" as EntityState])),
+        new Set(),
+        `Neighbors of D outside D form A = {${[...adjacent].sort().join(", ")}}.`,
+        4,
+    );
+    yield frame(
+        new Map([...remainder].map((node) => [node, "sorted" as EntityState])),
+        new Set(),
+        `Remaining vertices C = {${remainder.join(", ")}}.`,
+        5,
+    );
+
     const finalStates = new Map<string, EntityState>();
     for (const node of deficient) {
         finalStates.set(node, "highlight");
@@ -173,10 +199,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         finalStates,
         new Set(),
-        `Decomposition: D = {${[...deficient].sort().join(", ")}}, A = {${[...adjacent].sort().join(
-            ", ",
-        )}}, C = {${remainder.join(", ")}}.`,
-        5,
+        `Decomposition: D = {${[...deficient].sort().join(", ")}}, A = {${[...adjacent]
+            .sort()
+            .join(", ")}}, C = {${remainder.join(", ")}}.`,
+        6,
     );
 }
 

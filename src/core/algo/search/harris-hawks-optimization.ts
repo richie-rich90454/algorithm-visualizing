@@ -58,7 +58,8 @@ function lcg(seed: number): () => number {
 }
 
 function clampInt(value: unknown, fallback: number, low: number, high: number): number {
-    const number = typeof value === "number" && Number.isFinite(value) ? Math.floor(value) : fallback;
+    const number =
+        typeof value === "number" && Number.isFinite(value) ? Math.floor(value) : fallback;
     return Math.max(low, Math.min(high, number));
 }
 
@@ -122,10 +123,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const e0 = 2 * rnd() - 1;
         const energy = 2 * e0 * (1 - iteration / iterations);
         const mean = positions.reduce((sum, value) => sum + value, 0) / hawks;
-        yield frame(new Map(), `E0 = ${e0.toFixed(3)}, so the energy E = ${energy.toFixed(3)}.`, 2, {
-            e0,
-            energy,
-        });
+        yield frame(
+            new Map(),
+            `E0 = ${e0.toFixed(3)}, so the energy E = ${energy.toFixed(3)}.`,
+            2,
+            {
+                e0,
+                energy,
+            },
+        );
         step += 1;
 
         for (let i = 0; i < hawks; i += 1) {
@@ -142,7 +148,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 candidate =
                     r1 >= 0.5
                         ? other - Math.abs(other - 2 * r2 * before)
-                        : (rabbit - mean) - r3 * (LOW + r4 * (HIGH - LOW));
+                        : rabbit - mean - r3 * (LOW + r4 * (HIGH - LOW));
                 yield frame(
                     new Map<number, EntityState>([
                         [i, "comparing"],
@@ -152,7 +158,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     r1 >= 0.5
                         ? `Explore: hawk ${i} jumps around random hawk ${j}.`
                         : `Explore: hawk ${i} moves relative to the rabbit and the flock mean.`,
-                    3,
+                    2,
                     { hawk: i, randomHawk: j, r1 },
                 );
                 step += 1;
@@ -165,7 +171,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                             [bestIndex(), "sorted"],
                         ]),
                         `Soft besiege: hawk ${i} circles the rabbit with |E| = ${Math.abs(energy).toFixed(3)}.`,
-                        4,
+                        2,
                         { hawk: i, energy },
                     );
                 } else {
@@ -176,7 +182,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                             [bestIndex(), "sorted"],
                         ]),
                         `Hard besiege: hawk ${i} closes in using the flock mean.`,
-                        5,
+                        2,
                         { hawk: i, energy },
                     );
                 }
@@ -191,7 +197,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     q >= 0.5
                         ? `Dive check (q = ${q.toFixed(3)}): try a perturbed leapfrog position.`
                         : `Dive check (q = ${q.toFixed(3)}): keep the direct besiege position.`,
-                    6,
+                    3,
                     { hawk: i, q },
                 );
                 step += 1;
@@ -203,7 +209,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield frame(
                 new Map<number, EntityState>([[i, "active"]]),
                 `Clamp and evaluate ${clamped.toFixed(2)}: f = ${objective(clamped).toFixed(3)}.`,
-                7,
+                4,
                 { hawk: i, candidate: Math.round(clamped * 100) / 100 },
             );
             step += 1;
@@ -218,20 +224,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 improved
                     ? `Hawk ${i} improves the rabbit to x = ${rabbit.toFixed(2)}.`
                     : `Hawk ${i} does not beat the rabbit at x = ${rabbit.toFixed(2)}.`,
-                8,
+                5,
                 { hawk: i, improved },
             );
             step += 1;
         }
 
-        yield frame(new Map<number, EntityState>([[bestIndex(), "sorted"]]), `Flock updated; rabbit is x = ${rabbit.toFixed(2)}.`, 9);
+        yield frame(
+            new Map<number, EntityState>([[bestIndex(), "sorted"]]),
+            `Flock updated; rabbit is x = ${rabbit.toFixed(2)}.`,
+            5,
+        );
         step += 1;
     }
 
     yield frame(
         new Map<number, EntityState>(positions.map((_, index) => [index, "sorted"])),
         `Done after ${evaluations} evaluations: rabbit = ${rabbit.toFixed(2)}, f = ${rabbitValue.toFixed(3)}.`,
-        10,
+        6,
     );
 }
 
@@ -270,14 +280,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize hawks at random positions in [lo, hi]",
         "rabbit ← position of the best hawk",
-        "for each iteration: E0 ← 2·rand() - 1; E ← 2·E0·(1 - t/T)",
-        "if |E| ≥ 1: explore around a random hawk and the flock mean",
-        "else if |E| ≥ 0.5: soft besiege around the rabbit",
-        "else: hard besiege around the rabbit using the mean",
+        "for each iteration: E0 ← 2·rand() - 1; E ← 2·E0·(1 - t/T); if |E| ≥ 1 explore around a random hawk and the flock mean, else if |E| ≥ 0.5 soft besiege around the rabbit, else hard besiege using the mean",
         "with probability q, check a dive (leapfrog) position",
         "clamp each candidate to [lo, hi] and evaluate it",
-        "update the rabbit when a hawk improves on it",
-        "repeat until the iteration budget is spent",
+        "update the rabbit when a hawk improves on it; repeat until the iteration budget is spent",
         "done: return the rabbit position",
     ],
 };

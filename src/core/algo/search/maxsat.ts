@@ -86,7 +86,9 @@ function makeCells(
             type: "cell" as const,
             label: `(${clause.map(literalLabel).join(" OR ")})`,
             value: status,
-            state: states.get(id) ?? (status === "sat" ? "sorted" : status === "unsat" ? "error" : "idle"),
+            state:
+                states.get(id) ??
+                (status === "sat" ? "sorted" : status === "unsat" ? "error" : "idle"),
             x: 0,
             y: 0,
             width: 0,
@@ -248,7 +250,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 ),
                 edges: [],
                 description: `Branch: set x${index + 1} = ${value ? "true" : "false"}.`,
-                codeLineNumber: 5,
+                codeLineNumber: 4,
                 layout: "grid",
                 meta: { best, decisions },
             };
@@ -266,13 +268,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(
             n,
             clauses,
-            finalAssignment === null
-                ? assignment
-                : finalAssignment.map((value) => value === 1),
+            finalAssignment === null ? assignment : finalAssignment.map((value) => value === 1),
         ),
         edges: [],
         description: `Done: best is ${best} satisfied clause(s) after ${prunes} prune(s).`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "grid",
         meta: { best, assignment: bestAssignment, prunes, leaves },
     };
@@ -302,8 +302,7 @@ const module: AlgorithmModule = {
         "pick the next unassigned variable x",
         "compute upper bound = clauses not yet falsified",
         "if bound <= best: prune this branch and backtrack",
-        "if all variables assigned: count satisfied clauses and update best",
-        "otherwise branch on x = true, then x = false",
+        "if all variables assigned: count satisfied clauses and update best, otherwise branch on x = true then x = false",
         "done: return the best count and its assignment",
     ],
     education: {

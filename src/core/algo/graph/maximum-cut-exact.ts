@@ -141,7 +141,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield snap(`Exact maximum cut on ${n} vertices and ${pairs.length} edges.`, 0);
     if (n === 0) {
-        yield snap("Empty graph – the maximum cut is 0.", 10, { maxCut: 0 });
+        yield snap("Empty graph – the maximum cut is 0.", 6, { maxCut: 0 });
         return;
     }
 
@@ -159,7 +159,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         return count;
     }
-    yield snap(`Branching order: ${order.map((v) => labels[v]).join(", ")}.`, 1, {
+    yield snap(`Branching order: ${order.map((v) => labels[v]).join(", ")}.`, 0, {
         order: order.map((v) => labels[v] ?? ""),
     });
 
@@ -192,11 +192,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     function* dfs(position: number, cut: number): Generator<VisualFrame, void, unknown> {
         if (position === n) {
-            yield snap(`Complete assignment with cut ${cut}.`, 8, { cut });
+            yield snap(`Complete assignment with cut ${cut}.`, 5, { cut });
             if (cut > best) {
                 best = cut;
                 bestAssignment = [...side];
-                yield snap(`New best cut ${best}.`, 8, { cut, bestCut: best });
+                yield snap(`New best cut ${best}.`, 5, { cut, bestCut: best });
             }
             return;
         }
@@ -204,7 +204,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         // ---- Line 2: the next vertex to branch on. ----
         const v = order[position] as number;
         current = v;
-        yield snap(`Choose next vertex ${labels[v]} (position ${position}).`, 2, {
+        yield snap(`Choose next vertex ${labels[v]} (position ${position}).`, 1, {
             vertex: labels[v] ?? "",
         });
 
@@ -221,34 +221,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             // ---- Lines 3-4: try both sides. ----
             yield snap(
                 `Assign ${labels[v]} to side ${choice} (+${added} cut edges).`,
-                choice === 0 ? 3 : 4,
+                choice === 0 ? 2 : 3,
                 { cut: nextCut, added },
             );
 
             // ---- Line 5: the exact cut so far. ----
-            yield snap(`Cut among assigned vertices is ${nextCut}.`, 5, { cut: nextCut });
+            yield snap(`Cut among assigned vertices is ${nextCut}.`, 2, { cut: nextCut });
 
             // ---- Line 6: the optimistic completion. ----
             const bound = optimisticBound(nextCut);
-            yield snap(`Optimistic bound for this branch: ${bound} (best ${best}).`, 6, {
+            yield snap(`Optimistic bound for this branch: ${bound} (best ${best}).`, 4, {
                 bound,
                 cut: nextCut,
             });
 
             // ---- Line 7: prune or descend. ----
             if (bound > best) {
-                yield snap(`Bound ${bound} beats best ${best} – descend.`, 7, {
+                yield snap(`Bound ${bound} beats best ${best} – descend.`, 4, {
                     bound,
                     cut: nextCut,
                 });
                 yield* dfs(position + 1, nextCut);
             } else {
-                yield snap(`Prune: bound ${bound} ≤ best ${best}.`, 7, { bound, cut: nextCut });
+                yield snap(`Prune: bound ${bound} ≤ best ${best}.`, 4, { bound, cut: nextCut });
             }
 
             // ---- Line 9: undo and try the other side. ----
             side[v] = -1;
-            yield snap(`Backtrack from ${labels[v]}.`, 9, { cut });
+            yield snap(`Backtrack from ${labels[v]}.`, 4, { cut });
         }
         current = -1;
     }
@@ -264,7 +264,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         `Done – maximum cut ${best} with sides {${labels
             .filter((_, v) => side[v] === 0)
             .join(",")}} | {${labels.filter((_, v) => side[v] === 1).join(",")}}.`,
-        10,
+        6,
         { maxCut: best, bestCut: best },
     );
 }
@@ -288,16 +288,12 @@ const module: AlgorithmModule = {
     visualType: "graph",
     run,
     pseudocode: [
-        "read graph G = (V, E)",
-        "order the vertices for branching",
+        "read graph G = (V, E) and order the vertices for branching",
         "choose the next unassigned vertex v",
-        "try assigning v to side 0",
-        "try assigning v to side 1",
-        "update the cut with edges to already assigned neighbors",
-        "bound ← cut + optimistic contribution of the unassigned vertices",
-        "if bound ≤ best, prune this branch",
+        "try assigning v to side 0, updating the cut with edges to assigned neighbors",
+        "try assigning v to side 1, updating the cut with edges to assigned neighbors",
+        "bound ← cut + optimistic contribution; prune this branch if bound ≤ best; undo the assignment and continue",
         "if every vertex is assigned, record the best cut",
-        "undo the assignment and continue",
         "done: report the maximum cut",
     ],
     education: {

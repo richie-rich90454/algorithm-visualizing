@@ -98,6 +98,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     for (let iter = 0; iter < 5 && step < 13; iter += 1) {
         const bad = unsatisfied(assign);
+        yield {
+            stepNumber: step,
+            entities: makeCells(assign),
+            edges: [],
+            description: `Loop check: ${bad.length} unsatisfied clause(s) with ${flips} flip(s) done.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { flips },
+        };
+        step += 1;
         if (bad.length === 0) {
             const done = new Map<string, EntityState>(
                 VARS.map((v) => [v, "sorted"] as [string, EntityState]),
@@ -114,6 +124,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             return;
         }
         const clause = bad[rand() % bad.length] as number[];
+        yield {
+            stepNumber: step,
+            entities: makeCells(assign),
+            edges: [],
+            description: `Picked unsatisfied clause (${clause.join("∨")}) with the seeded generator.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { flips },
+        };
+        step += 1;
         const lit = clause[rand() % clause.length] as number;
         const variable = VARS[Math.abs(lit) - 1] as string;
         assign.set(variable, !(assign.get(variable) as boolean));
@@ -148,7 +168,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(assign),
             edges: [],
             description: `Still ${unsatisfied(assign).length} unsatisfied clause(s) after ${flips} flips; a restart would follow.`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { flips },
         };
@@ -156,25 +176,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "WalkSAT is a stochastic local search for satisfiability. From a complete assignment it repeatedly picks an unsatisfied clause and flips one of its variables, using randomness to escape local minima.",
-        "invariants": [
+        intuition:
+            "WalkSAT is a stochastic local search for satisfiability. From a complete assignment it repeatedly picks an unsatisfied clause and flips one of its variables, using randomness to escape local minima.",
+        invariants: [
             "Every state is a complete truth assignment.",
-            "A flipped variable belongs to the chosen unsatisfied clause."
+            "A flipped variable belongs to the chosen unsatisfied clause.",
         ],
-        "correctness": "WalkSAT is incomplete: it finds a satisfying assignment if the random walk reaches one, but it can stall and need restarts. Each step is a legal local repair of an unsatisfied clause.",
-        "complexityRationale": "A bounded run of f flips each scanning c clauses costs O(f * c) time; only the current assignment is stored, O(n) space.",
-        "uses": [
+        correctness:
+            "WalkSAT is incomplete: it finds a satisfying assignment if the random walk reaches one, but it can stall and need restarts. Each step is a legal local repair of an unsatisfied clause.",
+        complexityRationale:
+            "A bounded run of f flips each scanning c clauses costs O(f * c) time; only the current assignment is stored, O(n) space.",
+        uses: [
             "Finding satisfying assignments heuristically",
             "Local search on constraint problems",
-            "Baseline for comparing systematic SAT solvers"
+            "Baseline for comparing systematic SAT solvers",
         ],
-        "references": [
+        references: [
             "Selman, Kautz, and Cohen, Local Search Strategies for Satisfiability Testing, DIMACS Series, 1996",
-            "Biere et al., Handbook of Satisfiability, IOS Press, 2009"
+            "Biere et al., Handbook of Satisfiability, IOS Press, 2009",
         ],
-        "workedExample": "Starting all false on a four-clause formula, pick the first unsatisfied clause with the seeded generator and flip one of its three variables; repeat until all clauses are satisfied or the flip budget runs out."
+        workedExample:
+            "Starting all false on a four-clause formula, pick the first unsatisfied clause with the seeded generator and flip one of its three variables; repeat until all clauses are satisfied or the flip budget runs out.",
     },
     id: "walksat-search",
     name: "WalkSAT Search",
@@ -188,8 +211,7 @@ const module: AlgorithmModule = {
         "while unsatisfied clauses remain and flips are left",
         "pick a random unsatisfied clause with the seeded generator",
         "flip a random variable inside that clause and count the flip",
-        "if every clause is satisfied: return the assignment as SAT",
-        "done: return SAT assignment or report restart would follow",
+        "done: return the SAT assignment or report that a restart would follow",
     ],
 };
 

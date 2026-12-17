@@ -88,7 +88,11 @@ function makeRng(seed: number): () => number {
     };
 }
 
-function makeBars(spins: number[], fit: number[], states: Map<number, EntityState> = new Map()): VisualEntity[] {
+function makeBars(
+    spins: number[],
+    fit: number[],
+    states: Map<number, EntityState> = new Map(),
+): VisualEntity[] {
     return spins.map((spin, index) => ({
         id: `bar-${index}`,
         type: "bar" as const,
@@ -141,14 +145,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let fit = fitness(spins);
-    yield emit(fit, new Map(), `Start from a random configuration with energy ${current.toFixed(3)}.`, 0, {});
+    yield emit(
+        fit,
+        new Map(),
+        `Start from a random configuration with energy ${current.toFixed(3)}.`,
+        0,
+        {},
+    );
 
     // Precompute the rank weights once.
     const weights = Array.from({ length: SPINS }, (_, index) => Math.pow(index + 1, -tau));
     const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
 
     for (let iteration = 0; iteration < steps; iteration += 1) {
-        yield emit(fit, new Map(), `Step ${iteration + 1}: refine the worst part of the configuration.`, 1, {});
+        yield emit(
+            fit,
+            new Map(),
+            `Step ${iteration + 1}: refine the worst part of the configuration.`,
+            1,
+            {},
+        );
 
         fit = fitness(spins);
         const worst = fit.indexOf(Math.max(...fit));
@@ -156,7 +172,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             fit,
             new Map<number, EntityState>([[worst, "comparing"]]),
             `Compute local fitness; spin ${worst} contributes the most (${(fit[worst] as number).toFixed(3)}).`,
-            2,
+            1,
             { worst },
         );
 
@@ -169,7 +185,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             fit,
             rankStates,
             `Rank the spins from worst (rank 1) to best (rank ${SPINS}).`,
-            3,
+            2,
             { ranking: ranked.join(",") },
         );
 
@@ -185,7 +201,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             fit,
             new Map<number, EntityState>([[chosen, "pivot"]]),
             `Power-law draw picks rank ${chosenRank + 1}: flip spin ${chosen}.`,
-            4,
+            3,
             { chosen, chosenRank: chosenRank + 1 },
         );
 
@@ -203,13 +219,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             fit,
             new Map<number, EntityState>([[chosen, "swapped"]]),
             `Flip it: energy is now ${current.toFixed(3)}${improved ? " – a new best" : ""}.`,
-            5,
+            4,
             { improved },
         );
     }
 
     fit = fitness(spins);
-    yield emit(fit, new Map(), `Done: lowest energy seen was ${best.toFixed(3)}.`, 6, {
+    yield emit(fit, new Map(), `Done: lowest energy seen was ${best.toFixed(3)}.`, 5, {
         bestSpins: bestSpins.join(","),
     });
 }
@@ -225,8 +241,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start from a random spin assignment and evaluate its energy",
-        "repeat for a fixed number of steps:",
-        "  fitness[i] ← s[i] · Σ[j] J[i][j]·s[j]",
+        "repeat for a fixed number of steps: fitness[i] ← s[i] · Σ[j] J[i][j]·s[j]",
         "  rank the spins from worst to best fitness",
         "  pick rank k with probability ∝ k^(−τ)",
         "  flip spin s[k] and update the energy",

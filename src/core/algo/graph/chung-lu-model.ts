@@ -140,10 +140,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 degree[i] = (degree[i] ?? 0) + 1;
                 degree[j] = (degree[j] ?? 0) + 1;
                 candidate = null;
-                yield snap(`r < p – add the edge ${labels[i]}–${labels[j]}.`, 5, { accepted: true });
+                yield snap(`r < p – add the edge ${labels[i]}–${labels[j]}.`, 5, {
+                    accepted: true,
+                });
             } else {
                 candidateState = "error";
-                yield snap(`r ≥ p – leave ${labels[i]} and ${labels[j]} unconnected.`, 6, {
+                yield snap(`r ≥ p – leave ${labels[i]} and ${labels[j]} unconnected.`, 5, {
                     accepted: false,
                 });
             }
@@ -152,7 +154,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     candidate = null;
     const degrees = degree.map((d, i) => `${labels[i]}:${d}`).join(", ");
-    yield snap(`Done – ${accepted.length} edges sampled; degrees {${degrees}}.`, 7, {
+    yield snap(`Done – ${accepted.length} edges sampled; degrees {${degrees}}.`, 6, {
         degrees: [...degree],
         edgeCount: accepted.length,
     });
@@ -197,8 +199,7 @@ const module: AlgorithmModule = {
         "for every unordered pair i < j",
         "  p ← min(1, w_i · w_j / W)",
         "  draw r uniformly from [0, 1)",
-        "  if r < p, add the edge i–j",
-        "  otherwise leave i and j unconnected",
+        "  if r < p, add the edge i–j, otherwise leave i and j unconnected",
         "done: report the sampled graph and its realized degrees",
     ],
 };

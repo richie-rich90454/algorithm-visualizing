@@ -74,10 +74,14 @@ function fitnessOf(bits: string, target: string): number {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { target?: string; populationSize?: number; generations?: number } | null) ?? {};
-    const target = typeof task.target === "string" && task.target.length > 0 ? task.target : "101101";
-    const size = typeof task.populationSize === "number" ? Math.max(2, Math.floor(task.populationSize)) : 8;
-    const generations = typeof task.generations === "number" ? Math.max(1, Math.floor(task.generations)) : 6;
+    const task =
+        (input as { target?: string; populationSize?: number; generations?: number } | null) ?? {};
+    const target =
+        typeof task.target === "string" && task.target.length > 0 ? task.target : "101101";
+    const size =
+        typeof task.populationSize === "number" ? Math.max(2, Math.floor(task.populationSize)) : 8;
+    const generations =
+        typeof task.generations === "number" ? Math.max(1, Math.floor(task.generations)) : 6;
     const bits = target.length;
 
     let seed = 123456789;
@@ -126,17 +130,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let g = 0; g < generations; g += 1) {
         generation = g;
-        yield frame(`Generation ${g}: repeat the evaluate-select-estimate-sample cycle.`, 6);
+        yield frame(`Generation ${g}: repeat the evaluate-select-estimate-sample cycle.`, 1);
 
-        const scored = population.map((bitsValue, index) => ({ bits: bitsValue, index, fitness: fitnessOf(bitsValue, target) }));
+        const scored = population.map((bitsValue, index) => ({
+            bits: bitsValue,
+            index,
+            fitness: fitnessOf(bitsValue, target),
+        }));
         evaluations += scored.length;
-        yield frame(`Evaluate all ${size} individuals against target ${target}.`, 1);
+        yield frame(`Evaluate all ${size} individuals against target ${target}.`, 2);
 
         const ranked = [...scored].sort((a, b) => b.fitness - a.fitness || a.index - b.index);
         const keep = Math.max(1, Math.floor(size / 2));
         const selected = ranked.slice(0, keep);
         const selectedRows = new Set(selected.map((entry) => entry.index));
-        yield frame(`Select the top ${keep} individuals for the model.`, 2, { selectedRows }, { selected: selected.map((e) => e.index) });
+        yield frame(
+            `Select the top ${keep} individuals for the model.`,
+            3,
+            { selectedRows },
+            { selected: selected.map((e) => e.index) },
+        );
 
         probabilities = Array.from({ length: bits }, (_, col) => {
             const ones = selected.filter((entry) => entry.bits[col] === "1").length;
@@ -153,19 +166,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         population = [
             elite,
             ...Array.from({ length: size - 1 }, () =>
-                Array.from({ length: bits }, (_, col) => (random() < (probabilities[col] ?? 0.5) ? "1" : "0")).join(""),
+                Array.from({ length: bits }, (_, col) =>
+                    random() < (probabilities[col] ?? 0.5) ? "1" : "0",
+                ).join(""),
             ),
         ];
         yield frame(`Sample ${size - 1} new individuals from the model.`, 4, { sampled: true });
 
         population[0] = elite;
-        yield frame(`Elitism: keep ${elite} (fitness ${fitnessOf(elite, target)}).`, 5, { bestRow: 0 });
+        yield frame(`Elitism: keep ${elite} (fitness ${fitnessOf(elite, target)}).`, 4, {
+            bestRow: 0,
+        });
     }
 
-    const finalBest = [...population].sort((a, b) => fitnessOf(b, target) - fitnessOf(a, target))[0] ?? "";
+    const finalBest =
+        [...population].sort((a, b) => fitnessOf(b, target) - fitnessOf(a, target))[0] ?? "";
     yield frame(
         `Done: best string ${finalBest} scores ${fitnessOf(finalBest, target)} of ${bits} after ${evaluations} evaluations.`,
-        7,
+        5,
         { bestRow: population.indexOf(finalBest) },
         { best: finalBest },
     );
@@ -204,12 +222,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize a population of P random bit strings of length L",
-        "evaluate each individual's fitness against the target",
-        "select the fittest half of the population",
-        "estimate each bit's probability among the selected individuals",
-        "sample a new population from those probabilities",
-        "keep the best individual unchanged (elitism)",
-        "repeat for G generations",
+        "repeat for G generations:",
+        "  evaluate each individual's fitness against the target",
+        "  select the fittest half of the population",
+        "  estimate each bit's probability and sample a new population from them, keeping the best individual unchanged (elitism)",
         "done: return the best individual found",
     ],
 };

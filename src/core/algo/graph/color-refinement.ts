@@ -25,7 +25,16 @@
  */
 import type { AlgorithmModule, EntityState, VisualEdge, VisualEntity, VisualFrame } from "@/types";
 
-const PALETTE: EntityState[] = ["unvisited", "active", "comparing", "sorted", "path", "swapped", "highlight", "unvisited"];
+const PALETTE: EntityState[] = [
+    "unvisited",
+    "active",
+    "comparing",
+    "sorted",
+    "path",
+    "swapped",
+    "highlight",
+    "unvisited",
+];
 
 function undirected(adjacency: Record<string, string[]>): Map<string, Set<string>> {
     const graph = new Map<string, Set<string>>();
@@ -106,12 +115,14 @@ function buildEntities(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { graph?: Record<string, string[]> } | null) ?? {};
-    const graph = undirected(task.graph ?? {
-        A: ["B"],
-        B: ["A", "C"],
-        C: ["B", "D"],
-        D: ["C"],
-    });
+    const graph = undirected(
+        task.graph ?? {
+            A: ["B"],
+            B: ["A", "C"],
+            C: ["B", "D"],
+            D: ["C"],
+        },
+    );
     const vertices = [...graph.keys()];
     let step = 0;
 
@@ -130,7 +141,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description,
             codeLineNumber,
             layout: "graph",
-            meta: { vertices: vertices.length, edges: built.edges.length, iteration, classes: new Set(colors).size, stable, colors: [...colors] },
+            meta: {
+                vertices: vertices.length,
+                edges: built.edges.length,
+                iteration,
+                classes: new Set(colors).size,
+                stable,
+                colors: [...colors],
+            },
         };
     };
 
@@ -143,22 +161,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield emit(colors, "Start with every vertex in one color class.", 0, 0, false);
     step += 1;
 
+    let lastIteration = 0;
     for (let iteration = 1; iteration <= vertices.length; iteration += 1) {
+        lastIteration = iteration;
+        yield emit(
+            colors,
+            `Round ${iteration}: building signatures from the current colors.`,
+            1,
+            iteration,
+            false,
+        );
+        step += 1;
         const next = refine(graph, colors);
         const stable = samePartition(colors, next);
         colors = next;
         yield emit(
             colors,
-            stable
-                ? `Round ${iteration}: the partition is stable with ${new Set(colors).size} color classes.`
-                : `Round ${iteration}: signatures split the vertices into ${new Set(colors).size} color classes.`,
-            stable ? 5 : 3,
+            `Round ${iteration}: regrouped the vertices into ${new Set(colors).size} color class(es).`,
+            2,
+            iteration,
+            stable,
+        );
+        step += 1;
+        yield emit(
+            colors,
+            stable ? "Partition unchanged - stopping." : "Partition changed - another round.",
+            stable ? 4 : 3,
             iteration,
             stable,
         );
         step += 1;
         if (stable) break;
     }
+    yield emit(
+        colors,
+        `Stable partition: ${new Set(colors).size} color class(es) after ${lastIteration} round(s).`,
+        5,
+        lastIteration,
+        true,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -195,11 +236,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "give every vertex the same initial color",
-        "for each vertex build a signature from its color and sorted neighbor colors",
+        "build each vertex's signature from its color and sorted neighbor colors",
         "assign equal signatures the same new color",
         "compare the new partition with the previous one",
-        "if the partition did not change, stop",
-        "otherwise repeat with the new colors",
+        "stop when the partition no longer changes",
         "done: report the stable color classes",
     ],
 };

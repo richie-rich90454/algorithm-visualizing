@@ -92,16 +92,33 @@ function findBridges(nodes: string[], edges: Edge[]): Set<string> {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { vertices?: Array<string | number>; edges?: Array<[string | number, string | number]> } | null) ?? {};
+    const task =
+        (input as {
+            vertices?: Array<string | number>;
+            edges?: Array<[string | number, string | number]>;
+        } | null) ?? {};
     const vertices = (task.vertices ?? [0, 1, 2, 3, 4, 5]).map((v) => String(v));
-    const incoming: Array<[string, string]> = (task.edges ?? [
-        [0, 1], [1, 2], [2, 0], [2, 3], [3, 4], [4, 5], [5, 3],
-    ]).map(([a, b]) => [String(a), String(b)]);
+    const incoming: Array<[string, string]> = (
+        task.edges ?? [
+            [0, 1],
+            [1, 2],
+            [2, 0],
+            [2, 3],
+            [3, 4],
+            [4, 5],
+            [5, 3],
+        ]
+    ).map(([a, b]) => [String(a), String(b)]);
 
     let step = 0;
     const current: Edge[] = [];
 
-    const frame = (description: string, newestId: string, bridges: Set<string>, codeLineNumber: number): VisualFrame => {
+    const frame = (
+        description: string,
+        newestId: string,
+        bridges: Set<string>,
+        codeLineNumber: number,
+    ): VisualFrame => {
         const entities: VisualEntity[] = vertices.map((label) => ({
             id: `node-${label}`,
             type: "node" as const,
@@ -139,6 +156,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const id = `edge-${a}-${b}`;
         current.push({ id, u: a, v: b });
         const bridges = findBridges(vertices, current);
+        yield frame(
+            `Incoming edge ${a}-${b} inserted; ${current.length} edge(s) in the graph.`,
+            id,
+            bridges,
+            1,
+        );
+        yield frame(`Low-link DFS over the ${current.length} current edge(s).`, id, bridges, 2);
         const isBridge = bridges.has(id);
         yield frame(
             `Inserted ${a}-${b}; it ${isBridge ? "is" : "is not"} a bridge. ${bridges.size} bridge(s) now.`,
@@ -153,8 +177,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         `After ${current.length} insertions, ${finalBridges.size} bridge(s) remain.`,
         "",
         finalBridges,
-        5,
+        4,
     );
+    yield frame(`Done: final bridge set has ${finalBridges.size} edge(s).`, "", finalBridges, 4);
 }
 
 const module: AlgorithmModule = {
@@ -188,18 +213,24 @@ const module: AlgorithmModule = {
     complexity: { time: "O(E (V + E))", space: "O(V + E)" },
     defaultInput: {
         vertices: [0, 1, 2, 3, 4, 5],
-        edges: [[0, 1], [1, 2], [2, 0], [2, 3], [3, 4], [4, 5], [5, 3]],
+        edges: [
+            [0, 1],
+            [1, 2],
+            [2, 0],
+            [2, 3],
+            [3, 4],
+            [4, 5],
+            [5, 3],
+        ],
     },
     visualType: "graph",
     run,
     pseudocode: [
         "start with all vertices and no edges",
-        "for each incoming edge in arrival order",
-        "insert the edge into the current graph",
+        "for each incoming edge in arrival order, insert it into the current graph",
         "run a low-link DFS over the current edge set",
         "mark a tree edge as a bridge when its child cannot reach an ancestor",
-        "report the bridge set after this insertion",
-        "done: the final graph's bridge set is displayed",
+        "done: report the bridge set after each insertion",
     ],
 };
 

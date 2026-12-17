@@ -38,7 +38,7 @@ interface ImInput {
 type Rng = () => number;
 
 function makeRng(seed: number): Rng {
-    let state = (seed >>> 0) || 1;
+    let state = seed >>> 0 || 1;
     return () => {
         state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
         return state / 4294967296;
@@ -85,7 +85,11 @@ function estimate(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ImInput | null) ?? {};
     const graph: Record<string, Array<[string, number]>> = task.graph ?? {
-        A: [["B", 0.6], ["C", 0.6], ["D", 0.6]],
+        A: [
+            ["B", 0.6],
+            ["C", 0.6],
+            ["D", 0.6],
+        ],
         B: [["E", 0.4]],
         C: [["F", 0.4]],
         D: [["G", 0.4]],
@@ -148,10 +152,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { k, samples, chosen: [...chosen], candidate, ...extra },
     });
 
-    yield frame(`Greedy influence maximization: choose ${k} seed(s) under ${samples} cascade sample(s) each.`, 0, "", new Set(), new Set());
+    yield frame(
+        `Greedy influence maximization: choose ${k} seed(s) under ${samples} cascade sample(s) each.`,
+        0,
+        "",
+        new Set(),
+        new Set(),
+    );
     step += 1;
 
     for (let s = 0; s < k; s += 1) {
+        yield frame(
+            `Selection ${s + 1} of ${k}: estimating marginal gains.`,
+            1,
+            "",
+            new Set(),
+            new Set(),
+            {
+                selection: s + 1,
+            },
+        );
+        step += 1;
         let bestNode = "";
         let bestGain = -1;
         let bestSample = { active: new Set<string>(), usedEdges: new Set<string>() };
@@ -179,6 +200,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (!bestNode) {
             break;
         }
+        yield frame(
+            `Best candidate ${bestNode} has the largest estimated gain ${bestGain.toFixed(2)}.`,
+            3,
+            bestNode,
+            bestSample.active,
+            bestSample.usedEdges,
+            { selection: s + 1, bestGain },
+        );
+        step += 1;
         chosen.push(bestNode);
         yield frame(
             `Selected ${bestNode} as seed ${s + 1}; estimated spread ${bestGain.toFixed(2)}.`,
@@ -192,6 +222,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const final = estimate(graph, chosen, samples, seed + 9999);
+    yield frame(
+        `Stopped after ${chosen.length} of ${k} requested seed(s).`,
+        5,
+        "",
+        new Set(),
+        new Set(),
+        {
+            chosen,
+        },
+    );
+    step += 1;
     yield frame(
         `Chosen seeds ${chosen.join(", ") || "none"} reach about ${final.average.toFixed(2)} node(s) on average.`,
         6,

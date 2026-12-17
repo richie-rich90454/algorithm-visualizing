@@ -253,7 +253,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         resetNodes();
         resetEdges();
-        yield snap(`Restore ${edge.from} → ${edge.to}; continue with the next edge.`, 6, {
+        yield snap(`Restore ${edge.from} → ${edge.to}; continue with the next edge.`, 5, {
             edge: id,
             sccCount: baseCount,
         });
@@ -268,7 +268,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         strong.length === 0
             ? "Done: no strong bridges – every edge has a replacement route."
             : `Done: ${strong.length} strong bridge(s) – ${strong.join(", ")}.`,
-        7,
+        6,
         { strongCount: strong.length, strongBridges: strong, sccCount: baseCount },
     );
 }
@@ -321,8 +321,7 @@ const module: AlgorithmModule = {
         "for each edge e = (u, v) of G",
         "remove e from G",
         "recompute the strongly connected components",
-        "if their number increased, mark e as a strong bridge",
-        "restore e before testing the next edge",
+        "if their number increased, mark e as a strong bridge, then restore e before testing the next edge",
         "done: report every edge whose loss breaks strong connectivity",
     ],
 };

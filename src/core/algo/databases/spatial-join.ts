@@ -103,7 +103,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const events: Event[] = [
         ...r.map((rect, index) => ({ rect, relation: "R" as const, index })),
         ...s.map((rect, index) => ({ rect, relation: "S" as const, index })),
-    ].sort((a, b) => a.rect.x - b.rect.x || (a.relation === b.relation ? a.index - b.index : a.relation === "R" ? -1 : 1));
+    ].sort(
+        (a, b) =>
+            a.rect.x - b.rect.x ||
+            (a.relation === b.relation ? a.index - b.index : a.relation === "R" ? -1 : 1),
+    );
     const active: Event[] = [];
     const pairs: string[] = [];
     let current: Event | null = null;
@@ -125,9 +129,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ];
         rows.forEach(([relation, rects], row) => {
             rects.forEach((rect, index) => {
-                const isActive = active.some((event) => event.relation === relation && event.index === index);
+                const isActive = active.some(
+                    (event) => event.relation === relation && event.index === index,
+                );
                 const isCurrent = current?.relation === relation && current.index === index;
-                const state: EntityState = isCurrent ? "comparing" : isActive ? "highlight" : "idle";
+                const state: EntityState = isCurrent
+                    ? "comparing"
+                    : isActive
+                      ? "highlight"
+                      : "idle";
                 entities.push({
                     id: `${relation}-${index}`,
                     type: "cell",
@@ -138,7 +148,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     y: rect.y,
                     width: rect.w,
                     height: rect.h,
-                    metadata: { row, col: index, relation, x: rect.x, y: rect.y, w: rect.w, h: rect.h },
+                    metadata: {
+                        row,
+                        col: index,
+                        relation,
+                        x: rect.x,
+                        y: rect.y,
+                        w: rect.w,
+                        h: rect.h,
+                    },
                 });
             });
         });
@@ -186,7 +204,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (position >= 0) active.splice(position, 1);
         }
         if (expired.length > 0) {
-            yield frame(`Drop expired rectangle(s) ${expired.map(label).join(", ")} from the active set.`, 3);
+            yield frame(
+                `Drop expired rectangle(s) ${expired.map(label).join(", ")} from the active set.`,
+                3,
+            );
         }
 
         for (const other of active.filter((candidate) => candidate.relation !== event.relation)) {
@@ -202,11 +223,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         active.push(event);
-        yield frame(`Insert ${label(event)} into the active set.`, 6);
+        yield frame(`Insert ${label(event)} into the active set.`, 2);
     }
 
     current = null;
-    yield frame(`Done: ${pairs.length} intersecting pair(s): ${pairs.join(", ")}.`, 7, {
+    yield frame(`Done: ${pairs.length} intersecting pair(s): ${pairs.join(", ")}.`, 6, {
         pairCount: pairs.length,
     });
 }
@@ -222,11 +243,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read relations R and S of axis-aligned rectangles",
         "tag each rectangle with its relation and sort all by left x",
-        "sweep left to right with an active set of rectangles",
+        "sweep left to right with an active set, inserting each rectangle as it starts",
         "before the current rectangle, drop active rectangles whose right edge is at or left of the sweep line",
         "for the current rectangle, compare against each active rectangle of the other relation",
         "if the x and y intervals overlap, emit the pair",
-        "insert the current rectangle into the active set",
         "done: the emitted pairs are exactly the intersecting cross-relation pairs",
     ],
     education: {

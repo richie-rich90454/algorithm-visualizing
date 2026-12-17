@@ -44,7 +44,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         C: ["B", "D"],
         D: ["C"],
     };
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const labels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const vertices = labels.length > 0 ? labels : ["A"];
     const nodes = makeGraphNodes(vertices);
     const edges = makeGraphEdges(adjacency);
@@ -173,7 +175,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             usedLabel[candidate] = true;
             for (const [, d] of diffs) usedDiff[d] = true;
             setN(v, "sorted");
-            yield snap(`Keep label ${candidate} on ${v}.`, 5, { accepted: candidate });
+            yield snap(`Keep label ${candidate} on ${v}.`, 4, { accepted: candidate });
             step += 1;
 
             if (yield* search(index + 1)) return true;
@@ -194,14 +196,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const v of vertices) setN(v, "sorted");
         yield snap(
             `Graceful labeling: ${vertices.map((v) => `${v}=${(solution as Record<string, number>)[v]}`).join(", ")}.`,
-            6,
+            5,
             {
                 graceful: true,
                 labeling: vertices.map((v) => (solution as Record<string, number>)[v]).join(","),
             },
         );
     } else {
-        yield snap("No graceful labeling exists for this graph.", 6, { graceful: false });
+        yield snap("No graceful labeling exists for this graph.", 5, { graceful: false });
     }
 }
 
@@ -244,8 +246,7 @@ const module: AlgorithmModule = {
         "assign labels to vertices one at a time",
         "for the next vertex, try each unused label from 0 to m",
         "compute the difference for each edge to an already labeled neighbor",
-        "reject the label if a difference repeats or is zero",
-        "otherwise keep the label and continue with the next vertex",
+        "reject the label if a difference repeats or is zero, otherwise keep it and continue with the next vertex",
         "done: report a complete graceful labeling, or none",
     ],
 };

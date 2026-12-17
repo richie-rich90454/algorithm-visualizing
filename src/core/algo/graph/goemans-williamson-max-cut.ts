@@ -27,7 +27,7 @@ function normalized(input: WeightedAdj): Record<string, Array<[string, number]>>
 }
 
 function makeRng(seed: number): () => number {
-    let s = (seed >>> 0) || 1;
+    let s = seed >>> 0 || 1;
     return () => {
         s = (s * 1664525 + 1013904223) >>> 0;
         return s / 0x100000000;
@@ -35,20 +35,48 @@ function makeRng(seed: number): () => number {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { graph?: WeightedAdj; samples?: number; seed?: number; rounds?: number } | null) ?? {};
+    const task =
+        (input as {
+            graph?: WeightedAdj;
+            samples?: number;
+            seed?: number;
+            rounds?: number;
+        } | null) ?? {};
     const graph = normalized(
         task.graph ?? {
-            A: [["B", 1], ["E", 2]],
-            B: [["A", 1], ["C", 1]],
-            C: [["B", 1], ["D", 2]],
-            D: [["C", 2], ["E", 1]],
-            E: [["D", 1], ["A", 2]],
+            A: [
+                ["B", 1],
+                ["E", 2],
+            ],
+            B: [
+                ["A", 1],
+                ["C", 1],
+            ],
+            C: [
+                ["B", 1],
+                ["D", 2],
+            ],
+            D: [
+                ["C", 2],
+                ["E", 1],
+            ],
+            E: [
+                ["D", 1],
+                ["A", 2],
+            ],
         },
     );
     const samples = Math.max(1, Math.min(600, Math.floor(task.samples ?? 24)));
     const rounds = Math.max(1, Math.min(30, Math.floor(task.rounds ?? 12)));
     const rng = makeRng(task.seed ?? 7);
-    const labels = [...new Set([...Object.keys(graph), ...Object.values(graph).flat().map((p) => p[0])])].sort();
+    const labels = [
+        ...new Set([
+            ...Object.keys(graph),
+            ...Object.values(graph)
+                .flat()
+                .map((p) => p[0]),
+        ]),
+    ].sort();
     const n = labels.length;
     const indexOf = new Map(labels.map((label, i) => [label, i]));
 
@@ -113,21 +141,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     if (n === 0 || edges.length === 0) {
-        yield makeFrame(
-            new Map(),
-            new Map(),
-            "Empty graph - the maximum cut is empty.",
-            0,
-            { bestCut: 0, totalWeight, sdpValue: 0, expectedCut: 0, meanCut: 0, sides: [] },
-        );
+        yield makeFrame(new Map(), new Map(), "Empty graph - the maximum cut is empty.", 0, {
+            bestCut: 0,
+            totalWeight,
+            sdpValue: 0,
+            expectedCut: 0,
+            meanCut: 0,
+            sides: [],
+        });
         return;
     }
 
     yield makeFrame(
         new Map(),
         new Map(),
-        `Assigning ${n} vertices unit vectors for the vector-program relaxation.`,
-        2,
+        `Built ${edges.length} weighted edge(s) over ${n} vertices.`,
+        0,
+        { bestCut: 0, totalWeight, sdpValue: 0, expectedCut: 0, meanCut: 0, sides: [] },
+    );
+    step += 1;
+    yield makeFrame(
+        new Map(),
+        new Map(),
+        `Assigned ${n} vertices random unit vectors for the vector-program relaxation.`,
+        1,
         { bestCut: 0, totalWeight, sdpValue: 0, expectedCut: 0, meanCut: 0, sides: [] },
     );
     step += 1;
@@ -156,12 +193,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 new Map(labels.map((_, i) => [i, "active" as EntityState])),
                 new Map(),
                 `Vector-program local search round ${round}: neighbors are pushed to opposite sides.`,
-                3,
-                { bestCut: 0, totalWeight, sdpValue: 0, expectedCut: 0, meanCut: 0, sides: [], round },
+                2,
+                {
+                    bestCut: 0,
+                    totalWeight,
+                    sdpValue: 0,
+                    expectedCut: 0,
+                    meanCut: 0,
+                    sides: [],
+                    round,
+                },
             );
             step += 1;
         }
     }
+
+    yield makeFrame(
+        new Map(labels.map((_, i) => [i, "active" as EntityState])),
+        new Map(),
+        `Local search finished after ${rounds} round(s), renormalizing every move to unit length.`,
+        3,
+        { bestCut: 0, totalWeight, sdpValue: 0, expectedCut: 0, meanCut: 0, sides: [] },
+    );
+    step += 1;
 
     const dot = (a: number, b: number): number =>
         Math.max(-1, Math.min(1, vectors[a]!.x * vectors[b]!.x + vectors[a]!.y * vectors[b]!.y));
@@ -169,7 +223,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let expectedCut = 0;
     for (const e of edges) {
         const d = dot(e.i, e.j);
-        sdpValue += e.w * (1 - d) / 2;
+        sdpValue += (e.w * (1 - d)) / 2;
         expectedCut += (e.w * Math.acos(d)) / Math.PI;
     }
 
@@ -196,8 +250,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             bestSides = sides;
         }
         if (s % reportEvery === 0) {
+            yield makeFrame(
+                new Map(),
+                new Map(),
+                `Draw random hyperplane ${s + 1} through the origin.`,
+                4,
+                {
+                    bestCut,
+                    totalWeight,
+                    sdpValue,
+                    expectedCut,
+                    meanCut: cutSum / (s + 1),
+                    sides,
+                    sample: s + 1,
+                },
+            );
+            step += 1;
             const nodeStates = new Map<number, EntityState>(
-                sides.map((side, i) => [i, side === 1 ? "sorted" : "visited" as EntityState]),
+                sides.map((side, i) => [i, side === 1 ? "sorted" : ("visited" as EntityState)]),
             );
             yield makeFrame(
                 nodeStates,
@@ -225,7 +295,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield makeFrame(
         new Map<number, EntityState>(
-            bestSides.map((side, i) => [i, side === 1 ? "sorted" : "visited" as EntityState]),
+            bestSides.map((side, i) => [i, side === 1 ? "sorted" : ("visited" as EntityState)]),
+        ),
+        bestEdgeStates,
+        `Kept the heaviest cut seen: weight ${bestCut} of ${totalWeight}.`,
+        6,
+        {
+            bestCut,
+            totalWeight,
+            sdpValue,
+            expectedCut,
+            meanCut: cutSum / samples,
+            sides: bestSides,
+            samples,
+        },
+    );
+    step += 1;
+    yield makeFrame(
+        new Map<number, EntityState>(
+            bestSides.map((side, i) => [i, side === 1 ? "sorted" : ("visited" as EntityState)]),
         ),
         bestEdgeStates,
         `Goemans-Williamson found a cut of weight ${bestCut} of ${totalWeight} after ${samples} hyperplanes.`,
@@ -273,11 +361,26 @@ const module: AlgorithmModule = {
     complexity: { time: "O(rounds·E + samples·E)", space: "O(V + E)" },
     defaultInput: {
         graph: {
-            A: [["B", 1], ["E", 2]],
-            B: [["A", 1], ["C", 1]],
-            C: [["B", 1], ["D", 2]],
-            D: [["C", 2], ["E", 1]],
-            E: [["D", 1], ["A", 2]],
+            A: [
+                ["B", 1],
+                ["E", 2],
+            ],
+            B: [
+                ["A", 1],
+                ["C", 1],
+            ],
+            C: [
+                ["B", 1],
+                ["D", 2],
+            ],
+            D: [
+                ["C", 2],
+                ["E", 1],
+            ],
+            E: [
+                ["D", 1],
+                ["A", 2],
+            ],
         },
         samples: 24,
         seed: 7,

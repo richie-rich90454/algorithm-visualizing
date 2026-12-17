@@ -202,9 +202,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             rank,
             { best },
         );
-        yield snap(`The minimum is achieved by extending with ${labels[bestVertex]}.`, 5, subset, rank, {
-            bestVertex: labels[bestVertex],
-        });
+        yield snap(
+            `The minimum is achieved by extending with ${labels[bestVertex]}.`,
+            4,
+            subset,
+            rank,
+            {
+                bestVertex: labels[bestVertex],
+            },
+        );
     }
 
     const ordering: string[] = [];
@@ -236,7 +242,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 })),
         ),
         description: `Done: linear rank-width ${width} with ordering ${ordering.join(" -> ")}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "graph",
         meta: { width, ordering },
     };
@@ -255,8 +261,7 @@ const module: AlgorithmModule = {
         "for each vertex subset S in increasing size",
         "form the cut matrix between S and its complement",
         "compute its rank over GF(2)",
-        "dp[S] = min over v in S of max(dp[S - v], rank)",
-        "remember the vertex that achieved the minimum",
+        "dp[S] = min over v in S of max(dp[S - v], rank), remembering the vertex that achieved it",
         "done: reconstruct the ordering and report the minimum width",
     ],
     education: {

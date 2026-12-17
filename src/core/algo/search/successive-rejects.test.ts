@@ -84,6 +84,6 @@ describe("SuccessiveRejects", () => {
 
     it("references every pseudocode line on the default input", () => {
         const used = new Set(collect(mod.defaultInput).map((frame) => frame.codeLineNumber));
-        expect([...used].sort((a, b) => (a as number) - (b as number))).toEqual([0, 1, 2, 3, 4, 5, 6]);
+        expect([...used].sort((a, b) => (a as number) - (b as number))).toEqual([0, 1, 2, 3, 4, 5]);
     });
 });

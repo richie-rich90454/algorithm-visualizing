@@ -81,15 +81,19 @@ function makeBars(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        n?: number;
-        colors?: number;
-        edges?: Array<[number, number, number]>;
-        unary?: number[][];
-    } | null) ?? {};
+    const task =
+        (input as {
+            n?: number;
+            colors?: number;
+            edges?: Array<[number, number, number]>;
+            unary?: number[][];
+        } | null) ?? {};
 
     const n = Math.max(1, Math.min(8, Math.floor(typeof task.n === "number" ? task.n : 5)));
-    const colors = Math.max(1, Math.min(4, Math.floor(typeof task.colors === "number" ? task.colors : 3)));
+    const colors = Math.max(
+        1,
+        Math.min(4, Math.floor(typeof task.colors === "number" ? task.colors : 3)),
+    );
     const rawEdges = Array.isArray(task.edges)
         ? task.edges
         : ([
@@ -117,7 +121,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const unary: number[][] = [];
     for (let i = 0; i < n; i += 1) {
         const row = Array.isArray(task.unary?.[i]) ? (task.unary?.[i] as number[]) : [];
-        unary.push(Array.from({ length: colors }, (_, c) => (Number.isFinite(row[c]) ? (row[c] as number) : (i * 7 + c * 3) % 5)));
+        unary.push(
+            Array.from({ length: colors }, (_, c) =>
+                Number.isFinite(row[c]) ? (row[c] as number) : (i * 7 + c * 3) % 5,
+            ),
+        );
     }
 
     let step = 0;
@@ -157,19 +165,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield snap("Read the variables, the color domains, and the unary and edge costs.", 0, n, -1, new Map(), {
+    yield snap(
+        "Read the variables, the color domains, and the unary and edge costs.",
+        0,
         n,
-        edges: edges.length,
-    });
+        -1,
+        new Map(),
+        {
+            n,
+            edges: edges.length,
+        },
+    );
 
     for (let i = n - 1; i >= 0; i -= 1) {
         for (let j = i; j < n; j += 1) assignment[j] = -1;
         let incumbent = Number.POSITIVE_INFINITY;
         let bestAssign: number[] = [];
 
-        yield snap(`Solve the suffix subproblem on variables ${i}..${n - 1}.`, 1, i, -1, new Map(), {
-            bound: suffixBest[i + 1],
-        });
+        yield snap(
+            `Solve the suffix subproblem on variables ${i}..${n - 1}.`,
+            1,
+            i,
+            -1,
+            new Map(),
+            {
+                bound: suffixBest[i + 1],
+            },
+        );
 
         const search = function* (v: number, cost: number): Generator<VisualFrame, void, unknown> {
             if (v === n) {
@@ -181,26 +203,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         budget -= 1;
                         const states = new Map<number, EntityState>();
                         for (let j = i; j < n; j += 1) states.set(j, "sorted");
-                        yield snap(`Complete assignment with cost ${cost}; new suffix optimum.`, 7, i, -1, states, {
-                            incumbent,
-                            cost,
-                        });
+                        yield snap(
+                            `Complete assignment with cost ${cost}; new suffix optimum.`,
+                            4,
+                            i,
+                            -1,
+                            states,
+                            {
+                                incumbent,
+                                cost,
+                            },
+                        );
                     }
                 }
                 return;
             }
 
             if (v === i) {
-                yield snap(`Start the depth-first search at variable ${i} with bound ${suffixBest[i + 1]}.`, 2, i, i, new Map(), {
-                    bound: suffixBest[i + 1],
-                });
+                yield snap(
+                    `Start the depth-first search at variable ${i} with bound ${suffixBest[i + 1]}.`,
+                    2,
+                    i,
+                    i,
+                    new Map(),
+                    {
+                        bound: suffixBest[i + 1],
+                    },
+                );
             }
 
             for (let c = 0; c < colors; c += 1) {
                 assignment[v] = c;
                 if (budget > 0) {
                     budget -= 1;
-                    yield snap(`Try x${v} = ${c}.`, 3, i, v, new Map([[v, "comparing"]]), { candidate: c });
+                    yield snap(`Try x${v} = ${c}.`, 3, i, v, new Map([[v, "comparing"]]), {
+                        candidate: c,
+                    });
                 }
 
                 let local = unary[v]?.[c] ?? 0;
@@ -210,19 +248,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const nextCost = cost + local;
                 if (budget > 0) {
                     budget -= 1;
-                    yield snap(`Add the unary cost and the edges to the assigned variables: local ${local}.`, 4, i, v, new Map([[v, "active"]]), {
-                        local,
-                        cost: nextCost,
-                    });
+                    yield snap(
+                        `Add the unary cost and the edges to the assigned variables: local ${local}.`,
+                        4,
+                        i,
+                        v,
+                        new Map([[v, "active"]]),
+                        {
+                            local,
+                            cost: nextCost,
+                        },
+                    );
                 }
 
                 const bound = nextCost + (suffixBest[v + 1] ?? 0);
                 if (budget > 0) {
                     budget -= 1;
-                    yield snap(`Lower bound is ${bound} = ${nextCost} + suffix optimum ${suffixBest[v + 1]}.`, 5, i, v, new Map(), {
-                        bound,
-                        incumbent,
-                    });
+                    yield snap(
+                        `Lower bound is ${bound} = ${nextCost} + suffix optimum ${suffixBest[v + 1]}.`,
+                        4,
+                        i,
+                        v,
+                        new Map(),
+                        {
+                            bound,
+                            incumbent,
+                        },
+                    );
                 }
 
                 const prune = bound >= incumbent;
@@ -232,7 +284,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         prune
                             ? `Bound ${bound} is not better than incumbent ${incumbent}: prune.`
                             : `Bound ${bound} beats incumbent ${incumbent}: keep the branch.`,
-                        6,
+                        4,
                         i,
                         v,
                         new Map([[v, prune ? "error" : "highlight"]]),
@@ -244,9 +296,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     yield* search(v + 1, nextCost);
                     if (budget > 0) {
                         budget -= 1;
-                        yield snap(`Return from x${v} = ${c} and keep the best completion.`, 8, i, v, new Map(), {
-                            incumbent,
-                        });
+                        yield snap(
+                            `Return from x${v} = ${c} and keep the best completion.`,
+                            4,
+                            i,
+                            v,
+                            new Map(),
+                            {
+                                incumbent,
+                            },
+                        );
                     }
                 }
                 assignment[v] = -1;
@@ -258,16 +317,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         suffixAssign[i] = bestAssign;
         const doneStates = new Map<number, EntityState>();
         for (let j = i; j < n; j += 1) doneStates.set(j, "sorted");
-        yield snap(`Suffix ${i} solved: optimum ${incumbent} with ${bestAssign.join(", ")}.`, 1, i, -1, doneStates, {
-            optimum: incumbent,
-        });
+        yield snap(
+            `Suffix ${i} solved: optimum ${incumbent} with ${bestAssign.join(", ")}.`,
+            1,
+            i,
+            -1,
+            doneStates,
+            {
+                optimum: incumbent,
+            },
+        );
     }
 
     const finalStates = new Map<number, EntityState>();
     for (let j = 0; j < n; j += 1) finalStates.set(j, "sorted");
     yield snap(
         `Done: the global optimum is ${suffixBest[0]} with assignment ${suffixAssign[0]?.join(", ") ?? ""}.`,
-        9,
+        5,
         0,
         -1,
         finalStates,
@@ -299,11 +365,7 @@ const module: AlgorithmModule = {
         "for i ← n-1 down to 0: solve the suffix subproblem on variables i..n-1",
         "start a depth-first search at variable i with bound best[i+1]",
         "assign the next variable v a value c from its domain",
-        "add the unary cost and the costs of edges to already assigned variables",
-        "lowerBound ← cost + best[v+1], the optimum of the inner doll",
-        "if lowerBound ≥ incumbent: prune this branch",
-        "if v is the last variable: record the completed cost as the new best",
-        "otherwise recurse on v+1 and keep the best completion",
+        "add the unary cost and the costs of edges to assigned variables; lowerBound ← cost + best[v+1]; prune if ≥ incumbent; if v is last record the cost, else recurse on v+1",
         "done: best[0] is the global optimum with its assignment",
     ],
     education: {

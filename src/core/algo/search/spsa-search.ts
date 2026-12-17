@@ -84,8 +84,10 @@ function makeBars(theta: number[], states: Map<number, EntityState> = new Map())
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SpsaTask | null) ?? {};
-    const startHint = Array.isArray(task.start) && task.start.length > 0 ? task.start.map(Number) : [4, -3];
-    const targetHint = Array.isArray(task.target) && task.target.length > 0 ? task.target.map(Number) : [1, 2];
+    const startHint =
+        Array.isArray(task.start) && task.start.length > 0 ? task.start.map(Number) : [4, -3];
+    const targetHint =
+        Array.isArray(task.target) && task.target.length > 0 ? task.target.map(Number) : [1, 2];
     const dimension = Math.max(1, Math.min(8, Math.max(startHint.length, targetHint.length)));
     const start = toVector(task.start, [4, -3], dimension);
     const target = toVector(task.target, [1, 2], dimension);
@@ -175,7 +177,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             { iteration: k },
         );
 
-        yield emit(`Shrink gains: a = ${a.toFixed(4)}, c = ${c.toFixed(4)}.`, 5, new Map(), {
+        yield emit(`Shrink gains: a = ${a.toFixed(4)}, c = ${c.toFixed(4)}.`, 4, new Map(), {
             iteration: k,
             a: round(a),
             c: round(c),
@@ -190,7 +192,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         theta.forEach((_, index) => highlightStates.set(index, "highlight"));
         yield emit(
             `Best so far: (${bestTheta.map((entry) => entry.toFixed(3)).join(", ")}) with f = ${bestValue.toFixed(5)}.`,
-            6,
+            4,
             highlightStates,
             { iteration: k },
         );
@@ -200,7 +202,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     theta.forEach((_, index) => finalStates.set(index, "sorted"));
     const finalFrame = emit(
         `Done: best point (${bestTheta.map((entry) => entry.toFixed(3)).join(", ")}) has value ${bestValue.toFixed(5)}.`,
-        7,
+        5,
         finalStates,
     );
     finalFrame.meta.bestTheta = bestTheta.map(round);
@@ -245,9 +247,7 @@ const module: AlgorithmModule = {
         "for k ← 0, 1, 2, ...: draw Δ in {−1, +1}^d from the seeded generator",
         "evaluate f(θ + cΔ) and f(θ − cΔ)",
         "estimate the gradient g ← (f₊ − f₋)/(2c) · Δ",
-        "update θ ← θ − a·g",
-        "shrink the gains a ← a/(k+1+A)^α and c ← c/(k+1)^γ",
-        "keep the best θ seen so far",
+        "update θ ← θ − a·g; shrink the gains a ← a/(k+1+A)^α and c ← c/(k+1)^γ; keep the best θ seen so far",
         "done: report the best point and its value",
     ],
 };

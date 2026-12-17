@@ -128,8 +128,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap(
         `Testing planarity of ${n} vertices and ${m} edges in ${components} component(s).`,
         0,
-        { planar: false, vertices: n, edges: m, components, systemsChecked: 0, systemsTotal: 0, exact: true },
+        {
+            planar: false,
+            vertices: n,
+            edges: m,
+            components,
+            systemsChecked: 0,
+            systemsTotal: 0,
+            exact: true,
+        },
     );
+    step += 1;
+
+    yield snap("Run a depth-first search to collect tree edges and backedges.", 1, {
+        planar: false,
+        vertices: n,
+        edges: m,
+        components,
+    });
     step += 1;
 
     // Depth-first search: record the tree and the backedges.
@@ -170,12 +186,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap(
         `DFS found ${treeEdges.length} tree edges and ${backEdges.length} backedges for interlacement analysis.`,
         2,
-        { planar: false, vertices: n, edges: m, components, systemsChecked: 0, systemsTotal: 0, treeEdges: treeEdges.length, backEdges: backEdges.length },
+        {
+            planar: false,
+            vertices: n,
+            edges: m,
+            components,
+            systemsChecked: 0,
+            systemsTotal: 0,
+            treeEdges: treeEdges.length,
+            backEdges: backEdges.length,
+        },
     );
     step += 1;
 
     // Backedges interlace when their DFS intervals alternate.
-    const intervals = backEdges.map(([u, v]) => [Math.min(tin[u]!, tin[v]!), Math.max(tin[u]!, tin[v]!)] as [number, number]);
+    const intervals = backEdges.map(
+        ([u, v]) => [Math.min(tin[u]!, tin[v]!), Math.max(tin[u]!, tin[v]!)] as [number, number],
+    );
     let interlacing: Array<[number, number]> = [];
     for (let a = 0; a < intervals.length; a += 1) {
         for (let b = a + 1; b < intervals.length; b += 1) {
@@ -187,7 +214,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
     reset();
-    for (const [a] of interlacing.slice(0, 3)) setEdge(backEdges[a]![0], backEdges[a]![1], "comparing");
+    for (const [a] of interlacing.slice(0, 3))
+        setEdge(backEdges[a]![0], backEdges[a]![1], "comparing");
     yield snap(
         `${interlacing.length} interlacing backedge pair(s) force left/right embedding choices.`,
         3,
@@ -221,9 +249,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Enumerate orientable rotation systems. The first vertex neighbor is
     // fixed because a rotation is a cyclic order, removing that redundancy.
-    const options = adj.map((list) => permutations(list.slice(1)).map((tail) => [list[0]!, ...tail]));
+    const options = adj.map((list) =>
+        permutations(list.slice(1)).map((tail) => [list[0]!, ...tail]),
+    );
     let systemsTotal = 1;
-    for (const list of options) systemsTotal = Math.min(Number.MAX_SAFE_INTEGER, systemsTotal * Math.max(1, list.length));
+    for (const list of options)
+        systemsTotal = Math.min(Number.MAX_SAFE_INTEGER, systemsTotal * Math.max(1, list.length));
     const cap = 200000;
     let checked = 0;
     let planar = false;
@@ -233,7 +264,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const evaluate = (): boolean => {
         checked += 1;
-        const positions: Array<Map<number, number>> = orders.map((order) => new Map(order.map((v, i) => [v, i])));
+        const positions: Array<Map<number, number>> = orders.map(
+            (order) => new Map(order.map((v, i) => [v, i])),
+        );
         const seenDart = new Set<string>();
         let faces = 0;
         for (let u = 0; u < n; u += 1) {
@@ -276,6 +309,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     planar = search(0);
     if (checked >= cap && !planar) exact = false;
+
+    yield snap(
+        planar
+            ? `Euler check passed: n - m + f = ${n} - ${m} + ${bestFaces} = ${1 + components}.`
+            : `No rotation system among ${checked} satisfies n - m + f = 1 + c.`,
+        5,
+        {
+            planar,
+            vertices: n,
+            edges: m,
+            faces: bestFaces,
+            components,
+            systemsChecked: checked,
+            exact,
+        },
+    );
+    step += 1;
+    yield snap(
+        planar
+            ? "Accepted the first valid embedding as a planarity certificate."
+            : "No planar embedding was accepted from the rotation systems.",
+        6,
+        { planar, systemsChecked: checked, exact },
+    );
+    step += 1;
 
     reset();
     if (planar) {
@@ -330,7 +388,15 @@ const module: AlgorithmModule = {
     name: "Boyer-Myrvold Planarity",
     category: "graph",
     complexity: { time: "O(V + E + systems·E)", space: "O(V + E)" },
-    defaultInput: { graph: { A: ["B", "C", "D"], B: ["A", "C"], C: ["A", "B", "D"], D: ["A", "C", "E"], E: ["D"] } },
+    defaultInput: {
+        graph: {
+            A: ["B", "C", "D"],
+            B: ["A", "C"],
+            C: ["A", "B", "D"],
+            D: ["A", "C", "E"],
+            E: ["D"],
+        },
+    },
     visualType: "graph",
     run,
     pseudocode: [

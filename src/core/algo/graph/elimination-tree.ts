@@ -38,7 +38,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const labels = [
-        ...new Set([...Object.keys(raw), ...Object.values(raw).flat().map((v) => String(v))]),
+        ...new Set([
+            ...Object.keys(raw),
+            ...Object.values(raw)
+                .flat()
+                .map((v) => String(v)),
+        ]),
     ].sort();
     const n = labels.length;
     const index = new Map(labels.map((v, i) => [v, i] as const));
@@ -64,7 +69,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const parent = Array<number>(n).fill(-1);
     const treeEdges: Array<[number, number]> = [];
 
-    const push = (description: string, line: number, current: number, component: Set<number>): void => {
+    const push = (
+        description: string,
+        line: number,
+        current: number,
+        component: Set<number>,
+    ): void => {
         const nodes: VisualEntity[] = makeGraphNodes(labels);
         nodes.forEach((node, i) => {
             if (i === current) {
@@ -120,7 +130,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
-    push("Elimination tree: parent of j is the first later vertex reachable through earlier ones.", 0, -1, new Set());
+    push(
+        "Elimination tree: parent of j is the first later vertex reachable through earlier ones.",
+        0,
+        -1,
+        new Set(),
+    );
+    push(
+        "Every parent starts unset; the union-find starts with each vertex alone.",
+        1,
+        -1,
+        new Set(),
+    );
+    push(`Process vertices in order: ${labels.join(", ")}.`, 2, -1, new Set());
 
     const ufParent = Array.from({ length: n }, (_v, i) => i);
     const find = (x: number): number => {
@@ -144,11 +166,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     for (let j = 0; j < n; j += 1) {
-        for (const u of neighbors[j] ?? []) {
-            if (u < j) {
-                union(j, u);
-            }
+        const earlier = (neighbors[j] ?? []).filter((u) => u < j);
+        for (const u of earlier) {
+            union(j, u);
         }
+        push(
+            `Activated ${labels[j]} and unioned it with ${earlier.length} earlier neighbor(s).`,
+            3,
+            j,
+            new Set(earlier),
+        );
         const componentRoot = find(j);
         const component = new Set<number>();
         for (let u = 0; u <= j; u += 1) {
@@ -156,6 +183,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 component.add(u);
             }
         }
+        push(
+            `Component of ${labels[j]} among vertices up to it: {${[...component].map((u) => labels[u]).join(", ")}}.`,
+            4,
+            j,
+            component,
+        );
         let best = -1;
         for (const u of component) {
             for (const k of neighbors[u] ?? []) {
@@ -167,15 +200,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (best !== -1) {
             parent[j] = best;
             treeEdges.push([j, best]);
+            push(
+                `Parent of ${labels[j]} is ${labels[best]}, the smallest later neighbor of its component.`,
+                5,
+                j,
+                component,
+            );
+        } else {
+            push(`Vertex ${labels[j]} is a root of the elimination tree.`, 6, j, component);
         }
-        push(
-            best === -1
-                ? `Vertex ${labels[j]} is a root of the elimination tree.`
-                : `Parent of ${labels[j]} is ${labels[best]}, the smallest later neighbor of its component.`,
-            4,
-            j,
-            component,
-        );
     }
 
     push(`Elimination tree complete with ${treeEdges.length} edge(s).`, 7, -1, new Set());

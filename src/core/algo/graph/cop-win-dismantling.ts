@@ -101,6 +101,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     while (alive.size > 1) {
+        for (const node of nodes) node.state = "unvisited";
+        for (const v of alive) {
+            const node = byId.get(`node-${v}`);
+            if (node) node.state = "visited";
+        }
+        yield snap(`Alive: ${alive.size} vertices – looking for a dominated vertex.`, 1, {
+            remaining: alive.size,
+        });
+        step += 1;
         const survivors = [...alive].sort();
         let corner: string | null = null;
         let dominator: string | null = null;
@@ -148,6 +157,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const copWin = alive.size === 1;
+    yield snap(`Dismantling loop ended with ${alive.size} survivor(s).`, 3, {
+        remaining: alive.size,
+        order: order.join(","),
+    });
+    step += 1;
     for (const node of nodes) node.state = copWin ? "sorted" : "unvisited";
     yield snap(
         copWin
@@ -168,10 +182,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with every vertex alive",
-        "while more than one vertex survives:",
-        "  find a vertex v dominated by another vertex u: N[v] ⊆ N[u]",
-        "  delete v and remember the pair (v, u)",
-        "  if no dominated vertex exists, stop",
+        "repeat: find a vertex v dominated by another vertex u: N[v] ⊆ N[u]",
+        "delete v and remember the pair (v, u)",
+        "stop when no dominated vertex exists or only one vertex survives",
         "done: cop-win exactly when one vertex remains",
     ],
     education: {

@@ -40,7 +40,7 @@ describe("EXP4", () => {
     });
 
     it("matches the independent multiplicative-weights oracle", () => {
-        const updates = collect().filter((frame) => frame.codeLineNumber === 5);
+        const updates = collect().filter((frame) => frame.meta.previousWeights !== undefined);
         expect(updates.length).toBeGreaterThan(0);
 
         for (const frame of updates) {
@@ -50,7 +50,8 @@ describe("EXP4", () => {
             const recorded = frame.meta.weights as number[];
 
             const expected = previous.map(
-                (weight, index) => weight * Math.exp((GAMMA * estimate * (shares[index] ?? 0)) / ARMS),
+                (weight, index) =>
+                    weight * Math.exp((GAMMA * estimate * (shares[index] ?? 0)) / ARMS),
             );
             expected.forEach((value, index) => {
                 expect(recorded[index]).toBeCloseTo(value, 10);

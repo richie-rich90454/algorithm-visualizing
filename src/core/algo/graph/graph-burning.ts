@@ -161,7 +161,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
     step += 1;
 
+    yield snap("Try k = 1, 2, ... until every vertex is covered within k - 1 rounds.", 1, {
+        vertices: n,
+    });
+    step += 1;
+
     const { k, sources } = findBurning();
+
+    yield snap(`Branching search settled on k = ${k} with ${sources.length} source(s).`, 3, {
+        burningNumber: k,
+        sources: sources.map((s) => labels[s]).join(","),
+    });
+    step += 1;
 
     const burnTime = (v: number): number => {
         let best = Number.POSITIVE_INFINITY;
@@ -208,7 +219,6 @@ const module: AlgorithmModule = {
         "compute all-pairs shortest-path distances",
         "for k = 1, 2, …:",
         "  choose a source for each time t from 0 to k−1",
-        "  a source chosen at time t covers only radius k−1−t",
         "  branch on the uncovered vertex with the fewest possible sources",
         "done: the smallest k that can cover every vertex",
     ],

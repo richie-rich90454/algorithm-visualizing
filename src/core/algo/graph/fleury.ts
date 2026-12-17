@@ -37,7 +37,11 @@ interface UndirectedEdge {
 }
 
 /** Tarjan low-link bridge detection over the currently active edges. */
-function findBridges(vertices: string[], edges: UndirectedEdge[], active: Set<string>): Set<string> {
+function findBridges(
+    vertices: string[],
+    edges: UndirectedEdge[],
+    active: Set<string>,
+): Set<string> {
     const adjacency = new Map<string, Array<{ to: string; id: string }>>();
     for (const vertex of vertices) {
         adjacency.set(vertex, []);
@@ -82,9 +86,19 @@ function findBridges(vertices: string[], edges: UndirectedEdge[], active: Set<st
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { edges?: Array<[string, string]> } | null) ?? {};
-    const raw = Array.isArray(task.edges) ? task.edges : [["A", "B"], ["A", "C"], ["B", "C"], ["C", "D"]];
+    const raw = Array.isArray(task.edges)
+        ? task.edges
+        : [
+              ["A", "B"],
+              ["A", "C"],
+              ["B", "C"],
+              ["C", "D"],
+          ];
     const edges: UndirectedEdge[] = raw
-        .filter((pair) => Array.isArray(pair) && typeof pair[0] === "string" && typeof pair[1] === "string")
+        .filter(
+            (pair) =>
+                Array.isArray(pair) && typeof pair[0] === "string" && typeof pair[1] === "string",
+        )
         .map(([a, b]) => ({ id: `edge-${a}-${b}`, a, b }));
     const vertices = [...new Set(edges.flatMap((edge) => [edge.a, edge.b]))].sort();
     const degree = new Map<string, number>();
@@ -140,16 +154,49 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         startNode.state = "comparing";
     }
     path.push(start);
-    yield { ...snap(`Starting at ${start} (${odd.length === 2 ? "an odd-degree vertex" : "all degrees even, closed circuit"}).`, 1, start), stepNumber: step };
+    yield {
+        ...snap(
+            `Starting at ${start} (${odd.length === 2 ? "an odd-degree vertex" : "all degrees even, closed circuit"}).`,
+            0,
+            start,
+        ),
+        stepNumber: step,
+    };
+    step += 1;
+    yield {
+        ...snap(`Active edge set holds all ${active.size} edge(s).`, 1, start),
+        stepNumber: step,
+    };
     step += 1;
 
     let current = start;
     while (active.size > 0) {
-        const incident = edges.filter((edge) => active.has(edge.id) && (edge.a === current || edge.b === current));
+        const incident = edges.filter(
+            (edge) => active.has(edge.id) && (edge.a === current || edge.b === current),
+        );
         if (incident.length === 0) {
             break;
         }
-        const bridges = incident.length > 1 ? findBridges(vertices, edges, active) : new Set<string>();
+        yield {
+            ...snap(
+                `Unused edges incident to ${current}: ${incident.map((edge) => `${edge.a}-${edge.b}`).join(", ")}.`,
+                2,
+                current,
+            ),
+            stepNumber: step,
+        };
+        step += 1;
+        const bridges =
+            incident.length > 1 ? findBridges(vertices, edges, active) : new Set<string>();
+        yield {
+            ...snap(
+                `Low-link search marked ${bridges.size} bridge(s) in the remaining graph.`,
+                3,
+                current,
+            ),
+            stepNumber: step,
+        };
+        step += 1;
         const chosen = incident.find((edge) => !bridges.has(edge.id)) ?? incident[0];
         if (!chosen) {
             break;
@@ -179,7 +226,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const message = avoidedBridge
             ? `Only bridge ${chosen.a}-${chosen.b} remains from ${path[path.length - 2] ?? start}; crossing it to ${next}.`
             : `Took ${path[path.length - 2] ?? start}-${next}, avoiding a bridge of the remaining graph.`;
-        yield { ...snap(message, avoidedBridge ? 4 : 3, current), stepNumber: step };
+        yield { ...snap(message, 4, current), stepNumber: step };
+        step += 1;
+        yield {
+            ...snap(`Removed ${chosen.a}-${chosen.b}; now at ${next}.`, 5, current),
+            stepNumber: step,
+        };
         step += 1;
     }
 
@@ -231,7 +283,14 @@ const module: AlgorithmModule = {
     name: "Fleury Eulerian Trail",
     category: "graph",
     complexity: { time: "O(E * (V + E))", space: "O(V + E)" },
-    defaultInput: { edges: [["A", "B"], ["A", "C"], ["B", "C"], ["C", "D"]] },
+    defaultInput: {
+        edges: [
+            ["A", "B"],
+            ["A", "C"],
+            ["B", "C"],
+            ["C", "D"],
+        ],
+    },
     visualType: "graph",
     run,
     pseudocode: [

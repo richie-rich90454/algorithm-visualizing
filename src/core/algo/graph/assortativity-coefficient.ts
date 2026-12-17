@@ -30,14 +30,24 @@ interface Pair {
 }
 
 const FALLBACK_EDGES: Array<[string, string]> = [
-    ["A", "B"], ["A", "C"], ["B", "C"], ["C", "D"], ["D", "E"], ["D", "F"], ["E", "F"],
+    ["A", "B"],
+    ["A", "C"],
+    ["B", "C"],
+    ["C", "D"],
+    ["D", "E"],
+    ["D", "F"],
+    ["E", "F"],
 ];
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Pair | null) ?? {};
     const raw = Array.isArray(task.edges) && task.edges.length > 0 ? task.edges : FALLBACK_EDGES;
     const edgesIn = raw.filter(
-        (pair) => Array.isArray(pair) && typeof pair[0] === "string" && typeof pair[1] === "string" && pair[0] !== pair[1],
+        (pair) =>
+            Array.isArray(pair) &&
+            typeof pair[0] === "string" &&
+            typeof pair[1] === "string" &&
+            pair[0] !== pair[1],
     );
     const labels = [...new Set(edgesIn.flatMap(([a, b]) => [a, b]))].sort();
     const adjacency: Record<string, Set<string>> = {};
@@ -140,18 +150,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             pair,
             index,
             `Edge ${pair[0]}-${pair[1]} joins degrees ${degrees.get(pair[0]) ?? 0} and ${degrees.get(pair[1]) ?? 0}.`,
-            2,
+            1,
         );
         frame.stepNumber = step;
         yield frame;
         step += 1;
     }
 
+    const meanFrame = snapshot(
+        null,
+        -1,
+        `Mean degree at the two ends: ${meanX.toFixed(2)} and ${meanY.toFixed(2)}.`,
+        2,
+    );
+    meanFrame.stepNumber = step;
+    yield meanFrame;
+    step += 1;
+    const sumsFrame = snapshot(
+        null,
+        -1,
+        `Sums over ${count} endpoints: covariance ${covariance.toFixed(3)}, variances ${varianceX.toFixed(3)} and ${varianceY.toFixed(3)}.`,
+        3,
+    );
+    sumsFrame.stepNumber = step;
+    yield sumsFrame;
+    step += 1;
+
     for (const node of nodes) {
         node.state = "sorted";
     }
     const verdict = r > 0.05 ? "assortative" : r < -0.05 ? "disassortative" : "uncorrelated";
-    const final = snapshot(null, uniqueEdges.length, `Assortativity r = ${r.toFixed(4)} (${verdict}).`, 5);
+    const final = snapshot(
+        null,
+        uniqueEdges.length,
+        `Assortativity r = ${r.toFixed(4)} (${verdict}).`,
+        4,
+    );
     final.stepNumber = step;
     yield final;
 }
@@ -186,7 +220,15 @@ const module: AlgorithmModule = {
     category: "graph",
     complexity: { time: "O(V + E)", space: "O(V + E)" },
     defaultInput: {
-        edges: [["A", "B"], ["A", "C"], ["B", "C"], ["C", "D"], ["D", "E"], ["D", "F"], ["E", "F"]],
+        edges: [
+            ["A", "B"],
+            ["A", "C"],
+            ["B", "C"],
+            ["C", "D"],
+            ["D", "E"],
+            ["D", "F"],
+            ["E", "F"],
+        ],
     },
     visualType: "graph",
     run,
@@ -195,8 +237,7 @@ const module: AlgorithmModule = {
         "list each undirected edge with its endpoint degrees",
         "compute the mean degree at each end of the edges",
         "sum products of deviations for covariance and variances",
-        "divide covariance by the square root of the variance product",
-        "done: report the degree assortativity coefficient",
+        "divide covariance by the root of the variance product; report the coefficient",
     ],
 };
 

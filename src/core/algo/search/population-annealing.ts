@@ -82,7 +82,8 @@ function makeBars(states: Map<number, EntityState> = new Map()): VisualEntity[] 
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
-        (input as { replicas?: number; steps?: number; betaMax?: number; seed?: number } | null) ?? {};
+        (input as { replicas?: number; steps?: number; betaMax?: number; seed?: number } | null) ??
+        {};
     const replicas = Math.max(4, Math.min(60, Math.floor(task.replicas ?? 24)));
     const steps = Math.max(1, Math.min(60, Math.floor(task.steps ?? 30)));
     const betaMax = Math.max(0.01, Math.min(5, task.betaMax ?? 1.2));
@@ -128,7 +129,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    const occupancy = (extraStates: Map<number, EntityState> = new Map()): Map<number, EntityState> => {
+    const occupancy = (
+        extraStates: Map<number, EntityState> = new Map(),
+    ): Map<number, EntityState> => {
         const states = new Map<number, EntityState>();
         for (const position of positions) {
             states.set(position, "highlight");
@@ -140,11 +143,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return states;
     };
 
-    yield emit(`Initialized ${replicas} replicas at random positions (seed ${task.seed ?? 777}).`, 0, occupancy());
+    yield emit(
+        `Initialized ${replicas} replicas at random positions (seed ${task.seed ?? 777}).`,
+        0,
+        occupancy(),
+    );
 
     for (let iteration = 0; iteration < steps; iteration += 1) {
         beta = (betaMax * (iteration + 1)) / steps;
-        yield emit(`Step ${iteration + 1}: inverse temperature beta = ${beta.toFixed(4)}.`, 1, occupancy());
+        yield emit(
+            `Step ${iteration + 1}: inverse temperature beta = ${beta.toFixed(4)}.`,
+            1,
+            occupancy(),
+        );
 
         // Propose one neighbor move per replica.
         const proposals = positions.map((position) => {
@@ -155,7 +166,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const proposalStates = new Map<number, EntityState>(
             proposals.map((position) => [position, "comparing"]),
         );
-        yield emit(`Proposed a neighbor for each of the ${replicas} replicas.`, 2, occupancy(proposalStates));
+        yield emit(
+            `Proposed a neighbor for each of the ${replicas} replicas.`,
+            2,
+            occupancy(proposalStates),
+        );
 
         // Metropolis acceptance.
         let accepted = 0;
@@ -174,7 +189,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const acceptedStates = new Map<number, EntityState>(
             positions.map((position) => [position, "highlight"]),
         );
-        yield emit(`Accepted ${accepted} of ${replicas} moves.`, 3, occupancy(acceptedStates), { accepted });
+        yield emit(`Accepted ${accepted} of ${replicas} moves.`, 3, occupancy(acceptedStates), {
+            accepted,
+        });
 
         // Boltzmann weights relative to the current minimum energy.
         const energies = positions.map(energy);
@@ -204,9 +221,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         positions = resampled;
         const distinct = new Set(positions).size;
-        yield emit(`Resampled ${replicas} replicas; ${distinct} distinct position(s) remain.`, 5, occupancy(), {
-            distinct,
-        });
+        yield emit(
+            `Resampled ${replicas} replicas; ${distinct} distinct position(s) remain.`,
+            4,
+            occupancy(),
+            {
+                distinct,
+            },
+        );
 
         // Refresh the best ever and advance the temperature.
         for (const position of positions) {
@@ -215,7 +237,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 bestPosition = position;
             }
         }
-        yield emit("Raise the inverse temperature toward the target.", 6, occupancy(), {
+        yield emit("Raise the inverse temperature toward the target.", 4, occupancy(), {
             nextBeta: Number(((betaMax * (iteration + 2)) / steps).toFixed(4)),
         });
     }
@@ -228,7 +250,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     yield emit(
         `Done: best position ${bestPosition} with energy ${bestEnergy.toFixed(4)} at beta ${betaMax}.`,
-        7,
+        5,
         finalStates,
         { converged: true, proposed: proposed.length },
     );
@@ -248,9 +270,7 @@ const module: AlgorithmModule = {
         "set the inverse temperature for this step",
         "propose a random neighbor move for each replica",
         "accept the move with the Metropolis probability",
-        "compute the Boltzmann weight of each replica",
-        "resample replicas in proportion to their weights",
-        "increase the inverse temperature toward the target",
+        "compute the Boltzmann weight of each replica, resample them in proportion to their weights, and increase the inverse temperature toward the target",
         "done: the population concentrates on the lowest energy",
     ],
     education: {

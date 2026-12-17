@@ -60,12 +60,14 @@ function variableCount(clauses: number[][]): number {
     return maximum;
 }
 
-function makeFrame(clauses: number[][], status: Status, description: string, line: number): VisualFrame {
+function makeFrame(
+    clauses: number[][],
+    status: Status,
+    description: string,
+    line: number,
+): VisualFrame {
     const rows = Math.max(1, clauses.length);
-    const cols = Math.max(
-        1,
-        ...clauses.map((clause) => clause.length),
-    );
+    const cols = Math.max(1, ...clauses.map((clause) => clause.length));
     const entities: VisualEntity[] = [];
     if (clauses.length === 0) {
         entities.push({
@@ -123,9 +125,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ? task.clauses
         : [
               [1, 2],
-              [-1, 3],
-              [-2, 3],
-              [3],
+              [-1, 2],
+              [1, -2],
+              [2, 3],
           ];
     let clauses: number[][] = raw
         .map((clause) => normalize([...clause]))
@@ -168,7 +170,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 break;
             }
             clauses = simplified;
-            yield emit("searching", `Unit propagation set literal ${literal} and simplified the clauses.`, 1);
+            yield emit(
+                "searching",
+                `Unit propagation set literal ${literal} and simplified the clauses.`,
+                1,
+            );
             continue;
         }
 
@@ -190,7 +196,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         if (pureLiteral !== 0) {
             clauses = clauses.filter((clause) => !clause.includes(pureLiteral));
-            yield emit("searching", `Pure literal ${pureLiteral} satisfies its clauses and can be removed.`, 2);
+            yield emit(
+                "searching",
+                `Pure literal ${pureLiteral} satisfies its clauses and can be removed.`,
+                2,
+            );
             continue;
         }
 
@@ -219,7 +229,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield emit(
             "searching",
             `Resolved variable ${variable} away into ${resolvents.size} resolvent clause(s).`,
-            4,
+            3,
         );
         if (clauses.some((clause) => clause.length === 0)) {
             status = "unsatisfiable";
@@ -230,7 +240,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         status === "satisfiable"
             ? `No clauses remain after ${eliminated} elimination(s): the formula is satisfiable.`
             : `An empty clause was derived after ${eliminated} elimination(s): unsatisfiable.`;
-    yield emit(status, message, 6);
+    yield emit(
+        status,
+        status === "satisfiable"
+            ? "Termination: the clause set is empty, so the formula is satisfiable."
+            : "Termination: the empty clause was derived, so the formula is unsatisfiable.",
+        4,
+    );
+    yield emit(status, message, 5);
 }
 
 const module: AlgorithmModule = {
@@ -265,9 +282,9 @@ const module: AlgorithmModule = {
     defaultInput: {
         clauses: [
             [1, 2],
-            [-1, 3],
-            [-2, 3],
-            [3],
+            [-1, 2],
+            [1, -2],
+            [2, 3],
         ],
     },
     visualType: "grid",
@@ -276,9 +293,8 @@ const module: AlgorithmModule = {
         "start with the given clause set",
         "apply unit propagation until no unit clause remains",
         "remove any clause satisfied by a pure literal",
-        "if no clauses remain, report satisfiable",
         "choose a variable and resolve every positive clause with every negative clause",
-        "if the empty clause appears, report unsatisfiable",
+        "stop when no clauses remain (satisfiable) or the empty clause appears (unsatisfiable)",
         "done: report the final verdict",
     ],
 };

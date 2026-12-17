@@ -60,13 +60,13 @@ function lcg(seed: number): () => number {
 }
 
 function clampInt(value: unknown, fallback: number, low: number, high: number): number {
-    const number = typeof value === "number" && Number.isFinite(value) ? Math.floor(value) : fallback;
+    const number =
+        typeof value === "number" && Number.isFinite(value) ? Math.floor(value) : fallback;
     return Math.max(low, Math.min(high, number));
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const cfg =
-        (input as { flowers?: number; iterations?: number; seed?: number } | null) ?? {};
+    const cfg = (input as { flowers?: number; iterations?: number; seed?: number } | null) ?? {};
     const flowers = clampInt(cfg.flowers, 8, 3, 14);
     const iterations = clampInt(cfg.iterations, 24, 1, 60);
     const seed = Number.isInteger(cfg.seed) ? (cfg.seed as number) : 12345;
@@ -172,8 +172,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 while (k === i || k === j) {
                     k = (k + 1) % flowers;
                 }
-                candidate =
-                    before + rnd() * ((positions[j] as number) - (positions[k] as number));
+                candidate = before + rnd() * ((positions[j] as number) - (positions[k] as number));
                 yield frame(
                     new Map<number, EntityState>([
                         [i, "comparing"],
@@ -212,7 +211,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(
             new Map<number, EntityState>([[roundBest, "sorted"]]),
             `Iteration ${iteration} complete; best is x = ${bestPosition.toFixed(2)}, f = ${bestValue.toFixed(3)}.`,
-            6,
+            5,
         );
         step += 1;
     }
@@ -221,7 +220,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         new Map<number, EntityState>(positions.map((_, index) => [index, "sorted"])),
         `Finished after ${evaluations} evaluations; best is x = ${bestPosition.toFixed(2)}, f = ${bestValue.toFixed(3)}.`,
-        7,
+        6,
     );
 }
 
@@ -263,8 +262,7 @@ const module: AlgorithmModule = {
         "for each flower i: draw r ← rand()",
         "if r < p: global pollination x_i ← x_i + L·(best - x_i) using a Lévy step L",
         "else: local pollination: pick j ≠ k and x_i ← x_i + rand·(x_j - x_k)",
-        "clamp to [lo, hi]; keep the candidate when f improves",
-        "refresh best; repeat until the iteration budget is spent",
+        "clamp to [lo, hi]; keep the candidate when f improves; refresh best; repeat until the iteration budget is spent",
         "done: return the best flower",
     ],
 };

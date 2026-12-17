@@ -41,7 +41,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])];
     const nodes = makeGraphNodes(labels.length > 0 ? labels : ["A"]);
     const edges = makeGraphEdges(adjacency);
-    const iterations = typeof task.iterations === "number" ? Math.max(1, Math.min(200, task.iterations)) : 40;
+    const iterations =
+        typeof task.iterations === "number" ? Math.max(1, Math.min(200, task.iterations)) : 40;
     const byId = new Map(nodes.map((n) => [n.id, n]));
     let step = 0;
 
@@ -87,7 +88,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     let lambda = 0;
+    yield snap(`Run up to ${iterations} power iteration(s).`, 1, x);
+    step += 1;
+    let ran = 0;
     for (let k = 1; k <= iterations; k += 1) {
+        ran = k;
         const next = new Array<number>(n).fill(0);
         for (const [source, targets] of Object.entries(adjacency)) {
             const si = index.get(source);
@@ -118,14 +123,53 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
+    const norm = Math.sqrt(x.reduce((s, v) => s + v * v, 0));
+    let leader = 0;
+    for (let i = 1; i < n; i += 1) if ((x[i] as number) > (x[leader] as number)) leader = i;
+    yield snap(
+        `Rescaled the vector to unit Euclidean length ${norm.toFixed(6)}.`,
+        3,
+        x,
+        new Map(),
+        { iteration: ran, lambda },
+    );
+    step += 1;
+    yield snap(
+        `Scaling factor is the eigenvalue estimate lambda = ${lambda.toFixed(6)}.`,
+        4,
+        x,
+        new Map(),
+        { iteration: ran, lambda },
+    );
+    step += 1;
+    yield snap(
+        `Highest scoring node is ${labels[leader]} with ${(x[leader] as number).toFixed(6)}.`,
+        5,
+        x,
+        new Map<string, EntityState>([[labels[leader] as string, "comparing"]]),
+        { iteration: ran, lambda },
+    );
+    step += 1;
+    yield snap(`Repeated the power iteration for ${ran} round(s).`, 6, x, new Map(), {
+        iteration: ran,
+        lambda,
+    });
+    step += 1;
     const states = new Map<string, EntityState>();
     for (const v of labels) states.set(v, "sorted");
     yield snap(
-        `Converged after ${iterations} iteration(s) with eigenvalue ${lambda.toFixed(4)}.`,
-        4,
+        `Converged after ${ran} iteration(s) with eigenvalue ${lambda.toFixed(4)}.`,
+        7,
         x,
         states,
-        { iteration: iterations, lambda, ranking: [...labels].sort((a, b) => (x[index.get(b) as number] as number) - (x[index.get(a) as number] as number)) },
+        {
+            iteration: ran,
+            lambda,
+            ranking: [...labels].sort(
+                (a, b) =>
+                    (x[index.get(b) as number] as number) - (x[index.get(a) as number] as number),
+            ),
+        },
     );
 }
 

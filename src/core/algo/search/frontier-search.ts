@@ -111,7 +111,11 @@ export interface FrontierSearchResult {
 }
 
 /** Pure reference: Dijkstra-style frontier search with backward reconstruction. */
-export function frontierSearch(source: WeightedAdjacency, start: string, goal: string): FrontierSearchResult {
+export function frontierSearch(
+    source: WeightedAdjacency,
+    start: string,
+    goal: string,
+): FrontierSearchResult {
     const graph = buildWeightedGraph(source);
     const g = new Map<string, number>([[start, 0]]);
     const open: Array<{ node: string; f: number }> = [{ node: start, f: 0 }];
@@ -174,7 +178,8 @@ function reconstruct(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { graph?: WeightedAdjacency; start?: string; goal?: string } | null) ?? {};
+    const task =
+        (input as { graph?: WeightedAdjacency; start?: string; goal?: string } | null) ?? {};
     const source = task.graph ?? defaultGraph;
     const graph = buildWeightedGraph(source);
     const start = task.start ?? "A";
@@ -190,10 +195,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     let expansions = 0;
 
-    const snap = (description: string, line: number, extra: Record<string, number | boolean> = {}): VisualFrame => {
+    const snap = (
+        description: string,
+        line: number,
+        extra: Record<string, number | boolean> = {},
+    ): VisualFrame => {
         const openSet = new Set(
             open
-                .filter((entry) => !closed.has(entry.node) && entry.f === (g.get(entry.node) ?? Infinity))
+                .filter(
+                    (entry) =>
+                        !closed.has(entry.node) && entry.f === (g.get(entry.node) ?? Infinity),
+                )
                 .map((entry) => entry.node),
         );
         const pathSet = new Set(path);
@@ -233,7 +245,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield snap(`Frontier search from ${start} to ${goal}: keep the frontier, drop the closed list.`, 0);
+    yield snap(
+        `Frontier search from ${start} to ${goal}: keep the frontier, drop the closed list.`,
+        0,
+    );
     yield snap(`Push ${start} with distance 0.`, 1);
     let finalCost = -1;
     let found = false;
@@ -269,7 +284,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (best === null) break;
                 path.unshift(best);
                 vertex = best;
-                yield snap(`Predecessor of ${path[1] ?? vertex} is ${vertex} at distance ${g.get(vertex)}.`, 7);
+                yield snap(
+                    `Predecessor of ${path[1] ?? vertex} is ${vertex} at distance ${g.get(vertex)}.`,
+                    3,
+                );
             }
             break;
         }
@@ -278,23 +296,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         expansions += 1;
         yield snap(`Mark ${entry.node} solid and expand it.`, 4);
 
-        yield snap(`Scan the neighbors of ${entry.node}.`, 5);
+        yield snap(`Scan the neighbors of ${entry.node}.`, 4);
         for (const [neighbor, weight] of graph.adjacency.get(entry.node) ?? []) {
             if (closed.has(neighbor)) continue;
             const next = entry.f + weight;
             if (next < (g.get(neighbor) ?? Infinity)) {
                 g.set(neighbor, next);
                 open.push({ node: neighbor, f: next });
-                yield snap(`Relax ${entry.node} → ${neighbor}: distance ${next}.`, 6, { [`d:${neighbor}`]: next });
+                yield snap(`Relax ${entry.node} → ${neighbor}: distance ${next}.`, 4, {
+                    [`d:${neighbor}`]: next,
+                });
             }
         }
     }
 
     current = null;
     if (found) {
-        yield snap(`${start} → ${path.join(" → ")} costs ${finalCost}.`, 8, { found: true, best: finalCost });
+        yield snap(`${start} → ${path.join(" → ")} costs ${finalCost}.`, 5, {
+            found: true,
+            best: finalCost,
+        });
     } else {
-        yield snap(`${goal} is unreachable from ${start}.`, 8, { found: false });
+        yield snap(`${goal} is unreachable from ${start}.`, 5, { found: false });
     }
 }
 
@@ -310,11 +333,8 @@ const module: AlgorithmModule = {
         "start: distance g[start] ← 0, frontier ← {start}, closed bitset ← empty",
         "push the start vertex onto the frontier",
         "pop the frontier vertex u with the smallest distance",
-        "if u is the goal: reconstruct the path and stop",
-        "mark u solid (closed) and expand it",
-        "for each neighbor v of u that is not solid",
-        "if g[u] + w(u,v) < g[v]: update g[v] and push v",
-        "reconstruct: walk back from the goal to a solid predecessor with matching distance",
+        "if u is the goal: reconstruct the path backward to a solid predecessor and stop",
+        "mark u solid (closed); for each non-solid neighbor v, relax g[v] and push v when improved",
         "done: report the shortest path and its cost, or that none exists",
     ],
     education: {

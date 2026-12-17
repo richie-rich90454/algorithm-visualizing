@@ -62,7 +62,14 @@ function makeBars(values: number[], active: number): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { func?: string; a?: number; b?: number; tol?: number; iterations?: number } | null) ?? {};
+    const task =
+        (input as {
+            func?: string;
+            a?: number;
+            b?: number;
+            tol?: number;
+            iterations?: number;
+        } | null) ?? {};
     const name: FuncName = (task.func as FuncName) in FUNCTIONS ? (task.func as FuncName) : "x2-2";
     const f = FUNCTIONS[name];
     const lo = typeof task.a === "number" ? task.a : 0;
@@ -110,23 +117,50 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let fc = fb;
     let t = 0.5;
 
-    yield emit(a, b, c, Math.abs(fa) < Math.abs(fb) ? a : b, `Find a root of ${name} on [${lo}, ${hi}].`, 0, 0, {
-        fa,
-        fb,
-    });
+    yield emit(
+        a,
+        b,
+        c,
+        Math.abs(fa) < Math.abs(fb) ? a : b,
+        `Find a root of ${name} on [${lo}, ${hi}].`,
+        0,
+        0,
+        {
+            fa,
+            fb,
+        },
+    );
 
     const bracketed = fa * fb <= 0;
-    yield emit(a, b, c, Math.abs(fa) < Math.abs(fb) ? a : b, bracketed
-        ? "The endpoints have opposite signs, so a root is bracketed."
-        : "The endpoints have the same sign; the method has no bracket to work with.", 1, 0, {
-        fa,
-        fb,
-        bracketed,
-    });
+    yield emit(
+        a,
+        b,
+        c,
+        Math.abs(fa) < Math.abs(fb) ? a : b,
+        bracketed
+            ? "The endpoints have opposite signs, so a root is bracketed."
+            : "The endpoints have the same sign; the method has no bracket to work with.",
+        1,
+        0,
+        {
+            fa,
+            fb,
+            bracketed,
+        },
+    );
     if (!bracketed) {
-        yield emit(a, b, c, Math.abs(fa) < Math.abs(fb) ? a : b, "Done: no root is claimed without a sign change.", 10, 3, {
-            converged: false,
-        });
+        yield emit(
+            a,
+            b,
+            c,
+            Math.abs(fa) < Math.abs(fb) ? a : b,
+            "Done: no root is claimed without a sign change.",
+            7,
+            3,
+            {
+                converged: false,
+            },
+        );
         return;
     }
 
@@ -134,11 +168,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let iteration = 0;
     for (; iteration < maxIter; iteration += 1) {
         t = 0.5;
-        yield emit(a, b, c, Math.abs(fa) < Math.abs(fb) ? a : b, `Iteration ${iteration + 1}: reset t to 0.5.`, 2, 3);
-
+        yield emit(
+            a,
+            b,
+            c,
+            Math.abs(fa) < Math.abs(fb) ? a : b,
+            `Iteration ${iteration + 1}: reset t to 0.5.`,
+            2,
+            3,
+        );
         const xt = a + t * (b - a);
         const ft = f(xt);
-        yield emit(a, b, c, Math.abs(fa) < Math.abs(fb) ? a : b, `Probe xt=${xt.toFixed(8)} with f(xt)=${ft.toExponential(3)}.`, 3, 0);
+        yield emit(
+            a,
+            b,
+            c,
+            Math.abs(fa) < Math.abs(fb) ? a : b,
+            `Probe xt=${xt.toFixed(8)} with f(xt)=${ft.toExponential(3)}.`,
+            2,
+            0,
+        );
 
         if (ft * fa > 0) {
             c = a;
@@ -151,20 +200,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         a = xt;
         fa = ft;
-        yield emit(a, b, c, Math.abs(fa) < Math.abs(fb) ? a : b, `Update history: a=${a.toFixed(8)}, b=${b.toFixed(8)}, c=${c.toFixed(8)}.`, 4, 0);
+        yield emit(
+            a,
+            b,
+            c,
+            Math.abs(fa) < Math.abs(fb) ? a : b,
+            `Update history: a=${a.toFixed(8)}, b=${b.toFixed(8)}, c=${c.toFixed(8)}.`,
+            3,
+            0,
+        );
 
         const xm = Math.abs(fb) < Math.abs(fa) ? b : a;
         const fm = xm === b ? fb : fa;
-        yield emit(a, b, c, xm, `Best estimate xm=${xm.toFixed(10)} with residual ${Math.abs(fm).toExponential(3)}.`, 5, 3);
+        yield emit(
+            a,
+            b,
+            c,
+            xm,
+            `Best estimate xm=${xm.toFixed(10)} with residual ${Math.abs(fm).toExponential(3)}.`,
+            4,
+            3,
+        );
 
         const tol = 2 * rtol * Math.abs(xm) + atol;
         const tl = Math.abs(b - c) > 0 ? tol / Math.abs(b - c) : 1;
         if (tl > 0.5 || fm === 0) {
             converged = true;
-            yield emit(a, b, c, xm, `Tolerance reached: bracket width ${Math.abs(b - c).toExponential(3)} is small enough.`, 9, 3, {
-                converged: true,
-                iteration: iteration + 1,
-            });
+            yield emit(
+                a,
+                b,
+                c,
+                xm,
+                `Tolerance reached: bracket width ${Math.abs(b - c).toExponential(3)} is small enough.`,
+                6,
+                3,
+                {
+                    converged: true,
+                    iteration: iteration + 1,
+                },
+            );
             break;
         }
 
@@ -174,31 +248,61 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (fa !== fb && fb !== fc) {
             xi = (a - b) / (c - b);
             phi = (fa - fb) / (fc - fb);
-            yield emit(a, b, c, xm, `Test ratios xi=${xi.toFixed(4)} and phi=${phi.toFixed(4)}.`, 6, 3, { xi, phi });
+            yield emit(
+                a,
+                b,
+                c,
+                xm,
+                `Test ratios xi=${xi.toFixed(4)} and phi=${phi.toFixed(4)}.`,
+                4,
+                3,
+                { xi, phi },
+            );
 
             doIqi = 1 - Math.sqrt(Math.max(0, 1 - xi)) < phi && phi < Math.sqrt(Math.max(0, xi));
             if (doIqi && Number.isFinite(xi) && Number.isFinite(phi)) {
                 t =
                     (fa / (fb - fa)) * (fc / (fb - fc)) +
                     ((c - a) / (b - a)) * (fa / (fc - fa)) * (fb / (fc - fb));
-                yield emit(a, b, c, xm, `Chandrupatla test passes: use inverse quadratic interpolation, t=${t.toFixed(6)}.`, 7, 3, { xi, phi });
+                yield emit(
+                    a,
+                    b,
+                    c,
+                    xm,
+                    `Chandrupatla test passes: use inverse quadratic interpolation, t=${t.toFixed(6)}.`,
+                    5,
+                    3,
+                    { xi, phi },
+                );
             } else {
                 t = 0.5;
-                yield emit(a, b, c, xm, "Chandrupatla test fails: fall back to bisection.", 8, 3, { xi, phi });
+                yield emit(a, b, c, xm, "Chandrupatla test fails: fall back to bisection.", 5, 3, {
+                    xi,
+                    phi,
+                });
             }
         } else {
             t = 0.5;
-            yield emit(a, b, c, xm, "Repeated function values: fall back to bisection.", 8, 3);
+            yield emit(a, b, c, xm, "Repeated function values: fall back to bisection.", 5, 3);
         }
 
         t = Math.min(1 - tl, Math.max(tl, t));
     }
 
     const xm = Math.abs(fb) < Math.abs(fa) ? b : a;
-    yield emit(a, b, c, xm, `Done: root of ${name} approximated by ${xm.toFixed(12)} with residual ${Math.abs(f(xm)).toExponential(3)}.`, 10, 3, {
-        converged,
-        iteration,
-    });
+    yield emit(
+        a,
+        b,
+        c,
+        xm,
+        `Done: root of ${name} approximated by ${xm.toFixed(12)} with residual ${Math.abs(f(xm)).toExponential(3)}.`,
+        7,
+        3,
+        {
+            converged,
+            iteration,
+        },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -212,13 +316,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "evaluate f at both bracket endpoints",
         "keep three points a, b, c with a and b straddling the root",
-        "set the interpolation parameter t = 0.5",
-        "probe xt = a + t(b - a) and evaluate f(xt)",
+        "probe xt = a + t(b - a) with t reset to 0.5 and evaluate f(xt)",
         "replace the endpoint on the same side as xt, shifting the history",
-        "choose xm as the endpoint with the smaller residual",
-        "compute xi and phi from the last three points",
-        "if the Chandrupatla test passes, use inverse quadratic interpolation",
-        "otherwise keep bisection and clamp t inside the bracket",
+        "choose xm as the endpoint with the smaller residual and compute xi and phi from the last three points",
+        "if the Chandrupatla test passes use inverse quadratic interpolation, otherwise keep bisection and clamp t inside the bracket",
         "stop when the bracket or residual is within tolerance",
         "done: report the best estimate xm",
     ],

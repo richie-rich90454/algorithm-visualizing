@@ -56,13 +56,19 @@ function lcg(seed: number): () => number {
 }
 
 function clampInt(value: unknown, fallback: number, low: number, high: number): number {
-    const number = typeof value === "number" && Number.isFinite(value) ? Math.floor(value) : fallback;
+    const number =
+        typeof value === "number" && Number.isFinite(value) ? Math.floor(value) : fallback;
     return Math.max(low, Math.min(high, number));
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const cfg =
-        (input as { frogs?: number; memeplexes?: number; iterations?: number; seed?: number } | null) ?? {};
+        (input as {
+            frogs?: number;
+            memeplexes?: number;
+            iterations?: number;
+            seed?: number;
+        } | null) ?? {};
     const frogs = clampInt(cfg.frogs, 8, 4, 16);
     const groups = clampInt(cfg.memeplexes, 2, 1, Math.floor(frogs / 2));
     const iterations = clampInt(cfg.iterations, 24, 1, 60);
@@ -111,19 +117,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame(new Map(), `Seed ${frogs} frogs in [${LOW}, ${HIGH}] and form ${groups} memeplex(es).`, 0, {
-        frogs,
-        groups,
-    });
+    yield frame(
+        new Map(),
+        `Seed ${frogs} frogs in [${LOW}, ${HIGH}] and form ${groups} memeplex(es).`,
+        0,
+        {
+            frogs,
+            groups,
+        },
+    );
     step += 1;
 
     for (iteration = 1; iteration <= iterations; iteration += 1) {
-        const order = positions.map((_, index) => index).sort((a, b) => {
-            const diff = objective(positions[a] as number) - objective(positions[b] as number);
-            return diff !== 0 ? diff : a - b;
-        });
+        const order = positions
+            .map((_, index) => index)
+            .sort((a, b) => {
+                const diff = objective(positions[a] as number) - objective(positions[b] as number);
+                return diff !== 0 ? diff : a - b;
+            });
         yield frame(
-            new Map(order.map((index, rank) => [index, rank === 0 ? "sorted" : "idle"] as [number, EntityState])),
+            new Map(
+                order.map(
+                    (index, rank) =>
+                        [index, rank === 0 ? "sorted" : "idle"] as [number, EntityState],
+                ),
+            ),
             `Sort the frogs by objective; the best is at x = ${(positions[order[0] as number] as number).toFixed(2)}.`,
             1,
         );
@@ -134,7 +152,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             (memeplexes[rank % groups] as number[]).push(index);
         });
         yield frame(
-            new Map<number, EntityState>(memeplexes.map((group, g) => [group[0] as number, g === 0 ? "highlight" : "idle"] as [number, EntityState])),
+            new Map<number, EntityState>(
+                memeplexes.map(
+                    (group, g) =>
+                        [group[0] as number, g === 0 ? "highlight" : "idle"] as [
+                            number,
+                            EntityState,
+                        ],
+                ),
+            ),
             `Split the sorted frogs round-robin into ${groups} memeplex(es).`,
             2,
         );
@@ -148,8 +174,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             let localBest = group[0] as number;
             let localWorst = group[0] as number;
             for (const index of group) {
-                if (objective(positions[index] as number) < objective(positions[localBest] as number)) localBest = index;
-                if (objective(positions[index] as number) > objective(positions[localWorst] as number)) localWorst = index;
+                if (
+                    objective(positions[index] as number) <
+                    objective(positions[localBest] as number)
+                )
+                    localBest = index;
+                if (
+                    objective(positions[index] as number) >
+                    objective(positions[localWorst] as number)
+                )
+                    localWorst = index;
             }
 
             yield frame(
@@ -164,11 +198,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step += 1;
 
             const worstBefore = positions[localWorst] as number;
-            const d = Math.max(-dMax, Math.min(dMax, rnd() * ((positions[localBest] as number) - worstBefore)));
+            const d = Math.max(
+                -dMax,
+                Math.min(dMax, rnd() * ((positions[localBest] as number) - worstBefore)),
+            );
             yield frame(
                 new Map<number, EntityState>([[localWorst, "comparing"]]),
                 `Leap vector D = ${d.toFixed(3)} (clamped to ±${dMax}).`,
-                4,
+                3,
                 { d },
             );
             step += 1;
@@ -179,7 +216,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield frame(
                 new Map<number, EntityState>([[localWorst, improved ? "swapped" : "active"]]),
                 `Local leap to ${candidate.toFixed(2)}: f = ${objective(candidate).toFixed(3)} ${improved ? "improves" : "does not improve"}.`,
-                5,
+                3,
                 { candidate: Math.round(candidate * 100) / 100, improved },
             );
             step += 1;
@@ -189,7 +226,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 yield frame(
                     new Map<number, EntityState>([[localWorst, "swapped"]]),
                     "The local leap succeeded, so the global-best fallback is skipped.",
-                    6,
+                    3,
                     { usedGlobal: false },
                 );
                 step += 1;
@@ -204,8 +241,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 yield frame(
                     new Map<number, EntityState>([[localWorst, improved ? "swapped" : "active"]]),
                     `Global-best leap by ${dGlobal.toFixed(3)} to ${candidate.toFixed(2)}: ${improved ? "improves" : "still no gain"}.`,
-                    6,
-                    { dGlobal, candidate: Math.round(candidate * 100) / 100, usedGlobal: true, improved },
+                    3,
+                    {
+                        dGlobal,
+                        candidate: Math.round(candidate * 100) / 100,
+                        usedGlobal: true,
+                        improved,
+                    },
                 );
                 step += 1;
                 if (improved) positions[localWorst] = candidate;
@@ -218,7 +260,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 yield frame(
                     new Map<number, EntityState>([[localWorst, "error"]]),
                     `Both leaps failed: replace the worst frog with a random one at ${randomPosition.toFixed(2)}.`,
-                    7,
+                    3,
                     { randomPosition: Math.round(randomPosition * 100) / 100, replaced: true },
                 );
                 step += 1;
@@ -226,7 +268,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 yield frame(
                     new Map<number, EntityState>([[localWorst, "swapped"]]),
                     "A leap succeeded, so no random replacement is needed.",
-                    7,
+                    3,
                     { replaced: false },
                 );
                 step += 1;
@@ -245,17 +287,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             positions[index] = positions[other] as number;
             positions[other] = tmp;
         }
-        yield frame(new Map(), "Shuffle all frogs together to mix the memeplexes.", 8);
+        yield frame(new Map(), "Shuffle all frogs together to mix the memeplexes.", 4);
         step += 1;
 
-        yield frame(new Map<number, EntityState>([[bestIndex(), "sorted"]]), `Round ${iteration} complete; best is x = ${bestPosition.toFixed(2)}.`, 9);
+        yield frame(
+            new Map<number, EntityState>([[bestIndex(), "sorted"]]),
+            `Round ${iteration} complete; best is x = ${bestPosition.toFixed(2)}.`,
+            4,
+        );
         step += 1;
     }
 
     yield frame(
         new Map<number, EntityState>(positions.map((_, index) => [index, "sorted"])),
         `Done after ${evaluations} evaluations: best = ${bestPosition.toFixed(2)}, f = ${bestValue.toFixed(3)}.`,
-        10,
+        5,
     );
 }
 
@@ -295,13 +341,8 @@ const module: AlgorithmModule = {
         "initialize frogs at random positions in [lo, hi]",
         "for each iteration: sort the frogs by objective",
         "split the sorted population into memeplexes",
-        "for each memeplex: take its best frog Xb and worst frog Xw",
-        "D ← rand()·(Xb - Xw), clamped to Dmax",
-        "move the worst frog to Xw + D",
-        "if that fails, aim at the global best frog instead",
-        "if that also fails, replace the worst frog at random",
-        "shuffle all frogs together again",
-        "repeat until the iteration budget is spent",
+        "for each memeplex: take Xb and Xw; D ← rand()·(Xb - Xw) clamped to Dmax; move the worst frog to Xw + D; if that fails aim at the global best frog, and if that also fails replace the worst frog at random",
+        "shuffle all frogs together again and repeat until the iteration budget is spent",
         "done: return the best frog",
     ],
 };

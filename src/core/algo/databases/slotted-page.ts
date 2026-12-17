@@ -46,8 +46,10 @@ function parseOperations(value: unknown): Operation[] {
     for (const entry of value) {
         if (typeof entry !== "string") continue;
         const [head, tail = ""] = entry.split(":");
-        if (head === "insert" && tail.length > 0) operations.push({ kind: "insert", text: tail, index: -1 });
-        else if (head === "delete") operations.push({ kind: "delete", text: "", index: Math.floor(Number(tail)) });
+        if (head === "insert" && tail.length > 0)
+            operations.push({ kind: "insert", text: tail, index: -1 });
+        else if (head === "delete")
+            operations.push({ kind: "delete", text: "", index: Math.floor(Number(tail)) });
         else if (head === "compact") operations.push({ kind: "compact", text: "", index: -1 });
     }
     return operations;
@@ -56,16 +58,17 @@ function parseOperations(value: unknown): Operation[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { operations?: unknown } | null) ?? {};
     const parsed = parseOperations(task.operations);
-    const operations: Operation[] = parsed.length > 0
-        ? parsed
-        : [
-              { kind: "insert", text: "ab", index: -1 },
-              { kind: "insert", text: "cd", index: -1 },
-              { kind: "insert", text: "ef", index: -1 },
-              { kind: "delete", text: "", index: 1 },
-              { kind: "compact", text: "", index: -1 },
-              { kind: "insert", text: "ghij", index: -1 },
-          ];
+    const operations: Operation[] =
+        parsed.length > 0
+            ? parsed
+            : [
+                  { kind: "insert", text: "ab", index: -1 },
+                  { kind: "insert", text: "cd", index: -1 },
+                  { kind: "insert", text: "ef", index: -1 },
+                  { kind: "delete", text: "", index: 1 },
+                  { kind: "compact", text: "", index: -1 },
+                  { kind: "insert", text: "ghij", index: -1 },
+              ];
 
     const bytes: string[] = Array.from({ length: PAGE_BYTES }, () => ".");
     bytes[0] = "H";
@@ -119,7 +122,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (const operation of operations) {
-        yield snap(`Next operation: ${operation.kind}${operation.text ? ` ${operation.text}` : ""}${operation.index >= 0 ? ` ${operation.index}` : ""}.`, 1);
+        yield snap(
+            `Next operation: ${operation.kind}${operation.text ? ` ${operation.text}` : ""}${operation.index >= 0 ? ` ${operation.index}` : ""}.`,
+            1,
+        );
         step += 1;
 
         if (operation.kind === "insert") {
@@ -129,8 +135,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 step += 1;
             } else {
                 freeStart -= length;
-                for (let offset = 0; offset < length; offset += 1) bytes[freeStart + offset] = operation.text[offset] ?? "?";
-                yield snap(`Place "${operation.text}" at bytes ${freeStart}..${freeStart + length - 1}.`, 2);
+                for (let offset = 0; offset < length; offset += 1)
+                    bytes[freeStart + offset] = operation.text[offset] ?? "?";
+                yield snap(
+                    `Place "${operation.text}" at bytes ${freeStart}..${freeStart + length - 1}.`,
+                    2,
+                );
                 step += 1;
 
                 slots.push({ offset: freeStart, length });
@@ -138,12 +148,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 step += 1;
             }
         } else if (operation.kind === "delete") {
-            if (operation.index >= 0 && operation.index < slots.length) slots[operation.index] = null;
-            yield snap(`Delete slot ${operation.index}; the record bytes stay until compaction.`, 4);
+            if (operation.index >= 0 && operation.index < slots.length)
+                slots[operation.index] = null;
+            yield snap(
+                `Delete slot ${operation.index}; the record bytes stay until compaction.`,
+                4,
+            );
             step += 1;
         } else {
             const live = slots.filter((slot): slot is Slot => slot !== null);
-            const texts = live.map((slot) => bytes.slice(slot.offset, slot.offset + slot.length).join(""));
+            const texts = live.map((slot) =>
+                bytes.slice(slot.offset, slot.offset + slot.length).join(""),
+            );
             bytes.fill(".");
             bytes[0] = "H";
             freeStart = PAGE_BYTES;
@@ -151,18 +167,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             live.forEach((_slot, index) => {
                 const text = texts[index] ?? "";
                 freeStart -= text.length;
-                for (let offset = 0; offset < text.length; offset += 1) bytes[freeStart + offset] = text[offset] ?? "?";
+                for (let offset = 0; offset < text.length; offset += 1)
+                    bytes[freeStart + offset] = text[offset] ?? "?";
                 slots.push({ offset: freeStart, length: text.length });
             });
             yield snap(`Compact: repack ${slots.length} live record(s) and reclaim the holes.`, 5);
             step += 1;
         }
 
-        yield snap(`Header updated: ${slots.length} slot(s), free space starts at ${freeStart}.`, 6);
+        yield snap(
+            `Header updated: ${slots.length} slot(s), free space starts at ${freeStart}.`,
+            1,
+        );
         step += 1;
     }
 
-    yield snap("Done: live records are addressed by slots with no overlap.", 7);
+    yield snap("Done: live records are addressed by slots with no overlap.", 6);
 }
 
 const module: AlgorithmModule = {
@@ -177,12 +197,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize an empty page with a slot directory and free space",
-        "for each operation",
+        "for each operation: update the free-space pointer and header",
         "if inserting, place the record at the end of the data area",
         "add a slot entry pointing to the record offset and length",
         "if deleting, clear the slot entry",
         "when space is fragmented, compact live records",
-        "update the free-space pointer and header",
         "done: the page holds live records addressed by slots",
     ],
     education: {

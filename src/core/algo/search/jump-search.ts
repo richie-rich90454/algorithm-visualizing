@@ -87,6 +87,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // The optimal block size is the square root of the array length.
     const blockSize = Math.floor(Math.sqrt(n));
+    yield {
+        stepNumber: step,
+        entities: makeBars(arr),
+        edges: [],
+        description: `Block size is floor(sqrt(${n})) = ${blockSize}; jumping window starts at [0, ${blockSize}].`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { comparisons, target, blockSize },
+    };
+    step += 1;
 
     // ------------------------------------------------------------------
     // Phase 1: jump block by block until the target is within reach.
@@ -136,6 +146,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // target (if present) lies at or before `next` – the scan is inclusive.
     // ------------------------------------------------------------------
     const scanEnd = Math.min(next + 1, n);
+    yield {
+        stepNumber: step,
+        entities: makeBars(arr),
+        edges: [],
+        description: `Stop jumping: the target lies in [${prev}, ${scanEnd - 1}] – linear scan follows.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { comparisons, target, blockStart: prev },
+    };
+    step += 1;
     for (let i = prev; i < scanEnd; i += 1) {
         const value = arr[i];
         if (value === undefined) {
@@ -171,6 +191,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 layout: "array",
                 meta: { comparisons, target, foundIndex: i },
             };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeBars(arr, foundStates),
+                edges: [],
+                description: `Done: returning index ${i}.`,
+                codeLineNumber: 6,
+                layout: "array",
+                meta: { comparisons, target, foundIndex: i },
+            };
             return;
         }
     }
@@ -188,25 +218,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Jump Search module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Jump search walks a sorted array in fixed blocks of about sqrt(n), jumping past blocks whose last value is too small, then scanning linearly inside the final block. The block size balances the number of jumps against the scan length.",
-        "invariants": [
+        intuition:
+            "Jump search walks a sorted array in fixed blocks of about sqrt(n), jumping past blocks whose last value is too small, then scanning linearly inside the final block. The block size balances the number of jumps against the scan length.",
+        invariants: [
             "Every skipped block ends with a value smaller than the target.",
-            "The target, if present, is in the current block."
+            "The target, if present, is in the current block.",
         ],
-        "correctness": "Because blocks are ordered, skipping a block whose last element is below the target cannot discard the target; once a block's end reaches or exceeds the target, a linear scan finds it or proves absence.",
-        "complexityRationale": "With block size sqrt(n) there are at most sqrt(n) jumps and at most sqrt(n) in-block checks, so O(sqrt n) time. Only index variables are stored, O(1) space.",
-        "uses": [
+        correctness:
+            "Because blocks are ordered, skipping a block whose last element is below the target cannot discard the target; once a block's end reaches or exceeds the target, a linear scan finds it or proves absence.",
+        complexityRationale:
+            "With block size sqrt(n) there are at most sqrt(n) jumps and at most sqrt(n) in-block checks, so O(sqrt n) time. Only index variables are stored, O(1) space.",
+        uses: [
             "Searching sorted arrays with expensive random access",
             "Teaching block-based search trade-offs",
-            "Roadmap-style indexing on slow storage"
+            "Roadmap-style indexing on slow storage",
         ],
-        "references": [
+        references: [
             "Knuth, The Art of Computer Programming, Vol. 3, Section 6.2.1",
-            "Sedgewick and Wayne, Algorithms, Section 1.1 exercises"
+            "Sedgewick and Wayne, Algorithms, Section 1.1 exercises",
         ],
-        "workedExample": "For [2,4,6,8,10,12,14,16,18] with target 14 and block size 3, jump past blocks ending at 6 and 12, then scan 14, 16, 18 to find 14 at index 6."
+        workedExample:
+            "For [2,4,6,8,10,12,14,16,18] with target 14 and block size 3, jump past blocks ending at 6 and 12, then scan 14, 16, 18 to find 14 at index 6.",
     },
     id: "jump-search",
     name: "Jump Search",

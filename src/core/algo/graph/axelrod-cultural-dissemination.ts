@@ -244,14 +244,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         steps += 1;
         yield emit(
             `Step ${steps} of ${maxSteps}: ${activeEdges().length} edge(s) can still change.`,
-            5,
+            4,
             snapshotMeta(),
         );
     }
 
     yield emit(
         `Stable after ${steps} step(s): ${distinctCultures()} distinct culture(s) remain.`,
-        6,
+        5,
         snapshotMeta(),
     );
 }
@@ -295,8 +295,7 @@ const module: AlgorithmModule = {
         "pick a random vertex u and a random neighbor v",
         "count the features on which u and v agree",
         "if the count is below T, leave u unchanged",
-        "otherwise copy one differing feature from v to u",
-        "repeat until no change is possible or the step budget ends",
+        "otherwise copy one differing feature from v to u; repeat until no change is possible or the step budget ends",
         "done: report the number of distinct cultures",
     ],
     education: {

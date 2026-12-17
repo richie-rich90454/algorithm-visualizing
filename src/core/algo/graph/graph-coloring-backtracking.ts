@@ -66,7 +66,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const colorsOf = (assignment: Map<string, number>): string[] =>
         vertices.map((v) => `${v}:${assignment.get(v) ?? -1}`);
 
-    const snap = (message: string, line: number, current: string, assignment: Map<string, number>): VisualFrame => {
+    const snap = (
+        message: string,
+        line: number,
+        current: string,
+        assignment: Map<string, number>,
+    ): VisualFrame => {
         for (const node of nodes) {
             const v = String(node.value);
             node.state = v === current ? "active" : assignment.has(v) ? "path" : "unvisited";
@@ -76,7 +81,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             sourceId: `node-${a}`,
             targetId: `node-${b}`,
             label: "",
-            state: assignment.has(a) && assignment.has(b) && assignment.get(a) !== assignment.get(b) ? "sorted" : "idle",
+            state:
+                assignment.has(a) && assignment.has(b) && assignment.get(a) !== assignment.get(b)
+                    ? "sorted"
+                    : "idle",
             directed: false,
         }));
         const used = new Set([...assignment.values()]);
@@ -136,10 +144,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     yield {
-        ...snap("Searching for the smallest number of colors with backtracking.", 1, "", new Map()),
+        ...snap(
+            `Ordered the vertices by decreasing degree: ${order.join(", ")}.`,
+            0,
+            "",
+            new Map(),
+        ),
         stepNumber: 0,
     };
     let step = 1;
+    yield {
+        ...snap(`Start from the greedy lower bound of ${lowerBound()} color(s).`, 1, "", new Map()),
+        stepNumber: step,
+    };
+    step += 1;
+    yield {
+        ...snap("Try each color count k with backtracking.", 2, "", new Map()),
+        stepNumber: step,
+    };
+    step += 1;
 
     for (let k = lowerBound(); k <= vertices.length; k += 1) {
         const assignment = new Map<string, number>();
@@ -170,6 +193,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
+
+    yield {
+        ...snap("Undid every clashing color when a branch failed.", 4, "", new Map()),
+        stepNumber: step,
+    };
+    step += 1;
+    yield {
+        ...snap(
+            `The first count that succeeded is ${chromatic}, so it is the chromatic number.`,
+            5,
+            "",
+            result ?? new Map(),
+        ),
+        stepNumber: step,
+    };
+    step += 1;
+    yield {
+        ...snap(
+            `Counts below ${chromatic} failed and were increased one by one.`,
+            6,
+            "",
+            result ?? new Map(),
+        ),
+        stepNumber: step,
+    };
+    step += 1;
 
     const final = result ?? new Map<string, number>();
     yield {

@@ -82,7 +82,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(values),
             edges: [],
             description: "Empty array: there is no element to search, so the target is absent.",
-            codeLineNumber: 5,
+            codeLineNumber: 0,
             layout: "array",
             meta: { comparisons, found: false, n: 0, target },
         };
@@ -135,6 +135,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             position = candidate;
         }
         bit = Math.floor(bit / 2);
+        yield {
+            stepNumber: step,
+            entities: makeBars(values, states),
+            edges: [],
+            description: accept
+                ? `Accepted index ${candidate - 1}: position is now ${position}.`
+                : `Rejected index ${candidate - 1}: halving step to ${bit}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { comparisons, found: false, bit, position, candidate, accepted: accept },
+        };
+        step += 1;
     }
 
     const index = position - 1;
@@ -150,11 +162,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(values, states),
         edges: [],
-        description:
-            found
-                ? `Found ${target} at index ${index} after ${comparisons} probe(s).`
-                : `${target} is absent; ${comparisons} probe(s) placed it after index ${index}.`,
-        codeLineNumber: 6,
+        description: `Final check: values[${index}] = ${index >= 0 ? values[index] : "none"} against target ${target}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { comparisons, found, index, target },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(values, states),
+        edges: [],
+        description: found
+            ? `Found ${target} at index ${index} after ${comparisons} probe(s).`
+            : `${target} is absent; ${comparisons} probe(s) placed it after index ${index}.`,
+        codeLineNumber: 5,
         layout: "array",
         meta: { comparisons, found, index, target },
     };
@@ -196,8 +217,7 @@ const module: AlgorithmModule = {
         "if the array is empty, report the target absent",
         "set step to the largest power of two not exceeding n",
         "tentatively advance position by step and test that index",
-        "keep the advance only when its value is at most the target",
-        "halve step and repeat until step is zero",
+        "keep the advance when its value is at most the target, else halve step",
         "compare the final position's value with the target",
         "done: report the index or that the target is absent",
     ],

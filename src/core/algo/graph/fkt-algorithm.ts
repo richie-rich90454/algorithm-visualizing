@@ -34,6 +34,7 @@ interface Snapshot {
     cycle: string[];
     chosen: string[];
     remaining: number;
+    line?: number;
 }
 
 function copyGraph(graph: Graph): Graph {
@@ -119,19 +120,32 @@ function buildEntities(
     return { nodes, edges };
 }
 
-function* search(graph: Graph, budget: number, chosen: string[]): Generator<Snapshot, string[] | null, unknown> {
+function* search(
+    graph: Graph,
+    budget: number,
+    chosen: string[],
+): Generator<Snapshot, string[] | null, unknown> {
     const cycle = findCycle(graph);
     if (!cycle) {
+        yield { graph, cycle: [], chosen: [...chosen], remaining: budget, line: 2 };
         return chosen;
     }
-    yield { graph, cycle, chosen: [...chosen], remaining: budget };
+    yield { graph, cycle, chosen: [...chosen], remaining: budget, line: 1 };
     if (budget === 0) {
+        yield { graph, cycle, chosen: [...chosen], remaining: 0, line: 3 };
         return null;
     }
     for (const vertex of cycle) {
         const reduced = copyGraph(graph);
         for (const neighbors of reduced.values()) neighbors.delete(vertex);
         reduced.delete(vertex);
+        yield {
+            graph: reduced,
+            cycle,
+            chosen: [...chosen, vertex],
+            remaining: budget - 1,
+            line: 4,
+        };
         const result = yield* search(reduced, budget - 1, [...chosen, vertex]);
         if (result) return result;
     }
@@ -174,11 +188,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield snapshot("Feedback vertex set by bounded search: find a cycle and branch on its vertices.", 0, { graph, cycle: [], chosen: [], remaining: 0 }, { vertices: vertices.length, chosen: 0 });
+    yield snapshot(
+        "Feedback vertex set by bounded search: find a cycle and branch on its vertices.",
+        0,
+        { graph, cycle: [], chosen: [], remaining: 0 },
+        { vertices: vertices.length, chosen: 0 },
+    );
     step += 1;
 
     if (vertices.length === 0) {
-        yield snapshot("Empty graph - the feedback vertex set is empty.", 0, { graph, cycle: [], chosen: [], remaining: 0 }, { vertices: 0, chosen: 0, size: 0 });
+        yield snapshot(
+            "Empty graph - the feedback vertex set is empty.",
+            0,
+            { graph, cycle: [], chosen: [], remaining: 0 },
+            { vertices: 0, chosen: 0, size: 0 },
+        );
         return;
     }
 
@@ -192,9 +216,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (step < 200) {
                 yield snapshot(
                     `Budget ${budget}: branch on the cycle ${state.cycle.join("-")} (${state.chosen.length} deleted so far).`,
-                    2,
+                    state.line ?? 1,
                     state,
-                    { vertices: vertices.length, budget, chosen: state.chosen.length, cycleLength: state.cycle.length },
+                    {
+                        vertices: vertices.length,
+                        budget,
+                        chosen: state.chosen.length,
+                        cycleLength: state.cycle.length,
+                    },
                 );
                 step += 1;
             }
@@ -211,18 +240,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const finalState: Snapshot = { graph, cycle: [], chosen: answer, remaining: 0 };
         const final = snapshot(
             `Minimum feedback vertex set has size ${answer.length}: ${answer.join(", ")}. The remaining graph is acyclic.`,
-            6,
+            5,
             finalState,
             { vertices: vertices.length, size: answer.length, chosen: answer, survivors },
         );
         yield {
             ...final,
             entities: final.entities.map((node) =>
-                survivors.includes(String(node.label)) ? { ...node, state: "sorted" as EntityState } : node,
+                survivors.includes(String(node.label))
+                    ? { ...node, state: "sorted" as EntityState }
+                    : node,
             ),
         };
     } else {
-        yield snapshot(`No feedback vertex set of size at most ${limit} exists.`, 7, { graph, cycle: [], chosen: [], remaining: 0 }, { vertices: vertices.length, size: -1 });
+        yield snapshot(
+            `No feedback vertex set of size at most ${limit} exists.`,
+            5,
+            { graph, cycle: [], chosen: [], remaining: 0, line: 5 },
+            { vertices: vertices.length, size: -1 },
+        );
     }
 }
 
@@ -255,7 +291,9 @@ const module: AlgorithmModule = {
     name: "FKT Feedback Vertex Set Algorithm",
     category: "graph",
     complexity: { time: "O(r^k * (V + E))", space: "O(V + E + k)" },
-    defaultInput: { graph: { A: ["B", "C"], B: ["A", "C", "D"], C: ["A", "B", "D"], D: ["B", "C"] } },
+    defaultInput: {
+        graph: { A: ["B", "C"], B: ["A", "C", "D"], C: ["A", "B", "D"], D: ["B", "C"] },
+    },
     visualType: "graph",
     run,
     pseudocode: [
@@ -263,10 +301,8 @@ const module: AlgorithmModule = {
         "find any cycle in the current graph",
         "if no cycle remains, return the candidate set",
         "if the budget is zero, discard this branch",
-        "for each vertex on the cycle, branch by deleting it",
-        "recurse with the budget reduced by one",
-        "stop at the first success for the smallest budget",
-        "done: report the minimum feedback vertex set",
+        "for each vertex on the cycle, delete it and recurse with budget minus one",
+        "stop at the first success and report the minimum feedback vertex set",
     ],
 };
 

@@ -74,6 +74,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let q = 0; q < queries.length; q += 1) {
         const query = queries[q] as number;
+        yield snap(
+            `Query ${query}: scanning the list from the front.`,
+            1,
+            new Map(),
+            q,
+            query,
+            false,
+        );
+        step += 1;
         let foundAt = -1;
         for (let i = 0; i < list.length; i += 1) {
             comparisons += 1;
@@ -94,7 +103,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         if (foundAt < 0) {
-            yield snap(`Query ${query}: not in the list; order is unchanged.`, 5, new Map(), q, query, false);
+            yield snap(
+                `Query ${query}: not in the list; order is unchanged.`,
+                3,
+                new Map(),
+                q,
+                query,
+                false,
+            );
+            step += 1;
+            yield snap(
+                `Query ${query}: miss recorded, moving to the next query.`,
+                5,
+                new Map(),
+                q,
+                query,
+                false,
+            );
             step += 1;
             continue;
         }
@@ -108,18 +133,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield snap(
                 `Query ${query}: transposing ${b} with its predecessor ${a}.`,
                 4,
-                new Map([[foundAt - 1, "swapped"], [foundAt, "active"]]),
+                new Map([
+                    [foundAt - 1, "swapped"],
+                    [foundAt, "active"],
+                ]),
                 q,
                 query,
                 true,
             );
             step += 1;
         }
-        yield snap(`Query ${query}: found at position ${foundAt > 0 ? foundAt - 1 : 0}.`, 5, new Map([[foundAt > 0 ? foundAt - 1 : 0, "sorted"]]), q, query, true);
+        yield snap(
+            `Query ${query}: found at position ${foundAt > 0 ? foundAt - 1 : 0}.`,
+            5,
+            new Map([[foundAt > 0 ? foundAt - 1 : 0, "sorted"]]),
+            q,
+            query,
+            true,
+        );
         step += 1;
     }
 
-    yield snap(`Served ${queries.length} queries with ${transposes} transposition(s).`, 6, new Map(), queries.length, -1, false);
+    yield snap(
+        `Served ${queries.length} queries with ${transposes} transposition(s).`,
+        6,
+        new Map(),
+        queries.length,
+        -1,
+        false,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -159,9 +201,8 @@ const module: AlgorithmModule = {
         "for each query in the stream",
         "scan from the front until the value matches",
         "if no match, leave the list unchanged",
-        "on a match at position i greater than zero",
-        "swap the match with the item at position i minus one",
-        "record a hit and continue",
+        "on a match at position i greater than zero, swap it with position i minus one",
+        "record the hit or miss verdict and continue",
         "done: report final list and transposition count",
     ],
 };

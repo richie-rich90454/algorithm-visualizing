@@ -133,10 +133,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         "",
     );
 
-    const cliques: Clique[] = [];
+    const enumerated: Clique[] = [];
     for (const clique of bronKerbosch([], new Set(nodes), new Set(), adjacency)) {
+        enumerated.push([...clique].sort());
+    }
+    yield frame(
+        new Map(),
+        new Map(),
+        `Bron-Kerbosch enumerated ${enumerated.length} maximal clique(s).`,
+        1,
+        [],
+        enumerated.map((entry) => entry.join(",")),
+        "",
+    );
+    const cliques: Clique[] = [];
+    for (const clique of enumerated) {
         if (clique.length >= k) {
-            cliques.push([...clique].sort());
+            cliques.push(clique);
         }
     }
     for (const clique of cliques) {
@@ -154,8 +167,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(
             states,
             edgeStates,
-            `Found maximal clique {${clique.join(", ")}} of size ${clique.length}.`,
-            1,
+            `Kept maximal clique {${clique.join(", ")}} of size ${clique.length}.`,
+            2,
             [],
             cliques.map((entry) => entry.join(",")),
             clique.join(","),
@@ -182,6 +195,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
     }
+    yield frame(
+        new Map(),
+        new Map(),
+        `Joined cliques sharing at least ${k - 1} vertices into percolating groups.`,
+        3,
+        [],
+        cliques.map((entry) => entry.join(",")),
+        "",
+    );
 
     const groups = new Map<number, Set<string>>();
     cliques.forEach((clique, index) => {
@@ -196,6 +218,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         .map((group) => [...group].sort())
         .sort((a, b) => a.join(",").localeCompare(b.join(",")));
 
+    yield frame(
+        new Map(),
+        new Map(),
+        `Collected ${communities.length} connected clique group(s) as communities.`,
+        4,
+        communities.map((entry) => entry.join(",")),
+        cliques.map((entry) => entry.join(",")),
+        "",
+    );
+
     for (const community of communities) {
         const states = new Map<number, EntityState>();
         for (const node of community) {
@@ -205,7 +237,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             states,
             new Map(),
             `Percolated clique overlap into community {${community.join(", ")}}.`,
-            3,
+            5,
             communities.map((entry) => entry.join(",")),
             cliques.map((entry) => entry.join(",")),
             community.join(","),
@@ -216,7 +248,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         new Map(nodes.map((_, index) => [index, "sorted" as EntityState])),
         new Map(),
         `Found ${communities.length} overlapping community or communities at k = ${k}.`,
-        5,
+        6,
         communities.map((entry) => entry.join(",")),
         cliques.map((entry) => entry.join(",")),
         "",

@@ -117,6 +117,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: pairs.length,
     });
     step += 1;
+    yield snap(`The remaining set holds all ${remaining.size} vertices.`, 1, {
+        remaining: remaining.size,
+    });
+    step += 1;
     while (remaining.size > 0) {
         let pick: string | null = null;
         let best = Infinity;
@@ -143,6 +147,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const coloringOrder = [...peeling].reverse();
+    yield snap(`Reverse the removal sequence for coloring: ${coloringOrder.join(", ")}.`, 3, {
+        order: coloringOrder.join(","),
+    });
+    step += 1;
     const colors = new Map<string, number>();
     for (const v of coloringOrder) {
         reset();
@@ -153,22 +161,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const c = colors.get(nb);
             if (c !== undefined) {
                 used.add(c);
-                const e = edges.find((x) =>
-                    (x.sourceId === `node-${v}` && x.targetId === `node-${nb}`) ||
-                    (x.sourceId === `node-${nb}` && x.targetId === `node-${v}`),
+                const e = edges.find(
+                    (x) =>
+                        (x.sourceId === `node-${v}` && x.targetId === `node-${nb}`) ||
+                        (x.sourceId === `node-${nb}` && x.targetId === `node-${v}`),
                 );
                 if (e) e.state = "swapped";
             }
         }
+        yield snap(
+            `Collected neighbor colors {${[...used].sort((a, b) => a - b).join(",")}} for ${v}.`,
+            4,
+            { colored: colors.size, order: coloringOrder.indexOf(v) + 1 },
+        );
+        step += 1;
         let color = 0;
         while (used.has(color)) color += 1;
         colors.set(v, color);
         if (node) node.state = "sorted";
-        yield snap(
-            `Coloring order gives ${v} the smallest free color ${color} (neighbors used {${[...used].sort((a, b) => a - b).join(",")}}).`,
-            4,
-            { colored: colors.size, color, order: coloringOrder.indexOf(v) + 1 },
-        );
+        yield snap(`Assign ${v} the smallest unused color ${color}.`, 5, {
+            colored: colors.size,
+            color,
+            order: coloringOrder.indexOf(v) + 1,
+        });
         step += 1;
     }
 
