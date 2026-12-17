@@ -52,7 +52,13 @@ const EPS = 1e-9;
 function enumeratePatterns(items: number[], stock: number): number[][] {
     const patterns: number[][] = [];
     const counts = new Array(items.length).fill(0);
+    // shortcut: pattern space grows with stock/item ratios, cap the enumeration so a large
+    // stock cannot stall the demo; upgrade to a knapsack pricing oracle if full coverage matters.
+    const limit = 50_000;
     const walk = (index: number, remaining: number): void => {
+        if (patterns.length >= limit) {
+            return;
+        }
         if (index === items.length) {
             if (counts.some((count) => count > 0)) {
                 patterns.push([...counts]);
@@ -64,6 +70,9 @@ function enumeratePatterns(items: number[], stock: number): number[][] {
         for (let count = 0; count <= most; count += 1) {
             counts[index] = count;
             walk(index + 1, remaining - count * length);
+            if (patterns.length >= limit) {
+                break;
+            }
         }
         counts[index] = 0;
     };

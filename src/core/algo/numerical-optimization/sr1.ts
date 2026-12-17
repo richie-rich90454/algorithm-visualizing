@@ -47,13 +47,23 @@ function solve2(m: Matrix2, rhs: Vec2): Vec2 | null {
     return [(rhs[0] * m[3] - m[1] * rhs[1]) / det, (m[0] * rhs[1] - rhs[0] * m[2]) / det];
 }
 
-function makeCells(rows: Array<Array<number | string>>, active: number, finished: boolean): VisualEntity[] {
+function makeCells(
+    rows: Array<Array<number | string>>,
+    active: number,
+    finished: boolean,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     const roles = ["iter", "x0", "x1", "grad", "denom", "action"];
     for (let r = 0; r < rows.length; r += 1) {
         for (let c = 0; c < roles.length; c += 1) {
             const value = rows[r]?.[c] ?? 0;
-            const state: EntityState = finished ? "sorted" : r === active ? "comparing" : r < active ? "sorted" : "idle";
+            const state: EntityState = finished
+                ? "sorted"
+                : r === active
+                  ? "comparing"
+                  : r < active
+                    ? "sorted"
+                    : "idle";
             entities.push({
                 id: `cell-${r}-${c}`,
                 type: "cell",
@@ -72,9 +82,9 @@ function makeCells(rows: Array<Array<number | string>>, active: number, finished
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { A?: number[][]; b?: number[]; x0?: number[]; iterations?: number } | null
-    ) ?? {};
+    const task =
+        (input as { A?: number[][]; b?: number[]; x0?: number[]; iterations?: number } | null) ??
+        {};
     const aRows = task.A;
     const a00 = aRows?.[0]?.[0];
     const a01 = aRows?.[0]?.[1];
@@ -92,9 +102,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         typeof task.x0?.[1] === "number" && Number.isFinite(task.x0[1]) ? task.x0[1] : -1,
     ];
     let x: Vec2 = [x0[0], x0[1]];
-    const iterations = typeof task.iterations === "number" && Number.isFinite(task.iterations)
-        ? Math.max(1, Math.min(12, Math.floor(task.iterations)))
-        : 6;
+    const iterations =
+        typeof task.iterations === "number" && Number.isFinite(task.iterations)
+            ? Math.max(1, Math.min(12, Math.floor(task.iterations)))
+            : 6;
     let B: Matrix2 = [1, 0, 0, 1];
     let gradNorm = Number.POSITIVE_INFINITY;
     let secantResidual = 0;
@@ -144,7 +155,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(rows, i, false),
                 edges: [],
                 description: `Iteration ${i + 1}: gradient norm ${gradNorm.toExponential(2)} is already below tolerance.`,
-                codeLineNumber: 2,
+                codeLineNumber: 1,
                 layout: "grid",
                 meta: meta(false),
             };
@@ -153,16 +164,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         const direction = solve2(B, [-g[0], -g[1]]);
         const p: Vec2 = direction ?? [-g[0], -g[1]];
+        yield {
+            stepNumber: step,
+            entities: makeCells(rows, i, false),
+            edges: [],
+            description: `Iteration ${i + 1}: solve B p = -g, giving direction (${p[0].toFixed(4)}, ${p[1].toFixed(4)}).`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: meta(false),
+        };
+        step += 1;
         const ap = matVec(A, p);
         const curvature = dot(p, ap);
         const alpha = curvature > 1e-12 ? -dot(g, p) / curvature : 0;
         const s: Vec2 = [alpha * p[0], alpha * p[1]];
+        yield {
+            stepNumber: step,
+            entities: makeCells(rows, i, false),
+            edges: [],
+            description: `Iteration ${i + 1}: exact line search gives step length ${alpha.toFixed(4)}, so s = (${s[0].toFixed(4)}, ${s[1].toFixed(4)}).`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: meta(false),
+        };
+        step += 1;
         const y: Vec2 = [A[0] * s[0] + A[1] * s[1], A[2] * s[0] + A[3] * s[1]];
         const Bs = matVec(B, s);
         const r: Vec2 = [y[0] - Bs[0], y[1] - Bs[1]];
         const denom = dot(r, s);
         let action = "skipped";
-        if (Math.abs(denom) > 1e-12 * Math.max(1, Math.hypot(r[0], r[1]) * Math.hypot(s[0], s[1]))) {
+        if (
+            Math.abs(denom) >
+            1e-12 * Math.max(1, Math.hypot(r[0], r[1]) * Math.hypot(s[0], s[1]))
+        ) {
             B = [
                 B[0] + (r[0] * r[0]) / denom,
                 B[1] + (r[0] * r[1]) / denom,
@@ -181,7 +215,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(rows, i, false),
             edges: [],
             description: `Iteration ${i + 1}: gradient ${gradNorm.toExponential(2)}, step ${s.map((v) => v.toFixed(4)).join(", ")}, ${action} update.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "grid",
             meta: meta(false),
         };
@@ -193,7 +227,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(rows, -1, true),
         edges: [],
         description: `Best point (${x[0].toFixed(6)}, ${x[1].toFixed(6)}), gradient ${gradNorm.toExponential(2)}, secant residual ${secantResidual.toExponential(2)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "grid",
         meta: meta(true),
     };
@@ -228,17 +262,22 @@ const module: AlgorithmModule = {
     name: "Symmetric Rank-One Method",
     category: "numerical-optimization",
     complexity: { time: "O(d^2) per step", space: "O(d^2)" },
-    defaultInput: { A: [[4, 1], [1, 3]], b: [1, 2], x0: [2, -1], iterations: 6 },
+    defaultInput: {
+        A: [
+            [4, 1],
+            [1, 3],
+        ],
+        b: [1, 2],
+        x0: [2, -1],
+        iterations: 6,
+    },
     visualType: "grid",
     run,
     pseudocode: [
         "start with the identity as the Hessian estimate",
-        "compute the gradient at the current point and stop if it is tiny",
-        "solve the estimate times direction equals minus the gradient",
+        "compute the gradient and stop if it is tiny; otherwise solve B p = minus the gradient",
         "choose the step length that minimizes along that direction",
-        "form r as the gradient change minus the estimate times the step",
-        "if r times the step is nonzero add r r transposed over that value",
-        "advance the point and repeat until the budget ends",
+        "form r as the gradient change minus B s, add r r transposed over r times s when nonzero, then advance the point",
         "done: report the minimizer and the secant residual",
     ],
 };

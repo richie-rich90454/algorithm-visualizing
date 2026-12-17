@@ -39,9 +39,13 @@ function validLp(lp: Lp): boolean {
     if (!Array.isArray(lp.c) || lp.c.length === 0) return false;
     if (!Array.isArray(lp.b) || lp.b.length === 0) return false;
     if (!Array.isArray(lp.A) || lp.A.length !== lp.b.length) return false;
-    return lp.A.every((row) => Array.isArray(row) && row.length === lp.c.length && row.every(Number.isFinite))
-        && lp.c.every(Number.isFinite)
-        && lp.b.every(Number.isFinite);
+    return (
+        lp.A.every(
+            (row) => Array.isArray(row) && row.length === lp.c.length && row.every(Number.isFinite),
+        ) &&
+        lp.c.every(Number.isFinite) &&
+        lp.b.every(Number.isFinite)
+    );
 }
 
 function makeBars(
@@ -92,7 +96,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const n = lp.c.length;
     const m = lp.b.length;
     const width = n + m + 1;
-    const T: number[][] = Array.from({ length: m + 1 }, () => Array.from({ length: width }, () => 0));
+    const T: number[][] = Array.from({ length: m + 1 }, () =>
+        Array.from({ length: width }, () => 0),
+    );
     for (let row = 0; row < m; row += 1) {
         for (let col = 0; col < n; col += 1) {
             T[row]![col] = -(lp.A[row]![col] ?? 0);
@@ -126,7 +132,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Setting up the dual simplex tableau for a problem with ${n} variable(s) and ${m} constraint(s).`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { iteration: 0, objective: 0, pivots: 0, infeasible: false, optimal: false, solution: currentSolution() },
+        meta: {
+            iteration: 0,
+            objective: 0,
+            pivots: 0,
+            infeasible: false,
+            optimal: false,
+            solution: currentSolution(),
+        },
     };
     step += 1;
 
@@ -141,21 +154,79 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         if (leavingRow === -1) {
             optimal = true;
+            yield {
+                stepNumber: step,
+                entities: makeBars(currentSolution(), -1, -1, true),
+                edges: [],
+                description:
+                    "Every basic variable is nonnegative; the current solution is optimal.",
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    iteration: iteration + 1,
+                    objective: -T[m]![width - 1]!,
+                    pivots,
+                    infeasible: false,
+                    optimal: true,
+                    solution: currentSolution(),
+                },
+            };
+            step += 1;
             break;
         }
 
         leavingCol = basicVars[leavingRow]!;
+        yield {
+            stepNumber: step,
+            entities: makeBars(currentSolution(), leavingCol, -1, false),
+            edges: [],
+            description: `Iteration ${iteration + 1}: basic variable ${leavingCol} is the most negative at ${(T[leavingRow]![width - 1] ?? 0).toFixed(4)}, so it leaves the basis.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: {
+                iteration: iteration + 1,
+                objective: -T[m]![width - 1]!,
+                pivots,
+                infeasible: false,
+                optimal: false,
+                solution: currentSolution(),
+            },
+        };
+        step += 1;
+
         let bestRatio = Number.POSITIVE_INFINITY;
         enteringCol = -1;
         for (let col = 0; col < n + m; col += 1) {
             const coefficient = T[leavingRow]![col] ?? 0;
             if (coefficient < -EPS) {
                 const ratio = (T[m]![col] ?? 0) / -coefficient;
-                if (ratio < bestRatio - EPS || (Math.abs(ratio - bestRatio) < EPS && col < enteringCol)) {
+                if (
+                    ratio < bestRatio - EPS ||
+                    (Math.abs(ratio - bestRatio) < EPS && col < enteringCol)
+                ) {
                     bestRatio = ratio;
                     enteringCol = col;
                 }
             }
+        }
+        if (enteringCol !== -1) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(currentSolution(), leavingCol, enteringCol, false),
+                edges: [],
+                description: `Entering variable ${enteringCol} has the smallest reduced-cost ratio ${bestRatio.toFixed(4)}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    iteration: iteration + 1,
+                    objective: -T[m]![width - 1]!,
+                    pivots,
+                    infeasible: false,
+                    optimal: false,
+                    solution: currentSolution(),
+                },
+            };
+            step += 1;
         }
         if (enteringCol === -1) {
             infeasible = true;
@@ -164,9 +235,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(currentSolution(), leavingCol, -1, false),
                 edges: [],
                 description: `No entering column can repair negative basic variable ${leavingCol}; the problem is infeasible.`,
-                codeLineNumber: 4,
+                codeLineNumber: 3,
                 layout: "array",
-                meta: { iteration: iteration + 1, objective: -T[m]![width - 1]!, pivots, infeasible: true, optimal: false, solution: currentSolution() },
+                meta: {
+                    iteration: iteration + 1,
+                    objective: -T[m]![width - 1]!,
+                    pivots,
+                    infeasible: true,
+                    optimal: false,
+                    solution: currentSolution(),
+                },
             };
             step += 1;
             break;
@@ -192,9 +270,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(solution, -1, enteringCol, false),
             edges: [],
             description: `Pivot ${pivots}: variable ${enteringCol} enters and variable ${leavingCol} leaves; objective estimate ${(-T[m]![width - 1]!).toFixed(4)}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "array",
-            meta: { iteration: iteration + 1, objective: -T[m]![width - 1]!, pivots, infeasible: false, optimal: false, solution },
+            meta: {
+                iteration: iteration + 1,
+                objective: -T[m]![width - 1]!,
+                pivots,
+                infeasible: false,
+                optimal: false,
+                solution,
+            },
         };
         step += 1;
     }
@@ -207,9 +292,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: infeasible
             ? "The dual simplex run detected infeasibility."
             : `Optimal solution found with objective ${objective.toFixed(6)} after ${pivots} pivot(s).`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
-        meta: { iteration: pivots, objective, pivots, infeasible, optimal, solution: currentSolution() },
+        meta: {
+            iteration: pivots,
+            objective,
+            pivots,
+            infeasible,
+            optimal,
+            solution: currentSolution(),
+        },
     };
 }
 
@@ -257,9 +349,8 @@ const module: AlgorithmModule = {
         "build a tableau with surplus variables as the initial basis",
         "find the most negative basic variable as the leaving row",
         "if none is negative, the current solution is optimal",
-        "among negative entries in that row pick the smallest reduced-cost ratio",
-        "pivot to bring the entering variable into the basis",
-        "repeat until every basic variable is nonnegative",
+        "among negative entries in that row pick the smallest reduced-cost ratio, else report infeasible",
+        "pivot to bring the entering variable into the basis and repeat until every basic variable is nonnegative",
         "done: report the basic solution and optimal objective",
     ],
 };
