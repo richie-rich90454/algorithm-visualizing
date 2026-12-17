@@ -31,7 +31,12 @@ interface Task {
     temperature?: number;
 }
 
-function buildTree(depth: number, branch: number, id: { value: number }, parent: string | null): VisualEntity[] {
+function buildTree(
+    depth: number,
+    branch: number,
+    id: { value: number },
+    parent: string | null,
+): VisualEntity[] {
     const current = id.value;
     id.value += 1;
     const nodes: VisualEntity[] = [
@@ -49,14 +54,17 @@ function buildTree(depth: number, branch: number, id: { value: number }, parent:
         },
     ];
     if (depth > 0) {
-        for (let i = 0; i < branch; i += 1) nodes.push(...buildTree(depth - 1, branch, id, `node-${current}`));
+        for (let i = 0; i < branch; i += 1)
+            nodes.push(...buildTree(depth - 1, branch, id, `node-${current}`));
     }
     return nodes;
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const leaves = task.leaves ?? [3, 5, 2, 6, 1, 4, 7, 2, 8, 1, 9, 3, 5, 4, 2, 8, 6, 3, 2, 7, 1, 4, 9, 5, 3, 8, 6];
+    const leaves = task.leaves ?? [
+        3, 5, 2, 6, 1, 4, 7, 2, 8, 1, 9, 3, 5, 4, 2, 8, 6, 3, 2, 7, 1, 4, 9, 5, 3, 8, 6,
+    ];
     const temperature = Math.max(0.25, task.temperature ?? 1);
     const counter = { value: 0 };
     const nodes = buildTree(3, 3, counter, null);
@@ -68,7 +76,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         list.push(node.id);
         children.set(parent, list);
     }
-    const leafIds = nodes.filter((node) => (children.get(node.id) ?? []).length === 0).map((node) => node.id);
+    const leafIds = nodes
+        .filter((node) => (children.get(node.id) ?? []).length === 0)
+        .map((node) => node.id);
     leafIds.forEach((id, index) => {
         const node = byId.get(id);
         if (node) node.label = String(leaves[index] ?? 0);
@@ -91,7 +101,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         values.set(nodeId, best);
         const weights = childValues.map((value) => Math.exp((value - best) / temperature));
         const sum = weights.reduce((a, b) => a + b, 0);
-        probabilities.set(nodeId, weights.map((weight) => weight / sum));
+        probabilities.set(
+            nodeId,
+            weights.map((weight) => weight / sum),
+        );
         if (node) node.label = String(best);
         return best;
     };
@@ -110,6 +123,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     let step = 0;
+    const rootChildren = children.get(root) ?? [];
+    const rootProbs = probabilities.get(root) ?? [];
     yield {
         stepNumber: step,
         entities: nodes.map((node) => ({ ...node })),
@@ -118,6 +133,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         codeLineNumber: 0,
         layout: "tree",
         meta: { temperature, leaves: leaves.length, value: rootValue },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: nodes.map((node) => ({ ...node })),
+        edges: [],
+        description: `Backed up max and min values bottom-up: the root minimax value is ${rootValue}.`,
+        codeLineNumber: 1,
+        layout: "tree",
+        meta: { temperature, value: rootValue },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: nodes.map((node) => ({ ...node })),
+        edges: [],
+        description: `At each node exponentiate child values relative to the best; at the root the child values are ${rootChildren.map((id) => values.get(id) ?? 0).join(", ")}.`,
+        codeLineNumber: 2,
+        layout: "tree",
+        meta: { temperature, childValues: rootChildren.map((id) => values.get(id) ?? 0) },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: nodes.map((node) => ({ ...node })),
+        edges: [],
+        description: `Normalize those weights into root probabilities ${rootProbs.map((p) => p.toFixed(3)).join(", ")}.`,
+        codeLineNumber: 3,
+        layout: "tree",
+        meta: { temperature, rootProbabilities: rootProbs.map((p) => Math.round(p * 1e6) / 1e6) },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: nodes.map((node) => ({ ...node })),
+        edges: [],
+        description: `Follow the most probable child at each level to build the principal variation ${[root, ...variation].join(" -> ")}.`,
+        codeLineNumber: 4,
+        layout: "tree",
+        meta: { temperature, variation: variation.join("->") },
     };
     step += 1;
 
@@ -133,13 +188,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: nodes.map((node) => ({ ...node })),
             edges: [],
-            description: `Depth ${depth}: most probable child of ${parentId} is ${variation[depth]} with probability ${(probs.reduce((max, p) => Math.max(max, p), 0)).toFixed(3)}.`,
-            codeLineNumber: 4,
+            description: `Depth ${depth}: most probable child of ${parentId} is ${variation[depth]} with probability ${probs.reduce((max, p) => Math.max(max, p), 0).toFixed(3)}.`,
+            codeLineNumber: 5,
             layout: "tree",
             meta: {
                 depth,
                 node: variation[depth] as string,
-                rootProbabilities: (probabilities.get(root) ?? []).map((p) => Math.round(p * 1e6) / 1e6),
+                rootProbabilities: (probabilities.get(root) ?? []).map(
+                    (p) => Math.round(p * 1e6) / 1e6,
+                ),
                 value: rootValue,
             },
         };
@@ -150,14 +207,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: nodes.map((node) => ({ ...node })),
         edges: [],
-        description: `Root value ${rootValue}; the most probable variation is ${[root, ...variation].join(" -> ")}.`,
+        description: `Root distribution ${rootProbs.map((p) => p.toFixed(3)).join(", ")} with chosen variation ${[root, ...variation].join(" -> ")}.`,
+        codeLineNumber: 6,
+        layout: "tree",
+        meta: {
+            value: rootValue,
+            variation: variation.join("->"),
+            rootProbabilities: rootProbs.map((p) => Math.round(p * 1e6) / 1e6),
+            temperature,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: nodes.map((node) => ({ ...node })),
+        edges: [],
+        description: `Done: minimax value ${rootValue} together with the move probabilities.`,
         codeLineNumber: 7,
         layout: "tree",
         meta: {
             value: rootValue,
             optimal: rootValue,
             variation: variation.join("->"),
-            rootProbabilities: (probabilities.get(root) ?? []).map((p) => Math.round(p * 1e6) / 1e6),
+            rootProbabilities: rootProbs.map((p) => Math.round(p * 1e6) / 1e6),
             temperature,
         },
     };

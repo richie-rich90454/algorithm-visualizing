@@ -114,8 +114,7 @@ function constrainedMST(
 
 /** The K Best Spanning Trees generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task =
-        (input as { vertices?: string[]; edges?: WEdge[]; k?: number } | null) ?? {};
+    const task = (input as { vertices?: string[]; edges?: WEdge[]; k?: number } | null) ?? {};
     const vertices = task.vertices ?? ["A", "B", "C", "D", "E"];
     const edgeList: WEdge[] = task.edges ?? [
         ["A", "B", 1],
@@ -181,20 +180,58 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const first = constrainedMST(vertices, edgeList, order, [], []);
     if (!first) {
-        yield frame("The graph is disconnected – no spanning tree exists.", 1, new Set(), new Set(), new Set(), {
-            weights: [],
-        });
+        yield frame(
+            "The graph is disconnected – no spanning tree exists.",
+            1,
+            new Set(),
+            new Set(),
+            new Set(),
+            {
+                weights: [],
+            },
+        );
         return;
     }
 
+    yield frame(
+        `Unconstrained MST solved: weight ${first.weight} using edges ${first.solution.join(", ")}.`,
+        1,
+        new Set(),
+        new Set(),
+        new Set(first.solution),
+        { weight: first.weight },
+    );
+
     const heap: SubProblem[] = [
-        { included: [], excluded: [], solution: first.solution, weight: first.weight, serial: serial++ },
+        {
+            included: [],
+            excluded: [],
+            solution: first.solution,
+            weight: first.weight,
+            serial: serial++,
+        },
     ];
+    yield frame(
+        `Priority queue seeded with the unconstrained MST (weight ${first.weight}).`,
+        2,
+        new Set(),
+        new Set(),
+        new Set(first.solution),
+        { queued: heap.length, weight: first.weight },
+    );
 
     while (heap.length > 0 && ranked.length < k) {
         // Pop the lightest subproblem; ties break on insertion order.
         heap.sort((a, b) => a.weight - b.weight || a.serial - b.serial);
         const best = heap.shift() as SubProblem;
+        yield frame(
+            `Pop the lightest subproblem: weight ${best.weight}, ${best.included.length} forced and ${best.excluded.length} excluded edge(s).`,
+            3,
+            new Set(best.included),
+            new Set(best.excluded),
+            new Set(best.solution),
+            { queued: heap.length, weight: best.weight },
+        );
         ranked.push({ solution: best.solution, weight: best.weight });
         yield frame(
             `#${ranked.length}: spanning tree of weight ${best.weight} (${best.solution.join(", ")}).`,
@@ -212,13 +249,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (best.included.includes(edge)) {
                 continue;
             }
-            const child = constrainedMST(
-                vertices,
-                edgeList,
-                order,
-                prefix,
-                [...best.excluded, edge],
-            );
+            const child = constrainedMST(vertices, edgeList, order, prefix, [
+                ...best.excluded,
+                edge,
+            ]);
             if (child) {
                 heap.push({
                     included: [...prefix],
@@ -227,6 +261,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     weight: child.weight,
                     serial: serial++,
                 });
+                yield frame(
+                    `Child forces [${prefix.join(", ")}] and excludes ${edge}: constrained Kruskal gives weight ${child.weight}.`,
+                    5,
+                    new Set(prefix),
+                    new Set([...best.excluded, edge]),
+                    new Set(child.solution),
+                    { queued: heap.length, weight: child.weight },
+                );
             }
             prefix.push(edge);
         }
@@ -234,7 +276,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(
         `K best spanning trees complete – weights ${ranked.map((r) => r.weight).join(", ")}.`,
-        5,
+        6,
         new Set(),
         new Set(),
         new Set(ranked[ranked.length - 1]?.solution ?? []),

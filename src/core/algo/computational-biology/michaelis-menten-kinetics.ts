@@ -125,20 +125,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const delta = Math.min(s, velocity * dt);
         yield frame(`The reaction consumes min(S, v·dt) = ${delta.toFixed(4)}.`, 3, { t, delta });
         s -= delta;
-        yield frame(`S becomes ${s.toFixed(4)}.`, 4, { t });
+        if (t === 1) yield frame(`S becomes ${s.toFixed(4)}.`, 4, { t });
         p += delta;
-        yield frame(`P becomes ${p.toFixed(4)}.`, 5, { t });
+        if (t === 1) yield frame(`P becomes ${p.toFixed(4)}.`, 5, { t });
         sHistory.push(s);
         pHistory.push(p);
-        yield frame(`Record (t=${t}, S=${s.toFixed(4)}, P=${p.toFixed(4)}, v=${velocity.toFixed(4)}).`, 6, { t });
+        if (t === 1)
+            yield frame(
+                `Record (t=${t}, S=${s.toFixed(4)}, P=${p.toFixed(4)}, v=${velocity.toFixed(4)}).`,
+                6,
+                { t },
+            );
     }
 
     yield frame(`The step budget of ${steps} is exhausted; stop the integration.`, 7);
-    yield frame(
-        `Done: S = ${s.toFixed(4)}, P = ${p.toFixed(4)}, S+P = ${(s + p).toFixed(4)}.`,
-        8,
-        { massBalance: s + p },
-    );
+    yield frame(`Done: S = ${s.toFixed(4)}, P = ${p.toFixed(4)}, S+P = ${(s + p).toFixed(4)}.`, 8, {
+        massBalance: s + p,
+    });
 }
 
 const module: AlgorithmModule = {

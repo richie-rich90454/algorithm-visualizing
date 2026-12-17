@@ -32,7 +32,9 @@ interface KnifeInput {
 /** Normalize raw densities to percentages summing to one hundred. */
 function normalize(values: number[]): number[] {
     const sum = values.reduce((total, value) => total + Math.max(0, value), 0);
-    return sum > 0 ? values.map((value) => (Math.max(0, value) * 100) / sum) : values.map(() => 100 / values.length);
+    return sum > 0
+        ? values.map((value) => (Math.max(0, value) * 100) / sum)
+        : values.map(() => 100 / values.length);
 }
 
 /** Value of the cake interval from zero to x under a piecewise constant density. */
@@ -82,9 +84,14 @@ function makeEntities(densities: number[][], caller: number, final: boolean): Vi
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as KnifeInput | null) ?? {};
-    const raw = Array.isArray(task.players) && task.players.length >= 2 && task.players.length <= 5
-        ? task.players
-        : [task.alice ?? [10, 30, 40, 20], task.bob ?? [30, 20, 10, 40], task.carol ?? [20, 40, 30, 10]];
+    const raw =
+        Array.isArray(task.players) && task.players.length >= 2 && task.players.length <= 5
+            ? task.players
+            : [
+                  task.alice ?? [10, 30, 40, 20],
+                  task.bob ?? [30, 20, 10, 40],
+                  task.carol ?? [20, 40, 30, 10],
+              ];
     const densities = raw.map(normalize);
     const segments = densities[0]?.length ?? 4;
     const players = densities.length;
@@ -100,23 +107,81 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Moving knife with ${players} players and ${segments} cake segments; each fair share is ${(100 / players).toFixed(1)} percent.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { round: 0, remaining: players, cut: start, caller: -1, allocations: allocation.map((piece) => piece[1] ?? 0), fairShare: 100 / players },
+        meta: {
+            round: 0,
+            remaining: players,
+            cut: start,
+            caller: -1,
+            allocations: allocation.map((piece) => piece[1] ?? 0),
+            fairShare: 100 / players,
+        },
     };
     step += 1;
+
+    yield {
+        stepNumber: step++,
+        entities: makeEntities(densities, -1, false),
+        edges: [],
+        description: `Place the knife at the left end of the cake: start = ${start}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            round: 0,
+            remaining: players,
+            cut: start,
+            caller: -1,
+            allocations: [],
+            fairShare: 100 / players,
+        },
+    };
 
     let round = 0;
     while (remaining.size > 1) {
         const count = remaining.size;
         const threshold = 100 / players;
+        yield {
+            stepNumber: step++,
+            entities: makeEntities(densities, -1, false),
+            edges: [],
+            description: `Round ${round + 1}: ${count} player(s) remain; the threshold stays at ${threshold.toFixed(2)} percent of the whole cake.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                round: round + 1,
+                remaining: count,
+                cut: start,
+                caller: -1,
+                threshold,
+                fairShare: threshold,
+            },
+        };
         let caller = -1;
         let cut = 1;
+        const points: Array<[number, number]> = [];
         for (const player of remaining) {
             const point = callPoint(densities[player] ?? [], start, threshold);
+            points.push([player, point]);
             if (point < cut - 1e-9) {
                 cut = point;
                 caller = player;
             }
         }
+        yield {
+            stepNumber: step++,
+            entities: makeEntities(densities, caller, false),
+            edges: [],
+            description: `Accumulated value from ${start.toFixed(3)} reaches the threshold at ${points.map(([player, point]) => `player ${player}: ${point.toFixed(3)}`).join(", ")}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                round: round + 1,
+                remaining: count,
+                cut,
+                caller,
+                points: points.map(([, point]) => Number(point.toFixed(3))),
+                fairShare: threshold,
+            },
+        };
         if (caller < 0) caller = [...remaining][0] ?? 0;
         const piece: [number, number] = [start, cut];
         allocation[caller] = piece;
@@ -126,12 +191,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeEntities(densities, caller, false),
             edges: [],
-            description: `Round ${round + 1}: player ${caller} calls when the knife reaches ${cut.toFixed(3)} and takes that piece.`,
-            codeLineNumber: 3,
+            description: `Round ${round + 1}: player ${caller} calls first when the knife reaches ${cut.toFixed(3)} and takes that piece.`,
+            codeLineNumber: 4,
             layout: "array",
             meta: {
                 round: round + 1,
                 remaining: count,
+                cut,
+                caller,
+                allocations: allocation.map((interval) => interval[1] ?? 0),
+                fairShare: 100 / players,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeEntities(densities, caller, false),
+            edges: [],
+            description: `Move the knife to ${cut.toFixed(3)} and remove player ${caller}; ${remaining.size} player(s) remain.`,
+            codeLineNumber: 5,
+            layout: "array",
+            meta: {
+                round: round + 1,
+                remaining: remaining.size,
                 cut,
                 caller,
                 allocations: allocation.map((interval) => interval[1] ?? 0),
@@ -145,18 +227,60 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const last = [...remaining][0] ?? 0;
     allocation[last] = [start, 1];
+    yield {
+        stepNumber: step++,
+        entities: makeEntities(densities, last, false),
+        edges: [],
+        description: `Give the remaining interval [${start.toFixed(3)}, 1] to the last player ${last}.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: {
+            round: round + 1,
+            remaining: 0,
+            cut: 1,
+            caller: last,
+            allocations: allocation.map((interval) => interval[1] ?? 0),
+            fairShare: 100 / players,
+        },
+    };
     const received = densities.map((density, player) => {
         const interval = allocation[player] ?? [0, 0];
         return valueUpTo(density, interval[1] ?? 0) - valueUpTo(density, interval[0] ?? 0);
     });
     yield {
+        stepNumber: step++,
+        entities: makeEntities(densities, -1, false),
+        edges: [],
+        description: `Each player's received value from their own density: ${received.map((value, player) => `player ${player}: ${value.toFixed(2)}`).join(", ")}.`,
+        codeLineNumber: 7,
+        layout: "array",
+        meta: {
+            round: round + 1,
+            remaining: 0,
+            cut: 1,
+            caller: last,
+            allocations: allocation.map((interval) => interval[1] ?? 0),
+            received,
+            fairShare: 100 / players,
+        },
+    };
+    yield {
         stepNumber: step,
         entities: makeEntities(densities, -1, true),
         edges: [],
-        description: `Player ${last} takes the final piece; every player receives at least ${(100 / players).toFixed(1)} percent by their own value.`,
-        codeLineNumber: 7,
+        description: `Done: every player receives at least ${(100 / players).toFixed(1)} percent by their own value.`,
+        codeLineNumber: 8,
         layout: "array",
-        meta: { round: round + 1, remaining: 0, cut: 1, caller: last, allocations: allocation.map((interval) => interval[1] ?? 0), received, fairShare: 100 / players, completed: true },
+        meta: {
+            round: round + 1,
+            remaining: 0,
+            cut: 1,
+            caller: last,
+            allocations: allocation.map((interval) => interval[1] ?? 0),
+            received,
+            fairShare: 100 / players,
+            completed: true,
+        },
     };
 }
 

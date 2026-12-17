@@ -144,8 +144,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
+    yield frame(
+        new Set(),
+        `Build residual arcs for ${edgeList.length} edge(s), each with a reverse arc.`,
+        0,
+        0,
+    );
     computeDistances();
     yield frame(new Set(), "Initial reverse BFS set exact distances to the sink.", 1, 0);
+    yield frame(
+        new Set(),
+        `Distance of each vertex: ${dist.map((d) => (d === INF ? "-" : d)).join(", ")}; level counts ${count.slice(0, n + 1).join(", ")}.`,
+        2,
+        0,
+    );
+    yield frame(
+        new Set(),
+        "Start the DFS at the source with a current-arc pointer per vertex.",
+        3,
+        0,
+    );
 
     let totalFlow = 0;
     let iterations = 0;
@@ -194,13 +212,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     while ((dist[source] ?? INF) < INF && iterations < maxIterations) {
         iterations += 1;
         const trail: number[] = [];
+        const gapsBefore = gaps;
         const pushed = send(source, 1e9, trail);
         if (pushed === 0) {
-            if ((dist[source] ?? INF) >= INF) {
-                yield frame(new Set(), "Gap heuristic closed the last distance level.", 4, totalFlow, {
-                    gaps,
-                    iterations,
-                });
+            if (gaps > gapsBefore) {
+                yield frame(
+                    new Set(),
+                    "Gap heuristic closed the last distance level.",
+                    7,
+                    totalFlow,
+                    {
+                        gaps,
+                        iterations,
+                    },
+                );
+            } else {
+                yield frame(
+                    new Set(),
+                    `No admissible arc left; a vertex label was raised. Distances: ${dist.map((d) => (d === INF ? "-" : d)).join(", ")}.`,
+                    6,
+                    totalFlow,
+                    { gaps, iterations },
+                );
             }
             continue;
         }
@@ -208,8 +241,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const highlighted = new Set(trail.map((arcIndex) => Math.floor(arcIndex / 2)));
         yield frame(
             highlighted,
-            `Augmented ${pushed} unit(s) along a shortest path; flow is now ${totalFlow}.`,
-            3,
+            `Pushed ${pushed} unit(s) along admissible arcs of a shortest path.`,
+            4,
+            totalFlow,
+            { gaps, iterations },
+        );
+        yield frame(
+            highlighted,
+            `Residual capacities updated along the path; flow is now ${totalFlow}.`,
+            5,
             totalFlow,
             { gaps, iterations },
         );
@@ -218,7 +258,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         new Set(),
         `Maximum flow from ${sourceLabel} to ${sinkLabel} is ${totalFlow}.`,
-        5,
+        8,
         totalFlow,
         { maxFlow: totalFlow, gaps, iterations },
     );

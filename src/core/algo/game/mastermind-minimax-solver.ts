@@ -112,8 +112,9 @@ function chooseGuess(candidates: number[], table: Uint8Array): Choice {
             counts[pattern] = next;
             if (next > worst) worst = next;
         }
-        const better = worst < bestWorst
-            || (worst === bestWorst && inCandidates[guess] === 1 && inCandidates[bestGuess] === 0);
+        const better =
+            worst < bestWorst ||
+            (worst === bestWorst && inCandidates[guess] === 1 && inCandidates[bestGuess] === 0);
         if (better) {
             bestWorst = worst;
             bestGuess = guess;
@@ -158,7 +159,13 @@ function makeCells(
                 y: 0,
                 width: 0,
                 height: 0,
-                metadata: { row, col, pattern: col, black: Math.floor(col / (LENGTH + 1)), white: col % (LENGTH + 1) },
+                metadata: {
+                    row,
+                    col,
+                    pattern: col,
+                    black: Math.floor(col / (LENGTH + 1)),
+                    white: col % (LENGTH + 1),
+                },
             });
         }
     }
@@ -169,10 +176,14 @@ function makeCells(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as MastermindInput | null) ?? {};
     const secret: number[] = Array.from({ length: LENGTH }, (_, position) => {
-        const value = Array.isArray(task.secret) ? Math.floor(Number(task.secret[position] ?? 0)) : [1, 2, 3, 4][position] ?? 0;
+        const value = Array.isArray(task.secret)
+            ? Math.floor(Number(task.secret[position] ?? 0))
+            : ([1, 2, 3, 4][position] ?? 0);
         return value >= 0 && value < COLORS ? value : 0;
     });
-    const secretIndex = CODES.findIndex((code) => code.every((value, position) => value === secret[position]));
+    const secretIndex = CODES.findIndex((code) =>
+        code.every((value, position) => value === secret[position]),
+    );
     const maxTurns = Math.max(1, Math.min(12, Math.floor(Number(task.maxTurns ?? 8)) || 8));
     const table = feedbackTable();
 
@@ -224,26 +235,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Scored all ${TOTAL} guesses: the best worst-case partition leaves ${worstCase} candidate(s).`,
             codeLineNumber: 5,
             layout: "grid",
-            meta: meta({ guess: [], actual: -1, phase: "score", distribution: choice.distribution }),
+            meta: meta({
+                guess: [],
+                actual: -1,
+                phase: "score",
+                distribution: choice.distribution,
+            }),
         };
         step += 1;
 
         const guessCode = CODES[choice.guess]!;
-        yield {
-            stepNumber: step,
-            entities: makeCells(guessCode, choice.distribution, -1, false),
-            edges: [],
-            description: `Chose guess [${guessCode.join(", ")}] with worst case ${worstCase}.`,
-            codeLineNumber: 6,
-            layout: "grid",
-            meta: meta({ guess: guessCode, actual: -1, phase: "choose", distribution: choice.distribution }),
-        };
-        step += 1;
+        if (turn <= 2) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(guessCode, choice.distribution, -1, false),
+                edges: [],
+                description: `Chose guess [${guessCode.join(", ")}] with worst case ${worstCase}.`,
+                codeLineNumber: 6,
+                layout: "grid",
+                meta: meta({
+                    guess: guessCode,
+                    actual: -1,
+                    phase: "choose",
+                    distribution: choice.distribution,
+                }),
+            };
+            step += 1;
+        }
 
         const actual = table[choice.guess * TOTAL + secretIndex]!;
         const black = Math.floor(actual / (LENGTH + 1));
         const white = actual % (LENGTH + 1);
-        const nextCandidates = candidates.filter((candidate) => table[choice.guess * TOTAL + candidate] === actual);
+        const nextCandidates = candidates.filter(
+            (candidate) => table[choice.guess * TOTAL + candidate] === actual,
+        );
         yield {
             stepNumber: step,
             entities: makeCells(guessCode, choice.distribution, actual, false),
@@ -251,7 +276,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Compared the guess with the secret: ${black} black and ${white} white peg(s).`,
             codeLineNumber: 2,
             layout: "grid",
-            meta: meta({ guess: guessCode, actual, phase: "feedback", distribution: choice.distribution }),
+            meta: meta({
+                guess: guessCode,
+                actual,
+                phase: "feedback",
+                distribution: choice.distribution,
+            }),
         };
         step += 1;
 
@@ -264,7 +294,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `The guess equals the secret; solved in ${turn} turn(s).`,
                 codeLineNumber: 3,
                 layout: "grid",
-                meta: meta({ guess: guessCode, actual, phase: "solved", distribution: choice.distribution }),
+                meta: meta({
+                    guess: guessCode,
+                    actual,
+                    phase: "solved",
+                    distribution: choice.distribution,
+                }),
             };
             step += 1;
             break;
@@ -278,7 +313,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Kept only the ${candidates.length} code(s) that would have given the same feedback.`,
             codeLineNumber: 4,
             layout: "grid",
-            meta: meta({ guess: guessCode, actual, phase: "filter", distribution: choice.distribution }),
+            meta: meta({
+                guess: guessCode,
+                actual,
+                phase: "filter",
+                distribution: choice.distribution,
+            }),
         };
         step += 1;
     }

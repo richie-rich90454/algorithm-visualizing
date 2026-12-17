@@ -145,7 +145,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: "Empty payoff matrices - there is no game to analyze.",
             codeLineNumber: 0,
             layout: "grid",
-            meta: { rows: 0, cols: 0, tested: 0, found: 0, equilibriumRows: [], equilibriumCols: [] },
+            meta: {
+                rows: 0,
+                cols: 0,
+                tested: 0,
+                found: 0,
+                equilibriumRows: [],
+                equilibriumCols: [],
+            },
         };
         return;
     }
@@ -167,53 +174,116 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const maxK = Math.min(m, n);
     for (let k = 1; k <= maxK; k += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(A, B, [], [], equilibriumCells),
+            edges: [],
+            description: `Support size ${k} of up to ${maxK}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: {
+                rows: m,
+                cols: n,
+                tested,
+                found: equilibria.length,
+                equilibriumRows: equilibria[0]?.p ?? [],
+                equilibriumCols: equilibria[0]?.q ?? [],
+            },
+        };
+        step += 1;
         const rowSupports = [...combinations(m, k)];
         const colSupports = [...combinations(n, k)];
         for (const I of rowSupports) {
             for (const J of colSupports) {
                 tested += 1;
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(A, B, I, J, equilibriumCells),
+                    edges: [],
+                    description: `Choose row support {${I.join(",")}} and column support {${J.join(",")}}.`,
+                    codeLineNumber: 2,
+                    layout: "grid",
+                    meta: {
+                        rows: m,
+                        cols: n,
+                        tested,
+                        found: equilibria.length,
+                        equilibriumRows: equilibria[0]?.p ?? [],
+                        equilibriumCols: equilibria[0]?.q ?? [],
+                    },
+                };
+                step += 1;
+                let negativeSeen = false;
+                let outsideBeaten = false;
+                let recorded = false;
                 // Solve the column mix that makes the row player indifferent on I.
-                const qMatrix: number[][] = I.map((i) => [
-                    ...J.map((j) => A[i]?.[j] ?? 0),
-                    -1,
-                ]);
+                const qMatrix: number[][] = I.map((i) => [...J.map((j) => A[i]?.[j] ?? 0), -1]);
                 qMatrix.push([...J.map(() => 1), 0]);
                 const qSolution = solveLinear(qMatrix, [...I.map(() => 0), 1]);
                 let valid = qSolution !== null;
                 let qFull = new Array<number>(n).fill(0);
                 if (qSolution) {
                     const qj = qSolution.slice(0, k);
-                    if (qj.some((value) => value < -tol)) valid = false;
+                    if (qj.some((value) => value < -tol)) {
+                        valid = false;
+                        negativeSeen = true;
+                    }
                     const qNorm = normalize(qj.map((value) => Math.max(0, value)));
                     J.forEach((j, index) => {
                         qFull[j] = qNorm[index] ?? 0;
                     });
+                } else {
+                    negativeSeen = true;
                 }
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(A, B, I, J, equilibriumCells),
+                    edges: [],
+                    description: qSolution
+                        ? `Solve the row-indifference system: column mix q on {${J.join(",")}} = ${qFull.map((value) => value.toFixed(3)).join(", ")}.`
+                        : "The row-indifference system is singular; there is no column mix.",
+                    codeLineNumber: 3,
+                    layout: "grid",
+                    meta: {
+                        rows: m,
+                        cols: n,
+                        tested,
+                        found: equilibria.length,
+                        equilibriumRows: [],
+                        equilibriumCols: qFull,
+                    },
+                };
+                step += 1;
 
                 if (valid) {
                     const payoffsI = Array.from({ length: m }, (_v, i) =>
-                        J.reduce((sum, j) => sum + ((A[i]?.[j] ?? 0) * (qFull[j] ?? 0)), 0),
+                        J.reduce((sum, j) => sum + (A[i]?.[j] ?? 0) * (qFull[j] ?? 0), 0),
                     );
                     const supportMin = Math.min(...I.map((i) => payoffsI[i] ?? 0));
                     const outsideMax = Math.max(
-                        ...Array.from({ length: m }, (_v, i) => (I.includes(i) ? Number.NEGATIVE_INFINITY : (payoffsI[i] ?? 0))),
+                        ...Array.from({ length: m }, (_v, i) =>
+                            I.includes(i) ? Number.NEGATIVE_INFINITY : (payoffsI[i] ?? 0),
+                        ),
                     );
-                    if (supportMin < outsideMax - tol) valid = false;
+                    if (supportMin < outsideMax - tol) {
+                        valid = false;
+                        outsideBeaten = true;
+                    }
                 }
 
                 // Solve the row mix that makes the column player indifferent on J.
                 let pFull = new Array<number>(m).fill(0);
                 if (valid) {
-                    const pMatrix: number[][] = J.map((j) => [
-                        ...I.map((i) => B[i]?.[j] ?? 0),
-                        -1,
-                    ]);
+                    const pMatrix: number[][] = J.map((j) => [...I.map((i) => B[i]?.[j] ?? 0), -1]);
                     pMatrix.push([...I.map(() => 1), 0]);
                     const pSolution = solveLinear(pMatrix, [...J.map(() => 0), 1]);
                     if (pSolution === null) valid = false;
                     else {
                         const pi = pSolution.slice(0, k);
-                        if (pi.some((value) => value < -tol)) valid = false;
+                        if (pi.some((value) => value < -tol)) {
+                            valid = false;
+                            negativeSeen = true;
+                        }
                         const pNorm = normalize(pi.map((value) => Math.max(0, value)));
                         I.forEach((i, index) => {
                             pFull[i] = pNorm[index] ?? 0;
@@ -223,13 +293,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
                 if (valid) {
                     const payoffsJ = Array.from({ length: n }, (_v, j) =>
-                        I.reduce((sum, i) => sum + ((B[i]?.[j] ?? 0) * (pFull[i] ?? 0)), 0),
+                        I.reduce((sum, i) => sum + (B[i]?.[j] ?? 0) * (pFull[i] ?? 0), 0),
                     );
                     const supportMin = Math.min(...J.map((j) => payoffsJ[j] ?? 0));
                     const outsideMax = Math.max(
-                        ...Array.from({ length: n }, (_v, j) => (J.includes(j) ? Number.NEGATIVE_INFINITY : (payoffsJ[j] ?? 0))),
+                        ...Array.from({ length: n }, (_v, j) =>
+                            J.includes(j) ? Number.NEGATIVE_INFINITY : (payoffsJ[j] ?? 0),
+                        ),
                     );
-                    if (supportMin < outsideMax - tol) valid = false;
+                    if (supportMin < outsideMax - tol) {
+                        valid = false;
+                        outsideBeaten = true;
+                    }
                 }
 
                 if (valid) {
@@ -243,26 +318,61 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         for (const i of I) {
                             for (const j of J) equilibriumCells.add(`${i},${j}`);
                         }
+                        recorded = true;
                     }
                 }
 
-                yield {
-                    stepNumber: step,
-                    entities: makeCells(A, B, I, J, equilibriumCells),
-                    edges: [],
-                    description: `Tested support rows ${I.join(",")} and columns ${J.join(",")}; ${equilibria.length} equilibrium(s) found.`,
-                    codeLineNumber: valid ? 7 : 5,
-                    layout: "grid",
-                    meta: {
-                        rows: m,
-                        cols: n,
-                        tested,
-                        found: equilibria.length,
-                        equilibriumRows: equilibria[0]?.p ?? [],
-                        equilibriumCols: equilibria[0]?.q ?? [],
-                    },
+                const summary = {
+                    rows: m,
+                    cols: n,
+                    tested,
+                    found: equilibria.length,
+                    equilibriumRows: equilibria[0]?.p ?? [],
+                    equilibriumCols: equilibria[0]?.q ?? [],
                 };
-                step += 1;
+                if (negativeSeen) {
+                    yield {
+                        stepNumber: step++,
+                        entities: makeCells(A, B, I, J, equilibriumCells),
+                        edges: [],
+                        description: `Reject supports {${I.join(",")}} x {${J.join(",")}}: the solution has a negative probability.`,
+                        codeLineNumber: 4,
+                        layout: "grid",
+                        meta: summary,
+                    };
+                } else {
+                    yield {
+                        stepNumber: step++,
+                        entities: makeCells(A, B, I, J, equilibriumCells),
+                        edges: [],
+                        description: `Supports {${I.join(",")}} x {${J.join(",")}}: every probability is nonnegative.`,
+                        codeLineNumber: 4,
+                        layout: "grid",
+                        meta: summary,
+                    };
+                }
+                if (outsideBeaten) {
+                    yield {
+                        stepNumber: step++,
+                        entities: makeCells(A, B, I, J, equilibriumCells),
+                        edges: [],
+                        description: `Reject supports {${I.join(",")}} x {${J.join(",")}}: a strategy outside the support is better.`,
+                        codeLineNumber: 5,
+                        layout: "grid",
+                        meta: summary,
+                    };
+                }
+                if (recorded) {
+                    yield {
+                        stepNumber: step++,
+                        entities: makeCells(A, B, I, J, equilibriumCells),
+                        edges: [],
+                        description: `Record supports {${I.join(",")}} x {${J.join(",")}} as equilibrium ${equilibria.length}.`,
+                        codeLineNumber: 6,
+                        layout: "grid",
+                        meta: summary,
+                    };
+                }
             }
         }
     }

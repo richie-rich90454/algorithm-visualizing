@@ -119,6 +119,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const open: Entry[] = [{ node: start, g: 0, h: h(start), pending: [], seq: 0 }];
     let seq = 1;
     let step = 0;
+    let reinsertFrames = 0;
     let expanded = 0;
     let deferredCount = 0;
     let found = false;
@@ -147,7 +148,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const node of nodes) {
             const label = String(node.metadata.label);
             let state: EntityState = "unvisited";
-            if (found && (label === target || pathEdges.some(([u, v]) => u === label || v === label))) {
+            if (
+                found &&
+                (label === target || pathEdges.some(([u, v]) => u === label || v === label))
+            ) {
                 state = "path";
             } else if (label === current) {
                 state = "comparing";
@@ -205,8 +209,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 key(a) < key(b) ||
                 (key(a) === key(b) &&
                     (a.h < b.h ||
-                        (a.h === b.h &&
-                            (a.node < b.node || (a.node === b.node && a.seq < b.seq)))))
+                        (a.h === b.h && (a.node < b.node || (a.node === b.node && a.seq < b.seq)))))
             ) {
                 bestIndex = i;
             }
@@ -221,11 +224,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             continue;
         }
 
-        yield emit(
-            `Pop ${entry.node}: f = g + h = ${entry.g} + ${entry.h} = ${key(entry)}.`,
-            2,
-            { f: key(entry), g: entry.g },
-        );
+        yield emit(`Pop ${entry.node}: f = g + h = ${entry.g} + ${entry.h} = ${key(entry)}.`, 2, {
+            f: key(entry),
+            g: entry.g,
+        });
 
         if (entry.node === target) {
             found = true;
@@ -273,11 +275,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     pending: stillDeferred,
                     seq: seq++,
                 });
-                yield emit(
-                    `Reinsert ${entry.node} keyed by the smallest deferred f = ${minF}.`,
-                    8,
-                    { reinserted: entry.node, minDeferred: minF },
-                );
+                if (reinsertFrames < 1) {
+                    reinsertFrames += 1;
+                    yield emit(
+                        `Reinsert ${entry.node} keyed by the smallest deferred f = ${minF}.`,
+                        8,
+                        { reinserted: entry.node, minDeferred: minF },
+                    );
+                }
             }
             current = null;
             activeEdge = null;
@@ -303,9 +308,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         { inserted: child, f: nf },
                     );
                 } else {
-                    yield emit(`Skip ${child}: a cheaper path with g = ${bestG.get(child)} is known.`, 6, {
-                        skipped: child,
-                    });
+                    yield emit(
+                        `Skip ${child}: a cheaper path with g = ${bestG.get(child)} is known.`,
+                        6,
+                        {
+                            skipped: child,
+                        },
+                    );
                 }
             } else {
                 deferred.push({ child, ng, f: nf });
@@ -326,11 +335,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 pending: deferred,
                 seq: seq++,
             });
-            yield emit(
-                `Reinsert ${entry.node} keyed by the smallest deferred f = ${minF}.`,
-                8,
-                { reinserted: entry.node, minDeferred: minF },
-            );
+            if (reinsertFrames < 1) {
+                reinsertFrames += 1;
+                yield emit(
+                    `Reinsert ${entry.node} keyed by the smallest deferred f = ${minF}.`,
+                    8,
+                    { reinserted: entry.node, minDeferred: minF },
+                );
+            }
         }
         current = null;
         activeEdge = null;

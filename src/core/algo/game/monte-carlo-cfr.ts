@@ -40,16 +40,31 @@ function strategyOf(regrets: number[]): number[] {
 function entities(strategy: number[], hot: number): VisualEntity[] {
     return [
         {
-            id: "root", type: "node" as const, label: "Monte Carlo CFR",
-            value: 0, state: "idle", x: 0, y: 0, width: 0, height: 0,
+            id: "root",
+            type: "node" as const,
+            label: "Monte Carlo CFR",
+            value: 0,
+            state: "idle",
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
             metadata: { parentId: "root" },
         },
         ...NAMES.map((name, i) => ({
-            id: `action-${name}`, type: "node" as const,
+            id: `action-${name}`,
+            type: "node" as const,
             label: `${name} ${((strategy[i] ?? 0) * 100).toFixed(0)}%`,
             value: strategy[i] ?? 0,
-            state: (i === hot ? "comparing" : (strategy[i] ?? 0) > 0.4 ? "sorted" : "unvisited") as EntityState,
-            x: 0, y: 0, width: 0, height: 0,
+            state: (i === hot
+                ? "comparing"
+                : (strategy[i] ?? 0) > 0.4
+                  ? "sorted"
+                  : "unvisited") as EntityState,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
             metadata: { parentId: "root", probability: strategy[i] ?? 0 },
         })),
     ];
@@ -57,7 +72,10 @@ function entities(strategy: number[], hot: number): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const iterations = Math.max(10, Math.min(2000, Math.floor(Number(task.iterations ?? 600) || 600)));
+    const iterations = Math.max(
+        10,
+        Math.min(2000, Math.floor(Number(task.iterations ?? 600) || 600)),
+    );
     const epsilon = Math.max(0, Math.min(0.9, Number(task.epsilon ?? 0.15)));
     const rand = lcg(Number.isFinite(task.seed) ? Number(task.seed) : 99);
     const regrets = [0, 0, 0];
@@ -86,7 +104,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             let acc = 0;
             for (let i = 0; i < strategy.length; i += 1) {
                 acc += strategy[i]!;
-                if (r <= acc) { sampled = i; break; }
+                if (r <= acc) {
+                    sampled = i;
+                    break;
+                }
             }
         }
         const hidden = rand() < PRIOR[0]! ? 0 : 1;
@@ -96,6 +117,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         for (let a = 0; a < NAMES.length; a += 1) {
             strategySum[a] = (strategySum[a] ?? 0) + (strategy[a] ?? 0);
+        }
+
+        if (t === 0) {
+            yield {
+                stepNumber: step++,
+                entities: entities(strategy, sampled),
+                edges: [],
+                description: `Sampled the first history: action ${NAMES[sampled]} ${explore ? "by exploration" : "by the current strategy"} under chance outcome ${hidden}.`,
+                codeLineNumber: 1,
+                layout: "tree",
+                meta: { iterations: t + 1, sampled, hidden, explore },
+            };
+            yield {
+                stepNumber: step++,
+                entities: entities(strategy, sampled),
+                edges: [],
+                description: `Counterfactual payoffs against outcome ${hidden}: ${NAMES.map((name, a) => `${name}=${PAYOFF[a]![hidden]}`).join(", ")}.`,
+                codeLineNumber: 3,
+                layout: "tree",
+                meta: {
+                    iterations: t + 1,
+                    sampled,
+                    hidden,
+                    payoffs: PAYOFF.map((row) => row[hidden] ?? 0),
+                },
+            };
+            yield {
+                stepNumber: step++,
+                entities: entities(strategy, sampled),
+                edges: [],
+                description: `Add payoff minus the sampled ${sampledPayoff} to each regret: [${regrets.join(", ")}].`,
+                codeLineNumber: 4,
+                layout: "tree",
+                meta: { iterations: t + 1, sampled, regrets: [...regrets] },
+            };
         }
 
         if ((t + 1) % period === 0 || t === iterations - 1) {
@@ -118,13 +174,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if ((average[a] ?? 0) > (average[best] ?? 0)) best = a;
     }
     yield {
+        stepNumber: step++,
+        entities: entities(average, best),
+        edges: [],
+        description: `Accumulated average strategy over ${iterations} iterations: ${average.map((p, i) => `${NAMES[i]}=${p.toFixed(3)}`).join(", ")}.`,
+        codeLineNumber: 5,
+        layout: "tree",
+        meta: { strategy: average, best: NAMES[best] },
+    };
+    yield {
         stepNumber: step,
         entities: entities(average, best).map((e) =>
             e.id === `action-${NAMES[best]}` ? { ...e, state: "sorted" as EntityState } : e,
         ),
         edges: [],
         description: `Average strategy converges to ${NAMES[best]} (${(average[best]! * 100).toFixed(0)}%), the best response in expectation.`,
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "tree",
         meta: { strategy: average, best: NAMES[best], winner: NAMES[best] },
     };

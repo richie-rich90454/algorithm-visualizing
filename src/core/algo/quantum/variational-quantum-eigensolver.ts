@@ -40,11 +40,7 @@ function groundEnergy(a: number, b: number, c: number): number {
     return a - Math.sqrt(b * b + c * c);
 }
 
-function makeBars(
-    samples: number[],
-    bestIndex: number,
-    final: boolean,
-): VisualEntity[] {
+function makeBars(samples: number[], bestIndex: number, final: boolean): VisualEntity[] {
     return samples.map((value, index) => ({
         id: `bar-${index}`,
         type: "bar" as const,
@@ -65,7 +61,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const a = typeof task.a === "number" ? task.a : 0.5;
     const b = typeof task.b === "number" ? task.b : 0.8;
     const c = typeof task.c === "number" ? task.c : 0.6;
-    const samples = Math.min(120, Math.max(4, typeof task.samples === "number" ? Math.floor(task.samples) : 24));
+    const samples = Math.min(
+        120,
+        Math.max(4, typeof task.samples === "number" ? Math.floor(task.samples) : 24),
+    );
     const exact = groundEnergy(a, b, c);
 
     const energies: number[] = Array.from({ length: samples }, (_, index) =>
@@ -85,21 +84,57 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { samples, bestEnergy: energies[0]!, bestTheta: 0, exact, a, b, c },
     };
     step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(energies, 0, false),
+        edges: [],
+        description: `Sampled ${samples} trial angles theta = 2 pi k / ${samples} across [0, 2 pi).`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { samples, bestEnergy, bestTheta: 0, exact, a, b, c },
+    };
+    step += 1;
 
     for (let index = 0; index < samples; index += 1) {
-        if ((energies[index] ?? 0) < bestEnergy) {
-            bestEnergy = energies[index]!;
-            bestIndex = index;
-        }
         const theta = (2 * Math.PI * index) / samples;
         yield {
             stepNumber: step,
             entities: makeBars(energies, bestIndex, false),
             edges: [],
-            description: `Angle ${index + 1}: theta = ${theta.toFixed(4)}, energy = ${energies[index]!.toFixed(6)}; best so far ${bestEnergy.toFixed(6)}.`,
+            description: `Prepare the trial state R_y(${theta.toFixed(4)})|0>.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { samples, bestEnergy, bestTheta: (2 * Math.PI * bestIndex) / samples, exact, a, b, c },
+            meta: {
+                samples,
+                bestEnergy,
+                bestTheta: (2 * Math.PI * bestIndex) / samples,
+                exact,
+                a,
+                b,
+                c,
+            },
+        };
+        step += 1;
+        if ((energies[index] ?? 0) < bestEnergy) {
+            bestEnergy = energies[index]!;
+            bestIndex = index;
+        }
+        yield {
+            stepNumber: step,
+            entities: makeBars(energies, bestIndex, false),
+            edges: [],
+            description: `Angle ${index + 1}: theta = ${theta.toFixed(4)}, energy = ${energies[index]!.toFixed(6)}; best so far ${bestEnergy.toFixed(6)}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                samples,
+                bestEnergy,
+                bestTheta: (2 * Math.PI * bestIndex) / samples,
+                exact,
+                a,
+                b,
+                c,
+            },
         };
         step += 1;
     }
@@ -109,8 +144,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(energies, bestIndex, true),
         edges: [],
-        description: `Best trial energy ${energies[bestIndex]!.toFixed(6)} at theta = ${bestTheta.toFixed(4)}; exact ground energy ${exact.toFixed(6)}.`,
+        description: `Tracked the lowest energy ${bestEnergy.toFixed(6)} over ${samples} angle(s).`,
         codeLineNumber: 4,
+        layout: "array",
+        meta: { samples, bestEnergy, bestTheta, exact, a, b, c },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(energies, bestIndex, true),
+        edges: [],
+        description: `Set the best angle to the minimizing sample: theta = ${bestTheta.toFixed(4)}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { samples, bestEnergy, bestTheta, exact, a, b, c },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(energies, bestIndex, true),
+        edges: [],
+        description: `Best trial energy ${energies[bestIndex]!.toFixed(6)} at theta = ${bestTheta.toFixed(4)}; exact ground energy ${exact.toFixed(6)}.`,
+        codeLineNumber: 6,
         layout: "array",
         meta: { samples, bestEnergy: energies[bestIndex]!, bestTheta, exact, a, b, c },
     };

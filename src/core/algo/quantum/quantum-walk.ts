@@ -114,7 +114,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step: used,
             initial,
             positions,
-            probabilities: [...probabilities.entries()].flatMap(([position, probability]) => [position, probability]),
+            probabilities: [...probabilities.entries()].flatMap(([position, probability]) => [
+                position,
+                probability,
+            ]),
             norm,
             spread,
             done,
@@ -135,6 +138,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let t = 1; t <= steps; t += 1) {
         const previous = state;
+        yield {
+            stepNumber: step,
+            entities: makeBars(positions, probabilitiesOf(state), new Set(), false),
+            edges: [],
+            description: `Step ${t}: apply the Hadamard coin at every occupied site.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { ...meta(t - 1, false), coin: "hadamard" },
+        };
+        step += 1;
         state = advance(state);
         const reached = new Set<number>();
         for (const position of state.keys()) {
@@ -144,20 +157,50 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeBars(positions, probabilitiesOf(state), reached, false),
             edges: [],
-            description: `Step ${t}: Hadamard coin at every site, then left amplitudes move left and right amplitudes move right.`,
+            description: `Step ${t}: left amplitudes move left and right amplitudes move right.`,
             codeLineNumber: 2,
             layout: "array",
             meta: { ...meta(t, false), coin: "hadamard" },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(positions, probabilitiesOf(state), reached, false),
+            edges: [],
+            description: `Add amplitudes coherently where paths meet: ${reached.size} position(s) are newly reached.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { ...meta(t, false), reached: [...reached].join(",") },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(positions, probabilitiesOf(state), reached, false),
+            edges: [],
+            description: `Accumulate squared amplitudes into the distribution; total probability ${meta(t, false).norm.toFixed(10)}.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: meta(t, false),
         };
         step += 1;
     }
 
     yield {
         stepNumber: step,
+        entities: makeBars(positions, probabilitiesOf(state), new Set(), false),
+        edges: [],
+        description: `Record the final distribution after ${steps} step(s).`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: meta(steps, false),
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
         entities: makeBars(positions, probabilitiesOf(state), new Set(), true),
         edges: [],
         description: `After ${steps} step(s) the walk reaches positions within ${meta(steps, true).spread} of the origin with total probability ${meta(steps, true).norm.toFixed(10)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "array",
         meta: meta(steps, true),
     };

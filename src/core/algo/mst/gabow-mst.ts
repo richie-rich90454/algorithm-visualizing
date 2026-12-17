@@ -47,8 +47,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { vertices?: string[]; edges?: Edge[] } | null) ?? {};
     const vertices = task.vertices ?? ["A", "B", "C", "D", "E", "F"];
     const edges: Edge[] = task.edges ?? [
-        ["A", "B", 4], ["A", "C", 2], ["B", "C", 1], ["B", "D", 5],
-        ["C", "D", 8], ["C", "E", 10], ["D", "E", 2], ["D", "F", 6], ["E", "F", 3],
+        ["A", "B", 4],
+        ["A", "C", 2],
+        ["B", "C", 1],
+        ["B", "D", 5],
+        ["C", "D", 8],
+        ["C", "E", 10],
+        ["D", "E", 2],
+        ["D", "F", 6],
+        ["E", "F", 3],
     ];
     const nodes = makeGraphNodes(vertices);
     const visualEdges: VisualEdge[] = edges.map(([a, b, w], index) => ({
@@ -65,7 +72,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const n of nodes) n.state = "unvisited";
         for (const e of visualEdges) e.state = "idle";
     };
-    const snap = (description: string, codeLineNumber: number, meta: Record<string, number | string | boolean>): VisualFrame => ({
+    const snap = (
+        description: string,
+        codeLineNumber: number,
+        meta: Record<string, number | string | boolean>,
+    ): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((n) => ({ ...n })),
         edges: visualEdges.map((e) => ({ ...e })),
@@ -116,15 +127,50 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             compA?.frontier.splice(pick.index, 1);
             continue;
         }
+
+        clear();
+        for (const v of [from, to]) {
+            const n = byLabel.get(v);
+            if (n) n.state = "pivot";
+        }
+        yield snap(
+            `Scanning every frontier: the cheapest edge leaving its component is ${from}-${to} of weight ${w}.`,
+            1,
+            { cost: weight, accepted: chosen.length, components: comps.size },
+        );
+        step += 1;
+
         const edgeIndex = edges.findIndex(
             ([a, b]) => (a === from && b === to) || (a === to && b === from),
         );
         if (edgeIndex >= 0) chosen.push(edgeIndex);
         weight += w;
-        const mergedVertices = new Set([...compA.vertices, ...compB.vertices]);
-        const mergedFrontier = [...compA.frontier, ...compB.frontier].filter(
-            (candidate) => !mergedVertices.has(candidate.to),
+        clear();
+        const addedEdge = edgeIndex >= 0 ? visualEdges[edgeIndex] : undefined;
+        if (addedEdge) addedEdge.state = "path";
+        yield snap(
+            `Add ${from}-${to} (weight ${w}) to the growing tree; accumulated weight ${weight}.`,
+            2,
+            { cost: weight, accepted: chosen.length, components: comps.size },
         );
+        step += 1;
+
+        clear();
+        for (const v of [from, to]) {
+            const n = byLabel.get(v);
+            if (n) n.state = "active";
+        }
+        yield snap(
+            `The endpoints belong to components ${compA.id} and ${compB.id}; merging them cannot close a cycle.`,
+            3,
+            { cost: weight, accepted: chosen.length, components: comps.size },
+        );
+        step += 1;
+
+        const mergedVertices = new Set([...compA.vertices, ...compB.vertices]);
+        const combined = [...compA.frontier, ...compB.frontier];
+        const mergedFrontier = combined.filter((candidate) => !mergedVertices.has(candidate.to));
+        const discarded = combined.length - mergedFrontier.length;
         const newId = compA.id < compB.id ? compA.id : compB.id;
         comps.delete(compA.id);
         comps.delete(compB.id);
@@ -136,11 +182,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const n = byLabel.get(v);
             if (n) n.state = "active";
         }
-        const edge = edgeIndex >= 0 ? visualEdges[edgeIndex] : undefined;
-        if (edge) edge.state = "path";
         yield snap(
-            `Merge via ${from}-${to} of weight ${w}: combine the two component frontiers and discard edges now internal; ${comps.size} component(s) remain.`,
-            3,
+            `Merge into component ${newId} with vertices {${[...mergedVertices].join(", ")}} and ${mergedFrontier.length} frontier edge(s).`,
+            4,
+            { cost: weight, accepted: chosen.length, components: comps.size },
+        );
+        step += 1;
+
+        yield snap(
+            `Discard ${discarded} frontier edge(s) whose target is now internal to component ${newId}.`,
+            5,
+            { cost: weight, accepted: chosen.length, components: comps.size },
+        );
+        step += 1;
+
+        yield snap(
+            `${comps.size} component(s) remain; ${comps.size > 1 ? "repeat the scan" : "a single component is left"}.`,
+            6,
             { cost: weight, accepted: chosen.length, components: comps.size },
         );
         step += 1;
@@ -153,8 +211,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield snap(
         `One component remains. The component-queue MST has weight ${weight} with ${chosen.length} edge(s).`,
-        6,
-        { cost: weight, optimal: kruskal(vertices, edges), accepted: chosen.length, components: comps.size },
+        7,
+        {
+            cost: weight,
+            optimal: kruskal(vertices, edges),
+            accepted: chosen.length,
+            components: comps.size,
+        },
     );
 }
 
@@ -190,8 +253,15 @@ const module: AlgorithmModule = {
     defaultInput: {
         vertices: ["A", "B", "C", "D", "E", "F"],
         edges: [
-            ["A", "B", 4], ["A", "C", 2], ["B", "C", 1], ["B", "D", 5],
-            ["C", "D", 8], ["C", "E", 10], ["D", "E", 2], ["D", "F", 6], ["E", "F", 3],
+            ["A", "B", 4],
+            ["A", "C", 2],
+            ["B", "C", 1],
+            ["B", "D", 5],
+            ["C", "D", 8],
+            ["C", "E", 10],
+            ["D", "E", 2],
+            ["D", "F", 6],
+            ["E", "F", 3],
         ],
     },
     visualType: "graph",

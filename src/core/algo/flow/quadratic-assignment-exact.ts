@@ -253,7 +253,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             permutation[facility] = -1;
             yield frame(
                 `Backtrack: unassign ${labels[facility]} from location ${location}.`,
-                6,
+                4,
                 current,
                 new Map([[facility, "highlight"]]),
                 { assigned: facility },
@@ -265,7 +265,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(
         `Done: the minimum-cost placement is ${bestPermutation.join(",")} with cost ${best}.`,
-        7,
+        6,
         best,
         new Map(bestPermutation.map((_, index) => [index, "sorted" as EntityState])),
         { assigned: n, optimal: bestPermutation.join(",") },
@@ -300,9 +300,8 @@ const module: AlgorithmModule = {
         "assign the next facility i to an unused location l",
         "add A[i][j]*B[l][pi(j)] + A[j][i]*B[pi(j)][l] for every assigned j",
         "compute a lower bound: current cost plus each unassigned facility's cheapest completion",
-        "prune the branch when its bound is not better than the best complete assignment",
+        "prune the branch when its bound is not better than the best, or backtrack when locations run out",
         "at a complete assignment, record the permutation and its cost",
-        "backtrack: unassign the facility and try the next location",
         "done: report the minimum-cost assignment",
     ],
     education: {

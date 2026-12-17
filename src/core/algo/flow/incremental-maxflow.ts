@@ -75,7 +75,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const index = new Map(labels.map((v, i) => [v, i]));
     const source = task.source && index.has(task.source) ? task.source : (labels[0] as string);
-    const sink = task.sink && index.has(task.sink) ? task.sink : (labels[labels.length - 1] as string);
+    const sink =
+        task.sink && index.has(task.sink) ? task.sink : (labels[labels.length - 1] as string);
     const n = labels.length;
     const cap: number[][] = Array.from({ length: n }, () => new Array<number>(n).fill(0));
     const arcs = new Set<string>();
@@ -119,8 +120,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             cursor = sinkIndex;
             while (cursor !== (index.get(source) as number)) {
                 const prev = parent[cursor] as number;
-                (cap[prev] as number[])[cursor] = ((cap[prev] as number[])[cursor] as number) - bottleneck;
-                (cap[cursor] as number[])[prev] = ((cap[cursor] as number[])[prev] as number) + bottleneck;
+                (cap[prev] as number[])[cursor] =
+                    ((cap[prev] as number[])[cursor] as number) - bottleneck;
+                (cap[cursor] as number[])[prev] =
+                    ((cap[cursor] as number[])[prev] as number) + bottleneck;
                 cursor = prev;
             }
             amounts.push(bottleneck);
@@ -154,7 +157,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             });
         }
         for (const node of nodes) {
-            node.state = node.id === `node-${source}` || node.id === `node-${sink}` ? "sorted" : "unvisited";
+            node.state =
+                node.id === `node-${source}` || node.id === `node-${sink}` ? "sorted" : "unvisited";
         }
         return {
             stepNumber: step,
@@ -178,7 +182,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         totalAugmentations += 1;
         yield snap(
             `Base pass ${totalAugmentations}: augmented ${amount}, flow is now ${flow}.`,
-            3,
+            1,
             { flow, augmentations: totalAugmentations, bottleneck: amount },
         );
         step += 1;
@@ -195,41 +199,60 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         (cap[i] as number[])[j] = ((cap[i] as number[])[j] as number) + delta;
         arcs.add(key(from, to));
         changedArc = key(from, to);
-        yield snap(
-            `Increase ${position + 1}: capacity of ${from} to ${to} grew by ${delta}.`,
-            5,
-            { flow, augmentations: totalAugmentations, increase: position + 1, delta },
-        );
+        yield snap(`Increase ${position + 1}: capacity of ${from} to ${to} grew by ${delta}.`, 2, {
+            flow,
+            augmentations: totalAugmentations,
+            increase: position + 1,
+            delta,
+        });
+        step += 1;
+        yield snap(`Resuming breadth-first augmentation from the existing flow ${flow}.`, 3, {
+            flow,
+            augmentations: totalAugmentations,
+            increase: position + 1,
+        });
         step += 1;
         const more = augment();
-        if (more.length === 0) {
-            yield snap(
-                `No new augmenting path; the flow stays at ${flow}.`,
-                6,
-                { flow, augmentations: totalAugmentations, increase: position + 1 },
-            );
-            step += 1;
-            continue;
-        }
         for (const amount of more) {
             flow += amount;
             totalAugmentations += 1;
             changedArc = key(from, to);
             yield snap(
                 `After increase ${position + 1}: pushed ${amount} more units, flow is ${flow}.`,
-                8,
-                { flow, augmentations: totalAugmentations, increase: position + 1, bottleneck: amount },
+                4,
+                {
+                    flow,
+                    augmentations: totalAugmentations,
+                    increase: position + 1,
+                    bottleneck: amount,
+                },
             );
             step += 1;
         }
+        if (more.length === 0) {
+            yield snap(`No residual bottleneck can be pushed after increase ${position + 1}.`, 4, {
+                flow,
+                augmentations: totalAugmentations,
+                increase: position + 1,
+            });
+            step += 1;
+        }
+        yield snap(
+            more.length === 0
+                ? `No new augmenting path after increase ${position + 1}; the flow stays at ${flow}.`
+                : `Flow after increase ${position + 1} is ${flow}.`,
+            5,
+            { flow, augmentations: totalAugmentations, increase: position + 1 },
+        );
+        step += 1;
     }
 
     yield {
         stepNumber: step,
         entities: nodes.map((node) => ({ ...node })),
-        edges: snap("", 10).edges.map((edge) => ({ ...edge, state: "idle" as EntityState })),
+        edges: snap("", 6).edges.map((edge) => ({ ...edge, state: "idle" as EntityState })),
         description: `Incremental maximum flow after ${increases.length} increase(s) is ${flow}, reached with ${totalAugmentations} augmentation(s).`,
-        codeLineNumber: 10,
+        codeLineNumber: 6,
         layout: "graph",
         meta: {
             flow,
@@ -295,14 +318,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "build the residual capacity matrix from the current network",
         "augment along breadth-first residual paths until none remain",
-        "for each capacity increase, add the new residual capacity",
+        "for each capacity increase, add its capacity to the residual matrix",
         "resume augmenting from the existing flow",
-        "record each bottleneck and update the residual matrix",
-        "continue until every increase has been processed",
-        "paint the increased link and each new augmenting path",
-        "update the flow value after every bottleneck",
+        "push each bottleneck along the found path and update the residuals",
         "report the flow after each capacity increase",
-        "compare the final value with a fresh computation",
         "done: a maximum flow for the final capacities",
     ],
 };

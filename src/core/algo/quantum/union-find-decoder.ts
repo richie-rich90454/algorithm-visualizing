@@ -89,10 +89,10 @@ function makeCells(
                 state: done
                     ? "sorted"
                     : row === 0 && highlight.includes(col)
-                        ? "comparing"
-                        : row === 1 && value === 1
-                            ? "active"
-                            : "idle",
+                      ? "comparing"
+                      : row === 1 && value === 1
+                        ? "active"
+                        : "idle",
                 x: 0,
                 y: 0,
                 width: 0,
@@ -116,18 +116,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: 0,
-        entities: makeCells(syndrome, Array.from({ length: n }, () => 0), n, defects, false),
+        entities: makeCells(
+            syndrome,
+            Array.from({ length: n }, () => 0),
+            n,
+            defects,
+            false,
+        ),
         edges: [],
         description: `Decoding a ${n}-qubit repetition code with ${defects.length} syndrome defect(s).`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { qubits: n, defects: defects.length, round: 0, clusters: defects.length, converged: false },
+        meta: {
+            qubits: n,
+            defects: defects.length,
+            round: 0,
+            clusters: defects.length,
+            converged: false,
+        },
     };
 
     if (defects.length === 0) {
         yield {
             stepNumber: 1,
-            entities: makeCells(syndrome, Array.from({ length: n }, () => 0), n, [], true),
+            entities: makeCells(
+                syndrome,
+                Array.from({ length: n }, () => 0),
+                n,
+                [],
+                true,
+            ),
             edges: [],
             description: "No defects were detected, so the all-zero correction is returned.",
             codeLineNumber: 8,
@@ -163,12 +181,56 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(
+            syndrome,
+            Array.from({ length: n }, () => 0),
+            n,
+            defects,
+            false,
+        ),
+        edges: [],
+        description: `Create one cluster per defect at check ${defects.join(", ")} with an empty growth interval.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            qubits: n,
+            defects: defects.length,
+            round: 0,
+            clusters: defects.length,
+            converged: false,
+        },
+    };
+    step += 1;
     for (let round = 1; round <= maxRound; round += 1) {
         const roots = defects.map((_, index) => find(index));
         for (const root of new Set(roots)) {
             lo[root] = (lo[root] ?? 0) - 1;
             hi[root] = (hi[root] ?? 0) + 1;
         }
+        yield {
+            stepNumber: step,
+            entities: makeCells(
+                syndrome,
+                Array.from({ length: n }, () => 0),
+                n,
+                defects,
+                false,
+            ),
+            edges: [],
+            description: `Growth round ${round}: extend every unfinished cluster by one check, to [${lo.map((value, i) => `${i}:${value}..${hi[i]}`).join(", ")}].`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                qubits: n,
+                defects: defects.length,
+                round,
+                clusters: new Set(roots).size,
+                converged: false,
+            },
+        };
+        step += 1;
         const uniqueRoots = [...new Set(defects.map((_, index) => find(index)))];
         for (let i = 0; i < uniqueRoots.length; i += 1) {
             for (let j = i + 1; j < uniqueRoots.length; j += 1) {
@@ -178,6 +240,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         const finalRoots = [...new Set(defects.map((_, index) => find(index)))];
+        yield {
+            stepNumber: step,
+            entities: makeCells(
+                syndrome,
+                Array.from({ length: n }, () => 0),
+                n,
+                defects,
+                false,
+            ),
+            edges: [],
+            description: `Merge overlapping clusters: ${finalRoots.length} cluster(s) remain.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: {
+                qubits: n,
+                defects: defects.length,
+                round,
+                clusters: finalRoots.length,
+                converged: false,
+            },
+        };
+        step += 1;
         const settled = finalRoots.every((root) => {
             const members = defects.filter((_, index) => find(index) === root);
             const parity = members.length % 2;
@@ -189,10 +273,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
         yield {
             stepNumber: step,
-            entities: makeCells(syndrome, Array.from({ length: n }, () => 0), n, highlighted, false),
+            entities: makeCells(
+                syndrome,
+                Array.from({ length: n }, () => 0),
+                n,
+                highlighted,
+                false,
+            ),
             edges: [],
-            description: `Growth round ${round}: ${finalRoots.length} cluster(s), each covering one or more defects.`,
-            codeLineNumber: settled ? 4 : 3,
+            description: `Growth round ${round}: ${settled ? "every cluster is finished" : "some cluster still needs growth"}.`,
+            codeLineNumber: 4,
             layout: "grid",
             meta: {
                 qubits: n,
@@ -206,9 +296,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (settled) break;
     }
 
-    const baseCandidates = defects.length % 2 === 0
-        ? [pairDefects(defects, n, "none")]
-        : [pairDefects(defects, n, "left"), pairDefects(defects, n, "right")];
+    yield {
+        stepNumber: step,
+        entities: makeCells(
+            syndrome,
+            Array.from({ length: n }, () => 0),
+            n,
+            defects,
+            false,
+        ),
+        edges: [],
+        description: `Peel paths that pair defects inside each finished cluster (${defects.length} defect(s)).`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { qubits: n, defects: defects.length, round: step, converged: false },
+    };
+    step += 1;
+    const baseCandidates =
+        defects.length % 2 === 0
+            ? [pairDefects(defects, n, "none")]
+            : [pairDefects(defects, n, "left"), pairDefects(defects, n, "right")];
     const candidates = [
         ...baseCandidates,
         ...baseCandidates.map((candidate) => candidate.map((bit) => bit ^ 1)),
@@ -216,8 +323,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const chosen = candidates.reduce((best, candidate) =>
         weight(candidate) < weight(best) ? candidate : best,
     );
+    yield {
+        stepNumber: step,
+        entities: makeCells(syndrome, chosen, n, [], false),
+        edges: [],
+        description: `Choose the lighter of the correction and its complement: weight ${weight(chosen)}.`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: {
+            qubits: n,
+            defects: defects.length,
+            round: step,
+            weight: weight(chosen),
+            converged: false,
+        },
+    };
+    step += 1;
     const residual = syndromeOf(chosen);
     const matches = residual.every((bit, index) => bit === syndrome[index]);
+    yield {
+        stepNumber: step,
+        entities: makeCells(syndrome, chosen, n, [], false),
+        edges: [],
+        description: `Verify the correction reproduces the syndrome: check ${matches ? "passed" : "failed"}.`,
+        codeLineNumber: 7,
+        layout: "grid",
+        meta: { qubits: n, defects: defects.length, residual, converged: matches },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

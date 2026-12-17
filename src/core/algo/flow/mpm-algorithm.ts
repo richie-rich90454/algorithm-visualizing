@@ -88,7 +88,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const e of original) e.state = "idle";
         for (let i = 0; i < path.length - 1; i += 1) {
             const e = original.find(
-                (edge) => edge.sourceId === `node-${path[i]}` && edge.targetId === `node-${path[i + 1]}`,
+                (edge) =>
+                    edge.sourceId === `node-${path[i]}` && edge.targetId === `node-${path[i + 1]}`,
             );
             if (e) e.state = "path";
         }
@@ -148,7 +149,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             }
         }
-        if (level[t] === -1) break;
+        if (level[t] === -1) {
+            yield snap(`The sink has no layer; stop the flow computation.`, 2, [], {
+                flow,
+                iterations,
+            });
+            step += 1;
+            break;
+        }
 
         const f: number[] = Array<number>(n).fill(0);
         for (let v = 0; v < n; v += 1) {
@@ -159,16 +167,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             let incoming = 0;
             let outgoing = 0;
             for (let u = 0; u < n; u += 1) {
-                if (level[u] === (level[v] as number) - 1) incoming += (cap[u] as number[])[v] as number;
-                if (level[u] === (level[v] as number) + 1) outgoing += (cap[v] as number[])[u] as number;
+                if (level[u] === (level[v] as number) - 1)
+                    incoming += (cap[u] as number[])[v] as number;
+                if (level[u] === (level[v] as number) + 1)
+                    outgoing += (cap[v] as number[])[u] as number;
             }
             f[v] = Math.min(incoming, outgoing);
         }
 
-        yield snap(`Layer graph built: ${source} at level 0, ${sink} at level ${level[t]}.`, 1, [], {
-            flow,
-            iterations,
-        });
+        yield snap(
+            `Layer graph built: ${source} at level 0, ${sink} at level ${level[t]}.`,
+            1,
+            [],
+            {
+                flow,
+                iterations,
+            },
+        );
+        step += 1;
+        yield snap(
+            `Interior vertex capacities f[v] = min(in, out): ${f.map((value, v) => `${vertices[v]}=${value === INF ? "inf" : value}`).join(", ")}.`,
+            3,
+            [],
+            { flow, iterations },
+        );
         step += 1;
 
         while (true) {
@@ -191,7 +213,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     }
                 }
             }
-            if (prev[t] === -1) break;
+            if (prev[t] === -1) {
+                yield snap(
+                    `No path through positive-capacity vertices remains; rebuild the layer graph.`,
+                    6,
+                    [],
+                    { flow, iterations },
+                );
+                step += 1;
+                break;
+            }
 
             const pathIdx: number[] = [];
             let cursor = t;
@@ -201,6 +232,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             pathIdx.push(s);
             pathIdx.reverse();
+            const pathLabels = pathIdx.map((i) => vertices[i] as string);
+            yield snap(
+                `Found a layered path ${pathLabels.join(" -> ")} through positive-capacity vertices.`,
+                4,
+                pathLabels,
+                { flow, iterations },
+            );
+            step += 1;
 
             let delta = INF;
             for (let i = 0; i < pathIdx.length - 1; i += 1) {
@@ -218,14 +257,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             flow += delta;
             iterations += 1;
-            const pathLabels = pathIdx.map((i) => vertices[i] as string);
             for (const i of pathIdx) {
                 const node = nodeById.get(`node-${vertices[i]}`);
-                if (node && i !== s && i !== t) node.state = (f[i] as number) <= 0 ? "error" : "path";
+                if (node && i !== s && i !== t)
+                    node.state = (f[i] as number) <= 0 ? "error" : "path";
             }
             yield snap(
-                `Push ${delta} along ${pathLabels.join(" -> ")}; cumulative flow ${flow}.`,
-                4,
+                `Push ${delta} along ${pathLabels.join(" -> ")} and reduce vertex capacities; cumulative flow ${flow}.`,
+                5,
                 pathLabels,
                 { flow, iterations },
             );
@@ -234,10 +273,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     for (const node of nodes) node.state = "visited";
-    yield snap(`Maximum flow from ${source} to ${sink} is ${flow} after ${iterations} push(es).`, 7, [], {
-        flow,
-        iterations,
-    });
+    yield snap(
+        `Maximum flow from ${source} to ${sink} is ${flow} after ${iterations} push(es).`,
+        7,
+        [],
+        {
+            flow,
+            iterations,
+        },
+    );
 }
 
 const module: AlgorithmModule = {

@@ -79,7 +79,8 @@ function normalize(input: unknown): Task {
     const pseudocount = Number.isFinite(task.pseudocount)
         ? Math.max(0.01, Math.min(10, Number(task.pseudocount)))
         : DEFAULT_TASK.pseudocount;
-    const seed = typeof task.seed === "string" ? task.seed.toUpperCase().replace(/[^ACGT]/g, "") : "";
+    const seed =
+        typeof task.seed === "string" ? task.seed.toUpperCase().replace(/[^ACGT]/g, "") : "";
     return { sequences, width, seed, iterations, pseudocount };
 }
 
@@ -99,7 +100,9 @@ function mostFrequentKmer(sequences: string[], width: number): string {
     }
     let best = "";
     let bestCount = -1;
-    for (const [kmer, count] of [...counts].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))) {
+    for (const [kmer, count] of [...counts].sort((a, b) =>
+        a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0,
+    )) {
         if (count > bestCount) {
             best = kmer;
             bestCount = count;
@@ -118,7 +121,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const rows = data.length + BASES.length;
     const cols = Math.max(maxPositions, width);
 
-    const pwm: number[][] = Array.from({ length: BASES.length }, () => new Array<number>(width).fill(0.25));
+    const pwm: number[][] = Array.from({ length: BASES.length }, () =>
+        new Array<number>(width).fill(0.25),
+    );
     for (let k = 0; k < width; k += 1) {
         const column = new Array<number>(BASES.length).fill(pseudocount);
         column[baseIndex(seed[k] as string)] += 1;
@@ -169,7 +174,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             let bestScore = -1;
             for (let j = 0; j < (positions[i] as number); j += 1) {
                 let score = 1;
-                for (let k = 0; k < width; k += 1) score *= pwm[baseIndex(sequence[j + k] as string)]![k] as number;
+                for (let k = 0; k < width; k += 1)
+                    score *= pwm[baseIndex(sequence[j + k] as string)]![k] as number;
                 if (score > bestScore) {
                     bestScore = score;
                     best = j;
@@ -178,7 +184,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             return best;
         });
 
-    const frame = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = [];
         for (let i = 0; i < data.length; i += 1) {
             for (let j = 0; j < maxPositions; j += 1) {
@@ -190,12 +200,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     type: "cell",
                     label: available && weight !== undefined ? weight.toFixed(3) : "-",
                     value: weight ?? 0,
-                    state: (active ? "comparing" : available && weight !== undefined ? "visited" : "idle") as EntityState,
+                    state: (active
+                        ? "comparing"
+                        : available && weight !== undefined
+                          ? "visited"
+                          : "idle") as EntityState,
                     x: 0,
                     y: 0,
                     width: 0,
                     height: 0,
-                    metadata: { kind: "posterior", row: i, col: j, sequence: i, position: j, available },
+                    metadata: {
+                        kind: "posterior",
+                        row: i,
+                        col: j,
+                        sequence: i,
+                        position: j,
+                        available,
+                    },
                 });
             }
         }
@@ -212,7 +233,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     y: 0,
                     width: 0,
                     height: 0,
-                    metadata: { kind: "pwm", row: data.length + b, col: k, base: BASES[b], offset: k, valid },
+                    metadata: {
+                        kind: "pwm",
+                        row: data.length + b,
+                        col: k,
+                        base: BASES[b],
+                        offset: k,
+                        valid,
+                    },
                 });
             }
         }
@@ -244,9 +272,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         0,
     );
     yield frame(`Initialize the PWM from the seed ${seed} with pseudocount ${pseudocount}.`, 1);
+    yield frame(`Repeat the E and M steps for a fixed ${iterations} iteration(s).`, 2);
 
     for (let iteration = 0; iteration < iterations; iteration += 1) {
-        yield frame(`Iteration ${iteration + 1}: run the E step over ${data.length} sequence(s).`, 2);
         phase = "e";
         for (let i = 0; i < data.length; i += 1) {
             const sequence = data[i] as string;
@@ -264,7 +292,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             activePosition = -1;
             const sum = weights.reduce((total, weight) => total + weight, 0);
             responsibilities[i] = weights.map((weight) => (sum > 0 ? weight / sum : 1 / count));
-            const best = responsibilities[i]!.indexOf(Math.max(...(responsibilities[i] as number[])));
+            const best = responsibilities[i]!.indexOf(
+                Math.max(...(responsibilities[i] as number[])),
+            );
             activeSequence = i;
             activePosition = best;
             yield frame(
@@ -295,26 +325,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             });
         }
-        yield frame(`Accumulate ${mass.toFixed(3)} weighted site(s) into the count matrix.`, 5, {
-            mass: Number(mass.toFixed(6)),
-        });
-
         const denominator = mass + BASES.length * pseudocount;
         for (let b = 0; b < BASES.length; b += 1) {
             for (let k = 0; k < width; k += 1) {
                 pwm[b]![k] = (counts[b]![k] as number) / denominator;
             }
         }
-        yield frame(`Re-estimate the PWM: divide each count by ${denominator.toFixed(3)}.`, 6, {
-            consensus: consensus(),
-        });
-
         const value = logLikelihood();
         history.push(value);
-        yield frame(`Log-likelihood after iteration ${iteration + 1}: ${value.toFixed(6)}.`, 7, {
-            iteration: iteration + 1,
-            logLikelihood: Number(value.toFixed(6)),
-        });
+        if (iteration === 0) {
+            yield frame(
+                `Accumulate ${mass.toFixed(3)} weighted site(s) into the count matrix.`,
+                5,
+                {
+                    mass: Number(mass.toFixed(6)),
+                },
+            );
+            yield frame(`Re-estimate the PWM: divide each count by ${denominator.toFixed(3)}.`, 6, {
+                consensus: consensus(),
+            });
+            yield frame(
+                `Log-likelihood after iteration ${iteration + 1}: ${value.toFixed(6)}.`,
+                7,
+                {
+                    iteration: iteration + 1,
+                    logLikelihood: Number(value.toFixed(6)),
+                },
+            );
+        }
     }
 
     yield frame(

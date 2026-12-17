@@ -37,10 +37,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [1, -1],
         [-1, 1],
     ];
-    const matrix = payoff.length === 2 && payoff.every((row) => row.length === 2) ? payoff : [
-        [1, -1],
-        [-1, 1],
-    ];
+    const matrix =
+        payoff.length === 2 && payoff.every((row) => row.length === 2)
+            ? payoff
+            : [
+                  [1, -1],
+                  [-1, 1],
+              ];
     const iterations = Math.max(4, Math.min(400, Math.floor(task.iterations ?? 120)));
     const regret = [0, 0];
     const played = [0, 0];
@@ -48,8 +51,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let chosen = 0;
 
     let step = 0;
-    const snap = (description: string, codeLineNumber: number, meta: Record<string, MetaValue> = {}): VisualFrame => {
-        const values = [regret[0] as number, regret[1] as number, played[0] as number / iterations, played[1] as number / iterations];
+    const snap = (
+        description: string,
+        codeLineNumber: number,
+        meta: Record<string, MetaValue> = {},
+    ): VisualFrame => {
+        const values = [
+            regret[0] as number,
+            regret[1] as number,
+            (played[0] as number) / iterations,
+            (played[1] as number) / iterations,
+        ];
         const labels = ["regret A", "regret B", "avg A", "avg B"];
         const entities = values.map((value, index) => ({
             id: `bar-${index}`,
@@ -83,8 +95,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let round = 1; round <= iterations; round += 1) {
         const opponent = (round - 1) % 2;
+        if (round === 1) {
+            yield snap(`Round 1: the opponent's action is observed as ${opponent}.`, 1, {
+                round,
+                opponent,
+            });
+            step += 1;
+        }
         chosen = (regret[0] as number) >= (regret[1] as number) ? 0 : 1;
+        if (round === 1) {
+            yield snap(
+                `Choose action ${chosen}: its cumulative regret is the larger of ${(regret[0] as number).toFixed(2)} and ${(regret[1] as number).toFixed(2)}.`,
+                2,
+                { round, chosen, opponent },
+            );
+            step += 1;
+        }
         const earned = (matrix[chosen] as number[])[opponent] as number;
+        if (round === 1) {
+            yield snap(`Receive payoff ${earned} for action ${chosen} against ${opponent}.`, 3, {
+                round,
+                chosen,
+                opponent,
+                earned,
+            });
+            step += 1;
+        }
         for (let action = 0; action < 2; action += 1) {
             const wouldEarn = (matrix[action] as number[])[opponent] as number;
             regret[action] = (regret[action] as number) + wouldEarn - earned;
@@ -106,14 +142,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
             step += 1;
         }
+        if (round === 1) {
+            yield snap(
+                `Increment action ${chosen}'s play count to ${played[chosen]}; regrets are now ${(regret[0] as number).toFixed(2)} and ${(regret[1] as number).toFixed(2)}.`,
+                5,
+                { round, chosen, played: [...played] },
+            );
+            step += 1;
+        }
     }
 
-    const averageStrategy = [(played[0] as number) / iterations, (played[1] as number) / iterations];
+    const averageStrategy = [
+        (played[0] as number) / iterations,
+        (played[1] as number) / iterations,
+    ];
+    yield snap(
+        `Divide the play counts by ${iterations} rounds: average strategy ${averageStrategy.map((x) => x.toFixed(3)).join(", ")}.`,
+        6,
+        { iterations, averageStrategy },
+    );
+    step += 1;
     const averagePayoff = total / iterations;
     const maxRegret = Math.max(regret[0] as number, regret[1] as number) / iterations;
     yield {
         stepNumber: step,
-        entities: snap("", 7).entities.map((entity) => ({ ...entity, state: "sorted" as EntityState })),
+        entities: snap("", 7).entities.map((entity) => ({
+            ...entity,
+            state: "sorted" as EntityState,
+        })),
         edges: [],
         description: `Average strategy ${averageStrategy.map((x) => x.toFixed(3)).join(", ")} earned ${averagePayoff.toFixed(4)} per round with average regret ${maxRegret.toFixed(4)}.`,
         codeLineNumber: 7,
@@ -157,7 +213,13 @@ const module: AlgorithmModule = {
     name: "Gradient Ascent With Averaging",
     category: "game",
     complexity: { time: "O(T * A)", space: "O(A)" },
-    defaultInput: { payoff: [[1, -1], [-1, 1]], iterations: 120 },
+    defaultInput: {
+        payoff: [
+            [1, -1],
+            [-1, 1],
+        ],
+        iterations: 120,
+    },
     visualType: "array",
     run,
     pseudocode: [

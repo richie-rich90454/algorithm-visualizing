@@ -71,7 +71,8 @@ function tracePower(matrix: number[][], power: number): [number, number] {
         for (let row = 0; row < 2; row += 1) {
             for (let col = 0; col < 2; col += 1) {
                 for (let k = 0; k < 2; k += 1) {
-                    next[row]![col] = (next[row]![col] ?? 0) + (product[row]![k] ?? 0) * (matrix[k]![col] ?? 0);
+                    next[row]![col] =
+                        (next[row]![col] ?? 0) + (product[row]![k] ?? 0) * (matrix[k]![col] ?? 0);
                 }
             }
         }
@@ -82,7 +83,8 @@ function tracePower(matrix: number[][], power: number): [number, number] {
 
 /** Contract the imaginary-time path integral for a two-level system. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { epsilon?: number; delta?: number; beta?: number; dtau?: number } | null) ?? {};
+    const task =
+        (input as { epsilon?: number; delta?: number; beta?: number; dtau?: number } | null) ?? {};
     const epsilon = typeof task.epsilon === "number" ? task.epsilon : 1.2;
     const delta = typeof task.delta === "number" ? task.delta : 0.9;
     const beta = typeof task.beta === "number" && task.beta > 0 ? task.beta : 1;
@@ -101,7 +103,54 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Contracting a ${slices}-slice imaginary-time path integral for beta ${beta}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { slices: 0, beta, dtau: stepSize, estimate: 2, exact, relativeError: Math.abs(2 - exact) / exact, epsilon, delta },
+        meta: {
+            slices: 0,
+            beta,
+            dtau: stepSize,
+            estimate: 2,
+            exact,
+            relativeError: Math.abs(2 - exact) / exact,
+            epsilon,
+            delta,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars([matrix[0]?.[0] ?? 0, matrix[1]?.[1] ?? 0], "idle"),
+        edges: [],
+        description: `Build the transfer matrix from the couplings: diagonal ${(matrix[0]?.[0] ?? 0).toFixed(4)} and ${(matrix[1]?.[1] ?? 0).toFixed(4)}, off-diagonal ${(matrix[0]?.[1] ?? 0).toFixed(4)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            slices: 0,
+            beta,
+            dtau: stepSize,
+            estimate: 2,
+            exact,
+            relativeError: Math.abs(2 - exact) / exact,
+            epsilon,
+            delta,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars([1, 1], "idle"),
+        edges: [],
+        description: "Start the path product at the identity matrix.",
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            slices: 0,
+            beta,
+            dtau: stepSize,
+            estimate: 2,
+            exact,
+            relativeError: Math.abs(2 - exact) / exact,
+            epsilon,
+            delta,
+        },
     };
     step += 1;
 
@@ -131,6 +180,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const diagonal = tracePower(matrix, slices);
     const estimate = diagonal[0] + diagonal[1];
+    yield {
+        stepNumber: step,
+        entities: makeBars(diagonal, "comparing"),
+        edges: [],
+        description: `Close the path by summing the two diagonal entries: ${(diagonal[0] ?? 0).toFixed(6)} + ${(diagonal[1] ?? 0).toFixed(6)} = ${estimate.toFixed(6)}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            slices,
+            beta,
+            dtau: stepSize,
+            estimate,
+            exact,
+            relativeError: Math.abs(estimate - exact) / exact,
+            epsilon,
+            delta,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(diagonal, "comparing"),
+        edges: [],
+        description: `Compare with the exact continuum value 2 cosh(beta * E) = ${exact.toFixed(6)}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            slices,
+            beta,
+            dtau: stepSize,
+            estimate,
+            exact,
+            relativeError: Math.abs(estimate - exact) / exact,
+            epsilon,
+            delta,
+        },
+    };
+    step += 1;
     yield {
         stepNumber: step,
         entities: makeBars(diagonal, "sorted"),

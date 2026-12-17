@@ -175,10 +175,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     choose(0, []);
 
+    let discardShown = false;
     for (const subset of subsets) {
         yield frame(1, `Next candidate edge set [${subset.join(", ")}].`);
         if (!isTree(subset)) {
-            yield frame(5, `[${subset.join(", ")}] is not a spanning tree: discard it.`, subset);
+            if (!discardShown) {
+                discardShown = true;
+                yield frame(
+                    5,
+                    `[${subset.join(", ")}] is not a spanning tree: discard it (and every later non-tree the same way).`,
+                    subset,
+                );
+            }
             continue;
         }
         evaluated += 1;
@@ -201,13 +209,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (worst < best) {
             best = worst;
             bestTree = [...subset];
-            yield frame(4, `Maximum congestion ${worst} beats the previous best; keep this tree.`, subset, new Map(), {
-                improved: true,
-            });
+            yield frame(
+                4,
+                `Maximum congestion ${worst} beats the previous best; keep this tree.`,
+                subset,
+                new Map(),
+                {
+                    improved: true,
+                },
+            );
         } else {
-            yield frame(4, `Maximum congestion ${worst} does not beat ${best}; keep the old tree.`, subset, new Map(), {
-                improved: false,
-            });
+            yield frame(
+                4,
+                `Maximum congestion ${worst} does not beat ${best}; keep the old tree.`,
+                subset,
+                new Map(),
+                {
+                    improved: false,
+                },
+            );
         }
     }
 

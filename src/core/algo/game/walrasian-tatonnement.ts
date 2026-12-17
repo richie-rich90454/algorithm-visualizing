@@ -42,7 +42,9 @@ const DEFAULT_CONSUMERS: Consumer[] = [
 
 /** Income of each consumer at price p for good 1, with good 2 as numeraire. */
 export function incomes(p: number, consumers: Consumer[]): number[] {
-    return consumers.map((consumer) => p * (consumer.endowment[0] ?? 0) + (consumer.endowment[1] ?? 0));
+    return consumers.map(
+        (consumer) => p * (consumer.endowment[0] ?? 0) + (consumer.endowment[1] ?? 0),
+    );
 }
 
 /** Demands of each consumer for both goods at price p. */
@@ -50,7 +52,9 @@ export function demands(p: number, consumers: Consumer[]): number[][] {
     const price = Math.max(1e-9, p);
     return consumers.map((consumer, index) => {
         const income = incomes(p, consumers)[index] ?? 0;
-        return [0, 1].map((good) => ((consumer.alpha[good] ?? 0) * income) / (good === 0 ? price : 1));
+        return [0, 1].map(
+            (good) => ((consumer.alpha[good] ?? 0) * income) / (good === 0 ? price : 1),
+        );
     });
 }
 
@@ -62,7 +66,14 @@ export function excessDemand(p: number, consumers: Consumer[]): number {
 }
 
 /** Build one bar per tracked quantity. */
-function makeBars(p: number, demand: number, endowment: number, excess: number, active: number, done: boolean): VisualEntity[] {
+function makeBars(
+    p: number,
+    demand: number,
+    endowment: number,
+    excess: number,
+    active: number,
+    done: boolean,
+): VisualEntity[] {
     const values = [p, demand, endowment, excess];
     const labels = ["price p1", "demand D1", "endowment E1", "excess z1"];
     return values.map((value, index) => ({
@@ -81,10 +92,22 @@ function makeBars(p: number, demand: number, endowment: number, excess: number, 
 
 /** The tâtonnement generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { consumers?: Consumer[]; start?: number; step?: number; iterations?: number } | null) ?? {};
-    const consumers = Array.isArray(task.consumers) && task.consumers.length > 0 ? task.consumers : DEFAULT_CONSUMERS;
+    const task =
+        (input as {
+            consumers?: Consumer[];
+            start?: number;
+            step?: number;
+            iterations?: number;
+        } | null) ?? {};
+    const consumers =
+        Array.isArray(task.consumers) && task.consumers.length > 0
+            ? task.consumers
+            : DEFAULT_CONSUMERS;
     const stepSize = typeof task.step === "number" && task.step > 0 ? task.step : 0.2;
-    const maxIterations = typeof task.iterations === "number" && task.iterations >= 1 ? Math.floor(task.iterations) : 10;
+    const maxIterations =
+        typeof task.iterations === "number" && task.iterations >= 1
+            ? Math.floor(task.iterations)
+            : 10;
     const endowment = consumers.reduce((sum, consumer) => sum + (consumer.endowment[0] ?? 0), 0);
     let price = typeof task.start === "number" && task.start > 0 ? task.start : 1.5;
     let step = 0;
@@ -108,7 +131,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step++,
-        entities: makeBars(price, demands(price, consumers).reduce((sum, basket) => sum + (basket[0] ?? 0), 0), endowment, excessDemand(price, consumers), 0, false),
+        entities: makeBars(
+            price,
+            demands(price, consumers).reduce((sum, basket) => sum + (basket[0] ?? 0), 0),
+            endowment,
+            excessDemand(price, consumers),
+            0,
+            false,
+        ),
         edges: [],
         description: `Two-good exchange economy with ${consumers.length} consumers; good 2 is the numeraire and p1 starts at ${price.toFixed(3)}.`,
         codeLineNumber: 0,
@@ -121,19 +151,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let iteration = 1; iteration <= maxIterations; iteration += 1) {
         used = iteration;
         const income = incomes(price, consumers);
-        yield {
-            stepNumber: step++,
-            entities: makeBars(price, demands(price, consumers).reduce((sum, basket) => sum + (basket[0] ?? 0), 0), endowment, excessDemand(price, consumers), 0, false),
-            edges: [],
-            description: `Incomes at p1 = ${price.toFixed(3)}: ${income.map((value) => value.toFixed(2)).join(", ")}.`,
-            codeLineNumber: 1,
-            layout: "array",
-            meta: meta(iteration, false, false),
-        };
+        if (iteration === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(
+                    price,
+                    demands(price, consumers).reduce((sum, basket) => sum + (basket[0] ?? 0), 0),
+                    endowment,
+                    excessDemand(price, consumers),
+                    0,
+                    false,
+                ),
+                edges: [],
+                description: `Incomes at p1 = ${price.toFixed(3)}: ${income.map((value) => value.toFixed(2)).join(", ")}.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: meta(iteration, false, false),
+            };
+        }
         const basket = demands(price, consumers);
         yield {
             stepNumber: step++,
-            entities: makeBars(price, basket.reduce((sum, item) => sum + (item[0] ?? 0), 0), endowment, excessDemand(price, consumers), 1, false),
+            entities: makeBars(
+                price,
+                basket.reduce((sum, item) => sum + (item[0] ?? 0), 0),
+                endowment,
+                excessDemand(price, consumers),
+                1,
+                false,
+            ),
             edges: [],
             description: `Each consumer spends its share of income: good 1 demand is ${basket.map((item) => (item[0] ?? 0).toFixed(2)).join(", ")}.`,
             codeLineNumber: 2,
@@ -143,7 +189,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const excess = excessDemand(price, consumers);
         yield {
             stepNumber: step++,
-            entities: makeBars(price, basket.reduce((sum, item) => sum + (item[0] ?? 0), 0), endowment, excess, 3, false),
+            entities: makeBars(
+                price,
+                basket.reduce((sum, item) => sum + (item[0] ?? 0), 0),
+                endowment,
+                excess,
+                3,
+                false,
+            ),
             edges: [],
             description: `Aggregate demand minus endowment gives excess demand ${excess.toFixed(3)} for good 1.`,
             codeLineNumber: 3,
@@ -152,9 +205,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         yield {
             stepNumber: step++,
-            entities: makeBars(price, basket.reduce((sum, item) => sum + (item[0] ?? 0), 0), endowment, excess, 3, false),
+            entities: makeBars(
+                price,
+                basket.reduce((sum, item) => sum + (item[0] ?? 0), 0),
+                endowment,
+                excess,
+                3,
+                false,
+            ),
             edges: [],
-            description: excess > 0 ? `Excess demand is positive, so the auctioneer raises p1.` : `Excess demand is not positive, so the auctioneer lowers p1.`,
+            description:
+                excess > 0
+                    ? `Excess demand is positive, so the auctioneer raises p1.`
+                    : `Excess demand is not positive, so the auctioneer lowers p1.`,
             codeLineNumber: 4,
             layout: "array",
             meta: meta(iteration, false, false),
@@ -163,7 +226,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         trace.push(price);
         yield {
             stepNumber: step++,
-            entities: makeBars(price, demands(price, consumers).reduce((sum, basket) => sum + (basket[0] ?? 0), 0), endowment, excessDemand(price, consumers), 0, false),
+            entities: makeBars(
+                price,
+                demands(price, consumers).reduce((sum, basket) => sum + (basket[0] ?? 0), 0),
+                endowment,
+                excessDemand(price, consumers),
+                0,
+                false,
+            ),
             edges: [],
             description: `p1 moves by ${stepSize} times excess demand to ${price.toFixed(3)}.`,
             codeLineNumber: 5,
@@ -171,24 +241,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: meta(iteration, false, false),
         };
         converged = Math.abs(excessDemand(price, consumers)) < 1e-3;
-        yield {
-            stepNumber: step++,
-            entities: makeBars(price, demands(price, consumers).reduce((sum, basket) => sum + (basket[0] ?? 0), 0), endowment, excessDemand(price, consumers), 3, false),
-            edges: [],
-            description: converged
-                ? `Excess demand ${excessDemand(price, consumers).toFixed(5)} is nearly zero, so the market clears.`
-                : `Excess demand ${excessDemand(price, consumers).toFixed(5)} is still nonzero, so another round follows.`,
-            codeLineNumber: 6,
-            layout: "array",
-            meta: meta(iteration, converged, false),
-        };
         if (converged) break;
     }
+
+    yield {
+        stepNumber: step++,
+        entities: makeBars(
+            price,
+            demands(price, consumers).reduce((sum, basket) => sum + (basket[0] ?? 0), 0),
+            endowment,
+            excessDemand(price, consumers),
+            3,
+            false,
+        ),
+        edges: [],
+        description: converged
+            ? `Excess demand ${excessDemand(price, consumers).toFixed(5)} is nearly zero, so the market clears and the loop stops.`
+            : `Excess demand ${excessDemand(price, consumers).toFixed(5)} is still nonzero after ${used} round(s); the loop stops at the iteration cap.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: meta(used, converged, false),
+    };
 
     const finalBasket = demands(price, consumers);
     yield {
         stepNumber: step,
-        entities: makeBars(price, finalBasket.reduce((sum, item) => sum + (item[0] ?? 0), 0), endowment, excessDemand(price, consumers), 0, true),
+        entities: makeBars(
+            price,
+            finalBasket.reduce((sum, item) => sum + (item[0] ?? 0), 0),
+            endowment,
+            excessDemand(price, consumers),
+            0,
+            true,
+        ),
         edges: [],
         description: `Equilibrium price p1 = ${price.toFixed(4)} after ${used} round(s); allocations are ${finalBasket.map((item) => `(${item[0]?.toFixed(2)}, ${item[1]?.toFixed(2)})`).join(" and ")}.`,
         codeLineNumber: 7,

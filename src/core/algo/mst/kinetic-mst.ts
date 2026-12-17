@@ -40,10 +40,7 @@ interface CandidateEdge {
 }
 
 /** Euclidean length of an edge between two sampled positions. */
-function distance(
-    a: readonly [number, number],
-    b: readonly [number, number],
-): number {
+function distance(a: readonly [number, number], b: readonly [number, number]): number {
     return Math.hypot(a[0] - b[0], a[1] - b[1]);
 }
 
@@ -88,8 +85,7 @@ function computeMst(positions: Array<[number, number]>): {
 
 /** The Kinetic MST generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task =
-        (input as { points?: MovingPoint[]; times?: number[] } | null) ?? {};
+    const task = (input as { points?: MovingPoint[]; times?: number[] } | null) ?? {};
     const points: MovingPoint[] = task.points ?? [
         { x: 0, y: 0, vx: 1, vy: 0 },
         { x: 4, y: 0, vx: -1, vy: 1 },
@@ -167,28 +163,108 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     // Setup frame: the points at the first sampled time, no tree chosen yet.
-    const initial = points.map((p) => [p.x + p.vx * (times[0] ?? 0), p.y + p.vy * (times[0] ?? 0)] as [number, number]);
-    yield makeFrame(initial, new Set(), times[0] ?? 0, 0, "Kinetic MST: points move over time; each sample recomputes the tree by Kruskal.", 0, "setup");
+    const initial = points.map(
+        (p) => [p.x + p.vx * (times[0] ?? 0), p.y + p.vy * (times[0] ?? 0)] as [number, number],
+    );
+    yield makeFrame(
+        initial,
+        new Set(),
+        times[0] ?? 0,
+        0,
+        "Kinetic MST: points move over time; each sample recomputes the tree by Kruskal.",
+        0,
+        "setup",
+    );
     step += 1;
 
-    // One frame per time sample with the freshly recomputed MST highlighted.
+    // One detailed pass per time sample with the freshly recomputed MST highlighted.
+    let lastPositions: Array<[number, number]> = initial;
+    let lastChosen = new Set<string>();
+    let lastTime = times[0] ?? 0;
+    let lastWeight = 0;
     for (const time of times) {
         const positions = points.map(
             (p) => [p.x + p.vx * time, p.y + p.vy * time] as [number, number],
         );
+        yield makeFrame(
+            positions,
+            new Set(),
+            time,
+            lastWeight,
+            `At time ${time} each point sits at start + velocity * ${time}.`,
+            1,
+            "position",
+        );
+        step += 1;
         const mst = computeMst(positions);
         const chosen = new Set(mst.edges.map((edge) => `${edge.i}-${edge.j}`));
+        yield makeFrame(
+            positions,
+            new Set(),
+            time,
+            lastWeight,
+            `Complete graph on ${positions.length} points has ${(positions.length * (positions.length - 1)) / 2} Euclidean edges.`,
+            2,
+            "graph",
+        );
+        step += 1;
         yield makeFrame(
             positions,
             chosen,
             time,
             mst.weight,
-            `At time ${time}: MST has ${mst.edges.length} edge(s) and total weight ${mst.weight.toFixed(2)}.`,
+            `At time ${time}: edges sorted by weight, MST has ${mst.edges.length} edge(s) and total weight ${mst.weight.toFixed(2)}.`,
             3,
             "sample",
         );
         step += 1;
+        const firstAccepted = mst.edges[0];
+        yield makeFrame(
+            positions,
+            firstAccepted ? new Set([`${firstAccepted.i}-${firstAccepted.j}`]) : new Set(),
+            time,
+            lastWeight,
+            firstAccepted
+                ? `Kruskal accepts the lightest edge ${firstAccepted.i}-${firstAccepted.j} (weight ${firstAccepted.weight.toFixed(2)}) because it joins two components.`
+                : "No edge joins two components - every point is already connected.",
+            4,
+            "accept",
+        );
+        step += 1;
+        yield makeFrame(
+            positions,
+            chosen,
+            time,
+            mst.weight,
+            `Record the total weight of the accepted edges: ${mst.weight.toFixed(2)}.`,
+            5,
+            "weight",
+        );
+        step += 1;
+        yield makeFrame(
+            positions,
+            chosen,
+            time,
+            mst.weight,
+            `Emit the sampled MST at time ${time} and advance to the next time.`,
+            6,
+            "emit",
+        );
+        step += 1;
+        lastPositions = positions;
+        lastChosen = chosen;
+        lastTime = time;
+        lastWeight = mst.weight;
     }
+    yield makeFrame(
+        lastPositions,
+        lastChosen,
+        lastTime,
+        lastWeight,
+        `All ${times.length} sampled trees have been shown.`,
+        7,
+        "done",
+    );
 }
 
 /** The Kinetic MST module. */

@@ -178,7 +178,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 for (const edge of edges) edge.state = "idle";
                 const edge = edges.find(
                     (candidate) =>
-                        candidate.sourceId === `node-${vertex}` && candidate.targetId === `node-${neighbor}`,
+                        candidate.sourceId === `node-${vertex}` &&
+                        candidate.targetId === `node-${neighbor}`,
                 );
                 if (edge) edge.state = "active";
                 const node = nodeById.get(`node-${neighbor}`);
@@ -210,14 +211,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             }
         }
-
-        yield snap(
-            `(${vertex}, ${used}) is settled; its distances can no longer improve.`,
-            5,
-            { state: current, distances: stateTable() },
-        );
-        step += 1;
     }
+
+    yield snap(`Every extractable state is settled; no distance can improve further.`, 5, {
+        distances: stateTable(),
+    });
+    step += 1;
 
     const pathStates: string[] = [];
     const pathVertices: string[] = [];

@@ -37,21 +37,6 @@ function syndromeOf(errors: number[]): [number, number] {
     return [(errors[0] ?? 0) ^ (errors[1] ?? 0), (errors[1] ?? 0) ^ (errors[2] ?? 0)];
 }
 
-/** Exhaustively build syndrome -> minimum-weight correction. */
-function buildTable(): Map<string, number[]> {
-    const table = new Map<string, number[]>();
-    for (let mask = 0; mask < 1 << DATA_QUBITS; mask += 1) {
-        const errors = [0, 1, 2].map((q) => (mask >> q) & 1);
-        const key = syndromeOf(errors).join("");
-        const weight = errors.reduce((sum, bit) => sum + bit, 0);
-        const existing = table.get(key);
-        if (existing === undefined || weight < existing.reduce((sum, bit) => sum + bit, 0)) {
-            table.set(key, errors);
-        }
-    }
-    return table;
-}
-
 function makeCells(
     syndromes: number[][],
     table: Map<string, number[]>,
@@ -84,61 +69,115 @@ function makeCells(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as DecoderInput | null) ?? {};
     const provided = Array.isArray(task.syndromes)
-        ? task.syndromes
-            .filter((s): s is number[] => Array.isArray(s) && s.length === 2 && s.every((b) => b === 0 || b === 1))
+        ? task.syndromes.filter(
+              (s): s is number[] =>
+                  Array.isArray(s) && s.length === 2 && s.every((b) => b === 0 || b === 1),
+          )
         : [];
-    const syndromes: number[][] = provided.length > 0
-        ? provided
-        : [[0, 0], [1, 1], [1, 0], [0, 1]];
-    const table = buildTable();
+    const syndromes: number[][] =
+        provided.length > 0
+            ? provided
+            : [
+                  [0, 0],
+                  [1, 1],
+                  [1, 0],
+                  [0, 1],
+              ];
+    const table = new Map<string, number[]>();
     const results: number[][] = [];
-
-    yield {
-        stepNumber: 0,
-        entities: makeCells(syndromes, table, -1, false),
+    let step = 0;
+    const frame = (
+        description: string,
+        codeLineNumber: number,
+        active: number,
+        done: boolean,
+        meta: Record<string, number | string | boolean | number[]>,
+    ): VisualFrame => ({
+        stepNumber: step++,
+        entities: makeCells(syndromes, table, active, done),
         edges: [],
-        description: `Built a lookup table from all ${1 << DATA_QUBITS} error patterns for a three-qubit code.`,
-        codeLineNumber: 0,
+        description,
+        codeLineNumber,
         layout: "grid",
-        meta: { rows: syndromes.length, cols: 4, lookups: 0, converged: false },
-    };
+        meta: { rows: syndromes.length, cols: 4, ...meta },
+    });
 
-    let step = 1;
+    yield frame(
+        "Three-qubit bit-flip code: two check bits give at most four syndromes.",
+        0,
+        -1,
+        false,
+        {
+            lookups: 0,
+            converged: false,
+        },
+    );
+    yield frame(
+        `List every error pattern: ${1 << DATA_QUBITS} masks over ${DATA_QUBITS} qubits.`,
+        1,
+        -1,
+        false,
+        {
+            lookups: 0,
+            converged: false,
+        },
+    );
+    for (let mask = 0; mask < 1 << DATA_QUBITS; mask += 1) {
+        const errors = [0, 1, 2].map((q) => (mask >> q) & 1);
+        const key = syndromeOf(errors).join("");
+        const weight = errors.reduce((sum, bit) => sum + bit, 0);
+        const existing = table.get(key);
+        const replace =
+            existing === undefined || weight < existing.reduce((sum, bit) => sum + bit, 0);
+        if (replace) {
+            table.set(key, errors);
+        }
+        yield frame(
+            `Pattern ${errors.join("")}: syndrome ${key}, weight ${weight}; ${replace ? "store it" : "keep the lighter correction"}.`,
+            2,
+            -1,
+            false,
+            { lookups: 0, converged: false, mask },
+        );
+    }
+
     for (let i = 0; i < syndromes.length; i += 1) {
         const key = syndromes[i]!.join("");
         const correction = (table.get(key) ?? [0, 0, 0]).slice();
         results.push(correction);
+        yield frame(`Lookup ${i + 1}: read syndrome ${key} from the table.`, 3, i, false, {
+            lookups: i + 1,
+            syndrome: key,
+            converged: false,
+        });
+        yield frame(
+            `Apply the stored correction ${correction.join("")} to the data qubits (weight ${correction.reduce((s, b) => s + b, 0)}).`,
+            4,
+            i,
+            false,
+            { lookups: i + 1, syndrome: key, correction },
+        );
         const check = syndromeOf(correction);
         const matches = check[0] === syndromes[i]![0] && check[1] === syndromes[i]![1];
-        yield {
-            stepNumber: step,
-            entities: makeCells(syndromes, table, i, false),
-            edges: [],
-            description: `Lookup ${i + 1}: syndrome ${key} maps to correction ${correction.join("")}, weight ${correction.reduce((s, b) => s + b, 0)}, check ${matches ? "passed" : "failed"}.`,
-            codeLineNumber: 3,
-            layout: "grid",
-            meta: {
-                rows: syndromes.length,
-                cols: 4,
-                lookups: i + 1,
-                syndrome: key,
-                correction,
-                weight: correction.reduce((s, b) => s + b, 0),
-                converged: matches,
-            },
-        };
-        step += 1;
+        yield frame(
+            `Recomputed syndrome ${check.join("")} ${matches ? "matches" : "does not match"} the observation ${key}.`,
+            5,
+            i,
+            false,
+            { lookups: i + 1, syndrome: key, converged: matches },
+        );
     }
 
-    yield {
-        stepNumber: step,
-        entities: makeCells(syndromes, table, -1, true),
-        edges: [],
-        description: `Decoded ${syndromes.length} syndrome(s) using the precomputed minimum-weight table.`,
-        codeLineNumber: 6,
-        layout: "grid",
-        meta: { rows: syndromes.length, cols: 4, lookups: syndromes.length, converged: true },
-    };
+    yield frame(
+        `Decoded ${syndromes.length} syndrome(s) using the precomputed minimum-weight table.`,
+        6,
+        -1,
+        true,
+        {
+            lookups: syndromes.length,
+            converged: true,
+        },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -170,7 +209,14 @@ const module: AlgorithmModule = {
     name: "Lookup Table Decoder",
     category: "quantum",
     complexity: { time: "O(1) per lookup", space: "O(2^n)" },
-    defaultInput: { syndromes: [[0, 0], [1, 1], [1, 0], [0, 1]] },
+    defaultInput: {
+        syndromes: [
+            [0, 0],
+            [1, 1],
+            [1, 0],
+            [0, 1],
+        ],
+    },
     visualType: "grid",
     run,
     pseudocode: [

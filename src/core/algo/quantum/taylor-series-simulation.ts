@@ -137,9 +137,81 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let term: Complex[] = psi.map((value) => ({ re: value, im: 0 }));
     const total: Complex[] = term.map((value) => ({ ...value }));
+    yield {
+        stepNumber: step,
+        entities: makeBars(
+            [
+                (term[0] as Complex).re,
+                (term[0] as Complex).im,
+                (term[1] as Complex).re,
+                (term[1] as Complex).im,
+            ],
+            -1,
+        ),
+        edges: [],
+        description: `Zeroth Taylor term is the initial state [${(term[0] as Complex).re}, ${(term[1] as Complex).re}].`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { H, psi: [...psi], time: t, order, exactProb },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(
+            [
+                (total[0] as Complex).re,
+                (total[0] as Complex).im,
+                (total[1] as Complex).re,
+                (total[1] as Complex).im,
+            ],
+            -1,
+        ),
+        edges: [],
+        description: "Accumulated state starts equal to the zeroth term.",
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { H, psi: [...psi], time: t, order, exactProb },
+    };
+    step += 1;
     for (let k = 1; k <= order; k += 1) {
         const Hterm = matVec(H, term);
+        yield {
+            stepNumber: step,
+            entities: makeBars(
+                [
+                    (Hterm[0] as Complex).re,
+                    (Hterm[0] as Complex).im,
+                    (Hterm[1] as Complex).re,
+                    (Hterm[1] as Complex).im,
+                ],
+                -1,
+            ),
+            edges: [],
+            description: `Term ${k}: multiply the previous term by -i H t.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { H, psi: [...psi], time: t, order, term: k },
+        };
+        step += 1;
         term = Hterm.map((value) => ({ re: (t * value.im) / k, im: (-t * value.re) / k }));
+        yield {
+            stepNumber: step,
+            entities: makeBars(
+                [
+                    (term[0] as Complex).re,
+                    (term[0] as Complex).im,
+                    (term[1] as Complex).re,
+                    (term[1] as Complex).im,
+                ],
+                -1,
+            ),
+            edges: [],
+            description: `Divide by ${k} and add term ${k} to the accumulated state.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: { H, psi: [...psi], time: t, order, term: k },
+        };
+        step += 1;
         for (let i = 0; i < total.length; i += 1) {
             (total[i] as Complex).re += (term[i] as Complex).re;
             (total[i] as Complex).im += (term[i] as Complex).im;
@@ -159,7 +231,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ),
             edges: [],
             description: `After ${k} terms the state error is ${error.toExponential(3)} and probability ${(prob[0] as number).toFixed(6)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 5,
             layout: "array",
             meta: {
                 H,
@@ -192,6 +264,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: [],
         description: `Final probabilities ${(finalProb[0] as number).toFixed(6)}, ${(finalProb[1] as number).toFixed(6)}; error ${finalError.toExponential(3)}.`,
         codeLineNumber: 6,
+        layout: "array",
+        meta: {
+            H,
+            psi: [...psi],
+            time: t,
+            order,
+            amplitudes: total.map((value) => ({ re: value.re, im: value.im })),
+            probabilities: finalProb,
+            exactProb,
+            finalError,
+            norm: finalProb.reduce((a, b) => a + b, 0),
+            accurate: finalError < 1e-6,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(
+            [
+                (total[0] as Complex).re,
+                (total[0] as Complex).im,
+                (total[1] as Complex).re,
+                (total[1] as Complex).im,
+            ],
+            -1,
+        ),
+        edges: [],
+        description: `Done: probabilities ${(finalProb[0] as number).toFixed(6)}, ${(finalProb[1] as number).toFixed(6)}, norm ${finalProb.reduce((a, b) => a + b, 0).toFixed(6)}, error ${finalError.toExponential(3)}.`,
+        codeLineNumber: 7,
         layout: "array",
         meta: {
             H,

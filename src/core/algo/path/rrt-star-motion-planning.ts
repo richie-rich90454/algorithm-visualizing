@@ -262,11 +262,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         // 1. Sample, with periodic goal bias.
         const sample: [number, number] =
             iteration % 4 === 3 ? [goal[0], goal[1]] : [random() * width, random() * height];
-        yield snapshot(
-            `Iteration ${iteration + 1}: sample (${sample[0].toFixed(1)}, ${sample[1].toFixed(1)}).`,
-            2,
-            -1,
-        );
+        if (iteration === 0) {
+            yield snapshot(
+                `Sample (${sample[0].toFixed(1)}, ${sample[1].toFixed(1)}) with periodic goal bias.`,
+                2,
+                -1,
+            );
+        }
 
         // 2. Nearest tree node.
         let nearest = tree[0] as TreeNode;
@@ -322,11 +324,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 parent = node;
             }
         }
-        yield snapshot(
-            `Choose parent ${parent.id} with cost-to-come ${bestCost.toFixed(2)}.`,
-            6,
-            parent.id,
-        );
+        if (iteration === 0) {
+            yield snapshot(
+                `Choose parent ${parent.id} with cost-to-come ${bestCost.toFixed(2)}.`,
+                6,
+                parent.id,
+            );
+        }
 
         // 6. Insert the new node.
         const newNode: TreeNode = {
@@ -337,7 +341,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             cost: bestCost,
         };
         tree.push(newNode);
-        yield snapshot(`Add node ${newNode.id} under parent ${parent.id}.`, 7, newNode.id);
+        if (iteration === 0) {
+            yield snapshot(`Add node ${newNode.id} under parent ${parent.id}.`, 7, newNode.id);
+        }
 
         // 7. Rewire nearby nodes whose cost improves through the new node.
         let rewired = 0;
@@ -388,11 +394,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
 
-        yield snapshot(
-            `Iteration ${iteration + 1} complete – rewired ${rewired} node(s)${goalNode !== -1 ? ", goal connected" : ""}.`,
-            8,
-            newNode.id,
-        );
+        if (iteration === 0) {
+            yield snapshot(
+                `Iteration ${iteration + 1} complete – rewired ${rewired} node(s)${goalNode !== -1 ? ", goal connected" : ""}.`,
+                8,
+                newNode.id,
+            );
+        }
     }
 
     const pathIds = bestPathIds();

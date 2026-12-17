@@ -55,7 +55,8 @@ function erf(x: number): number {
     const sign = x < 0 ? -1 : 1;
     const ax = Math.abs(x);
     const t = 1 / (1 + 0.3275911 * ax);
-    const poly = ((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592;
+    const poly =
+        (((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592;
     return sign * (1 - poly * t * Math.exp(-ax * ax));
 }
 
@@ -66,7 +67,10 @@ function makeBars(counts: number[], total: number): VisualEntity[] {
         type: "bar" as const,
         label: `${labels[index]}: ${count} (${total ? (count / total).toFixed(3) : "0.000"})`,
         value: total ? count / total : 0,
-        state: (total ? count / total : 0) > 0.01 ? "active" as EntityState : "idle" as EntityState,
+        state:
+            (total ? count / total : 0) > 0.01
+                ? ("active" as EntityState)
+                : ("idle" as EntityState),
         x: 0,
         y: 0,
         width: 0,
@@ -82,7 +86,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const s0 = typeof task.squeeze0 === "number" && task.squeeze0 > 0 ? task.squeeze0 : 1;
     const s1 = typeof task.squeeze1 === "number" && task.squeeze1 > 0 ? task.squeeze1 : 2;
     const angle = typeof task.angle === "number" ? task.angle : Math.PI / 4;
-    const threshold = typeof task.threshold === "number" && task.threshold >= 0 ? task.threshold : 0.5;
+    const threshold =
+        typeof task.threshold === "number" && task.threshold >= 0 ? task.threshold : 0.5;
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 7;
     const c = Math.cos(angle);
     const s = Math.sin(angle);
@@ -134,18 +139,75 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: makeMeta(0, false),
     };
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(counts, 0),
+        edges: [],
+        description: `Output variances are ${sigma0.toFixed(3)} and ${sigma1.toFixed(3)}, giving analytic click probabilities ${analytic[0]!.toFixed(3)} and ${analytic[1]!.toFixed(3)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: makeMeta(0, false),
+    };
+
     const batches = 4;
     for (let batch = 1; batch <= batches; batch += 1) {
         const upTo = Math.floor((samples * batch) / batches);
+        let shown = false;
         while (counts.reduce((sum, v) => sum + v, 0) < upTo) {
             const z0 = gaussian();
             const z1 = gaussian();
+            const drawnBefore = counts.reduce((sum, v) => sum + v, 0);
+            if (!shown) {
+                yield {
+                    stepNumber: step++,
+                    entities: makeBars(counts, drawnBefore),
+                    edges: [],
+                    description: `Draw two standard normal quadratures z0=${z0.toFixed(3)} and z1=${z1.toFixed(3)} from the seeded generator.`,
+                    codeLineNumber: 2,
+                    layout: "array",
+                    meta: makeMeta(drawnBefore, false),
+                };
+            }
             const x0 = c * s0 * z0 + s * s1 * z1;
             const x1 = -s * s0 * z0 + c * s1 * z1;
+            if (!shown) {
+                yield {
+                    stepNumber: step++,
+                    entities: makeBars(counts, drawnBefore),
+                    edges: [],
+                    description: `Mix through the interferometer: output quadratures x0=${x0.toFixed(3)} and x1=${x1.toFixed(3)}.`,
+                    codeLineNumber: 3,
+                    layout: "array",
+                    meta: makeMeta(drawnBefore, false),
+                };
+            }
             const bit0 = Math.abs(x0) > threshold ? 1 : 0;
             const bit1 = Math.abs(x1) > threshold ? 1 : 0;
+            if (!shown) {
+                yield {
+                    stepNumber: step++,
+                    entities: makeBars(counts, drawnBefore),
+                    edges: [],
+                    description: `Threshold at ${threshold}: output 0 clicks ${bit0}, output 1 clicks ${bit1}.`,
+                    codeLineNumber: 4,
+                    layout: "array",
+                    meta: makeMeta(drawnBefore, false),
+                };
+            }
             const outcome = bit0 * 2 + bit1;
             counts[outcome] = (counts[outcome] ?? 0) + 1;
+            if (!shown) {
+                yield {
+                    stepNumber: step++,
+                    entities: makeBars(counts, drawnBefore + 1),
+                    edges: [],
+                    description: `Accumulate outcome ${outcome} into the four-bin histogram.`,
+                    codeLineNumber: 5,
+                    layout: "array",
+                    meta: makeMeta(drawnBefore + 1, false),
+                };
+                shown = true;
+            }
         }
         const drawn = counts.reduce((sum, v) => sum + v, 0);
         yield {
@@ -153,18 +215,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(counts, drawn),
             edges: [],
             description: `Drawn ${drawn} of ${samples} samples; click outcomes are accumulating in the histogram.`,
-            codeLineNumber: 4,
+            codeLineNumber: 5,
             layout: "array",
             meta: makeMeta(drawn, false),
         };
     }
 
     yield {
+        stepNumber: step++,
+        entities: makeBars(counts, samples),
+        edges: [],
+        description: `Sample budget of ${samples} spent; leaving the sampling loop.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: makeMeta(samples, false),
+    };
+
+    yield {
         stepNumber: step,
         entities: makeBars(counts, samples),
         edges: [],
-        description: `After ${samples} samples the marginal click rates are ${(analytic[0]!).toFixed(3)} and ${(analytic[1]!).toFixed(3)}.`,
-        codeLineNumber: 6,
+        description: `After ${samples} samples the marginal click rates are ${analytic[0]!.toFixed(3)} and ${analytic[1]!.toFixed(3)}.`,
+        codeLineNumber: 7,
         layout: "array",
         meta: makeMeta(samples, true),
     };
@@ -200,7 +272,14 @@ const module: AlgorithmModule = {
     name: "Gaussian Boson Sampling (Two-Mode Core)",
     category: "quantum",
     complexity: { time: "O(samples)", space: "O(1)" },
-    defaultInput: { samples: 2000, squeeze0: 1, squeeze1: 2, angle: Math.PI / 4, threshold: 0.5, seed: 7 },
+    defaultInput: {
+        samples: 2000,
+        squeeze0: 1,
+        squeeze1: 2,
+        angle: Math.PI / 4,
+        threshold: 0.5,
+        seed: 7,
+    },
     visualType: "array",
     run,
     pseudocode: [

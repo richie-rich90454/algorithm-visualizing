@@ -141,6 +141,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
+    yield frame(
+        `Residual graph built: S-tree rooted at ${sourceLabel}, T-tree rooted at ${sinkLabel}.`,
+        1,
+    );
+
     const growS = (): GrowResult => {
         while (headS < queueS.length) {
             const u = queueS[headS++] as number;
@@ -234,7 +239,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     };
 
-    const augment = (su: number, tw: number, connect: number): VisualFrame | null => {
+    const augment = (su: number, tw: number, connect: number): VisualFrame[] => {
         const sArcs: number[] = [];
         let v = su;
         while (v !== source) {
@@ -257,6 +262,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const a of path) {
             bottleneck = Math.min(bottleneck, (arcs[a] as Arc).cap);
         }
+
+        const results: VisualFrame[] = [];
+        const budgeted = frameBudget > 0;
+        if (budgeted) {
+            frameBudget -= 1;
+            highlighted.clear();
+            for (const a of path) {
+                highlighted.add((arcs[a] as Arc).owner);
+            }
+            results.push(
+                frame(
+                    `Reconstructed a ${path.length}-arc augmenting path with bottleneck ${bottleneck}.`,
+                    3,
+                    { bottleneck, augmentations },
+                ),
+            );
+        }
+
         for (const a of path) {
             const arc = arcs[a] as Arc;
             arc.cap -= bottleneck;
@@ -264,18 +287,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         totalFlow += bottleneck;
         augmentations += 1;
-
-        let result: VisualFrame | null = null;
-        if (frameBudget > 0) {
-            frameBudget -= 1;
-            highlighted.clear();
-            for (const a of path) {
-                highlighted.add((arcs[a] as Arc).owner);
-            }
-            result = frame(
-                `Augment ${bottleneck} along a ${path.length}-arc path – total flow ${totalFlow}.`,
-                3,
-                { bottleneck, augmentations },
+        if (budgeted) {
+            results.push(
+                frame(`Pushed ${bottleneck} along the path – total flow ${totalFlow}.`, 4, {
+                    bottleneck,
+                    augmentations,
+                }),
             );
         }
 
@@ -293,6 +310,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         trimS(trimSVertices);
         trimT(trimTVertices);
+        if (budgeted) {
+            results.push(
+                frame(
+                    `Trimmed ${trimSVertices.length + trimTVertices.length} saturated subtree root(s); resuming the BFS.`,
+                    5,
+                    { augmentations },
+                ),
+            );
+        }
 
         // Re-seed both BFS frontiers so vertices freed by trimming (and arcs
         // unlocked by cancelled flow) are reached again.
@@ -310,23 +336,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         headT = 0;
-        return result;
+        return results;
     };
 
     let done = false;
+    let grewT = false;
     while (!done) {
         const rs = growS();
         if (rs.met) {
-            const emitted = augment(rs.u, rs.w, rs.arc);
-            if (emitted) {
+            for (const emitted of augment(rs.u, rs.w, rs.arc)) {
                 yield emitted;
             }
             continue;
         }
+        grewT = true;
+        yield frame("S-tree frontier exhausted; growing the T-tree backwards from the sink.", 2);
         const rt = growT();
         if (rt.met) {
-            const emitted = augment(rt.u, rt.w, rt.arc);
-            if (emitted) {
+            for (const emitted of augment(rt.u, rt.w, rt.arc)) {
                 yield emitted;
             }
             continue;
@@ -337,7 +364,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     highlighted.clear();
-    yield frame(`Maximum flow = ${totalFlow} after ${augmentations} augmentation(s).`, 5, {
+    if (!grewT) {
+        yield frame(
+            "The S-tree always met the T-tree, so the backward T-tree BFS was never needed.",
+            2,
+        );
+    }
+    yield frame(`Maximum flow = ${totalFlow} after ${augmentations} augmentation(s).`, 6, {
         maxFlow: totalFlow,
         augmentations,
     });

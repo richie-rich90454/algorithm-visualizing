@@ -99,9 +99,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
-    for (let column = 0; column < length; column += 1) {
-        yield snap(`Column ${column}: reading the ${k} aligned characters.`, 1, column, { column });
+    yield snap(`Iterate over each column j from 0 to ${length - 1}.`, 1, -1);
 
+    for (let column = 0; column < length; column += 1) {
         const columnCounts = new Array<number>(BASES.length).fill(0);
         for (let row = 0; row < k; row += 1) {
             const character = (alignment[row] as string)[column] as string;
@@ -152,12 +152,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 bestIndex = index;
         }
         consensus[column] = BASES[bestIndex] as string;
-        yield snap(
-            `Letter heights at column ${column}: ${BASES.map((base, index) => `${base}=${(heights[column] as number[])[index]?.toFixed(3)}`).join(", ")}; consensus ${consensus[column]}.`,
-            6,
-            column,
-            { column, consensusBase: consensus[column] as string },
-        );
+        if (column === 0) {
+            yield snap(
+                `Letter heights at column ${column}: ${BASES.map((base, index) => `${base}=${(heights[column] as number[])[index]?.toFixed(3)}`).join(", ")}; consensus ${consensus[column]}.`,
+                6,
+                column,
+                { column, consensusBase: consensus[column] as string },
+            );
+        }
     }
 
     const peak = Math.max(...information);

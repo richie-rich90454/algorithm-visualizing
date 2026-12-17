@@ -44,11 +44,7 @@ interface Label {
 }
 
 function dominates(a: Label, b: Label): boolean {
-    return (
-        a.c1 <= b.c1 &&
-        a.c2 <= b.c2 &&
-        (a.c1 < b.c1 || a.c2 < b.c2)
-    );
+    return a.c1 <= b.c1 && a.c2 <= b.c2 && (a.c1 < b.c1 || a.c2 < b.c2);
 }
 
 function sameCost(a: Label, b: Label): boolean {
@@ -186,10 +182,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         pops += 1;
         budget -= 1;
 
-        yield render(
-            `Pop the smallest label (${label.c1}, ${label.c2}) at ${label.vertex}.`,
-            1,
-        );
+        yield render(`Pop the smallest label (${label.c1}, ${label.c2}) at ${label.vertex}.`, 1);
 
         const labelsHere = frontier.get(label.vertex) ?? [];
         if (!labelsHere.some((existing) => sameCost(existing, label))) {
@@ -246,8 +239,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         hotEdge = null;
-        yield render(`Continue with the remaining ${queue.length} candidate label(s).`, 7);
     }
+
+    yield render(`The queue of candidate labels is empty; stop the search.`, 7);
 
     current = null;
     const finalFrontier = [...(frontier.get(target) ?? [])].sort((a, b) =>

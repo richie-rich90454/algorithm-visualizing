@@ -113,7 +113,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let bestRemoved: number[] = [];
     const removed = new Set<number>();
 
-    const makeFrame = (line: number, description: string, info: { weight: number; chosen: Set<number> }): VisualFrame => {
+    const makeFrame = (
+        line: number,
+        description: string,
+        info: { weight: number; chosen: Set<number> },
+    ): VisualFrame => {
         const edges: VisualEdge[] = edgeList.map(([u, v, weight], i) => ({
             id: `edge-${i}`,
             sourceId: `node-${u}`,
@@ -147,6 +151,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         initial,
     );
 
+    const shownBranch = { remove: false, restore: false, keep: false };
     const recurse = function* (edgeIndex: number): Generator<VisualFrame, void, unknown> {
         const info = mstInfo(vertices, index, edgeList, removed);
         yield makeFrame(
@@ -174,27 +179,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         removed.add(edgeIndex);
-        yield makeFrame(4, `Try removing edge ${edgeIndex}.`, mstInfo(vertices, index, edgeList, removed));
+        if (!shownBranch.remove) {
+            shownBranch.remove = true;
+            yield makeFrame(
+                4,
+                `Try removing edge ${edgeIndex}.`,
+                mstInfo(vertices, index, edgeList, removed),
+            );
+        }
         yield* recurse(edgeIndex + 1);
         removed.delete(edgeIndex);
-        yield makeFrame(
-            5,
-            `Returned from the removal branch; edge ${edgeIndex} is back.`,
-            mstInfo(vertices, index, edgeList, removed),
-        );
+        if (!shownBranch.restore) {
+            shownBranch.restore = true;
+            yield makeFrame(
+                5,
+                `Returned from the removal branch; edge ${edgeIndex} is back.`,
+                mstInfo(vertices, index, edgeList, removed),
+            );
+        }
 
-        yield makeFrame(6, `Try keeping edge ${edgeIndex}.`, info);
+        if (!shownBranch.keep) {
+            shownBranch.keep = true;
+            yield makeFrame(6, `Try keeping edge ${edgeIndex}.`, info);
+        }
         yield* recurse(edgeIndex + 1);
     };
 
     yield* recurse(0);
 
-    const finalInfo = mstInfo(
-        vertices,
-        index,
-        edgeList,
-        new Set(bestRemoved),
-    );
+    const finalInfo = mstInfo(vertices, index, edgeList, new Set(bestRemoved));
     for (const edgeIndex of bestRemoved) {
         removed.add(edgeIndex);
     }
@@ -210,7 +223,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Spanning Tree Interdiction module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
         intuition:
             "The adversary wants to delete edges that the MST needs. Since deleting edges can only increase the MST weight, the search tries every removal set of the allowed size, scores each with Kruskal, and keeps the most damaging one.",
@@ -229,8 +241,8 @@ const module: AlgorithmModule = {
             "Budget allocation for protecting the most critical links",
         ],
         references: [
-            "Lin and Cherng, \"The Most Vital Edges in a Minimal Spanning Tree\", 1992",
-            "Frederickson and Solis-Oba, \"Increasing the Weight of Minimum Spanning Trees\", SODA 1996",
+            'Lin and Cherng, "The Most Vital Edges in a Minimal Spanning Tree", 1992',
+            'Frederickson and Solis-Oba, "Increasing the Weight of Minimum Spanning Trees", SODA 1996',
         ],
         workedExample:
             "On the default graph the MST is A–B (1), B–C (2), C–D (3) with weight 6. Removing A–B and C–D leaves A–D (4), A–C (5), B–C (2), B–D (6), whose MST is 2 + 4 + 5 = 11 – the best the adversary can do with two deletions.",

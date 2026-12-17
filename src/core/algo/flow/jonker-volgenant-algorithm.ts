@@ -38,7 +38,15 @@ function makeCells(costs: number[][], states: Map<string, EntityState>): VisualE
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const costs = (Array.isArray(task.costs) ? task.costs : [[8, 4, 7], [5, 2, 3], [9, 4, 8]])
+    const costs = (
+        Array.isArray(task.costs)
+            ? task.costs
+            : [
+                  [8, 4, 7],
+                  [5, 2, 3],
+                  [9, 4, 8],
+              ]
+    )
         .filter((row) => Array.isArray(row))
         .map((row) => [...row]);
     const n = costs.length;
@@ -48,9 +56,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: 0,
             entities: makeCells(costs, new Map()),
             edges: [],
-            description: n === 0
-                ? "Empty cost matrix - there is no assignment to compute."
-                : "Fewer columns than rows - no perfect assignment exists.",
+            description:
+                n === 0
+                    ? "Empty cost matrix - there is no assignment to compute."
+                    : "Fewer columns than rows - no perfect assignment exists.",
             codeLineNumber: 0,
             layout: "matrix",
             meta: { assigned: 0, totalCost: 0, augmentations: 0 },
@@ -80,7 +89,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const totalCost = (): number =>
         assignment().reduce((sum, [row, col]) => sum + (costs[row]?.[col] ?? 0), 0);
 
-    const emit = (activeRow: number, activeCol: number, description: string, codeLineNumber: number): void => {
+    const emit = (
+        activeRow: number,
+        activeCol: number,
+        description: string,
+        codeLineNumber: number,
+    ): void => {
         const states = new Map<string, EntityState>();
         for (const [row, col] of assignment()) {
             states.set(`${row},${col}`, "sorted");
@@ -117,6 +131,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let j0 = 0;
         const minv = new Array<number>(m + 1).fill(Infinity);
         const used = new Array<boolean>(m + 1).fill(false);
+        emit(i - 1, -1, `Insert row ${i - 1} as the shortest-path source; it owns column 0.`, 1);
         let guard = 0;
         do {
             guard += 1;
@@ -142,6 +157,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (j1 < 0 || delta === Infinity) {
                 break;
             }
+            emit(
+                i0 - 1,
+                j1 - 1,
+                `Scanned the unvisited columns; the cheapest is ${j1 - 1} with reduced cost ${delta}.`,
+                2,
+            );
             for (let col = 0; col <= m; col += 1) {
                 if (used[col]) {
                     u[p[col] ?? 0] = (u[p[col] ?? 0] ?? 0) + delta;
@@ -150,10 +171,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     minv[col] = (minv[col] ?? Infinity) - delta;
                 }
             }
-            emit(i0 - 1, j1 - 1, `Row ${i0 - 1} scanned column ${j1 - 1}; potentials shifted by ${delta}.`, 3);
+            emit(
+                i0 - 1,
+                j1 - 1,
+                `Row ${i0 - 1} scanned column ${j1 - 1}; potentials shifted by ${delta}.`,
+                3,
+            );
             j0 = j1;
         } while ((p[j0] ?? 0) !== 0 && guard <= m + 1);
 
+        emit(
+            i - 1,
+            j0 - 1,
+            `Follow predecessor columns from ${j0 - 1} back toward a free column.`,
+            4,
+        );
         let flipGuard = 0;
         while (j0 !== 0 && flipGuard < m + 1) {
             flipGuard += 1;
@@ -165,7 +197,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         emit(i - 1, -1, `Augmented row ${i - 1}; ${assignment().length} row(s) now assigned.`, 5);
     }
 
-    emit(-1, -1, `Optimal assignment has total cost ${totalCost()}.`, 6);
+    emit(
+        -1,
+        -1,
+        `Read the assignment from column owners: ${
+            assignment()
+                .map(([row, col]) => `${row}-${col}`)
+                .join(", ") || "none"
+        }.`,
+        6,
+    );
+    emit(-1, -1, `Optimal assignment has total cost ${totalCost()}.`, 7);
     yield* frames;
 }
 
@@ -174,7 +216,13 @@ const module: AlgorithmModule = {
     name: "Jonker-Volgenant Assignment Algorithm",
     category: "flow",
     complexity: { time: "O(n³)", space: "O(n²)" },
-    defaultInput: { costs: [[8, 4, 7], [5, 2, 3], [9, 4, 8]] },
+    defaultInput: {
+        costs: [
+            [8, 4, 7],
+            [5, 2, 3],
+            [9, 4, 8],
+        ],
+    },
     visualType: "matrix",
     run,
     pseudocode: [

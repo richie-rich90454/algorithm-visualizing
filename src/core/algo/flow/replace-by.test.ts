@@ -82,8 +82,14 @@ describe("Replace-By Ford-Fulkerson", () => {
         const graphs: Array<{ graph: Graph; source: string; sink: string }> = [
             {
                 graph: {
-                    S: [["A", 3], ["B", 2]],
-                    A: [["T", 2], ["B", 1]],
+                    S: [
+                        ["A", 3],
+                        ["B", 2],
+                    ],
+                    A: [
+                        ["T", 2],
+                        ["B", 1],
+                    ],
                     B: [["T", 3]],
                     T: [],
                 },
@@ -92,9 +98,18 @@ describe("Replace-By Ford-Fulkerson", () => {
             },
             {
                 graph: {
-                    S: [["A", 1], ["B", 1]],
-                    A: [["B", 1], ["T", 1]],
-                    B: [["A", 1], ["T", 1]],
+                    S: [
+                        ["A", 1],
+                        ["B", 1],
+                    ],
+                    A: [
+                        ["B", 1],
+                        ["T", 1],
+                    ],
+                    B: [
+                        ["A", 1],
+                        ["T", 1],
+                    ],
                     T: [],
                 },
                 source: "S",
@@ -102,9 +117,16 @@ describe("Replace-By Ford-Fulkerson", () => {
             },
             {
                 graph: {
-                    S: [["A", 4], ["B", 3], ["C", 2]],
+                    S: [
+                        ["A", 4],
+                        ["B", 3],
+                        ["C", 2],
+                    ],
                     A: [["D", 3]],
-                    B: [["D", 2], ["E", 2]],
+                    B: [
+                        ["D", 2],
+                        ["E", 2],
+                    ],
                     C: [["E", 2]],
                     D: [["T", 4]],
                     E: [["T", 3]],
@@ -116,14 +138,22 @@ describe("Replace-By Ford-Fulkerson", () => {
         ];
         for (const { graph, source, sink } of graphs) {
             const frames = [...mod.run({ graph, source, sink })];
-            const nodes = new Set([...Object.keys(graph), ...Object.values(graph).flat().map(([v]) => v)]);
+            const nodes = new Set([
+                ...Object.keys(graph),
+                ...Object.values(graph)
+                    .flat()
+                    .map(([v]) => v),
+            ]);
             const arcs = Object.values(graph).reduce((n, e) => n + e.length, 0);
             checkFrames(frames, nodes.size, arcs);
             const final = frames[frames.length - 1]!.meta;
             expect(Number(final["flow"])).toBe(edmondsKarp(graph, source, sink));
             expect(Number(final["cutCapacity"])).toBe(Number(final["flow"]));
-            frames.slice(1, -1).forEach((frame, i) => {
-                expect(Number(frame.meta["flow"])).toBeGreaterThan(i === 0 ? 0 : Number(frames[i]!.meta["flow"]));
+            const augmentFrames = frames.filter((frame) => frame.codeLineNumber === 4);
+            augmentFrames.forEach((frame, i) => {
+                expect(Number(frame.meta["flow"])).toBeGreaterThan(
+                    i === 0 ? 0 : Number(augmentFrames[i - 1]!.meta["flow"]),
+                );
             });
         }
     });

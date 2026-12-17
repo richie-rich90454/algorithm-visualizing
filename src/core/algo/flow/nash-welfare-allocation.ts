@@ -62,12 +62,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             utilities?: number[][];
         } | null) ?? {};
     const agents = task.agents ?? [{ name: "A" }, { name: "B" }, { name: "C" }];
-    const items = task.items ?? [
-        { name: "i0" },
-        { name: "i1" },
-        { name: "i2" },
-        { name: "i3" },
-    ];
+    const items = task.items ?? [{ name: "i0" }, { name: "i1" }, { name: "i2" }, { name: "i3" }];
     const utilities: number[][] = task.utilities ?? [
         [5, 3, 2, 1],
         [2, 4, 1, 3],
@@ -83,8 +78,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let bestSums: number[] = new Array<number>(n).fill(0);
     let step = 0;
 
-    const utility = (agent: number, item: number): number =>
-        utilities[agent]?.[item] ?? 0;
+    const utility = (agent: number, item: number): number => utilities[agent]?.[item] ?? 0;
 
     const frame = (
         description: string,
@@ -197,7 +191,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let agent = 0; agent < n; agent += 1) {
                 const before = sums[agent] ?? 0;
                 const after = before + utility(agent, j);
-                const gain = before > 0 ? Math.log(after) - Math.log(before) : after > 0 ? Number.POSITIVE_INFINITY : 0;
+                const gain =
+                    before > 0
+                        ? Math.log(after) - Math.log(before)
+                        : after > 0
+                          ? Number.POSITIVE_INFINITY
+                          : 0;
                 if (gain > bestGain) bestGain = gain;
             }
             optimistic += bestGain;
@@ -208,7 +207,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const search = function* (item: number): Generator<VisualFrame, void, unknown> {
         if (item === m) {
             const value = product(sums);
-            const isBetter = value > bestValue || (value === bestValue && lexLess(assignment, bestAssignment));
+            const isBetter =
+                value > bestValue || (value === bestValue && lexLess(assignment, bestAssignment));
             if (isBetter) {
                 bestValue = value;
                 bestAssignment = [...assignment];
@@ -255,17 +255,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             sums[agent] = (sums[agent] ?? 0) - utility(agent, item);
             assignment[item] = -1;
         }
-
-        yield frame(
-            `Backtrack out of the branches at depth ${item}; undo the last assignment.`,
-            6,
-            {},
-            item,
-        );
     };
 
     yield* search(0);
 
+    yield frame(`Every branch is exhausted; undo the remaining assignments.`, 6);
     yield frame(
         `Done: maximum Nash welfare ${bestValue} with assignment ${bestAssignment.map((agent) => agents[agent]?.name ?? agent).join(", ")} and sums [${bestSums.join(", ")}].`,
         7,
