@@ -136,7 +136,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    const mean = accepted.reduce((a, b) => a + b, 0) / accepted.length;
+    const mean = accepted.length > 0 ? accepted.reduce((a, b) => a + b, 0) / accepted.length : 0;
     const expectedMean = envelope / (exponent + 2);
     yield {
         stepNumber: index,
@@ -149,7 +149,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             exponent,
             trials,
             accepted: accepted.length,
-            acceptanceRate: accepted.length / trials,
+            acceptanceRate: trials > 0 ? accepted.length / trials : 0,
             mean,
             expectedMean,
             histogram: counts,
