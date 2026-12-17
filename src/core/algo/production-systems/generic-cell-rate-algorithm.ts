@@ -43,17 +43,29 @@ const COLUMNS = ["arrival", "TAT before", "TAT after", "decision"];
 function makeCells(steps: GcraStep[], revealed: number, active: number): VisualEntity[] {
     const entities: VisualEntity[] = [];
     steps.forEach((step, row) => {
-        const values = [step.arrival, step.tatBefore, step.tatAfter, step.conforming ? "conforming" : "early"];
+        const values = [
+            step.arrival,
+            step.tatBefore,
+            step.tatAfter,
+            step.conforming ? "conforming" : "early",
+        ];
         COLUMNS.forEach((column, col) => {
             const shown = row <= revealed;
-            const state: EntityState = row === active
-                ? "comparing"
-                : shown ? (step.conforming ? "sorted" : "error") : "idle";
+            const state: EntityState =
+                row === active
+                    ? "comparing"
+                    : shown
+                      ? step.conforming
+                          ? "sorted"
+                          : "error"
+                      : "idle";
             const value = values[col] ?? 0;
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell",
-                label: shown ? `${column} ${typeof value === "string" ? value : value.toFixed(2)}` : "?",
+                label: shown
+                    ? `${column} ${typeof value === "string" ? value : value.toFixed(2)}`
+                    : "?",
                 value: shown ? value : 0,
                 state,
                 x: 0,
@@ -69,15 +81,23 @@ function makeCells(steps: GcraStep[], revealed: number, active: number): VisualE
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as GcraInput | null) ?? {};
-    const arrivals: number[] = Array.isArray(task.arrivals) && task.arrivals.length > 0
-        ? task.arrivals
-        : [0, 1, 2, 2.4, 3, 4, 4.2, 5, 6];
+    const arrivals: number[] =
+        Array.isArray(task.arrivals) && task.arrivals.length > 0
+            ? task.arrivals
+            : [0, 1, 2, 2.4, 3, 4, 4.2, 5, 6];
     const rate = Math.max(1e-6, Number(task.rate ?? 1));
     const interval = 1 / rate;
     const tolerance = Math.max(0, Number(task.tolerance ?? 0.5));
     const steps = gcraSchedule(arrivals, interval, tolerance);
     const conforming = steps.filter((s) => s.conforming).length;
-    const base = { rows: steps.length, cols: COLUMNS.length, interval, tolerance, rate, conforming };
+    const base = {
+        rows: steps.length,
+        cols: COLUMNS.length,
+        interval,
+        tolerance,
+        rate,
+        conforming,
+    };
 
     let step = 0;
     yield {
@@ -87,7 +107,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `GCRA with interval ${interval.toFixed(3)} and tolerance ${tolerance.toFixed(3)} checks ${steps.length} cell arrival(s).`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { ...base, decisions: steps.map((s) => (s.conforming ? 1 : 0)), tatAfter: steps.map((s) => s.tatAfter) },
+        meta: {
+            ...base,
+            decisions: steps.map((s) => (s.conforming ? 1 : 0)),
+            tatAfter: steps.map((s) => s.tatAfter),
+        },
     };
     step += 1;
 
@@ -97,10 +121,47 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(steps, i, i),
             edges: [],
-            description: `Cell ${i} at ${s.arrival.toFixed(2)}: TAT ${s.tatBefore.toFixed(2)}, ${s.conforming ? "conforming, TAT becomes " + s.tatAfter.toFixed(2) : "early arrival, discarded"}.`,
+            description: `Cell ${i} arrives at t=${s.arrival.toFixed(2)} with TAT ${s.tatBefore.toFixed(2)}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: {
+                ...base,
+                active: i,
+                decisions: steps.map((x) => (x.conforming ? 1 : 0)),
+                tatAfter: steps.map((x) => x.tatAfter),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(steps, i, i),
+            edges: [],
+            description: s.conforming
+                ? `Arrival is within tolerance; TAT advances to ${s.tatAfter.toFixed(2)}.`
+                : `Arrival is earlier than TAT minus tolerance; the cell is discarded.`,
             codeLineNumber: s.conforming ? 3 : 2,
             layout: "grid",
-            meta: { ...base, active: i, decisions: steps.map((x) => (x.conforming ? 1 : 0)), tatAfter: steps.map((x) => x.tatAfter) },
+            meta: {
+                ...base,
+                active: i,
+                decisions: steps.map((x) => (x.conforming ? 1 : 0)),
+                tatAfter: steps.map((x) => x.tatAfter),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(steps, i, i),
+            edges: [],
+            description: `Recorded cell ${i} as ${s.conforming ? "conforming" : "discarded"}; TAT is ${s.tatAfter.toFixed(2)}.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: {
+                ...base,
+                active: i,
+                decisions: steps.map((x) => (x.conforming ? 1 : 0)),
+                tatAfter: steps.map((x) => x.tatAfter),
+            },
         };
         step += 1;
     }
@@ -111,8 +172,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: [],
         description: `Done: ${conforming} of ${steps.length} cell(s) conformed to the rate and burst tolerance.`,
         codeLineNumber: 5,
+
         layout: "grid",
-        meta: { ...base, done: true, decisions: steps.map((s) => (s.conforming ? 1 : 0)), tatAfter: steps.map((s) => s.tatAfter) },
+        meta: {
+            ...base,
+            done: true,
+            decisions: steps.map((s) => (s.conforming ? 1 : 0)),
+            tatAfter: steps.map((s) => s.tatAfter),
+        },
     };
 }
 
@@ -149,8 +216,7 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "set the cell interval to one over the committed rate",
-        "initialize the theoretical arrival time to zero",
+        "set the cell interval to one over the committed rate and initialize the theoretical arrival time to zero",
         "for each arriving cell at time t",
         "if t is earlier than the theoretical arrival time minus tolerance, discard it",
         "otherwise advance the theoretical arrival time to the later of t and itself plus one interval",

@@ -64,7 +64,13 @@ function makeCells(rows: number[][], active: number, finished: boolean): VisualE
     for (let r = 0; r < rows.length; r += 1) {
         for (let c = 0; c < COLS.length; c += 1) {
             const value = rows[r]?.[c] ?? 0;
-            const state: EntityState = finished ? "sorted" : r === active ? "comparing" : r < active ? "sorted" : "idle";
+            const state: EntityState = finished
+                ? "sorted"
+                : r === active
+                  ? "comparing"
+                  : r < active
+                    ? "sorted"
+                    : "idle";
             entities.push({
                 id: `cell-${r}-${c}`,
                 type: "cell",
@@ -83,16 +89,17 @@ function makeCells(rows: number[][], active: number, finished: boolean): VisualE
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { fn?: string; t0?: number; y0?: number; tEnd?: number; n?: number } | null
-    ) ?? {};
+    const task =
+        (input as { fn?: string; t0?: number; y0?: number; tEnd?: number; n?: number } | null) ??
+        {};
     const fn = NAMES.includes(task.fn as FunctionName) ? (task.fn as FunctionName) : "exp";
     const rawT0 = typeof task.t0 === "number" && Number.isFinite(task.t0) ? task.t0 : 0;
     const rawT1 = typeof task.tEnd === "number" && Number.isFinite(task.tEnd) ? task.tEnd : 1;
     const t0 = Math.min(rawT0, rawT1);
     const tEnd = Math.max(rawT0, rawT1);
     const y0 = typeof task.y0 === "number" && Number.isFinite(task.y0) ? task.y0 : 1;
-    const requested = typeof task.n === "number" && Number.isFinite(task.n) ? Math.floor(task.n) : 10;
+    const requested =
+        typeof task.n === "number" && Number.isFinite(task.n) ? Math.floor(task.n) : 10;
     const n = Math.max(1, Math.min(100, requested));
     const h = (tEnd - t0) / n;
 
@@ -144,8 +151,47 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const t = t0 + i * h;
         const y = ys[i] ?? 0;
         const k1 = derivative(fn, t, y);
+        if (i === 0) {
+            rows[i + 1] = [i + 1, t + h, k1, 0, 0, 0];
+            yield {
+                stepNumber: step,
+                entities: makeCells(rows, i + 1, false),
+                edges: [],
+                description: `Step 1: slope k1 = f(t, y) = ${k1.toFixed(5)} at the current point.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: meta(step, false),
+            };
+            step += 1;
+        }
         const predictor = y + h * k1;
+        if (i === 0) {
+            rows[i + 1] = [i + 1, t + h, k1, predictor, 0, 0];
+            yield {
+                stepNumber: step,
+                entities: makeCells(rows, i + 1, false),
+                edges: [],
+                description: `Step 1: Euler predictor y + h k1 = ${predictor.toFixed(5)}.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: meta(step, false),
+            };
+            step += 1;
+        }
         const k2 = derivative(fn, t + h, predictor);
+        if (i === 0) {
+            rows[i + 1] = [i + 1, t + h, k1, predictor, k2, 0];
+            yield {
+                stepNumber: step,
+                entities: makeCells(rows, i + 1, false),
+                edges: [],
+                description: `Step 1: slope k2 = f(t + h, predictor) = ${k2.toFixed(5)} at the predicted endpoint.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: meta(step, false),
+            };
+            step += 1;
+        }
         const next = y + (h / 2) * (k1 + k2);
         ts.push(t + h);
         ys.push(next);
@@ -155,7 +201,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(rows, i + 1, false),
             edges: [],
             description: `Step ${i + 1}: predictor ${predictor.toFixed(5)}, corrector ${k2.toFixed(5)}, y = ${next.toFixed(5)}.`,
-            codeLineNumber: i === 0 ? 2 : 4,
+            codeLineNumber: 4,
             layout: "grid",
             meta: meta(step, false),
         };
@@ -167,7 +213,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(rows, -1, true),
         edges: [],
         description: `Heun estimate ${(ys[n] ?? 0).toFixed(8)} versus exact ${exact(fn, tEnd, t0, y0).toFixed(8)} (error ${meta(step, true).error.toExponential(2)}).`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "grid",
         meta: meta(step, true),
     };
@@ -210,8 +256,7 @@ const module: AlgorithmModule = {
         "evaluate the slope k1 at the current point",
         "predict the endpoint using one Euler step",
         "evaluate the slope k2 at the predicted endpoint",
-        "advance y by half h times the sum of the slopes",
-        "repeat until the end time is reached",
+        "advance y by half h times the sum of the slopes and repeat until the end time",
         "done: report the final value and its error",
     ],
 };

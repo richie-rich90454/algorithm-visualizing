@@ -43,8 +43,11 @@ function forward(signal: number[], s: number[][]): number[] {
 /** Inverse DST-I reconstruction. */
 function inverse(coefficients: number[], s: number[][]): number[] {
     const n = coefficients.length;
-    return Array.from({ length: n }, (_, i) =>
-        (2 / (n + 1)) * coefficients.reduce((sum, value, k) => sum + value * (s[k]?.[i] ?? 0), 0),
+    return Array.from(
+        { length: n },
+        (_, i) =>
+            (2 / (n + 1)) *
+            coefficients.reduce((sum, value, k) => sum + value * (s[k]?.[i] ?? 0), 0),
     );
 }
 
@@ -56,10 +59,10 @@ function makeCells(s: number[][], active: number, finished: boolean): VisualEnti
             const state: EntityState = finished
                 ? "sorted"
                 : k === active
-                    ? "comparing"
-                    : k < active
-                        ? "sorted"
-                        : "idle";
+                  ? "comparing"
+                  : k < active
+                    ? "sorted"
+                    : "idle";
             entities.push({
                 id: `cell-${k}-${n}`,
                 type: "cell",
@@ -80,7 +83,8 @@ function makeCells(s: number[][], active: number, finished: boolean): VisualEnti
 /** Discrete sine transform generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { signal?: number[] } | null) ?? {};
-    const provided = Array.isArray(task.signal) && task.signal.length >= 2 ? task.signal : DEFAULT_SIGNAL;
+    const provided =
+        Array.isArray(task.signal) && task.signal.length >= 2 ? task.signal : DEFAULT_SIGNAL;
     const signal = provided.slice(0, 12).map((v) => (Number.isFinite(v) ? v : 0));
     const n = signal.length;
     const s = basis(n);
@@ -119,7 +123,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(s, k, false),
             edges: [],
-            description: `Coefficient ${k}: dot the signal with basis row ${k}; value is ${(coefficients[k] ?? 0).toFixed(6)}.`,
+            description: `Coefficient ${k}: dot the signal with basis row ${k}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { ...meta(step, k, false), coefficients: coefficients.slice(0, k) },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(s, k, false),
+            edges: [],
+            description: `Stored coefficient ${k} = ${(coefficients[k] ?? 0).toFixed(6)}.`,
             codeLineNumber: 2,
             layout: "grid",
             meta: meta(step, k, false),
@@ -131,7 +145,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(s, -1, true),
         edges: [],
-        description: `All ${n} coefficients computed; inverse transform reproduces the signal with error ${meta(step, n - 1, true).reconstructionError.toExponential(2)}.`,
+        description: `Reconstructing the signal from all ${n} coefficients with the scaled sine basis.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: meta(step, n - 1, true),
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(s, -1, true),
+        edges: [],
+        description: `Done: inverse transform reproduces the signal with error ${meta(step, n - 1, true).reconstructionError.toExponential(2)}.`,
         codeLineNumber: 4,
         layout: "grid",
         meta: meta(step, n - 1, true),
@@ -171,8 +195,7 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "read the length-N input signal",
-        "build the sine basis with entry sin of pi times (n+1)(k+1) over (N+1)",
+        "read the length-N input signal and build the sine basis with entry sin of pi times (n+1)(k+1) over (N+1)",
         "for each frequency k take the dot product of signal with basis row k",
         "store that value as coefficient k",
         "reconstruct by summing coefficients times basis scaled by 2 over (N+1)",

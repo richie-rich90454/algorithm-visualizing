@@ -94,15 +94,56 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let i = 0; i < bytes.length; i += 1) {
         const byte = bytes[i] ?? 0;
+        if (i === 0) {
+            let value = (register ^ (BigInt(byte) << 56n)) & MASK;
+            yield {
+                stepNumber: step,
+                entities: makeEntities(bytes, i, i),
+                edges: [],
+                description: `Byte 0 (${byte}) xored into the high eight bits of the register.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    bytes: bytes.length,
+                    register: value.toString(16),
+                    checksum: value.toString(16),
+                },
+            };
+            step += 1;
+            for (let bit = 0; bit < 8; bit += 1) {
+                const top = (value & TOP) !== 0n;
+                value = (top ? (value << 1n) ^ POLY : value << 1n) & MASK;
+                yield {
+                    stepNumber: step,
+                    entities: makeEntities(bytes, i, i),
+                    edges: [],
+                    description: `Bit ${bit + 1}: top bit ${top ? "set, shift and xor the generator" : "clear, shift"}; register 0x${value.toString(16).padStart(16, "0")}.`,
+                    codeLineNumber: 3,
+                    layout: "array",
+                    meta: {
+                        bytes: bytes.length,
+                        register: value.toString(16),
+                        checksum: value.toString(16),
+                    },
+                };
+                step += 1;
+            }
+            register = value;
+            continue;
+        }
         register = absorb(register, byte);
         yield {
             stepNumber: step,
             entities: makeEntities(bytes, i, i + 1),
             edges: [],
             description: `Byte ${i} (${byte}) absorbed; register is now 0x${register.toString(16).padStart(16, "0")}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "array",
-            meta: { bytes: bytes.length, register: register.toString(16), checksum: register.toString(16) },
+            meta: {
+                bytes: bytes.length,
+                register: register.toString(16),
+                checksum: register.toString(16),
+            },
         };
         step += 1;
     }
@@ -113,8 +154,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: [],
         description: `Final CRC-64/ECMA-182 checksum: 0x${register.toString(16).padStart(16, "0")}.`,
         codeLineNumber: 4,
+
         layout: "array",
-        meta: { bytes: bytes.length, register: register.toString(16), checksum: register.toString(16) },
+        meta: {
+            bytes: bytes.length,
+            register: register.toString(16),
+            checksum: register.toString(16),
+        },
     };
 }
 
@@ -153,9 +199,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "set the 64-bit register to zero",
         "for each byte in the message",
-        "x or the byte into the high eight bits of the register",
-        "repeat eight times: shift left and x or the generator when the top bit is set",
-        "mask the register to 64 bits after every shift",
+        "xor the byte into the high eight bits of the register",
+        "repeat eight times: shift, xor the generator when the top bit is set, mask to 64 bits",
         "done: the register is the CRC-64 checksum",
     ],
 };

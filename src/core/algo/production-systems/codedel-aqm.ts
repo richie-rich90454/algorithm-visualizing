@@ -95,7 +95,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let count = 0;
     let dropNext = 0;
     const dropCounts: number[] = [];
+    const events: Array<{ above: boolean; entered: boolean; dropped: boolean }> = [];
     for (let i = 0; i < safePackets.length; i += 1) {
+        const wasDropping = dropping;
         const now = departures[i] ?? 0;
         const sojourn = sojourns[i] ?? 0;
         if (sojourn > target) {
@@ -115,6 +117,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             dropNext = now;
         }
         let dropped = false;
+        const entered = !wasDropping && dropping;
         if (dropping && now >= dropNext) {
             drops.add(i);
             dropped = true;
@@ -122,6 +125,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             dropCounts.push(count);
             dropNext = now + interval / Math.sqrt(count);
         }
+        events.push({ above: sojourn > target, entered, dropped });
         trace.push(`p${i}|now ${now}|sojourn ${sojourn.toFixed(1)}|firstAbove ${firstAbove ?? "none"}|dropping ${dropping ? "yes" : "no"}|count ${count}|${dropped ? "DROP" : "keep"}`);
     }
 
@@ -157,17 +161,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 1;
 
     for (let i = 0; i < safePackets.length; i += 1) {
-        const dropped = drops.has(i);
+        const event = events[i] ?? { above: false, entered: false, dropped: false };
         yield {
             stepNumber: step,
             entities: makeBars(sojourns, drops, i, false, target),
             edges: [],
-            description: `Packet ${i}: sojourn ${(sojourns[i] ?? 0).toFixed(1)} vs target ${target}; ${trace[i]?.split("|").slice(3).join(" ")}.`,
-            codeLineNumber: dropped ? 6 : 3,
+            description: `Packet ${i}: sojourn ${(sojourns[i] ?? 0).toFixed(1)} vs target ${target}; ${event.above ? "above target, keep the first-above timer" : "at or below target, reset the timer"}.`,
+            codeLineNumber: event.above ? 1 : 2,
             layout: "array",
             meta: meta("decision", i),
         };
         step += 1;
+        if (event.entered) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(sojourns, drops, i, false, target),
+                edges: [],
+                description: `Packet ${i}: a full interval above target has elapsed, entering the dropping state.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: meta("enter", i),
+            };
+            step += 1;
+        }
+        if (event.dropped) {
+            const counter = dropCounts[dropCounts.length - 1] ?? 1;
+            yield {
+                stepNumber: step,
+                entities: makeBars(sojourns, drops, i, false, target),
+                edges: [],
+                description: `Packet ${i}: dropped; counter ${counter}, next drop after ${(interval / Math.sqrt(counter)).toFixed(1)} time units.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: meta("drop", i),
+            };
+            step += 1;
+        }
     }
 
     yield {
@@ -175,7 +204,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(sojourns, drops, -1, true, target),
         edges: [],
         description: `CoDel dropped ${drops.size} of ${safePackets.length} packets; mean sojourn ${meanSojourn.toFixed(1)} (target ${target}).`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: { ...meta("done", -1), phase: "done" },
     };
@@ -229,8 +258,7 @@ const module: AlgorithmModule = {
         "record the first time sojourn rises above the target delay",
         "reset the timer whenever sojourn falls back to the target or below",
         "after a full interval above target, enter the dropping state",
-        "drop a packet and increment the drop counter",
-        "schedule the next drop after interval over square root of the counter",
+        "on a drop, increment the counter and schedule the next drop after interval over square root of the counter",
         "done: report which packets were dropped and the mean sojourn time",
     ],
 };

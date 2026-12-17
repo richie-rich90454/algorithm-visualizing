@@ -187,7 +187,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let j = 0; j <= N; j += 1) {
             sum += ((D[i] as number[])[j] as number) * (fs[j] as number);
         }
+        yield {
+            stepNumber: step,
+            entities: makeCells(xs, fs, derivatives, exact, i, false),
+            edges: [],
+            description: `Row ${i}: dotting D with f gives ${sum.toFixed(6)} before it is stored.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: meta(i, false, Number.POSITIVE_INFINITY),
+        };
+        step += 1;
         derivatives[i] = sum;
+        yield {
+            stepNumber: step,
+            entities: makeCells(xs, fs, derivatives, exact, i, false),
+            edges: [],
+            description: `Row ${i} of D dotted with f gives the derivative at x = ${(xs[i] ?? 0).toFixed(4)}: ${sum.toFixed(6)}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: meta(i, false, Number.POSITIVE_INFINITY),
+        };
+        step += 1;
         let rowError = 0;
         for (let k = 0; k <= i; k += 1) {
             rowError = Math.max(rowError, Math.abs((derivatives[k] as number) - (exact[k] as number)));
@@ -196,8 +216,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(xs, fs, derivatives, exact, i, false),
             edges: [],
-            description: `Row ${i} of D dotted with f gives the derivative at x = ${(xs[i] ?? 0).toFixed(4)}: ${sum.toFixed(6)}.`,
-            codeLineNumber: 4,
+            description: `Largest error over rows 0 to ${i} is ${rowError.toExponential(3)}.`,
+            codeLineNumber: 3,
             layout: "grid",
             meta: meta(i, false, rowError),
         };
@@ -212,7 +232,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(xs, fs, derivatives, exact, -1, true),
         edges: [],
         description: `Spectral derivative complete; maximum absolute error ${maxError.toExponential(3)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: meta(N, true, maxError),
     };
@@ -251,13 +271,10 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "sample the function at the N+1 Chebyshev-Lobatto points x_j = cos(j pi / N)",
-        "set the endpoint factor c_j to 2 at j = 0 and j = N, otherwise 1",
-        "set off-diagonal entries D[i][j] = (c_i / c_j)(-1)^(i+j) / (x_i - x_j)",
-        "set endpoint diagonals to ±(2N^2+1)/6 and interior diagonals to minus their row sum",
+        "sample the function at the N+1 Chebyshev-Lobatto points and build the differentiation matrix",
         "for each node i accumulate the derivative sum over j of D[i][j] f(x_j)",
-        "store the derivative estimate next to the exact value when known",
-        "track the largest absolute error over all nodes",
+        "store the derivative estimate next to the exact value",
+        "track the largest absolute error over the rows done so far",
         "done: report the derivative vector and its maximum error",
     ],
 };

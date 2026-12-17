@@ -39,7 +39,7 @@ function reference(a: number, b: number, n: number, fn: string): number {
 }
 
 function checkFrames(frames: VisualFrame[], panels: number): void {
-    expect(frames.length).toBe(panels * 4 + 2);
+    expect(frames.length).toBe(panels * 4 + 4);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");

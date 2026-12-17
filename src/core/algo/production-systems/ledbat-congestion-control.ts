@@ -42,10 +42,15 @@ interface LedbatTrace {
 }
 
 /** Deterministic LEDBAT window update over a sequence of delay samples. */
-export function simulate(delays: number[], target: number, gain: number, maxWindow: number): LedbatTrace {
+export function simulate(
+    delays: number[],
+    target: number,
+    gain: number,
+    maxWindow: number,
+): LedbatTrace {
     const trace: LedbatTrace = { cwnd: [], base: [], queue: [], offset: [] };
     let window = Math.min(maxWindow, Math.max(2, 8));
-    let base = delays.length > 0 ? delays[0] ?? 0 : 0;
+    let base = delays.length > 0 ? (delays[0] ?? 0) : 0;
     for (const delay of delays) {
         base = Math.min(base, delay);
         const queue = delay - base;
@@ -59,7 +64,13 @@ export function simulate(delays: number[], target: number, gain: number, maxWind
     return trace;
 }
 
-function makeBars(window: number, queue: number, base: number, target: number, active: number): VisualEntity[] {
+function makeBars(
+    window: number,
+    queue: number,
+    base: number,
+    target: number,
+    active: number,
+): VisualEntity[] {
     const values = [window, queue, base, target];
     const labels = ["cwnd", "queue delay", "base delay", "target"];
     return values.map((value, index) => ({
@@ -78,9 +89,10 @@ function makeBars(window: number, queue: number, base: number, target: number, a
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as LedbatInput | null) ?? {};
-    const delays = Array.isArray(task.delays) && task.delays.length > 0
-        ? task.delays.slice(0, 100).map((value) => Math.max(0, Number(value) || 0))
-        : [20, 22, 25, 30, 40, 38, 33, 28, 24, 21];
+    const delays =
+        Array.isArray(task.delays) && task.delays.length > 0
+            ? task.delays.slice(0, 100).map((value) => Math.max(0, Number(value) || 0))
+            : [20, 22, 25, 30, 40, 38, 33, 28, 24, 21];
     const target = Math.max(1, Number(task.target) || 10);
     const gain = Math.max(0.1, Number(task.gain) || 2);
     const maxWindow = Math.max(3, Number(task.maxWindow) || 32);
@@ -100,22 +112,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let i = 0; i < delays.length; i += 1) {
         const offset = trace.offset[i] ?? 0;
+        const queue = trace.queue[i] ?? 0;
+        const base = trace.base[i] ?? 0;
+        const previousCwnd = i === 0 ? 8 : (trace.cwnd[i - 1] ?? 8);
+        const rawCwnd = previousCwnd + (offset * gain) / previousCwnd;
+        const cwnd = trace.cwnd[i] ?? 0;
         yield {
             stepNumber: step,
-            entities: makeBars(trace.cwnd[i] ?? 0, trace.queue[i] ?? 0, trace.base[i] ?? 0, target, offset < 0 ? 0 : 1),
+            entities: makeBars(previousCwnd, queue, base, target, 2),
             edges: [],
-            description: `Sample ${i}: delay ${delays[i]}, queue ${(trace.queue[i] ?? 0).toFixed(2)}, offset ${offset.toFixed(2)}; cwnd becomes ${(trace.cwnd[i] ?? 0).toFixed(2)}.`,
-            codeLineNumber: offset < 0 ? 4 : 3,
+            description: `Sample ${i}: delay ${delays[i]}, base delay ${base.toFixed(2)}, queueing delay ${queue.toFixed(2)}, offset ${offset.toFixed(2)}.`,
+            codeLineNumber: 1,
             layout: "array",
-            meta: {
-                cwnd: trace.cwnd[i] ?? 0,
-                base: trace.base[i] ?? 0,
-                queue: trace.queue[i] ?? 0,
-                target,
-                gain,
-                sample: i,
-                offset,
-            },
+            meta: { cwnd: previousCwnd, base, queue, target, gain, sample: i, offset },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(previousCwnd, queue, base, target, 0),
+            edges: [],
+            description:
+                offset < 0
+                    ? `Offset negative: decrease cwnd by ${Math.abs((offset * gain) / previousCwnd).toFixed(3)}.`
+                    : `Offset positive: increase cwnd by ${((offset * gain) / previousCwnd).toFixed(3)}.`,
+            codeLineNumber: offset < 0 ? 3 : 2,
+            layout: "array",
+            meta: { cwnd: rawCwnd, base, queue, target, gain, sample: i, offset },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(cwnd, queue, base, target, 0),
+            edges: [],
+            description: `Clamped cwnd from ${rawCwnd.toFixed(2)} to ${cwnd.toFixed(2)} within [2, ${maxWindow}].`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: { cwnd, base, queue, target, gain, sample: i, offset },
         };
         step += 1;
     }
@@ -123,7 +155,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const finalWindow = trace.cwnd[trace.cwnd.length - 1] ?? 0;
     yield {
         stepNumber: step,
-        entities: makeBars(finalWindow, trace.queue[trace.queue.length - 1] ?? 0, trace.base[trace.base.length - 1] ?? 0, target, -1),
+        entities: makeBars(
+            finalWindow,
+            trace.queue[trace.queue.length - 1] ?? 0,
+            trace.base[trace.base.length - 1] ?? 0,
+            target,
+            -1,
+        ),
         edges: [],
         description: `Done: cwnd settled at ${finalWindow.toFixed(2)} with base delay ${(trace.base[trace.base.length - 1] ?? 0).toFixed(2)}.`,
         codeLineNumber: 5,
@@ -170,13 +208,17 @@ const module: AlgorithmModule = {
     name: "LEDBAT Congestion Control",
     category: "production-systems",
     complexity: { time: "O(r)", space: "O(1)" },
-    defaultInput: { delays: [20, 22, 25, 30, 40, 38, 33, 28, 24, 21], target: 10, gain: 2, maxWindow: 32 },
+    defaultInput: {
+        delays: [20, 22, 25, 30, 40, 38, 33, 28, 24, 21],
+        target: 10,
+        gain: 2,
+        maxWindow: 32,
+    },
     visualType: "array",
     run,
     pseudocode: [
         "initialize cwnd, the target queueing delay, and the base delay",
-        "for each delay sample, update base = min(base, delay)",
-        "compute queueing delay = delay - base and offset = target - queue",
+        "for each delay sample: update base = min(base, delay), compute queue = delay - base and offset = target - queue",
         "if offset is positive, increase cwnd by gain * offset / cwnd",
         "if offset is negative, decrease cwnd by gain * offset / cwnd",
         "clamp cwnd between the minimum and maximum bounds",

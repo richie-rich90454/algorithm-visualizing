@@ -115,6 +115,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let k = 0; k < j; k += 1) {
                 sum -= (l[i]?.[k] ?? 0) * (l[j]?.[k] ?? 0);
             }
+            yield {
+                stepNumber: step,
+                entities: makeCells(l, computed, [i, j]),
+                edges: [],
+                description: `Residual at [${i}][${j}] after subtracting the dot product: ${sum.toExponential(4)}.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: { rows: n, cols: n, n, matrix: flatten(matrix), factor: flatten(l), success: false, maxError: 0 },
+            };
+            step += 1;
             if (i === j) {
                 if (sum <= 0) {
                     success = false;
@@ -124,13 +134,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         entities: makeCells(l, computed, [i, j]),
                         edges: [],
                         description: failure,
-                        codeLineNumber: 4,
+                        codeLineNumber: 3,
                         layout: "grid",
                         meta: { rows: n, cols: n, n, matrix: flatten(matrix), factor: flatten(l), success: false, maxError: 0 },
                     };
                     step += 1;
                     break;
                 }
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(l, computed, [i, j]),
+                    edges: [],
+                    description: `Diagonal residual ${sum.toExponential(4)} is positive; take its square root.`,
+                    codeLineNumber: 3,
+                    layout: "grid",
+                    meta: { rows: n, cols: n, n, matrix: flatten(matrix), factor: flatten(l), success: false, maxError: 0 },
+                };
+                step += 1;
                 l[i]![j] = Math.sqrt(sum);
             } else {
                 l[i]![j] = sum / (l[j]?.[j] ?? 1);
@@ -142,7 +162,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(l, computed, [i, j]),
                 edges: [],
                 description: `Compute L[${i}][${j}] = ${(l[i]?.[j] ?? 0).toFixed(4)} from the row-column dot product.`,
-                codeLineNumber: i === j ? 3 : 5,
+                codeLineNumber: 2,
                 layout: "grid",
                 meta: { rows: n, cols: n, n, matrix: flatten(matrix), factor: flatten(l), success: false, maxError: 0 },
             };
@@ -170,7 +190,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: success
             ? `Factorization complete: A = L * L^T with maximum entry error ${maxError.toExponential(2)}.`
             : `Factorization failed: ${failure}`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: n,
@@ -225,11 +245,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "allocate a zero lower-triangular matrix L",
-        "for each row i from zero to n minus one",
-        "for each column j from zero to i",
-        "subtract the dot product of rows i and j up to column j",
-        "if i equals j set L[i][j] to the square root of the residual",
-        "else set L[i][j] to the residual divided by L[j][j]",
+        "for each row i and column j up to i: subtract the dot product of rows i and j from A[i][j]",
+        "set L[i][j] to the square root of the residual on the diagonal, or residual / L[j][j] off it",
         "fail if a diagonal residual is not positive",
         "done: report L so that A equals L times its transpose",
     ],

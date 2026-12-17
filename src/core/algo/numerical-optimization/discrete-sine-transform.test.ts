@@ -10,20 +10,28 @@ import type { VisualFrame } from "@/types";
 function naiveDst(signal: number[]): number[] {
     const n = signal.length;
     return Array.from({ length: n }, (_, k) =>
-        signal.reduce((sum, v, i) => sum + v * Math.sin((Math.PI * (i + 1) * (k + 1)) / (n + 1)), 0),
+        signal.reduce(
+            (sum, v, i) => sum + v * Math.sin((Math.PI * (i + 1) * (k + 1)) / (n + 1)),
+            0,
+        ),
     );
 }
 
 function naiveInverse(coefficients: number[]): number[] {
     const n = coefficients.length;
-    return Array.from({ length: n }, (_, i) =>
-        (2 / (n + 1)) *
-        coefficients.reduce((sum, v, k) => sum + v * Math.sin((Math.PI * (i + 1) * (k + 1)) / (n + 1)), 0),
+    return Array.from(
+        { length: n },
+        (_, i) =>
+            (2 / (n + 1)) *
+            coefficients.reduce(
+                (sum, v, k) => sum + v * Math.sin((Math.PI * (i + 1) * (k + 1)) / (n + 1)),
+                0,
+            ),
     );
 }
 
 function checkFrames(frames: VisualFrame[], n: number): void {
-    expect(frames.length).toBe(n + 2);
+    expect(frames.length).toBe(2 * n + 3);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -85,7 +93,7 @@ describe("DiscreteSineTransform", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(10);
+        expect(count).toBe(19);
         expect(generator.next().done).toBe(true);
     });
 });

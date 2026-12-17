@@ -47,11 +47,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const target = Number.isFinite(task.target) ? Number(task.target) : 3;
     const bound = Number.isFinite(task.bound) ? Number(task.bound) : 1;
     const mu0 = Number.isFinite(task.mu0) && Number(task.mu0) > 0 ? Number(task.mu0) : 1;
-    const growth = Number.isFinite(task.growth) && Number(task.growth) > 1 ? Number(task.growth) : 2;
+    const growth =
+        Number.isFinite(task.growth) && Number(task.growth) > 1 ? Number(task.growth) : 2;
     const iterations = Math.min(200, Math.max(1, Math.floor(Number(task.iterations ?? 20)) || 20));
 
     let mu = mu0;
-    let step = 0;
     yield {
         stepNumber: 0,
         entities: makeBars(mu, target, Math.max(0, target - bound), 0),
@@ -62,34 +62,80 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { mu, x: target, violation: Math.max(0, target - bound), objective: 0, iteration: 0 },
     };
 
+    let frame = 1;
     for (let iteration = 1; iteration <= iterations; iteration += 1) {
         const x = target > bound ? (target + mu * bound) / (1 + mu) : target;
         const violation = Math.max(0, x - bound);
         const trueObjective = (x - target) ** 2;
         const penalized = trueObjective + mu * violation ** 2;
+        if (iteration === 1) {
+            yield {
+                stepNumber: frame,
+                entities: makeBars(mu, x, violation, trueObjective),
+                edges: [],
+                description: `Level 1: solved the penalized problem in closed form, x = ${x.toFixed(8)}.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: { mu, x, violation, objective: trueObjective, penalized, iteration },
+            };
+            frame += 1;
+            yield {
+                stepNumber: frame,
+                entities: makeBars(mu, x, violation, trueObjective),
+                edges: [],
+                description: `Level 1: constraint violation ${violation.toExponential(3)}, true objective ${trueObjective.toExponential(4)}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { mu, x, violation, objective: trueObjective, penalized, iteration },
+            };
+            frame += 1;
+        }
         yield {
-            stepNumber: iteration,
+            stepNumber: frame,
             entities: makeBars(mu, x, violation, trueObjective),
             edges: [],
             description: `Iteration ${iteration}: mu=${mu.toExponential(3)}, x=${x.toFixed(8)}, constraint violation ${violation.toExponential(3)}, penalized value ${penalized.toExponential(4)}.`,
-            codeLineNumber: iteration === 1 ? 2 : 4,
+            codeLineNumber: 3,
             layout: "array",
             meta: { mu, x, violation, objective: trueObjective, penalized, iteration },
         };
+        frame += 1;
         mu *= growth;
-        step = iteration;
+        if (iteration === 1) {
+            yield {
+                stepNumber: frame,
+                entities: makeBars(mu, x, violation, trueObjective),
+                edges: [],
+                description: `Weight increased to ${mu.toExponential(3)}; repeat for the next level.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: { mu, x, violation, objective: trueObjective, penalized, iteration },
+            };
+            frame += 1;
+        }
     }
 
-    const x = target > bound ? (target + mu0 * growth ** (iterations - 1) * bound) / (1 + mu0 * growth ** (iterations - 1)) : target;
+    const x =
+        target > bound
+            ? (target + mu0 * growth ** (iterations - 1) * bound) /
+              (1 + mu0 * growth ** (iterations - 1))
+            : target;
     const violation = Math.max(0, x - bound);
     yield {
-        stepNumber: step + 1,
+        stepNumber: frame,
         entities: makeBars(mu, x, violation, (x - target) ** 2),
         edges: [],
         description: `After ${iterations} penalty levels x=${x.toFixed(10)} and the constraint violation is ${violation.toExponential(3)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
-        meta: { mu, x, violation, objective: (x - target) ** 2, iteration: iterations, converged: violation < 1e-4 },
+        meta: {
+            mu,
+            x,
+            violation,
+            objective: (x - target) ** 2,
+            iteration: iterations,
+            converged: violation < 1e-4,
+        },
     };
 }
 
@@ -126,12 +172,11 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "read the target, bound, initial weight, and growth factor",
-        "set the penalty weight to its initial value",
+        "read the target, bound, initial weight, and growth factor; set the penalty weight",
         "solve the unconstrained penalized problem in closed form",
         "compute the constraint violation and true objective",
-        "increase the penalty weight by the growth factor",
-        "repeat for the required number of levels",
+        "add the weighted violation to get the penalized value",
+        "increase the penalty weight and repeat for the required number of levels",
         "done: report the final point and remaining violation",
     ],
 };

@@ -111,6 +111,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let updates = 0;
     let converged = gradientNorm(q, b, x, n) < tolerance;
     outer: for (let sweep = 0; sweep < iterations && !converged; sweep += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeBars(x),
+            edges: [],
+            description: `Sweep ${sweep + 1}: gradient norm ${gradientNorm(q, b, x, n).toExponential(3)}, repeating until it is tiny.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: meta(-1, updates, false),
+        };
+        step += 1;
         for (let i = 0; i < n; i += 1) {
             const diagonal = q[i]?.[i] ?? 0;
             if (diagonal === 0) {
@@ -130,6 +140,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let j = 0; j < n; j += 1) {
                 if (j !== i) sum -= (q[i]?.[j] ?? 0) * (x[j] ?? 0);
             }
+            yield {
+                stepNumber: step,
+                entities: makeBars(x, i),
+                edges: [],
+                description: `Coordinate ${i}: holding the other coordinates fixed, the residual is ${sum.toFixed(6)}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: meta(i, updates, false),
+            };
+            step += 1;
             x[i] = sum / diagonal;
             updates += 1;
             converged = gradientNorm(q, b, x, n) < tolerance;
@@ -139,6 +159,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 edges: [],
                 description: `Sweep ${sweep + 1}, coordinate ${i}: set x[${i}] to ${(x[i] ?? 0).toFixed(6)} by minimizing along that axis.`,
                 codeLineNumber: 3,
+                layout: "array",
+                meta: meta(i, updates, converged),
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeBars(x, i),
+                edges: [],
+                description: converged
+                    ? `Gradient is tiny: Q x equals b, so the sweep can stop.`
+                    : `After the update the objective is ${objective(q, b, x, n).toFixed(8)} and gradient norm ${gradientNorm(q, b, x, n).toExponential(3)}.`,
+                codeLineNumber: converged ? 5 : 4,
                 layout: "array",
                 meta: meta(i, updates, converged),
             };
@@ -207,6 +239,7 @@ const module: AlgorithmModule = {
         "after each update recompute the objective and gradient",
         "a zero gradient means Q x equals b",
         "done: report the minimizing vector",
+
     ],
 };
 

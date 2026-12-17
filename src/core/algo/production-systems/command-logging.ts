@@ -79,12 +79,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < commands.length; i += 1) {
         const command = commands[i];
         if (!command) { continue; }
+        yield {
+            stepNumber: step,
+            entities: makeEntities(live, command.key),
+            edges: [],
+            description: `Appended command ${i + 1} to the log: ${command.op} on ${command.key}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { phase: "append", state: { ...live }, logLength: i + 1 },
+        };
+        step += 1;
         apply(live, command);
         yield {
             stepNumber: step,
             entities: makeEntities(live, command.key),
             edges: [],
-            description: `Logged and applied command ${i + 1}: ${command.op} on ${command.key}.`,
+            description: `Applied command ${i + 1} to the live state: ${command.op} on ${command.key}.`,
             codeLineNumber: 2,
             layout: "array",
             meta: { phase: "apply", state: { ...live }, logLength: i + 1 },
@@ -96,14 +106,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const command of commands) {
         apply(replayed, command);
     }
+    yield {
+        stepNumber: step,
+        entities: makeEntities(replayed, null),
+        edges: [],
+        description: `Replayed the whole ${commands.length}-command log onto a second empty state.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { phase: "replay", state: { ...replayed }, logLength: commands.length },
+    };
+    step += 1;
     const matches = JSON.stringify(replayed) === JSON.stringify(live);
 
     yield {
         stepNumber: step,
         entities: makeEntities(replayed, null),
         edges: [],
-        description: `Replayed the ${commands.length}-command log from empty; state matches the live run: ${matches}.`,
-        codeLineNumber: 5,
+        description: `Compared replayed and live state; they match: ${matches}.`,
+        codeLineNumber: 4,
         layout: "array",
         meta: { phase: "done", state: { ...replayed }, logLength: commands.length, matches },
     };
@@ -151,13 +171,11 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "read the ordered list of logical commands",
-        "initialize an empty state for live execution",
+        "read the ordered list of logical commands and initialize an empty state",
         "for each command append it to the log",
         "apply the command to the live state",
         "replay the whole log onto a second empty state",
-        "compare the replayed state with the live state",
-        "report the rebuilt state and replay result",
+        "compare the replayed state with the live state and report the result",
     ],
 };
 

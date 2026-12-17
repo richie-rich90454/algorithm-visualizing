@@ -118,8 +118,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(steps, i, i),
             edges: [],
+            description: `t=${s.time.toFixed(1)}: packet enters the window, old departures are evicted, minimum sojourn is ${s.minSojourn.toFixed(1)}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { ...base, active: i, minSojourns: steps.map((x) => x.minSojourn), dropped: steps.map((x) => (x.drop ? 1 : 0)) },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(steps, i, i),
+            edges: [],
             description: `t=${s.time.toFixed(1)}: min sojourn ${s.minSojourn.toFixed(1)}, ${s.drop ? "drop" : s.dropping ? "dropping state armed" : "below target"}.`,
-            codeLineNumber: s.drop ? 6 : s.dropping ? 4 : 7,
+            codeLineNumber: s.drop ? 3 : s.minSojourn > target ? 2 : 4,
             layout: "grid",
             meta: { ...base, active: i, minSojourns: steps.map((x) => x.minSojourn), dropped: steps.map((x) => (x.drop ? 1 : 0)) },
         };
@@ -131,7 +141,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(steps, steps.length - 1, -1),
         edges: [],
         description: `Done: CoDel dropped ${drops} of ${steps.length} packet(s) as the queue built and drained.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "grid",
         meta: { ...base, done: true, minSojourns: steps.map((s) => s.minSojourn), dropped: steps.map((s) => (s.drop ? 1 : 0)), droppedTimes: steps.filter((s) => s.drop).map((s) => s.time) },
     };
@@ -166,17 +176,15 @@ const module: AlgorithmModule = {
     name: "CoDel Active Queue Management",
     category: "production-systems",
     complexity: { time: "O(n)", space: "O(n)" },
-    defaultInput: { target: 5, interval: 100 },
+    defaultInput: { target: 5, interval: 20 },
     visualType: "grid",
     run,
     pseudocode: [
         "keep a sliding window of departures from the last interval",
-        "for each departing packet add it to the window and evict old entries",
-        "compute the minimum sojourn over the window",
-        "if the minimum exceeds the target and not armed, arm and schedule one drop after an interval",
-        "if armed and the current time reaches the scheduled drop time, drop the packet",
-        "after a drop schedule the next one after interval over square root of the drop count",
-        "if the minimum is at or below the target, disarm the dropping state",
+        "for each departing packet add it to the window, evict old entries, and compute the minimum sojourn",
+        "if the minimum exceeds the target, enter or keep the dropping state, arming and scheduling the next drop",
+        "when the scheduled time passes, drop the packet and reschedule sooner: interval over square root of the drop count",
+        "otherwise, if the minimum is at or below the target, disarm the dropping state",
         "done: report the total drops",
     ],
 };

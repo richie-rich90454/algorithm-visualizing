@@ -117,6 +117,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const m = Array.from({ length: n }, () => 0);
+    let systemInfo: { diag: number[]; rhs: number[]; inner: number[] } | null = null;
     if (n >= 3) {
         const lower = Array.from({ length: n - 2 }, (_, i) => h[i] ?? 1);
         const diag = Array.from({ length: n - 2 }, (_, i) => 2 * ((h[i] ?? 1) + (h[i + 1] ?? 1)));
@@ -127,6 +128,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             return 6 * (right - left);
         });
         const inner = thomas(lower, diag, upper, rhs);
+        systemInfo = { diag, rhs, inner };
         for (let i = 0; i < n - 2; i += 1) {
             m[i + 1] = inner[i] ?? 0;
         }
@@ -158,13 +160,50 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    if (systemInfo) {
+        yield {
+            stepNumber: step,
+            entities: makeBars(sampleValues, 0),
+            edges: [],
+            description: `Tridiagonal system for ${n - 2} interior second derivative(s): diagonal [${systemInfo.diag.map((v) => v.toFixed(2)).join(", ")}], right-hand side [${systemInfo.rhs.map((v) => v.toFixed(2)).join(", ")}].`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: {
+                xs,
+                ys,
+                secondDerivatives: [...m],
+                samples,
+                sampleXs,
+                sampleValues: Array.from({ length: samples }, () => 0),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(sampleValues, 0),
+            edges: [],
+            description: `Thomas algorithm solved the system: interior second derivatives [${systemInfo.inner.map((v) => v.toFixed(4)).join(", ")}].`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                xs,
+                ys,
+                secondDerivatives: [...m],
+                samples,
+                sampleXs,
+                sampleValues: Array.from({ length: samples }, () => 0),
+            },
+        };
+        step += 1;
+    }
+
     for (let k = 0; k < sampleValues.length; k += 1) {
         yield {
             stepNumber: step,
             entities: makeBars(sampleValues, k + 1),
             edges: [],
-            description: `Evaluate the spline at x = ${(sampleXs[k] ?? 0).toFixed(3)}: value ${(sampleValues[k] ?? 0).toFixed(4)}.`,
-            codeLineNumber: k < n - 1 ? 2 : 4,
+            description: `Locate the interval containing x = ${(sampleXs[k] ?? 0).toFixed(3)} and evaluate the cubic: value ${(sampleValues[k] ?? 0).toFixed(4)}.`,
+            codeLineNumber: 3,
             layout: "array",
             meta: {
                 xs,
@@ -184,7 +223,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: [],
         description:
             "The finished spline passes through every knot with matching first and second derivatives and zero curvature at the ends.",
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             xs,
@@ -239,12 +278,10 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "compute the interval widths between consecutive knots",
-        "set the endpoint second derivatives to zero",
+        "compute the interval widths between consecutive knots and set the endpoint second derivatives to zero",
         "build the tridiagonal system for interior second derivatives",
-        "solve the system with the Thomas algorithm",
-        "for each sample locate the containing interval",
-        "evaluate the cubic polynomial on that interval",
+        "solve the system with the Thomas algorithm and fill the interior second derivatives",
+        "for each sample locate the containing interval and evaluate the cubic polynomial on it",
         "done: report the smooth curve and sampled values",
     ],
 };

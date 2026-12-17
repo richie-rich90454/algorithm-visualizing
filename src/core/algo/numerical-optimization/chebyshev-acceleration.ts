@@ -132,7 +132,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let k = 0; k < steps; k += 1) {
         const Ax = matVec(matrix, x);
         const r = rhs.map((value, i) => value - (Ax[i] ?? 0));
+        const residualBefore = norm(r);
         const omega = factors[k] as number;
+        yield {
+            stepNumber: step,
+            entities: makeBars(x, residualBefore, -1),
+            edges: [],
+            description: `Step ${k + 1}: residual norm ${residualBefore.toExponential(3)} before relaxation.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { factors: [...factors], residuals: [...residuals], x: [...x], omega, iteration: k + 1 },
+        };
+        step += 1;
         x = x.map((value, i) => value + omega * (r[i] ?? 0));
         const residual = norm(rhs.map((value, i) => value - (matVec(matrix, x)[i] ?? 0)));
         residuals.push(residual);
@@ -141,7 +152,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(x, residual, k),
             edges: [],
             description: `Step ${k + 1}: relaxation factor ${omega.toFixed(6)}, residual norm ${residual.toExponential(3)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "array",
             meta: {
                 factors: [...factors],
@@ -156,12 +167,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const finalResidual = residuals[residuals.length - 1] as number;
+    const finalError = norm(x.map((value, i) => value - (reference[i] ?? 0)));
+    yield {
+        stepNumber: step,
+        entities: makeBars(x, finalResidual, -1),
+        edges: [],
+        description: `Compared with the exact solve: iterate error ${finalError.toExponential(3)}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            factors: [...factors],
+            residuals: [...residuals],
+            x: [...x],
+            reference: [...reference],
+            finalResidual,
+            errorToExact: finalError,
+        },
+    };
+    step += 1;
+
     yield {
         stepNumber: step,
         entities: makeBars(x, finalResidual, -1),
         edges: [],
         description: `After ${steps} steps the residual is ${finalResidual.toExponential(3)} versus ${norm(rhs).toExponential(3)} initially.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             factors: [...factors],
@@ -217,13 +247,10 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "read the matrix, right-hand side and eigenvalue interval",
-        "compute one relaxation factor per planned step",
-        "start from the zero iterate",
-        "for each step form the residual b minus A x",
-        "update x by adding the current factor times the residual",
-        "record the new residual norm",
-        "after the last step compare with the exact solve",
+        "read the matrix, right-hand side and interval; compute one relaxation factor per step; start from x = 0",
+        "for each step form the residual r = b minus A x",
+        "update x by adding the current factor times r and record the new residual norm",
+        "after the last step compare the iterate with the exact solve",
         "done: report factors, iterates and final residual",
     ],
 };

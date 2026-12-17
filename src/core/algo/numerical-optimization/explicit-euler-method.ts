@@ -52,7 +52,12 @@ export function explicitEuler(lambda: number, y0: number, h: number, steps: numb
 }
 
 /** Build trajectory bars, revealing values up to `visible`. */
-function makeBars(trajectory: EulerData["trajectory"], visible: number, active: boolean, state: EntityState = "idle"): VisualEntity[] {
+function makeBars(
+    trajectory: EulerData["trajectory"],
+    visible: number,
+    active: boolean,
+    state: EntityState = "idle",
+): VisualEntity[] {
     return trajectory.map((entry, index) => ({
         id: `bar-${index}`,
         type: "bar" as const,
@@ -69,7 +74,8 @@ function makeBars(trajectory: EulerData["trajectory"], visible: number, active: 
 
 /** The explicit Euler generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { lambda?: number; y0?: number; h?: number; steps?: number } | null) ?? {};
+    const task =
+        (input as { lambda?: number; y0?: number; h?: number; steps?: number } | null) ?? {};
     const lambda = typeof task.lambda === "number" ? task.lambda : -1;
     const y0 = typeof task.y0 === "number" ? task.y0 : 1;
     const h = typeof task.h === "number" && task.h !== 0 ? task.h : 0.1;
@@ -81,26 +87,99 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let visible = 0; visible < total; visible += 1) {
         const entry = data.trajectory[visible]!;
         const last = visible === total - 1;
+        const base = {
+            lambda,
+            y0,
+            h,
+            steps,
+            n: entry.n,
+            t: entry.t,
+            y: entry.y,
+            exact: entry.exact,
+            error: entry.error,
+        };
+        if (visible === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(data.trajectory, 0, false, "idle"),
+                edges: [],
+                description: `Start: y = ${entry.y} at t = 0 with the closed form ${entry.exact}.`,
+                codeLineNumber: 0,
+                layout: "array",
+                meta: { ...base, phase: "init" },
+            };
+            continue;
+        }
+        if (visible === 1) {
+            const previous = data.trajectory[0]!.y;
+            const derivative = lambda * previous;
+            yield {
+                stepNumber: step++,
+                entities: makeBars(data.trajectory, 0, true, "idle"),
+                edges: [],
+                description: `Step 1: evaluate the derivative lambda times y = ${derivative.toFixed(6)}.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: { ...base, phase: "derivative", derivative },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(data.trajectory, 1, true, "idle"),
+                edges: [],
+                description: `Advance y to ${entry.y.toFixed(6)} = ${previous} + ${h} times ${derivative.toFixed(6)}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { ...base, phase: "update-y" },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(data.trajectory, 1, true, "idle"),
+                edges: [],
+                description: `Advance time to t = ${entry.t.toFixed(2)}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: { ...base, phase: "update-t" },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(data.trajectory, 1, true, "idle"),
+                edges: [],
+                description: `Compare with the closed form ${entry.exact.toFixed(6)}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: { ...base, phase: "compare" },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(data.trajectory, 1, true, "idle"),
+                edges: [],
+                description: `Record the absolute error ${entry.error.toExponential(2)}.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: { ...base, phase: "record" },
+            };
+            continue;
+        }
+        if (last) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(data.trajectory, visible, false, "sorted"),
+                edges: [],
+                description: `Done: final value ${entry.y.toFixed(6)} at t=${entry.t.toFixed(2)}; exact ${entry.exact.toFixed(6)}, error ${entry.error.toExponential(2)}.`,
+                codeLineNumber: 6,
+                layout: "array",
+                meta: { ...base, done: true },
+            };
+            continue;
+        }
         yield {
             stepNumber: step++,
-            entities: makeBars(data.trajectory, visible, !last, last ? "sorted" : "idle"),
+            entities: makeBars(data.trajectory, visible, true, "idle"),
             edges: [],
-            description: last
-                ? `Final value ${entry.y.toFixed(6)} at t=${entry.t.toFixed(2)}; exact ${entry.exact.toFixed(6)}, error ${entry.error.toExponential(2)}.`
-                : `Step ${entry.n}: y(${entry.t.toFixed(2)}) = ${entry.y.toFixed(6)} from y + h*lambda*y.`,
-            codeLineNumber: last ? 6 : 3,
+            description: `Step ${entry.n}: y(${entry.t.toFixed(2)}) = ${entry.y.toFixed(6)}; error ${entry.error.toExponential(2)}.`,
+            codeLineNumber: 5,
             layout: "array",
-            meta: {
-                lambda,
-                y0,
-                h,
-                steps,
-                n: entry.n,
-                t: entry.t,
-                y: entry.y,
-                exact: entry.exact,
-                error: entry.error,
-            },
+            meta: { ...base, phase: "record" },
         };
     }
 }
@@ -139,8 +218,7 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "set y to the initial value at time zero",
-        "for each time step up to the requested count",
+        "set y to the initial value at time zero and loop over each time step",
         "evaluate the derivative lambda times y",
         "advance y by step size times that derivative",
         "advance the time by one step size",

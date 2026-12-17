@@ -55,7 +55,12 @@ function makeCells(
     return entities;
 }
 
-function multiplyTranspose(a: number[][], b: number[], m: number, n: number): { ata: number[][]; atb: number[] } {
+function multiplyTranspose(
+    a: number[][],
+    b: number[],
+    m: number,
+    n: number,
+): { ata: number[][]; atb: number[] } {
     const ata: number[][] = Array.from({ length: n }, () => new Array<number>(n).fill(0));
     const atb = new Array<number>(n).fill(0);
     for (let i = 0; i < n; i += 1) {
@@ -132,11 +137,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Fit ${n} parameter(s) to ${m} observations: the data matrix A is augmented with b.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: m, cols: n + 1, phase: "data", x: [], residual: residualNorm(a, b, new Array(n).fill(0), m, n) },
+        meta: {
+            rows: m,
+            cols: n + 1,
+            phase: "data",
+            x: [],
+            residual: residualNorm(a, b, new Array(n).fill(0), m, n),
+        },
     };
     step += 1;
 
     const { ata, atb } = multiplyTranspose(a, b, m, n);
+    yield {
+        stepNumber: step,
+        entities: makeCells(
+            ata.map((row, i) => [...row, atb[i] ?? 0]),
+            n,
+            n + 1,
+        ),
+        edges: [],
+        description: `Formed the Gram matrix A transpose A with right-hand side [${atb.map((v) => v.toFixed(3)).join(", ")}].`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: n,
+            cols: n + 1,
+            phase: "gram",
+            x: [],
+            residual: residualNorm(a, b, new Array(n).fill(0), m, n),
+        },
+    };
+    step += 1;
     const aug = ata.map((row, i) => [...row, atb[i] ?? 0]);
     yield {
         stepNumber: step,
@@ -145,7 +176,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: "Form the normal equations A transpose A x equals A transpose b.",
         codeLineNumber: 2,
         layout: "grid",
-        meta: { rows: n, cols: n + 1, phase: "normal-equations", x: [], residual: residualNorm(a, b, new Array(n).fill(0), m, n) },
+        meta: {
+            rows: n,
+            cols: n + 1,
+            phase: "normal-equations",
+            x: [],
+            residual: residualNorm(a, b, new Array(n).fill(0), m, n),
+        },
     };
     step += 1;
 
@@ -185,7 +222,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(aug, n, n + 1),
             edges: [],
-            description: "The normal matrix is singular, so the least-squares solution is not unique.",
+            description:
+                "The normal matrix is singular, so the least-squares solution is not unique.",
             codeLineNumber: 6,
             layout: "grid",
             meta: { rows: n, cols: n + 1, phase: "done", x: [], residual: 0, singular: true },
@@ -196,8 +234,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(aug, n, n + 1, -1, true),
         edges: [],
-        description: `Solution x = [${x.map((value) => value.toFixed(5)).join(", ")}] with squared residual ${residualNorm(a, b, x, m, n).toExponential(3)}.`,
+        description: `Back-substitution gives x = [${x.map((value) => value.toFixed(5)).join(", ")}].`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { rows: n, cols: n + 1, phase: "solution", x, residual: 0, singular: false },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(aug, n, n + 1, -1, true),
+        edges: [],
+        description: `Squared residual of the fit ${residualNorm(a, b, x, m, n).toExponential(3)}.`,
         codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            rows: n,
+            cols: n + 1,
+            phase: "residual",
+            x,
+            residual: residualNorm(a, b, x, m, n),
+            singular: false,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(aug, n, n + 1, -1, true),
+        edges: [],
+        description: `Done: parameters [${x.map((value) => value.toFixed(5)).join(", ")}] with squared residual ${residualNorm(a, b, x, m, n).toExponential(3)}.`,
+        codeLineNumber: 6,
         layout: "grid",
         meta: {
             rows: n,

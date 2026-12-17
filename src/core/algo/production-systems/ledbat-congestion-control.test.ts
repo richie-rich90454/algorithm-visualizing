@@ -49,7 +49,9 @@ describe("LEDBAT Congestion Control", () => {
         const frames = [...mod.run(input)];
         checkFrames(frames);
         const expected = reference(input.delays, input.target, input.gain, input.maxWindow);
-        const actual = frames.slice(1, 1 + input.delays.length).map((frame) => frame.meta["cwnd"]);
+        const actual = frames
+            .filter((frame) => frame.codeLineNumber === 4 && frame.meta["done"] !== true)
+            .map((frame) => frame.meta["cwnd"]);
         expect(actual).toEqual(expected);
         expect(simulate(input.delays, input.target, input.gain, input.maxWindow).cwnd).toEqual(expected);
     });

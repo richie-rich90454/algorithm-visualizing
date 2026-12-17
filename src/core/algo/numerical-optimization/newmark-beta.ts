@@ -43,11 +43,12 @@ interface NewmarkInput {
 
 function makeBars(values: number[], active: number, done: boolean): VisualEntity[] {
     return values.map((value, index) => {
-        const state: EntityState = done && index === values.length - 1
-            ? "sorted"
-            : index === active
-                ? "active"
-                : "visited";
+        const state: EntityState =
+            done && index === values.length - 1
+                ? "sorted"
+                : index === active
+                  ? "active"
+                  : "visited";
         return {
             id: `disp-${index}`,
             type: "bar" as const,
@@ -79,7 +80,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const history: number[] = [displacement];
     let step = 0;
 
-    const energy = () => 0.5 * mass * velocity * velocity + 0.5 * stiffness * displacement * displacement;
+    const energy = () =>
+        0.5 * mass * velocity * velocity + 0.5 * stiffness * displacement * displacement;
 
     yield {
         stepNumber: step,
@@ -88,28 +90,126 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Initial state: displacement ${displacement.toFixed(4)}, velocity ${velocity.toFixed(4)}, dt ${dt}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { time: 0, displacement, velocity, acceleration, analytic: displacement, energy: energy(), beta, gamma, steps },
+        meta: {
+            time: 0,
+            displacement,
+            velocity,
+            acceleration,
+            analytic: displacement,
+            energy: energy(),
+            beta,
+            gamma,
+            steps,
+        },
     };
     step += 1;
 
     for (let iteration = 0; iteration < steps; iteration += 1) {
-        const displacementPredictor = displacement + dt * velocity + dt * dt * (0.5 - beta) * acceleration;
+        const displacementPredictor =
+            displacement + dt * velocity + dt * dt * (0.5 - beta) * acceleration;
         const velocityPredictor = velocity + dt * (1 - gamma) * acceleration;
+        if (iteration === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(history, 0, false),
+                edges: [],
+                description: `Predictors: displacement ${displacementPredictor.toFixed(6)}, velocity ${velocityPredictor.toFixed(6)}.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: {
+                    time: 0,
+                    displacement: displacementPredictor,
+                    velocity: velocityPredictor,
+                    acceleration,
+                    energy: energy(),
+                    beta,
+                    gamma,
+                    steps,
+                },
+            };
+            step += 1;
+        }
         const denominator = mass + damping * dt * gamma + stiffness * dt * dt * beta;
-        acceleration = -(damping * velocityPredictor + stiffness * displacementPredictor) / denominator;
+        acceleration =
+            -(damping * velocityPredictor + stiffness * displacementPredictor) / denominator;
+        if (iteration === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(history, 0, false),
+                edges: [],
+                description: `Solved the equation of motion for acceleration ${acceleration.toFixed(6)}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    time: 0,
+                    displacement: displacementPredictor,
+                    velocity: velocityPredictor,
+                    acceleration,
+                    energy: energy(),
+                    beta,
+                    gamma,
+                    steps,
+                },
+            };
+            step += 1;
+        }
         displacement = displacementPredictor + dt * dt * beta * acceleration;
+        if (iteration === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(history, 0, false),
+                edges: [],
+                description: `Corrected displacement to ${displacement.toFixed(6)}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    time: 0,
+                    displacement,
+                    velocity: velocityPredictor,
+                    acceleration,
+                    energy: energy(),
+                    beta,
+                    gamma,
+                    steps,
+                },
+            };
+            step += 1;
+        }
         velocity = velocityPredictor + dt * gamma * acceleration;
+        if (iteration === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(history, 0, false),
+                edges: [],
+                description: `Corrected velocity to ${velocity.toFixed(6)}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: {
+                    time: 0,
+                    displacement,
+                    velocity,
+                    acceleration,
+                    energy: energy(),
+                    beta,
+                    gamma,
+                    steps,
+                },
+            };
+            step += 1;
+        }
         history.push(displacement);
         const time = (iteration + 1) * dt;
-        const analytic = damping === 0
-            ? (task.displacement ?? 1) * Math.cos(omega * time) + ((task.velocity ?? 0) / (omega || 1)) * Math.sin(omega * time)
-            : NaN;
+        const analytic =
+            damping === 0
+                ? (task.displacement ?? 1) * Math.cos(omega * time) +
+                  ((task.velocity ?? 0) / (omega || 1)) * Math.sin(omega * time)
+                : NaN;
         yield {
             stepNumber: step,
             entities: makeBars(history, history.length - 1, false),
             edges: [],
             description: `Step ${iteration + 1} at t = ${time.toFixed(3)}: acceleration ${acceleration.toFixed(4)}, displacement ${displacement.toFixed(6)}.`,
-            codeLineNumber: iteration === 0 ? 2 : 5,
+            codeLineNumber: 5,
             layout: "array",
             meta: {
                 time,
@@ -128,9 +228,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const finalTime = steps * dt;
-    const finalAnalytic = damping === 0
-        ? (task.displacement ?? 1) * Math.cos(omega * finalTime) + ((task.velocity ?? 0) / (omega || 1)) * Math.sin(omega * finalTime)
-        : 0;
+    const finalAnalytic =
+        damping === 0
+            ? (task.displacement ?? 1) * Math.cos(omega * finalTime) +
+              ((task.velocity ?? 0) / (omega || 1)) * Math.sin(omega * finalTime)
+            : 0;
     yield {
         stepNumber: step,
         entities: makeBars(history, history.length - 1, true),
