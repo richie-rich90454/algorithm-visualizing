@@ -93,19 +93,25 @@ function makeEntities(rows: BasisRow[], done: boolean, shown: number): VisualEnt
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as RnsInput | null) ?? {};
     const fallback = [3, 5, 7];
+    // Keep the tuple small enough that the CRT product stays an exact integer.
     const moduli =
-        Array.isArray(task.moduli) && task.moduli.length >= 2 && task.moduli.every((m) => m > 1)
+        Array.isArray(task.moduli) &&
+        task.moduli.length >= 2 &&
+        task.moduli.length <= 8 &&
+        task.moduli.every((m) => Number.isInteger(m) && m > 1)
             ? task.moduli.slice()
             : fallback;
     const pairwiseCoprime = moduli.every((m, i) =>
         moduli.every((n, j) => i === j || gcd(m, n) === 1),
     );
-    if (!pairwiseCoprime) {
+    const product = moduli.reduce((value, m) => value * m, 1);
+    if (!pairwiseCoprime || !Number.isSafeInteger(product)) {
         yield {
             stepNumber: 0,
             entities: [],
             edges: [],
-            description: "The moduli must be pairwise coprime for a residue number system.",
+            description:
+                "The moduli must be pairwise coprime and their product must fit in a safe integer.",
             codeLineNumber: 0,
             layout: "grid",
             meta: { rows: 0, cols: 4, error: true, recovered: 0 },
@@ -113,7 +119,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
-    const M = moduli.reduce((product, m) => product * m, 1);
+    const M = product;
     const x = typeof task.x === "number" ? ((Math.trunc(task.x) % M) + M) % M : 23;
     const rows: BasisRow[] = moduli.map((modulus, index) => {
         const Mi = M / modulus;

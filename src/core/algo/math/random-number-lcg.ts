@@ -52,10 +52,16 @@ function hullDobell(a: number, c: number, m: number): boolean {
 }
 
 function findPeriod(a: bigint, c: bigint, m: bigint, seed: bigint): number {
+    // The state space is finite, so the walk eventually repeats; the distance
+    // between the two occurrences is the cycle length (the seed may lie on a
+    // tail rather than on the cycle itself).
+    const seen = new Map<bigint, number>();
     let current = seed;
-    for (let period = 1; period <= Number(m) + 1; period += 1) {
+    for (let index = 0; index <= Number(m); index += 1) {
+        const at = seen.get(current);
+        if (at !== undefined) return index - at;
+        seen.set(current, index);
         current = step(current, a, c, m);
-        if (current === seed) return period;
     }
     return -1;
 }
@@ -77,9 +83,10 @@ function makeEntities(values: number[], active: number): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as LcgInput | null) ?? {};
+    // Cap the modulus so period detection stays a bounded walk.
     const m =
         typeof task.m === "number" && Number.isFinite(task.m) && task.m > 1
-            ? Math.trunc(task.m)
+            ? Math.min(100_000, Math.trunc(task.m))
             : 16;
     const a =
         typeof task.a === "number" && Number.isFinite(task.a)
@@ -203,7 +210,7 @@ const module: AlgorithmModule = {
             "Once the state repeats, the entire sequence repeats with that period.",
         ],
         correctness:
-            "The recurrence is implemented directly with exact BigInt arithmetic, so every draw matches the mathematical definition without overflow. Cycling from the seed with the same recurrence must eventually return to the seed because there are only m states, and the first return is exactly the period. For a power-of-two modulus, the Hull-Dobell theorem states that the period is m precisely when c is coprime to m, a minus one is divisible by every prime factor of m, and a minus one is divisible by four.",
+            "The recurrence is implemented directly with exact BigInt arithmetic, so every draw matches the mathematical definition without overflow. The state space has only m values, so walking the recurrence must repeat a state, and the distance between the two occurrences is exactly the cycle length. For a power-of-two modulus, the Hull-Dobell theorem states that the period is m precisely when c is coprime to m, a minus one is divisible by every prime factor of m, and a minus one is divisible by four.",
         complexityRationale:
             "Generating count values takes count constant-time BigInt steps. Finding the period requires at most m such steps, giving O(count + period) time, and storing the displayed values uses O(count) space.",
         uses: [

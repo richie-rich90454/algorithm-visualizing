@@ -175,6 +175,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step += 1;
         } else {
             if (!lastCommand) break;
+            // A zero-parameter command (Z) cannot consume a number; stop rather than repeat forever.
+            if ((PARAM_COUNT[lastCommand.toUpperCase()] ?? 0) === 0) break;
             command = lastCommand;
             yield frame(`No letter, so repeat ${command}.`, 5, first);
             step += 1;

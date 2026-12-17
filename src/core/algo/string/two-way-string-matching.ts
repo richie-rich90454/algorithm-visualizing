@@ -104,7 +104,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         tx(text, fin),
         matches.length
             ? `"${pat}" found at ${matches.join(", ")}.`
-            : `${pat}" does not occur in the text."`,
+            : `"${pat}" does not occur in the text.`,
         4,
         { comparisons, matches },
     );

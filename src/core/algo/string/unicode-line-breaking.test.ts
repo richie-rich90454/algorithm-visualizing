@@ -18,7 +18,8 @@ function checkFrames(frames: VisualFrame[], coverage = true): void {
         frame.entities.forEach((entity) => expect(entity.id).toBeTruthy());
         lines.add(frame.codeLineNumber as number);
     });
-    if (coverage) for (let i = 0; i < (mod.pseudocode?.length ?? 0); i += 1) expect(lines.has(i)).toBe(true);
+    if (coverage)
+        for (let i = 0; i < (mod.pseudocode?.length ?? 0); i += 1) expect(lines.has(i)).toBe(true);
 }
 
 /** Plain ASCII rule of thumb: break after spaces, newlines, hyphens, and slashes. */
@@ -44,6 +45,7 @@ describe("Unicode Line Breaking", () => {
         "a  b",
         "line\nbreak",
         "one\ntwo\nthree",
+        "a\n\nb",
     ];
 
     for (const text of texts) {
@@ -71,7 +73,9 @@ describe("Unicode Line Breaking", () => {
     it("is deterministic", () => {
         const first = [...mod.run(mod.defaultInput)];
         const second = [...mod.run(mod.defaultInput)];
-        expect(second.map((frame) => frame.description)).toEqual(first.map((frame) => frame.description));
+        expect(second.map((frame) => frame.description)).toEqual(
+            first.map((frame) => frame.description),
+        );
         expect(second[second.length - 1]?.meta).toEqual(first[first.length - 1]?.meta);
     });
 

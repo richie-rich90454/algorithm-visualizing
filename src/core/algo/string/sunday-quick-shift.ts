@@ -87,10 +87,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
             step += 1;
         }
-        if (step > 11) {
-            i = text.length;
-            break;
-        }
         const nxt = text[i + m] ?? "";
         i += shift.get(nxt) ?? m + 1;
         if (matches.length > 0 && i > text.length - m) break;
@@ -101,7 +97,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         tx(text, fin),
         matches.length
             ? `"${pat}" found at ${matches.join(", ")}.`
-            : `${pat}" does not occur in the text."`,
+            : `"${pat}" does not occur in the text.`,
         4,
         { comparisons, matches },
     );

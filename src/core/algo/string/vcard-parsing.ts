@@ -130,7 +130,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { properties: properties as unknown as MetaValue, ...extra },
     });
 
-    yield frame(`Normalize line endings and unfold continuation lines: ${lines.length} content line(s).`, 0, new Map());
+    yield frame(
+        `Normalize line endings and unfold continuation lines: ${lines.length} content line(s).`,
+        0,
+        new Map(),
+    );
     step += 1;
 
     yield frame(`Split the unfolded card into ${lines.length} content line(s).`, 1, new Map());
@@ -178,16 +182,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let i = 0; i < line.length; i += 1) doneStates.set(start + i, "sorted");
         yield frame(`Store ${name} = "${value}".`, 5, doneStates, { line: li + 1, name });
         step += 1;
+        if (name.toUpperCase() === "END" && value.toUpperCase() === "VCARD") break;
     }
 
     const finalStates = new Map<number, EntityState>();
     for (let i = 0; i < unfolded.length; i += 1) finalStates.set(i, "sorted");
-    yield frame(
-        `Parsed ${properties.length} properties from the vCard.`,
-        6,
-        finalStates,
-        { line: lines.length, name: "END" },
-    );
+    yield frame(`Parsed ${properties.length} properties from the vCard.`, 6, finalStates, {
+        line: lines.length,
+        name: "END",
+    });
 }
 
 /** The vCard Parsing module, registered with the engine. */

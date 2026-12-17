@@ -43,9 +43,29 @@ function makeText(text: string, states: Map<number, EntityState> = new Map()): V
 }
 
 type BreakClass =
-    | "AL" | "NU" | "SP" | "ZW" | "ZWJ" | "WJ" | "GL" | "CM"
-    | "OP" | "CL" | "QU" | "EX" | "IS" | "HY" | "BA" | "PR" | "PO"
-    | "B2" | "IN" | "RI" | "BK" | "CR" | "LF";
+    | "AL"
+    | "NU"
+    | "SP"
+    | "ZW"
+    | "ZWJ"
+    | "WJ"
+    | "GL"
+    | "CM"
+    | "OP"
+    | "CL"
+    | "QU"
+    | "EX"
+    | "IS"
+    | "HY"
+    | "BA"
+    | "PR"
+    | "PO"
+    | "B2"
+    | "IN"
+    | "RI"
+    | "BK"
+    | "CR"
+    | "LF";
 
 /**
  * Map one character to its line-break class.
@@ -75,7 +95,7 @@ function classify(char: string): BreakClass {
     }
     if ("([{".includes(char)) return "OP";
     if (")]}".includes(char)) return "CL";
-    if ('"\''.includes(char)) return "QU";
+    if ("\"'".includes(char)) return "QU";
     if ("!?".includes(char)) return "EX";
     if (char === "-") return "HY";
     if ("/;".includes(char)) return "BA";
@@ -97,9 +117,11 @@ function classify(char: string): BreakClass {
  * @returns True when a break is allowed between them.
  */
 function breakAllowed(before: BreakClass, after: BreakClass): boolean {
-    // Hard separators: break after, never before.
-    if (after === "BK" || after === "CR" || after === "LF") return false;
+    // Hard separators: CR followed by LF is one separator; otherwise break
+    // after a hard separator (LB4/LB5) before the no-break-before rule (LB6).
+    if (before === "CR" && after === "LF") return false;
     if (before === "BK" || before === "CR" || before === "LF") return true;
+    if (after === "BK" || after === "CR" || after === "LF") return false;
 
     // LB6/LB7: no break before spaces or a zero width space.
     if (after === "SP" || after === "ZW") return false;
@@ -150,7 +172,8 @@ function breakAllowed(before: BreakClass, after: BreakClass): boolean {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { text?: string } | null) ?? {};
-    const text = typeof task.text === "string" && task.text.length > 0 ? task.text : "Hi, world-wide web.";
+    const text =
+        typeof task.text === "string" && task.text.length > 0 ? task.text : "Hi, world-wide web.";
 
     let step = 0;
     const frame = (
@@ -206,13 +229,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 [i - 1, "sorted"],
                 [i, "sorted"],
             ]);
-            yield frame(
-                text,
-                `Record break opportunity at position ${i}.`,
-                3,
-                breakStates,
-                { position: i, count: breaks.length },
-            );
+            yield frame(text, `Record break opportunity at position ${i}.`, 3, breakStates, {
+                position: i,
+                count: breaks.length,
+            });
             step += 1;
         }
     }
@@ -232,7 +252,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     step += 1;
 
-    const marked = [...text].map((char, index) => `${unique.includes(index) ? "|" : ""}${char}`).join("");
+    const marked = [...text]
+        .map((char, index) => `${unique.includes(index) ? "|" : ""}${char}`)
+        .join("");
     const doneStates = new Map<number, EntityState>();
     for (let i = 0; i < marked.length; i += 1) {
         doneStates.set(i, "sorted");

@@ -13,6 +13,14 @@ describe("Sunday Quick Search", () => {
         expect(Array.isArray((f.value as unknown as { entities: unknown }).entities)).toBe(true);
     });
 
+    it("reports every match, even late in a long text (independent oracle)", () => {
+        const text = `${"z".repeat(30)}abc${"z".repeat(5)}abc`;
+        const list = [...mod.run({ text, pattern: "abc" })];
+        const expected: number[] = [];
+        for (let i = text.indexOf("abc"); i >= 0; i = text.indexOf("abc", i + 1)) expected.push(i);
+        expect(list[list.length - 1]?.meta["matches"]).toEqual(expected);
+    });
+
     it("finishes and the generator terminates cleanly", () => {
         const g = mod.run(mod.defaultInput);
         let n = 0;

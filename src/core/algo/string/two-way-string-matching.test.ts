@@ -13,6 +13,17 @@ describe("Two-Way Matching", () => {
         expect(Array.isArray((f.value as unknown as { entities: unknown }).entities)).toBe(true);
     });
 
+    it("reports every occurrence of the pattern (independent oracle)", () => {
+        const text = "ababcab";
+        const pattern = "abc";
+        const expected: number[] = [];
+        for (let i = 0; i + pattern.length <= text.length; i += 1) {
+            if (text.slice(i, i + pattern.length) === pattern) expected.push(i);
+        }
+        const frames = [...mod.run({ text, pattern })];
+        expect(frames[frames.length - 1]?.meta["matches"]).toEqual(expected);
+    });
+
     it("finishes and the generator terminates cleanly", () => {
         const g = mod.run(mod.defaultInput);
         let n = 0;

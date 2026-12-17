@@ -64,8 +64,12 @@ function bitEntities(bits: string): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const cfg = (input as { numbers?: number[] } | null) ?? {};
+    // Cap each value so one huge input cannot allocate an unbounded bit string.
     const numbers = Array.isArray(cfg.numbers)
-        ? cfg.numbers.filter((n) => Number.isInteger(n) && n >= 0).slice(0, 16)
+        ? cfg.numbers
+              .filter((n) => Number.isInteger(n) && n >= 0)
+              .slice(0, 16)
+              .map((n) => Math.min(n, 64))
         : [0, 1, 2, 3, 4];
     const values = numbers.length > 0 ? numbers : [0];
     const codes = values.map(encode);

@@ -189,7 +189,7 @@ const module: AlgorithmModule = {
             "Edge labels are nonempty substrings and no node has two edges starting with the same character.",
         ],
         correctness:
-            "Inserting a suffix either follows existing edges or splits one where the new suffix differs, which maintains the compressed-trie property. After all suffixes are inserted the tree has one leaf per suffix and supports substring search by walking labels.",
+            "Inserting a suffix either follows existing edges or splits one where the new suffix differs, which maintains the compressed-trie property. After all suffixes are inserted every suffix is spelled by a path from the root: longer suffixes end at leaves, while a suffix that is a prefix of a longer one ends at an internal node. Substring search works by walking edge labels from the root.",
         complexityRationale:
             "Naively inserting n suffixes of length up to n costs O(n^2) time; full Ukkonen's suffix links and active point reduce this to O(n), with O(n) space for the compressed tree.",
         uses: [
@@ -202,7 +202,7 @@ const module: AlgorithmModule = {
             "Gusfield, Algorithms on Strings, Trees, and Sequences",
         ],
         workedExample:
-            "For \"banana\", inserting suffixes one by one builds a tree where the root branches on 'a', 'b', and 'n'; the repeated \"ana\" causes shared paths and edge splits, ending with six leaves representing all suffixes.",
+            'For "banana", inserting suffixes one by one builds a tree where the root branches on \'a\', \'b\', and \'n\'; the repeated "ana" causes shared paths and edge splits. The suffixes "banana", "anana", and "nana" end at leaves, while the shorter ones end at internal nodes because each is a prefix of a longer suffix.',
     },
     id: "suffix-tree-ukkonen",
     name: "Suffix Tree (Ukkonen)",
