@@ -114,26 +114,48 @@ function makeEntities(matrix: bigint[][], currentRow: number, done: boolean): Vi
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ResultantInput | null) ?? {};
-    const f = trim(Array.isArray(task.f) && task.f.length >= 2 && task.f[0] !== 0 ? task.f.slice() : [1, 0, -1]);
-    const g = trim(Array.isArray(task.g) && task.g.length >= 2 && task.g[0] !== 0 ? task.g.slice() : [1, -2]);
+    const f = trim(
+        Array.isArray(task.f) && task.f.length >= 2 && task.f[0] !== 0
+            ? task.f.slice()
+            : [1, 0, -1],
+    );
+    const g = trim(
+        Array.isArray(task.g) && task.g.length >= 2 && task.g[0] !== 0 ? task.g.slice() : [1, -2],
+    );
     const matrix = sylvester(f, g);
 
     yield {
         stepNumber: 0,
         entities: makeEntities(matrix, -1, false),
         edges: [],
-        description: `Built the ${matrix.length}x${matrix.length} Sylvester matrix for degrees ${f.length - 1} and ${g.length - 1}.`,
+        description: `f has degree ${f.length - 1} and g has degree ${g.length - 1}, so the Sylvester matrix is ${matrix.length}x${matrix.length}.`,
         codeLineNumber: 0,
+        layout: "grid",
+        meta: {
+            rows: matrix.length,
+            cols: matrix.length,
+            size: matrix.length,
+            degF: f.length - 1,
+            degG: g.length - 1,
+        },
+    };
+
+    yield {
+        stepNumber: 1,
+        entities: makeEntities(matrix, -1, false),
+        edges: [],
+        description: `Built the ${matrix.length}x${matrix.length} Sylvester matrix from shifted coefficient lists.`,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { rows: matrix.length, cols: matrix.length, size: matrix.length },
     };
 
     for (let r = 0; r < matrix.length; r += 1) {
         yield {
-            stepNumber: r + 1,
+            stepNumber: r + 2,
             entities: makeEntities(matrix, r, false),
             edges: [],
-            description: `Examining row ${r} of the Sylvester matrix before evaluating its determinant.`,
+            description: `Row ${r} holds a shifted copy of the coefficients of ${r < g.length - 1 ? "f" : "g"}.`,
             codeLineNumber: 2,
             layout: "grid",
             meta: { rows: matrix.length, cols: matrix.length, size: matrix.length, row: r },
@@ -142,13 +164,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const resultant = determinant(matrix);
     yield {
-        stepNumber: matrix.length + 1,
+        stepNumber: matrix.length + 2,
         entities: makeEntities(matrix, -1, true),
         edges: [],
-        description: `Done: the determinant is ${resultant.toString()}, so the resultant is ${resultant.toString()}.`,
+        description: `The determinant of the Sylvester matrix is ${resultant.toString()}.`,
         codeLineNumber: 3,
         layout: "grid",
-        meta: { rows: matrix.length, cols: matrix.length, size: matrix.length, resultant: resultant.toString() },
+        meta: {
+            rows: matrix.length,
+            cols: matrix.length,
+            size: matrix.length,
+            resultant: resultant.toString(),
+        },
+    };
+
+    yield {
+        stepNumber: matrix.length + 3,
+        entities: makeEntities(matrix, -1, true),
+        edges: [],
+        description: `Done: the resultant is ${resultant.toString()}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            rows: matrix.length,
+            cols: matrix.length,
+            size: matrix.length,
+            resultant: resultant.toString(),
+        },
     };
 }
 
@@ -166,7 +208,7 @@ const module: AlgorithmModule = {
         "place n shifted rows of f starting at the first column; place m shifted rows of g starting at the first column",
         "compute the determinant of the Sylvester matrix",
         "done: report the determinant as the resultant",
-        ],
+    ],
     education: {
         intuition:
             "The resultant packages the question 'do these two polynomials share a root?' into a single determinant. By stacking shifted copies of the coefficient lists into the Sylvester matrix, the construction encodes the existence of a nontrivial common factor: the determinant vanishes precisely when such a factor exists.",

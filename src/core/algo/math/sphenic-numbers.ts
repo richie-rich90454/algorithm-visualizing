@@ -74,7 +74,9 @@ function makeCells(
             type: "cell" as const,
             label: String(n),
             value: n,
-            state: states.get(n) ?? (sphenic.has(n) ? "sorted" : n === current ? "comparing" : "unvisited"),
+            state:
+                states.get(n) ??
+                (sphenic.has(n) ? "sorted" : n === current ? "comparing" : "unvisited"),
             x: 0,
             y: 0,
             width: 0,
@@ -115,7 +117,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(limit, sphenic, m),
             edges: [],
             description: `Factor ${m} into prime factors.`,
-            codeLineNumber: 1,
+            codeLineNumber: 2,
             layout: "grid",
             meta: { m, count: sphenic.size },
         };
@@ -136,10 +138,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             yield {
                 stepNumber: step,
-                entities: makeCells(limit, sphenic, m, new Map<number, EntityState>([[m, "active"]])),
+                entities: makeCells(
+                    limit,
+                    sphenic,
+                    m,
+                    new Map<number, EntityState>([[m, "active"]]),
+                ),
                 edges: [],
                 description: `${m} is divisible by ${prime}${exponent > 1 ? ` (${exponent} times)` : ""}.`,
-                codeLineNumber: 2,
+                codeLineNumber: 3,
                 layout: "grid",
                 meta: { m, prime, exponent },
             };
@@ -147,10 +154,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             yield {
                 stepNumber: step,
-                entities: makeCells(limit, sphenic, m, new Map<number, EntityState>([[m, "active"]])),
+                entities: makeCells(
+                    limit,
+                    sphenic,
+                    m,
+                    new Map<number, EntityState>([[m, "active"]]),
+                ),
                 edges: [],
                 description: `${m} has ${distinct} distinct prime factor(s) so far.`,
-                codeLineNumber: 3,
+                codeLineNumber: 4,
                 layout: "grid",
                 meta: { m, distinct },
             };
@@ -160,10 +172,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 repeated = true;
                 yield {
                     stepNumber: step,
-                    entities: makeCells(limit, sphenic, m, new Map<number, EntityState>([[m, "error"]])),
+                    entities: makeCells(
+                        limit,
+                        sphenic,
+                        m,
+                        new Map<number, EntityState>([[m, "error"]]),
+                    ),
                     edges: [],
                     description: `${prime} repeats in ${m} – it cannot be sphenic.`,
-                    codeLineNumber: 4,
+                    codeLineNumber: 5,
                     layout: "grid",
                     meta: { m, prime, exponent },
                 };
@@ -175,10 +192,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             sphenic.add(m);
             yield {
                 stepNumber: step,
-                entities: makeCells(limit, sphenic, m, new Map<number, EntityState>([[m, "sorted"]])),
+                entities: makeCells(
+                    limit,
+                    sphenic,
+                    m,
+                    new Map<number, EntityState>([[m, "sorted"]]),
+                ),
                 edges: [],
                 description: `${m} has exactly three distinct prime factors – mark it sphenic.`,
-                codeLineNumber: 5,
+                codeLineNumber: 1,
                 layout: "grid",
                 meta: { m, count: sphenic.size },
             };
@@ -236,11 +258,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "sieve smallest prime factors up to the limit",
+        "mark m when exactly three distinct primes remain",
         "for each number m",
         "divide out its smallest prime factor",
         "count how many distinct primes were removed",
         "reject m when any prime repeats",
-        "mark m when exactly three distinct primes remain",
         "done: report all sphenic numbers",
     ],
 };

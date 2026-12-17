@@ -93,7 +93,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: bars(sequence, candidate),
             edges: [],
             description: `Position ${sequence.length + 1}: try the smallest unused number.`,
-            codeLineNumber: 1,
+            codeLineNumber: 3,
             layout: "array",
             meta: { position: sequence.length + 1, candidate, previous, before },
         };
@@ -108,7 +108,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: bars(sequence, candidate),
                 edges: [],
                 description: `gcd(${candidate}, ${previous}) = ${withPrevious}; it must equal 1.`,
-                codeLineNumber: 2,
+                codeLineNumber: 4,
                 layout: "array",
                 meta: { candidate, previous, gcdPrevious: withPrevious },
             };
@@ -120,7 +120,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: bars(sequence, candidate),
                 edges: [],
                 description: `gcd(${candidate}, ${before}) = ${withBefore}; it must be greater than 1.`,
-                codeLineNumber: 3,
+                codeLineNumber: 5,
                 layout: "array",
                 meta: { candidate, before, gcdBefore: withBefore },
             };
@@ -133,7 +133,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: bars(sequence, candidate),
                 edges: [],
                 description: `Reject ${candidate}; try the next unused number.`,
-                codeLineNumber: 4,
+                codeLineNumber: 6,
                 layout: "array",
                 meta: { candidate, rejected: true },
             };
@@ -148,7 +148,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: bars(sequence),
             edges: [],
             description: `Accept ${candidate}; it is now used.`,
-            codeLineNumber: 5,
+            codeLineNumber: 2,
             layout: "array",
             meta: { candidate, sequence: sequence.slice(), used: used.size },
         };
@@ -159,7 +159,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: bars(sequence),
             edges: [],
             description: `Continue until ${target} terms are present.`,
-            codeLineNumber: 6,
+            codeLineNumber: 1,
             layout: "array",
             meta: { length: sequence.length, target },
         };
@@ -190,13 +190,13 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
+        "otherwise append it and mark it used",
         "start with the sequence [1, 2, 3] and the used set {1, 2, 3}",
+        "repeat until the requested number of terms is reached",
         "for each new position, try the smallest unused candidate",
         "require gcd(candidate, previous term) = 1",
         "require gcd(candidate, term before previous) > 1",
         "if the candidate fails either test, try the next unused number",
-        "otherwise append it and mark it used",
-        "repeat until the requested number of terms is reached",
         "done: return the Yellowstone permutation prefix",
     ],
     education: {

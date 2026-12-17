@@ -120,7 +120,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: bars(terms),
                 edges: [],
                 description: `${previous} has not appeared before, so the next term is 0.`,
-                codeLineNumber: 4,
+                codeLineNumber: 5,
                 layout: "array",
                 meta: { terms: [...terms], position, previous, next, earlier: null },
             };
@@ -147,7 +147,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: bars(terms),
             edges: [],
             description: `Append ${next}; the sequence now has ${terms.length} terms.`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "array",
             meta: { terms: [...terms], position, value: next, distinct: lastSeen.size },
         };
@@ -180,8 +180,8 @@ const module: AlgorithmModule = {
         "for each new position n:",
         "prev ← a[n-1]",
         "if prev was seen earlier at index j: next ← n - 1 - j",
-        "otherwise next ← 0",
         "append next and record its index in the map",
+        "otherwise next ← 0",
         "done: return the first N terms",
     ],
     education: {

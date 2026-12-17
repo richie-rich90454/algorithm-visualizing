@@ -30,7 +30,9 @@ interface ParsedPresentation {
 function parsePresentation(input: unknown): ParsedPresentation {
     const task = (input as { generators?: unknown; relators?: unknown } | null) ?? {};
     const generators = Array.isArray(task.generators)
-        ? task.generators.filter((item): item is string => typeof item === "string" && item.length === 1)
+        ? task.generators.filter(
+              (item): item is string => typeof item === "string" && item.length === 1,
+          )
         : ["a", "b"];
     const relators = Array.isArray(task.relators)
         ? task.relators.filter((item): item is string => typeof item === "string")
@@ -43,7 +45,8 @@ function parsePresentation(input: unknown): ParsedPresentation {
         for (const symbol of relator) {
             const lower = symbol.toLowerCase();
             const index = generators.indexOf(lower);
-            if (index < 0) throw new Error(`relator "${relator}" uses the unknown generator "${symbol}"`);
+            if (index < 0)
+                throw new Error(`relator "${relator}" uses the unknown generator "${symbol}"`);
             word.push(symbol === lower ? 2 * index : 2 * index + 1);
         }
         if (word.length === 0) throw new Error("a relator must not be empty");
@@ -119,7 +122,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ): VisualFrame => {
         const live: number[] = [];
         for (let coset = 0; coset < next; coset += 1) if (find(coset) === coset) live.push(coset);
-        const rows = live.map((coset) => Array.from({ length: columns }, (_, column) => get(coset, column)));
+        const rows = live.map((coset) =>
+            Array.from({ length: columns }, (_, column) => get(coset, column)),
+        );
         const entities: VisualEntity[] = [];
         rows.forEach((row, rowIndex) => {
             row.forEach((value, column) => {
@@ -161,7 +166,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame("Start with coset 1 and an empty table row.", 0);
 
-    const define = function* (coset: number, column: number): Generator<VisualFrame, number, unknown> {
+    const define = function* (
+        coset: number,
+        column: number,
+    ): Generator<VisualFrame, number, unknown> {
         const root = find(coset);
         const created = next;
         next += 1;
@@ -179,7 +187,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return created;
     };
 
-    const coincide = function* (first: number, second: number): Generator<VisualFrame, void, unknown> {
+    const coincide = function* (
+        first: number,
+        second: number,
+    ): Generator<VisualFrame, void, unknown> {
         const queue: Array<[number, number]> = [[first, second]];
         while (queue.length > 0) {
             const pair = queue.pop() as [number, number];
@@ -204,7 +215,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 table[y]![column] = -1;
                 highlightRow = -1;
                 highlightColumn = column;
-                yield frame(`Rewrite column ${column + 1} of the merged row.`, 5, { column });
+                yield frame(`Rewrite column ${column + 1} of the merged row.`, 4, { column });
             }
         }
     };
@@ -252,21 +263,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (capped) break;
         }
         yield frame(
-            changed ? `Pass ${passes} changed the table, so scan again.` : `Pass ${passes} changed nothing, so stop.`,
-            6,
+            changed
+                ? `Pass ${passes} changed the table, so scan again.`
+                : `Pass ${passes} changed nothing, so stop.`,
+            5,
             { passes },
         );
     }
 
     const live: number[] = [];
     for (let coset = 0; coset < next; coset += 1) if (find(coset) === coset) live.push(coset);
-    const finalTable = live.map((coset) => Array.from({ length: columns }, (_, column) => get(coset, column)));
+    const finalTable = live.map((coset) =>
+        Array.from({ length: columns }, (_, column) => get(coset, column)),
+    );
     const complete = finalTable.every((row) => row.every((value) => value !== -1));
     highlightRow = -1;
     highlightColumn = -1;
     yield frame(
         `Done: ${live.length} coset(s); the table is ${complete ? "complete" : "incomplete"}.`,
-        7,
+        6,
         { valid: complete && !capped, capped, passes },
     );
 }
@@ -284,8 +299,7 @@ const module: AlgorithmModule = {
         "for each relator and each starting coset",
         "trace the relator symbol by symbol through the table",
         "when a column is empty, create a new coset and its inverse entry",
-        "if the trace ends at a different coset, merge the two rows",
-        "merging rewrites entries and may trigger more merges",
+        "if the trace ends at a different coset, merge the two rows, rewriting entries (which may trigger more merges)",
         "repeat the scan until no entry changes",
         "done: the number of live rows is the index of the subgroup",
     ],

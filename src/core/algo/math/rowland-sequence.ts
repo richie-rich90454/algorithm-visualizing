@@ -38,14 +38,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let n = 1;
     let step = 0;
 
-    const frame = (line: number, description: string, newest: EntityState = "idle"): VisualFrame => ({
+    const frame = (
+        line: number,
+        description: string,
+        newest: EntityState = "idle",
+    ): VisualFrame => ({
         stepNumber: step,
         entities: bars(terms, newest),
         edges: [],
         description,
         codeLineNumber: line,
         layout: "array",
-        meta: { terms: [...terms], n, difference: terms.length > 1 ? (terms[terms.length - 1] as number) - (terms[terms.length - 2] as number) : 0, primes: [...primes] },
+        meta: {
+            terms: [...terms],
+            n,
+            difference:
+                terms.length > 1
+                    ? (terms[terms.length - 1] as number) - (terms[terms.length - 2] as number)
+                    : 0,
+            primes: [...primes],
+        },
     });
 
     yield frame(0, "Start with a = 7 and n = 1.");
@@ -61,19 +73,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const a = terms[terms.length - 1] as number;
         const g = gcd(n, a);
-        yield frame(3, `gcd(${n}, ${a}) = ${g}.`);
+        yield frame(2, `gcd(${n}, ${a}) = ${g}.`);
         step += 1;
 
         terms.push(a + g);
-        yield frame(4, `${a} + ${g} = ${a + g}.`, "comparing");
+        yield frame(3, `${a} + ${g} = ${a + g}.`, "comparing");
         step += 1;
 
         if (g > 1) primes.push(g);
-        yield frame(5, g === 1 ? "The difference is 1, so no new prime." : `The difference ${g} is prime.`, g > 1 ? "sorted" : "idle");
+        yield frame(
+            4,
+            g === 1 ? "The difference is 1, so no new prime." : `The difference ${g} is prime.`,
+            g > 1 ? "sorted" : "idle",
+        );
         step += 1;
     }
 
-    yield frame(6, `Done: ${terms.length} terms and ${primes.length} prime difference(s): ${primes.join(", ")}.`);
+    yield frame(
+        5,
+        `Done: ${terms.length} terms and ${primes.length} prime difference(s): ${primes.join(", ")}.`,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -111,8 +130,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with a = 7 and n = 1",
         "while fewer than N terms:",
-        "increase n by one",
-        "g = gcd(n, a)",
+        "increase n by one and set g = gcd(n, a)",
         "set a = a + g and append it",
         "record g, which is 1 or a prime",
         "done: return the terms and the primes among the differences",

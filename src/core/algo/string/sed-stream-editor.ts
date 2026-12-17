@@ -251,7 +251,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         pattern = lines[index] as string;
         deleted = false;
         commandIndex = -1;
-        yield frame(1, `Load line ${index + 1} into the pattern space: "${pattern}".`);
+        yield frame(5, `Load line ${index + 1} into the pattern space: "${pattern}".`);
 
         for (let k = 0; k < commands.length; k += 1) {
             const command = commands[k] as Command;
@@ -293,20 +293,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     const regex = new RegExp(command.regex ?? "", command.global ? "g" : "");
                     const before = pattern;
                     pattern = pattern.replace(regex, jsReplacement(command.replacement ?? ""));
-                    yield frame(5, `Substitute: "${before}" becomes "${pattern}".`, {
+                    yield frame(1, `Substitute: "${before}" becomes "${pattern}".`, {
                         regex: command.regex ?? "",
                         replacement: command.replacement ?? "",
                     });
                 } catch {
                     error = `invalid regular expression /${command.regex ?? ""}/`;
-                    yield frame(5, `Substitution failed: ${error}.`);
+                    yield frame(1, `Substitution failed: ${error}.`);
                 }
             } else if (command.op === "p") {
                 output.push(pattern);
-                yield frame(6, `Print the pattern space: "${pattern}".`);
+                yield frame(7, `Print the pattern space: "${pattern}".`);
             } else if (command.op === "d") {
                 deleted = true;
-                yield frame(7, "Delete the pattern space and stop running commands on this line.");
+                yield frame(8, "Delete the pattern space and stop running commands on this line.");
                 break;
             } else {
                 error = `malformed command "${command.raw}"`;
@@ -316,9 +316,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         if (!deleted) {
             output.push(pattern);
-            yield frame(8, `End of line ${index + 1}: append "${pattern}" to the output.`);
+            yield frame(6, `End of line ${index + 1}: append "${pattern}" to the output.`);
         } else {
-            yield frame(8, `End of line ${index + 1}: it was deleted, so nothing is appended.`);
+            yield frame(6, `End of line ${index + 1}: it was deleted, so nothing is appended.`);
         }
     }
 
@@ -335,14 +335,14 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start: read the script and the input lines",
-        "load the next input line into the pattern space",
+        "s: replace every match in the pattern space, honoring the g flag",
         "take the next script command",
         "if it has an address, test it against the line number or the pattern space",
         "if the address does not match, skip the command",
-        "s: replace every match in the pattern space, honoring the g flag",
+        "load the next input line into the pattern space",
+        "at the end of the line, append a surviving pattern space and continue",
         "p: append the pattern space to the output",
         "d: delete the line and stop running commands on it",
-        "at the end of the line, append a surviving pattern space and continue",
         "done: report the output lines",
     ],
     education: {

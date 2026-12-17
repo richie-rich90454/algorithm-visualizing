@@ -171,12 +171,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             lastCommand = command;
             consumed = first.end;
             index += 1;
-            yield frame(`Read command ${command}.`, 1, first);
+            yield frame(`Read command ${command}.`, 5, first);
             step += 1;
         } else {
             if (!lastCommand) break;
             command = lastCommand;
-            yield frame(`No letter, so repeat ${command}.`, 1, first);
+            yield frame(`No letter, so repeat ${command}.`, 5, first);
             step += 1;
         }
 
@@ -197,7 +197,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         yield frame(
             `${upper} needs ${count} number${count === 1 ? "" : "s"}: ${params.join(" ")}.`,
-            2,
+            6,
             lastNumber,
         );
         step += 1;
@@ -215,7 +215,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             yield frame(
                 `Relative ${command}, so add the current point (${x}, ${y}).`,
-                3,
+                8,
                 lastNumber,
             );
             step += 1;
@@ -233,15 +233,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 subpathX = endX;
                 subpathY = endY;
             }
-            yield frame(`${upper} moves the pen to (${endX}, ${endY}).`, 4, lastNumber);
+            yield frame(`${upper} moves the pen to (${endX}, ${endY}).`, 7, lastNumber);
             step += 1;
         } else if (upper === "H") {
             endX = absolute[0]!;
-            yield frame(`H sets x to ${endX} and keeps y = ${y}.`, 4, lastNumber);
+            yield frame(`H sets x to ${endX} and keeps y = ${y}.`, 7, lastNumber);
             step += 1;
         } else if (upper === "V") {
             endY = absolute[0]!;
-            yield frame(`V sets y to ${endY} and keeps x = ${x}.`, 4, lastNumber);
+            yield frame(`V sets y to ${endY} and keeps x = ${x}.`, 7, lastNumber);
             step += 1;
         } else if (upper === "C" || upper === "S" || upper === "Q" || upper === "T") {
             if (upper === "C") {
@@ -267,21 +267,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 endX = absolute[0]!;
                 endY = absolute[1]!;
             }
-            yield frame(`${upper} draws a curve ending at (${endX}, ${endY}).`, 5, lastNumber);
+            yield frame(`${upper} draws a curve ending at (${endX}, ${endY}).`, 2, lastNumber);
             step += 1;
         } else if (upper === "A") {
             endX = absolute[5]!;
             endY = absolute[6]!;
             yield frame(
                 `A draws an arc with radii ${absolute[0]} ${absolute[1]} to (${endX}, ${endY}).`,
-                6,
+                1,
                 lastNumber,
             );
             step += 1;
         } else if (upper === "Z") {
             endX = subpathX;
             endY = subpathY;
-            yield frame(`Z closes the subpath at (${endX}, ${endY}).`, 7, first);
+            yield frame(`Z closes the subpath at (${endX}, ${endY}).`, 3, first);
             step += 1;
         }
 
@@ -289,9 +289,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         x = endX;
         y = endY;
         previousUpper = upper;
-        yield frame(`Append ${command}; the pen is now at (${x}, ${y}).`, 8, lastNumber);
+        yield frame(`Append ${command}; the pen is now at (${x}, ${y}).`, 4, lastNumber);
         step += 1;
-        yield frame(`Continue scanning at token ${index}.`, 9, null);
+        yield frame(`Continue scanning at token ${index}.`, 4, null);
         step += 1;
 
         if (upper === "M") lastCommand = relative ? "l" : "L";
@@ -306,7 +306,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: textEntities(path, null, consumed),
         edges: [],
         description: `Done: ${commands.length} normalized command${commands.length === 1 ? "" : "s"}.`,
-        codeLineNumber: 10,
+        codeLineNumber: 9,
         layout: "text",
         meta: {
             x,
@@ -328,15 +328,14 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with the path text and an empty command list",
+        "for A record an elliptical arc with its flags and endpoint",
+        "for C, S, Q, T record a curve with reflected control points",
+        "for Z close the subpath back to its start point",
+        "append the command, continue from its endpoint, and repeat while tokens remain",
         "read the next command letter, repeating the last command when omitted",
         "read exactly the numbers that command needs",
-        "convert relative coordinates to absolute using the current point",
         "for M, L, H, V move the pen and update the current point",
-        "for C, S, Q, T record a curve with reflected control points",
-        "for A record an elliptical arc with its flags and endpoint",
-        "for Z close the subpath back to its start point",
-        "append the command and continue from its endpoint",
-        "if tokens remain, go back to step 1",
+        "convert relative coordinates to absolute using the current point",
         "done: return the normalized command list",
     ],
     education: {

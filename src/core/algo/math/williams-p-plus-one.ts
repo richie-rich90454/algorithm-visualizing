@@ -77,7 +77,7 @@ function lucasPair(k: bigint, parameter: bigint, mod: bigint): [bigint, bigint] 
     const bits = k.toString(2);
     for (let i = 0; i < bits.length; i += 1) {
         const next0 = (v0 * v0 - 2n + mod) % mod;
-        const next1 = (v0 * v1 - parameter % mod + mod) % mod;
+        const next1 = (v0 * v1 - (parameter % mod) + mod) % mod;
         if (bits[i] === "0") {
             v0 = next0;
             v1 = next1;
@@ -141,26 +141,54 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let p = 3; p < maxParameters + 3; p += 1) {
-        const [v] = lucasPair(exponent, BigInt(p), modulus);
-        const d = gcd(v - 2n, modulus);
-        const asNumber = Number(d);
-        parameters.push(p);
-        gcds.push(asNumber);
-        if (asNumber > 1 && asNumber < n) {
-            factor = asNumber;
-            usedParameter = p;
-            break;
-        }
         yield {
             stepNumber: step,
-            entities: makeBars(gcds, -1),
+            entities: makeBars(gcds.length > 0 ? gcds : [n], -1),
             edges: [],
-            description: `Lucas parameter ${p} gave gcd ${asNumber}; ${asNumber === n ? "the whole number" : "no nontrivial factor"} was found.`,
+            description: `Trying Lucas parameter ${p} with exponent ${exponent.toString()}.`,
             codeLineNumber: 1,
             layout: "array",
             meta: { ...metaBase, parameters: [...parameters], gcds: [...gcds] },
         };
         step += 1;
+
+        const [v] = lucasPair(exponent, BigInt(p), modulus);
+        const d = gcd(v - 2n, modulus);
+        const asNumber = Number(d);
+        parameters.push(p);
+        gcds.push(asNumber);
+        yield {
+            stepNumber: step,
+            entities: makeBars(gcds, -1),
+            edges: [],
+            description: `V_M minus 2 gave gcd ${asNumber} with ${n}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { ...metaBase, parameters: [...parameters], gcds: [...gcds] },
+        };
+        step += 1;
+
+        if (asNumber > 1 && asNumber < n) {
+            factor = asNumber;
+            usedParameter = p;
+            yield {
+                stepNumber: step,
+                entities: makeBars(gcds, gcds.length - 1),
+                edges: [],
+                description: `gcd ${asNumber} lies strictly between 1 and ${n}, so it is a factor; stop.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    ...metaBase,
+                    parameters: [...parameters],
+                    gcds: [...gcds],
+                    factor,
+                    cofactor: n / factor,
+                },
+            };
+            step += 1;
+            break;
+        }
     }
 
     yield {
@@ -168,9 +196,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(gcds, factor ? gcds.length - 1 : -1),
         edges: [],
         description: factor
-            ? `Parameter ${usedParameter} revealed factor ${factor}; the cofactor is ${n / factor}.`
-            : `No factor found with the tested parameters; increase the smoothness bound and retry.`,
-        codeLineNumber: factor ? 2 : 3,
+            ? `Done: parameter ${usedParameter} revealed factor ${factor}; the cofactor is ${n / factor}.`
+            : `Done: no factor found with the tested parameters; increase the smoothness bound and retry.`,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             ...metaBase,
@@ -217,11 +245,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "build M as the least common multiple up to the bound",
-        "for each Lucas parameter P from three upward",
-        "compute V_M of the sequence with Q equal one mod n; otherwise try the next parameter; done: report the factor and cofactor, or failure",
-        "set d to the gcd of V_M minus two and n",
-        "if d is strictly between one and n, report d",
-        ],
+        "choose the next Lucas parameter P",
+        "compute V_M with binary doubling and set d = gcd(V_M - 2, n)",
+        "if 1 < d < n, d is a factor: stop",
+        "done: report the factor and cofactor, or failure",
+    ],
 };
 
 export default module;

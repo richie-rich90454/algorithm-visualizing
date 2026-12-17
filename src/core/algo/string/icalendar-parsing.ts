@@ -111,10 +111,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const stack: string[] = [];
     let lastProperty: Property | null = null;
 
-    const frame = (description: string, codeLineNumber: number, meta: VisualFrame["meta"] = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        codeLineNumber: number,
+        meta: VisualFrame["meta"] = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = [];
         unfolded.forEach((line, index) => {
-            const state: EntityState = index === current ? "comparing" : index < current ? "sorted" : "idle";
+            const state: EntityState =
+                index === current ? "comparing" : index < current ? "sorted" : "idle";
             entities.push(cell(0, index, line, state));
         });
         stack.forEach((name, index) => {
@@ -124,7 +129,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities.push(cell(2, 0, lastProperty.name, "highlight", lastProperty.name));
             entities.push(cell(2, 1, lastProperty.value, "highlight", lastProperty.value));
         }
-        if (entities.length === 0) entities.push(cell(3, 0, `${physical.length} physical lines`, "idle"));
+        if (entities.length === 0)
+            entities.push(cell(3, 0, `${physical.length} physical lines`, "idle"));
         return {
             stepNumber: step,
             entities,
@@ -141,12 +147,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(`Split the text into ${physical.length} physical lines.`, 0, { physical: physical.length });
+    yield frame(`Split the text into ${physical.length} physical lines.`, 0, {
+        physical: physical.length,
+    });
     step += 1;
 
     for (const line of physical) {
         if ((line.startsWith(" ") || line.startsWith("\t")) && unfolded.length > 0) {
-            unfolded[unfolded.length - 1] = `${unfolded[unfolded.length - 1] ?? ""}${line.slice(1)}`;
+            unfolded[unfolded.length - 1] =
+                `${unfolded[unfolded.length - 1] ?? ""}${line.slice(1)}`;
             current = unfolded.length - 1;
             yield frame("A leading space or tab continues the previous line, so join it.", 1);
             step += 1;
@@ -158,7 +167,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let index = 0; index < unfolded.length; index += 1) {
         current = index;
         const line = unfolded[index] ?? "";
-        yield frame(`Take content line ${index + 1}.`, 2);
+        yield frame(`Take content line ${index + 1}.`, 3);
         step += 1;
 
         const colon = valueColon(line);
@@ -167,41 +176,52 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         if (name === "BEGIN") {
             stack.push(colon >= 0 ? line.slice(colon + 1).toUpperCase() : "");
-            yield frame(`BEGIN opens component ${stack[stack.length - 1] ?? ""}.`, 6);
+            yield frame(`BEGIN opens component ${stack[stack.length - 1] ?? ""}.`, 2);
             step += 1;
             continue;
         }
         if (name === "END") {
             const closed = stack.pop() ?? "";
-            yield frame(`END closes component ${closed}.`, 6);
+            yield frame(`END closes component ${closed}.`, 2);
             step += 1;
             continue;
         }
 
-        yield frame(`The property name is ${name}.`, 3);
+        yield frame(`The property name is ${name}.`, 4);
         step += 1;
 
         const parsed = parseLine(line, stack[stack.length - 1] ?? "");
         if (Object.keys(parsed.params).length > 0) {
-            yield frame(`Parse parameters ${Object.entries(parsed.params).map(([k, v]) => `${k}=${v}`).join(", ")}.`, 4);
+            yield frame(
+                `Parse parameters ${Object.entries(parsed.params)
+                    .map(([k, v]) => `${k}=${v}`)
+                    .join(", ")}.`,
+                5,
+            );
             step += 1;
         }
 
-        yield frame(`The value after the first colon is "${parsed.value}".`, 5);
+        yield frame(`The value after the first colon is "${parsed.value}".`, 6);
         step += 1;
 
         properties.push(parsed);
         lastProperty = parsed;
-        yield frame(`Record ${parsed.name} under ${parsed.component || "(none)"}.`, 3, {
+        yield frame(`Record ${parsed.name} under ${parsed.component || "(none)"}.`, 4, {
             name: parsed.name,
             value: parsed.value,
         });
         step += 1;
     }
 
-    yield frame(`Done: parsed ${properties.length} properties into ${new Set(properties.map((p) => p.component)).size} components.`, 7, {
-        summary: properties.map((property) => `${property.component}:${property.name}=${property.value}`).join("|"),
-    });
+    yield frame(
+        `Done: parsed ${properties.length} properties into ${new Set(properties.map((p) => p.component)).size} components.`,
+        7,
+        {
+            summary: properties
+                .map((property) => `${property.component}:${property.name}=${property.value}`)
+                .join("|"),
+        },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -214,12 +234,12 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "lines ← split the text on CRLF, LF, or CR",
-        'join a line into the previous one when it starts with a space or tab',
+        "join a line into the previous one when it starts with a space or tab",
+        "push BEGIN names and pop END names on a component stack",
         "for each unfolded line:",
         'read the property name up to ";" or ":"',
         'parse each ";name=value" parameter',
         'take the text after the first ":" as the value',
-        "push BEGIN names and pop END names on a component stack",
         "done: every property is grouped under its component",
     ],
     education: {

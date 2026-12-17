@@ -193,7 +193,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             pos > skipStart
                 ? `Skip whitespace or a comment up to position ${pos}.`
                 : `Nothing to skip at position ${pos}.`,
-            1,
+            4,
         );
         step += 1;
         if (pos >= sql.length) break;
@@ -215,13 +215,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             }
             token = { type: "string", text: sql.slice(pos, end), start: pos, end };
-            yield frame(pos, end, `Read the string literal ${token.text}.`, 2);
+            yield frame(pos, end, `Read the string literal ${token.text}.`, 1);
             step += 1;
         } else if (isDigit(ch)) {
             let end = pos + 1;
             while (end < sql.length && (isDigit(sql[end] ?? "") || sql[end] === ".")) end += 1;
             token = { type: "number", text: sql.slice(pos, end), start: pos, end };
-            yield frame(pos, end, `Read the number ${token.text}.`, 3);
+            yield frame(pos, end, `Read the number ${token.text}.`, 2);
             step += 1;
         } else if (isWordStart(ch)) {
             let end = pos + 1;
@@ -229,14 +229,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const text = sql.slice(pos, end);
             const type = KEYWORDS.has(text.toUpperCase()) ? "keyword" : "identifier";
             token = { type, text, start: pos, end };
-            yield frame(pos, end, `Read "${text}" as ${type}.`, 4);
+            yield frame(pos, end, `Read "${text}" as ${type}.`, 3);
             step += 1;
         } else {
             const match = OPERATORS.find((op) => sql.startsWith(op, pos));
             const text = match ?? ch;
             const end = pos + text.length;
             token = { type: "operator", text, start: pos, end };
-            yield frame(pos, end, `Read the operator or punctuation "${text}".`, 5);
+            yield frame(pos, end, `Read the operator or punctuation "${text}".`, 6);
             step += 1;
         }
 
@@ -246,7 +246,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             token.start,
             token.end,
             `Append ${token.type} "${token.text}" – ${tokens.length} token(s) so far.`,
-            6,
+            5,
         );
         step += 1;
         yield frame(token.start, token.end, `Advance the cursor to position ${pos}.`, 7);
@@ -293,12 +293,12 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start at position 0 with an empty token list",
-        "skip whitespace and comments",
         "if the next character is a quote, read a string literal with '' escapes",
         "else if it is a digit, read a number",
         "else if it is a letter or underscore, read a word and classify it as keyword or identifier",
-        "else read the longest matching operator or punctuation",
+        "skip whitespace and comments",
         "append the token to the list",
+        "else read the longest matching operator or punctuation",
         "advance the cursor and repeat while text remains",
         "done: return the tokens",
     ],

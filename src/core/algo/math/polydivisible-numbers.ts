@@ -98,7 +98,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             length - 1,
             "visited",
             `Extend ${prefix}; the next length is k = ${k}.`,
-            2,
+            1,
         );
         step += 1;
 
@@ -112,7 +112,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 text.length - 1,
                 "comparing",
                 `Try digit ${digit}: ${next} mod ${k} = ${remainder}.`,
-                1,
+                3,
                 { digit, remainder },
             );
             step += 1;
@@ -123,7 +123,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     text.length - 1,
                     "error",
                     `Prune ${next}; every extension would fail.`,
-                    3,
+                    4,
                     { digit },
                 );
                 step += 1;
@@ -135,7 +135,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 text.length - 1,
                 "visited",
                 `${next} is divisible by ${k}, so keep it.`,
-                4,
+                5,
                 { digit },
             );
             step += 1;
@@ -147,7 +147,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     text.length - 1,
                     "sorted",
                     `Record ${next} as a ${target}-digit result.`,
-                    5,
+                    2,
                     { digit },
                 );
                 step += 1;
@@ -193,11 +193,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with an empty prefix and an empty result list",
-        "for each digit 0..9 to append, form the next number",
         "let k be the length of the new number",
+        "if k equals the target length, record the number as a result",
+        "for each digit 0..9 to append, form the next number",
         "if the new number is not divisible by k, prune this branch",
         "otherwise keep the prefix and continue deeper",
-        "if k equals the target length, record the number as a result",
         "stop once enough results are collected, else return to the caller",
         "done: return the collected polydivisible numbers",
     ],

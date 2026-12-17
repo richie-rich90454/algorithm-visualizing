@@ -91,7 +91,13 @@ function makeNode(
 }
 
 /** Insert one suffix, splitting edges as needed; return ids of new nodes. */
-function insert(root: STNode, text: string, suffixStart: number, nodes: STNode[], nextId: { value: number }): number[] {
+function insert(
+    root: STNode,
+    text: string,
+    suffixStart: number,
+    nodes: STNode[],
+    nextId: { value: number },
+): number[] {
     const created: number[] = [];
     let node = root;
     let pos = suffixStart;
@@ -99,14 +105,26 @@ function insert(root: STNode, text: string, suffixStart: number, nodes: STNode[]
         const ch = text[pos] as string;
         const child = node.children.get(ch);
         if (!child) {
-            const leaf = makeNode(nextId.value++, pos, text.length, node.id, suffixStart, text.slice(pos, text.length), nodes);
+            const leaf = makeNode(
+                nextId.value++,
+                pos,
+                text.length,
+                node.id,
+                suffixStart,
+                text.slice(pos, text.length),
+                nodes,
+            );
             node.children.set(ch, leaf);
             created.push(leaf.id);
             return created;
         }
         const edgeLen = child.end - child.start;
         let matched = 0;
-        while (matched < edgeLen && pos + matched < text.length && text[child.start + matched] === text[pos + matched]) {
+        while (
+            matched < edgeLen &&
+            pos + matched < text.length &&
+            text[child.start + matched] === text[pos + matched]
+        ) {
             matched += 1;
         }
         if (matched === edgeLen) {
@@ -114,14 +132,30 @@ function insert(root: STNode, text: string, suffixStart: number, nodes: STNode[]
             pos += edgeLen;
             continue;
         }
-        const split = makeNode(nextId.value++, child.start, child.start + matched, node.id, -1, text.slice(child.start, child.start + matched), nodes);
+        const split = makeNode(
+            nextId.value++,
+            child.start,
+            child.start + matched,
+            node.id,
+            -1,
+            text.slice(child.start, child.start + matched),
+            nodes,
+        );
         created.push(split.id);
         child.start += matched;
         child.parent = split.id;
         child.label = text.slice(child.start, child.end);
         split.children.set(text[child.start] as string, child);
         node.children.set(ch, split);
-        const leaf = makeNode(nextId.value++, pos + matched, text.length, split.id, suffixStart, text.slice(pos + matched, text.length), nodes);
+        const leaf = makeNode(
+            nextId.value++,
+            pos + matched,
+            text.length,
+            split.id,
+            suffixStart,
+            text.slice(pos + matched, text.length),
+            nodes,
+        );
         split.children.set(text[pos + matched] as string, leaf);
         created.push(leaf.id);
         return created;
@@ -140,7 +174,11 @@ function findLocus(root: STNode, text: string, value: string): STNode | null {
         }
         const edgeLen = child.end - child.start;
         let matched = 0;
-        while (matched < edgeLen && i + matched < value.length && text[child.start + matched] === value[i + matched]) {
+        while (
+            matched < edgeLen &&
+            i + matched < value.length &&
+            text[child.start + matched] === value[i + matched]
+        ) {
             matched += 1;
         }
         if (matched < edgeLen) {
@@ -174,7 +212,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const nextId = { value: 1 };
     const snapshots: Snap[] = [];
 
-    const capture = (newIds: number[], showLinks: boolean, description: string, line: number): void => {
+    const capture = (
+        newIds: number[],
+        showLinks: boolean,
+        description: string,
+        line: number,
+    ): void => {
         const records: NodeSnap[] = nodes.map((node) => ({
             id: node.id,
             parent: node.parent,
@@ -188,14 +231,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         snapshots.push({ nodes: records, newIds: [...newIds], showLinks, description, line });
     };
 
-    capture([], false, `Weiner construction for "${raw}": start with an empty tree (right-to-left).`, 0);
+    capture(
+        [],
+        false,
+        `Weiner construction for "${raw}": start with an empty tree (right-to-left).`,
+        0,
+    );
+    capture(
+        [],
+        false,
+        `Append the sentinel ${JSON.stringify(SENTINEL)} so every suffix ends at a leaf.`,
+        1,
+    );
 
     for (let i = text.length - 1; i >= 0; i -= 1) {
         const created = insert(root, text, i, nodes, nextId);
-        capture(created, false, `Insert suffix starting at ${i === text.length - 1 ? "the sentinel" : i}; split edges and add ${created.length} node(s).`, 2);
+        capture(
+            created,
+            false,
+            `Insert suffix starting at ${i === text.length - 1 ? "the sentinel" : i}; split edges and add ${created.length} node(s).`,
+            2,
+        );
     }
 
     annotate(root);
+    capture([], false, "Label each node by the string spelled from the root.", 3);
     for (const node of nodes) {
         if (node.id === root.id || node.children.size === 0) {
             continue;
@@ -203,11 +263,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const locus = findLocus(root, text, node.string.slice(1));
         node.suffixLink = locus ? locus.id : root.id;
     }
-    capture([], true, "Weiner suffix links now point from each internal node to its label without the first character.", 5);
+    capture(
+        [],
+        true,
+        "Weiner suffix links now point from each internal node to its label without the first character.",
+        4,
+    );
 
     const suffixArray: number[] = [];
     const collect = (node: STNode): void => {
-        const children = [...node.children.values()].sort((a, b) => (a.label[0] as string).localeCompare(b.label[0] as string));
+        const children = [...node.children.values()].sort((a, b) =>
+            (a.label[0] as string).localeCompare(b.label[0] as string),
+        );
         for (const child of children) {
             if (child.children.size === 0) {
                 suffixArray.push(child.suffixStart);
@@ -217,6 +284,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     };
     collect(root);
+    capture(
+        [],
+        true,
+        `Collect leaves in lexicographic order for the suffix array [${suffixArray.join(", ")}].`,
+        5,
+    );
 
     let step = 0;
     const frameFor = (snap: Snap): VisualFrame => {
@@ -243,7 +316,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities.push({
                 id: `node-${node.id}`,
                 type: "node",
-                label: node.isRoot ? "root" : node.label.length > 6 ? `${node.label.slice(0, 5)}...` : node.label,
+                label: node.isRoot
+                    ? "root"
+                    : node.label.length > 6
+                      ? `${node.label.slice(0, 5)}...`
+                      : node.label,
                 value: node.label,
                 state,
                 x: 0,
@@ -331,11 +408,11 @@ const module: AlgorithmModule = {
     pseudocode: [
         "create a root node and an empty tree",
         "append a unique sentinel to the text",
-        "for suffix starts from last to first",
-        "walk down from the root matching the suffix",
-        "split an edge at the first mismatch and add a leaf",
-        "after all insertions label each node by its path string; link each internal node to the locus minus its first character; collect leaves in lexicographic order for the suffix array; report the tree and its suffix links",
-        ],
+        "for suffix starts from last to first: walk from the root, split at the first mismatch, and add a leaf",
+        "label each node by its path string",
+        "link each internal node to the locus of its label minus the first character",
+        "collect leaves in lexicographic order for the suffix array and report the tree",
+    ],
 };
 
 export default module;
