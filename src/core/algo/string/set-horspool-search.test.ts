@@ -13,6 +13,12 @@ describe("Set Horspool", () => {
         expect(Array.isArray((f.value as unknown as { entities: unknown }).entities)).toBe(true);
     });
 
+    it("reports every pattern occurrence with its position", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        const final = frames[frames.length - 1] as { meta: Record<string, unknown> };
+        expect(final.meta["hits"]).toEqual(["ab@0", "ab@2", "bc@3", "ab@5"]);
+    });
+
     it("finishes and the generator terminates cleanly", () => {
         const g = mod.run(mod.defaultInput);
         let n = 0;

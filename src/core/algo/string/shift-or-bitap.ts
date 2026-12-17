@@ -45,24 +45,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
         return;
     }
-    const mask = new Map<string, number>();
+    const mask = new Map<string, bigint>();
     for (const ch of new Set((text + pat).split(""))) {
-        let bits = 0;
-        for (let i = 0; i < m; i += 1) if (pat[i] !== ch) bits |= 1 << i;
+        let bits = 0n;
+        for (let i = 0; i < m; i += 1) if (pat[i] !== ch) bits |= 1n << BigInt(i);
         mask.set(ch, bits);
     }
     yield F(tx(text), `Bitmasks built for m=${m}.`, 1, { comparisons: 0 });
     step += 1;
     const matches: number[] = [];
     let comparisons = 0;
-    let D = ~0;
-    const all = (1 << m) - 1;
+    let D = -1n;
+    const all = (1n << BigInt(m)) - 1n;
+    const top = 1n << BigInt(m - 1);
+    let shown = 0;
     for (let i = 0; i < text.length; i += 1) {
-        D = ((D << 1) | 1) & (mask.get(text[i] as string) ?? all) & ((1 << m) - 1 || -1);
+        D = ((D << 1n) | (mask.get(text[i] as string) ?? all)) & all;
         comparisons += 1;
-        const hit = (D & (1 << (m - 1))) === 0;
+        const hit = (D & top) === 0n;
         if (hit) matches.push(i - m + 1);
-        if (i < 6 || hit) {
+        if ((i < 6 || hit) && shown < 12) {
+            shown += 1;
             const s = new Map<number, EntityState>([[i, hit ? "path" : "comparing"]]);
             yield F(
                 tx(text, s),
@@ -74,7 +77,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
             step += 1;
         }
-        if (step > 11) break;
     }
     const fin = new Map<number, EntityState>();
     for (const s0 of matches) for (let k = s0; k < s0 + m; k += 1) fin.set(k, "sorted");
@@ -82,7 +84,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         tx(text, fin),
         matches.length
             ? `"${pat}" found at ${matches.join(", ")}.`
-            : `${pat}" does not occur in the text."`,
+            : `"${pat}" does not occur in the text.`,
         3,
         { comparisons, matches },
     );
