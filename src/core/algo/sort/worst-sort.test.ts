@@ -30,7 +30,16 @@ function checkFrames(frames: VisualFrame[], n: number): void {
 
 describe("WorstSort", () => {
     it("sorts with an independent oracle and preserves the multiset", () => {
-        for (const values of [[6, 2, 5, 1, 4, 3], [2, 1], [3, 1, 2], [4, 3, 2, 1], [3, 3, 1, 2], [1, 2, 3], [7], []]) {
+        for (const values of [
+            [6, 2, 5, 1, 4, 3],
+            [2, 1],
+            [3, 1, 2],
+            [4, 3, 2, 1],
+            [3, 3, 1, 2],
+            [1, 2, 3],
+            [7],
+            [],
+        ]) {
             const before = [...values];
             const frames = collect(values);
             checkFrames(frames, values.length);
@@ -42,7 +51,9 @@ describe("WorstSort", () => {
 
     it("references every pseudocode line on the default input", () => {
         const frames = collect(mod.defaultInput);
-        const referenced = [...new Set(frames.map((frame) => frame.codeLineNumber ?? -1))].sort((a, b) => a - b);
+        const referenced = [...new Set(frames.map((frame) => frame.codeLineNumber ?? -1))].sort(
+            (a, b) => a - b,
+        );
         expect(referenced).toEqual((mod.pseudocode ?? []).map((_, index) => index));
     });
 

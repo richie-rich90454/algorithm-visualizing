@@ -132,7 +132,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Indexed ${documents.length} documents into ${terms.length} unique terms; matrix of term by document is ready.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { ...commonMeta, postings: terms.map((t) => `${t}:[${(postings.get(t) ?? []).join(",")}]`) },
+        meta: {
+            ...commonMeta,
+            postings: terms.map((t) => `${t}:[${(postings.get(t) ?? []).join(",")}]`),
+        },
     };
 
     let step = 1;
@@ -142,12 +145,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: cells(d, "", []),
             edges: [],
             description: `Tokenized document ${d}: "${(documents[d] ?? "").slice(0, 40)}" and added its terms to the postings.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { ...commonMeta, buildingDoc: d },
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: cells(-1, "", []),
+        edges: [],
+        description: `Postings built for ${terms.length} term(s); lists are sorted by document id.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { ...commonMeta },
+    };
+    step += 1;
 
     for (const term of queryTerms) {
         yield {
@@ -155,7 +169,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: cells(-1, term, []),
             edges: [],
             description: `Query term "${term}" has postings [${(postings.get(term) ?? []).join(",")}].`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { ...commonMeta, activeTerm: term },
         };
@@ -164,7 +178,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const lists = queryTerms.map((term) => postings.get(term) ?? []);
     let matches = lists[0] ?? [];
-    for (let i = 1; i < lists.length; i += 1) matches = merge(matches, lists[i] ?? [], operator === "AND");
+    for (let i = 1; i < lists.length; i += 1)
+        matches = merge(matches, lists[i] ?? [], operator === "AND");
     if (queryTerms.length === 0) matches = [];
 
     yield {
@@ -172,7 +187,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(-1, "", matches),
         edges: [],
         description: `${operator} query "${query}" matches document(s) [${matches.join(",")}] after merging ${queryTerms.length} postings list(s).`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ...commonMeta, matches },
     };
@@ -221,11 +236,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with an empty term to postings map",
-        "for each document tokenize its text into words",
-        "append the document id to each unique word's postings",
+        "for each document tokenize its text and append the id to each unique word's postings",
         "sort the postings lists by document id",
-        "for a query fetch the postings of each term",
-        "merge the lists by intersection for AND or union for OR",
+        "for a query fetch each term's postings and merge by intersection or union",
         "done: report the matching document ids",
     ],
 };

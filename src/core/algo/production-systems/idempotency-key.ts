@@ -65,15 +65,19 @@ function makeCells(
 /** The idempotency-key generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const requests: Request[] = Array.isArray(task.requests) && task.requests.length > 0
-        ? task.requests.map((r) => ({ key: String(r?.key ?? ""), value: Number(r?.value ?? 0) }))
-        : [
-            { key: "order-1", value: 100 },
-            { key: "order-2", value: 250 },
-            { key: "order-1", value: 100 },
-            { key: "order-3", value: 75 },
-            { key: "order-2", value: 250 },
-        ];
+    const requests: Request[] =
+        Array.isArray(task.requests) && task.requests.length > 0
+            ? task.requests.map((r) => ({
+                  key: String(r?.key ?? ""),
+                  value: Number(r?.value ?? 0),
+              }))
+            : [
+                  { key: "order-1", value: 100 },
+                  { key: "order-2", value: 250 },
+                  { key: "order-1", value: 100 },
+                  { key: "order-3", value: 75 },
+                  { key: "order-2", value: 250 },
+              ];
     const cache = new Map<string, number>();
     const actions: Array<string | null> = requests.map(() => null);
     const results: Array<number | null> = requests.map(() => null);
@@ -116,7 +120,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(requests, actions, results, i),
             edges: [],
             description: `Request ${i} key ${request.key}: ${actions[i]} with result ${results[i]}.`,
-            codeLineNumber: actions[i] === "dedup" ? 4 : 2,
+            codeLineNumber:
+                i === 0 ? 1 : i === requests.length - 1 ? 4 : actions[i] === "dedup" ? 3 : 2,
             layout: "grid",
             meta: summary(),
         };
@@ -129,7 +134,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(requests, actions, results, requests.length),
         edges: [],
         description: `Done: executed ${final.executed} request(s), deduplicated ${final.deduped} repeat(s).`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "grid",
         meta: final,
     };
@@ -178,8 +183,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with an empty key to result cache",
         "for each incoming request with a key",
-        "if the key is already in the cache",
-        "return the cached result without executing",
+        "if the key is already in the cache, return the cached result without executing",
         "otherwise execute the request and store its result",
         "record whether this request executed or was deduplicated",
         "done: report the executed and deduplicated counts",

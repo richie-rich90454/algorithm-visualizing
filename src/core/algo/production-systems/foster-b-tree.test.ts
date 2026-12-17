@@ -23,7 +23,13 @@ function validate(tree: FosterNode, order: number, expected: number[]): void {
     const max = order - 1;
     const min = Math.ceil(order / 2) - 1;
     const leafDepths = new Set<number>();
-    const walk = (node: FosterNode, depth: number, lower: number, upper: number, isRoot: boolean): void => {
+    const walk = (
+        node: FosterNode,
+        depth: number,
+        lower: number,
+        upper: number,
+        isRoot: boolean,
+    ): void => {
         expect(node.keys.length).toBeLessThanOrEqual(max);
         if (!isRoot) {
             expect(node.keys.length).toBeGreaterThanOrEqual(min);
@@ -43,7 +49,13 @@ function validate(tree: FosterNode, order: number, expected: number[]): void {
         }
         expect(node.children.length).toBe(node.keys.length + 1);
         node.children.forEach((child, index) => {
-            walk(child, depth + 1, index === 0 ? lower : node.keys[index - 1]!, index === node.keys.length ? upper : node.keys[index]!, false);
+            walk(
+                child,
+                depth + 1,
+                index === 0 ? lower : node.keys[index - 1]!,
+                index === node.keys.length ? upper : node.keys[index]!,
+                false,
+            );
         });
     };
     walk(tree, 0, Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY, true);
@@ -69,7 +81,12 @@ function checkFrames(frames: VisualFrame[]): void {
             const parentId = String(entity.metadata["parentId"]);
             if (parentId !== "root") {
                 expect(ids.has(`node-${parentId}`)).toBe(true);
-                expect(frame.edges.some((edge) => edge.targetId === entity.id && edge.sourceId === `node-${parentId}`)).toBe(true);
+                expect(
+                    frame.edges.some(
+                        (edge) =>
+                            edge.targetId === entity.id && edge.sourceId === `node-${parentId}`,
+                    ),
+                ).toBe(true);
             }
         }
     });

@@ -30,7 +30,8 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 function buildEntities(values: number[], width: number, activeBucket: number): VisualEntity[] {
     return values.map((value, col) => {
         const bucket = Math.floor(col / width);
-        const state: EntityState = bucket === activeBucket ? "active" : bucket < activeBucket ? "visited" : "idle";
+        const state: EntityState =
+            bucket === activeBucket ? "active" : bucket < activeBucket ? "visited" : "idle";
         return {
             id: `v-${col}`,
             type: "cell" as const,
@@ -48,7 +49,9 @@ function buildEntities(values: number[], width: number, activeBucket: number): V
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[]; window?: number } | null) ?? {};
-    const values: number[] = Array.isArray(task.values) ? task.values : [2, 4, 1, 3, 5, 2, 6, 1, 4, 3, 2, 5];
+    const values: number[] = Array.isArray(task.values)
+        ? task.values
+        : [2, 4, 1, 3, 5, 2, 6, 1, 4, 3, 2, 5];
     const width = Math.max(1, Math.floor(task.window ?? 4));
     const bucketCount = Math.ceil(values.length / width);
     const buckets: number[][] = Array.from({ length: bucketCount }, () => []);
@@ -62,7 +65,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Partitioning ${values.length} value(s) into tumbling buckets of size ${width}.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 1, cols: values.length, window: width, buckets: [], totals: [], phase: "start" },
+        meta: {
+            rows: 1,
+            cols: values.length,
+            window: width,
+            buckets: [],
+            totals: [],
+            phase: "start",
+        },
     };
 
     for (let col = 0; col < values.length; col += 1) {
@@ -78,7 +88,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: boundary
                 ? `Bucket ${bucketIndex} closed with ${bucket?.length ?? 0} value(s), total ${totals[totals.length - 1] ?? 0}.`
                 : `Value ${values[col]} enters bucket ${bucketIndex}.`,
-            codeLineNumber: boundary ? 4 : 2,
+            codeLineNumber: boundary ? 2 : 1,
             layout: "grid",
             meta: {
                 rows: 1,
@@ -97,8 +107,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step++,
         entities: buildEntities(values, width, -1),
         edges: [],
+        description: `Final bucket closed; totals: ${totals.join(", ")}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { rows: 1, cols: values.length, window: width, buckets, totals, phase: "close" },
+    };
+
+    yield {
+        stepNumber: step++,
+        entities: buildEntities(values, width, -1),
+        edges: [],
         description: `Formed ${bucketCount} tumbling bucket(s); totals: ${totals.join(", ")}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { rows: 1, cols: values.length, window: width, buckets, totals, phase: "done" },
     };
@@ -138,9 +158,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the values and the tumbling window size",
-        "create an empty bucket for each group of window positions",
-        "for each value at position i",
-        "place it in bucket floor(i divided by window size)",
+        "create an empty bucket per window group and place each value in floor(i / size)",
         "when a bucket fills, compute and publish its total",
         "close the final partial bucket at the end",
         "done: return every bucket and its total",

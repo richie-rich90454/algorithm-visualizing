@@ -59,20 +59,34 @@ function makeCells(
             y: 0,
             width: 0,
             height: 0,
-            metadata: { row: 0, col: index, baseOffset: segment.baseOffset, sizeBytes: segment.sizeBytes, age: now - segment.maxTimestamp },
+            metadata: {
+                row: 0,
+                col: index,
+                baseOffset: segment.baseOffset,
+                sizeBytes: segment.sizeBytes,
+                age: now - segment.maxTimestamp,
+            },
         };
     });
 }
 
 /** The Kafka retention generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { segments?: Segment[]; retentionBytes?: number; retentionMs?: number; now?: number } | null) ?? {};
-    const raw = Array.isArray(task.segments) ? task.segments : [
-        { baseOffset: 0, sizeBytes: 300, maxTimestamp: 1000 },
-        { baseOffset: 10, sizeBytes: 400, maxTimestamp: 4000 },
-        { baseOffset: 20, sizeBytes: 350, maxTimestamp: 6000 },
-        { baseOffset: 30, sizeBytes: 400, maxTimestamp: 9000 },
-    ];
+    const task =
+        (input as {
+            segments?: Segment[];
+            retentionBytes?: number;
+            retentionMs?: number;
+            now?: number;
+        } | null) ?? {};
+    const raw = Array.isArray(task.segments)
+        ? task.segments
+        : [
+              { baseOffset: 0, sizeBytes: 300, maxTimestamp: 1000 },
+              { baseOffset: 10, sizeBytes: 400, maxTimestamp: 4000 },
+              { baseOffset: 20, sizeBytes: 350, maxTimestamp: 6000 },
+              { baseOffset: 30, sizeBytes: 400, maxTimestamp: 9000 },
+          ];
     const segments = raw
         .map((segment) => ({
             baseOffset: Math.floor(Number(segment.baseOffset)) || 0,
@@ -100,8 +114,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         baseOffsets: segments.map((segment) => segment.baseOffset),
         sizes: segments.map((segment) => segment.sizeBytes),
         ages: segments.map((segment) => now - segment.maxTimestamp),
-        keptOffsets: segments.filter((_, index) => !deleted.has(index)).map((segment) => segment.baseOffset),
-        deletedOffsets: segments.filter((_, index) => deleted.has(index)).map((segment) => segment.baseOffset),
+        keptOffsets: segments
+            .filter((_, index) => !deleted.has(index))
+            .map((segment) => segment.baseOffset),
+        deletedOffsets: segments
+            .filter((_, index) => deleted.has(index))
+            .map((segment) => segment.baseOffset),
         reasons: [...reasons],
         totalSizeBefore: segments.reduce((sum, segment) => sum + segment.sizeBytes, 0),
         totalSize,
@@ -118,6 +136,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: buildMeta("setup", -1),
     };
     let step = 1;
+    let timeDeletes = 0;
 
     for (let i = 0; i < segments.length; i += 1) {
         const segment = segments[i];
@@ -126,18 +145,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         deleted.add(i);
         totalSize -= segment.sizeBytes;
-        reasons.push(`delete ${segment.baseOffset}: age ${now - segment.maxTimestamp} exceeds retention`);
+        reasons.push(
+            `delete ${segment.baseOffset}: age ${now - segment.maxTimestamp} exceeds retention`,
+        );
         yield {
             stepNumber: step,
             entities: makeCells(segments, now, deleted, i, false),
             edges: [],
             description: `Time retention: segment ${segment.baseOffset} has newest record at ${segment.maxTimestamp}, older than cutoff ${cutoff}; delete it.`,
-            codeLineNumber: 2,
+            codeLineNumber: timeDeletes === 0 ? 1 : 2,
             layout: "grid",
             meta: buildMeta("time-retention", i),
         };
         step += 1;
+        timeDeletes += 1;
     }
+
+    let sizeDeletes = 0;
 
     for (let i = 0; i < segments.length; i += 1) {
         if (deleted.has(i)) {
@@ -158,19 +182,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(segments, now, deleted, i, false),
             edges: [],
             description: `Size retention: log uses ${totalSize + segment.sizeBytes} byte(s), above budget ${retentionBytes}; delete oldest remaining segment ${segment.baseOffset}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "grid",
             meta: buildMeta("size-retention", i),
         };
         step += 1;
+        sizeDeletes += 1;
     }
 
     yield {
         stepNumber: step,
         entities: makeCells(segments, now, deleted, -1, true),
         edges: [],
-        description: `Retention complete: kept offsets [${segments.filter((_, i) => !deleted.has(i)).map((s) => s.baseOffset).join(", ")}], ${totalSize} byte(s) remaining.`,
-        codeLineNumber: 5,
+        description: `Retention complete: kept offsets [${segments
+            .filter((_, i) => !deleted.has(i))
+            .map((s) => s.baseOffset)
+            .join(", ")}], ${totalSize} byte(s) remaining.`,
+        codeLineNumber: 4,
         layout: "grid",
         meta: buildMeta("done", -1),
     };
@@ -223,8 +251,7 @@ const module: AlgorithmModule = {
         "sort segments by base offset and sum their sizes",
         "for each segment whose newest record is older than the cutoff",
         "delete the segment and subtract its size",
-        "while the log exceeds the byte budget",
-        "delete the oldest remaining segment and subtract its size",
+        "while the log exceeds the byte budget, delete the oldest remaining segment and subtract its size",
         "done: report the kept segments and final total size",
     ],
 };

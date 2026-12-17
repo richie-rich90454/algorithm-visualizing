@@ -78,9 +78,8 @@ function makeChars(
 /** The LZ4-style compression generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { text?: string; minMatch?: number } | null) ?? {};
-    const text = typeof task.text === "string" && task.text.length > 0
-        ? task.text
-        : "abcabcabcabcabcabc";
+    const text =
+        typeof task.text === "string" && task.text.length > 0 ? task.text : "abcabcabcabcabcabc";
     const chars = [...text];
     const n = chars.length;
     const minMatch = Math.min(8, Math.max(3, Math.floor(Number(task.minMatch ?? 4)) || 4));
@@ -91,11 +90,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let matches = 0;
     let encodedSize = 0;
 
-    const tokenStrings = (): string[] => tokens.map((token) => token.match
-        ? `M:${token.offset}:${token.length}`
-        : `L:${token.char}`);
+    const tokenStrings = (): string[] =>
+        tokens.map((token) =>
+            token.match ? `M:${token.offset}:${token.length}` : `L:${token.char}`,
+        );
 
-    const buildMeta = (phase: string, position: number, matchStart: number, matchLength: number) => ({
+    const buildMeta = (
+        phase: string,
+        position: number,
+        matchStart: number,
+        matchLength: number,
+    ) => ({
         phase,
         text,
         length: n,
@@ -148,7 +153,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: makeChars(text, i, i, length, false),
                     edges: [],
                     description: `Match at position ${i}: copy ${length} symbol(s) from ${offset} position(s) back instead of storing literals.`,
-                    codeLineNumber: 3,
+                    codeLineNumber: step === 1 ? 1 : 2,
                     layout: "text",
                     meta: buildMeta("match", i, i, length),
                 };
@@ -173,7 +178,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeChars(text, i, -1, 0, false),
             edges: [],
             description: `Literal at position ${i}: emit '${char}'.`,
-            codeLineNumber: 5,
+            codeLineNumber: step === 1 ? 1 : 3,
             layout: "text",
             meta: buildMeta("literal", i, -1, 0),
         };
@@ -186,7 +191,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeChars(text, n, -1, 0, true),
         edges: [],
         description: `Compressed ${n} symbol(s) into ${tokens.length} token(s): ${literals} literal(s), ${matches} match(es). Decoding reproduces the input exactly.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "text",
         meta: buildMeta("done", n, -1, 0),
     };
@@ -226,12 +231,10 @@ const module: AlgorithmModule = {
     visualType: "text",
     run,
     pseudocode: [
-        "initialize an empty hash table of four-symbol keys",
-        "for each position in the input",
+        "initialize an empty hash table of four-symbol keys; for each input position",
         "look up the current four-symbol key in the table",
         "if a recent earlier position exists, emit an offset and length match",
-        "otherwise emit the current symbol as a literal",
-        "record the current position for the four-symbol key",
+        "otherwise emit the current symbol as a literal and record its key",
         "done: report the token stream and its encoded size",
     ],
 };

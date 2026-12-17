@@ -104,9 +104,10 @@ function makeCells(words: string[], entries: FrontEntry[], activeRow: number): V
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { words?: string[] } | null) ?? {};
-    const words = Array.isArray(task.words) && task.words.length > 0
-        ? [...task.words]
-        : ["cat", "catalog", "category", "cater", "dog", "dogma", "door", "doors"];
+    const words =
+        Array.isArray(task.words) && task.words.length > 0
+            ? [...task.words]
+            : ["cat", "catalog", "category", "cater", "dog", "dogma", "door", "doors"];
     const entries = frontCode(words);
 
     let step = 0;
@@ -128,7 +129,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(words, entries.slice(0, row + 1), row),
             edges: [],
             description: `Term ${row}: "${words[row]}" shares ${entry.prefix} char(s) with the previous term; store suffix "${entry.suffix}".`,
-            codeLineNumber: entry.prefix > 0 ? 2 : 3,
+            codeLineNumber: row === 0 ? 1 : entry.prefix > 0 ? 2 : 3,
             layout: "grid",
             meta: {
                 rows: words.length,
@@ -148,7 +149,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(words, entries, -1),
         edges: [],
         description: `Stored ${storedChars} suffix character(s) instead of ${originalChars}; decoding restores all ${words.length} terms.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: words.length,
@@ -191,15 +192,16 @@ const module: AlgorithmModule = {
     name: "Front Coding Compression",
     category: "production-systems",
     complexity: { time: "O(total characters)", space: "O(total characters)" },
-    defaultInput: { words: ["cat", "catalog", "category", "cater", "dog", "dogma", "door", "doors"] },
+    defaultInput: {
+        words: ["cat", "catalog", "category", "cater", "dog", "dogma", "door", "doors"],
+    },
     visualType: "grid",
     run,
     pseudocode: [
         "start with an empty encoded list and an empty previous word",
         "for each word in the sorted list",
         "count the prefix shared with the previous word",
-        "store that count and the remaining suffix",
-        "set the previous word to the current word",
+        "store that count and the remaining suffix, then set the previous word to the current word",
         "done: report the encoded entries and verify decoding",
     ],
 };

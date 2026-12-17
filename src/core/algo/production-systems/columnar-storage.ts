@@ -33,22 +33,32 @@ type Predicate = { column: string; op: ">" | "<" | "=" | ">=" | "<="; value: num
 
 function compare(value: number, op: Predicate["op"], bound: number): boolean {
     switch (op) {
-        case ">": return value > bound;
-        case "<": return value < bound;
-        case "=": return value === bound;
-        case ">=": return value >= bound;
-        case "<=": return value <= bound;
+        case ">":
+            return value > bound;
+        case "<":
+            return value < bound;
+        case "=":
+            return value === bound;
+        case ">=":
+            return value >= bound;
+        case "<=":
+            return value <= bound;
     }
 }
 
 /** True when no value in the interval [min, max] can satisfy the predicate. */
 function zonePrunes(min: number, max: number, op: Predicate["op"], bound: number): boolean {
     switch (op) {
-        case ">": return max <= bound;
-        case ">=": return max < bound;
-        case "<": return min >= bound;
-        case "<=": return min > bound;
-        case "=": return min > bound || max < bound;
+        case ">":
+            return max <= bound;
+        case ">=":
+            return max < bound;
+        case "<":
+            return min >= bound;
+        case "<=":
+            return min > bound;
+        case "=":
+            return min > bound || max < bound;
     }
 }
 
@@ -93,18 +103,25 @@ function makeCells(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        rows?: Array<Record<string, Cell>>;
-        rowGroupSize?: number;
-        predicate?: Predicate;
-    } | null) ?? {};
+    const task =
+        (input as {
+            rows?: Array<Record<string, Cell>>;
+            rowGroupSize?: number;
+            predicate?: Predicate;
+        } | null) ?? {};
     const fallback: Array<Record<string, Cell>> = [
-        { id: 1, region: 3, sales: 120 }, { id: 2, region: 1, sales: 95 },
-        { id: 3, region: 2, sales: 80 }, { id: 4, region: 3, sales: 110 },
-        { id: 5, region: 1, sales: 175 }, { id: 6, region: 2, sales: 260 },
-        { id: 7, region: 3, sales: 140 }, { id: 8, region: 1, sales: 290 },
-        { id: 9, region: 2, sales: 110 }, { id: 10, region: 3, sales: 240 },
-        { id: 11, region: 1, sales: 80 }, { id: 12, region: 2, sales: 310 },
+        { id: 1, region: 3, sales: 120 },
+        { id: 2, region: 1, sales: 95 },
+        { id: 3, region: 2, sales: 80 },
+        { id: 4, region: 3, sales: 110 },
+        { id: 5, region: 1, sales: 175 },
+        { id: 6, region: 2, sales: 260 },
+        { id: 7, region: 3, sales: 140 },
+        { id: 8, region: 1, sales: 290 },
+        { id: 9, region: 2, sales: 110 },
+        { id: 10, region: 3, sales: 240 },
+        { id: 11, region: 1, sales: 80 },
+        { id: 12, region: 2, sales: 310 },
     ];
     const rows = Array.isArray(task.rows) && task.rows.length > 0 ? task.rows : fallback;
     const columnNames = Object.keys(rows[0] ?? {});
@@ -129,7 +146,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let c = 0; c < columns.length; c += 1) {
         for (let g = 0; g < groupCount; g += 1) {
             const slice = columns[c]!.slice(g * rowGroupSize, (g + 1) * rowGroupSize)
-                .map((value) => Number(value)).filter((value) => Number.isFinite(value));
+                .map((value) => Number(value))
+                .filter((value) => Number.isFinite(value));
             const min = slice.length > 0 ? Math.min(...slice) : 0;
             const max = slice.length > 0 ? Math.max(...slice) : 0;
             zoneMaps.push(`${columnNames[c]}|${g}|${min}|${max}`);
@@ -186,7 +204,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: 0,
-        entities: makeCells(columnStrings, columnNames, rowCount, matchRows, scannedGroups, prunedGroups, rowGroupSize, false),
+        entities: makeCells(
+            columnStrings,
+            columnNames,
+            rowCount,
+            matchRows,
+            scannedGroups,
+            prunedGroups,
+            rowGroupSize,
+            false,
+        ),
         edges: [],
         description: `Transposed ${rowCount} rows into ${columnNames.length} contiguous columns.`,
         codeLineNumber: 0,
@@ -198,7 +225,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let c = 0; c < columnNames.length; c += 1) {
         yield {
             stepNumber: step,
-            entities: makeCells(columnStrings, columnNames, rowCount, matchRows, scannedGroups, prunedGroups, rowGroupSize, false),
+            entities: makeCells(
+                columnStrings,
+                columnNames,
+                rowCount,
+                matchRows,
+                scannedGroups,
+                prunedGroups,
+                rowGroupSize,
+                false,
+            ),
             edges: [],
             description: `Column ${columnNames[c]}: dictionary encoded into ${(dictionaries[c] ?? "").split("|")[1] ?? ""}.`,
             codeLineNumber: 1,
@@ -211,10 +247,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let g = 0; g < groupCount; g += 1) {
         yield {
             stepNumber: step,
-            entities: makeCells(columnStrings, columnNames, rowCount, matchRows, new Set([g]), prunedGroups, rowGroupSize, false),
+            entities: makeCells(
+                columnStrings,
+                columnNames,
+                rowCount,
+                matchRows,
+                new Set([g]),
+                prunedGroups,
+                rowGroupSize,
+                false,
+            ),
             edges: [],
             description: `Row group ${g}: ${groupVerdicts[g] ?? ""}.`,
-            codeLineNumber: 3,
+            codeLineNumber: g === 0 ? 2 : 3,
             layout: "grid",
             meta: meta("pushdown", g),
         };
@@ -223,10 +268,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeCells(columnStrings, columnNames, rowCount, matchRows, scannedGroups, prunedGroups, rowGroupSize, true),
+        entities: makeCells(
+            columnStrings,
+            columnNames,
+            rowCount,
+            matchRows,
+            scannedGroups,
+            prunedGroups,
+            rowGroupSize,
+            true,
+        ),
         edges: [],
         description: `Predicate returned ${matchRows.size} row(s); ${prunedGroups.size} of ${groupCount} row group(s) were pruned.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ...meta("done", -1), phase: "done" },
     };
@@ -263,12 +317,18 @@ const module: AlgorithmModule = {
     complexity: { time: "O(R * C)", space: "O(R * C)" },
     defaultInput: {
         rows: [
-            { id: 1, region: 3, sales: 120 }, { id: 2, region: 1, sales: 95 },
-            { id: 3, region: 2, sales: 80 }, { id: 4, region: 3, sales: 110 },
-            { id: 5, region: 1, sales: 175 }, { id: 6, region: 2, sales: 260 },
-            { id: 7, region: 3, sales: 140 }, { id: 8, region: 1, sales: 290 },
-            { id: 9, region: 2, sales: 110 }, { id: 10, region: 3, sales: 240 },
-            { id: 11, region: 1, sales: 80 }, { id: 12, region: 2, sales: 310 },
+            { id: 1, region: 3, sales: 120 },
+            { id: 2, region: 1, sales: 95 },
+            { id: 3, region: 2, sales: 80 },
+            { id: 4, region: 3, sales: 110 },
+            { id: 5, region: 1, sales: 175 },
+            { id: 6, region: 2, sales: 260 },
+            { id: 7, region: 3, sales: 140 },
+            { id: 8, region: 1, sales: 290 },
+            { id: 9, region: 2, sales: 110 },
+            { id: 10, region: 3, sales: 240 },
+            { id: 11, region: 1, sales: 80 },
+            { id: 12, region: 2, sales: 310 },
         ],
         rowGroupSize: 4,
         predicate: { column: "sales", op: ">", value: 150 },
@@ -276,12 +336,10 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "read the row table and the row group size",
-        "transpose the rows into one array per column",
+        "read the row table and the row group size, then transpose the rows into one array per column",
         "dictionary encode each column into distinct values and ids",
         "compute a min and max zone map per column and row group",
-        "for each group prune it when the zone map rules out the predicate",
-        "scan the surviving groups and collect matching row indices",
+        "for each group prune it when the zone map rules out the predicate, otherwise scan it and collect matching row indices",
         "done: report the matches and the number of pruned groups",
     ],
 };

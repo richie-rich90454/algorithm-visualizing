@@ -152,19 +152,26 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as LrcInput | null) ?? {};
-    const source = Array.isArray(task.data) && task.data.length > 0
-        ? task.data.map((v) => ((Math.floor(Number(v) || 0) % 256) + 256) % 256)
-        : [12, 45, 7, 200, 33, 91, 154, 18, 66, 129, 240, 5];
+    const source =
+        Array.isArray(task.data) && task.data.length > 0
+            ? task.data.map((v) => ((Math.floor(Number(v) || 0) % 256) + 256) % 256)
+            : [12, 45, 7, 200, 33, 91, 154, 18, 66, 129, 240, 5];
     const groupCount = Math.max(1, Math.min(6, Math.floor(Number(task.groups ?? 3)) || 3));
-    const erasures = (Array.isArray(task.erasures)
-        ? task.erasures.map((e) => Math.floor(Number(e) || 0))
-        : [2, 6]).filter((e) => e >= 0 && e < source.length);
+    const erasures = (
+        Array.isArray(task.erasures) ? task.erasures.map((e) => Math.floor(Number(e) || 0)) : [2, 6]
+    ).filter((e) => e >= 0 && e < source.length);
     const data = source.slice();
     const k = data.length;
     const groups: number[] = new Array(groupCount).fill(0);
     const globals: number[] = [0, 0];
     let step = 0;
-    const emit = (description: string, codeLine: number, focus: string | null, restored: Map<number, number>, extra: Record<string, unknown>) => ({
+    const emit = (
+        description: string,
+        codeLine: number,
+        focus: string | null,
+        restored: Map<number, number>,
+        extra: Record<string, unknown>,
+    ) => ({
         stepNumber: step++,
         entities: makeCells(data, groups, globals, groupCount, erasures, restored, focus),
         edges: [],
@@ -181,13 +188,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield emit(`Encoding ${k} data block(s) into ${groupCount} local group(s) plus two global parities.`, 0, null, new Map(), { phase: "init" });
+    yield emit(
+        `Encoding ${k} data block(s) into ${groupCount} local group(s) plus two global parities.`,
+        0,
+        null,
+        new Map(),
+        { phase: "init" },
+    );
 
     for (let g = 0; g < groupCount; g += 1) {
         let parity = 0;
         for (let i = g; i < k; i += groupCount) parity ^= data[i] ?? 0;
         groups[g] = parity;
-        yield emit(`Local group ${g}: XOR of its data blocks gives parity ${parity}.`, 1, `local-${g}`, new Map(), { phase: "local" });
+        yield emit(
+            `Local group ${g}: XOR of its data blocks gives parity ${parity}.`,
+            1,
+            `local-${g}`,
+            new Map(),
+            { phase: "local" },
+        );
     }
     for (let gi = 0; gi < 2; gi += 1) {
         let parity = 0;
@@ -196,10 +215,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             parity ^= gfMul(data[i] ?? 0, alphaPow(exponent));
         }
         globals[gi] = parity;
-        yield emit(`Global parity ${gi}: weighted XOR across every data block gives ${parity}.`, 2, `global-${gi}`, new Map(), { phase: "global" });
+        yield emit(
+            `Global parity ${gi}: weighted XOR across every data block gives ${parity}.`,
+            2,
+            `global-${gi}`,
+            new Map(),
+            { phase: "global" },
+        );
     }
 
-    yield emit(`Marked ${erasures.length} erased block(s): [${erasures.join(", ")}].`, 3, null, new Map(), { phase: "erasure" });
+    yield emit(
+        `Marked ${erasures.length} erased block(s): [${erasures.join(", ")}].`,
+        3,
+        null,
+        new Map(),
+        { phase: "erasure" },
+    );
 
     const surviving = data.map((value, i) => (erasures.includes(i) ? 0 : value));
     const equations: Equation[] = [];
@@ -230,16 +261,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const value = solution[at] ?? 0;
             restored.set(index, value);
             surviving[index] = value;
-            yield emit(`Rebuilt block ${index} from the parity equations as ${value}.`, 6, `data-${index}`, new Map(restored), { phase: "rebuild" });
+            yield emit(
+                `Rebuilt block ${index} from the parity equations as ${value}.`,
+                4,
+                `data-${index}`,
+                new Map(restored),
+                { phase: "rebuild" },
+            );
         }
     }
 
-    const ok = solution !== null && restored.size === erasures.length && erasures.every((i) => restored.get(i) === (data[i] ?? 0));
+    const ok =
+        solution !== null &&
+        restored.size === erasures.length &&
+        erasures.every((i) => restored.get(i) === (data[i] ?? 0));
     yield emit(
         ok
             ? `Recovered all ${erasures.length} erased block(s) exactly from local and global parity.`
             : "Recovery incomplete: the erased pattern exceeds the two-loss guarantee.",
-        8,
+        5,
         null,
         new Map(restored),
         { phase: "done", recovered: surviving.slice(), ok: ok ? 1 : 0 },
@@ -286,11 +326,8 @@ const module: AlgorithmModule = {
         "split the data blocks into consecutive local groups",
         "for each group store the XOR of its blocks as local parity",
         "store two global parities with distinct GF(256) weights",
-        "mark the erased block positions",
-        "collect local and global equations for the missing blocks",
-        "solve the system over GF(256) by Gaussian elimination",
-        "write each solved value back into its erased block",
-        "compare the rebuilt blocks with the original data",
+        "mark the erased block positions; collect local and global equations for the missing blocks; solve the system over GF(256) by Gaussian elimination",
+        "write each solved value back into its erased block; compare the rebuilt blocks with the original data",
         "done: report the recovered blocks and the verdict",
     ],
 };

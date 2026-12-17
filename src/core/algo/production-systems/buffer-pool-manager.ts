@@ -85,7 +85,10 @@ function makeCells(frames: FrameSlot[], hand: number): VisualEntity[] {
         return {
             id: `frame-${index}`,
             type: "cell",
-            label: frame.page === null ? "free" : `p${frame.page} pin${frame.pin}${frame.dirty ? " D" : ""}`,
+            label:
+                frame.page === null
+                    ? "free"
+                    : `p${frame.page} pin${frame.pin}${frame.dirty ? " D" : ""}`,
             value: frame.page ?? -1,
             state,
             x: 0,
@@ -111,7 +114,9 @@ function makeCells(frames: FrameSlot[], hand: number): VisualEntity[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BufferInput | null) ?? {};
     const frameCount =
-        typeof task.frameCount === "number" ? Math.max(1, Math.min(8, Math.floor(task.frameCount))) : 3;
+        typeof task.frameCount === "number"
+            ? Math.max(1, Math.min(8, Math.floor(task.frameCount)))
+            : 3;
     const requests =
         Array.isArray(task.requests) && task.requests.length > 0 ? task.requests : DEFAULT_REQUESTS;
 
@@ -189,7 +194,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: makeCells(frames, hand),
                     edges: [],
                     description: `Request ${index + 1}: page ${page} is a hit in frame ${resident}${write ? ", marked dirty with LSN " + logLsn : ""}; pinned to ${frame.pin}.`,
-                    codeLineNumber: write ? 3 : 2,
+                    codeLineNumber: write ? 1 : 1,
                     layout: "grid",
                     meta: meta({ phase: "hit", request: index, page, frame: resident, write }),
                 };
@@ -239,7 +244,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: makeCells(frames, hand),
                     edges: [],
                     description: `Request ${index + 1}: every frame is pinned, so page ${page} cannot be loaded yet.`,
-                    codeLineNumber: 4,
+                    codeLineNumber: 1,
                     layout: "grid",
                     meta: meta({ phase: "blocked", request: index, page }),
                 };
@@ -256,7 +261,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     evictedPage === null
                         ? `Frame ${victim} is free, so page ${page} can use it directly.`
                         : `Clock hand chooses frame ${victim} holding page ${evictedPage} (unpinned, reference bit clear).`,
-                codeLineNumber: 4,
+                codeLineNumber: 1,
                 layout: "grid",
                 meta: meta({
                     phase: "victim",
@@ -279,7 +284,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         entities: makeCells(frames, hand),
                         edges: [],
                         description: `Frame ${victim} held dirty page ${evictedPage} at LSN ${victimFrame.lsn}: log flushed to ${flushedLsn}, then the page is written to disk.`,
-                        codeLineNumber: 5,
+                        codeLineNumber: 2,
                         layout: "grid",
                         meta: meta({
                             phase: "evict-dirty",
@@ -305,7 +310,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(frames, hand),
                 edges: [],
                 description: `Read page ${page} from disk into frame ${victim}, pinned it once${write ? ", marked dirty at LSN " + logLsn : ""}, and updated the page table.`,
-                codeLineNumber: 6,
+                codeLineNumber: 3,
                 layout: "grid",
                 meta: meta({ phase: "load", request: index, page, frame: victim, write }),
             };
@@ -322,7 +327,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(frames, hand),
                 edges: [],
                 description: `Unpinned page ${page}; frame ${resident ?? -1} now has pin count ${resident !== undefined ? frames[resident]!.pin : 0}.`,
-                codeLineNumber: 7,
+                codeLineNumber: 4,
                 layout: "grid",
                 meta: meta({ phase: "unpin", request: index, page, frame: resident ?? -1 }),
             };
@@ -343,7 +348,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(frames, hand),
             edges: [],
             description: `Flush wrote every dirty frame to disk after advancing the log watermark to ${flushedLsn}.`,
-            codeLineNumber: 8,
+            codeLineNumber: 5,
             layout: "grid",
             meta: meta({ phase: "flush", request: index }),
         };
@@ -355,7 +360,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(frames, hand),
         edges: [],
         description: `Done: ${counters.hits} hit(s), ${counters.misses} miss(es), ${counters.evictions} eviction(s), ${counters.diskReads} read(s), ${counters.diskWrites} write(s), ${counters.logFlushes} log flush(es); resident pages ${residentPages.join(", ") || "none"}.`,
-        codeLineNumber: 9,
+        codeLineNumber: 6,
         layout: "grid",
         meta: meta({ phase: "done", residentPages }),
     };
@@ -372,10 +377,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the workload of page requests and the number of frames",
-        "look up the requested page in the page table",
-        "on a hit, pin the frame and mark it recently used",
-        "on a write, set the dirty bit and record the log sequence number",
-        "on a miss, take a free frame or evict one chosen by the clock hand",
+        "look up the requested page in the page table; on a hit, pin the frame and mark it recently used; on a write, set the dirty bit and record the log sequence number; on a miss, take a free frame or evict one chosen by the clock hand",
         "if the victim is dirty, flush the log through its LSN first, then write the page",
         "read the page from disk into the frame, pin it, and update the table",
         "on unpin, decrement the pin count so the frame can be evicted",

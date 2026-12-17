@@ -42,19 +42,25 @@ function checkFrames(frames: VisualFrame[], queues: number, count: number): void
 }
 
 function normalize(input: RawInput) {
-    const queues = typeof input.queues === "number" ? Math.max(1, Math.min(4, Math.floor(input.queues))) : 3;
-    const readTimeout = typeof input.readTimeout === "number" ? Math.max(1, Math.floor(input.readTimeout)) : 3;
-    const writeTimeout = typeof input.writeTimeout === "number"
-        ? Math.max(readTimeout, Math.floor(input.writeTimeout))
-        : 12;
+    const queues =
+        typeof input.queues === "number" ? Math.max(1, Math.min(4, Math.floor(input.queues))) : 3;
+    const readTimeout =
+        typeof input.readTimeout === "number" ? Math.max(1, Math.floor(input.readTimeout)) : 3;
+    const writeTimeout =
+        typeof input.writeTimeout === "number"
+            ? Math.max(readTimeout, Math.floor(input.writeTimeout))
+            : 12;
     const raw = input.requests && input.requests.length > 0 ? input.requests.slice(0, 32) : [];
     const requests: Request[] = raw.map((item, index) => {
         const op: Op = item.op === "write" ? "write" : "read";
-        const sector = typeof item.sector === "number" ? Math.max(0, Math.floor(item.sector)) : index * 4;
-        const arrival = typeof item.arrival === "number" ? Math.max(0, Math.floor(item.arrival)) : 0;
-        const deadline = typeof item.deadline === "number"
-            ? Math.floor(item.deadline)
-            : arrival + (op === "read" ? readTimeout : writeTimeout);
+        const sector =
+            typeof item.sector === "number" ? Math.max(0, Math.floor(item.sector)) : index * 4;
+        const arrival =
+            typeof item.arrival === "number" ? Math.max(0, Math.floor(item.arrival)) : 0;
+        const deadline =
+            typeof item.deadline === "number"
+                ? Math.floor(item.deadline)
+                : arrival + (op === "read" ? readTimeout : writeTimeout);
         return { index, op, sector, arrival, deadline, queue: sector % queues };
     });
     return { queues, requests };
@@ -127,7 +133,9 @@ describe("MQ-Deadline Scheduler", () => {
             Array.from({ length: expected.served.length }, (_, index) => index),
         );
         const frames = [...mod.run(input)];
-        expect(new Set(frames.map((frame) => frame.codeLineNumber)).size).toBe(mod.pseudocode?.length ?? 0);
+        expect(new Set(frames.map((frame) => frame.codeLineNumber)).size).toBe(
+            mod.pseudocode?.length ?? 0,
+        );
     });
 
     it("serves an expired request before a fresh read", () => {
@@ -162,7 +170,7 @@ describe("MQ-Deadline Scheduler", () => {
                 op: next() % 2 === 0 ? "read" : "write",
                 sector: next() % 40,
                 arrival: next() % 8,
-                deadline: index % 3 === 0 ? undefined : (next() % 20),
+                deadline: index % 3 === 0 ? undefined : next() % 20,
             }));
             const input: RawInput = { queues, readTimeout, writeTimeout, requests };
             const meta = runCase(input);

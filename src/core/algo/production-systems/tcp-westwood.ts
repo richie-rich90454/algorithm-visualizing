@@ -50,9 +50,13 @@ export function westwoodStep(
     rtt: number,
     loss: LossType,
     state: { cwnd: number; ssthresh: number; bandwidth: number; rttMin: number },
-): { next: { cwnd: number; ssthresh: number; bandwidth: number; rttMin: number }; step: WestwoodStep } {
+): {
+    next: { cwnd: number; ssthresh: number; bandwidth: number; rttMin: number };
+    step: WestwoodStep;
+} {
     const rttMin = Math.min(state.rttMin, rtt);
-    const bandwidth = state.bandwidth === 0 ? acked / rtt : 0.7 * state.bandwidth + 0.3 * (acked / rtt);
+    const bandwidth =
+        state.bandwidth === 0 ? acked / rtt : 0.7 * state.bandwidth + 0.3 * (acked / rtt);
     let cwnd = state.cwnd;
     let ssthresh = state.ssthresh;
     let phase: WestwoodStep["phase"];
@@ -92,29 +96,40 @@ function makeBars(steps: WestwoodStep[], active: number): VisualEntity[] {
             y: 0,
             width: 0,
             height: 0,
-            metadata: { index, round: step.round, cwnd: step.cwnd, ssthresh: step.ssthresh, phase: step.phase },
+            metadata: {
+                index,
+                round: step.round,
+                cwnd: step.cwnd,
+                ssthresh: step.ssthresh,
+                phase: step.phase,
+            },
         };
     });
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        rounds?: number;
-        initialSsthresh?: number;
-        acked?: number[];
-        rtts?: number[];
-        losses?: LossType[];
-    } | null) ?? {};
+    const task =
+        (input as {
+            rounds?: number;
+            initialSsthresh?: number;
+            acked?: number[];
+            rtts?: number[];
+            losses?: LossType[];
+        } | null) ?? {};
     const rounds = Math.min(40, Math.max(2, Math.floor(Number(task.rounds ?? 12)) || 12));
-    const acked = Array.isArray(task.acked) && task.acked.length > 0
-        ? task.acked.map((v) => Math.max(1, Number(v) || 1))
-        : Array.from({ length: rounds }, (_, i) => 4 + (i % 4) * 2);
-    const rtts = Array.isArray(task.rtts) && task.rtts.length > 0
-        ? task.rtts.map((v) => Math.max(0.1, Number(v) || 1))
-        : Array.from({ length: rounds }, (_, i) => 10 + (i % 3));
+    const acked =
+        Array.isArray(task.acked) && task.acked.length > 0
+            ? task.acked.map((v) => Math.max(1, Number(v) || 1))
+            : Array.from({ length: rounds }, (_, i) => 4 + (i % 4) * 2);
+    const rtts =
+        Array.isArray(task.rtts) && task.rtts.length > 0
+            ? task.rtts.map((v) => Math.max(0.1, Number(v) || 1))
+            : Array.from({ length: rounds }, (_, i) => 10 + (i % 3));
     const losses: LossType[] = Array.isArray(task.losses)
         ? task.losses.map((v) => (v === "dupack" || v === "timeout" ? v : "none"))
-        : Array.from({ length: rounds }, (_, i) => (i === 6 ? "dupack" : i === 10 ? "timeout" : "none"));
+        : Array.from({ length: rounds }, (_, i) =>
+              i === 6 ? "dupack" : i === 10 ? "timeout" : "none",
+          );
 
     let state = {
         cwnd: 1,
@@ -137,7 +152,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     stepNumber += 1;
 
     for (let round = 0; round < rounds; round += 1) {
-        const result = westwoodStep(round, acked[round] ?? 4, rtts[round] ?? 10, losses[round] ?? "none", state);
+        const result = westwoodStep(
+            round,
+            acked[round] ?? 4,
+            rtts[round] ?? 10,
+            losses[round] ?? "none",
+            state,
+        );
         state = result.next;
         steps.push(result.step);
         yield {
@@ -145,7 +166,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(steps, steps.length - 1),
             edges: [],
             description: `Round ${round}: ${result.step.phase}, cwnd ${state.cwnd}, bandwidth estimate ${state.bandwidth.toFixed(2)}${result.step.loss === "none" ? "" : ` (${result.step.loss} loss)`}.`,
-            codeLineNumber: result.step.loss === "dupack" ? 3 : result.step.loss === "timeout" ? 4 : result.step.phase === "slow-start" ? 5 : 6,
+            codeLineNumber:
+                result.step.loss === "dupack"
+                    ? 1
+                    : result.step.loss === "timeout"
+                      ? 2
+                      : result.step.phase === "slow-start"
+                        ? 3
+                        : 4,
             layout: "array",
             meta: {
                 rounds,
@@ -165,7 +193,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(steps, -1),
         edges: [],
         description: `Westwood finished after ${rounds} round(s) with final window ${state.cwnd} and threshold ${state.ssthresh}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "array",
         meta: {
             rounds,
@@ -214,15 +242,12 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "set window to one and threshold to the initial value",
-        "for each round trip measure acknowledged segments and round trip time",
-        "update the bandwidth estimate as a smoothed acknowledgment rate",
+        "set window to one and threshold to the initial value; for each round trip measure acknowledged segments and round trip time; update the bandwidth estimate as a smoothed acknowledgment rate",
         "on three duplicate acknowledgments set window and threshold to the bandwidth delay product",
         "on a timeout set window to one and threshold to the bandwidth delay product",
         "otherwise double the window below the threshold",
         "at or above the threshold grow the window by one segment",
-        "record the window, threshold, bandwidth and phase for this round",
-        "done: report the final window and threshold",
+        "record the window, threshold, bandwidth and phase for this round; done: report the final window and threshold",
     ],
 };
 

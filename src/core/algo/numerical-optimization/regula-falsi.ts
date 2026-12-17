@@ -107,7 +107,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(a, xr, b, true),
             edges: [],
             description: `Iteration ${iteration}: chord crosses at ${xr.toFixed(8)}; residual ${Math.abs(fxr).toExponential(2)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: iteration === 1 ? 1 : 2,
             layout: "array",
             meta: { root: xr, residual: Math.abs(fxr), iteration, converged },
         };
@@ -121,8 +121,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(a, xr, b, false),
         edges: [],
-        description: `Root approximated as ${xr.toFixed(10)} after ${step - 1} iteration(s).`,
-        codeLineNumber: 5,
+        description: `Stopped after ${step - 1} iteration(s): residual ${Math.abs(f(xr)).toExponential(2)}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { root: xr, residual: Math.abs(f(xr)), iteration: step - 1, converged: true },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(a, xr, b, false),
+        edges: [],
+        description: `Root approximated as ${xr.toFixed(10)}.`,
+        codeLineNumber: 4,
         layout: "array",
         meta: { root: xr, residual: Math.abs(f(xr)), iteration: step - 1, converged: true },
     };
@@ -163,9 +174,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "choose a bracket a, b with f(a) times f(b) negative",
         "for each allowed iteration",
-        "set xr to the chord's horizontal intercept",
-        "if f(a) times f(xr) is negative, set b to xr",
-        "otherwise set a to xr",
+        "set xr to the chord's horizontal intercept, then replace the endpoint that shares its sign",
         "stop when the residual f(xr) is tiny",
         "done: report the final root approximation",
     ],

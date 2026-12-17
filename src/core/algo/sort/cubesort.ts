@@ -206,7 +206,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: makeBars(display, states),
                     edges: [],
                     description: `Level ${level} already holds ${cube.length} element(s): merge the two cubes.`,
-                    codeLineNumber: 3,
+                    codeLineNumber: 2,
                     layout: "array",
                     meta: { comparisons, merges, cubes: occupied(), level },
                 };
@@ -228,7 +228,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: makeBars(display, states),
                     edges: [],
                     description: `Merged into a sorted cube of ${carry.length} elements.`,
-                    codeLineNumber: 4,
+                    codeLineNumber: 2,
                     layout: "array",
                     meta: { comparisons, merges, cubes: occupied(), level },
                 };
@@ -246,7 +246,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: makeBars(display, states),
                     edges: [],
                     description: `Carry the cube up to level ${level}.`,
-                    codeLineNumber: 5,
+                    codeLineNumber: 3,
                     layout: "array",
                     meta: { comparisons, merges, cubes: occupied(), level },
                 };
@@ -265,7 +265,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(flatten(), states),
                 edges: [],
                 description: `Store the cube of ${carry.length} element(s) at level ${level}.`,
-                codeLineNumber: 6,
+                codeLineNumber: 4,
                 layout: "array",
                 meta: { comparisons, merges, cubes: occupied(), level },
             };
@@ -289,7 +289,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars([...result, ...rest], states),
             edges: [],
             description: `Merge the next cube (${cube.length} elements); ${result.length} elements are in one run.`,
-            codeLineNumber: 7,
+            codeLineNumber: 5,
             layout: "array",
             meta: { comparisons, merges, cubes: occupied() },
         };
@@ -303,7 +303,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(result, finalStates),
         edges: [],
         description: `Done: one sorted cube of ${result.length} elements after ${merges} merges.`,
-        codeLineNumber: 8,
+        codeLineNumber: 6,
         layout: "array",
         meta: { comparisons, merges, cubes: 1, sorted: true },
     };
@@ -321,11 +321,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "levels ← empty list of sorted cubes",
         "for each element e of the input:",
-        "    carry ← [e]; level ← 0",
-        "    while levels[level] is occupied:",
-        "        carry ← merge(levels[level], carry); levels[level] ← empty",
-        "        level ← level + 1",
-        "    levels[level] ← carry",
+        "carry ← [e]; level ← 0; while levels[level] is occupied:; carry ← merge(levels[level], carry); levels[level] ← empty",
+        "level ← level + 1",
+        "levels[level] ← carry",
         "merge all remaining cubes into one run",
         "done: the single run is sorted",
     ],

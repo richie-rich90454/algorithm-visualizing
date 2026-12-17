@@ -88,17 +88,20 @@ function makeBars(x: number[], lambda: number, constraint: number, active: numbe
 /** The SQP generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const target = Array.isArray(task.target) && task.target.length === 2
-        ? task.target.map((v) => Number(v) || 0)
-        : [0.3, 0.2];
-    const start = Array.isArray(task.start) && task.start.length === 2
-        ? task.start.map((v) => Number(v) || 0)
-        : [1, 0];
+    const target =
+        Array.isArray(task.target) && task.target.length === 2
+            ? task.target.map((v) => Number(v) || 0)
+            : [0.3, 0.2];
+    const start =
+        Array.isArray(task.start) && task.start.length === 2
+            ? task.start.map((v) => Number(v) || 0)
+            : [1, 0];
     const iterations = Math.max(1, Math.min(100, Math.floor(task.iterations ?? 20)));
 
     const x = [...start];
     let lambda = 0;
-    const objective = (v: number[]): number => (v[0]! - target[0]!) ** 2 + (v[1]! - target[1]!) ** 2;
+    const objective = (v: number[]): number =>
+        (v[0]! - target[0]!) ** 2 + (v[1]! - target[1]!) ** 2;
     const constraint = (v: number[]): number => v[0]! * v[0]! + v[1]! * v[1]! - 1;
 
     let step = 0;
@@ -109,7 +112,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Minimize the distance to (${target.join(", ")}) on the unit circle from (${x.join(", ")}).`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { x: [...x], target: [...target], lambda, constraint: constraint(x), objective: objective(x), iteration: 0 },
+        meta: {
+            x: [...x],
+            target: [...target],
+            lambda,
+            constraint: constraint(x),
+            objective: objective(x),
+            iteration: 0,
+        },
     };
     step += 1;
 
@@ -125,7 +135,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Iteration ${iteration + 1}: objective ${objective(x).toFixed(6)}, constraint ${c.toFixed(6)}, gradient (${gradient.map((g) => g.toFixed(3)).join(", ")}).`,
             codeLineNumber: 1,
             layout: "array",
-            meta: { x: [...x], gradient, lambda, constraint: c, objective: objective(x), iteration: iteration + 1 },
+            meta: {
+                x: [...x],
+                gradient,
+                lambda,
+                constraint: c,
+                objective: objective(x),
+                iteration: iteration + 1,
+            },
         };
         step += 1;
 
@@ -135,9 +152,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(x, lambda, c, -1),
             edges: [],
             description: `Constraint Jacobian is (${jacobian.map((j) => j.toFixed(3)).join(", ")}).`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "array",
-            meta: { x: [...x], jacobian, lambda, constraint: c, objective: objective(x), iteration: iteration + 1 },
+            meta: {
+                x: [...x],
+                jacobian,
+                lambda,
+                constraint: c,
+                objective: objective(x),
+                iteration: iteration + 1,
+            },
         };
         step += 1;
 
@@ -147,9 +171,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(x, lambda, c, -1),
             edges: [],
             description: `Positive definite Lagrangian model uses curvature ${curvature.toFixed(3)} on each coordinate.`,
-            codeLineNumber: 3,
+            codeLineNumber: 1,
             layout: "array",
-            meta: { x: [...x], curvature, lambda, constraint: c, objective: objective(x), iteration: iteration + 1 },
+            meta: {
+                x: [...x],
+                curvature,
+                lambda,
+                constraint: c,
+                objective: objective(x),
+                iteration: iteration + 1,
+            },
         };
         step += 1;
 
@@ -167,9 +198,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(x, lambda, c, -1),
             edges: [],
             description: `KKT solve gives step (${direction.map((d) => d.toFixed(4)).join(", ")}) and multiplier ${nextLambda.toFixed(4)}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 1,
             layout: "array",
-            meta: { x: [...x], direction, nextLambda, lambda, constraint: c, objective: objective(x), iteration: iteration + 1 },
+            meta: {
+                x: [...x],
+                direction,
+                nextLambda,
+                lambda,
+                constraint: c,
+                objective: objective(x),
+                iteration: iteration + 1,
+            },
         };
         step += 1;
 
@@ -181,9 +220,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(x, lambda, constraint(x), 0),
             edges: [],
             description: `Take the step: x is now (${x.map((v) => v.toFixed(5)).join(", ")}).`,
-            codeLineNumber: 5,
+            codeLineNumber: 2,
             layout: "array",
-            meta: { x: [...x], direction, lambda, constraint: constraint(x), objective: objective(x), iteration: used },
+            meta: {
+                x: [...x],
+                direction,
+                lambda,
+                constraint: constraint(x),
+                objective: objective(x),
+                iteration: used,
+            },
         };
         step += 1;
 
@@ -193,9 +239,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(x, lambda, constraint(x), 2),
             edges: [],
             description: `Multiplier estimate becomes ${lambda.toFixed(5)}.`,
-            codeLineNumber: 6,
+            codeLineNumber: 3,
             layout: "array",
-            meta: { x: [...x], lambda, constraint: constraint(x), objective: objective(x), iteration: used },
+            meta: {
+                x: [...x],
+                lambda,
+                constraint: constraint(x),
+                objective: objective(x),
+                iteration: used,
+            },
         };
         step += 1;
 
@@ -206,9 +258,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(x, lambda, constraint(x), -1),
             edges: [],
             description: `Check: constraint ${Math.abs(constraint(x)).toExponential(2)}, step ${stepNorm.toExponential(2)}${converged ? " - converged" : ""}.`,
-            codeLineNumber: 7,
+            codeLineNumber: 4,
             layout: "array",
-            meta: { x: [...x], lambda, constraint: constraint(x), objective: objective(x), iteration: used, converged },
+            meta: {
+                x: [...x],
+                lambda,
+                constraint: constraint(x),
+                objective: objective(x),
+                iteration: used,
+                converged,
+            },
         };
         step += 1;
         if (converged) break;
@@ -219,9 +278,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(x, lambda, constraint(x), -1),
         edges: [],
         description: `Done after ${used} iteration(s): x = (${x.map((v) => v.toFixed(6)).join(", ")}), constraint ${constraint(x).toExponential(2)}.`,
-        codeLineNumber: 8,
+        codeLineNumber: 5,
         layout: "array",
-        meta: { x: [...x], lambda, constraint: constraint(x), objective: objective(x), iteration: used, converged },
+        meta: {
+            x: [...x],
+            lambda,
+            constraint: constraint(x),
+            objective: objective(x),
+            iteration: used,
+            converged,
+        },
     };
 }
 
@@ -261,10 +327,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "choose a starting point and an initial multiplier",
-        "evaluate the objective gradient and the constraint value",
-        "evaluate the constraint Jacobian at the current point",
-        "form a positive definite model of the Lagrangian Hessian",
-        "solve the quadratic subproblem through its KKT system",
+        "evaluate the objective gradient and the constraint value; evaluate the constraint Jacobian at the current point; form a positive definite model of the Lagrangian Hessian; solve the quadratic subproblem through its KKT system",
         "take the step and update the iterate",
         "update the multiplier estimate",
         "stop when the constraint and step are small",

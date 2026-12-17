@@ -77,7 +77,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const a = Number(task.a ?? 2);
     const b = Number(task.b ?? 0.5);
     const tolerance = Math.max(1e-14, Number(task.tolerance ?? 1e-10));
-    const maxIterations = Math.min(200, Math.max(1, Math.floor(Number(task.maxIterations ?? 60)) || 60));
+    const maxIterations = Math.min(
+        200,
+        Math.max(1, Math.floor(Number(task.maxIterations ?? 60)) || 60),
+    );
     let x = Number(task.x0 ?? 1);
     if (!Number.isFinite(x)) x = 1;
     if ((kind === "sqrt" || kind === "exp-neg") && x <= 0) x = 1;
@@ -109,7 +112,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(history, converged),
             edges: [],
             description: `Iteration ${n}: x = ${x.toFixed(8)}, change ${difference.toExponential(2)}${converged ? " - converged" : ""}.`,
-            codeLineNumber: converged ? 3 : 1,
+            codeLineNumber: n === 1 ? 1 : converged ? 3 : 2,
             layout: "point",
             meta: {
                 kind,
@@ -180,8 +183,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "choose an initial guess x0 and tolerance",
-        "set x_next = g(x)",
-        "compute the absolute change between x_next and x",
+        "set x_next = g(x) and compute the absolute change between x_next and x",
         "replace x with x_next",
         "repeat while the change exceeds the tolerance",
         "done: report the fixed-point estimate",

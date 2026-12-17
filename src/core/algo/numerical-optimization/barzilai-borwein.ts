@@ -47,7 +47,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const iterations = Math.max(1, Math.min(200, Math.floor(Number(task.iterations ?? 15)) || 15));
 
     const gradient = (point: [number, number]): [number, number] => [a * point[0], b * point[1]];
-    const objective = (point: [number, number]): number => 0.5 * (a * point[0] * point[0] + b * point[1] * point[1]);
+    const objective = (point: [number, number]): number =>
+        0.5 * (a * point[0] * point[0] + b * point[1] * point[1]);
     const norm = (point: [number, number]): number => Math.hypot(point[0], point[1]);
 
     let g = gradient(x);
@@ -147,7 +148,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: entities(),
             edges: [],
             description: `Formed s = (${s[0].toFixed(4)}, ${s[1].toFixed(4)}) and y = (${yv[0].toFixed(4)}, ${yv[1].toFixed(4)}).`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "array",
             meta: meta(k, { sDotS, sDotY }),
         };
@@ -164,7 +165,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: fallback
                 ? `s dot y is not positive, so the step ${alpha.toFixed(6)} is kept.`
                 : `BB step becomes (s dot s)/(s dot y) = ${alpha.toFixed(6)}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "array",
             meta: meta(k, { sDotS, sDotY, fallback }),
         };
@@ -176,7 +177,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: entities(),
             edges: [],
             description: `Stopping check: gradient norm ${norm(g).toExponential(3)}.`,
-            codeLineNumber: 6,
+            codeLineNumber: 5,
             layout: "array",
             meta: meta(k, { sDotS, sDotY, converged }),
         };
@@ -190,7 +191,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: entities("sorted"),
         edges: [],
         description: `Done at (${x[0].toExponential(3)}, ${x[1].toExponential(3)}) with f = ${objective(x).toExponential(3)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 6,
         layout: "array",
         meta: meta(iterations, { converged }),
     };
@@ -232,8 +233,7 @@ const module: AlgorithmModule = {
         "start from an initial point and evaluate the gradient",
         "choose an initial positive step size",
         "move x by minus the step times the gradient",
-        "evaluate the new gradient",
-        "form s = change in x and y = change in gradient",
+        "evaluate the new gradient; form s = change in x and y = change in gradient",
         "set step = (s dot s) / (s dot y), falling back if non-positive",
         "stop when the gradient norm is small",
         "done: report the point and the step history",

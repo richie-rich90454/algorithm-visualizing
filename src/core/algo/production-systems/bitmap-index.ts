@@ -62,7 +62,8 @@ function makeBars(result: boolean[], states: Map<number, EntityState>): VisualEn
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const raw = (input as Input | null) ?? {};
-    const numRows = typeof raw.numRows === "number" ? Math.max(0, raw.numRows) : DEFAULT_INPUT.numRows;
+    const numRows =
+        typeof raw.numRows === "number" ? Math.max(0, raw.numRows) : DEFAULT_INPUT.numRows;
     const columns: Record<string, number[]> = raw.columns ?? DEFAULT_INPUT.columns;
     const andTerms: string[] = raw.and ?? DEFAULT_INPUT.and;
     const orTerms: string[] = raw.or ?? DEFAULT_INPUT.or;
@@ -105,7 +106,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Built ${bitmaps.size} bitmap(s) over ${numRows} row(s); evaluating AND {${andTerms.join(", ")}} and OR {${orTerms.join(", ")}}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { numRows, terms: bitmaps.size, bitmapTerms: Object.keys(bitmapStrings), bitmapBits: Object.values(bitmapStrings), selectedRows, selected: selectedRows.length },
+        meta: {
+            numRows,
+            terms: bitmaps.size,
+            bitmapTerms: Object.keys(bitmapStrings),
+            bitmapBits: Object.values(bitmapStrings),
+            selectedRows,
+            selected: selectedRows.length,
+        },
     };
     step += 1;
 
@@ -117,7 +125,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(result, states),
             edges: [],
             description: `Row ${row}: AND terms and OR terms give ${result[row] ? "a match" : "no match"}; selected ${selectedRows.length} so far.`,
-            codeLineNumber: row < numRows - 1 ? 2 : 3,
+            codeLineNumber: row === 0 ? 1 : row < numRows - 1 ? 2 : 3,
             layout: "array",
             meta: { row, matched: result[row], selectedRows, selected: selectedRows.length },
         };
@@ -131,7 +139,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Bitmap index query returned ${selectedRows.length} row(s): [${selectedRows.join(", ")}].`,
         codeLineNumber: 4,
         layout: "array",
-        meta: { selectedRows, selected: selectedRows.length, numRows, bitmapTerms: Object.keys(bitmapStrings), bitmapBits: Object.values(bitmapStrings) },
+        meta: {
+            selectedRows,
+            selected: selectedRows.length,
+            numRows,
+            bitmapTerms: Object.keys(bitmapStrings),
+            bitmapBits: Object.values(bitmapStrings),
+        },
     };
 }
 

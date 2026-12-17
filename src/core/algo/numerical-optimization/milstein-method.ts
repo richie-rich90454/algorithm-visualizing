@@ -64,7 +64,8 @@ export function normalIncrements(count: number, seed: number): number[] {
 function makeBars(path: number[], current: number): VisualEntity[] {
     const scale = Math.max(...path.map((value) => Math.abs(value)), 1);
     return path.map((value, index) => {
-        const state: EntityState = index === current ? "comparing" : index < current ? "visited" : "idle";
+        const state: EntityState =
+            index === current ? "comparing" : index < current ? "visited" : "idle";
         return {
             id: `bar-${index}`,
             type: "bar" as const,
@@ -86,7 +87,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const mu = typeof task.mu === "number" ? task.mu : 0.1;
     const sigma = typeof task.sigma === "number" ? task.sigma : 0.4;
     const x0 = typeof task.x0 === "number" && task.x0 > 0 ? task.x0 : 1;
-    const steps = typeof task.steps === "number" ? Math.max(2, Math.min(64, Math.floor(task.steps))) : 16;
+    const steps =
+        typeof task.steps === "number" ? Math.max(2, Math.min(64, Math.floor(task.steps))) : 16;
     const horizon = typeof task.horizon === "number" && task.horizon > 0 ? task.horizon : 1;
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) >>> 0 : 7;
     const dt = horizon / steps;
@@ -156,7 +158,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(path, i),
             edges: [],
             description: `Diffusion term b(x) dW = ${sigma} * ${x.toFixed(3)} * ${dW.toFixed(4)} = ${diffusion.toFixed(5)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "array",
             meta: meta({ increment: dW, drift, diffusion }),
         };
@@ -168,14 +170,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(path, i),
             edges: [],
             description: `Milstein correction half b b' (dW^2 - dt) = ${correction.toFixed(5)}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "array",
             meta: meta({ increment: dW, drift, diffusion, correction }),
         };
         step += 1;
 
         const nextMilstein = x + drift + diffusion + correction;
-        const nextEuler = (euler[i] ?? 0) + mu * (euler[i] ?? 0) * dt + sigma * (euler[i] ?? 0) * dW;
+        const nextEuler =
+            (euler[i] ?? 0) + mu * (euler[i] ?? 0) * dt + sigma * (euler[i] ?? 0) * dW;
         path.push(nextMilstein);
         euler.push(nextEuler);
         exact.push(x0 * Math.exp((mu - 0.5 * sigma * sigma) * (i + 1) * dt + sigma * brownian));
@@ -184,7 +187,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(path, i + 1),
             edges: [],
             description: `Advance to ${nextMilstein.toFixed(4)}; Euler-Maruyama gives ${nextEuler.toFixed(4)} and the exact value is ${(exact[exact.length - 1] ?? 0).toFixed(4)}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "array",
             meta: meta({ increment: dW, drift, diffusion, correction }),
         };
@@ -199,7 +202,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(path, steps),
         edges: [],
         description: `Done: exact ${finalExact.toFixed(4)}, Milstein ${finalMilstein.toFixed(4)} (error ${Math.abs(finalMilstein - finalExact).toFixed(5)}), Euler ${finalEuler.toFixed(4)} (error ${Math.abs(finalEuler - finalExact).toFixed(5)}).`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: meta(),
     };
@@ -241,8 +244,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "set the drift, diffusion, step size, and initial value",
         "draw a Brownian increment for each step from a seeded source",
-        "add the drift a(x) times the step size",
-        "add the diffusion b(x) times the increment",
+        "add the drift a(x) times the step size; add the diffusion b(x) times the increment",
         "add the Milstein correction half b(x) b'(x) (increment squared minus step)",
         "advance to the next state and record it",
         "done: report the path and its error against the exact solution",

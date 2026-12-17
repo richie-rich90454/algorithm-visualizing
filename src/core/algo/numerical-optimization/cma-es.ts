@@ -105,11 +105,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const dy = y - (target[1] ?? 0);
         return dx * dx + condition * dy * dy;
     };
-    const generations = Math.max(1, Math.min(300, Math.floor(Number(task.generations ?? 60)) || 60));
+    const generations = Math.max(
+        1,
+        Math.min(300, Math.floor(Number(task.generations ?? 60)) || 60),
+    );
     const random = makeRandom(Math.floor(Number(task.seed ?? 2026)) || 2026);
     const lambda = 8;
     const mu = 4;
-    const rawWeights = Array.from({ length: mu }, (_, index) => Math.log(mu + 1) - Math.log(index + 1));
+    const rawWeights = Array.from(
+        { length: mu },
+        (_, index) => Math.log(mu + 1) - Math.log(index + 1),
+    );
     const weightSum = rawWeights.reduce((sum, value) => sum + value, 0);
     const weights = rawWeights.map((value) => value / weightSum);
     const effectiveMass = 1 / weights.reduce((sum, value) => sum + value * value, 0);
@@ -135,7 +141,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `CMA-ES starts at (${mean.map((v) => v.toFixed(2)).join(", ")}) with step size ${sigma.toFixed(2)}.`,
         codeLineNumber: 0,
         layout: "point",
-        meta: { generation: 0, bestValue: best.value, mean: [...mean], sigma, variances: [...variance] },
+        meta: {
+            generation: 0,
+            bestValue: best.value,
+            mean: [...mean],
+            sigma,
+            variances: [...variance],
+        },
     };
     step += 1;
 
@@ -148,21 +160,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         samples.sort((a, b) => a.value - b.value);
         if ((samples[0]?.value ?? Infinity) < best.value) {
-            best = { point: [...(samples[0]?.point ?? mean)], value: samples[0]?.value ?? best.value };
+            best = {
+                point: [...(samples[0]?.point ?? mean)],
+                value: samples[0]?.value ?? best.value,
+            };
         }
 
         const oldMean = [...mean];
         const newMean = [0, 1].map((axis) =>
-            weights.reduce((sum, weight, index) => sum + weight * (samples[index]?.point[axis] ?? 0), 0),
+            weights.reduce(
+                (sum, weight, index) => sum + weight * (samples[index]?.point[axis] ?? 0),
+                0,
+            ),
         );
-        const standardized = newMean.map((value, axis) =>
-            ((value - (oldMean[axis] ?? 0)) / sigma) / Math.sqrt(variance[axis] ?? 1),
+        const standardized = newMean.map(
+            (value, axis) =>
+                (value - (oldMean[axis] ?? 0)) / sigma / Math.sqrt(variance[axis] ?? 1),
         );
-        pathSigma = pathSigma.map((value, axis) =>
-            (1 - cSigma) * value + Math.sqrt(cSigma * (2 - cSigma) * effectiveMass) * standardized[axis]!,
+        pathSigma = pathSigma.map(
+            (value, axis) =>
+                (1 - cSigma) * value +
+                Math.sqrt(cSigma * (2 - cSigma) * effectiveMass) * standardized[axis]!,
         );
-        pathC = pathC.map((value, axis) =>
-            (1 - cC) * value + Math.sqrt(cC * (2 - cC) * effectiveMass) * standardized[axis]!,
+        pathC = pathC.map(
+            (value, axis) =>
+                (1 - cC) * value + Math.sqrt(cC * (2 - cC) * effectiveMass) * standardized[axis]!,
         );
         const pathNorm = Math.hypot(pathSigma[0] ?? 0, pathSigma[1] ?? 0);
         sigma *= Math.exp((cSigma / dSigma) * (pathNorm / expectedNorm - 1));
@@ -185,7 +207,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeEntities(samples, mean, target),
                 edges: [],
                 description: `Generation ${generation}: best sample ${(samples[0]?.value ?? 0).toFixed(4)}, step size ${sigma.toFixed(3)}.`,
-                codeLineNumber: generation === 1 ? 2 : generation === generations ? 8 : 5,
+                codeLineNumber: generation === 1 ? 2 : generation === generations ? 1 : 3,
                 layout: "point",
                 meta: {
                     generation,
@@ -206,9 +228,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities([{ point: best.point, value: best.value }], mean, target),
         edges: [],
         description: `CMA-ES finished at (${best.point.map((v) => v.toFixed(3)).join(", ")}) with objective ${best.value.toFixed(6)}.`,
-        codeLineNumber: 8,
+        codeLineNumber: 4,
         layout: "point",
-        meta: { generation: generations, bestValue: best.value, mean: [...mean], sigma, variances: [...variance], bestPoint: [...best.point], completed: true },
+        meta: {
+            generation: generations,
+            bestValue: best.value,
+            mean: [...mean],
+            sigma,
+            variances: [...variance],
+            bestPoint: [...best.point],
+            completed: true,
+        },
     };
 }
 
@@ -241,18 +271,22 @@ const module: AlgorithmModule = {
     name: "CMA-ES",
     category: "numerical-optimization",
     complexity: { time: "O(generations * population * dim)", space: "O(population)" },
-    defaultInput: { targetX: 1, targetY: -2, condition: 4, startX: -2, startY: 3, generations: 60, seed: 2026 },
+    defaultInput: {
+        targetX: 1,
+        targetY: -2,
+        condition: 4,
+        startX: -2,
+        startY: 3,
+        generations: 60,
+        seed: 2026,
+    },
     visualType: "point",
     run,
     pseudocode: [
         "initialize mean, step size, and diagonal covariance",
         "for each generation sample a population from the gaussian",
-        "evaluate every sample and sort by objective value",
-        "recombine the best samples into a new mean",
-        "update the evolution paths for step size and covariance",
-        "adapt the step size from the path length",
-        "adapt per-axis variances from selected steps",
-        "record the best point seen so far",
+        "evaluate every sample and sort by objective value; recombine the best samples into a new mean; update the evolution paths for step size and covariance",
+        "adapt the step size from the path length; adapt per-axis variances from selected steps; record the best point seen so far",
         "done: report the best point and its objective value",
     ],
 };

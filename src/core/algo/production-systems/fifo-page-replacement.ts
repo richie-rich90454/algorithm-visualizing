@@ -57,7 +57,13 @@ function makeCells(
     for (let slot = 0; slot < capacity; slot += 1) {
         const page = frames[slot];
         const state: EntityState =
-            page === undefined ? "idle" : page === evicted ? "error" : page === accesses[current] ? "active" : "visited";
+            page === undefined
+                ? "idle"
+                : page === evicted
+                  ? "error"
+                  : page === accesses[current]
+                    ? "active"
+                    : "visited";
         entities.push({
             id: `frame-${slot}`,
             type: "cell" as const,
@@ -122,7 +128,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: hit
                 ? `Access ${page}: hit, page is already resident.`
                 : `Access ${page}: fault${evicted === null ? ", free frame used" : `, evicted oldest page ${evicted}`}.`,
-            codeLineNumber: hit ? 2 : 4,
+            codeLineNumber: i === accesses.length - 1 ? 4 : hit ? 1 : evicted === null ? 3 : 2,
             layout: "grid",
             meta: {
                 rows: 2,
@@ -176,12 +182,9 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "initialize an empty queue of frames with the given capacity",
-        "for each page in the reference string",
-        "if the page is already in the queue it is a hit",
-        "record the hit and leave the queue unchanged",
-        "otherwise record a fault and, if the queue is full,",
-        "remove the page at the front as the victim",
+        "initialize an empty queue of frames with the given capacity; for each page in the reference string",
+        "if the page is already in the queue it is a hit: record it and leave the queue unchanged",
+        "otherwise record a fault and, if the queue is full, remove the page at the front as the victim",
         "append the requested page to the back of the queue",
         "done: report total hits, faults, and evictions",
     ],

@@ -154,7 +154,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(lower, pattern, computed, [row, row]),
                 edges: [],
                 description: `Diagonal residual ${diag.toExponential(2)} is not positive: the incomplete factor broke down.`,
-                codeLineNumber: 4,
+                codeLineNumber: 3,
                 layout: "grid",
                 meta: metaFor(0, true, 0),
             };
@@ -168,7 +168,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(lower, pattern, computed, [row, row]),
             edges: [],
             description: `Diagonal L[${row}][${row}] = ${lower[row]![row].toFixed(4)} closes off row ${row}.`,
-            codeLineNumber: 4,
+            codeLineNumber: row === 0 ? 1 : 3,
             layout: "grid",
             meta: metaFor(0, false, 0),
         };
@@ -201,7 +201,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: failed
             ? `Incomplete factorization broke down.`
             : `IC(0) complete: exact on the ${n} by ${n} pattern, ${dropped} discarded fill entr${dropped === 1 ? "y" : "ies"}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: metaFor(patternError, failed, dropped),
     };
@@ -249,10 +249,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "let the stored pattern be the nonzero positions of A",
         "for each row i from zero to n minus one",
-        "for each stored column j below the diagonal",
-        "set L[i][j] to the residual divided by L[j][j], skipping absent terms",
+        "for each stored column j below the diagonal set L[i][j] = residual / L[j][j]",
         "set the diagonal L[i][i] from the remaining row residual",
-        "fail if a diagonal residual is not positive",
         "done: report L whose product matches A only on the stored pattern",
     ],
 };

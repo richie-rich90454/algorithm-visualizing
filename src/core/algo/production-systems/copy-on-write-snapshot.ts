@@ -27,9 +27,7 @@
 
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
-type Operation =
-    | { op: "snapshot"; label: string }
-    | { op: "write"; page: number; value: number };
+type Operation = { op: "snapshot"; label: string } | { op: "write"; page: number; value: number };
 
 interface Input {
     initial?: number[];
@@ -102,6 +100,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const operation of operations) {
         const states = new Map<number, EntityState>();
         let message: string;
+        let copiedThisOp = false;
         if (operation.op === "snapshot") {
             for (const id of current) {
                 refcount.set(id, (refcount.get(id) ?? 0) + 1);
@@ -121,6 +120,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 current[page] = nextPhysicalId;
                 nextPhysicalId += 1;
                 copies += 1;
+                copiedThisOp = true;
                 states.set(page, "active");
                 message = `Write to page ${page} copied it to a new physical page before changing its value to ${operation.value}.`;
             } else {
@@ -139,7 +139,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(currentValues(), states, currentRefs()),
             edges: [],
             description: message,
-            codeLineNumber: operation.op === "snapshot" ? 1 : 3,
+            codeLineNumber:
+                operation.op === "snapshot" ? 1 : copiedThisOp ? (copies === 1 ? 2 : 3) : 4,
             layout: "grid",
             meta: {
                 rows: 1,
@@ -162,7 +163,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(currentValues(), new Map(), currentRefs()),
         edges: [],
         description: `Workload complete: ${snapshots.size} snapshot(s), ${copies} page copy/copies, ${physical.size} physical page(s).`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: 1,
@@ -213,10 +214,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "give each initial page a physical id and one reference",
         "on snapshot increment references for every current page",
-        "on write to a page with count above one copy it first",
+        "on write to a page with count above one, copy it first",
         "decrement the old page count and write the private copy",
-        "on write to a unique page change the value in place",
-        "report snapshot views, copy count and reference totals",
+        "on write to a unique page, change the value in place; report snapshot views, copy count and reference totals",
     ],
 };
 

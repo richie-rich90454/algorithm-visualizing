@@ -134,7 +134,13 @@ export function activeSetQP(problem: QPProblem, x0: number[], maxIterations = 30
         if (pNorm <= 1e-8) {
             if (multipliers.every((value) => value >= -1e-8)) {
                 kktOk = true;
-                iterations.push({ iter, x: [...x], objective: objective(problem, x), workingSet: [...W], action: "optimal" });
+                iterations.push({
+                    iter,
+                    x: [...x],
+                    objective: objective(problem, x),
+                    workingSet: [...W],
+                    action: "optimal",
+                });
                 break;
             }
             let worst = 0;
@@ -143,7 +149,13 @@ export function activeSetQP(problem: QPProblem, x0: number[], maxIterations = 30
             }
             const dropped = W[worst];
             if (dropped !== undefined) working.delete(dropped);
-            iterations.push({ iter, x: [...x], objective: objective(problem, x), workingSet: [...W], action: "drop" });
+            iterations.push({
+                iter,
+                x: [...x],
+                objective: objective(problem, x),
+                workingSet: [...W],
+                action: "drop",
+            });
             continue;
         }
 
@@ -163,10 +175,22 @@ export function activeSetQP(problem: QPProblem, x0: number[], maxIterations = 30
         }
         x = x.map((value, i) => value + alpha * (p[i] ?? 0));
         if (blocking >= 0) working.add(blocking);
-        iterations.push({ iter, x: [...x], objective: objective(problem, x), workingSet: [...working], action: "step" });
+        iterations.push({
+            iter,
+            x: [...x],
+            objective: objective(problem, x),
+            workingSet: [...working],
+            action: "step",
+        });
     }
 
-    return { solution: [...x], objective: objective(problem, x), feasible: isFeasible(problem, x), kktOk, iterations };
+    return {
+        solution: [...x],
+        objective: objective(problem, x),
+        feasible: isFeasible(problem, x),
+        kktOk,
+        iterations,
+    };
 }
 
 /** Build the primal iterate bars. */
@@ -189,9 +213,16 @@ function makeBars(x: number[], active: boolean, state: EntityState = "idle"): Vi
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { problem?: QPProblem; start?: number[] } | null) ?? {};
     const problem: QPProblem = task.problem ?? {
-        G: [[1, 0], [0, 1]],
+        G: [
+            [1, 0],
+            [0, 1],
+        ],
         c: [-1, -2],
-        A: [[1, 1], [-1, 0], [0, -1]],
+        A: [
+            [1, 1],
+            [-1, 0],
+            [0, -1],
+        ],
         b: [2, 0, 0],
     };
     const start = Array.isArray(task.start) ? [...task.start] : [0, 0];
@@ -206,7 +237,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Minimize a convex quadratic over ${problem.A.length} inequalities from the feasible start [${start.join(", ")}].`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { iteration: 0, x: [...start], objective: objective(problem, start), feasible: isFeasible(problem, start), workingSet: [], kktOk: false },
+        meta: {
+            iteration: 0,
+            x: [...start],
+            objective: objective(problem, start),
+            feasible: isFeasible(problem, start),
+            workingSet: [],
+            kktOk: false,
+        },
     };
 
     for (const entry of data.iterations) {
@@ -215,7 +253,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(entry.x, true),
             edges: [],
             description: `Iteration ${entry.iter}: ${entry.action} with working set [${entry.workingSet.join(", ")}], x = [${entry.x.map((v) => v.toFixed(4)).join(", ")}], f = ${entry.objective.toFixed(5)}.`,
-            codeLineNumber: entry.action === "optimal" ? 7 : entry.action === "drop" ? 5 : 3,
+            codeLineNumber: entry.action === "optimal" ? 3 : entry.action === "drop" ? 2 : 1,
             layout: "array",
             meta: {
                 iteration: entry.iter,
@@ -234,7 +272,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(data.solution, false, "sorted"),
         edges: [],
         description: `Optimum x = [${data.solution.map((v) => v.toFixed(4)).join(", ")}] with objective ${data.objective.toFixed(5)}; KKT certified: ${data.kktOk}.`,
-        codeLineNumber: 8,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             iteration: data.iterations.length,
@@ -279,9 +317,16 @@ const module: AlgorithmModule = {
     complexity: { time: "O(k*(n+w)^3)", space: "O((n+w)^2)" },
     defaultInput: {
         problem: {
-            G: [[1, 0], [0, 1]],
+            G: [
+                [1, 0],
+                [0, 1],
+            ],
             c: [-1, -2],
-            A: [[1, 1], [-1, 0], [0, -1]],
+            A: [
+                [1, 1],
+                [-1, 0],
+                [0, -1],
+            ],
             b: [2, 0, 0],
         },
         start: [0, 0],
@@ -289,13 +334,9 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "start from a feasible point and find its active constraints",
-        "form the equality-constrained KKT system for the working set",
-        "solve it for the search direction and multipliers",
-        "if the direction is zero, check multiplier signs",
-        "drop the most negative multiplier constraint and repeat",
-        "otherwise step until a new constraint blocks the move",
-        "add that blocking constraint to the working set",
+        "start from a feasible point and find its active constraints; form the equality-constrained KKT system for the working set; solve it for the search direction and multipliers",
+        "if the direction is zero, check multiplier signs; drop the most negative multiplier constraint and repeat",
+        "otherwise step until a new constraint blocks the move; add that blocking constraint to the working set",
         "confirm all multipliers are nonnegative at the optimum",
         "done: report the optimum and its objective value",
     ],

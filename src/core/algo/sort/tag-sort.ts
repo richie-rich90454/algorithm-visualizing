@@ -99,12 +99,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { comparisons, n, ...extra },
     });
 
-    yield emit("Tag sort first computes each element's rank, then scatters it into place.", 0, makeBars(src), {
-        tags: [],
-    });
+    yield emit(
+        "Tag sort first computes each element's rank, then scatters it into place.",
+        0,
+        makeBars(src),
+        {
+            tags: [],
+        },
+    );
     step += 1;
     if (n === 0) {
-        yield emit("Empty array needs no tags and no placement.", 8, makeBars(src), {
+        yield emit("Empty array needs no tags and no placement.", 4, makeBars(src), {
             tags: [],
             work: [],
             sorted: [],
@@ -122,16 +127,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield emit(
             `Value ${vi} at index ${i} gets tag ${tags[i]}: the count of smaller or earlier-equal values.`,
-            2,
+            1,
             makeBars(src, new Map([[i, "comparing"]])),
             { tags: [...tags], current: i },
         );
         step += 1;
     }
 
-    yield emit(`All tags computed: [${tags.join(", ")}]; each is a unique destination index.`, 3, makeBars(src), {
-        tags: [...tags],
-    });
+    yield emit(
+        `All tags computed: [${tags.join(", ")}]; each is a unique destination index.`,
+        2,
+        makeBars(src),
+        {
+            tags: [...tags],
+        },
+    );
     step += 1;
 
     const work: number[] = new Array<number>(n).fill(0);
@@ -142,7 +152,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         filled[dest] = true;
         yield emit(
             `Scatter value ${src[i]} into destination slot ${dest}.`,
-            5,
+            3,
             makeSlots(work, filled, new Map([[dest, "active"]])),
             { tags: [...tags], work: [...work], placed: i + 1 },
         );
@@ -151,7 +161,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const allSorted = new Map<number, EntityState>();
     for (let i = 0; i < n; i += 1) allSorted.set(i, "sorted");
-    yield emit(`Sorted order: [${work.join(", ")}].`, 8, makeSlots(work, filled, allSorted), {
+    yield emit(`Sorted order: [${work.join(", ")}].`, 4, makeSlots(work, filled, allSorted), {
         tags: [...tags],
         work: [...work],
         sorted: [...work],
@@ -191,14 +201,10 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "read the input array of n values",
-        "initialize an empty list of tags",
+        "read the input array of n values; initialize an empty list of tags",
         "for each index i count smaller values and earlier equal values",
-        "store that count as tag i, the destination of element i",
-        "create an empty output array of n slots",
-        "for each i write element i into output slot tag i",
-        "advance to the next element until all are placed",
-        "the output array now holds the values in sorted order",
+        "store that count as tag i, the destination of element i; create an empty output array of n slots",
+        "for each i write element i into output slot tag i; advance to the next element until all are placed; the output array now holds the values in sorted order",
         "done: report the sorted output and the tag mapping",
     ],
 };

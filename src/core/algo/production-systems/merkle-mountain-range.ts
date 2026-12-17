@@ -83,9 +83,10 @@ function makeBars(peaks: Peak[], active: number): VisualEntity[] {
 /** The Merkle mountain range generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { leaves?: number[] } | null) ?? {};
-    const leaves = Array.isArray(task.leaves) && task.leaves.length > 0
-        ? task.leaves.map((v) => Math.floor(v))
-        : [3, 1, 4, 1, 5, 9, 2];
+    const leaves =
+        Array.isArray(task.leaves) && task.leaves.length > 0
+            ? task.leaves.map((v) => Math.floor(v))
+            : [3, 1, 4, 1, 5, 9, 2];
 
     const peaks: Peak[] = [];
     let step = 0;
@@ -111,11 +112,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Append leaf ${leaves[i]} as a height-0 peak with hash ${peaks[peaks.length - 1]!.hash.slice(0, 8)}.`,
             codeLineNumber: 1,
             layout: "array",
-            meta: { heights: peaks.map((p) => p.height), hashes: peaks.map((p) => p.hash), root: bag(peaks), leaves: i + 1, merges },
+            meta: {
+                heights: peaks.map((p) => p.height),
+                hashes: peaks.map((p) => p.hash),
+                root: bag(peaks),
+                leaves: i + 1,
+                merges,
+            },
         };
         step += 1;
 
-        while (peaks.length >= 2 && peaks[peaks.length - 1]!.height === peaks[peaks.length - 2]!.height) {
+        while (
+            peaks.length >= 2 &&
+            peaks[peaks.length - 1]!.height === peaks[peaks.length - 2]!.height
+        ) {
             const left = peaks[peaks.length - 2]!;
             const right = peaks[peaks.length - 1]!;
             yield {
@@ -125,7 +135,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Last two peaks both have height ${left.height}, so they merge.`,
                 codeLineNumber: 2,
                 layout: "array",
-                meta: { heights: peaks.map((p) => p.height), hashes: peaks.map((p) => p.hash), root: bag(peaks), leaves: i + 1, merges },
+                meta: {
+                    heights: peaks.map((p) => p.height),
+                    hashes: peaks.map((p) => p.hash),
+                    root: bag(peaks),
+                    leaves: i + 1,
+                    merges,
+                },
             };
             step += 1;
 
@@ -138,9 +154,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(peaks, peaks.length - 1),
                 edges: [],
                 description: `The merged peak rises to height ${left.height + 1}.`,
-                codeLineNumber: 3,
+                codeLineNumber: 2,
                 layout: "array",
-                meta: { heights: peaks.map((p) => p.height), hashes: peaks.map((p) => p.hash), root: bag(peaks), leaves: i + 1, merges },
+                meta: {
+                    heights: peaks.map((p) => p.height),
+                    hashes: peaks.map((p) => p.hash),
+                    root: bag(peaks),
+                    leaves: i + 1,
+                    merges,
+                },
             };
             step += 1;
 
@@ -149,9 +171,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(peaks, peaks.length - 1),
                 edges: [],
                 description: `Parent hash combines ${left.hash.slice(0, 4)} and ${right.hash.slice(0, 4)} into ${peaks[peaks.length - 1]!.hash.slice(0, 8)}.`,
-                codeLineNumber: 4,
+                codeLineNumber: 3,
                 layout: "array",
-                meta: { heights: peaks.map((p) => p.height), hashes: peaks.map((p) => p.hash), root: bag(peaks), leaves: i + 1, merges },
+                meta: {
+                    heights: peaks.map((p) => p.height),
+                    hashes: peaks.map((p) => p.hash),
+                    root: bag(peaks),
+                    leaves: i + 1,
+                    merges,
+                },
             };
             step += 1;
         }
@@ -161,9 +189,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(peaks, -1),
             edges: [],
             description: `Bag ${peaks.length} peak(s) into root ${bag(peaks).slice(0, 8)}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "array",
-            meta: { heights: peaks.map((p) => p.height), hashes: peaks.map((p) => p.hash), root: bag(peaks), leaves: i + 1, merges },
+            meta: {
+                heights: peaks.map((p) => p.height),
+                hashes: peaks.map((p) => p.hash),
+                root: bag(peaks),
+                leaves: i + 1,
+                merges,
+            },
         };
         step += 1;
     }
@@ -173,9 +207,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(peaks, -1),
         edges: [],
         description: `Done: ${leaves.length} leaves in ${peaks.length} peak(s), root ${bag(peaks)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
-        meta: { heights: peaks.map((p) => p.height), hashes: peaks.map((p) => p.hash), root: bag(peaks), leaves: leaves.length, merges },
+        meta: {
+            heights: peaks.map((p) => p.height),
+            hashes: peaks.map((p) => p.hash),
+            root: bag(peaks),
+            leaves: leaves.length,
+            merges,
+        },
     };
 }
 
@@ -216,8 +256,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with an empty mountain range",
         "append each new leaf as a peak of height zero",
-        "while the last two peaks have the same height",
-        "merge them into one peak whose height is one greater",
+        "while the last two peaks have the same height; merge them into one peak whose height is one greater",
         "hash the left child with the right child to form the parent",
         "bag the remaining peaks from the right to get the root",
         "done: report the peaks and the root hash",

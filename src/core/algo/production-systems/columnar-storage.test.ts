@@ -24,11 +24,16 @@ function bruteForce(rows: Row[], predicate: Predicate): number[] {
     const matches: number[] = [];
     rows.forEach((row, index) => {
         const value = Number(row[predicate.column]);
-        const ok = predicate.op === ">" ? value > predicate.value
-            : predicate.op === "<" ? value < predicate.value
-                : predicate.op === "=" ? value === predicate.value
-                    : predicate.op === ">=" ? value >= predicate.value
-                        : value <= predicate.value;
+        const ok =
+            predicate.op === ">"
+                ? value > predicate.value
+                : predicate.op === "<"
+                  ? value < predicate.value
+                  : predicate.op === "="
+                    ? value === predicate.value
+                    : predicate.op === ">="
+                      ? value >= predicate.value
+                      : value <= predicate.value;
         if (ok) {
             matches.push(index);
         }
@@ -38,14 +43,20 @@ function bruteForce(rows: Row[], predicate: Predicate): number[] {
 
 describe("Columnar Storage", () => {
     it("returns exactly the rows a full scan returns and prunes safely", () => {
-        const input = mod.defaultInput as { rows: Row[]; predicate: Predicate; rowGroupSize: number };
+        const input = mod.defaultInput as {
+            rows: Row[];
+            predicate: Predicate;
+            rowGroupSize: number;
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames);
         const meta = frames[frames.length - 1]?.meta;
         expect(meta?.["matchedRows"]).toEqual(bruteForce(input.rows, input.predicate));
         expect((meta?.["prunedGroups"] as number[]).length).toBeGreaterThan(0);
-        expect((meta?.["prunedGroups"] as number[]).length + (meta?.["scannedGroups"] as number[]).length)
-            .toBe(meta?.["groupCount"]);
+        expect(
+            (meta?.["prunedGroups"] as number[]).length +
+                (meta?.["scannedGroups"] as number[]).length,
+        ).toBe(meta?.["groupCount"]);
     });
 
     it("transposes, dictionary-encodes, and zone-maps columns consistently", () => {
@@ -78,10 +89,10 @@ describe("Columnar Storage", () => {
             const [name, groupPart, minPart, maxPart] = entry.split("|");
             const group = Number(groupPart);
             const columnIndex = names.indexOf(name ?? "");
-            const values = (columns[columnIndex] ?? "").split(",").slice(
-                group * input.rowGroupSize,
-                (group + 1) * input.rowGroupSize,
-            ).map(Number);
+            const values = (columns[columnIndex] ?? "")
+                .split(",")
+                .slice(group * input.rowGroupSize, (group + 1) * input.rowGroupSize)
+                .map(Number);
             for (const value of values) {
                 expect(value).toBeGreaterThanOrEqual(Number(minPart));
                 expect(value).toBeLessThanOrEqual(Number(maxPart));

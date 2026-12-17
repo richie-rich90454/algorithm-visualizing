@@ -80,7 +80,8 @@ describe("MerkleMountainRange", () => {
             const heights = frame.meta["heights"] as number[];
             const settled = frame.codeLineNumber === 5 || frame.codeLineNumber === 6;
             if (settled) {
-                for (let i = 1; i < heights.length; i += 1) expect(heights[i - 1]!).toBeGreaterThan(heights[i]!);
+                for (let i = 1; i < heights.length; i += 1)
+                    expect(heights[i - 1]!).toBeGreaterThan(heights[i]!);
             }
             expect(typeof frame.meta["root"]).toBe("string");
             expect(String(frame.meta["root"]).length).toBe(8);

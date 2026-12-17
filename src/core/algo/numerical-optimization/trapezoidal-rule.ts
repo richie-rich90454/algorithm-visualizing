@@ -73,7 +73,13 @@ function makeCells(
 ): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let i = 0; i < xs.length; i += 1) {
-        const values = [i, xs[i] ?? 0, fs[i] ?? 0, weights[i] ?? 0, (weights[i] ?? 0) * (fs[i] ?? 0)];
+        const values = [
+            i,
+            xs[i] ?? 0,
+            fs[i] ?? 0,
+            weights[i] ?? 0,
+            (weights[i] ?? 0) * (fs[i] ?? 0),
+        ];
         const labels = [
             String(i),
             (xs[i] ?? 0).toFixed(4),
@@ -155,7 +161,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(xs, fs, weights, i, false),
             edges: [],
             description: `Add sample ${i} at x = ${(xs[i] ?? 0).toFixed(4)} with weight ${weights[i]} and contribution ${((weights[i] ?? 0) * (fs[i] ?? 0)).toFixed(5)}.`,
-            codeLineNumber: i === 0 || i === n ? 2 : 3,
+            codeLineNumber: i === 0 ? 2 : i === n ? 1 : 3,
             layout: "grid",
             meta: meta(i + 1, partial, false),
         };
@@ -168,7 +174,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(xs, fs, weights, -1, true),
         edges: [],
         description: `Trapezoid estimate ${approximation.toFixed(10)} versus exact ${exact.toFixed(10)} (error ${Math.abs(approximation - exact).toExponential(2)}).`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: meta(n + 1, approximation, true),
     };
@@ -211,10 +217,8 @@ const module: AlgorithmModule = {
         "choose n subintervals and set h to the interval width divided by n",
         "mark endpoint samples with weight one half and interiors with one",
         "evaluate the function at each of the n plus one sample points",
-        "walk the samples adding weight times function value",
-        "after all samples multiply the running sum by h",
-        "compare with the closed form when one is available",
-        "done: report the integral estimate and its error",
+        "walk the samples adding weight times function value; after all samples multiply the running sum by h",
+        "compare with the closed form when one is available; done: report the integral estimate and its error",
     ],
 };
 

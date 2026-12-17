@@ -117,7 +117,11 @@ describe("DEFLATE compression (small LZ77 + Huffman simulator)", () => {
             const from = Math.max(0, position - 32);
             for (let j = from; j < position; j += 1) {
                 let length = 0;
-                while (length < 258 && position + length < text.length && text[j + length] === text[position + length]) {
+                while (
+                    length < 258 &&
+                    position + length < text.length &&
+                    text[j + length] === text[position + length]
+                ) {
                     length += 1;
                 }
                 best = Math.max(best, length);
@@ -133,7 +137,10 @@ describe("DEFLATE compression (small LZ77 + Huffman simulator)", () => {
         expect(codeLengths.length).toBe(frequencies.length);
         const kraft = codeLengths.reduce((sum, length) => sum + 2 ** -length, 0);
         expect(kraft).toBeCloseTo(1, 10);
-        const costFromLengths = codeLengths.reduce((sum, length, i) => sum + length * frequencies[i]!, 0);
+        const costFromLengths = codeLengths.reduce(
+            (sum, length, i) => sum + length * frequencies[i]!,
+            0,
+        );
         expect(costFromLengths).toBe(optimalCost(frequencies));
         expect(Number(meta?.["encodedBits"])).toBe(costFromLengths);
     });
@@ -146,7 +153,9 @@ describe("DEFLATE compression (small LZ77 + Huffman simulator)", () => {
         }
         expect(count).toBeGreaterThan(2);
         const last = [...mod.run(mod.defaultInput)].pop();
-        expect(last?.meta["tokenCount"]).toBe(Number(last?.meta["tokenKinds"] && (last?.meta["tokenKinds"] as number[]).length));
+        expect(last?.meta["tokenCount"]).toBe(
+            Number(last?.meta["tokenKinds"] && (last?.meta["tokenKinds"] as number[]).length),
+        );
         expect(generator.next().done).toBe(true);
     });
 });

@@ -68,24 +68,25 @@ function makeBars(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as HtbInput | null) ?? {};
-    const specs: BucketSpec[] = Array.isArray(task.buckets) && task.buckets.length > 0
-        ? task.buckets
-        : [
-            { name: "root", rate: 0.08, burst: 30 },
-            { name: "voice", rate: 0.02, burst: 10, parent: "root" },
-            { name: "data", rate: 0.05, burst: 20, parent: "root" },
-        ];
+    const specs: BucketSpec[] =
+        Array.isArray(task.buckets) && task.buckets.length > 0
+            ? task.buckets
+            : [
+                  { name: "root", rate: 0.08, burst: 30 },
+                  { name: "voice", rate: 0.02, burst: 10, parent: "root" },
+                  { name: "data", rate: 0.05, burst: 20, parent: "root" },
+              ];
     const packets: Packet[] = Array.isArray(task.packets)
         ? task.packets
         : [
-            { cls: "voice", size: 8, t: 0 },
-            { cls: "voice", size: 8, t: 20 },
-            { cls: "voice", size: 8, t: 40 },
-            { cls: "data", size: 15, t: 50 },
-            { cls: "data", size: 15, t: 60 },
-            { cls: "voice", size: 20, t: 70 },
-            { cls: "data", size: 10, t: 200 },
-        ];
+              { cls: "voice", size: 8, t: 0 },
+              { cls: "voice", size: 8, t: 20 },
+              { cls: "voice", size: 8, t: 40 },
+              { cls: "data", size: 15, t: 50 },
+              { cls: "data", size: 15, t: 60 },
+              { cls: "voice", size: 20, t: 70 },
+              { cls: "data", size: 10, t: 200 },
+          ];
 
     const names = specs.map((spec, i) => String(spec.name ?? `class-${i}`));
     const indexOf = new Map(names.map((name, i) => [name, i] as const));
@@ -99,7 +100,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let dropped = 0;
     let lastTime = Number(packets[0]?.t) || 0;
     let step = 0;
-    const emit = (description: string, codeLine: number, focus: number, focusState: EntityState) => ({
+    const emit = (
+        description: string,
+        codeLine: number,
+        focus: number,
+        focusState: EntityState,
+    ) => ({
         stepNumber: step++,
         entities: makeBars(names, tokens, bursts, focus, focusState),
         edges: [],
@@ -133,14 +139,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (classIndex < 0) {
             verdicts.push("unknown");
             dropped += 1;
-            yield emit(`Packet ${i} names an unknown class; dropped.`, 6, -1, "error");
+            yield emit(`Packet ${i} names an unknown class; dropped.`, 3, -1, "error");
             continue;
         }
         if ((tokens[classIndex] ?? 0) >= size) {
             tokens[classIndex] = (tokens[classIndex] ?? 0) - size;
             verdicts.push("sent");
             sent += 1;
-            yield emit(`Packet ${i} of ${size} byte(s) sent from class "${names[classIndex]}".`, 4, classIndex, "sorted");
+            yield emit(
+                `Packet ${i} of ${size} byte(s) sent from class "${names[classIndex]}".`,
+                2,
+                classIndex,
+                "sorted",
+            );
             continue;
         }
         const parent = parents[classIndex] ?? -1;
@@ -148,17 +159,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             tokens[parent] = (tokens[parent] ?? 0) - size;
             verdicts.push("borrowed");
             borrowed += 1;
-            yield emit(`Packet ${i} borrowed ${size} token(s) from parent "${names[parent]}".`, 6, parent, "comparing");
+            yield emit(
+                `Packet ${i} borrowed ${size} token(s) from parent "${names[parent]}".`,
+                1,
+                parent,
+                "comparing",
+            );
             continue;
         }
         verdicts.push("dropped");
         dropped += 1;
-        yield emit(`Packet ${i} dropped: neither class nor parent has ${size} token(s).`, 6, classIndex, "error");
+        yield emit(
+            `Packet ${i} dropped: neither class nor parent has ${size} token(s).`,
+            3,
+            classIndex,
+            "error",
+        );
     }
 
     yield emit(
         `Finished: ${sent} sent, ${borrowed} borrowed and ${dropped} dropped packet(s).`,
-        8,
+        4,
         -1,
         "idle",
     );
@@ -213,13 +234,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "create a token bucket with a rate and burst for each class",
-        "start every bucket full and note the first packet time",
-        "for each packet add rate times elapsed time to every bucket",
-        "cap each bucket at its burst capacity",
-        "if the packet's own bucket has enough tokens, spend them",
-        "otherwise spend the tokens from its parent bucket if possible",
-        "if neither bucket can serve it, drop the packet",
-        "record the verdict for this packet",
+        "start every bucket full and note the first packet time; for each packet add rate times elapsed time to every bucket; cap each bucket at its burst capacity",
+        "if the packet's own bucket has enough tokens, spend them; otherwise spend the tokens from its parent bucket if possible",
+        "if neither bucket can serve it, drop the packet; record the verdict for this packet",
         "done: report sent, borrowed and dropped counts",
     ],
 };

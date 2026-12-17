@@ -75,7 +75,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Serving ${keys.length} request(s) with a ${capacity}-entry negative cache.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 1, cols: keys.length, capacity, hits: 0, misses: 0, cache: [], outcomes: [], phase: "start" },
+        meta: {
+            rows: 1,
+            cols: keys.length,
+            capacity,
+            hits: 0,
+            misses: 0,
+            cache: [],
+            outcomes: [],
+            phase: "start",
+        },
     };
 
     for (let i = 0; i < keys.length; i += 1) {
@@ -109,7 +118,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     : outcome === "positive"
                       ? `Key ${key} is absent from cache; loaded from store and cached as present.`
                       : `Key ${key} is absent from store; cached as a known miss.`,
-            codeLineNumber: outcome === "hit" ? 2 : outcome === "positive" ? 4 : 5,
+            codeLineNumber: outcome === "hit" ? 1 : outcome === "positive" ? 2 : 3,
             layout: "grid",
             meta: {
                 rows: 1,
@@ -131,7 +140,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: buildEntities(keys, outcomes, keys.length - 1),
         edges: [],
         description: `Done: ${hits} hit(s), ${misses} miss(es); ${cache.length} cached key(s) remain.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: 1,
@@ -179,10 +188,8 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "read the request keys, the present set and the cache capacity",
-        "for each requested key",
-        "if the key is in the cache, move it to most recent and report a hit",
-        "otherwise check the backing store for the key",
+        "read the request keys, the present set and the cache capacity; for each requested key",
+        "if the key is in the cache, move it to most recent and report a hit; otherwise check the backing store for the key",
         "insert a positive entry when found, a negative entry when not",
         "evict the least recently used entry if the cache is full",
         "done: report hit counts and the final cache contents",

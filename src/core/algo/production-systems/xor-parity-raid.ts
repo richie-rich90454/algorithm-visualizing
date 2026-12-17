@@ -65,17 +65,19 @@ function makeCells(
 /** The XOR parity RAID generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const dataDisks: number[][] = Array.isArray(task.dataDisks) && task.dataDisks.length > 0
-        ? task.dataDisks.map((disk) => disk.slice())
-        : [
-            [0x2a, 0x4f, 0x11, 0x9c],
-            [0x13, 0x20, 0x76, 0x05],
-            [0x67, 0x0d, 0x38, 0xa1],
-        ];
+    const dataDisks: number[][] =
+        Array.isArray(task.dataDisks) && task.dataDisks.length > 0
+            ? task.dataDisks.map((disk) => disk.slice())
+            : [
+                  [0x2a, 0x4f, 0x11, 0x9c],
+                  [0x13, 0x20, 0x76, 0x05],
+                  [0x67, 0x0d, 0x38, 0xa1],
+              ];
     const width = Math.min(...dataDisks.map((disk) => disk.length));
-    const failedDisk = typeof task.failedDisk === "number"
-        ? Math.min(dataDisks.length - 1, Math.max(0, task.failedDisk))
-        : 1;
+    const failedDisk =
+        typeof task.failedDisk === "number"
+            ? Math.min(dataDisks.length - 1, Math.max(0, task.failedDisk))
+            : 1;
 
     const parity: number[] = [];
     const rowsWithParity = [...dataDisks, parity];
@@ -88,7 +90,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         failedDisk,
         reconstructed: reconstruction.slice(),
         original: dataDisks[failedDisk]?.slice(0, width) ?? [],
-        match: rebuilt && reconstruction.every((value, i) => value === (dataDisks[failedDisk]?.[i] ?? 0)),
+        match:
+            rebuilt &&
+            reconstruction.every((value, i) => value === (dataDisks[failedDisk]?.[i] ?? 0)),
     });
 
     yield {
@@ -112,7 +116,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(rowsWithParity, parityComputed, false, col, failedDisk),
             edges: [],
             description: `Block ${col}: XOR of data blocks gives parity ${value}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
             meta: summary(false, []),
         };
@@ -134,8 +138,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells([...grid, parity], parityComputed, true, -1, failedDisk),
         edges: [],
+        description: `Recovered blocks from parity: ${reconstruction.join(", ")}.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: summary(false, reconstruction),
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells([...grid, parity], parityComputed, true, -1, failedDisk),
+        edges: [],
         description: `Rebuilt disk ${failedDisk} from parity: ${reconstruction.join(", ")}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: summary(true, reconstruction),
     };
@@ -149,7 +164,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: match
             ? `Reconstruction verified: disk ${failedDisk} matches its original contents.`
             : `Reconstruction mismatch detected on disk ${failedDisk}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: summary(true, reconstruction),
     };
@@ -196,12 +211,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "choose the data disks and the block count",
-        "for each block position",
-        "xor the blocks from every data disk into a parity block",
+        "for each block position xor the blocks from every data disk into parity",
         "for a failed disk xor parity with every surviving disk",
         "store the result as the reconstructed block",
-        "compare the reconstruction with the original disk",
-        "done: report parity and whether reconstruction succeeded",
+        "compare with the original; done: report parity and whether it succeeded",
     ],
 };
 

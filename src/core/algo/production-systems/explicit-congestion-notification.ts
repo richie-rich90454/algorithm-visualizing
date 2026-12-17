@@ -48,11 +48,18 @@ function buildEntities(queue: number[], threshold: number, upto: number): Visual
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { queue?: number[]; threshold?: number; cwnd?: number; factor?: number } | null) ?? {};
+    const task =
+        (input as {
+            queue?: number[];
+            threshold?: number;
+            cwnd?: number;
+            factor?: number;
+        } | null) ?? {};
     const queue: number[] = Array.isArray(task.queue) ? task.queue : [2, 4, 6, 9, 7, 3, 1, 5, 8, 2];
     const threshold = Math.max(1, Math.floor(task.threshold ?? 6));
     let cwnd = Math.max(1, task.cwnd ?? 16);
-    const factor = typeof task.factor === "number" && task.factor > 0 && task.factor < 1 ? task.factor : 0.5;
+    const factor =
+        typeof task.factor === "number" && task.factor > 0 && task.factor < 1 ? task.factor : 0.5;
     const history: number[] = [cwnd];
     const marks: boolean[] = [];
     let step = 0;
@@ -64,7 +71,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Monitoring ${queue.length} queue sample(s) with a marking threshold of ${threshold}.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 1, cols: queue.length, threshold, cwnd, queue: queue.slice(), marks: [], cwndHistory: history.slice(), phase: "start" },
+        meta: {
+            rows: 1,
+            cols: queue.length,
+            threshold,
+            cwnd,
+            queue: queue.slice(),
+            marks: [],
+            cwndHistory: history.slice(),
+            phase: "start",
+        },
     };
 
     for (let i = 0; i < queue.length; i += 1) {
@@ -80,7 +96,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: marked
                 ? `Queue ${length} >= ${threshold}: set the congestion bit; sender cuts window to ${cwnd.toFixed(2)}.`
                 : `Queue ${length} < ${threshold}: no mark; window stays at ${cwnd.toFixed(2)}.`,
-            codeLineNumber: marked ? 3 : 2,
+            codeLineNumber: i === 0 ? 1 : marked ? 3 : 2,
             layout: "grid",
             meta: {
                 rows: 1,
@@ -103,7 +119,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: buildEntities(queue, threshold, queue.length - 1),
         edges: [],
         description: `ECN pass complete: ${markedCount} mark(s) sent; final congestion window ${cwnd.toFixed(2)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: 1,
@@ -155,9 +171,7 @@ const module: AlgorithmModule = {
         "set the congestion window and the marking threshold",
         "for each observed queue length",
         "if the queue length is below the threshold, do nothing",
-        "otherwise mark the packet as congestion experienced",
-        "on an echoed mark, multiply the window by the reduction factor",
-        "clamp the window to at least one packet",
+        "otherwise mark the packet as congestion experienced; on an echoed mark, multiply the window by the reduction factor and clamp it to at least one packet",
         "done: report the marks and final window",
     ],
 };

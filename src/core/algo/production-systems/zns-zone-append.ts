@@ -162,7 +162,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(device.pointers, zoneSize, zone, start, size, -1),
             edges: [],
             description: `Append ${size} block(s) at zone ${zone}, block ${start}; the returned address is ${address}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "grid",
             meta: meta("append", { writeIndex: index, size, zone, address }),
         };
@@ -175,7 +175,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(device.pointers, zoneSize, zone, start, size, -1),
             edges: [],
             description: `The write pointer of zone ${zone} advances to ${device.pointers[zone]}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "grid",
             meta: meta("advance", { writeIndex: index, size, zone, address }),
         };
@@ -187,7 +187,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(device.pointers, zoneSize, -1, 0, 0, -1),
             edges: [],
             description: `After write ${index}: ${liveTotal} live block(s) and ${device.resets} zone reset(s).`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "grid",
             meta: meta("count", { writeIndex: index, liveTotal }),
         };
@@ -201,7 +201,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(device.pointers, zoneSize, -1, 0, 0, -1),
         edges: [],
         description: `Done: ${liveTotal} of ${capacity} blocks are live (${((liveTotal / capacity) * 100).toFixed(1)}%) after ${device.resets} reset(s).`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "grid",
         meta: meta("done", { liveTotal, capacity, utilization: liveTotal / capacity }),
     };
@@ -242,8 +242,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize one write pointer per zone to the start",
         "for each write choose the next zone in round-robin order",
-        "if the write does not fit before the zone end, reset the zone",
-        "append the blocks at the write pointer and return that address",
+        "if the write does not fit before the zone end, reset the zone; append the blocks at the write pointer and return that address",
         "advance the write pointer by the write size",
         "update the live-block and reset counters",
         "done: report utilization and the append log",

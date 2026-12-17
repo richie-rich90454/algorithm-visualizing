@@ -46,7 +46,8 @@ function reference(bytes: Uint8Array): bigint {
     return (h ^ (h >> 32n)) & MASK;
 }
 
-const digestOf = (frames: VisualFrame[]): string => String((frames[frames.length - 1] as VisualFrame).meta["digest"]);
+const digestOf = (frames: VisualFrame[]): string =>
+    String((frames[frames.length - 1] as VisualFrame).meta["digest"]);
 const bytesOf = (s: string): Uint8Array => new TextEncoder().encode(s);
 
 function checkFrames(frames: VisualFrame[]): void {
@@ -66,7 +67,15 @@ function checkFrames(frames: VisualFrame[]): void {
 
 describe("CityHash-style 64-bit hash", () => {
     it("matches an independent mixer on many inputs", () => {
-        const samples = ["", "a", "ab", "algorithm-visualizing", "hello world", "z".repeat(80), "mixed CASE 123 !@#"];
+        const samples = [
+            "",
+            "a",
+            "ab",
+            "algorithm-visualizing",
+            "hello world",
+            "z".repeat(80),
+            "mixed CASE 123 !@#",
+        ];
         for (let seed = 0; seed < 40; seed += 1) samples.push(`sample-${seed}-${"x".repeat(seed)}`);
         for (const text of samples) {
             const digest = digestOf([...mod.run({ text })]);
@@ -85,7 +94,7 @@ describe("CityHash-style 64-bit hash", () => {
         const trials = 120;
         for (let i = 0; i < trials; i += 1) {
             const base = `diffusion-${i}`;
-            const changed = `${base.slice(0, -1)}${String.fromCharCode(base.charCodeAt(base.length - 1) as number ^ 1)}`;
+            const changed = `${base.slice(0, -1)}${String.fromCharCode((base.charCodeAt(base.length - 1) as number) ^ 1)}`;
             const a = BigInt(`0x${digestOf([...mod.run({ text: base })])}`);
             const b = BigInt(`0x${digestOf([...mod.run({ text: changed })])}`);
             let diff = 0;

@@ -51,7 +51,9 @@ function makeBars(arr: number[], states: Map<number, EntityState> = new Map()): 
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const arr = Array.isArray(input) ? [...(input as number[])] : [9, 2, 7, 4, 11, 1, 8, 3, 10, 5, 6];
+    const arr = Array.isArray(input)
+        ? [...(input as number[])]
+        : [9, 2, 7, 4, 11, 1, 8, 3, 10, 5, 6];
 
     let step = 0;
     let comparisons = 0;
@@ -107,7 +109,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const a = temp[i] as number;
             const b = temp[j] as number;
             comparisons += 1;
-            yield frame(markPair(i, j), `Compare ${a} and ${b}.`, 2);
+            yield frame(markPair(i, j), `Compare ${a} and ${b}.`, 1);
             step += 1;
 
             const leftWins = a <= b;
@@ -121,13 +123,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     offset <<= 1;
                 }
             }
-            yield frame(markPair(i, j), `Exponential search widened the bracket to ${offset}.`, 3);
+            yield frame(markPair(i, j), `Exponential search widened the bracket to ${offset}.`, 2);
             step += 1;
 
             const lowIdx = leftWins ? i + (offset >> 1) : j + (offset >> 1);
-            const highIdx = leftWins
-                ? Math.min(i + offset, mid - 1)
-                : Math.min(j + offset, hi - 1);
+            const highIdx = leftWins ? Math.min(i + offset, mid - 1) : Math.min(j + offset, hi - 1);
 
             let last = lowIdx;
             let low = lowIdx;
@@ -143,13 +143,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     high = m - 1;
                 }
             }
-            yield frame(markPair(i, j), `Binary search settled the block end at ${last}.`, 4);
+            yield frame(markPair(i, j), `Binary search settled the block end at ${last}.`, 2);
             step += 1;
 
             const start = leftWins ? i : j;
             for (let t = start; t <= last; t += 1) {
                 arr[k] = temp[t] as number;
-                yield frame(new Map([[k, "swapped"]]), `Copy ${arr[k]} to position ${k}.`, 5);
+                yield frame(new Map([[k, "swapped"]]), `Copy ${arr[k]} to position ${k}.`, 3);
                 step += 1;
                 k += 1;
             }
@@ -163,14 +163,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         while (i < mid) {
             arr[k] = temp[i] as number;
-            yield frame(new Map([[k, "swapped"]]), `Copy left tail ${arr[k]} to position ${k}.`, 5);
+            yield frame(new Map([[k, "swapped"]]), `Copy left tail ${arr[k]} to position ${k}.`, 3);
             step += 1;
             i += 1;
             k += 1;
         }
         while (j < hi) {
             arr[k] = temp[j] as number;
-            yield frame(new Map([[k, "swapped"]]), `Copy right tail ${arr[k]} to position ${k}.`, 5);
+            yield frame(
+                new Map([[k, "swapped"]]),
+                `Copy right tail ${arr[k]} to position ${k}.`,
+                3,
+            );
             step += 1;
             j += 1;
             k += 1;
@@ -192,7 +196,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(
             passStates,
             `Pass complete – runs of length ${Math.min(2 * width, arr.length)} are sorted.`,
-            6,
+            4,
         );
         step += 1;
     }
@@ -204,7 +208,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         sortedStates,
         `Done: sorted in ${comparisons} comparisons with ${blocks} galloped block copies.`,
-        6,
+        4,
     );
 }
 
@@ -243,10 +247,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start: treat the array as n runs of length 1",
-        "for each adjacent pair of runs: merge them",
-        "compare the front values of the two runs",
-        "while one side keeps winning: grow the search bracket exponentially",
-        "binary search the bracket for the last winning element",
+        "for each adjacent pair of runs: merge them by comparing the front values",
+        "while one side keeps winning, grow the search bracket exponentially, then binary search it for the last winning element",
         "copy the winning block into place, then any remaining tail",
         "double the run length; done when a single run remains",
     ],

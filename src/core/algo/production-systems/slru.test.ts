@@ -51,7 +51,11 @@ function checkFrames(frames: VisualFrame[], accesses: number): void {
 
 describe("SLRU", () => {
     it("matches an independent SLRU simulation", () => {
-        const input = mod.defaultInput as { capacity: number; protectedFraction: number; accesses: number[] };
+        const input = mod.defaultInput as {
+            capacity: number;
+            protectedFraction: number;
+            accesses: number[];
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames, input.accesses.length);
         const expected = reference(input.capacity, input.protectedFraction, input.accesses);
@@ -62,7 +66,11 @@ describe("SLRU", () => {
     });
 
     it("keeps both segments within capacity on every frame", () => {
-        const input = mod.defaultInput as { capacity: number; protectedFraction: number; accesses: number[] };
+        const input = mod.defaultInput as {
+            capacity: number;
+            protectedFraction: number;
+            accesses: number[];
+        };
         const frames = [...mod.run(input)];
         for (const frame of frames) {
             const prot = frame.meta["protected"] as number[];

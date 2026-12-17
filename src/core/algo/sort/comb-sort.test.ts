@@ -22,4 +22,19 @@ describe("CombSort", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("sorts every input and preserves it as a multiset (oracle: Array.prototype.sort)", () => {
+        const cases = [[], [7], [3, 3, 1], [5, -2, 0, 9, -8]];
+        for (const input of cases) {
+            const frames = [...combSort.run(input)];
+            const final = frames[frames.length - 1]!.entities.map(
+                (entity) => entity.value as number,
+            );
+            expect(final).toEqual([...input].sort((a, b) => a - b));
+            for (const frame of frames) {
+                const values = frame.entities.map((entity) => entity.value as number);
+                expect([...values].sort((a, b) => a - b)).toEqual([...input].sort((a, b) => a - b));
+            }
+        }
+    });
 });

@@ -44,7 +44,10 @@ export interface SackResult {
 export function scoreboard(input: SackInput): SackResult {
     const total = Math.max(0, Math.floor(input.total ?? 10));
     const cumulativeAck = Math.max(0, Math.min(total, Math.floor(input.cumulativeAck ?? 0)));
-    const blocks = input.sackBlocks ?? [[6, 7], [9, 10]];
+    const blocks = input.sackBlocks ?? [
+        [6, 7],
+        [9, 10],
+    ];
     const limit = Math.max(0, Math.floor(input.retransmitLimit ?? 3));
     const received = Array.from({ length: total }, () => false);
     for (let i = 0; i < cumulativeAck; i += 1) received[i] = true;
@@ -76,8 +79,8 @@ function makeEntities(result: SackResult, active: number, retransmitting: boolea
                 ? "swapped"
                 : "comparing"
             : isReceived
-                ? "sorted"
-                : "error") as EntityState,
+              ? "sorted"
+              : "error") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -90,18 +93,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SackInput | null) ?? {};
     const total = Math.max(0, Math.floor(task.total ?? 10));
     const cumulativeAck = Math.max(0, Math.min(total, Math.floor(task.cumulativeAck ?? 0)));
-    const blocks = task.sackBlocks ?? [[6, 7], [9, 10]];
+    const blocks = task.sackBlocks ?? [
+        [6, 7],
+        [9, 10],
+    ];
     const result = scoreboard(task);
     let step = 0;
 
     yield {
         stepNumber: step,
-        entities: makeEntities({ received: result.received.map(() => false), holes: [], retransmit: [], highest: 0 }, -1, false),
+        entities: makeEntities(
+            { received: result.received.map(() => false), holes: [], retransmit: [], highest: 0 },
+            -1,
+            false,
+        ),
         edges: [],
         description: `Tracking ${total} segments with a cumulative ACK and ${blocks.length} SACK block(s).`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { total, cumulativeAck: 0, blocks: blocks.length, gaps: 0, retransmit: [] as number[] },
+        meta: {
+            total,
+            cumulativeAck: 0,
+            blocks: blocks.length,
+            gaps: 0,
+            retransmit: [] as number[],
+        },
     };
     step += 1;
 
@@ -114,7 +130,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Cumulative acknowledgment covers segment ${i + 1}; all earlier segments are in order.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { total, cumulativeAck: i + 1, blocks: blocks.length, gaps: 0, retransmit: [] as number[] },
+            meta: {
+                total,
+                cumulativeAck: i + 1,
+                blocks: blocks.length,
+                gaps: 0,
+                retransmit: [] as number[],
+            },
         };
         step += 1;
     }
@@ -136,9 +158,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeEntities({ ...result, received }, segment - 1, false),
                 edges: [],
                 description: `SACK block ${blockIndex + 1} reports segment ${segment} as received out of order.`,
-                codeLineNumber: 4,
+                codeLineNumber: 3,
                 layout: "array",
-                meta: { total, cumulativeAck, blocks: blockIndex + 1, gaps: result.holes.length, retransmit: result.retransmit },
+                meta: {
+                    total,
+                    cumulativeAck,
+                    blocks: blockIndex + 1,
+                    gaps: result.holes.length,
+                    retransmit: result.retransmit,
+                },
             };
             step += 1;
         }
@@ -150,9 +178,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(result, segment - 1, true),
             edges: [],
             description: `Gap detected: retransmitting missing segment ${segment} instead of replaying the whole window.`,
-            codeLineNumber: 6,
+            codeLineNumber: 1,
             layout: "array",
-            meta: { total, cumulativeAck, blocks: blocks.length, gaps: result.holes.length, retransmit: result.retransmit },
+            meta: {
+                total,
+                cumulativeAck,
+                blocks: blocks.length,
+                gaps: result.holes.length,
+                retransmit: result.retransmit,
+            },
         };
         step += 1;
     }
@@ -162,9 +196,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(result, -1, false),
         edges: [],
         description: `Scoreboard complete: ${result.holes.length} gap(s), ${result.retransmit.length} segment(s) retransmitted.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { total, cumulativeAck, highest: result.highest, gaps: result.holes.length, retransmit: result.retransmit },
+        meta: {
+            total,
+            cumulativeAck,
+            highest: result.highest,
+            gaps: result.holes.length,
+            retransmit: result.retransmit,
+        },
     };
 }
 
@@ -197,16 +237,22 @@ const module: AlgorithmModule = {
     name: "TCP Selective Acknowledgment Scoreboard",
     category: "production-systems",
     complexity: { time: "O(total + ranges)", space: "O(total)" },
-    defaultInput: { total: 10, cumulativeAck: 5, sackBlocks: [[6, 7], [9, 10]], retransmitLimit: 3 },
+    defaultInput: {
+        total: 10,
+        cumulativeAck: 5,
+        sackBlocks: [
+            [6, 7],
+            [9, 10],
+        ],
+        retransmitLimit: 3,
+    },
     visualType: "array",
     run,
     pseudocode: [
         "mark every segment up to the cumulative acknowledgment as received",
         "for each SACK block, mark its inclusive range as received",
-        "find the highest segment that is marked received",
-        "scan from the cumulative ACK to that highest segment",
-        "record every unmarked segment in that range as a gap",
-        "retransmit the earliest gaps up to the allowed limit",
+        "find the highest segment that is marked received; scan from the cumulative ACK to that highest segment",
+        "record every unmarked segment in that range as a gap; retransmit the earliest gaps up to the allowed limit",
         "done: report the gap list and the retransmitted segments",
     ],
 };

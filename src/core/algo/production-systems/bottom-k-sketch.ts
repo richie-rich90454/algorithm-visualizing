@@ -56,7 +56,12 @@ function makeCells(sketch: number[], k: number, admitted: boolean): VisualEntity
             type: "cell" as const,
             label: hash === undefined ? "-" : hash.toString(16).toUpperCase().padStart(8, "0"),
             value: hash ?? -1,
-            state: hash === undefined ? "idle" : admitted && slot === sketch.length - 1 ? "sorted" : "visited",
+            state:
+                hash === undefined
+                    ? "idle"
+                    : admitted && slot === sketch.length - 1
+                      ? "sorted"
+                      : "visited",
             x: 0,
             y: 0,
             width: 0,
@@ -80,9 +85,10 @@ function estimate(sketch: number[], distinct: number, k: number): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { stream?: Array<number | string>; k?: number } | null) ?? {};
-    const stream = Array.isArray(task.stream) && task.stream.length > 0
-        ? [...task.stream]
-        : Array.from({ length: 100 }, (_, i) => i % 60);
+    const stream =
+        Array.isArray(task.stream) && task.stream.length > 0
+            ? [...task.stream]
+            : Array.from({ length: 100 }, (_, i) => i % 60);
     const k = typeof task.k === "number" ? Math.max(1, Math.floor(task.k)) : 8;
 
     const seen = new Set<string>();
@@ -95,7 +101,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Building a bottom-${k} sketch over a stream of ${stream.length} item(s).`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 1, cols: k, k, streamLength: stream.length, distinct: 0, sketch: [] as number[], estimate: 0 },
+        meta: {
+            rows: 1,
+            cols: k,
+            k,
+            streamLength: stream.length,
+            distinct: 0,
+            sketch: [] as number[],
+            estimate: 0,
+        },
     };
     step += 1;
 
@@ -146,7 +160,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(sketch, k, false),
         edges: [],
         description: `Kept the ${sketch.length} smallest hash(es); estimated ${estimate(sketch, seen.size, k)} distinct item(s) from a true count of ${seen.size}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: 1,
@@ -196,10 +210,8 @@ const module: AlgorithmModule = {
         "start with an empty sample and an empty seen set",
         "for each item in the stream",
         "if the item was seen before, skip it",
-        "hash the item and add it if the sample is not full",
-        "otherwise replace the largest hash when this one is smaller",
-        "keep the sample sorted in ascending order",
-        "done: estimate distinct count from the kth smallest hash",
+        "hash the item and add it if the sample is not full; otherwise replace the largest hash when this one is smaller",
+        "keep the sample sorted in ascending order; done: estimate distinct count from the kth smallest hash",
     ],
 };
 

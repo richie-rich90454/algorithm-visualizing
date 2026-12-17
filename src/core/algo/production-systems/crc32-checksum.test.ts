@@ -8,7 +8,7 @@ import mod from "./crc32-checksum";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], byteCount: number): void {
-    expect(frames.length).toBe(byteCount + 2);
+    expect(frames.length).toBe(byteCount * 3 + 3);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -75,7 +75,7 @@ describe("Crc32Checksum", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(11);
+        expect(count).toBe(30);
         expect(generator.next().done).toBe(true);
     });
 });

@@ -61,10 +61,18 @@ function makeBars(
 
 /** The TCP Reno generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { ssthresh?: number; rounds?: number; lossRound?: number; lossType?: string } | null) ?? {};
+    const task =
+        (input as {
+            ssthresh?: number;
+            rounds?: number;
+            lossRound?: number;
+            lossType?: string;
+        } | null) ?? {};
     const initialThreshold = Math.max(2, Math.floor(Number(task.ssthresh ?? 8)) || 8);
     const rounds = Math.min(30, Math.max(2, Math.floor(Number(task.rounds ?? 12)) || 12));
-    const lossRound = Number.isFinite(Number(task.lossRound)) ? Math.floor(Number(task.lossRound)) : 6;
+    const lossRound = Number.isFinite(Number(task.lossRound))
+        ? Math.floor(Number(task.lossRound))
+        : 6;
     const lossType = task.lossType === "triple-dup" ? "triple-dup" : "timeout";
 
     let cwnd = 1;
@@ -121,7 +129,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 cwnd = threshold + 3;
                 phase = "fast-recovery";
                 recoveryExit = round + 2;
-                events.push(`round ${round}: triple duplicate ack, threshold ${threshold}, cwnd ${cwnd}`);
+                events.push(
+                    `round ${round}: triple duplicate ack, threshold ${threshold}, cwnd ${cwnd}`,
+                );
             }
         } else if (cwnd < threshold) {
             cwnd *= 2;
@@ -136,7 +146,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(windows, phases, round, lossRound, false),
             edges: [],
             description: `Round ${round}: cwnd ${windows[round]}, threshold ${thresholds[round]}, phase ${phases[round]}${round === lossRound ? `, ${lossType} loss event` : ""}.`,
-            codeLineNumber: round === lossRound ? 3 : 2,
+            codeLineNumber: step === 1 ? 1 : round === lossRound ? 3 : 2,
             layout: "array",
             meta: buildMeta(phase),
         };
@@ -148,7 +158,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(windows, phases, -1, lossRound, true),
         edges: [],
         description: `Reno simulated ${rounds} round(s); final window ${windows[windows.length - 1] ?? 0}, threshold ${threshold}. Loss handling: ${lossType}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: buildMeta("done"),
     };
@@ -191,10 +201,8 @@ const module: AlgorithmModule = {
         "initialize the congestion window to one and set the threshold",
         "for each transmission round",
         "if in slow start double the window, else add one",
-        "on timeout halve the threshold and reset the window to one",
-        "on three duplicate acks halve the threshold and enter fast recovery",
-        "exit fast recovery at the new threshold",
-        "done: report the congestion window over all rounds",
+        "on loss halve the threshold: timeout resets the window, triple dup ack enters recovery",
+        "exit fast recovery at the new threshold; done: report the window over all rounds",
     ],
 };
 

@@ -34,7 +34,14 @@ function checkFrames(frames: VisualFrame[], n: number): void {
 
 describe("Bogobogosort", () => {
     it("sorts small arrays and never mutates the caller's input", () => {
-        const cases = [[2, 1], [3, 1, 2], [4, 1, 3, 2], [4, 3, 2, 1], [3, 3, 1, 2], [1, 2, 3, 4]];
+        const cases = [
+            [2, 1],
+            [3, 1, 2],
+            [4, 1, 3, 2],
+            [4, 3, 2, 1],
+            [3, 3, 1, 2],
+            [1, 2, 3, 4],
+        ];
         for (const values of cases) {
             const before = [...values];
             const frames = collect({ values, seed: 20240607, maxShuffles: 20000 });
@@ -56,7 +63,9 @@ describe("Bogobogosort", () => {
 
     it("references every pseudocode line on the default input", () => {
         const frames = collect(mod.defaultInput);
-        const referenced = [...new Set(frames.map((frame) => frame.codeLineNumber ?? -1))].sort((a, b) => a - b);
+        const referenced = [...new Set(frames.map((frame) => frame.codeLineNumber ?? -1))].sort(
+            (a, b) => a - b,
+        );
         expect(referenced).toEqual((mod.pseudocode ?? []).map((_, index) => index));
     });
 

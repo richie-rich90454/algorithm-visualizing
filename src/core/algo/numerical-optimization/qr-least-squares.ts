@@ -32,7 +32,12 @@ interface LeastSquaresInput {
     rhs?: number[];
 }
 
-function makeCells(matrix: number[][], rhs: number[], activeColumn: number, done: boolean): VisualEntity[] {
+function makeCells(
+    matrix: number[][],
+    rhs: number[],
+    activeColumn: number,
+    done: boolean,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     const rows = matrix.length;
     const cols = (matrix[0]?.length ?? 0) + 1;
@@ -67,16 +72,20 @@ function makeCells(matrix: number[][], rhs: number[], activeColumn: number, done
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as LeastSquaresInput | null) ?? {};
-    const matrix: number[][] = Array.isArray(task.matrix) && task.matrix.length > 0
-        ? task.matrix.map((row) => (Array.isArray(row) ? row.map((value) => Number(value) || 0) : []))
-        : [
-              [1, 1],
-              [1, 2],
-              [1, 3],
-          ];
-    const rhs: number[] = Array.isArray(task.rhs) && task.rhs.length === matrix.length
-        ? task.rhs.map((value) => Number(value) || 0)
-        : [1, 2, 2];
+    const matrix: number[][] =
+        Array.isArray(task.matrix) && task.matrix.length > 0
+            ? task.matrix.map((row) =>
+                  Array.isArray(row) ? row.map((value) => Number(value) || 0) : [],
+              )
+            : [
+                  [1, 1],
+                  [1, 2],
+                  [1, 3],
+              ];
+    const rhs: number[] =
+        Array.isArray(task.rhs) && task.rhs.length === matrix.length
+            ? task.rhs.map((value) => Number(value) || 0)
+            : [1, 2, 2];
     const m = matrix.length;
     const n = matrix[0]?.length ?? 0;
 
@@ -122,9 +131,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(matrix, rhs, col, false),
             edges: [],
             description: `Column ${col}: orthogonalized against earlier columns, then normalized to length ${norm.toFixed(4)}.`,
-            codeLineNumber: col === 0 ? 2 : 3,
+            codeLineNumber: col === 0 ? 1 : 2,
             layout: "grid",
-            meta: { rows: m, cols: n + 1, m, n, solution: [], residual: 0, done: false, column: col, qFlat: q.flat(), rFlat: r.flat() },
+            meta: {
+                rows: m,
+                cols: n + 1,
+                m,
+                n,
+                solution: [],
+                residual: 0,
+                done: false,
+                column: col,
+                qFlat: q.flat(),
+                rFlat: r.flat(),
+            },
         };
         step += 1;
     }
@@ -142,7 +162,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(matrix, rhs, -1, false),
         edges: [],
         description: `Projected b onto the Q basis: Q transpose b = [${qtb.map((value) => value.toFixed(3)).join(", ")}].`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { rows: m, cols: n + 1, m, n, solution: [], residual: 0, done: false, qtb },
     };
@@ -161,7 +181,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(matrix, rhs, -1, false),
             edges: [],
             description: `Back substitution sets x[${row}] = ${x[row]?.toFixed(6)}.`,
-            codeLineNumber: 6,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { rows: m, cols: n + 1, m, n, solution: [...x], residual: 0, done: false },
         };
@@ -182,9 +202,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(matrix, rhs, -1, true),
         edges: [],
         description: `Least-squares solution x = [${x.map((value) => value.toFixed(6)).join(", ")}] with residual norm ${residual.toExponential(2)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "grid",
-        meta: { rows: m, cols: n + 1, m, n, solution: x, residual, done: true, qFlat: q.flat(), rFlat: r.flat() },
+        meta: {
+            rows: m,
+            cols: n + 1,
+            m,
+            n,
+            solution: x,
+            residual,
+            done: true,
+            qFlat: q.flat(),
+            rFlat: r.flat(),
+        },
     };
 }
 
@@ -228,11 +258,9 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "let Q and R be empty matrices",
-        "for each column a of A",
+        "let Q and R be empty matrices; for each column a of A",
         "subtract its projections onto the columns of Q already built",
-        "normalize the result and store it as the next Q column",
-        "record the projection coefficients in R",
+        "normalize the result and store it as the next Q column; record the projection coefficients in R",
         "compute q as Q transpose times b",
         "solve R x equals q by back substitution",
         "done: report x and the residual norm",

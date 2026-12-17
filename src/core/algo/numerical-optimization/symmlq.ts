@@ -60,8 +60,18 @@ function makeEntities(estimate: number[], active: number): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { matrix?: number[][]; rhs?: number[]; steps?: number; tolerance?: number } | null) ?? {};
-    const matrix = task.matrix ?? [[4, 1, 0], [1, 3, 1], [0, 1, 2]];
+    const task =
+        (input as {
+            matrix?: number[][];
+            rhs?: number[];
+            steps?: number;
+            tolerance?: number;
+        } | null) ?? {};
+    const matrix = task.matrix ?? [
+        [4, 1, 0],
+        [1, 3, 1],
+        [0, 1, 2],
+    ];
     const b = task.rhs ?? [1, 2, 3];
     const n = matrix.length;
     const steps = Math.max(1, Math.min(n, Math.floor(task.steps ?? n)));
@@ -128,7 +138,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(estimate, j),
             edges: [],
             description: `Lanczos step ${j + 1}: residual norm ${lastResidual.toExponential(3)}.`,
-            codeLineNumber: j === steps - 1 ? 5 : 3,
+            codeLineNumber: j === steps - 1 ? 3 : j === 0 ? 1 : 2,
             layout: "array",
             meta: { residualNorm: lastResidual, steps: j + 1, estimate: [...estimate] },
         };
@@ -143,7 +153,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(lastEstimate, -1),
         edges: [],
         description: `SYMMLQ finished with residual norm ${lastResidual.toExponential(3)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { steps, estimate: [...lastEstimate], residualNorm: lastResidual },
     };
@@ -178,16 +188,23 @@ const module: AlgorithmModule = {
     name: "SYMMLQ Solver",
     category: "numerical-optimization",
     complexity: { time: "O(m * n^2)", space: "O(m * n)" },
-    defaultInput: { matrix: [[4, 1, 0], [1, 3, 1], [0, 1, 2]], rhs: [1, 2, 3], steps: 3, tolerance: 1e-12 },
+    defaultInput: {
+        matrix: [
+            [4, 1, 0],
+            [1, 3, 1],
+            [0, 1, 2],
+        ],
+        rhs: [1, 2, 3],
+        steps: 3,
+        tolerance: 1e-12,
+    },
     visualType: "array",
     run,
     pseudocode: [
         "normalize the right-hand side to get the first Lanczos vector",
-        "for each Lanczos step compute the diagonal alpha entry",
-        "orthogonalize the trial vector and compute the off-diagonal beta entry",
-        "assemble the symmetric tridiagonal projection T",
-        "solve T y equals beta times the first unit vector by an LQ sweep",
-        "map the small solution back with the Lanczos basis",
+        "for each Lanczos step compute alpha and orthogonalize for beta",
+        "assemble the tridiagonal projection T and solve T y = beta e1",
+        "map the small solution back with the Lanczos basis and form the residual",
         "report the estimate and its residual norm",
     ],
 };

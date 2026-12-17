@@ -55,7 +55,8 @@ function makeBars(
 
 /** The BRIN index module. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { rows?: number[][]; query?: Query; pagesPerRange?: number } | null) ?? {};
+    const task =
+        (input as { rows?: number[][]; query?: Query; pagesPerRange?: number } | null) ?? {};
     const rows: number[][] = Array.isArray(task.rows)
         ? task.rows.map((row) => row.map(Number))
         : Array.from({ length: 24 }, (_, i) => [i, (i * 7) % 100]);
@@ -100,7 +101,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(rows, column, pagesPerRange, active),
             edges: [],
             description: `Range ${r} covers rows ${start}-${end}: summary [${min}, ${max}] stored in the index.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "array",
             meta: {
                 column,
@@ -138,7 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: overlaps
                 ? `Range ${r} overlaps [${low}, ${high}]: scanning rows ${range.start}-${range.end} exactly.`
                 : `Range ${r} summary [${range.min}, ${range.max}] misses [${low}, ${high}]: pruning all ${range.end - range.start + 1} row(s).`,
-            codeLineNumber: overlaps ? 5 : 4,
+            codeLineNumber: overlaps ? 3 : 2,
             layout: "array",
             meta: {
                 column,
@@ -162,7 +163,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(rows, column, pagesPerRange, states),
         edges: [],
         description: `Query complete: ${results.length} row(s) matched in ${rangeCount} range(s) using only ${ranges.length} summary interval(s).`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             column,
@@ -214,13 +215,10 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "split the table into consecutive ranges of pages",
-        "for each range compute the minimum and maximum indexed value",
-        "store the [min, max] summary in the index",
-        "for a range query compare each summary with [low, high]",
+        "split the table into consecutive ranges of pages; for each range compute the minimum and maximum indexed value",
+        "store the [min, max] summary in the index; for a range query compare each summary with [low, high]",
         "if the intervals do not overlap, prune the whole range",
-        "otherwise scan each row in the range exactly",
-        "emit rows whose value lies inside the query interval",
+        "otherwise scan each row in the range exactly; emit rows whose value lies inside the query interval",
         "done: report the matching rows and ranges scanned",
     ],
 };

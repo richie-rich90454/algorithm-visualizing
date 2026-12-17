@@ -106,7 +106,7 @@ function makeCells(
             y: 0,
             width: 0,
             height: 0,
-            metadata: { row: 0, col, role: "symbol", rank: known ? result.ranks[col] ?? 0 : -1 },
+            metadata: { row: 0, col, role: "symbol", rank: known ? (result.ranks[col] ?? 0) : -1 },
         });
     }
     for (let col = 0; col < cols; col += 1) {
@@ -164,7 +164,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(text, result, i + 1, 0, "dictionary"),
             edges: [],
             description: `Symbol '${symbols[i]}' maps to rank ${result.ranks[i]}; dictionary now holds ${new Set(symbols.slice(0, i + 1)).size} symbol(s).`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { ...base, rows: 2, cols, phase: "dictionary", index: i, rank: result.ranks[i] },
         };
@@ -177,18 +177,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(text, result, symbols.length, i + 1, "rle"),
             edges: [],
             description: `Run ${i + 1}: ${pair[0]} repeat(s) of rank ${pair[1]} collapse into one count-rank pair.`,
-            codeLineNumber: 4,
+            codeLineNumber: 2,
             layout: "grid",
-            meta: { ...base, rows: 2, cols, phase: "rle", pairIndex: i, count: pair[0], rank: pair[1] },
+            meta: {
+                ...base,
+                rows: 2,
+                cols,
+                phase: "rle",
+                pairIndex: i,
+                count: pair[0],
+                rank: pair[1],
+            },
         };
     }
 
     yield {
         stepNumber: 1 + symbols.length + result.pairs.length,
+        entities: makeCells(text, result, symbols.length, result.pairs.length, "decode"),
+        edges: [],
+        description: `Decoding expands ${result.pairs.length} pair(s) back into ranks and maps them through the ${result.dictionary.length}-symbol dictionary.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { ...base, rows: 2, cols, phase: "decode" },
+    };
+
+    yield {
+        stepNumber: 2 + symbols.length + result.pairs.length,
         entities: makeCells(text, result, symbols.length, result.pairs.length, "done"),
         edges: [],
         description: `${symbols.length} symbol(s) became ${result.pairs.length} pair(s) over a ${result.dictionary.length}-symbol dictionary; round trip ${result.roundTrip === text ? "exact" : "failed"}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             ...base,
@@ -238,10 +256,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "scan the input and assign each new symbol the next dictionary rank",
         "replace every symbol with its rank from the dictionary",
-        "start an empty run-length pair list",
-        "for each rank increment the last pair count when it matches, else append a new pair",
-        "decode by expanding every count-rank pair into repeated ranks",
-        "map decoded ranks back through the dictionary to recover the symbols",
+        "start an empty run-length pair list; for each rank increment the last pair count when it matches, else append a new pair",
+        "decode by expanding every count-rank pair into repeated ranks and map decoded ranks back through the dictionary",
         "done: report dictionary size, pair count, and round-trip result",
     ],
 };

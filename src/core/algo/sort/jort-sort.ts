@@ -56,7 +56,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let swaps = 0;
     let pass = 0;
 
-    const frame = (description: string, states: Map<number, EntityState>, codeLineNumber: number): VisualFrame => ({
+    const frame = (
+        description: string,
+        states: Map<number, EntityState>,
+        codeLineNumber: number,
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: makeBars(arr, states),
         edges: [],
@@ -82,7 +86,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     [i, "comparing"],
                     [i + 1, "comparing"],
                 ]),
-                2,
+                1,
             );
 
             if (left > right) {
@@ -96,22 +100,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         [i, "swapped"],
                         [i + 1, "swapped"],
                     ]),
-                    3,
+                    2,
                 );
                 break;
             }
         }
 
         if (!swappedThisPass) {
+            yield frame(`Verification pass ${pass} found no inversion.`, new Map(), 3);
             break;
         }
     }
 
-    const sortedStates = new Map<number, EntityState>(arr.map((_, index) => [index, "sorted" as EntityState]));
+    const sortedStates = new Map<number, EntityState>(
+        arr.map((_, index) => [index, "sorted" as EntityState]),
+    );
     yield frame(
         `Verification passed after ${pass} pass(es); sorted with ${swaps} swap(s).`,
         sortedStates,
-        6,
+        4,
     );
 }
 
@@ -152,9 +159,7 @@ const module: AlgorithmModule = {
         "begin a new pass over adjacent pairs",
         "for each adjacent pair, check whether it is in order",
         "if out of order, swap the pair and restart the pass",
-        "if the pass completes with no swap, stop",
-        "repeat passes until verification succeeds",
-        "done: the array is certified sorted",
+        "if the pass completes with no swap, stop; done: the array is certified sorted",
     ],
 };
 

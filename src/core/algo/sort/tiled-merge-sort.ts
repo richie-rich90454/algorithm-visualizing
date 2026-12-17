@@ -51,7 +51,10 @@ interface TileEvent {
 }
 
 /** Bottom-up merge sort that stages each merge through fixed-size tiles. */
-function tiledMergeSort(values: number[], tileSize: number): { sorted: number[]; events: TileEvent[] } {
+function tiledMergeSort(
+    values: number[],
+    tileSize: number,
+): { sorted: number[]; events: TileEvent[] } {
     const a = [...values];
     const buffer = new Array<number>(a.length);
     const events: TileEvent[] = [];
@@ -82,7 +85,10 @@ function tiledMergeSort(values: number[], tileSize: number): { sorted: number[];
             let j = mid;
             let k = left;
             while (i < mid && j < right) {
-                a[k] = (buffer[i] as number) <= (buffer[j] as number) ? (buffer[i++] as number) : (buffer[j++] as number);
+                a[k] =
+                    (buffer[i] as number) <= (buffer[j] as number)
+                        ? (buffer[i++] as number)
+                        : (buffer[j++] as number);
                 k += 1;
             }
             while (i < mid) {
@@ -93,7 +99,14 @@ function tiledMergeSort(values: number[], tileSize: number): { sorted: number[];
                 a[k] = buffer[j++] as number;
                 k += 1;
             }
-            events.push({ snapshot: [...a], kind: "merge", lo: left, hi: right, mid, tileSize: tile });
+            events.push({
+                snapshot: [...a],
+                kind: "merge",
+                lo: left,
+                hi: right,
+                mid,
+                tileSize: tile,
+            });
         }
     }
     return { sorted: a, events };
@@ -141,9 +154,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 event.kind === "copy"
                     ? `Copied tile [${event.lo},${event.hi}) of length ${event.tileSize} into the buffer.`
                     : `Merged buffered runs [${event.lo},${event.mid}) and [${event.mid},${event.hi}) back into the array.`,
-            codeLineNumber: event.kind === "copy" ? 2 : 4,
+            codeLineNumber: step === 1 ? 1 : event.kind === "copy" ? 2 : 3,
             layout: "array",
-            meta: { tileSize: tile, merges, tilesCopied, lo: event.lo, mid: event.mid, hi: event.hi },
+            meta: {
+                tileSize: tile,
+                merges,
+                tilesCopied,
+                lo: event.lo,
+                mid: event.mid,
+                hi: event.hi,
+            },
         };
         step += 1;
         if (step > 70) break;
@@ -157,7 +177,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(result.sorted, sortedStates),
         edges: [],
         description: `Sorted with ${merges} tile-buffer merge(s) and ${tilesCopied} tile copy step(s).`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { tileSize: tile, merges, tilesCopied, sorted: [...result.sorted] },
     };
@@ -200,8 +220,7 @@ const module: AlgorithmModule = {
         "for each pair of adjacent runs in the current width",
         "copy both runs into the buffer one tile at a time",
         "merge the buffered runs back into the array with two fingers",
-        "double the run width and repeat until one run remains",
-        "done: the array holds a single sorted run",
+        "double the run width and repeat until one run remains; done: the array holds a single sorted run",
     ],
 };
 

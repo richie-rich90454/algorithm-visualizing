@@ -61,7 +61,12 @@ function makeCells(
             type: "cell" as const,
             label: version ? `t${version.ts}:${version.value}` : ".",
             value: version ? version.value : 0,
-            state: highlight?.key === key ? highlight.state : version ? "sorted" as EntityState : "idle" as EntityState,
+            state:
+                highlight?.key === key
+                    ? highlight.state
+                    : version
+                      ? ("sorted" as EntityState)
+                      : ("idle" as EntityState),
             x: 0,
             y: 0,
             width: 0,
@@ -74,18 +79,22 @@ function makeCells(
 /** The optimistic concurrency control generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as OCCInput | null) ?? {};
-    const transactions: OccTx[] = Array.isArray(task.transactions) && task.transactions.length > 0
-        ? task.transactions.map((tx) => ({
-            id: typeof tx?.id === "number" ? tx.id : 0,
-            startTs: typeof tx?.startTs === "number" ? Math.max(0, Math.floor(tx.startTs)) : 0,
-            reads: Array.isArray(tx?.reads) ? tx.reads.filter((key): key is string => typeof key === "string") : [],
-            writes: tx?.writes && typeof tx.writes === "object" ? tx.writes : {},
-        }))
-        : [
-            { id: 1, startTs: 0, reads: ["A"], writes: { A: 10 } },
-            { id: 2, startTs: 0, reads: ["A"], writes: { A: 20 } },
-            { id: 3, startTs: 1, reads: ["A"], writes: { B: 30 } },
-        ];
+    const transactions: OccTx[] =
+        Array.isArray(task.transactions) && task.transactions.length > 0
+            ? task.transactions.map((tx) => ({
+                  id: typeof tx?.id === "number" ? tx.id : 0,
+                  startTs:
+                      typeof tx?.startTs === "number" ? Math.max(0, Math.floor(tx.startTs)) : 0,
+                  reads: Array.isArray(tx?.reads)
+                      ? tx.reads.filter((key): key is string => typeof key === "string")
+                      : [],
+                  writes: tx?.writes && typeof tx.writes === "object" ? tx.writes : {},
+              }))
+            : [
+                  { id: 1, startTs: 0, reads: ["A"], writes: { A: 10 } },
+                  { id: 2, startTs: 0, reads: ["A"], writes: { A: 20 } },
+                  { id: 3, startTs: 1, reads: ["A"], writes: { B: 30 } },
+              ];
 
     const keys: string[] = [];
     for (const tx of transactions) {
@@ -112,7 +121,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Optimistic concurrency control with ${transactions.length} transaction(s) over ${keys.length} key(s); database starts empty.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { keys, decisions, readKeys, readTx, readTs: readTsList, readValues, dbText: [], committed: 0, aborted: 0, complete: false },
+        meta: {
+            keys,
+            decisions,
+            readKeys,
+            readTx,
+            readTs: readTsList,
+            readValues,
+            dbText: [],
+            committed: 0,
+            aborted: 0,
+            complete: false,
+        },
     };
     step += 1;
 
@@ -129,12 +149,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield {
             stepNumber: step,
-            entities: makeCells(keys, db, localReads.length > 0 ? { key: localReads[0] as string, state: "comparing" } : null),
+            entities: makeCells(
+                keys,
+                db,
+                localReads.length > 0 ? { key: localReads[0] as string, state: "comparing" } : null,
+            ),
             edges: [],
             description: `Transaction ${tx.id} read phase at snapshot ${tx.startTs}: ${localReads.length} key(s) read into its private workspace.`,
             codeLineNumber: 2,
             layout: "grid",
-            meta: { keys, decisions: [...decisions], readKeys: [...readKeys], readTx: [...readTx], readTs: [...readTsList], readValues: [...readValues], dbText: [], committed: committedCount, aborted: abortedCount, complete: false },
+            meta: {
+                keys,
+                decisions: [...decisions],
+                readKeys: [...readKeys],
+                readTx: [...readTx],
+                readTs: [...readTsList],
+                readValues: [...readValues],
+                dbText: [],
+                committed: committedCount,
+                aborted: abortedCount,
+                complete: false,
+            },
         };
         step += 1;
 
@@ -148,14 +183,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield {
             stepNumber: step,
-            entities: makeCells(keys, db, conflictWith >= 0 && localReads.length > 0 ? { key: localReads[0] as string, state: "error" } : null),
+            entities: makeCells(
+                keys,
+                db,
+                conflictWith >= 0 && localReads.length > 0
+                    ? { key: localReads[0] as string, state: "error" }
+                    : null,
+            ),
             edges: [],
-            description: conflictWith >= 0
-                ? `Transaction ${tx.id} fails validation: transaction ${conflictWith} committed after snapshot ${tx.startTs} and wrote a key it read.`
-                : `Transaction ${tx.id} validates successfully at snapshot ${tx.startTs}; no later commit touched its read set.`,
-            codeLineNumber: conflictWith >= 0 ? 5 : 4,
+            description:
+                conflictWith >= 0
+                    ? `Transaction ${tx.id} fails validation: transaction ${conflictWith} committed after snapshot ${tx.startTs} and wrote a key it read.`
+                    : `Transaction ${tx.id} validates successfully at snapshot ${tx.startTs}; no later commit touched its read set.`,
+            codeLineNumber: conflictWith >= 0 ? 4 : 3,
             layout: "grid",
-            meta: { keys, decisions: [...decisions], readKeys: [...readKeys], readTx: [...readTx], readTs: [...readTsList], readValues: [...readValues], dbText: [], committed: committedCount, aborted: abortedCount, complete: false },
+            meta: {
+                keys,
+                decisions: [...decisions],
+                readKeys: [...readKeys],
+                readTx: [...readTx],
+                readTs: [...readTsList],
+                readValues: [...readValues],
+                dbText: [],
+                committed: committedCount,
+                aborted: abortedCount,
+                complete: false,
+            },
         };
         step += 1;
 
@@ -167,9 +220,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(keys, db, null),
                 edges: [],
                 description: `Transaction ${tx.id} aborts; its private writes are discarded and the database is unchanged.`,
-                codeLineNumber: 6,
+                codeLineNumber: 5,
                 layout: "grid",
-                meta: { keys, decisions: [...decisions], readKeys: [...readKeys], readTx: [...readTx], readTs: [...readTsList], readValues: [...readValues], dbText: [], committed: committedCount, aborted: abortedCount, complete: false },
+                meta: {
+                    keys,
+                    decisions: [...decisions],
+                    readKeys: [...readKeys],
+                    readTx: [...readTx],
+                    readTs: [...readTsList],
+                    readValues: [...readValues],
+                    dbText: [],
+                    committed: committedCount,
+                    aborted: abortedCount,
+                    complete: false,
+                },
             };
             step += 1;
             continue;
@@ -185,12 +249,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         decisions.push(`tx${tx.id}:commit`);
         yield {
             stepNumber: step,
-            entities: makeCells(keys, db, writeKeys.length > 0 ? { key: writeKeys[0] as string, state: "sorted" } : null),
+            entities: makeCells(
+                keys,
+                db,
+                writeKeys.length > 0 ? { key: writeKeys[0] as string, state: "sorted" } : null,
+            ),
             edges: [],
             description: `Transaction ${tx.id} commits ${writeKeys.length} write(s) atomically at timestamp ${commitCounter}.`,
-            codeLineNumber: 7,
+            codeLineNumber: 1,
             layout: "grid",
-            meta: { keys, decisions: [...decisions], readKeys: [...readKeys], readTx: [...readTx], readTs: [...readTsList], readValues: [...readValues], dbText: [], committed: committedCount, aborted: abortedCount, complete: false },
+            meta: {
+                keys,
+                decisions: [...decisions],
+                readKeys: [...readKeys],
+                readTx: [...readTx],
+                readTs: [...readTsList],
+                readValues: [...readValues],
+                dbText: [],
+                committed: committedCount,
+                aborted: abortedCount,
+                complete: false,
+            },
         };
         step += 1;
     }
@@ -204,9 +283,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(keys, db, null),
         edges: [],
         description: `Validation finished: ${committedCount} commit(s), ${abortedCount} abort(s); final database reflects only committed writes.`,
-        codeLineNumber: 7,
+        codeLineNumber: 6,
         layout: "grid",
-        meta: { keys, decisions, readKeys, readTx, readTs: readTsList, readValues, dbText, committed: committedCount, aborted: abortedCount, complete: true },
+        meta: {
+            keys,
+            decisions,
+            readKeys,
+            readTx,
+            readTs: readTsList,
+            readValues,
+            dbText,
+            committed: committedCount,
+            aborted: abortedCount,
+            complete: true,
+        },
     };
 }
 
@@ -253,8 +343,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with an empty database and no committed transactions",
         "for each transaction in validation order",
-        "read each key from the newest version at its snapshot",
-        "check earlier commits after the snapshot against the read set",
+        "read each key from the newest version at its snapshot; check earlier commits after the snapshot against the read set",
         "if any write set intersects the read set then abort",
         "otherwise apply all private writes atomically and assign a commit timestamp",
         "record the commit for later validations",

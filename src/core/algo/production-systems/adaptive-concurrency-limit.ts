@@ -39,7 +39,12 @@ function clamp(value: number, low: number, high: number): number {
     return Math.max(low, Math.min(high, value));
 }
 
-function makeBars(trace: number[], total: number, current: number, drops: number[]): VisualEntity[] {
+function makeBars(
+    trace: number[],
+    total: number,
+    current: number,
+    drops: number[],
+): VisualEntity[] {
     return Array.from({ length: total }, (_, index) => {
         const value = trace[index] ?? 0;
         const state: EntityState =
@@ -68,9 +73,10 @@ function makeBars(trace: number[], total: number, current: number, drops: number
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as LimitInput | null) ?? {};
     const initialLimit = Math.max(1, Math.floor(Number(task.initialLimit ?? 8)) || 8);
-    const rtts = Array.isArray(task.rtts) && task.rtts.length > 0
-        ? task.rtts.map((r) => Math.max(1, Number(r)))
-        : [20, 24, 20, 60, 30, 80, 22, 25, 20, 40];
+    const rtts =
+        Array.isArray(task.rtts) && task.rtts.length > 0
+            ? task.rtts.map((r) => Math.max(1, Number(r)))
+            : [20, 24, 20, 60, 30, 80, 22, 25, 20, 40];
     const drops = Array.isArray(task.drops)
         ? task.drops.filter((i) => Number.isInteger(i) && i >= 0 && i < rtts.length)
         : [3, 7];
@@ -79,7 +85,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const trace: number[] = [];
     let step = 0;
 
-    const emit = (description: string, codeLineNumber: number, gradient: number, current = -1): VisualFrame => ({
+    const emit = (
+        description: string,
+        codeLineNumber: number,
+        gradient: number,
+        current = -1,
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: makeBars(trace, rtts.length, current, drops),
         edges: [],
@@ -108,17 +119,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield emit(`The limit drops by ten percent to ${limit}.`, 3, 1, i);
             continue;
         }
-        yield emit(`Compare ${rtt} ms with the minimum ${Number.isFinite(minRtt) ? minRtt : "unset"} ms.`, 4, 1, i);
+        yield emit(
+            `Compare ${rtt} ms with the minimum ${Number.isFinite(minRtt) ? minRtt : "unset"} ms.`,
+            3,
+            1,
+            i,
+        );
         if (rtt < minRtt) minRtt = rtt;
         const gradient = clamp(minRtt / rtt, 0.5, 1);
-        yield emit(`The raw gradient is ${(minRtt / rtt).toFixed(3)}.`, 5, gradient, i);
-        yield emit(`Clamping between one half and one gives a gradient of ${gradient.toFixed(3)}.`, 6, gradient, i);
+        yield emit(`The raw gradient is ${(minRtt / rtt).toFixed(3)}.`, 4, gradient, i);
+        yield emit(
+            `Clamping between one half and one gives a gradient of ${gradient.toFixed(3)}.`,
+            4,
+            gradient,
+            i,
+        );
         limit = Math.max(1, Math.round(limit * gradient + Math.sqrt(limit)));
         trace.push(limit);
-        yield emit(`The limit becomes ${limit}.`, 7, gradient, i);
+        yield emit(`The limit becomes ${limit}.`, 5, gradient, i);
     }
 
-    yield emit(`Done: the limit trace is [${trace.join(", ")}].`, 8, 1);
+    yield emit(`Done: the limit trace is [${trace.join(", ")}].`, 6, 1);
 }
 
 const module: AlgorithmModule = {
@@ -164,10 +185,8 @@ const module: AlgorithmModule = {
         "start with the initial concurrency limit",
         "set the minimum observed round-trip time to infinity",
         "for each completed request sample",
-        "if the request was dropped, shrink the limit by ten percent",
-        "otherwise update the minimum round-trip time if the sample is smaller",
-        "compute the gradient as the minimum divided by the sample time",
-        "clamp the gradient between one half and one",
+        "if the request was dropped, shrink the limit by ten percent; otherwise update the minimum round-trip time if the sample is smaller",
+        "compute the gradient as the minimum divided by the sample time and clamp it between one half and one",
         "set the limit to limit times gradient plus the square root of limit",
         "done: report the limit trace",
     ],

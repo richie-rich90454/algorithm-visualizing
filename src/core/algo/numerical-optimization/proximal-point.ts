@@ -53,18 +53,22 @@ function makeBars(values: number[], target: number): VisualEntity[] {
 
 /** Converge to the minimizer with closed-form proximal updates. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        a?: number;
-        c?: number;
-        x0?: number;
-        gamma?: number;
-        iterations?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            a?: number;
+            c?: number;
+            x0?: number;
+            gamma?: number;
+            iterations?: number;
+        } | null) ?? {};
     const a = typeof task.a === "number" && task.a > 0 ? task.a : 2;
     const c = typeof task.c === "number" ? task.c : 5;
     const x0 = typeof task.x0 === "number" ? task.x0 : 0;
     const gamma = typeof task.gamma === "number" && task.gamma > 0 ? task.gamma : 0.5;
-    const iterations = typeof task.iterations === "number" ? Math.max(0, Math.min(200, Math.floor(task.iterations))) : 12;
+    const iterations =
+        typeof task.iterations === "number"
+            ? Math.max(0, Math.min(200, Math.floor(task.iterations)))
+            : 12;
 
     const factor = 1 / (1 + gamma * a);
     const iterates = [x0];
@@ -91,7 +95,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(iterates, c),
             edges: [],
             description: `Iteration ${k + 1}: proximal map moves x from ${current.toFixed(5)} to ${next.toFixed(5)}.`,
-            codeLineNumber: k < iterations - 1 ? 3 : 5,
+            codeLineNumber: k === 0 ? 1 : k < iterations - 1 ? 2 : 3,
             layout: "array",
             meta: {
                 a,
@@ -113,7 +117,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(iterates, c),
         edges: [],
         description: `Converged toward the minimizer ${c}; final iterate ${finalX.toFixed(6)} after ${iterations} step(s).`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             a,
@@ -163,11 +167,9 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "read objective parameters a and c, start x0, and step gamma",
-        "set the contraction factor to 1 over 1 plus gamma times a",
+        "read objective parameters a and c, start x0, and step gamma; set the contraction factor",
         "for k from 0 to iterations minus one",
-        "set x_next to x plus gamma times a times c, over 1 plus gamma times a",
-        "record x_next and compute its objective value",
+        "set x_next to the proximal step and record its objective value",
         "stop early when the gap to the minimizer is negligible",
         "done: report the final iterate and its objective gap",
     ],

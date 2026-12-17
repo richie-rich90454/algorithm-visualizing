@@ -90,8 +90,13 @@ export function nelderMead(
         const secondWorst = simplex[simplex.length - 2] as Vertex;
         const worst = simplex[simplex.length - 1] as Vertex;
         const n = worst.point.length;
-        const centroid = Array.from({ length: n }, (_, d) =>
-            simplex.slice(0, simplex.length - 1).reduce((sum, vertex) => sum + (vertex.point[d] as number), 0) / (simplex.length - 1),
+        const centroid = Array.from(
+            { length: n },
+            (_, d) =>
+                simplex
+                    .slice(0, simplex.length - 1)
+                    .reduce((sum, vertex) => sum + (vertex.point[d] as number), 0) /
+                (simplex.length - 1),
         );
 
         const reflect = centroid.map((c, d) => c + ALPHA * (c - (worst.point[d] as number)));
@@ -122,9 +127,13 @@ export function nelderMead(
                     index === 0
                         ? vertex
                         : {
-                            point: vertex.point.map((coordinate, d) => (best.point[d] as number) + SIGMA * (coordinate - (best.point[d] as number))),
-                            value: 0,
-                        },
+                              point: vertex.point.map(
+                                  (coordinate, d) =>
+                                      (best.point[d] as number) +
+                                      SIGMA * (coordinate - (best.point[d] as number)),
+                              ),
+                              value: 0,
+                          },
                 );
                 for (const vertex of simplex) {
                     vertex.value = f(vertex.point);
@@ -142,11 +151,20 @@ export function nelderMead(
         });
     }
     sort();
-    return { best: [...(simplex[0] as Vertex).point], value: (simplex[0] as Vertex).value, history };
+    return {
+        best: [...(simplex[0] as Vertex).point],
+        value: (simplex[0] as Vertex).value,
+        history,
+    };
 }
 
 /** Build point entities from a simplex, marking the proposal and extremes. */
-function makePoints(simplex: number[][], f: (point: number[]) => number, best: number[], proposal: number[] | null): VisualEntity[] {
+function makePoints(
+    simplex: number[][],
+    f: (point: number[]) => number,
+    best: number[],
+    proposal: number[] | null,
+): VisualEntity[] {
     const bestKey = best.join(",");
     const worst = [...simplex].sort((a, b) => f(b) - f(a))[0] ?? [];
     const worstKey = worst.join(",");
@@ -177,17 +195,22 @@ function makePoints(simplex: number[][], f: (point: number[]) => number, best: n
 
 /** The Nelder-Mead generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { func?: ObjectiveName; start?: number[]; step?: number; iterations?: number } | null) ?? {};
-    const name: ObjectiveName = task.func && ["quadratic", "sphere", "rosenbrock"].includes(task.func) ? task.func : "quadratic";
+    const task =
+        (input as {
+            func?: ObjectiveName;
+            start?: number[];
+            step?: number;
+            iterations?: number;
+        } | null) ?? {};
+    const name: ObjectiveName =
+        task.func && ["quadratic", "sphere", "rosenbrock"].includes(task.func)
+            ? task.func
+            : "quadratic";
     const start = Array.isArray(task.start) && task.start.length >= 2 ? [...task.start] : [0, 0];
     const step = typeof task.step === "number" ? task.step : 1;
     const iterations = Math.min(120, Math.max(1, Math.floor(Number(task.iterations ?? 60)) || 60));
     const f = (point: number[]): number => objective(name, point[0] ?? 0, point[1] ?? 0);
-    const initial = [
-        [...start],
-        [start[0] + step, start[1]],
-        [start[0], start[1] + step],
-    ];
+    const initial = [[...start], [start[0] + step, start[1]], [start[0], start[1] + step]];
     const result = nelderMead(f, initial, iterations);
 
     let frame = 0;
@@ -202,26 +225,52 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     for (const record of result.history) {
-        const proposal = record.simplex.find((point) => point.join(",") !== record.best.join(",")) ?? null;
+        const proposal =
+            record.simplex.find((point) => point.join(",") !== record.best.join(",")) ?? null;
         yield {
             stepNumber: frame++,
             entities: makePoints(record.simplex, f, record.best, proposal),
             edges: [],
             description: `Iteration ${record.iteration}: ${record.action} step; best point (${record.best[0]?.toFixed(4)}, ${record.best[1]?.toFixed(4)}) with value ${record.value.toFixed(6)}.`,
-            codeLineNumber: record.action === "reflect" ? 3 : record.action === "expand" ? 4 : record.action === "contract" ? 5 : 6,
+            codeLineNumber:
+                record.action === "reflect"
+                    ? 1
+                    : record.action === "expand"
+                      ? 2
+                      : record.action === "contract"
+                        ? 3
+                        : 3,
             layout: "point",
-            meta: { iterations, iteration: record.iteration, best: [...record.best], value: record.value, action: record.action },
+            meta: {
+                iterations,
+                iteration: record.iteration,
+                best: [...record.best],
+                value: record.value,
+                action: record.action,
+            },
         };
     }
 
     yield {
         stepNumber: frame,
-        entities: makePoints(result.history[result.history.length - 1]?.simplex ?? initial, f, result.best, null),
+        entities: makePoints(
+            result.history[result.history.length - 1]?.simplex ?? initial,
+            f,
+            result.best,
+            null,
+        ),
         edges: [],
         description: `Converged to (${result.best[0]?.toFixed(5)}, ${result.best[1]?.toFixed(5)}) with objective value ${result.value.toFixed(8)}.`,
-        codeLineNumber: 8,
+        codeLineNumber: 4,
         layout: "point",
-        meta: { iterations, iteration: result.history.length, best: result.best, value: result.value, action: "done", func: name },
+        meta: {
+            iterations,
+            iteration: result.history.length,
+            best: result.best,
+            value: result.value,
+            action: "done",
+            func: name,
+        },
     };
 }
 
@@ -259,14 +308,10 @@ const module: AlgorithmModule = {
     visualType: "point",
     run,
     pseudocode: [
-        "build an initial simplex of n plus one points",
-        "sort vertices by objective value, best first",
-        "compute the centroid of all but the worst vertex",
+        "build an initial simplex of n plus one points; sort vertices by objective value, best first; compute the centroid of all but the worst vertex",
         "reflect the worst point through the centroid",
         "expand when the reflection beats the best vertex",
-        "contract when the reflection only helps a little",
-        "shrink every vertex toward the best as a last resort",
-        "repeat until the iteration budget is spent",
+        "contract when the reflection only helps a little; shrink every vertex toward the best as a last resort; repeat until the iteration budget is spent",
         "done: report the best point and its value",
     ],
 };

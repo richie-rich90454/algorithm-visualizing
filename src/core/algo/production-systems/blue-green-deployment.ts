@@ -33,7 +33,11 @@ interface BlueGreenInput {
 }
 
 /** Build the router and two environment nodes for a phase. */
-function makeNodes(active: "blue" | "green", greenState: EntityState, blueState: EntityState): VisualEntity[] {
+function makeNodes(
+    active: "blue" | "green",
+    greenState: EntityState,
+    blueState: EntityState,
+): VisualEntity[] {
     return [
         {
             id: "router",
@@ -76,14 +80,16 @@ function makeNodes(active: "blue" | "green", greenState: EntityState, blueState:
 
 /** One directed router edge to the live environment. */
 function makeEdge(active: "blue" | "green"): VisualEdge[] {
-    return [{
-        id: `edge-router-${active}`,
-        sourceId: "router",
-        targetId: active,
-        label: "live traffic",
-        state: "active" as EntityState,
-        directed: true,
-    }];
+    return [
+        {
+            id: `edge-router-${active}`,
+            sourceId: "router",
+            targetId: active,
+            label: "live traffic",
+            state: "active" as EntityState,
+            directed: true,
+        },
+    ];
 }
 
 /** Simulate a blue-green deployment switchover. */
@@ -122,7 +128,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes("blue", "error", "active"),
             edges: makeEdge("blue"),
             description: "Smoke tests failed on green; the switch is aborted and blue stays live.",
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "graph",
             meta: { active: "blue", greenReady, smokePassed, outcome: "aborted", phase: 2 },
         };
@@ -144,7 +150,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes("blue", "active", "unvisited"),
         edges: makeEdge("green"),
         description: "The router switched atomically; green is now live and blue is on standby.",
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "graph",
         meta: { active: "green", greenReady, smokePassed, outcome: "switched", phase: 3 },
     };
@@ -159,9 +165,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: bakeSucceeded
             ? "The bake succeeded; blue is decommissioned and green remains live."
             : "The bake failed; the router rolled back to the still-running blue environment.",
-        codeLineNumber: bakeSucceeded ? 6 : 5,
+        codeLineNumber: bakeSucceeded ? 4 : 3,
         layout: "graph",
-        meta: { active: finalActive, greenReady, smokePassed, outcome: bakeSucceeded ? "complete" : "rolled-back", phase: 4 },
+        meta: {
+            active: finalActive,
+            greenReady,
+            smokePassed,
+            outcome: bakeSucceeded ? "complete" : "rolled-back",
+            phase: 4,
+        },
     };
 }
 
@@ -201,12 +213,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with blue live and green idle",
         "deploy the new build onto the green environment",
-        "run smoke tests and require all to pass",
-        "if tests fail then abort and keep blue live",
-        "switch the router atomically so green is live",
-        "monitor the bake period for errors",
-        "on failure point the router back to blue",
-        "done: keep green live and decommission blue",
+        "run smoke tests and require all to pass; if tests fail then abort and keep blue live",
+        "switch the router atomically so green is live; monitor the bake period for errors",
+        "on failure point the router back to blue; done: keep green live and decommission blue",
     ],
 };
 

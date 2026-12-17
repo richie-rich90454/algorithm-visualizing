@@ -57,7 +57,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let shifts = 0;
     let gap = Math.floor(Math.sqrt(n));
 
-    const frame = (description: string, states: Map<number, EntityState>, codeLineNumber: number): VisualFrame => ({
+    const frame = (
+        description: string,
+        states: Map<number, EntityState>,
+        codeLineNumber: number,
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: makeBars(arr, states),
         edges: [],
@@ -80,7 +84,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     [i, "comparing"],
                     [i - gap, "highlight"],
                 ]),
-                2,
+                1,
             );
             while (j >= gap && (arr[j - gap] as number) > value) {
                 arr[j] = arr[j - gap] as number;
@@ -93,19 +97,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         [j, "swapped"],
                         [j + gap, "swapped"],
                     ]),
-                    3,
+                    2,
                 );
             }
             arr[j] = value;
+            yield frame(
+                `Gap ${gap}: placed held value ${value} at index ${j}.`,
+                new Map<number, EntityState>([[j, "sorted"]]),
+                3,
+            );
         }
         gap -= 1;
     }
 
-    const sortedStates = new Map<number, EntityState>(arr.map((_, index) => [index, "sorted" as EntityState]));
+    const sortedStates = new Map<number, EntityState>(
+        arr.map((_, index) => [index, "sorted" as EntityState]),
+    );
     yield frame(
         `Array sorted with ${comparisons} comparisons and ${shifts} shifts.`,
         sortedStates,
-        6,
+        4,
     );
 }
 
@@ -142,12 +153,10 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "start with gap ← floor of the square root of n",
-        "while gap is at least one",
+        "start with gap ← floor of the square root of n and repeat while gap >= 1",
         "for i ← gap to n-1, hold A[i] as the value to insert",
         "while the gap neighbor is larger, shift it right",
-        "place the held value at its gap-correct position",
-        "decrease gap by one",
+        "place the held value at its gap-correct position and decrease gap by one",
         "done: the gap-one pass leaves the array sorted",
     ],
 };

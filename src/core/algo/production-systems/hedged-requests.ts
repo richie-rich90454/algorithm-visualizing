@@ -127,7 +127,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         let hedged = false;
         if (late) {
-            yield emit(`Request ${i}: send the duplicate to a second replica.`, 3, i, { index: i, hedge: h });
+            yield emit(`Request ${i}: send the duplicate to a second replica.`, 3, i, {
+                index: i,
+                hedge: h,
+            });
             hedged = true;
         }
         const winner = hedged ? Math.min(p, h + hedgeDelay) : p;
@@ -140,12 +143,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             { index: i, winner },
         );
         effective[i] = winner;
-        yield emit(`Request ${i}: record an effective latency of ${winner} ms.`, 5, i, { index: i, winner });
+        yield emit(`Request ${i}: record an effective latency of ${winner} ms.`, 4, i, {
+            index: i,
+            winner,
+        });
     }
 
     const hedgedSamples = effective.slice();
     const plainSamples = primary.slice();
-    yield emit("Sort the hedged and unhedged samples.", 6, -1, {
+    yield emit("Sort the hedged and unhedged samples.", 5, -1, {
         effective: hedgedSamples,
         plain: plainSamples,
         primary: primary.slice(),
@@ -153,7 +159,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         p95Hedged: percentile(hedgedSamples, 0.95),
         p95Plain: percentile(plainSamples, 0.95),
     });
-    yield emit("Read the 95th and 99th percentile values.", 7, -1, {
+    yield emit("Read the 95th and 99th percentile values.", 6, -1, {
         effective: hedgedSamples,
         plain: plainSamples,
         primary: primary.slice(),
@@ -167,7 +173,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const saved = effective.filter((value, index) => value < (primary[index] ?? value)).length;
     yield emit(
         `Done: hedging improved ${saved} request(s); p99 is ${percentile(hedgedSamples, 0.99)} ms hedged versus ${percentile(plainSamples, 0.99)} ms unhedged.`,
-        8,
+        7,
         -1,
         {
             saved,
@@ -220,8 +226,7 @@ const module: AlgorithmModule = {
         "send the request to the primary replica at time zero",
         "check whether the primary has answered within the hedge delay",
         "if not, send a duplicate request to a second replica",
-        "take the first response and cancel the slower copy",
-        "record the effective latency of the request",
+        "take the first response, cancel the slower copy, and record the effective latency",
         "after all requests, sort the hedged and unhedged latencies",
         "read the 95th and 99th percentile values",
         "done: compare the hedged tail with the unhedged tail",

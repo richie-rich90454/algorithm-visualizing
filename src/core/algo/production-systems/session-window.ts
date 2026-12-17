@@ -29,17 +29,22 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 type Event = { id: string; time: number };
 
 /** Build event cells with a session label per event. */
-function buildEntities(events: Event[], labels: number[], upto: number, boundary: boolean): VisualEntity[] {
+function buildEntities(
+    events: Event[],
+    labels: number[],
+    upto: number,
+    boundary: boolean,
+): VisualEntity[] {
     return events.map((event, col) => {
         const revealed = col <= upto;
         const label = labels[col];
         const state: EntityState = !revealed
             ? "idle"
             : boundary && col === upto
-                ? "pivot"
-                : label === undefined
-                    ? "idle"
-                    : "active";
+              ? "pivot"
+              : label === undefined
+                ? "idle"
+                : "active";
         return {
             id: `ev-${event.id}-${col}`,
             type: "cell" as const,
@@ -106,7 +111,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: newSession
                 ? `Event ${event.id} at ${event.time} starts session ${current} after a gap.`
                 : `Event ${event.id} at ${event.time} joins session ${current}.`,
-            codeLineNumber: newSession ? 4 : 6,
+            codeLineNumber: i === 0 ? 1 : newSession ? 2 : 3,
             layout: "grid",
             meta: {
                 rows: 1,
@@ -125,7 +130,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: buildEntities(sorted, labels, sorted.length - 1, false),
         edges: [],
         description: `Sessionization complete: ${sessions.length} session(s) found.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: 1,
@@ -181,13 +186,11 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "sort the events by timestamp",
-        "start with no current session and no previous time",
+        "sort the events by timestamp; start with no session and no previous time",
         "for each event in sorted order",
         "if it is more than the gap after the previous event, open a new session",
         "otherwise append it to the current session",
-        "record the session label for this event",
-        "done: return all sessions as lists of event ids",
+        "record the label; done: return all sessions as lists of event ids",
     ],
 };
 

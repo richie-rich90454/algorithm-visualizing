@@ -107,7 +107,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             filter[pos] = 1;
             yield snap(
                 `Build key ${key}: set bit ${pos} (hash ${i + 1} of ${hashes}).`,
-                2,
+                1,
                 pos,
                 "active",
             );
@@ -129,7 +129,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             skipped += 1;
             yield snap(
                 `Probe key ${key}: a required bit is 0, so it is definitely absent; skip the lookup.`,
-                5,
+                2,
                 (h1 + hash2(key, bits)) % bits,
                 "error",
             );
@@ -141,14 +141,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             matched.push(...pairs);
             yield snap(
                 `Probe key ${key}: filter says maybe and the lookup found ${pairs.length} match(es).`,
-                6,
+                3,
                 h1,
                 "sorted",
             );
         } else {
             yield snap(
                 `Probe key ${key}: filter says maybe but the lookup found no match (false positive).`,
-                6,
+                3,
                 h1,
                 "comparing",
             );
@@ -158,7 +158,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield snap(
         `Bloom join done: ${matched.length} matched pair(s), ${skipped} probe(s) skipped without a lookup.`,
-        7,
+        4,
         null,
         "sorted",
     );
@@ -198,11 +198,8 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "start with an empty bit array of m zeros",
-        "for each build-side key",
-        "set the k hash positions for that key to one",
-        "for each probe-side key",
-        "if any hash position is zero then skip the lookup",
+        "start with an empty bit array of m zeros; for each build-side key",
+        "set the k hash positions for that key to one; for each probe-side key; if any hash position is zero then skip the lookup",
         "otherwise look up the key in the build set",
         "emit a pair for every matching build key",
         "done: report matched pairs and skipped probes",

@@ -7,7 +7,7 @@ import mod from "./leaky-bucket-rate-limiter";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], arrivals: number[], capacity: number): void {
-    expect(frames.length).toBe(arrivals.length + 1);
+    expect(frames.length).toBe(arrivals.length * 2 + 2);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -56,7 +56,9 @@ describe("Leaky bucket rate limiter", () => {
             const meta = frames[frames.length - 1]?.meta;
             const want = reference(testCase.capacity, testCase.drainInterval, testCase.arrivals);
             expect(meta?.["decisions"]).toEqual(want.map((d) => (d ? 1 : 0)));
-            expect(Number(meta?.["accepted"]) + Number(meta?.["rejected"])).toBe(testCase.arrivals.length);
+            expect(Number(meta?.["accepted"]) + Number(meta?.["rejected"])).toBe(
+                testCase.arrivals.length,
+            );
         }
     });
 
@@ -83,7 +85,7 @@ describe("Leaky bucket rate limiter", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(9);
+        expect(count).toBe(18);
         expect(generator.next().done).toBe(true);
     });
 });

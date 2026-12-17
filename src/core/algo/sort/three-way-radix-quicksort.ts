@@ -76,7 +76,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "array",
         meta: { partitions, swaps, divisor, n },
     });
-    const rangeStates = (lo: number, hi: number, extra: Map<number, EntityState> = new Map()): Map<number, EntityState> => {
+    const rangeStates = (
+        lo: number,
+        hi: number,
+        extra: Map<number, EntityState> = new Map(),
+    ): Map<number, EntityState> => {
         const s = new Map(extra);
         for (let i = lo; i <= hi && i < n; i += 1) if (!s.has(i)) s.set(i, "comparing");
         return s;
@@ -85,13 +89,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap("Initial array; digits are examined from most significant down.", 0, new Map());
     step += 1;
 
-    function* sortRange(lo: number, hi: number, div: number): Generator<VisualFrame, void, unknown> {
+    function* sortRange(
+        lo: number,
+        hi: number,
+        div: number,
+    ): Generator<VisualFrame, void, unknown> {
         if (lo >= hi || div === 0) return;
         const pivotDigit = Math.floor((keys[lo] as number) / div) % 10;
         partitions += 1;
         yield snap(
             `Range [${lo},${hi}], divisor ${div}: pivot digit is ${pivotDigit}.`,
-            2,
+            1,
             rangeStates(lo, hi, new Map([[lo, "pivot"]])),
         );
         step += 1;
@@ -111,8 +119,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 swaps += 1;
                 yield snap(
                     `Digit ${digit} is below the pivot: swap positions ${lt} and ${i}.`,
-                    4,
-                    rangeStates(lo, hi, new Map([[lt, "swapped"], [i, "active"], [lo, "pivot"]])),
+                    2,
+                    rangeStates(
+                        lo,
+                        hi,
+                        new Map([
+                            [lt, "swapped"],
+                            [i, "active"],
+                            [lo, "pivot"],
+                        ]),
+                    ),
                 );
                 step += 1;
                 lt += 1;
@@ -127,8 +143,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 swaps += 1;
                 yield snap(
                     `Digit ${digit} is above the pivot: swap positions ${i} and ${gt}.`,
-                    5,
-                    rangeStates(lo, hi, new Map([[i, "active"], [gt, "swapped"], [lo, "pivot"]])),
+                    3,
+                    rangeStates(
+                        lo,
+                        hi,
+                        new Map([
+                            [i, "active"],
+                            [gt, "swapped"],
+                            [lo, "pivot"],
+                        ]),
+                    ),
                 );
                 step += 1;
                 gt -= 1;
@@ -139,11 +163,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         yield snap(
             `Partitioned into less [${lo},${lt - 1}], equal [${lt},${gt}], greater [${gt + 1},${hi}].`,
-            6,
-            rangeStates(lo, hi, new Map([
-                ...Array.from({ length: Math.max(0, lt - lo) }, (_, x) => [lo + x, "idle"] as [number, EntityState]),
-                ...Array.from({ length: gt - lt + 1 }, (_, x) => [lt + x, "highlight"] as [number, EntityState]),
-            ])),
+            4,
+            rangeStates(
+                lo,
+                hi,
+                new Map([
+                    ...Array.from(
+                        { length: Math.max(0, lt - lo) },
+                        (_, x) => [lo + x, "idle"] as [number, EntityState],
+                    ),
+                    ...Array.from(
+                        { length: gt - lt + 1 },
+                        (_, x) => [lt + x, "highlight"] as [number, EntityState],
+                    ),
+                ]),
+            ),
         );
         step += 1;
 
@@ -156,7 +190,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const all = new Map<number, EntityState>();
     for (let i = 0; i < n; i += 1) all.set(i, "sorted");
-    yield snap(`Sorted after ${partitions} partition(s) and ${swaps} swap(s).`, 8, all);
+    yield snap(`Sorted after ${partitions} partition(s) and ${swaps} swap(s).`, 5, all);
 }
 
 const module: AlgorithmModule = {
@@ -192,16 +226,12 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "offset all keys by the minimum so they are nonnegative",
-        "start with a divisor equal to the largest power of ten",
-        "choose the current digit of the first key as the pivot digit",
-        "three-way partition the range by digit less than, equal, or greater",
+        "offset all keys by the minimum so they are nonnegative; start with a divisor equal to the largest power of ten",
+        "choose the current digit of the first key as the pivot digit; three-way partition the range by digit less than, equal, or greater",
         "move a smaller-digit key into the low group",
         "move a larger-digit key into the high group",
-        "leave equal-digit keys in the middle group",
-        "recurse on low and high groups with the same divisor",
-        "recurse on the equal group with divisor divided by ten",
-        "done: the array is sorted",
+        "leave equal-digit keys in the middle group; recurse on low and high groups with the same divisor",
+        "recurse on the equal group with divisor divided by ten; done: the array is sorted",
     ],
 };
 

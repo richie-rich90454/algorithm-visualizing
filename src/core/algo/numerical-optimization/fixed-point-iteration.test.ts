@@ -67,7 +67,10 @@ describe("Fixed-Point Iteration", () => {
     it("computes square roots by the Babylonian fixed point", () => {
         for (const a of [2, 7, 25, 0.5]) {
             const frames = [...mod.run({ fn: "sqrt", x0: a > 1 ? a : 1, a, tolerance: 1e-14 })];
-            expect(Number(frames[frames.length - 1]!.meta["estimate"])).toBeCloseTo(Math.sqrt(a), 10);
+            expect(Number(frames[frames.length - 1]!.meta["estimate"])).toBeCloseTo(
+                Math.sqrt(a),
+                10,
+            );
         }
     });
 

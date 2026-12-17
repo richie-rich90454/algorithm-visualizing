@@ -49,7 +49,13 @@ function makeBars(count: number, slots: number[], retired: HazardObject[]): Visu
         const hazards = slots.filter((slot) => slot === index).length;
         const record = retired.find((item) => item.id === index);
         const reclaimed = record?.reclaimed ?? false;
-        const state: EntityState = reclaimed ? "sorted" : hazards > 0 ? "active" : record ? "error" : "idle";
+        const state: EntityState = reclaimed
+            ? "sorted"
+            : hazards > 0
+              ? "active"
+              : record
+                ? "error"
+                : "idle";
         return {
             id: `obj-${index}`,
             type: "bar",
@@ -69,26 +75,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as HazardInput | null) ?? {};
     const threadCount = Math.max(1, Math.min(8, Math.floor(Number(task.threads) || 2)));
     const objectCount = Math.max(1, Math.min(24, Math.floor(Number(task.objects) || 4)));
-    const events: HazardEvent[] = Array.isArray(task.events) && task.events.length > 0
-        ? task.events.slice(0, 200)
-        : [
-            { thread: 0, op: "hazard", object: 0 },
-            { thread: 1, op: "hazard", object: 1 },
-            { thread: 0, op: "retire", object: 0 },
-            { thread: 1, op: "retire", object: 1 },
-            { thread: 0, op: "scan" },
-            { thread: 0, op: "clear" },
-            { thread: 0, op: "scan" },
-            { thread: 1, op: "clear" },
-            { thread: 1, op: "scan" },
-        ];
+    const events: HazardEvent[] =
+        Array.isArray(task.events) && task.events.length > 0
+            ? task.events.slice(0, 200)
+            : [
+                  { thread: 0, op: "hazard", object: 0 },
+                  { thread: 1, op: "hazard", object: 1 },
+                  { thread: 0, op: "retire", object: 0 },
+                  { thread: 1, op: "retire", object: 1 },
+                  { thread: 0, op: "scan" },
+                  { thread: 0, op: "clear" },
+                  { thread: 0, op: "scan" },
+                  { thread: 1, op: "clear" },
+                  { thread: 1, op: "scan" },
+              ];
 
     const slots = new Array<number>(threadCount).fill(-1);
     const retired: HazardObject[] = [];
     let step = 0;
 
     const snapshot = (action: string, codeLine: number): VisualFrame => {
-        const hazardCounts = Array.from({ length: objectCount }, (_, index) => slots.filter((slot) => slot === index).length);
+        const hazardCounts = Array.from(
+            { length: objectCount },
+            (_, index) => slots.filter((slot) => slot === index).length,
+        );
         return {
             stepNumber: step,
             entities: makeBars(objectCount, slots, retired),
@@ -105,7 +115,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield snapshot(`Hazard-pointer reclamation with ${threadCount} thread(s) protecting ${objectCount} object(s).`, 0);
+    yield snapshot(
+        `Hazard-pointer reclamation with ${threadCount} thread(s) protecting ${objectCount} object(s).`,
+        0,
+    );
     step += 1;
 
     for (const event of events) {
@@ -145,9 +158,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     freed.push(item.id);
                 }
             }
-            action = freed.length > 0
-                ? `Thread ${thread} scanned and reclaimed object(s) ${freed.join(", ")}.`
-                : `Thread ${thread} scanned; every retired object is still hazarded.`;
+            action =
+                freed.length > 0
+                    ? `Thread ${thread} scanned and reclaimed object(s) ${freed.join(", ")}.`
+                    : `Thread ${thread} scanned; every retired object is still hazarded.`;
             codeLine = 5;
         } else {
             action = `Ignored unknown operation ${op}.`;
@@ -159,7 +173,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
-    yield snapshot(`Done: ${retired.filter((item) => item.reclaimed).length} of ${retired.length} retired object(s) reclaimed.`, 6);
+    yield snapshot(
+        `Done: ${retired.filter((item) => item.reclaimed).length} of ${retired.length} retired object(s) reclaimed.`,
+        4,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -212,8 +229,7 @@ const module: AlgorithmModule = {
         "initialize one hazard slot per thread to empty",
         "before reading an object, publish it in the thread's slot",
         "clear the slot when the thread is done with the object",
-        "unlink a removed object onto the retired list",
-        "on scan, compare each retired object with every slot",
+        "unlink a removed object onto the retired list; on scan, compare each retired object with every slot",
         "free retired objects that appear in no slot",
         "done: report the reclaimed objects",
     ],

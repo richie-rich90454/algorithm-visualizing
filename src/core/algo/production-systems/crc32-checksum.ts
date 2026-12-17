@@ -84,7 +84,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Computing CRC-32 over ${bytes.length} byte(s).`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 1, cols: bytes.length, register, registers: [] as number[], crc: 0, crcHex: "" },
+        meta: {
+            rows: 1,
+            cols: bytes.length,
+            register,
+            registers: [] as number[],
+            crc: 0,
+            crcHex: "",
+        },
     };
     let step = 1;
     const registers: number[] = [];
@@ -92,6 +99,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < bytes.length; i += 1) {
         const byte = bytes[i] ?? 0;
         register ^= byte;
+        yield {
+            stepNumber: step,
+            entities: makeCells(bytes, i, false),
+            edges: [],
+            description: `Byte ${i} (0x${byte.toString(16).padStart(2, "0")}) XORed into the register: 0x${(register >>> 0).toString(16).padStart(8, "0")}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: {
+                rows: 1,
+                cols: bytes.length,
+                register: register >>> 0,
+                registers: [...registers],
+                crc: 0,
+                crcHex: "",
+            },
+        };
+        step += 1;
         for (let bit = 0; bit < 8; bit += 1) {
             const low = (register & 1) !== 0;
             register = register >>> 1;
@@ -99,15 +123,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 register ^= POLYNOMIAL;
             }
         }
+        yield {
+            stepNumber: step,
+            entities: makeCells(bytes, i, false),
+            edges: [],
+            description: `Eight shift-XOR bit steps leave the register at 0x${(register >>> 0).toString(16).padStart(8, "0")}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                rows: 1,
+                cols: bytes.length,
+                register: register >>> 0,
+                registers: [...registers],
+                crc: 0,
+                crcHex: "",
+            },
+        };
+        step += 1;
         registers.push(register >>> 0);
         yield {
             stepNumber: step,
             entities: makeCells(bytes, i, false),
             edges: [],
-            description: `Absorbed byte ${i} (0x${byte.toString(16).padStart(2, "0")}); register 0x${(register >>> 0).toString(16).padStart(8, "0")}.`,
-            codeLineNumber: 1,
+            description: `Recorded register 0x${(register >>> 0).toString(16).padStart(8, "0")} after byte ${i}.`,
+            codeLineNumber: 3,
             layout: "grid",
-            meta: { rows: 1, cols: bytes.length, register: register >>> 0, registers: [...registers], crc: 0, crcHex: "" },
+            meta: {
+                rows: 1,
+                cols: bytes.length,
+                register: register >>> 0,
+                registers: [...registers],
+                crc: 0,
+                crcHex: "",
+            },
         };
         step += 1;
     }
@@ -115,12 +163,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const crc = (register ^ INITIAL) >>> 0;
     yield {
         stepNumber: step,
+        entities: makeCells(bytes, -1, false),
+        edges: [],
+        description: `Invert the register to get 0x${crc.toString(16).padStart(8, "0")}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: bytes.length,
+            register: register >>> 0,
+            registers,
+            crc,
+            crcHex: crc.toString(16).padStart(8, "0"),
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
         entities: makeCells(bytes, -1, true),
         edges: [],
         description: `CRC-32 = 0x${crc.toString(16).padStart(8, "0")} (${crc}).`,
-        codeLineNumber: 4,
+        codeLineNumber: 5,
         layout: "grid",
-        meta: { rows: 1, cols: bytes.length, register: register >>> 0, registers, crc, crcHex: crc.toString(16).padStart(8, "0"), done: true },
+        meta: {
+            rows: 1,
+            cols: bytes.length,
+            register: register >>> 0,
+            registers,
+            crc,
+            crcHex: crc.toString(16).padStart(8, "0"),
+            done: true,
+        },
     };
 }
 
@@ -159,11 +232,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize the register to all one bits",
-        "for each byte of the message",
-        "XOR the byte into the low eight bits of the register",
+        "for each byte: XOR it into the low eight bits of the register",
         "repeat eight times: shift right one bit and XOR the polynomial when the low bit was set",
         "record the register after the byte",
-        "invert the register to form the final checksum",
+        "invert the register",
         "done: report the checksum in decimal and hexadecimal",
     ],
 };

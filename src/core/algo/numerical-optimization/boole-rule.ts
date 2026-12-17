@@ -82,7 +82,13 @@ function makeCells(
 ): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let i = 0; i < xs.length; i += 1) {
-        const values = [i, xs[i] ?? 0, fs[i] ?? 0, weights[i] ?? 0, (weights[i] ?? 0) * (fs[i] ?? 0)];
+        const values = [
+            i,
+            xs[i] ?? 0,
+            fs[i] ?? 0,
+            weights[i] ?? 0,
+            (weights[i] ?? 0) * (fs[i] ?? 0),
+        ];
         const labels = [
             String(i),
             (xs[i] ?? 0).toFixed(4),
@@ -114,7 +120,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const rawB = typeof task.b === "number" && Number.isFinite(task.b) ? task.b : 1;
     const a = Math.min(rawA, rawB);
     const b = Math.max(rawA, rawB);
-    const requested = typeof task.n === "number" && Number.isFinite(task.n) ? Math.floor(task.n) : 8;
+    const requested =
+        typeof task.n === "number" && Number.isFinite(task.n) ? Math.floor(task.n) : 8;
     const panels = Math.max(1, Math.min(50, Math.ceil(requested / 4)));
     const n = panels * 4;
     const fn = NAMES.includes(task.fn as FunctionName) ? (task.fn as FunctionName) : "x2";
@@ -166,7 +173,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(xs, fs, weights, i, false),
             edges: [],
             description: `Add sample ${i} at x = ${(xs[i] ?? 0).toFixed(4)} with weight ${weights[i]} and contribution ${((weights[i] ?? 0) * (fs[i] ?? 0)).toFixed(5)}.`,
-            codeLineNumber: i === 0 || i === n ? 2 : i % 4 === 0 ? 3 : 4,
+            codeLineNumber: i === 0 || i === n ? 1 : i % 4 === 0 ? 2 : 3,
             layout: "grid",
             meta: meta(i + 1, partial, false),
         };
@@ -179,7 +186,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(xs, fs, weights, -1, true),
         edges: [],
         description: `Boole estimate ${approximation.toFixed(10)} versus exact ${exact.toFixed(10)} (error ${Math.abs(approximation - exact).toExponential(2)}).`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: meta(n + 1, approximation, true),
     };
@@ -218,12 +225,10 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "round the subinterval count up to a multiple of four and set h",
-        "for each sample index compute its x and function value",
+        "round the subinterval count up to a multiple of four and set h; for each sample index compute its x and function value",
         "give endpoints weight seven and interior panel borders fourteen",
         "give panel midpoints weight twelve and remaining samples thirty-two",
-        "walk the samples adding weight times function value",
-        "after all samples multiply the sum by two h over forty-five",
+        "walk the samples adding weight times function value; after all samples multiply the sum by two h over forty-five",
         "done: report the integral estimate and its error",
     ],
 };

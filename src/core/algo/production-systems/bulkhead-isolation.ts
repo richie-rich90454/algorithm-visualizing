@@ -54,7 +54,9 @@ function makeBars(capacities: number[], used: number[]): VisualEntity[] {
 /** Route requests through isolated resource pools. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BulkheadInput | null) ?? {};
-    const capacities: number[] = (task.capacities ?? [2, 2, 2]).filter((c) => typeof c === "number" && c > 0);
+    const capacities: number[] = (task.capacities ?? [2, 2, 2]).filter(
+        (c) => typeof c === "number" && c > 0,
+    );
     const requests: number[] = task.requests ?? [0, 0, 0, 1, 2, 0, 1, 2, 1];
     const p = capacities.length;
     const used = new Array<number>(p).fill(0);
@@ -81,7 +83,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Routing ${requests.length} requests across ${p} isolated resource pools.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { capacities, admitted: [...admitted], rejected: [...rejected], used: [...used], count: p },
+        meta: {
+            capacities,
+            admitted: [...admitted],
+            rejected: [...rejected],
+            used: [...used],
+            count: p,
+        },
     };
     let step = 1;
 
@@ -103,9 +111,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(capacities, used),
             edges: [],
             description: `Request ${r} to pool ${pool}: ${outcome}.`,
-            codeLineNumber: outcome === "admitted" ? 3 : 4,
+            codeLineNumber: r === 0 ? 1 : outcome === "admitted" ? 2 : 3,
             layout: "array",
-            meta: { capacities, admitted: [...admitted], rejected: [...rejected], used: [...used], count: p, pool, outcome },
+            meta: {
+                capacities,
+                admitted: [...admitted],
+                rejected: [...rejected],
+                used: [...used],
+                count: p,
+                pool,
+                outcome,
+            },
         };
         step += 1;
     }
@@ -115,7 +131,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(capacities, used),
         edges: [],
         description: `Across ${p} pools, ${admitted.reduce((a, b) => a + b, 0)} requests were admitted and ${rejected.reduce((a, b) => a + b, 0)} rejected.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { capacities, admitted, rejected, used, count: p },
     };
@@ -155,13 +171,11 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "read pool capacities and the request stream",
-        "initialize each pool's usage and counters to zero",
+        "read the pool capacities and request stream, and initialize each pool's usage and counters to zero",
         "for each request identify its target pool",
         "if that pool has free capacity then admit it",
         "otherwise reject the request immediately",
-        "leave every other pool untouched",
-        "done: report admitted and rejected per pool",
+        "leave every other pool untouched; done: report admitted and rejected per pool",
     ],
 };
 

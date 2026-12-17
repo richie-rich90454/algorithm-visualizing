@@ -135,18 +135,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     function* bogo(lo: number, hi: number): Generator<VisualFrame, void, unknown> {
         if (lo >= hi) {
-            yield frame(rangeStates(lo, hi, "sorted"), `Base case: A[${lo}..${hi}] holds at most one element.`, 0);
+            yield frame(
+                rangeStates(lo, hi, "sorted"),
+                `Base case: A[${lo}..${hi}] holds at most one element.`,
+                0,
+            );
             return;
         }
         yield frame(
             rangeStates(lo, hi - 1, "active"),
             `Sort the prefix A[${lo}..${hi - 1}] before checking A[${hi}].`,
-            1,
+            0,
         );
         yield* bogo(lo, hi - 1);
 
         while (!isSortedRange(arr, lo, hi) && shuffles < maxShuffles) {
-            yield frame(rangeStates(lo, hi, "comparing"), `A[${lo}..${hi}] is not sorted; shuffling the block.`, 2);
+            yield frame(
+                rangeStates(lo, hi, "comparing"),
+                `A[${lo}..${hi}] is not sorted; shuffling the block.`,
+                1,
+            );
 
             for (let i = hi; i > lo; i -= 1) {
                 const j = lo + Math.floor(random() * (i - lo + 1));
@@ -157,15 +165,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             shuffles += 1;
 
-            yield frame(rangeStates(lo, hi, "swapped"), `Shuffle ${shuffles} of A[${lo}..${hi}] complete.`, 3);
-            yield frame(rangeStates(lo, hi - 1, "active"), `Re-sort the prefix A[${lo}..${hi - 1}].`, 4);
+            yield frame(
+                rangeStates(lo, hi, "swapped"),
+                `Shuffle ${shuffles} of A[${lo}..${hi}] complete.`,
+                2,
+            );
+            yield frame(
+                rangeStates(lo, hi - 1, "active"),
+                `Re-sort the prefix A[${lo}..${hi - 1}].`,
+                2,
+            );
             yield* bogo(lo, hi - 1);
 
             const ok = isSortedRange(arr, lo, hi);
             yield frame(
                 rangeStates(lo, hi, ok ? "sorted" : "comparing"),
                 `Checked A[${lo}..${hi}] after the prefix sort: ${ok ? "sorted" : "still out of order"}.`,
-                5,
+                3,
             );
         }
 
@@ -175,7 +191,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ok
                 ? `A[${lo}..${hi}] is sorted.`
                 : `A[${lo}..${hi}] is not sorted and the shuffle budget is exhausted.`,
-            6,
+            3,
         );
     }
 
@@ -187,7 +203,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         done
             ? `Bogobogosort finished after ${shuffles} shuffle(s): the array is sorted.`
             : `Bogobogosort exhausted ${maxShuffles} shuffle(s) without reaching sorted order.`,
-        6,
+        4,
     );
 }
 
@@ -226,11 +242,9 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "bogo(lo, hi): if lo ≥ hi, this block is already sorted",
-        "bogo(lo, hi - 1)   // sort the prefix first",
+        "bogo(lo, hi): if lo ≥ hi, this block is already sorted; otherwise sort the prefix with bogo(lo, hi - 1)",
         "while A[lo..hi] is not sorted and shuffles remain:",
-        "shuffle A[lo..hi] uniformly with the seeded generator",
-        "bogo(lo, hi - 1)   // the prefix must be sorted again after shuffling",
+        "shuffle A[lo..hi] uniformly with the seeded generator, then re-sort the prefix",
         "check A[lo..hi] again",
         "done: return the block (sorted, or the shuffle budget is exhausted)",
     ],

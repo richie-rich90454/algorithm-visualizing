@@ -106,7 +106,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             return;
         }
 
-        yield frame(new Map(), `Choosing a pivot for A[${lo}..${hi}].`, 1);
+        yield frame(new Map(), `Choosing a pivot for A[${lo}..${hi}].`, 0);
 
         let best = lo;
         let bestCost = -1;
@@ -126,7 +126,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield frame(
                 new Map<number, EntityState>([[p, "comparing"]]),
                 `Candidate ${p}: simulated split ${split}, left ${split - lo}, right ${hi - split}, cost ${cost}.`,
-                3,
+                1,
             );
             if (cost > bestCost) {
                 bestCost = cost;
@@ -134,7 +134,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 yield frame(
                     new Map<number, EntityState>([[best, "pivot"]]),
                     `New worst pivot: ${best} with cost ${bestCost}.`,
-                    4,
+                    2,
                 );
             }
         }
@@ -156,10 +156,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(
             new Map<number, EntityState>([[split, "pivot"]]),
             `Partitioned around ${pivotValue}: the pivot landed at index ${split}.`,
-            5,
+            3,
         );
 
-        yield frame(new Map(), `Recursing on [${lo}..${split - 1}] and [${split + 1}..${hi}].`, 6);
+        yield frame(new Map(), `Recursing on [${lo}..${split - 1}] and [${split + 1}..${hi}].`, 3);
         yield* worst(lo, split - 1);
         yield* worst(split + 1, hi);
     }
@@ -169,7 +169,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         new Map<number, EntityState>(arr.map((_, index) => [index, "sorted"])),
         `Done: ${comparisons} comparison(s) across ${partitions} partition(s) - the worst case, achieved on purpose.`,
-        7,
+        4,
     );
 }
 
@@ -190,7 +190,7 @@ const module: AlgorithmModule = {
         uses: [
             "Teaching why pivot selection determines quicksort's performance",
             "A deterministic adversarial input generator for quicksort tests",
-            "Contrasting average-case and worst-case analysis"
+            "Contrasting average-case and worst-case analysis",
         ],
         references: [
             "Hoare, C. A. R., Quicksort, The Computer Journal, 1962",
@@ -208,13 +208,10 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "worstSort(lo, hi): if lo ≥ hi, the range is already sorted",
-        "choose ← lo; bestCost ← -1",
-        "for each candidate pivot p from lo to hi:",
+        "worstSort(lo, hi): if lo ≥ hi, the range is already sorted; otherwise choose the pivot whose simulated split is the most unbalanced",
         "cost ← (split - lo)² + (hi - split)²   // simulate the split for p",
         "if cost > bestCost: bestCost ← cost; choose ← p",
-        "partition A[lo..hi] around A[choose]; let split be the pivot's final index",
-        "worstSort(lo, split - 1); worstSort(split + 1, hi)",
+        "partition A[lo..hi] around A[choose]; let split be the pivot's final index, then recurse on both halves",
         "done: report comparisons and the sorted array",
     ],
 };

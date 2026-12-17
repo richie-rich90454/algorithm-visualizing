@@ -55,7 +55,7 @@ function makeBars(
         type: "bar" as const,
         label: `${id}: ${active[index] ?? 0} active, score ${(scores[index] ?? 0).toFixed(3)}`,
         value: active[index] ?? 0,
-        state: highlight?.index === index ? highlight.state : "idle" as EntityState,
+        state: highlight?.index === index ? highlight.state : ("idle" as EntityState),
         x: 0,
         y: 0,
         width: 0,
@@ -67,16 +67,23 @@ function makeBars(
 /** The least-connections load balancer generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as LCBInput | null) ?? {};
-    const backends: Backend[] = Array.isArray(task.backends) && task.backends.length > 0
-        ? task.backends.filter((b) => b && typeof b.id === "string")
-        : [{ id: "a" }, { id: "b" }, { id: "c" }];
+    const backends: Backend[] =
+        Array.isArray(task.backends) && task.backends.length > 0
+            ? task.backends.filter((b) => b && typeof b.id === "string")
+            : [{ id: "a" }, { id: "b" }, { id: "c" }];
     const ids = backends.map((backend) => backend.id);
-    const weights = backends.map((backend) => typeof backend.weight === "number" && backend.weight > 0 ? backend.weight : 1);
-    const events: BalancerEvent[] = Array.isArray(task.events) && task.events.length > 0
-        ? task.events.filter((event) => event && (event.type === "request" || event.type === "complete"))
-        : Array.from({ length: 9 }, () => ({ type: "request" as const }));
+    const weights = backends.map((backend) =>
+        typeof backend.weight === "number" && backend.weight > 0 ? backend.weight : 1,
+    );
+    const events: BalancerEvent[] =
+        Array.isArray(task.events) && task.events.length > 0
+            ? task.events.filter(
+                  (event) => event && (event.type === "request" || event.type === "complete"),
+              )
+            : Array.from({ length: 9 }, () => ({ type: "request" as const }));
 
-    const initial = task.initialActive && typeof task.initialActive === "object" ? task.initialActive : {};
+    const initial =
+        task.initialActive && typeof task.initialActive === "object" ? task.initialActive : {};
     const active = ids.map((id) => {
         const value = Number(initial[id]) || 0;
         return Math.max(0, Math.floor(value));
@@ -87,7 +94,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let assigned = 0;
     let completed = 0;
 
-    const scoresOf = (): number[] => active.map((count, index) => count / (weights[index] as number));
+    const scoresOf = (): number[] =>
+        active.map((count, index) => count / (weights[index] as number));
     let scores = scoresOf();
 
     yield {
@@ -97,7 +105,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Least-connections balancer with ${ids.length} backend(s); ${events.length} events queued.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { ids, weights, active: [...active], scores: [...scores], chosen: [], assigned: 0, completed: 0, lastEvent: "init", complete: false },
+        meta: {
+            ids,
+            weights,
+            active: [...active],
+            scores: [...scores],
+            chosen: [],
+            assigned: 0,
+            completed: 0,
+            lastEvent: "init",
+            complete: false,
+        },
     };
     let step = 1;
 
@@ -109,7 +127,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const score = scores[index] as number;
                 const bestScore = scores[best] as number;
                 if (score < bestScore - 1e-12) best = index;
-                else if (Math.abs(score - bestScore) <= 1e-12 && (lastChosen[index] as number) < (lastChosen[best] as number)) best = index;
+                else if (
+                    Math.abs(score - bestScore) <= 1e-12 &&
+                    (lastChosen[index] as number) < (lastChosen[best] as number)
+                )
+                    best = index;
             }
             const id = ids[best] as string;
             active[best] = (active[best] as number) + 1;
@@ -123,14 +145,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(ids, active, scores, { index: best, state: "sorted" }),
                 edges: [],
                 description: `Request ${assigned} assigned to ${id}: lowest score ${(scores[best] as number).toFixed(3)} among ${ids.length} backend(s).`,
-                codeLineNumber: 2,
+                codeLineNumber: step === 1 ? 1 : 2,
                 layout: "array",
-                meta: { ids, weights, active: [...active], scores: [...scores], chosen: [...chosen], assigned, completed, lastEvent: "request", complete: false },
+                meta: {
+                    ids,
+                    weights,
+                    active: [...active],
+                    scores: [...scores],
+                    chosen: [...chosen],
+                    assigned,
+                    completed,
+                    lastEvent: "request",
+                    complete: false,
+                },
             };
             step += 1;
         } else {
             const index = event.backend ? ids.indexOf(event.backend) : -1;
-            const amount = typeof event.count === "number" ? Math.max(0, Math.floor(event.count)) : 1;
+            const amount =
+                typeof event.count === "number" ? Math.max(0, Math.floor(event.count)) : 1;
             if (index >= 0) {
                 active[index] = Math.max(0, (active[index] as number) - amount);
                 completed += amount;
@@ -138,14 +171,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             scores = scoresOf();
             yield {
                 stepNumber: step,
-                entities: makeBars(ids, active, scores, index >= 0 ? { index, state: "comparing" } : null),
+                entities: makeBars(
+                    ids,
+                    active,
+                    scores,
+                    index >= 0 ? { index, state: "comparing" } : null,
+                ),
                 edges: [],
-                description: index >= 0
-                    ? `Completion on ${ids[index]} freed ${amount} connection(s); ${active[index]} still active.`
-                    : `Completion ignored: backend ${String(event.backend)} is unknown.`,
-                codeLineNumber: 5,
+                description:
+                    index >= 0
+                        ? `Completion on ${ids[index]} freed ${amount} connection(s); ${active[index]} still active.`
+                        : `Completion ignored: backend ${String(event.backend)} is unknown.`,
+                codeLineNumber: 3,
                 layout: "array",
-                meta: { ids, weights, active: [...active], scores: [...scores], chosen: [...chosen], assigned, completed, lastEvent: "complete", complete: false },
+                meta: {
+                    ids,
+                    weights,
+                    active: [...active],
+                    scores: [...scores],
+                    chosen: [...chosen],
+                    assigned,
+                    completed,
+                    lastEvent: "complete",
+                    complete: false,
+                },
             };
             step += 1;
         }
@@ -156,9 +205,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(ids, active, scores, null),
         edges: [],
         description: `Balancing finished: ${assigned} request(s) assigned, ${completed} connection(s) completed, final loads [${active.join(", ")}].`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { ids, weights, active: [...active], scores: [...scores], chosen, assigned, completed, lastEvent: "done", complete: true },
+        meta: {
+            ids,
+            weights,
+            active: [...active],
+            scores: [...scores],
+            chosen,
+            assigned,
+            completed,
+            lastEvent: "done",
+            complete: true,
+        },
     };
 }
 
@@ -196,19 +255,20 @@ const module: AlgorithmModule = {
     defaultInput: {
         backends: [{ id: "a" }, { id: "b" }, { id: "c" }],
         events: [
-            { type: "request" }, { type: "request" }, { type: "request" },
+            { type: "request" },
+            { type: "request" },
+            { type: "request" },
             { type: "complete", backend: "b", count: 1 },
-            { type: "request" }, { type: "request" },
+            { type: "request" },
+            { type: "request" },
         ],
     },
     visualType: "array",
     run,
     pseudocode: [
-        "read the backends, weights, initial loads, and event list",
-        "for each event in order",
+        "read the backends, weights, initial loads, and event list; process each event",
         "on a request compute each score as active connections over weight",
-        "choose the minimum score, breaking ties by least recent selection",
-        "increment that backend and record the assignment",
+        "choose the minimum score, break ties by least recent, increment and record",
         "on a completion decrease the named backend and clamp at zero",
         "done: report the assignment list and final loads",
     ],

@@ -53,9 +53,36 @@ interface WandInput {
 }
 
 const DEFAULT_TERMS: TermInput[] = [
-    { name: "alpha", postings: [[1, 3], [4, 2], [7, 5], [10, 1], [13, 4]] },
-    { name: "beta", postings: [[2, 4], [4, 3], [8, 6], [10, 2], [14, 1]] },
-    { name: "gamma", postings: [[3, 2], [4, 5], [9, 3], [10, 4], [15, 2]] },
+    {
+        name: "alpha",
+        postings: [
+            [1, 3],
+            [4, 2],
+            [7, 5],
+            [10, 1],
+            [13, 4],
+        ],
+    },
+    {
+        name: "beta",
+        postings: [
+            [2, 4],
+            [4, 3],
+            [8, 6],
+            [10, 2],
+            [14, 1],
+        ],
+    },
+    {
+        name: "gamma",
+        postings: [
+            [3, 2],
+            [4, 5],
+            [9, 3],
+            [10, 4],
+            [15, 2],
+        ],
+    },
 ];
 
 function buildTerm(input: TermInput, index: number, blockSize: number): Term {
@@ -142,7 +169,13 @@ function makeCells(
             y: 0,
             width: 0,
             height: 0,
-            metadata: { row: heapRow, col, term: "top-k", doc: entry?.doc ?? -1, score: entry?.score ?? 0 },
+            metadata: {
+                row: heapRow,
+                col,
+                term: "top-k",
+                doc: entry?.doc ?? -1,
+                score: entry?.score ?? 0,
+            },
         });
     }
     return entities;
@@ -153,7 +186,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as WandInput | null) ?? {};
     const blockSize = Math.max(1, Math.min(8, Math.floor(Number(task.blockSize) || 2)));
     const k = Math.max(1, Math.min(10, Math.floor(Number(task.k) || 3)));
-    const rawTerms = Array.isArray(task.terms) && task.terms.length > 0 ? task.terms : DEFAULT_TERMS;
+    const rawTerms =
+        Array.isArray(task.terms) && task.terms.length > 0 ? task.terms : DEFAULT_TERMS;
     const terms = rawTerms.map((entry, index) => buildTerm(entry, index, blockSize));
     const maxPostings = Math.max(1, ...terms.map((term) => term.postings.length));
     const cols = Math.max(maxPostings, k);
@@ -177,7 +211,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return true;
     };
 
-    const metaFor = (phase: string, pivot: number, extra: Record<string, number | string | boolean | number[][]> = {}) => ({
+    const metaFor = (
+        phase: string,
+        pivot: number,
+        extra: Record<string, number | string | boolean | number[][]> = {},
+    ) => ({
         rows: terms.length + 1,
         cols,
         phase,
@@ -258,7 +296,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(terms, topK, cols),
             edges: [],
             description: `Upper bounds accumulate to ${accumulated}, reaching the threshold, so the pivot is document ${pivot}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "grid",
             meta: metaFor("pivot", pivot, { accumulated }),
         };
@@ -280,7 +318,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(terms, topK, cols),
                 edges: [],
                 description: `Score document ${pivot} fully as ${score}; it ${entered ? "enters" : "misses"} the top-${k} heap.`,
-                codeLineNumber: 5,
+                codeLineNumber: 3,
                 layout: "grid",
                 meta: metaFor("evaluate", pivot, { doc: pivot, score }),
             };
@@ -291,14 +329,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(terms, topK, cols),
                 edges: [],
                 description: `Heap now holds ${topK.map((entry) => `${entry.doc}=${entry.score}`).join(", ") || "nothing"}; threshold is ${threshold()}.`,
-                codeLineNumber: 7,
+                codeLineNumber: 5,
                 layout: "grid",
                 meta: metaFor("threshold", pivot),
             };
             step += 1;
         } else {
             const term = sorted[0] as Term;
-            const others = terms.reduce((sum, entry) => (entry === term ? sum : sum + entry.max), 0);
+            const others = terms.reduce(
+                (sum, entry) => (entry === term ? sum : sum + entry.max),
+                0,
+            );
             let jumped = 0;
             while (term.cursor < term.postings.length) {
                 const blockIndex = Math.floor(term.cursor / blockSize);
@@ -332,7 +373,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(terms, topK, cols),
                 edges: [],
                 description: `Advanced ${term.name} past ${jumped} posting(s) toward the pivot, skipping blocks that cannot beat the threshold.`,
-                codeLineNumber: 6,
+                codeLineNumber: 4,
                 layout: "grid",
                 meta: metaFor("advance", pivot, { jumped, term: term.name }),
             };
@@ -345,7 +386,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(terms, topK, cols),
         edges: [],
         description: `Top-${k} is ${topK.map((entry) => `${entry.doc}=${entry.score}`).join(", ") || "empty"} after ${evaluations} full evaluation(s) and ${skippedBlocks} skipped block(s).`,
-        codeLineNumber: 8,
+        codeLineNumber: 6,
         layout: "grid",
         meta: metaFor("done", Number.POSITIVE_INFINITY),
     };
@@ -389,9 +430,7 @@ const module: AlgorithmModule = {
         "sort each posting list by document and record block maximum scores",
         "initialize every cursor at the first posting and the threshold to zero",
         "while some term is not exhausted",
-        "sort the terms by their current document",
-        "accumulate term upper bounds until they reach the threshold; the crossing term names the pivot",
-        "if the pivot is the smallest current document, score it and push it into the top-k heap",
+        "sort the terms by their current document; accumulate term upper bounds until they reach the threshold; the crossing term names the pivot; if the pivot is the smallest current document, score it and push it into the top-k heap",
         "otherwise advance the smallest cursor toward the pivot, skipping blocks that cannot beat the threshold",
         "update the threshold to the k-th best score once k documents are found",
         "done: report the top-k documents",

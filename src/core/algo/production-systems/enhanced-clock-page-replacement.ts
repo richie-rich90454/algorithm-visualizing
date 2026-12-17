@@ -43,14 +43,35 @@ const DEFAULT_REQUESTS = [1, 2, 3, 4, 1, 5, 2, 6, 3, 7, 1, 4];
 /** 0 is the best victim, 3 is the worst. */
 const evictionClass = (frame: Frame): number => frame.referenced * 2 + frame.modified;
 
-function cell(id: string, row: number, col: number, label: string, value: string | number, state: EntityState): VisualEntity {
-    return { id, type: "cell", label, value, state, x: 0, y: 0, width: 0, height: 0, metadata: { row, col } };
+function cell(
+    id: string,
+    row: number,
+    col: number,
+    label: string,
+    value: string | number,
+    state: EntityState,
+): VisualEntity {
+    return {
+        id,
+        type: "cell",
+        label,
+        value,
+        state,
+        x: 0,
+        y: 0,
+        width: 0,
+        height: 0,
+        metadata: { row, col },
+    };
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ClockInput | null) ?? {};
     const capacity = Math.max(1, typeof task.capacity === "number" ? Math.floor(task.capacity) : 4);
-    const requests = Array.isArray(task.requests) && task.requests.length > 0 ? task.requests.map(Number) : DEFAULT_REQUESTS;
+    const requests =
+        Array.isArray(task.requests) && task.requests.length > 0
+            ? task.requests.map(Number)
+            : DEFAULT_REQUESTS;
     const writes = new Set(task.writes ?? []);
     const frames: Array<Frame | null> = new Array<Frame | null>(capacity).fill(null);
     let hand = 0;
@@ -58,7 +79,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let faults = 0;
     let step = 0;
     const cols = Math.max(requests.length, capacity);
-    const emit = (entities: VisualEntity[], description: string, line: number, meta: VisualFrame["meta"]): VisualFrame => ({
+    const emit = (
+        entities: VisualEntity[],
+        description: string,
+        line: number,
+        meta: VisualFrame["meta"],
+    ): VisualFrame => ({
         stepNumber: step++,
         entities,
         edges: [],
@@ -68,7 +94,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { rows: 2, cols, capacity, hand, hits, faults, ...meta },
     });
     const entitiesFor = (current: number, victim: number | null): VisualEntity[] => [
-        ...requests.map((page, i) => cell(`r-${i}`, 0, i, String(page), page, i === current ? "active" : i < current ? "visited" : "idle")),
+        ...requests.map((page, i) =>
+            cell(
+                `r-${i}`,
+                0,
+                i,
+                String(page),
+                page,
+                i === current ? "active" : i < current ? "visited" : "idle",
+            ),
+        ),
         ...frames.map((frame, i) =>
             cell(
                 `f-${i}`,
@@ -81,11 +116,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
     ];
 
-    yield emit(entitiesFor(-1, null), `Enhanced CLOCK with ${capacity} frame(s); all reference and modified bits clear.`, 0, {
-        stage: "init",
-        frames: [],
-        requests: [...requests],
-    });
+    yield emit(
+        entitiesFor(-1, null),
+        `Enhanced CLOCK with ${capacity} frame(s); all reference and modified bits clear.`,
+        0,
+        {
+            stage: "init",
+            frames: [],
+            requests: [...requests],
+        },
+    );
 
     for (let i = 0; i < requests.length; i += 1) {
         const page = requests[i] as number;
@@ -95,12 +135,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             frame.referenced = 1;
             if (writes.has(page)) frame.modified = 1;
             hits += 1;
-            yield emit(entitiesFor(i, null), `Hit on page ${page} at frame ${slot}: set its reference bit.`, 1, {
-                stage: "hit",
-                page,
-                slot,
-                frames: frames.map((f) => (f ? `${f.page}:${f.referenced}${f.modified}` : "-")),
-            });
+            yield emit(
+                entitiesFor(i, null),
+                `Hit on page ${page} at frame ${slot}: set its reference bit.`,
+                1,
+                {
+                    stage: "hit",
+                    page,
+                    slot,
+                    frames: frames.map((f) => (f ? `${f.page}:${f.referenced}${f.modified}` : "-")),
+                },
+            );
             continue;
         }
 
@@ -124,23 +169,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 scanned += 1;
                 if (victimClass === 0) break;
             }
+            yield emit(
+                entitiesFor(i, victim >= 0 ? victim : null),
+                `Swept the clock hand and cleared reference bits; frame ${victim >= 0 ? victim : "none"} is the lowest class victim.`,
+                2,
+                {
+                    stage: "sweep",
+                    page,
+                    victim,
+                    victimClass: victimClass === 4 ? 0 : victimClass,
+                    frames: frames.map((f) => (f ? `${f.page}:${f.referenced}${f.modified}` : "-")),
+                },
+            );
         }
         const oldClass = victimClass === 4 ? 0 : victimClass;
         frames[victim] = { page, referenced: 1, modified: writes.has(page) ? 1 : 0 };
         hand = (victim + 1) % capacity;
-        yield emit(entitiesFor(i, victim), `Miss on page ${page}: evicted frame ${victim} from class ${oldClass} and installed the new page.`, 2, {
-            stage: "fault",
-            page,
-            victim,
-            victimClass: oldClass,
-            frames: frames.map((f) => (f ? `${f.page}:${f.referenced}${f.modified}` : "-")),
-        });
+        yield emit(
+            entitiesFor(i, victim),
+            `Miss on page ${page}: evicted frame ${victim} from class ${oldClass} and installed the new page.`,
+            3,
+            {
+                stage: "fault",
+                page,
+                victim,
+                victimClass: oldClass,
+                frames: frames.map((f) => (f ? `${f.page}:${f.referenced}${f.modified}` : "-")),
+            },
+        );
     }
 
     yield emit(
         entitiesFor(requests.length, null),
         `Done: ${hits} hit(s), ${faults} fault(s); final frames shown with their reference and modified bits.`,
-        3,
+        4,
         {
             stage: "done",
             hits,
@@ -185,10 +247,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize empty frames and a clock hand at zero",
-        "for each requested page",
-        "if resident, set its reference bit and continue",
-        "otherwise choose a victim by sweeping the hand",
-        "clear reference bits passed during the sweep",
+        "for each requested page: if resident, set its reference bit and continue",
+        "otherwise choose a victim by sweeping the hand and clearing reference bits passed",
         "evict the lowest-class frame and install the new page",
         "done: report hits, faults, and final frame bits",
     ],

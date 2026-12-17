@@ -124,7 +124,9 @@ export class FosterBTree {
 
     insert(key: number): void {
         if (this.contains(key)) {
-            this.record(`Key ${key} is already present, so the insert is skipped.`, 1, [this.root.id]);
+            this.record(`Key ${key} is already present, so the insert is skipped.`, 1, [
+                this.root.id,
+            ]);
             return;
         }
         this.record(`Insert ${key}: descend from the root.`, 1, [this.root.id]);
@@ -138,15 +140,24 @@ export class FosterBTree {
         if (node.children.length === 0) {
             const at = lowerBound(node.keys, key);
             node.keys.splice(at, 0, key);
-            this.record(`Insert ${key} into leaf ${node.id} at sorted position ${at}.`, 2, [node.id]);
+            this.record(`Insert ${key} into leaf ${node.id} at sorted position ${at}.`, 2, [
+                node.id,
+            ]);
             return;
         }
         const index = lowerBound(node.keys, key);
         const child = node.children[index]!;
-        this.record(`At node ${node.id}, descend into child ${child.id} for ${key}.`, 1, [node.id, child.id]);
+        this.record(`At node ${node.id}, descend into child ${child.id} for ${key}.`, 1, [
+            node.id,
+            child.id,
+        ]);
         this.insertRec(child, key);
         if (child.keys.length > this.maxKeys) {
-            this.record(`Node ${child.id} overflowed with ${child.keys.length} keys; check its siblings.`, 3, [child.id]);
+            this.record(
+                `Node ${child.id} overflowed with ${child.keys.length} keys; check its siblings.`,
+                2,
+                [child.id],
+            );
             if (!this.adopt(node, index)) {
                 this.splitChild(node, index);
             }
@@ -161,19 +172,32 @@ export class FosterBTree {
         if (right && right.keys.length < this.maxKeys) {
             this.redistribute(parent, index, child, right);
             this.stats.adopted += 1;
-            this.record(`Adopted: node ${child.id} and right sibling ${right.id} share keys around the new separator.`, 4, [child.id, right.id]);
+            this.record(
+                `Adopted: node ${child.id} and right sibling ${right.id} share keys around the new separator.`,
+                3,
+                [child.id, right.id],
+            );
             return true;
         }
         if (left && left.keys.length < this.maxKeys) {
             this.redistribute(parent, index - 1, left, child);
             this.stats.adopted += 1;
-            this.record(`Adopted: node ${child.id} and left sibling ${left.id} share keys around the new separator.`, 4, [child.id, left.id]);
+            this.record(
+                `Adopted: node ${child.id} and left sibling ${left.id} share keys around the new separator.`,
+                3,
+                [child.id, left.id],
+            );
             return true;
         }
         return false;
     }
 
-    private redistribute(parent: FosterNode, separator: number, left: FosterNode, right: FosterNode): void {
+    private redistribute(
+        parent: FosterNode,
+        separator: number,
+        left: FosterNode,
+        right: FosterNode,
+    ): void {
         const keys = [...left.keys, parent.keys[separator]!, ...right.keys];
         const children = [...left.children, ...right.children];
         const middle = Math.floor(keys.length / 2);
@@ -196,7 +220,11 @@ export class FosterBTree {
         parent.keys.splice(index, 0, median);
         parent.children.splice(index + 1, 0, right);
         this.stats.splits += 1;
-        this.record(`Split ${child.id}: promote median ${median} and create right node ${right.id}.`, 5, [child.id, right.id]);
+        this.record(
+            `Split ${child.id}: promote median ${median} and create right node ${right.id}.`,
+            3,
+            [child.id, right.id],
+        );
     }
 
     private splitRoot(): void {
@@ -208,7 +236,11 @@ export class FosterBTree {
         old.children = old.children.slice(0, middle + 1);
         this.root = this.newNode([median], [old, right]);
         this.stats.splits += 1;
-        this.record(`Root split: median ${median} becomes the new root with children ${old.id} and ${right.id}.`, 5, [this.root.id, old.id, right.id]);
+        this.record(
+            `Root split: median ${median} becomes the new root with children ${old.id} and ${right.id}.`,
+            3,
+            [this.root.id, old.id, right.id],
+        );
     }
 
     delete(key: number): void {
@@ -220,7 +252,11 @@ export class FosterBTree {
         this.deleteRec(this.root, key);
         if (this.root.keys.length === 0 && this.root.children.length === 1) {
             this.root = this.root.children[0]!;
-            this.record(`The root is empty; its only child ${this.root.id} becomes the new root.`, 8, [this.root.id]);
+            this.record(
+                `The root is empty; its only child ${this.root.id} becomes the new root.`,
+                5,
+                [this.root.id],
+            );
         }
     }
 
@@ -234,20 +270,27 @@ export class FosterBTree {
         if (at >= 0) {
             const predecessor = this.maxKey(node.children[at]!);
             node.keys[at] = predecessor;
-            this.record(`Replace ${key} with predecessor ${predecessor} in node ${node.id}.`, 2, [node.id]);
+            this.record(`Replace ${key} with predecessor ${predecessor} in node ${node.id}.`, 2, [
+                node.id,
+            ]);
             this.deleteRec(node.children[at]!, predecessor);
             this.fixUnderflow(node, at);
             return;
         }
         const index = lowerBound(node.keys, key);
         const child = node.children[index]!;
-        this.record(`At node ${node.id}, descend into child ${child.id} for ${key}.`, 1, [node.id, child.id]);
+        this.record(`At node ${node.id}, descend into child ${child.id} for ${key}.`, 1, [
+            node.id,
+            child.id,
+        ]);
         this.deleteRec(child, key);
         this.fixUnderflow(node, index);
     }
 
     private maxKey(node: FosterNode): number {
-        return node.children.length === 0 ? node.keys[node.keys.length - 1]! : this.maxKey(node.children[node.children.length - 1]!);
+        return node.children.length === 0
+            ? node.keys[node.keys.length - 1]!
+            : this.maxKey(node.children[node.children.length - 1]!);
     }
 
     private fixUnderflow(parent: FosterNode, index: number): void {
@@ -260,13 +303,21 @@ export class FosterBTree {
         if (left && left.keys.length > this.minKeys) {
             this.rotateRight(parent, index - 1);
             this.stats.borrows += 1;
-            this.record(`Borrow: left sibling ${left.id} lends a key to ${child.id} through the separator.`, 6, [left.id, child.id]);
+            this.record(
+                `Borrow: left sibling ${left.id} lends a key to ${child.id} through the separator.`,
+                4,
+                [left.id, child.id],
+            );
             return;
         }
         if (right && right.keys.length > this.minKeys) {
             this.rotateLeft(parent, index);
             this.stats.borrows += 1;
-            this.record(`Borrow: right sibling ${right.id} lends a key to ${child.id} through the separator.`, 6, [right.id, child.id]);
+            this.record(
+                `Borrow: right sibling ${right.id} lends a key to ${child.id} through the separator.`,
+                4,
+                [right.id, child.id],
+            );
             return;
         }
         if (right) {
@@ -296,18 +347,32 @@ export class FosterBTree {
         }
     }
 
-    private merge(parent: FosterNode, separator: number, left: FosterNode, right: FosterNode): void {
+    private merge(
+        parent: FosterNode,
+        separator: number,
+        left: FosterNode,
+        right: FosterNode,
+    ): void {
         const promoted = parent.keys[separator]!;
         left.keys.push(promoted, ...right.keys);
         left.children.push(...right.children);
         parent.keys.splice(separator, 1);
         parent.children.splice(separator + 1, 1);
         this.stats.merges += 1;
-        this.record(`Merge: node ${right.id} folds into ${left.id} through separator ${promoted}.`, 7, [left.id, right.id]);
+        this.record(
+            `Merge: node ${right.id} folds into ${left.id} through separator ${promoted}.`,
+            4,
+            [left.id, right.id],
+        );
     }
 }
 
-function collectNodes(node: FosterNode, depth: number, parentId: string, out: Array<{ node: FosterNode; depth: number; parentId: string }>): void {
+function collectNodes(
+    node: FosterNode,
+    depth: number,
+    parentId: string,
+    out: Array<{ node: FosterNode; depth: number; parentId: string }>,
+): void {
     out.push({ node, depth, parentId });
     for (const child of node.children) {
         collectNodes(child, depth + 1, String(node.id), out);
@@ -348,7 +413,8 @@ function makeEdges(tree: FosterNode, highlight: number[]): VisualEdge[] {
                 sourceId: `node-${node.id}`,
                 targetId: `node-${child.id}`,
                 label: "",
-                state: highlight.includes(node.id) && highlight.includes(child.id) ? "active" : "idle",
+                state:
+                    highlight.includes(node.id) && highlight.includes(child.id) ? "active" : "idle",
                 directed: true,
             });
             walk(child);
@@ -361,7 +427,9 @@ function makeEdges(tree: FosterNode, highlight: number[]): VisualEdge[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { order?: number; inserts?: number[]; deletes?: number[] } | null) ?? {};
     const order = Math.max(3, Math.min(7, Math.floor(Number(task.order ?? 5)) || 5));
-    const inserts = Array.isArray(task.inserts) ? task.inserts : [10, 20, 30, 40, 5, 15, 25, 35, 45, 50, 55, 60, 65];
+    const inserts = Array.isArray(task.inserts)
+        ? task.inserts
+        : [10, 20, 30, 40, 5, 15, 25, 35, 45, 50, 55, 60, 65];
     const deletes = Array.isArray(task.deletes) ? task.deletes : [5, 10, 15, 35, 40];
     const tree = new FosterBTree(order);
     let step = 0;
@@ -369,7 +437,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let operation = "setup";
     let currentKey = 0;
 
-    const frameFrom = (snapshot: FosterSnapshot | null, description: string, codeLine: number, highlight: number[]): VisualFrame => {
+    const frameFrom = (
+        snapshot: FosterSnapshot | null,
+        description: string,
+        codeLine: number,
+        highlight: number[],
+    ): VisualFrame => {
         const source = snapshot?.tree ?? tree.root;
         const frame: VisualFrame = {
             stepNumber: step,
@@ -403,7 +476,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield frameFrom(null, `Empty Foster B-tree of order ${order}: at most ${tree.maxKeys} keys per node and at least ${tree.minKeys} in every non-root node.`, 0, []);
+    yield frameFrom(
+        null,
+        `Empty Foster B-tree of order ${order}: at most ${tree.maxKeys} keys per node and at least ${tree.minKeys} in every non-root node.`,
+        0,
+        [],
+    );
 
     const flush = function* (): Generator<VisualFrame, void, unknown> {
         while (flushed < tree.log.length) {
@@ -429,7 +507,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frameFrom(
         null,
         `Done: ${tree.keysInOrder().length} keys, height ${tree.height()}, ${tree.stats.adopted} adoption(s), ${tree.stats.splits} split(s), ${tree.stats.borrows} borrow(s), ${tree.stats.merges} merge(s).`,
-        8,
+        5,
         [tree.root.id],
     );
 }
@@ -475,12 +553,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with an empty tree of order t",
         "for each key, descend from the root toward a leaf",
-        "insert or remove the key at the leaf, keeping keys sorted",
-        "if a node overflows, check a sibling for spare capacity",
-        "if a sibling has room, adopt: pull the separator down and redistribute",
-        "otherwise split the node and promote the median key",
-        "on delete, if a node underflows, borrow a key from a sibling",
-        "otherwise merge the node with a sibling through the separator",
+        "insert or remove the key at the leaf, keeping keys sorted; if a node overflows, check a sibling for spare capacity",
+        "if a sibling has room, adopt: pull the separator down and redistribute; otherwise split the node and promote the median key",
+        "on delete, if a node underflows, borrow a key from a sibling; otherwise merge the node with a sibling through the separator",
         "done: every leaf is at the same depth and all keys are ordered",
     ],
 };

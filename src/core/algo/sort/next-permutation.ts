@@ -115,7 +115,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 [i + 1, "comparing"],
             ]),
             `Check a[${i}] = ${arr[i]} against a[${i + 1}] = ${arr[i + 1]}.`,
-            1,
+            2,
             { i },
         );
         step += 1;
@@ -126,7 +126,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     if (i < 0) {
-        yield frame(new Map(), "No ascent found: this is the largest permutation, so wrap to the smallest.", 2);
+        yield frame(
+            new Map(),
+            "No ascent found: this is the largest permutation, so wrap to the smallest.",
+            2,
+        );
         step += 1;
         let lo = 0;
         let hi = arr.length - 1;
@@ -158,7 +162,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     pivot = i;
-    yield frame(new Map<number, EntityState>([[i, "pivot"]]), `Pivot at index ${i} (value ${arr[i]}).`, 1, { i });
+    yield frame(
+        new Map<number, EntityState>([[i, "pivot"]]),
+        `Pivot at index ${i} (value ${arr[i]}).`,
+        1,
+        { i },
+    );
     step += 1;
 
     let j = arr.length - 1;

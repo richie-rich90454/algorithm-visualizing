@@ -27,7 +27,8 @@ export interface VcStep {
 
 /** Assign virtual-clock timestamps and return the transmission order. */
 export function virtualClock(
-    packets: Array<{ flow: string; arrival: number; length: number }>, rates: Record<string, number>,
+    packets: Array<{ flow: string; arrival: number; length: number }>,
+    rates: Record<string, number>,
 ): { steps: VcStep[]; order: number[] } {
     const clocks: Record<string, number> = {};
     const steps = packets.map((packet, index) => {
@@ -37,26 +38,32 @@ export function virtualClock(
         clocks[packet.flow] = tag;
         return { index, flow: packet.flow, arrival: packet.arrival, length: packet.length, tag };
     });
-    const order = steps.map((s) => s.index).sort((a, b) => (steps[a]!.tag - steps[b]!.tag) || (a - b));
+    const order = steps.map((s) => s.index).sort((a, b) => steps[a]!.tag - steps[b]!.tag || a - b);
     return { steps, order };
 }
 
 const COLUMNS = ["packet", "flow", "arrival", "tag"];
 
-function makeCells(steps: VcStep[], revealed: number, active: number, order: number[], showOrder: boolean): VisualEntity[] {
+function makeCells(
+    steps: VcStep[],
+    revealed: number,
+    active: number,
+    order: number[],
+    showOrder: boolean,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     steps.forEach((s, row) => {
         const display = [s.index, s.flow, s.arrival, s.tag];
         COLUMNS.forEach((column, col) => {
             const shown = row <= revealed || (showOrder && order.includes(row));
-            const state: EntityState = row === active
-                ? "comparing"
-                : shown ? "sorted" : "idle";
+            const state: EntityState = row === active ? "comparing" : shown ? "sorted" : "idle";
             const value = display[col] ?? 0;
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell",
-                label: shown ? `${column} ${typeof value === "string" ? value : value.toFixed(2)}` : "?",
+                label: shown
+                    ? `${column} ${typeof value === "string" ? value : value.toFixed(2)}`
+                    : "?",
                 value: shown ? value : 0,
                 state,
                 x: 0,
@@ -72,17 +79,19 @@ function makeCells(steps: VcStep[], revealed: number, active: number, order: num
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as VirtualClockInput | null) ?? {};
-    const packets: Array<{ flow: string; arrival: number; length: number }> = Array.isArray(task.packets) && task.packets.length > 0
-        ? task.packets
-        : [
-            { flow: "A", arrival: 0, length: 10 },
-            { flow: "B", arrival: 0, length: 10 },
-            { flow: "A", arrival: 2, length: 10 },
-            { flow: "B", arrival: 3, length: 10 },
-            { flow: "A", arrival: 5, length: 10 },
-            { flow: "B", arrival: 6, length: 10 },
-        ];
-    const rates: Record<string, number> = task.rates && typeof task.rates === "object" ? task.rates : { A: 2, B: 1 };
+    const packets: Array<{ flow: string; arrival: number; length: number }> =
+        Array.isArray(task.packets) && task.packets.length > 0
+            ? task.packets
+            : [
+                  { flow: "A", arrival: 0, length: 10 },
+                  { flow: "B", arrival: 0, length: 10 },
+                  { flow: "A", arrival: 2, length: 10 },
+                  { flow: "B", arrival: 3, length: 10 },
+                  { flow: "A", arrival: 5, length: 10 },
+                  { flow: "B", arrival: 6, length: 10 },
+              ];
+    const rates: Record<string, number> =
+        task.rates && typeof task.rates === "object" ? task.rates : { A: 2, B: 1 };
     const result = virtualClock(packets, rates);
     const base = { rows: packets.length, cols: COLUMNS.length, flows: packets.map((p) => p.flow) };
 
@@ -94,7 +103,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Virtual Clock stamps ${packets.length} packet(s) across the listed flows using their reserved rates.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { ...base, tags: result.steps.map((s) => s.tag), arrivals: packets.map((p) => p.arrival), order: [] },
+        meta: {
+            ...base,
+            tags: result.steps.map((s) => s.tag),
+            arrivals: packets.map((p) => p.arrival),
+            order: [],
+        },
     };
     step += 1;
 
@@ -105,12 +119,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(result.steps, i, i, result.order, false),
             edges: [],
             description: `Packet ${i} on flow ${s.flow} at ${s.arrival.toFixed(2)}: clock tag ${s.tag.toFixed(2)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: i === 0 ? 1 : 2,
             layout: "grid",
-            meta: { ...base, tags: result.steps.map((x) => x.tag), arrivals: packets.map((p) => p.arrival), order: [], active: i },
+            meta: {
+                ...base,
+                tags: result.steps.map((x) => x.tag),
+                arrivals: packets.map((p) => p.arrival),
+                order: [],
+                active: i,
+            },
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(result.steps, packets.length - 1, -1, result.order, false),
+        edges: [],
+        description: `Sorted packet indices by virtual tag: ${result.order.join(" -> ")}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            ...base,
+            tags: result.steps.map((s) => s.tag),
+            arrivals: packets.map((p) => p.arrival),
+            order: result.order,
+        },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,
@@ -119,7 +155,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: transmit order is ${result.order.join(" -> ")} by ascending virtual tag.`,
         codeLineNumber: 4,
         layout: "grid",
-        meta: { ...base, tags: result.steps.map((s) => s.tag), arrivals: packets.map((p) => p.arrival), order: result.order, done: true },
+        meta: {
+            ...base,
+            tags: result.steps.map((s) => s.tag),
+            arrivals: packets.map((p) => p.arrival),
+            order: result.order,
+            done: true,
+        },
     };
 }
 
@@ -167,9 +209,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize every flow clock to zero",
-        "for each packet in arrival order",
-        "set the clock to the later of its current value and the packet arrival time",
-        "add the packet length divided by the flow rate to get the tag",
+        "for each packet set the clock to max(clock, arrival) and add length/rate for the tag",
         "store the tag back into the flow clock",
         "sort packet indices by tag and then by original position",
         "done: report the tags and the transmit order",

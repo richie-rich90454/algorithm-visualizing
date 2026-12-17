@@ -71,10 +71,10 @@ function makeCells(
             page === undefined
                 ? "idle"
                 : page === victim
-                    ? "error"
-                    : page === accesses[current]
-                        ? "active"
-                        : "visited";
+                  ? "error"
+                  : page === accesses[current]
+                    ? "active"
+                    : "visited";
         entities.push({
             id: `frame-${slot}`,
             type: "cell" as const,
@@ -168,7 +168,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: hit
                 ? `Access ${page} at time ${t}: hit, ${times.length} recorded use(s).`
                 : `Access ${page} at time ${t}: fault${victim === null ? ", free frame used" : `, evicted cold or oldest page ${victim}`}.`,
-            codeLineNumber: hit ? 2 : 5,
+            codeLineNumber: t === accesses.length - 1 ? 4 : hit ? 1 : victim === null ? 2 : 3,
             layout: "grid",
             meta: {
                 rows: 2,
@@ -225,14 +225,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize empty frames and an access-history log per page",
-        "for each access at time t",
-        "if the page is resident, record a hit and append t to its history",
-        "otherwise record a fault",
-        "if frames are full, find the resident page with the oldest k-th use",
-        "pages with fewer than k uses are treated as oldest",
-        "evict that page and clear its history",
-        "load the requested page and append t to its history",
-        "done: report hits, faults, and evictions",
+        "for each access at time t: on a hit record it and append t to its history",
+        "on a fault, if frames are full find the resident page with the oldest k-th use",
+        "pages with fewer than k uses count as oldest; evict it and clear its history",
+        "load the requested page, append t to its history; done: report the counters",
     ],
 };
 

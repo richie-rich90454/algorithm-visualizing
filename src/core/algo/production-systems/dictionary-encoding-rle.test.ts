@@ -19,7 +19,7 @@ function independentDecode(pairs: Array<[number, number]>, dictionary: string[])
 }
 
 function checkFrames(frames: VisualFrame[], symbols: number, pairs: number): void {
-    expect(frames.length).toBe(symbols + pairs + 2);
+    expect(frames.length).toBe(symbols + pairs + 3);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");

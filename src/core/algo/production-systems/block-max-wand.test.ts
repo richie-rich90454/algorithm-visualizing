@@ -39,7 +39,10 @@ function oracle(input: WandInput): Array<{ doc: number; score: number }> {
 function topK(meta: VisualFrame["meta"]): Array<{ doc: number; score: number }> {
     const raw = meta["topK"];
     return Array.isArray(raw)
-        ? raw.map((row) => ({ doc: Number((row as number[])[0]), score: Number((row as number[])[1]) }))
+        ? raw.map((row) => ({
+              doc: Number((row as number[])[0]),
+              score: Number((row as number[])[1]),
+          }))
         : [];
 }
 
@@ -62,7 +65,10 @@ function checkFrames(frames: VisualFrame[], input: WandInput): void {
         for (let i = 1; i < heap.length; i += 1) {
             const previous = heap[i - 1]!;
             const current = heap[i]!;
-            expect(previous.score > current.score || (previous.score === current.score && previous.doc < current.doc)).toBe(true);
+            expect(
+                previous.score > current.score ||
+                    (previous.score === current.score && previous.doc < current.doc),
+            ).toBe(true);
         }
     });
 }
@@ -79,27 +85,84 @@ describe("Block-Max WAND", () => {
 
     it("matches exhaustive scoring across varied queries", () => {
         const cases: WandInput[] = [
-            { terms: [{ name: "a", postings: [[0, 5], [3, 2]] }], k: 2, blockSize: 1 },
             {
                 terms: [
-                    { name: "a", postings: [[0, 1], [1, 9], [2, 1], [5, 4]] },
-                    { name: "b", postings: [[0, 8], [2, 2], [4, 7], [5, 1]] },
-                    { name: "c", postings: [[1, 3], [2, 6], [3, 5], [5, 2]] },
+                    {
+                        name: "a",
+                        postings: [
+                            [0, 5],
+                            [3, 2],
+                        ],
+                    },
+                ],
+                k: 2,
+                blockSize: 1,
+            },
+            {
+                terms: [
+                    {
+                        name: "a",
+                        postings: [
+                            [0, 1],
+                            [1, 9],
+                            [2, 1],
+                            [5, 4],
+                        ],
+                    },
+                    {
+                        name: "b",
+                        postings: [
+                            [0, 8],
+                            [2, 2],
+                            [4, 7],
+                            [5, 1],
+                        ],
+                    },
+                    {
+                        name: "c",
+                        postings: [
+                            [1, 3],
+                            [2, 6],
+                            [3, 5],
+                            [5, 2],
+                        ],
+                    },
                 ],
                 k: 3,
                 blockSize: 3,
             },
             {
                 terms: [
-                    { name: "x", postings: [[10, 2], [20, 2], [30, 2]] },
-                    { name: "y", postings: [[15, 1], [20, 5], [25, 1]] },
+                    {
+                        name: "x",
+                        postings: [
+                            [10, 2],
+                            [20, 2],
+                            [30, 2],
+                        ],
+                    },
+                    {
+                        name: "y",
+                        postings: [
+                            [15, 1],
+                            [20, 5],
+                            [25, 1],
+                        ],
+                    },
                 ],
                 k: 5,
                 blockSize: 2,
             },
             {
                 terms: [
-                    { name: "dup", postings: [[1, 2], [1, 3], [2, 1]] },
+                    {
+                        name: "dup",
+                        postings: [
+                            [1, 2],
+                            [1, 3],
+                            [2, 1],
+                        ],
+                    },
                     { name: "z", postings: [[2, 4]] },
                 ],
                 k: 1,

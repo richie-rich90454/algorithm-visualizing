@@ -11,7 +11,11 @@
 
 import type { AlgorithmModule, VisualEntity, VisualFrame } from "@/types";
 
-function makeEntities(shares: Record<string, number>, usage: Record<string, number>, active: string | null): VisualEntity[] {
+function makeEntities(
+    shares: Record<string, number>,
+    usage: Record<string, number>,
+    active: string | null,
+): VisualEntity[] {
     return Object.keys(shares).map((group, index) => ({
         id: `group-${index}`,
         type: "bar" as const,
@@ -31,7 +35,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const shares: Record<string, number> = task.shares ?? { A: 2, B: 1, C: 1 };
     const ticks = Math.max(1, Math.min(2000, Math.floor(task.ticks ?? 60)));
     const usage: Record<string, number> = {};
-    for (const group of Object.keys(shares)) { usage[group] = 0; }
+    for (const group of Object.keys(shares)) {
+        usage[group] = 0;
+    }
 
     let step = 0;
     yield {
@@ -41,7 +47,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Scheduling ${ticks} CPU ticks among ${Object.keys(shares).length} groups by fair share.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { tick: 0, usage: { ...usage }, shares: { ...shares }, allocated: {} as Record<string, number> },
+        meta: {
+            tick: 0,
+            usage: { ...usage },
+            shares: { ...shares },
+            allocated: {} as Record<string, number>,
+        },
     };
     step += 1;
 
@@ -62,9 +73,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeEntities(shares, usage, chosen),
                 edges: [],
                 description: `Tick ${tick + 1}: group ${chosen} had the lowest used-to-share ratio and receives the CPU.`,
-                codeLineNumber: tick === ticks - 1 ? 5 : 3,
+                codeLineNumber: tick === ticks - 1 ? 3 : tick === 0 ? 1 : 2,
                 layout: "array",
-                meta: { tick: tick + 1, usage: { ...usage }, shares: { ...shares }, allocated: { [chosen]: 1 } },
+                meta: {
+                    tick: tick + 1,
+                    usage: { ...usage },
+                    shares: { ...shares },
+                    allocated: { [chosen]: 1 },
+                },
             };
             step += 1;
         }
@@ -80,7 +96,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(shares, usage, null),
         edges: [],
         description: `After ${ticks} ticks, CPU time was distributed close to the configured shares.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { tick: ticks, usage: { ...usage }, shares: { ...shares }, allocated },
     };
@@ -119,13 +135,11 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "read the group shares and the number of ticks",
-        "initialize each group's used time to zero",
+        "read the group shares and the number of ticks; initialize each used time to zero",
         "for each tick compute used time divided by share for every group",
         "select the group with the smallest ratio and give it the tick",
-        "increment that group's used time",
-        "after all ticks compute each group's allocated fraction",
-        "report the usage and final fractions",
+        "increment that group's used time; after all ticks compute allocated fractions",
+        "done: report the usage and final fractions",
     ],
 };
 
