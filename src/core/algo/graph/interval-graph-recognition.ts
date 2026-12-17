@@ -130,7 +130,7 @@ function findAsteroidalTriple(labels: string[], adj: Neighbors): string[] | null
 function candidateIntervals(order: string[], adj: Neighbors): string[] {
     const rank = new Map(order.map((v, i) => [v, i]));
     const seenCliques = new Set<string>();
-    const cliques: string[][] = [];
+    const candidates: string[][] = [];
     for (const v of order) {
         const clique = [
             v,
@@ -139,26 +139,109 @@ function candidateIntervals(order: string[], adj: Neighbors): string[] {
         const key = [...clique].sort().join("|");
         if (seenCliques.has(key)) continue;
         seenCliques.add(key);
-        cliques.push(clique);
+        candidates.push(clique);
     }
-    cliques.sort((a, b) => {
-        const ma = Math.min(...a.map((v) => rank.get(v) as number));
-        const mb = Math.min(...b.map((v) => rank.get(v) as number));
-        return ma - mb || b.length - a.length;
-    });
-    const out: string[] = [];
-    for (const v of order) {
-        let lo = Infinity;
-        let hi = -1;
-        cliques.forEach((c, i) => {
-            if (c.includes(v)) {
-                lo = Math.min(lo, i);
-                hi = Math.max(hi, i);
-            }
+    // The last vertex of a perfect elimination order yields a clique contained
+    // in an earlier one; keep only maximal cliques.
+    const cliques = candidates.filter(
+        (clique) =>
+            !candidates.some((other) => other !== clique && clique.every((v) => other.includes(v))),
+    );
+    const rankRange = (clique: string[]): { lo: number; hi: number } => {
+        const ranks = clique.map((v) => rank.get(v) as number);
+        return { lo: Math.min(...ranks), hi: Math.max(...ranks) };
+    };
+    // Several plausible left-to-right orders of the cliques; the first one that
+    // yields a genuine interval representation is displayed.
+    const comparators = [
+        (a: string[], b: string[]) =>
+            rankRange(a).hi - rankRange(b).hi ||
+            rankRange(a).lo - rankRange(b).lo ||
+            b.length - a.length,
+        (a: string[], b: string[]) =>
+            rankRange(a).lo - rankRange(b).lo ||
+            rankRange(a).hi - rankRange(b).hi ||
+            b.length - a.length,
+        (a: string[], b: string[]) =>
+            rankRange(b).hi - rankRange(a).hi ||
+            rankRange(b).lo - rankRange(a).lo ||
+            a.length - b.length,
+        (a: string[], b: string[]) => rankRange(a).lo - rankRange(b).lo || b.length - a.length,
+    ];
+    const layoutFor = (sorted: string[][]): string[] | null => {
+        const spans: Array<[string, number, number]> = order.map((v) => {
+            let lo = Infinity;
+            let hi = -1;
+            sorted.forEach((c, i) => {
+                if (c.includes(v)) {
+                    lo = Math.min(lo, i);
+                    hi = Math.max(hi, i);
+                }
+            });
+            return [v, lo, hi];
         });
-        out.push(`${v}:[${lo},${hi}]`);
+        let valid = spans.every(([, lo, hi]) => hi >= 0 && lo <= hi);
+        for (let i = 0; valid && i < spans.length; i += 1) {
+            for (let j = i + 1; valid && j < spans.length; j += 1) {
+                const [a, la, ha] = spans[i] as [string, number, number];
+                const [b, lb, hb] = spans[j] as [string, number, number];
+                if ((la <= hb && lb <= ha) !== adj.get(a)!.has(b)) valid = false;
+            }
+        }
+        return valid ? spans.map(([v, lo, hi]) => `${v}:[${lo},${hi}]`) : null;
+    };
+    for (const compare of comparators) {
+        const spans = layoutFor([...cliques].sort(compare));
+        if (spans) return spans;
     }
-    return out;
+    // Fallback: search for a clique ordering in which every vertex's cliques
+    // are consecutive (the defining property of an interval representation).
+    const m = cliques.length;
+    const masks = order.map((v) => {
+        let mask = 0;
+        cliques.forEach((c, i) => {
+            if (c.includes(v)) mask |= 1 << i;
+        });
+        return mask;
+    });
+    const sequence: number[] = [];
+    const used = new Array<boolean>(m).fill(false);
+    const closed = new Array<boolean>(order.length).fill(false);
+    const appeared = new Array<boolean>(order.length).fill(false);
+    let budget = 200000;
+    const search = (): boolean => {
+        if (sequence.length === m) return true;
+        if (budget <= 0) return false;
+        budget -= 1;
+        for (let c = 0; c < m; c += 1) {
+            if (used[c]) continue;
+            const changed: Array<[number, boolean, boolean]> = [];
+            let ok = true;
+            for (let k = 0; k < order.length && ok; k += 1) {
+                changed.push([k, closed[k] as boolean, appeared[k] as boolean]);
+                if (((masks[k] as number) >> c) & 1) {
+                    if (closed[k]) ok = false;
+                    else appeared[k] = true;
+                } else if (appeared[k]) {
+                    closed[k] = true;
+                }
+            }
+            if (ok) {
+                used[c] = true;
+                sequence.push(c);
+                if (search()) return true;
+                sequence.pop();
+                used[c] = false;
+            }
+            for (const [k, wasClosed, wasAppeared] of changed) {
+                closed[k] = wasClosed;
+                appeared[k] = wasAppeared;
+            }
+        }
+        return false;
+    };
+    if (search()) return layoutFor(sequence.map((c) => cliques[c] as string[])) ?? [];
+    return [];
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {

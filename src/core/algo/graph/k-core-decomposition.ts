@@ -75,7 +75,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap("Empty graph – nothing to explore.", 0);
         return;
     }
-    const deg = new Map(labels.map((v) => [v, (adjacency[v] ?? []).length]));
+    // Symmetrize so one-directional edge lists still give true degrees.
+    const neighborsOf = new Map(labels.map((v) => [v, new Set<string>()]));
+    for (const [u, list] of Object.entries(adjacency)) {
+        for (const v of list) {
+            if (u === v) continue;
+            neighborsOf.get(u)?.add(v);
+            neighborsOf.get(v)?.add(u);
+        }
+    }
+    const deg = new Map(labels.map((v) => [v, neighborsOf.get(v)!.size]));
     const core = new Map<string, number>();
     const alive = new Set(labels);
     yield snap("Peel minimum-degree vertices; removal round sets core numbers.", 0, {});
@@ -92,7 +101,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             minDegree: d,
         });
         step += 1;
-        for (const nb of adjacency[victim] ?? [])
+        for (const nb of neighborsOf.get(victim)!)
             if (alive.has(nb) && (deg.get(nb) as number) > d)
                 deg.set(nb, (deg.get(nb) as number) - 1);
         yield snap(`Lowered degrees of ${victim}'s surviving neighbors.`, 2, {

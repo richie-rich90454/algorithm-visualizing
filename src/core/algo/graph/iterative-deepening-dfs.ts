@@ -87,7 +87,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
     step += 1;
     let found: string[] | null = null;
-    for (let limit = 0; limit <= labels.length && !found; limit += 1) {
+    // The repeated probes are exponential in the depth; stop after a sane
+    // number of vertex visits so a large dense graph cannot hang.
+    let budget = 200000;
+    let exhausted = false;
+    for (let limit = 0; limit <= labels.length && !found && !exhausted; limit += 1) {
         clr();
         setN(start, "highlight");
         yield snap(`Depth limit ${limit} – probe from ${start}.`, 1, { limit });
@@ -98,6 +102,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         while (stack.length > 0 && !found) {
             const top = stack.pop();
             if (!top) break;
+            budget -= 1;
+            if (budget < 0) {
+                exhausted = true;
+                break;
+            }
             clr();
             for (const p of top.path) setN(p, "comparing");
             setN(top.v, "highlight");
@@ -128,6 +137,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap(`Found ${target} at depth ${found.length - 1} via ${found.join("→")}.`, 4, {
             depth: found.length - 1,
         });
+    } else if (exhausted) {
+        yield snap(`Search budget exhausted before reaching ${target}.`, 4, { exhausted: true });
     } else {
         yield snap(`${target} unreachable from ${start} at any depth.`, 4, {});
     }

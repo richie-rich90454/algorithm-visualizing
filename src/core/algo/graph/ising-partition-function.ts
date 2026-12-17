@@ -176,7 +176,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const groundWeight = Math.exp(-beta * groundEnergy);
     yield snap(
-        `Divide weights by Z: the ground state has probability ${((degeneracy * groundWeight) / partition).toFixed(4)}.`,
+        exact
+            ? `Divide weights by Z: the ground state has probability ${((degeneracy * groundWeight) / partition).toFixed(4)}.`
+            : `Divide weights by the partial sum: the ground state has probability ${((degeneracy * groundWeight) / partition).toFixed(4)} over the first ${total} assignments.`,
         5,
         firstSpins,
         {
@@ -198,7 +200,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             state: "idle" as EntityState,
             directed: false,
         })),
-        description: `Z = ${partition.toFixed(6)}; ground-state energy ${groundEnergy} with degeneracy ${degeneracy}.`,
+        description: exact
+            ? `Z = ${partition.toFixed(6)}; ground-state energy ${groundEnergy} with degeneracy ${degeneracy}.`
+            : `Partial Z = ${partition.toFixed(6)} over ${total} of 2^${n} assignments; best energy so far ${groundEnergy} with degeneracy ${degeneracy}.`,
         codeLineNumber: 6,
         layout: "graph",
         meta: {
@@ -217,7 +221,7 @@ const module: AlgorithmModule = {
         intuition:
             "Every spin configuration has an energy determined by how many neighboring spins agree. Configurations with lower energy get a larger Boltzmann weight, and summing all weights gives the partition function, a single number that generates the model's thermodynamic quantities.",
         invariants: [
-            "Every one of the 2^n spin assignments is visited exactly once.",
+            "Every one of the 2^n spin assignments is visited exactly once, except that graphs above 20 vertices are capped at 2^20 assignments.",
             "The running partition function is the sum of the weights seen so far.",
             "The recorded ground energy never increases.",
         ],

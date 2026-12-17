@@ -110,7 +110,11 @@ function maximalCliques(adjacency: Map<string, Set<string>>, variables: string[]
         }
     };
     expandClique([], new Set(variables));
-    return cliques;
+    const unique = [...new Map(cliques.map((clique) => [clique.join("|"), clique])).values()];
+    return unique.filter(
+        (clique) =>
+            !unique.some((other) => other !== clique && clique.every((v) => other.includes(v))),
+    );
 }
 
 function buildEntities(

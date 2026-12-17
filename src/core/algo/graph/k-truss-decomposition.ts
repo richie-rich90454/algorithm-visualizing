@@ -48,7 +48,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         F: ["E"],
     };
     const k = typeof task.k === "number" ? Math.max(2, Math.floor(task.k)) : 3;
-    const vertices = Object.keys(adjacencyInput).sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacencyInput), ...Object.values(adjacencyInput).flat()]),
+    ].sort();
     const neighbors = new Map<string, Set<string>>(
         vertices.map((v) => [
             v,
