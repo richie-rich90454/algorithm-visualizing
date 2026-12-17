@@ -55,7 +55,8 @@ function makeBars(points: Point[], a: number, b: number): VisualEntity[] {
     }
     return points.map((p, i) => {
         const r = residuals[i] ?? 0;
-        const state: EntityState = i === maxIndex ? "comparing" : Math.abs(r) < 1e-3 ? "sorted" : "idle";
+        const state: EntityState =
+            i === maxIndex ? "comparing" : Math.abs(r) < 1e-3 ? "sorted" : "idle";
         return {
             id: `point-${i}`,
             type: "bar" as const,
@@ -73,10 +74,12 @@ function makeBars(points: Point[], a: number, b: number): VisualEntity[] {
 
 /** The Gauss-Newton generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { points?: Point[]; a0?: number; b0?: number; iterations?: number } | null) ?? {};
-    const points: Point[] = Array.isArray(task.points) && task.points.length > 1
-        ? task.points.map((p) => ({ x: Number(p.x), y: Number(p.y) }))
-        : [0, 1, 2, 3, 4].map((x) => ({ x, y: 2 * Math.exp(0.5 * x) }));
+    const task =
+        (input as { points?: Point[]; a0?: number; b0?: number; iterations?: number } | null) ?? {};
+    const points: Point[] =
+        Array.isArray(task.points) && task.points.length > 1
+            ? task.points.map((p) => ({ x: Number(p.x), y: Number(p.y) }))
+            : [0, 1, 2, 3, 4].map((x) => ({ x, y: 2 * Math.exp(0.5 * x) }));
     let a = typeof task.a0 === "number" ? task.a0 : 1;
     let b = typeof task.b0 === "number" ? task.b0 : 0;
     const iterations = Math.max(1, Math.min(30, Math.floor(task.iterations ?? 12)));
@@ -97,7 +100,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit(`Starting at a=${a.toFixed(3)}, b=${b.toFixed(3)} with sum of squared residuals ${ssr.toFixed(4)}.`, 0);
+    yield emit(
+        `Starting at a=${a.toFixed(3)}, b=${b.toFixed(3)} with sum of squared residuals ${ssr.toFixed(4)}.`,
+        0,
+    );
 
     for (let iteration = 0; iteration < iterations; iteration += 1) {
         let j11 = 0;
@@ -116,14 +122,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             j1r += ja * r;
             j2r += jb * r;
         }
+        if (iteration === 0) {
+            yield emit("Computed the Jacobian of the residuals for every point.", 1);
+            yield emit(
+                `Formed the normal matrix J^T J (${j11.toFixed(3)}, ${j12.toFixed(3)}, ${j22.toFixed(3)}) and J^T r (${j1r.toFixed(3)}, ${j2r.toFixed(3)}).`,
+                2,
+            );
+        }
         const lambda = 1e-9;
         const det = (j11 + lambda) * (j22 + lambda) - j12 * j12;
         if (Math.abs(det) < 1e-18) {
-            yield emit("The normal equations are singular; stopping the fit.", 4, { singular: true });
+            yield emit("The normal equations are singular; stopping the fit.", 6, {
+                singular: true,
+            });
             break;
         }
         const da = -((j22 + lambda) * j1r - j12 * j2r) / det;
         const db = -((j11 + lambda) * j2r - j12 * j1r) / det;
+        if (iteration === 0) {
+            yield emit(
+                `Solved the 2 by 2 system: parameter step (${da.toFixed(4)}, ${db.toFixed(4)}).`,
+                3,
+            );
+        }
 
         let factor = 1;
         let accepted = ssr;
@@ -138,6 +159,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 break;
             }
             factor /= 2;
+        }
+        if (iteration === 0) {
+            yield emit(
+                `Backtracking accepted a step scale of ${factor.toFixed(4)} with residual sum ${accepted.toFixed(6)}.`,
+                4,
+            );
         }
 
         a = aNext;
@@ -154,6 +181,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
+    yield emit("Stopping: the improvement is negligible or the iteration limit is reached.", 6);
     yield emit(
         `Converged near a=${a.toFixed(4)}, b=${b.toFixed(4)} with residual sum ${ssr.toFixed(6)}.`,
         7,

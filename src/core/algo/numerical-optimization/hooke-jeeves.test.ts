@@ -32,20 +32,35 @@ describe("Hooke-Jeeves", () => {
     });
 
     it("never increases the objective and shrinks the step", () => {
-        for (const start of [[0, 0], [-2, 5]]) {
-            const frames = [...mod.run({ func: "quadratic", start, step: 1, iterations: 120, tolerance: 1e-6 })];
+        for (const start of [
+            [0, 0],
+            [-2, 5],
+        ]) {
+            const frames = [
+                ...mod.run({ func: "quadratic", start, step: 1, iterations: 120, tolerance: 1e-6 }),
+            ];
             checkFrames(frames);
             const last = frames[frames.length - 1]?.meta;
             const history = last?.["history"] as number[];
             for (let i = 1; i < history.length; i += 1) {
-                expect(history[i] as number).toBeLessThanOrEqual((history[i - 1] as number) + 1e-10);
+                expect(history[i] as number).toBeLessThanOrEqual(
+                    (history[i - 1] as number) + 1e-10,
+                );
             }
             expect(last?.["step"] as number).toBeLessThan(1e-6);
         }
     });
 
     it("converges on the sphere function", () => {
-        const frames = [...mod.run({ func: "sphere", start: [3, -3], step: 1, iterations: 120, tolerance: 1e-6 })];
+        const frames = [
+            ...mod.run({
+                func: "sphere",
+                start: [3, -3],
+                step: 1,
+                iterations: 120,
+                tolerance: 1e-6,
+            }),
+        ];
         checkFrames(frames);
         const best = frames[frames.length - 1]?.meta["best"] as number[];
         expect(objective("sphere", best[0] ?? 0, best[1] ?? 0)).toBeLessThan(1e-5);

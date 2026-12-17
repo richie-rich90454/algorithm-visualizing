@@ -73,9 +73,10 @@ function makeBars(x: number, value: number, next: number, done: boolean): Visual
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as LaguerreInput | null) ?? {};
     let x = typeof task.x0 === "number" && Number.isFinite(task.x0) ? task.x0 : 2;
-    const iterations = typeof task.iterations === "number"
-        ? Math.max(1, Math.min(100, Math.floor(task.iterations)))
-        : 12;
+    const iterations =
+        typeof task.iterations === "number"
+            ? Math.max(1, Math.min(100, Math.floor(task.iterations)))
+            : 12;
     let step = 0;
 
     yield {
@@ -94,6 +95,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const value = p(x);
         const first = dp(x);
         const second = ddp(x);
+        if (iteration === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, p(x), x, false),
+                edges: [],
+                description: `Iteration loop: evaluate p, p' and p'' at the current estimate.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: {
+                    root: x,
+                    residual: Math.abs(p(x)),
+                    iteration,
+                    converged: false,
+                    g: 0,
+                    h: 0,
+                    degree: DEGREE,
+                },
+            };
+        }
         if (Math.abs(value) < 1e-15) {
             converged = true;
             break;
@@ -101,13 +121,87 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const g = first / value;
         const h = g * g - second / value;
         const radicand = (DEGREE - 1) * (DEGREE * h - g * g);
+        if (iteration === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, p(x), x, false),
+                edges: [],
+                description: `Iteration loop: G = p'(x)/p(x) = ${g.toFixed(6)}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    root: x,
+                    residual: Math.abs(p(x)),
+                    iteration,
+                    converged: false,
+                    g,
+                    h: 0,
+                    degree: DEGREE,
+                },
+            };
+        }
         if (radicand < 0) {
             break;
+        }
+        if (iteration === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, p(x), x, false),
+                edges: [],
+                description: `H = G^2 - p''(x)/p(x) = ${h.toFixed(6)}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    root: x,
+                    residual: Math.abs(p(x)),
+                    iteration,
+                    converged: false,
+                    g,
+                    h,
+                    degree: DEGREE,
+                },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, p(x), x, false),
+                edges: [],
+                description: `Radicand (n-1)(n H - G^2) = ${radicand.toFixed(6)}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: {
+                    root: x,
+                    residual: Math.abs(p(x)),
+                    iteration,
+                    converged: false,
+                    g,
+                    h,
+                    degree: DEGREE,
+                },
+            };
         }
         const root = Math.sqrt(radicand);
         const plus = g + root;
         const minus = g - root;
         const denominator = Math.abs(plus) >= Math.abs(minus) ? plus : minus;
+        if (iteration === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, p(x), x, false),
+                edges: [],
+                description: `Chose the sign giving the larger denominator ${denominator.toFixed(6)}.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: {
+                    root: x,
+                    residual: Math.abs(p(x)),
+                    iteration,
+                    converged: false,
+                    g,
+                    h,
+                    degree: DEGREE,
+                },
+            };
+        }
         if (Math.abs(denominator) < 1e-15) {
             break;
         }

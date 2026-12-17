@@ -36,7 +36,9 @@ describe("Lawson Method", () => {
         const final = frames[frames.length - 1]?.meta;
         expect(final?.["accurate"]).toBe(true);
         const coarse = Number(final?.["finalError"]);
-        const fineFrames = [...mod.run({ ...(mod.defaultInput as Record<string, unknown>), h: 0.025, steps: 48 })];
+        const fineFrames = [
+            ...mod.run({ ...(mod.defaultInput as Record<string, unknown>), h: 0.025, steps: 48 }),
+        ];
         expect(Number(fineFrames[fineFrames.length - 1]?.meta["finalError"])).toBeLessThan(coarse);
         expect(lawsonReference(-1.5, 0.05, 2, 1, 1, "cubic")).toHaveLength(3);
     });

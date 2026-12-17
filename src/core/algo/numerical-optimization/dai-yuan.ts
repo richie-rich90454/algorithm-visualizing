@@ -91,7 +91,11 @@ function makeBars(x: number[], changed: number, done: boolean): VisualEntity[] {
         type: "bar" as const,
         label: value.toFixed(5),
         value,
-        state: done ? ("sorted" as EntityState) : index === changed ? ("comparing" as EntityState) : ("idle" as EntityState),
+        state: done
+            ? ("sorted" as EntityState)
+            : index === changed
+              ? ("comparing" as EntityState)
+              : ("idle" as EntityState),
         x: 0,
         y: 0,
         width: 0,
@@ -112,14 +116,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     const vector = Array.from({ length: n }, (_, i) => {
         const value = task.vector?.[i];
-        return typeof value === "number" && Number.isFinite(value) ? value : (DEFAULT_VECTOR[i] ?? 0);
+        return typeof value === "number" && Number.isFinite(value)
+            ? value
+            : (DEFAULT_VECTOR[i] ?? 0);
     });
-    const maxIterations = typeof task.maxIterations === "number" && Number.isFinite(task.maxIterations)
-        ? Math.max(1, Math.min(20, Math.round(task.maxIterations)))
-        : 8;
-    const tolerance = typeof task.tolerance === "number" && Number.isFinite(task.tolerance)
-        ? Math.max(1e-14, Math.min(1e-2, task.tolerance))
-        : 1e-10;
+    const maxIterations =
+        typeof task.maxIterations === "number" && Number.isFinite(task.maxIterations)
+            ? Math.max(1, Math.min(20, Math.round(task.maxIterations)))
+            : 8;
+    const tolerance =
+        typeof task.tolerance === "number" && Number.isFinite(task.tolerance)
+            ? Math.max(1e-14, Math.min(1e-2, task.tolerance))
+            : 1e-10;
 
     const answer = solve(matrix, vector);
     let x = new Array<number>(n).fill(0);
@@ -150,7 +158,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             alphas: [...alphas],
             betas: [...betas],
             gradients,
-            maxCoordinateError: Math.max(...x.map((value, i) => Math.abs(value - (answer[i] ?? 0)))),
+            maxCoordinateError: Math.max(
+                ...x.map((value, i) => Math.abs(value - (answer[i] ?? 0))),
+            ),
             iteration,
             converged: done ? converged : false,
             done,
@@ -168,22 +178,83 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(x, changed, false),
+        edges: [],
+        description: `Set the first search direction p = -g; gradient norm ${Math.sqrt(dot(g, g)).toExponential(2)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: meta(false),
+    };
+    step += 1;
     while (!converged && iteration < maxIterations) {
         const curvature = dot(p, matVec(matrix, p));
         const alpha = curvature > 0 ? dot(g, g) / curvature : 0;
+        if (iteration === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(x, changed, false),
+                edges: [],
+                description: `Exact line search: alpha = (g dot g) / (p dot A p) = ${alpha.toFixed(6)}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: meta(false),
+            };
+            step += 1;
+        }
         const next = x.map((value, i) => value + alpha * (p[i] ?? 0));
-        changed = next.reduce((best, value, i) =>
-            Math.abs(value - (x[i] ?? 0)) > Math.abs((next[best] ?? 0) - (x[best] ?? 0)) ? i : best, 0);
+        changed = next.reduce(
+            (best, value, i) =>
+                Math.abs(value - (x[i] ?? 0)) > Math.abs((next[best] ?? 0) - (x[best] ?? 0))
+                    ? i
+                    : best,
+            0,
+        );
         const gNew = matVec(matrix, next).map((value, i) => value - (vector[i] ?? 0));
         const y = gNew.map((value, i) => value - (g[i] ?? 0));
         const curvatureY = dot(p, y);
         const beta = curvatureY > 0 ? dot(gNew, gNew) / curvatureY : 0;
         x = next;
         g = gNew;
+        if (iteration === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(x, changed, false),
+                edges: [],
+                description: `Moved x by alpha times p and refreshed g; new gradient norm ${Math.sqrt(dot(g, g)).toExponential(2)}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: meta(false),
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeBars(x, changed, false),
+                edges: [],
+                description: `Dai-Yuan beta = (g new dot g new) / (p dot (g new - g)) = ${beta.toFixed(6)}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: meta(false),
+            };
+            step += 1;
+        }
         p = g.map((value, i) => -value + beta * (p[i] ?? 0));
         alphas.push(alpha);
         betas.push(beta);
         gradients.push(Math.sqrt(dot(g, g)));
+        if (iteration === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(x, changed, false),
+                edges: [],
+                description: `Set p = -g + beta * p; next direction curvature ${dot(p, matVec(matrix, p)).toFixed(6)}.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: meta(false),
+            };
+            step += 1;
+        }
         iteration += 1;
         converged = Math.sqrt(dot(g, g)) <= tolerance;
         yield {
@@ -240,7 +311,12 @@ const module: AlgorithmModule = {
     name: "Dai-Yuan Conjugate Gradient",
     category: "numerical-optimization",
     complexity: { time: "O(n^2) per iteration", space: "O(n)" },
-    defaultInput: { matrix: DEFAULT_MATRIX, vector: DEFAULT_VECTOR, maxIterations: 8, tolerance: 1e-10 },
+    defaultInput: {
+        matrix: DEFAULT_MATRIX,
+        vector: DEFAULT_VECTOR,
+        maxIterations: 8,
+        tolerance: 1e-10,
+    },
     visualType: "array",
     run,
     pseudocode: [

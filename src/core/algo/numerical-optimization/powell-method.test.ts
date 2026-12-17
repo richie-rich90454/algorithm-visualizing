@@ -32,7 +32,11 @@ describe("Powell's method", () => {
     });
 
     it("never increases the objective across sweeps", () => {
-        for (const start of [[0, 0], [-3, 4], [5, -2]]) {
+        for (const start of [
+            [0, 0],
+            [-3, 4],
+            [5, -2],
+        ]) {
             const frames = [...mod.run({ func: "quadratic", start, iterations: 10 })];
             checkFrames(frames);
             const history = frames[frames.length - 1]?.meta["history"] as number[];

@@ -57,6 +57,9 @@ describe("Proximal gradient (L1)", () => {
         let previousX = 3;
         let previousObjective = objective(previousX, a, lambda);
         for (let k = 1; k < frames.length - 1; k += 1) {
+            if (frames[k]?.meta["substep"]) {
+                continue;
+            }
             const intermediate = previousX - step * (previousX - a);
             const next = soft(intermediate, step * lambda);
             const meta = frames[k]?.meta;

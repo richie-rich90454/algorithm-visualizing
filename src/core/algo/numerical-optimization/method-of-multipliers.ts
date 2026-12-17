@@ -158,10 +158,63 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(x, "idle"),
+        edges: [],
+        description: `Multiplier vector initialized to zero.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            iteration: 0,
+            x: [...x],
+            lambda: [...lambda],
+            residual,
+            objective: objective(x),
+            converged: false,
+        },
+    };
+
     for (let iteration = 0; iteration < iterations && !converged; iteration += 1) {
+        if (iteration === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, "comparing"),
+                edges: [],
+                description: `Augmented Lagrangian iteration loop.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    iteration: 0,
+                    x: [...x],
+                    lambda: [...lambda],
+                    residual,
+                    objective: objective(x),
+                    converged: false,
+                },
+            };
+        }
         const rhs = c.map(
             (value, index) => value - dot(AT[index] ?? [], lambda) + (rhoATb[index] ?? 0),
         );
+        if (iteration === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, "comparing"),
+                edges: [],
+                description: `Right-hand side c - A^T lambda + rho A^T b = [${rhs.map((v) => v.toFixed(3)).join(", ")}].`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    iteration: 0,
+                    x: [...x],
+                    lambda: [...lambda],
+                    residual,
+                    objective: objective(x),
+                    converged: false,
+                },
+            };
+        }
         x = solve(primalMatrix, rhs);
         const constraint = matVec(A, x).map((value, index) => value - (b[index] ?? 0));
         lambda = lambda.map((value, index) => value + rho * (constraint[index] ?? 0));
@@ -185,8 +238,58 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+        if (iteration === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, converged ? "sorted" : "comparing"),
+                edges: [],
+                description: `Constraint residual ||A x - b|| = ${residual.toExponential(3)}.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: {
+                    iteration: used,
+                    x: [...x],
+                    lambda: [...lambda],
+                    residual,
+                    objective: objective(x),
+                    converged,
+                },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, converged ? "sorted" : "comparing"),
+                edges: [],
+                description: `Raised the multiplier by rho times the residual: lambda = [${lambda.map((v) => v.toFixed(3)).join(", ")}].`,
+                codeLineNumber: 6,
+                layout: "array",
+                meta: {
+                    iteration: used,
+                    x: [...x],
+                    lambda: [...lambda],
+                    residual,
+                    objective: objective(x),
+                    converged,
+                },
+            };
+        }
     }
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(x, "sorted"),
+        edges: [],
+        description: `Stop check: residual ${residual.toExponential(3)} against tolerance ${tolerance.toExponential(2)}.`,
+        codeLineNumber: 7,
+        layout: "array",
+        meta: {
+            iteration: used,
+            x: [...x],
+            lambda: [...lambda],
+            residual,
+            objective: objective(x),
+            converged,
+        },
+    };
     yield {
         stepNumber: step,
         entities: makeBars(x, "sorted"),

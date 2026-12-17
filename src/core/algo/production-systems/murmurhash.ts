@@ -39,11 +39,12 @@ const E6546B64 = 0xe6546b64;
 /** Read a little-endian 32-bit word from four bytes. */
 function readWord(bytes: number[], offset: number): number {
     return (
-        (bytes[offset] ?? 0) |
-        ((bytes[offset + 1] ?? 0) << 8) |
-        ((bytes[offset + 2] ?? 0) << 16) |
-        ((bytes[offset + 3] ?? 0) << 24)
-    ) >>> 0;
+        ((bytes[offset] ?? 0) |
+            ((bytes[offset + 1] ?? 0) << 8) |
+            ((bytes[offset + 2] ?? 0) << 16) |
+            ((bytes[offset + 3] ?? 0) << 24)) >>>
+        0
+    );
 }
 
 /** Avalanche finalizer of MurmurHash3. */
@@ -81,7 +82,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as HashInput | null) ?? {};
     const bytes: number[] = Array.isArray(task.bytes)
         ? task.bytes.map((byte) => byte & 0xff)
-        : Array.from(typeof task.text === "string" ? task.text : "hello", (ch) => ch.charCodeAt(0) & 0xff);
+        : Array.from(
+              typeof task.text === "string" ? task.text : "hello",
+              (ch) => ch.charCodeAt(0) & 0xff,
+          );
     const seed = (typeof task.seed === "number" ? task.seed : 0) >>> 0;
     let h1 = seed;
     let step = 0;
@@ -101,6 +105,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let i = 0; i < blocks; i += 1) {
         const offset = i * 4;
+        if (i === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(bytes, 0),
+                edges: [],
+                description: `Block loop: ${blocks} four-byte block(s) to absorb.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: { seed, blocks, hash: h1 >>> 0, bytes: bytes.length, phase: "block" },
+            };
+        }
         let k1 = readWord(bytes, offset);
         k1 = Math.imul(k1, C1) >>> 0;
         k1 = ((k1 << 15) | (k1 >>> 17)) >>> 0;
@@ -115,9 +130,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Block ${i + 1}: mixed bytes ${offset} to ${offset + 3}, state is ${h1}.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { seed, blocks, hash: h1 >>> 0, bytes: bytes.length, phase: "block", block: i + 1 },
+            meta: {
+                seed,
+                blocks,
+                hash: h1 >>> 0,
+                bytes: bytes.length,
+                phase: "block",
+                block: i + 1,
+            },
         };
         step += 1;
+        if (i === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(bytes, offset + 4),
+                edges: [],
+                description: `Xored the mixed word into h, then rotated and scaled h to ${h1 >>> 0}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    seed,
+                    blocks,
+                    hash: h1 >>> 0,
+                    bytes: bytes.length,
+                    phase: "block",
+                    block: i + 1,
+                },
+            };
+        }
     }
 
     let tailWord = 0;
@@ -147,15 +187,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     h1 ^= bytes.length;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(bytes, bytes.length),
+        edges: [],
+        description: `Xored the message length ${bytes.length} into h: state ${h1 >>> 0}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { seed, blocks, hash: h1 >>> 0, bytes: bytes.length, phase: "finalize" },
+    };
     const finalHash = fmix(h1);
+    yield {
+        stepNumber: step++,
+        entities: makeBars(bytes, bytes.length),
+        edges: [],
+        description: `Applied the avalanche finalizer: ${h1 >>> 0} -> ${finalHash}.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: { seed, blocks, hash: finalHash, bytes: bytes.length, phase: "final" },
+    };
     yield {
         stepNumber: step,
         entities: makeBars(bytes, bytes.length),
         edges: [],
-        description: `Final 32-bit MurmurHash3 value is ${finalHash} (0x${finalHash.toString(16)}).`,
-        codeLineNumber: 6,
+        description: `Done: 32-bit hash ${finalHash} (0x${finalHash.toString(16)}).`,
+        codeLineNumber: 7,
         layout: "array",
-        meta: { seed, blocks, hash: finalHash, bytes: bytes.length, phase: "final" },
+        meta: { seed, blocks, hash: finalHash, bytes: bytes.length, phase: "final", done: true },
     };
 }
 

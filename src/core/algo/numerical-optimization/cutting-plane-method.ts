@@ -12,7 +12,10 @@
 
 import type { AlgorithmModule, VisualEntity, VisualFrame } from "@/types";
 
-interface Line { m: number; b: number }
+interface Line {
+    m: number;
+    b: number;
+}
 
 function evalMax(lines: Line[], x: number): number {
     let best = -Infinity;
@@ -57,18 +60,21 @@ function makeEntities(model: Line[], lo: number, hi: number, activeIndex: number
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        lines?: Array<{ m: number; b: number }>;
-        lo?: number;
-        hi?: number;
-        iterations?: number;
-        grid?: number;
-    } | null) ?? {};
-    const lines: Line[] = (task.lines ?? [
-        { m: -2, b: 0 },
-        { m: 1, b: 0 },
-        { m: 0.2, b: 3 },
-    ]).map((line) => ({ m: line.m, b: line.b }));
+    const task =
+        (input as {
+            lines?: Array<{ m: number; b: number }>;
+            lo?: number;
+            hi?: number;
+            iterations?: number;
+            grid?: number;
+        } | null) ?? {};
+    const lines: Line[] = (
+        task.lines ?? [
+            { m: -2, b: 0 },
+            { m: 1, b: 0 },
+            { m: 0.2, b: 3 },
+        ]
+    ).map((line) => ({ m: line.m, b: line.b }));
     const lo = task.lo ?? -5;
     const hi = task.hi ?? 5;
     const iterations = Math.max(1, Math.floor(task.iterations ?? 30));
@@ -87,9 +93,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Minimizing a convex piecewise-linear function on [${lo}, ${hi}] by cutting planes.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { iteration: 0, x: bestX, value: upperBound, lowerBound: null, upperBound, planes: 0 },
+        meta: {
+            iteration: 0,
+            x: bestX,
+            value: upperBound,
+            lowerBound: null,
+            upperBound,
+            planes: 0,
+        },
     };
     step += 1;
+
+    yield {
+        stepNumber: step++,
+        entities: makeEntities(planes, lo, hi, -1),
+        edges: [],
+        description: `Start with no cutting planes; lower bound is ${lowerBound === -Infinity ? "-infinity" : lowerBound.toFixed(4)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            iteration: 0,
+            x: bestX,
+            value: upperBound,
+            lowerBound: null,
+            upperBound,
+            planes: 0,
+        },
+    };
 
     for (let iteration = 1; iteration <= iterations; iteration += 1) {
         let probeX = lo;
@@ -102,15 +132,105 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 probeX = x;
             }
         }
+        if (iteration === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(planes, lo, hi, -1),
+                edges: [],
+                description: `Minimized the lower model on a ${grid}-point grid: probe x = ${probeX.toFixed(4)}, model value ${probeValue.toFixed(4)}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    iteration,
+                    x: bestX,
+                    value: upperBound,
+                    lowerBound: null,
+                    upperBound,
+                    planes: planes.length,
+                },
+            };
+        }
         const trueValue = evalMax(lines, probeX);
         const slope = subgradient(lines, probeX);
+        if (iteration === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(planes, lo, hi, -1),
+                edges: [],
+                description: `Evaluated the true function f = ${trueValue.toFixed(4)} and a subgradient ${slope.toFixed(4)} at the probe.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    iteration,
+                    x: bestX,
+                    value: upperBound,
+                    lowerBound: null,
+                    upperBound,
+                    planes: planes.length,
+                },
+            };
+        }
         planes.push({ m: slope, b: trueValue - slope * probeX });
+        if (iteration === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(planes, lo, hi, -1),
+                edges: [],
+                description: `Appended the affine cut y = ${slope.toFixed(4)} x + ${(trueValue - slope * probeX).toFixed(4)}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: {
+                    iteration,
+                    x: bestX,
+                    value: upperBound,
+                    lowerBound: null,
+                    upperBound,
+                    planes: planes.length,
+                },
+            };
+        }
         if (trueValue < upperBound) {
             upperBound = trueValue;
             bestX = probeX;
         }
+        if (iteration === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(planes, lo, hi, -1),
+                edges: [],
+                description: `Upper bound is now ${upperBound.toFixed(4)} at x = ${bestX.toFixed(4)}.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: {
+                    iteration,
+                    x: bestX,
+                    value: upperBound,
+                    lowerBound: null,
+                    upperBound,
+                    planes: planes.length,
+                },
+            };
+        }
         lowerBound = probeValue;
         const activeIndex = Math.round(((probeX - lo) / (hi - lo)) * 10);
+        if (iteration === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(planes, lo, hi, activeIndex),
+                edges: [],
+                description: `Lower bound set to the minimized model value ${lowerBound.toFixed(4)}.`,
+                codeLineNumber: 6,
+                layout: "array",
+                meta: {
+                    iteration,
+                    x: bestX,
+                    value: upperBound,
+                    lowerBound,
+                    upperBound,
+                    planes: planes.length,
+                },
+            };
+        }
 
         yield {
             stepNumber: step,
@@ -138,7 +258,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Finished with best x = ${bestX.toFixed(4)} and value ${upperBound.toFixed(4)} after ${planes.length} cuts.`,
         codeLineNumber: 7,
         layout: "array",
-        meta: { iteration: iterations, x: bestX, value: upperBound, lowerBound, upperBound, planes: planes.length },
+        meta: {
+            iteration: iterations,
+            x: bestX,
+            value: upperBound,
+            lowerBound,
+            upperBound,
+            planes: planes.length,
+        },
     };
 }
 
@@ -172,7 +299,11 @@ const module: AlgorithmModule = {
     category: "numerical-optimization",
     complexity: { time: "O(iterations * grid * planes)", space: "O(planes)" },
     defaultInput: {
-        lines: [{ m: -2, b: 0 }, { m: 1, b: 0 }, { m: 0.2, b: 3 }],
+        lines: [
+            { m: -2, b: 0 },
+            { m: 1, b: 0 },
+            { m: 0.2, b: 3 },
+        ],
         lo: -5,
         hi: 5,
         iterations: 30,

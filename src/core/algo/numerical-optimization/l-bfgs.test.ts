@@ -53,9 +53,14 @@ function objective(H: number[][], b: number[], x: number[]): number {
 
 describe("L-BFGS", () => {
     it("converges to the exact quadratic minimizer", () => {
-        const H = [[4, 1], [1, 3]];
+        const H = [
+            [4, 1],
+            [1, 3],
+        ];
         const b = [1, 2];
-        const frames = [...mod.run({ H, b, x0: [0, 0], m: 5, maxIterations: 200, tolerance: 1e-11 })];
+        const frames = [
+            ...mod.run({ H, b, x0: [0, 0], m: 5, maxIterations: 200, tolerance: 1e-11 }),
+        ];
         checkFrames(frames, 2);
         const meta = frames[frames.length - 1]!.meta;
         const expected = exactMinimizer(H, b);
@@ -68,26 +73,62 @@ describe("L-BFGS", () => {
 
     it("beats the starting objective on several well-conditioned quadratics", () => {
         const cases: Array<{ H: number[][]; b: number[] }> = [
-            { H: [[3, 0], [0, 5]], b: [6, 10] },
-            { H: [[6, 2], [2, 4]], b: [2, 8] },
-            { H: [[10, 1, 0], [1, 8, 1], [0, 1, 6]], b: [1, 2, 3] },
+            {
+                H: [
+                    [3, 0],
+                    [0, 5],
+                ],
+                b: [6, 10],
+            },
+            {
+                H: [
+                    [6, 2],
+                    [2, 4],
+                ],
+                b: [2, 8],
+            },
+            {
+                H: [
+                    [10, 1, 0],
+                    [1, 8, 1],
+                    [0, 1, 6],
+                ],
+                b: [1, 2, 3],
+            },
         ];
         for (const { H, b } of cases) {
             const n = H.length;
-            const frames = [...mod.run({ H, b, x0: Array.from({ length: n }, () => 0), m: 4, maxIterations: 300, tolerance: 1e-10 })];
+            const frames = [
+                ...mod.run({
+                    H,
+                    b,
+                    x0: Array.from({ length: n }, () => 0),
+                    m: 4,
+                    maxIterations: 300,
+                    tolerance: 1e-10,
+                }),
+            ];
             checkFrames(frames, n);
             const meta = frames[frames.length - 1]!.meta;
             const optimum = exactMinimizer(H, b);
             const x = meta["x"] as number[];
             for (let i = 0; i < n; i += 1) expect(x[i]).toBeCloseTo(optimum[i]!, 7);
-            expect(Number(meta["f"])).toBeLessThanOrEqual(objective(H, b, Array.from({ length: n }, () => 0)) + 1e-12);
+            expect(Number(meta["f"])).toBeLessThanOrEqual(
+                objective(
+                    H,
+                    b,
+                    Array.from({ length: n }, () => 0),
+                ) + 1e-12,
+            );
         }
     });
 
     it("objective is nonincreasing across frames", () => {
         const frames = [...mod.run(mod.defaultInput)];
         for (let i = 1; i < frames.length; i += 1) {
-            expect(Number(frames[i]!.meta["f"])).toBeLessThanOrEqual(Number(frames[i - 1]!.meta["f"]) + 1e-12);
+            expect(Number(frames[i]!.meta["f"])).toBeLessThanOrEqual(
+                Number(frames[i - 1]!.meta["f"]) + 1e-12,
+            );
         }
     });
 

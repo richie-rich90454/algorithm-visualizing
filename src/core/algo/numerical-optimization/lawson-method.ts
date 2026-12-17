@@ -134,6 +134,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let i = 0; i < steps; i += 1) {
+        if (i === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(values, -1),
+                edges: [],
+                description: `Defined the transformed forcing g = exp(-lambda t) N(y) with the integrating factor.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: {
+                    lambda,
+                    h,
+                    steps,
+                    mode,
+                    values: [...values],
+                    reference: [...reference],
+                    error: 0,
+                },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(values, -1),
+                edges: [],
+                description: `Computed the four Runge-Kutta stages in the transformed frame.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    lambda,
+                    h,
+                    steps,
+                    mode,
+                    values: [...values],
+                    reference: [...reference],
+                    error: 0,
+                },
+            };
+        }
         y = lawsonStep(y, lambda, h, forcing, mode);
         values.push(y);
         const error = Math.abs(y - (reference[i + 1] as number));
@@ -157,15 +193,71 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+        if (i === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(values, i),
+                edges: [],
+                description: `Multiplied by exp(lambda h) = ${Math.exp(lambda * h).toFixed(6)} to return to the original frame.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: {
+                    lambda,
+                    h,
+                    mode,
+                    active: i,
+                    values: [...values],
+                    reference: [...reference],
+                    current: y,
+                    error,
+                },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(values, i),
+                edges: [],
+                description: `Recorded the value against the fine RK4 reference; error ${error.toExponential(2)}.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: {
+                    lambda,
+                    h,
+                    mode,
+                    active: i,
+                    values: [...values],
+                    reference: [...reference],
+                    current: y,
+                    error,
+                },
+            };
+        }
     }
 
     const finalError = Math.abs((values[steps] as number) - (reference[steps] as number));
+    yield {
+        stepNumber: step++,
+        entities: makeBars(values, -1),
+        edges: [],
+        description: `All ${steps} steps completed.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: {
+            lambda,
+            h,
+            steps,
+            mode,
+            values: [...values],
+            reference: [...reference],
+            finalValue: values[steps] as number,
+            finalError,
+        },
+    };
     yield {
         stepNumber: step,
         entities: makeBars(values, -1),
         edges: [],
         description: `Final value ${(values[steps] as number).toFixed(9)}, error ${finalError.toExponential(3)} against the fine reference.`,
-        codeLineNumber: 6,
+        codeLineNumber: 7,
         layout: "array",
         meta: {
             lambda,

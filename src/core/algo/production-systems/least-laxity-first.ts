@@ -34,14 +34,18 @@ interface Job {
 }
 
 function normalize(input: unknown): Job[] {
-    const task = (input as { jobs?: Array<{ id?: string; burst?: number; deadline?: number; arrival?: number }> } | null) ?? {};
-    const specs = Array.isArray(task.jobs) && task.jobs.length > 0
-        ? task.jobs
-        : [
-              { id: "J1", burst: 3, deadline: 5, arrival: 0 },
-              { id: "J2", burst: 2, deadline: 4, arrival: 0 },
-              { id: "J3", burst: 2, deadline: 7, arrival: 1 },
-          ];
+    const task =
+        (input as {
+            jobs?: Array<{ id?: string; burst?: number; deadline?: number; arrival?: number }>;
+        } | null) ?? {};
+    const specs =
+        Array.isArray(task.jobs) && task.jobs.length > 0
+            ? task.jobs
+            : [
+                  { id: "J1", burst: 3, deadline: 5, arrival: 0 },
+                  { id: "J2", burst: 2, deadline: 4, arrival: 0 },
+                  { id: "J3", burst: 2, deadline: 7, arrival: 1 },
+              ];
     return specs.map((spec, index) => ({
         id: String(spec.id ?? `J${index + 1}`),
         burst: Math.max(0, Math.floor(Number(spec.burst) || 0)),
@@ -50,7 +54,13 @@ function normalize(input: unknown): Job[] {
     }));
 }
 
-function makeCells(jobs: Job[], remaining: number[], laxities: number[], running: number, missed: boolean[]): VisualEntity[] {
+function makeCells(
+    jobs: Job[],
+    remaining: number[],
+    laxities: number[],
+    running: number,
+    missed: boolean[],
+): VisualEntity[] {
     return jobs.map((job, index) => {
         const left = remaining[index] ?? 0;
         let state: EntityState = "idle";
@@ -116,9 +126,85 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 1;
 
     const totalBurst = remaining.reduce((sum, value) => sum + value, 0);
+    let shownAdvance = false;
+    let shownMissed = false;
     let guard = 0;
     while (remaining.some((value) => value > 0) && guard < totalBurst + jobs.length * 2 + 1) {
         guard += 1;
+        if (guard === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeCells(jobs, remaining, laxitiesNow(time), -1, missed),
+                edges: [],
+                description: `Clock set to zero; all ${jobs.length} jobs unfinished.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: {
+                    rows: 1,
+                    cols: jobs.length,
+                    time,
+                    deadlines: jobs.map((job) => job.deadline),
+                    arrivals: jobs.map((job) => job.arrival),
+                    timeline: [...timeline],
+                    missed: [] as string[],
+                },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeCells(jobs, remaining, laxitiesNow(time), -1, missed),
+                edges: [],
+                description: `Laxities at time ${time}: [${laxitiesNow(time)
+                    .map((value) => value.toFixed(1))
+                    .join(", ")}].`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: {
+                    rows: 1,
+                    cols: jobs.length,
+                    time,
+                    deadlines: jobs.map((job) => job.deadline),
+                    arrivals: jobs.map((job) => job.arrival),
+                    timeline: [...timeline],
+                    missed: [] as string[],
+                },
+            };
+        }
+        if (guard === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeCells(jobs, remaining, laxitiesNow(time), -1, missed),
+                edges: [],
+                description: `Clock advance check: the clock moves to the next arrival only when no job is ready.`,
+                codeLineNumber: 4,
+                layout: "grid",
+                meta: {
+                    rows: 1,
+                    cols: jobs.length,
+                    time,
+                    deadlines: jobs.map((job) => job.deadline),
+                    arrivals: jobs.map((job) => job.arrival),
+                    timeline: [...timeline],
+                    missed: [] as string[],
+                },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeCells(jobs, remaining, laxitiesNow(time), -1, missed),
+                edges: [],
+                description: `Missed-deadline check: no job has finished after its deadline yet.`,
+                codeLineNumber: 5,
+                layout: "grid",
+                meta: {
+                    rows: 1,
+                    cols: jobs.length,
+                    time,
+                    deadlines: jobs.map((job) => job.deadline),
+                    arrivals: jobs.map((job) => job.arrival),
+                    timeline: [...timeline],
+                    missed: [] as string[],
+                },
+            };
+        }
         let choice = -1;
         let bestLaxity = Infinity;
         for (let i = 0; i < jobs.length; i += 1) {
@@ -139,6 +225,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 break;
             }
             time = nextArrival;
+            if (!shownAdvance) {
+                shownAdvance = true;
+                yield {
+                    stepNumber: step++,
+                    entities: makeCells(jobs, remaining, laxitiesNow(time), -1, missed),
+                    edges: [],
+                    description: `No job had arrived; advanced the clock to the next arrival at ${time}.`,
+                    codeLineNumber: 4,
+                    layout: "grid",
+                    meta: {
+                        rows: 1,
+                        cols: jobs.length,
+                        time,
+                        deadlines: jobs.map((job) => job.deadline),
+                        arrivals: jobs.map((job) => job.arrival),
+                        timeline: [...timeline],
+                        missed: [] as string[],
+                    },
+                };
+            }
             continue;
         }
         remaining[choice] = (remaining[choice] ?? 0) - 1;
@@ -147,6 +253,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         time += 1;
         if ((remaining[choice] ?? 0) === 0 && time > (jobs[choice]?.deadline ?? 0)) {
             missed[choice] = true;
+            if (!shownMissed) {
+                shownMissed = true;
+                yield {
+                    stepNumber: step++,
+                    entities: makeCells(jobs, remaining, laxitiesNow(time), choice, missed),
+                    edges: [],
+                    description: `Job ${jobs[choice]?.id} finished at ${time}, after its deadline ${jobs[choice]?.deadline}; missed deadline recorded.`,
+                    codeLineNumber: 5,
+                    layout: "grid",
+                    meta: {
+                        rows: 1,
+                        cols: jobs.length,
+                        time,
+                        deadlines: jobs.map((job) => job.deadline),
+                        arrivals: jobs.map((job) => job.arrival),
+                        timeline: [...timeline],
+                        missed: jobs.filter((_job, i) => missed[i]).map((job) => job.id),
+                    },
+                };
+            }
         }
         yield {
             stepNumber: step,
@@ -169,6 +295,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
+    yield {
+        stepNumber: step++,
+        entities: makeCells(jobs, remaining, laxitiesNow(time), -1, missed),
+        edges: [],
+        description: `Clock advanced to ${time}; every job finished.`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: jobs.length,
+            time,
+            deadlines: jobs.map((job) => job.deadline),
+            arrivals: jobs.map((job) => job.arrival),
+            timeline,
+            laxHistory,
+            missed: jobs.filter((_job, i) => missed[i]).map((job) => job.id),
+            done: true,
+        },
+    };
     yield {
         stepNumber: step,
         entities: makeCells(jobs, remaining, laxitiesNow(time), -1, missed),

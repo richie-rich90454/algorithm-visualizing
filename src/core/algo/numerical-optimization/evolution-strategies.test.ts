@@ -90,7 +90,13 @@ describe("Evolution strategy with one-fifth rule", () => {
         expect(Number(finalMeta?.["objective"])).toBeCloseTo(expected.best, 10);
         expect(Number(finalMeta?.["sigma"])).toBeCloseTo(expected.sigma, 10);
 
-        const trace = frames.slice(0, -1).map((frame) => Number(frame.meta["bestObjective"]));
+        const trace = frames
+            .slice(0, -1)
+            .filter(
+                (frame, index, all) =>
+                    all[index + 1]?.meta["generation"] !== frame.meta["generation"],
+            )
+            .map((frame) => Number(frame.meta["bestObjective"]));
         expect(trace.length).toBe(expected.bestTrace.length);
         trace.forEach((value, index) => {
             expect(value).toBeCloseTo(expected.bestTrace[index] as number, 10);

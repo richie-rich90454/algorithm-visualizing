@@ -109,8 +109,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const fresh = new Set<number>();
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: makeCells(table, new Set()),
+        edges: [],
+        description: `Each backend got an offset and a skip derived from its two hashes.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { tableSize: size, backends: backends.length, rows: 1, cols: size, filled: 0 },
+    };
     const full = buildTable(backends, size);
     for (let index = 0; index < size; index += 1) {
+        if (index === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeCells(table, new Set()),
+                edges: [],
+                description: `Slot loop: fill all ${size} table slots.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: {
+                    tableSize: size,
+                    backends: backends.length,
+                    rows: 1,
+                    cols: size,
+                    filled: 0,
+                },
+            };
+        }
         const backend = full[index];
         if (backend) fresh.add(index);
         const partial: Array<string | null> = Array<string | null>(size).fill(null);
@@ -136,14 +162,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+        if (index === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeCells(partial, fresh),
+                edges: [],
+                description: `Advanced ${backend ?? "the backend"}'s probe counter by one.`,
+                codeLineNumber: 4,
+                layout: "grid",
+                meta: {
+                    tableSize: size,
+                    backends: backends.length,
+                    rows: 1,
+                    cols: size,
+                    filled: index + 1,
+                    ...counts,
+                },
+            };
+        }
     }
 
+    yield {
+        stepNumber: step++,
+        entities: makeCells(table, new Set()),
+        edges: [],
+        description: `All ${size} slots assigned; the probe sequences terminated.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { tableSize: size, backends: backends.length, rows: 1, cols: size, filled: size },
+    };
     yield {
         stepNumber: step,
         entities: makeCells(table, new Set()),
         edges: [],
         description: `Table full: ${size} slots distributed across ${backends.length} backend(s).`,
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "grid",
         meta: { tableSize: size, backends: backends.length, rows: 1, cols: size, filled: size },
     };

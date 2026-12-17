@@ -50,7 +50,9 @@ function checkFrames(frames: VisualFrame[], size: number): void {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
         expect(frame.entities.length).toBe(size);
-        expect(frame.entities.every((e) => e.type === "cell" && e.metadata["col"] !== undefined)).toBe(true);
+        expect(
+            frame.entities.every((e) => e.type === "cell" && e.metadata["col"] !== undefined),
+        ).toBe(true);
         expect(Array.isArray(frame.edges)).toBe(true);
         expect(frame.description.length).toBeGreaterThan(10);
         expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);

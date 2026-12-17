@@ -33,7 +33,9 @@
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
 function matVec(matrix: number[][], vector: number[]): number[] {
-    return matrix.map((row) => row.reduce((sum, value, index) => sum + value * (vector[index] ?? 0), 0));
+    return matrix.map((row) =>
+        row.reduce((sum, value, index) => sum + value * (vector[index] ?? 0), 0),
+    );
 }
 
 function dot(left: number[], right: number[]): number {
@@ -58,10 +60,14 @@ function makeBars(vector: number[], state: EntityState): VisualEntity[] {
 
 /** The preconditioned conjugate gradient generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { A?: number[][]; b?: number[]; MInv?: number[]; iterations?: number; tolerance?: number }
-        | null
-    ) ?? {};
+    const task =
+        (input as {
+            A?: number[][];
+            b?: number[];
+            MInv?: number[];
+            iterations?: number;
+            tolerance?: number;
+        } | null) ?? {};
     const A: number[][] =
         Array.isArray(task.A) && task.A.length > 0
             ? task.A.map((row) => (Array.isArray(row) ? [...row] : []))
@@ -76,7 +82,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ? task.MInv.map((value) => (Number(value) > 0 ? Number(value) : 1))
             : A.map((row, index) => 1 / (row[index] ?? 1));
     const iterations = Math.min(1000, Math.max(1, Math.floor(Number(task.iterations ?? 40)) || 40));
-    const tolerance = typeof task.tolerance === "number" && task.tolerance > 0 ? task.tolerance : 1e-10;
+    const tolerance =
+        typeof task.tolerance === "number" && task.tolerance > 0 ? task.tolerance : 1e-10;
 
     const applyM = (vector: number[]) => vector.map((value, index) => value * (mInv[index] ?? 1));
     let x: number[] = Array.from({ length: n }, () => 0);
@@ -108,17 +115,59 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 1;
 
     for (let k = 0; k < iterations && !converged; k += 1) {
+        if (k === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, "comparing"),
+                edges: [],
+                description: `Initialized z = M inverse r and the first direction p = z.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: meta(converged),
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, "comparing"),
+                edges: [],
+                description: `Iteration loop: up to ${iterations} preconditioned conjugate-gradient steps.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: meta(converged),
+            };
+        }
         const Ap = matVec(A, p);
         const denominator = dot(p, Ap);
         if (!Number.isFinite(denominator) || Math.abs(denominator) < 1e-18) {
             break;
         }
         const alpha = rz / denominator;
+        if (k === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, "comparing"),
+                edges: [],
+                description: `Step length alpha = rz / (p dot A p) = ${alpha.toFixed(6)}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: meta(converged),
+            };
+        }
         x = x.map((value, index) => value + alpha * (p[index] ?? 0));
         const rNew = r.map((value, index) => value - alpha * (Ap[index] ?? 0));
         r = rNew;
         used = k + 1;
         converged = Math.sqrt(dot(r, r)) < tolerance;
+        if (k === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, "comparing"),
+                edges: [],
+                description: `Updated x and the residual; new residual norm ${Math.sqrt(dot(r, r)).toExponential(2)}.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: meta(converged),
+            };
+        }
         yield {
             stepNumber: step,
             entities: makeBars(x, converged ? "sorted" : "comparing"),
@@ -138,6 +187,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         p = zNew.map((value, index) => value + beta * (p[index] ?? 0));
         z = zNew;
         rz = rzNew;
+        if (k === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, "comparing"),
+                edges: [],
+                description: `Applied the preconditioner again and set beta = ${beta.toFixed(6)} for the next direction.`,
+                codeLineNumber: 6,
+                layout: "array",
+                meta: meta(converged),
+            };
+        }
     }
 
     yield {

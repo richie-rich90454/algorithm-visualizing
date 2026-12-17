@@ -53,7 +53,11 @@ function reference(testCase: Case) {
     while (finished < processes.length && guard < limit) {
         guard += 1;
         for (const process of processes) {
-            if (!admitted.has(process.id) && process.arrival <= time && (remaining.get(process.id) ?? 0) > 0) {
+            if (
+                !admitted.has(process.id) &&
+                process.arrival <= time &&
+                (remaining.get(process.id) ?? 0) > 0
+            ) {
                 admitted.add(process.id);
                 queues[0]!.push(process.id);
             }
@@ -67,7 +71,9 @@ function reference(testCase: Case) {
         }
         if (level === -1) {
             const nextArrival = Math.min(
-                ...processes.filter((process) => !admitted.has(process.id)).map((process) => process.arrival),
+                ...processes
+                    .filter((process) => !admitted.has(process.id))
+                    .map((process) => process.arrival),
             );
             segments.push({ id: "IDLE", start: time, end: nextArrival });
             time = nextArrival;
@@ -142,7 +148,9 @@ describe("MultilevelFeedbackQueue", () => {
     it("demotes a job that consumes a full quantum with work remaining", () => {
         const testCase = cases[1]!;
         const frames = [...mod.run(testCase)];
-        const first = frames[1]?.meta["queueOf"] as number[];
+        const first = frames.find((frame) => (frame.meta["gantt"] as string[]).length > 0)?.meta[
+            "queueOf"
+        ] as number[];
         expect(first[0]).toBe(1);
         const final = frames[frames.length - 1]?.meta["queueOf"] as number[];
         expect(final[1]).toBe(0);

@@ -62,7 +62,14 @@ describe("Householder root method", () => {
             { c: [-1, -3, 0, 1], start: 2, order: 5 },
         ];
         for (const testCase of cases) {
-            const frames = [...mod.run({ coefficients: testCase.c, start: testCase.start, order: testCase.order, iterations: 40 })];
+            const frames = [
+                ...mod.run({
+                    coefficients: testCase.c,
+                    start: testCase.start,
+                    order: testCase.order,
+                    iterations: 40,
+                }),
+            ];
             checkFrames(frames, testCase.c.length);
             const finalMeta = frames[frames.length - 1]?.meta;
             const root = Number(finalMeta?.["root"]);

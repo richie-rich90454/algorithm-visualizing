@@ -77,7 +77,11 @@ function makeBars(coeffs: number[], highlight: number, done: boolean): VisualEnt
         type: "bar" as const,
         label: `a${i}: ${value.toFixed(4)}`,
         value,
-        state: done ? "sorted" as EntityState : i === highlight ? "comparing" as EntityState : "idle" as EntityState,
+        state: done
+            ? ("sorted" as EntityState)
+            : i === highlight
+              ? ("comparing" as EntityState)
+              : ("idle" as EntityState),
         x: 0,
         y: 0,
         width: 0,
@@ -89,17 +93,19 @@ function makeBars(coeffs: number[], highlight: number, done: boolean): VisualEnt
 /** The orthogonal matching pursuit generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as OmpInput | null) ?? {};
-    const A: number[][] = Array.isArray(task.A) && task.A.length > 0
-        ? task.A
-        : [
-              [1, 0, 0, 0, 0.5, 0.5],
-              [0, 1, 0, 0, 0.5, -0.5],
-              [0, 0, 1, 0, 0.5, 0.5],
-              [0, 0, 0, 1, 0.5, -0.5],
-          ];
+    const A: number[][] =
+        Array.isArray(task.A) && task.A.length > 0
+            ? task.A
+            : [
+                  [1, 0, 0, 0, 0.5, 0.5],
+                  [0, 1, 0, 0, 0.5, -0.5],
+                  [0, 0, 1, 0, 0.5, 0.5],
+                  [0, 0, 0, 1, 0.5, -0.5],
+              ];
     const m = A.length;
     const n = A[0]?.length ?? 1;
-    const y: number[] = Array.isArray(task.y) && task.y.length === m ? task.y : [1.5, 0.5, 1.5, 0.5];
+    const y: number[] =
+        Array.isArray(task.y) && task.y.length === m ? task.y : [1.5, 0.5, 1.5, 0.5];
     const K = Math.max(1, Math.min(Math.min(n, m), Math.floor(task.K ?? 2)));
     const tol = typeof task.tol === "number" && task.tol > 0 ? task.tol : 1e-8;
     const columns = Array.from({ length: n }, (_, j) => A.map((row) => row[j] ?? 0));
@@ -137,6 +143,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const correlations = columns.map((col, j) =>
             norms[j]! > 1e-15 ? Math.abs(dot(col, residual)) / norms[j]! : 0,
         );
+        if (k === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(coeffs, -1, false),
+                edges: [],
+                description: `Normalized correlations of all ${n} atoms with the residual: max ${Math.max(...correlations).toFixed(4)}.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: meta(0, -1, correlations, false),
+            };
+        }
         let chosen = -1;
         for (let j = 0; j < n; j += 1) {
             if (support.includes(j)) continue;
@@ -151,7 +168,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let s = 0; s < support.length; s += 1) {
             coeffs[support[s]!] = solved[s] ?? 0;
         }
-        residual = y.map((yi, i) => yi - support.reduce((sum, j, s) => sum + (solved[s] ?? 0) * (columns[j]![i] ?? 0), 0));
+        residual = y.map(
+            (yi, i) =>
+                yi -
+                support.reduce((sum, j, s) => sum + (solved[s] ?? 0) * (columns[j]![i] ?? 0), 0),
+        );
+        if (k === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(coeffs, chosen, false),
+                edges: [],
+                description: `Chose unselected atom ${chosen} with the largest absolute correlation.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: meta(0, chosen, correlations, false),
+            };
+        }
         yield {
             stepNumber: step++,
             entities: makeBars(coeffs, chosen, false),
@@ -161,6 +193,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             layout: "array",
             meta: meta(k + 1, chosen, correlations, false),
         };
+        if (k === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(coeffs, chosen, false),
+                edges: [],
+                description: `Recomputed the residual from y and the refit coefficients: norm ${residualNorm(residual).toExponential(2)}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: meta(k + 1, chosen, correlations, false),
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(coeffs, chosen, false),
+                edges: [],
+                description: `Stop check: residual norm ${residualNorm(residual).toExponential(2)} against tolerance ${tol.toExponential(2)}.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: meta(k + 1, chosen, correlations, false),
+            };
+        }
         if (residualNorm(residual) <= tol) break;
     }
 
@@ -170,6 +222,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: [],
         description: `OMP found support {${support.join(", ")}} with residual ${residualNorm(residual).toExponential(2)}.`,
         codeLineNumber: 6,
+        layout: "array",
+        meta: meta(support.length, -1, [], true),
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(coeffs, -1, true),
+        edges: [],
+        description: `Done: recovered ${support.length} atom(s) with coefficients [${coeffs.map((v) => v.toFixed(3)).join(", ")}].`,
+        codeLineNumber: 7,
         layout: "array",
         meta: meta(support.length, -1, [], true),
     };

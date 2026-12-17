@@ -56,7 +56,10 @@ function primalOptimum(items: Item[], capacity: number): number {
 }
 
 function dualValue(items: Item[], capacity: number, lambda: number): number {
-    return capacity * lambda + items.reduce((sum, item) => sum + Math.max(0, item.value - item.weight * lambda), 0);
+    return (
+        capacity * lambda +
+        items.reduce((sum, item) => sum + Math.max(0, item.value - item.weight * lambda), 0)
+    );
 }
 
 function makeBars(items: Item[], lambda: number, tight: number): VisualEntity[] {
@@ -67,12 +70,21 @@ function makeBars(items: Item[], lambda: number, tight: number): VisualEntity[] 
             type: "bar" as const,
             label: `item${index}: ${contribution.toFixed(2)}`,
             value: contribution,
-            state: (index === tight ? "comparing" : contribution <= 1e-9 ? "idle" : "sorted") as EntityState,
+            state: (index === tight
+                ? "comparing"
+                : contribution <= 1e-9
+                  ? "idle"
+                  : "sorted") as EntityState,
             x: 0,
             y: 0,
             width: 0,
             height: 0,
-            metadata: { index, value: item.value, weight: item.weight, ratio: item.value / item.weight },
+            metadata: {
+                index,
+                value: item.value,
+                weight: item.weight,
+                ratio: item.value / item.weight,
+            },
         };
     });
 }
@@ -80,8 +92,12 @@ function makeBars(items: Item[], lambda: number, tight: number): VisualEntity[] 
 /** The dual ascent generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as DualAscentInput | null) ?? {};
-    const values: number[] = Array.isArray(task.values) && task.values.length > 0 ? task.values : [8, 7, 6, 4];
-    const weights: number[] = Array.isArray(task.weights) && task.weights.length === values.length ? task.weights : [4, 3, 3, 2];
+    const values: number[] =
+        Array.isArray(task.values) && task.values.length > 0 ? task.values : [8, 7, 6, 4];
+    const weights: number[] =
+        Array.isArray(task.weights) && task.weights.length === values.length
+            ? task.weights
+            : [4, 3, 3, 2];
     const capacity = typeof task.capacity === "number" && task.capacity >= 0 ? task.capacity : 6;
     const items: Item[] = values
         .map((value, index) => ({ value, weight: weights[index] ?? 1 }))
@@ -102,14 +118,56 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Minimizing the knapsack dual g(lambda) = C*lambda + sum max(0, v - w*lambda), C = ${capacity}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { lambda: 0, dual: bestDual, primal, gap: primal - bestDual, iteration: 0, done: false },
+        meta: {
+            lambda: 0,
+            dual: bestDual,
+            primal,
+            gap: primal - bestDual,
+            iteration: 0,
+            done: false,
+        },
+    };
+
+    yield {
+        stepNumber: step++,
+        entities: makeBars(items, 0, -1),
+        edges: [],
+        description: `Breakpoints lambda = v/w: [${breakpoints.map((value) => value.toFixed(4)).join(", ")}].`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            lambda: 0,
+            dual: bestDual,
+            primal,
+            gap: primal - bestDual,
+            iteration: 0,
+            done: false,
+        },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(items, 0, -1),
+        edges: [],
+        description: `Sorted ${breakpoints.length} breakpoints in increasing order.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            lambda: 0,
+            dual: bestDual,
+            primal,
+            gap: primal - bestDual,
+            iteration: 0,
+            done: false,
+        },
     };
 
     let previous = bestDual;
     for (let i = 0; i < breakpoints.length; i += 1) {
         const lambda = breakpoints[i]!;
         const dual = dualValue(items, capacity, lambda);
-        const tight = items.findIndex((item) => Math.abs(item.value / item.weight - lambda) < 1e-12);
+        const tight = items.findIndex(
+            (item) => Math.abs(item.value / item.weight - lambda) < 1e-12,
+        );
         if (dual < previous - 1e-10) {
             bestLambda = lambda;
             bestDual = dual;
@@ -122,7 +180,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(items, lambda, tight),
             edges: [],
             description: `Breakpoint ${i + 1}: lambda = ${lambda.toFixed(4)}, dual value ${dual.toFixed(4)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 3,
             layout: "array",
             meta: { lambda, dual, primal, gap: primal - dual, iteration: i + 1, done: false },
         };
@@ -130,13 +188,70 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const finalDual = dualValue(items, capacity, bestLambda);
     yield {
+        stepNumber: step++,
+        entities: makeBars(items, bestLambda, -1),
+        edges: [],
+        description: `Dual stopped decreasing at the best lambda ${bestLambda.toFixed(4)} with g = ${finalDual.toFixed(4)}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            lambda: bestLambda,
+            dual: finalDual,
+            primal,
+            gap: primal - finalDual,
+            iteration: breakpoints.length,
+            done: false,
+        },
+    };
+    const multiplier = items.map((item) => Math.max(0, item.value - item.weight * bestLambda));
+    yield {
+        stepNumber: step++,
+        entities: makeBars(items, bestLambda, -1),
+        edges: [],
+        description: `Multipliers mu = [${multiplier.map((value) => value.toFixed(3)).join(", ")}] keep the complementary slackness conditions feasible.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            lambda: bestLambda,
+            dual: finalDual,
+            primal,
+            gap: primal - finalDual,
+            mu: multiplier,
+            iteration: breakpoints.length,
+            done: false,
+        },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(items, bestLambda, -1),
+        edges: [],
+        description: `Dual minimum ${finalDual.toFixed(4)} equals the primal optimum ${primal.toFixed(4)}.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: {
+            lambda: bestLambda,
+            dual: finalDual,
+            primal,
+            gap: primal - finalDual,
+            iteration: breakpoints.length,
+            done: false,
+        },
+    };
+    yield {
         stepNumber: step,
         entities: makeBars(items, bestLambda, -1),
         edges: [],
-        description: `Dual optimum ${finalDual.toFixed(4)} at lambda ${bestLambda.toFixed(4)} matches the primal optimum ${primal.toFixed(4)}.`,
-        codeLineNumber: 4,
+        description: `Done: lambda = ${bestLambda.toFixed(4)} with duality gap ${(primal - finalDual).toExponential(2)}.`,
+        codeLineNumber: 7,
         layout: "array",
-        meta: { lambda: bestLambda, dual: finalDual, primal, gap: primal - finalDual, iteration: breakpoints.length, done: true },
+        meta: {
+            lambda: bestLambda,
+            dual: finalDual,
+            primal,
+            gap: primal - finalDual,
+            iteration: breakpoints.length,
+            done: true,
+        },
     };
 }
 

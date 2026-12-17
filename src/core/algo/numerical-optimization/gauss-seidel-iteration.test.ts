@@ -51,9 +51,28 @@ function checkFrames(frames: VisualFrame[], n: number): void {
 describe("GaussSeidelIteration", () => {
     it("matches an independent in-place sweep reference step for step", () => {
         const cases: Array<{ a: number[][]; b: number[] }> = [
-            { a: [[4, 1], [1, 3]], b: [1, 2] },
-            { a: [[10, -1, 2], [-1, 11, -1], [2, -1, 10]], b: [6, 25, -11] },
-            { a: [[2, 1], [1, 4]], b: [5, 6] },
+            {
+                a: [
+                    [4, 1],
+                    [1, 3],
+                ],
+                b: [1, 2],
+            },
+            {
+                a: [
+                    [10, -1, 2],
+                    [-1, 11, -1],
+                    [2, -1, 10],
+                ],
+                b: [6, 25, -11],
+            },
+            {
+                a: [
+                    [2, 1],
+                    [1, 4],
+                ],
+                b: [5, 6],
+            },
         ];
         for (const { a, b } of cases) {
             const frames = [...mod.run({ a, b, iterations: 40, tolerance: 1e-12 })];
@@ -65,7 +84,9 @@ describe("GaussSeidelIteration", () => {
                 expect(frame.meta["sweep"]).toBe(expected.trace[i]?.sweep);
                 expect(frame.meta["row"]).toBe(expected.trace[i]?.row);
                 const x = frame.meta["x"] as number[];
-                x.forEach((value, j) => expect(value).toBeCloseTo(expected.trace[i]?.x[j] ?? 0, 10));
+                x.forEach((value, j) =>
+                    expect(value).toBeCloseTo(expected.trace[i]?.x[j] ?? 0, 10),
+                );
             });
             const finalX = frames[frames.length - 1]?.meta["x"] as number[];
             finalX.forEach((value, j) => expect(value).toBeCloseTo(expected.x[j] ?? 0, 10));
@@ -90,7 +111,16 @@ describe("GaussSeidelIteration", () => {
     });
 
     it("handles a zero diagonal row without producing a nonfinite value", () => {
-        const frames = [...mod.run({ a: [[0, 1], [1, 3]], b: [1, 2], iterations: 5 })];
+        const frames = [
+            ...mod.run({
+                a: [
+                    [0, 1],
+                    [1, 3],
+                ],
+                b: [1, 2],
+                iterations: 5,
+            }),
+        ];
         checkFrames(frames, 2);
         expect(frames[frames.length - 1]?.description).toContain("zero diagonal");
     });

@@ -63,7 +63,12 @@ export function residualNorm(matrix: number[][], b: number[], x: number[]): numb
 }
 
 /** Run cyclic Kaczmarz projections, recording one entry per row visit. */
-export function kaczmarz(matrix: number[][], b: number[], iterations: number, initial?: number[]): KaczmarzResult {
+export function kaczmarz(
+    matrix: number[][],
+    b: number[],
+    iterations: number,
+    initial?: number[],
+): KaczmarzResult {
     const n = b.length;
     const x = initial ? [...initial] : Array.from({ length: n }, () => 0);
     const history: KaczmarzStep[] = [];
@@ -90,7 +95,12 @@ export function kaczmarz(matrix: number[][], b: number[], iterations: number, in
 /** Build bar entities for the current iterate. */
 function makeBars(x: number[], activeCoordinates: number[] | null): VisualEntity[] {
     return x.map((value, index) => {
-        const state: EntityState = activeCoordinates && activeCoordinates[index] !== 0 ? "comparing" : Math.abs(value) > 1e-6 ? "sorted" : "idle";
+        const state: EntityState =
+            activeCoordinates && activeCoordinates[index] !== 0
+                ? "comparing"
+                : Math.abs(value) > 1e-6
+                  ? "sorted"
+                  : "idle";
         return {
             id: `x-${index}`,
             type: "bar" as const,
@@ -109,9 +119,13 @@ function makeBars(x: number[], activeCoordinates: number[] | null): VisualEntity
 /** The Kaczmarz generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { matrix?: number[][]; b?: number[]; iterations?: number } | null) ?? {};
-    const matrix: number[][] = Array.isArray(task.matrix) && task.matrix.length > 0
-        ? task.matrix.map((row) => [...row])
-        : [[2, 1], [1, 3]];
+    const matrix: number[][] =
+        Array.isArray(task.matrix) && task.matrix.length > 0
+            ? task.matrix.map((row) => [...row])
+            : [
+                  [2, 1],
+                  [1, 3],
+              ];
     const b: number[] = Array.isArray(task.b) && task.b.length > 0 ? [...task.b] : [5, 10];
     const iterations = Math.min(300, Math.max(1, Math.floor(Number(task.iterations ?? 18)) || 18));
     const n = b.length;
@@ -120,16 +134,60 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     yield {
         stepNumber: step++,
-        entities: makeBars(Array.from({ length: n }, () => 0), null),
+        entities: makeBars(
+            Array.from({ length: n }, () => 0),
+            null,
+        ),
         edges: [],
         description: `Kaczmarz method on a ${matrix.length} by ${n} system starting from the zero vector; ${iterations} row projections.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { rows: matrix.length, cols: n, iteration: 0, row: -1, residual: residualNorm(matrix, b, Array(n).fill(0)), x: Array(n).fill(0) },
+        meta: {
+            rows: matrix.length,
+            cols: n,
+            iteration: 0,
+            row: -1,
+            residual: residualNorm(matrix, b, Array(n).fill(0)),
+            x: Array(n).fill(0),
+        },
     };
 
     for (const record of result.history) {
         const row = matrix[record.row] ?? [];
+        if (record.iteration === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(record.x, row),
+                edges: [],
+                description: `Picked row ${record.row} in cyclic order.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: {
+                    rows: matrix.length,
+                    cols: n,
+                    iteration: 0,
+                    row: record.row,
+                    residual: record.residual,
+                    x: Array(n).fill(0),
+                },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(record.x, row),
+                edges: [],
+                description: `Row ${record.row} residual b - a dot x at the current iterate.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    rows: matrix.length,
+                    cols: n,
+                    iteration: 0,
+                    row: record.row,
+                    residual: record.residual,
+                    x: Array(n).fill(0),
+                },
+            };
+        }
         yield {
             stepNumber: step++,
             entities: makeBars(record.x, row),
@@ -137,8 +195,49 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Projection ${record.iteration}: row ${record.row} drives its equation to zero; iterate (${record.x.map((value) => value.toFixed(3)).join(", ")}), residual ${record.residual.toExponential(2)}.`,
             codeLineNumber: 3,
             layout: "array",
-            meta: { rows: matrix.length, cols: n, iteration: record.iteration, row: record.row, residual: record.residual, x: [...record.x] },
+            meta: {
+                rows: matrix.length,
+                cols: n,
+                iteration: record.iteration,
+                row: record.row,
+                residual: record.residual,
+                x: [...record.x],
+            },
         };
+        if (record.iteration === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(record.x, row),
+                edges: [],
+                description: `Moved x along row ${record.row} by the scaled residual.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: {
+                    rows: matrix.length,
+                    cols: n,
+                    iteration: record.iteration,
+                    row: record.row,
+                    residual: record.residual,
+                    x: [...record.x],
+                },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(record.x, row),
+                edges: [],
+                description: `Row ${record.row} is now satisfied exactly; residual norm ${record.residual.toExponential(2)}.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: {
+                    rows: matrix.length,
+                    cols: n,
+                    iteration: record.iteration,
+                    row: record.row,
+                    residual: record.residual,
+                    x: [...record.x],
+                },
+            };
+        }
     }
 
     yield {
@@ -148,7 +247,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Final solution (${result.x.map((value) => value.toFixed(6)).join(", ")}); residual norm ${result.residual.toExponential(3)}.`,
         codeLineNumber: 6,
         layout: "array",
-        meta: { rows: matrix.length, cols: n, iteration: result.history.length, residual: result.residual, x: result.x, note: "cyclic row projections; consistent systems converge" },
+        meta: {
+            rows: matrix.length,
+            cols: n,
+            iteration: result.history.length,
+            residual: result.residual,
+            x: result.x,
+            note: "cyclic row projections; consistent systems converge",
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(result.x, null),
+        edges: [],
+        description: `Done: reported the solution and residual norm ${result.residual.toExponential(3)}.`,
+        codeLineNumber: 7,
+        layout: "array",
+        meta: {
+            rows: matrix.length,
+            cols: n,
+            iteration: result.history.length,
+            residual: result.residual,
+            x: result.x,
+            done: true,
+        },
     };
 }
 
@@ -182,7 +305,14 @@ const module: AlgorithmModule = {
     name: "Kaczmarz Method",
     category: "numerical-optimization",
     complexity: { time: "O(iterations * n)", space: "O(m*n)" },
-    defaultInput: { matrix: [[2, 1], [1, 3]], b: [5, 10], iterations: 18 },
+    defaultInput: {
+        matrix: [
+            [2, 1],
+            [1, 3],
+        ],
+        b: [5, 10],
+        iterations: 18,
+    },
     visualType: "array",
     run,
     pseudocode: [

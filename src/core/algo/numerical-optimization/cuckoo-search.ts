@@ -55,7 +55,7 @@ function objective(x: number[]): number {
 function levyStep(random: () => number, scale: number): number {
     const numerator = random() * 2 - 1;
     const denominator = Math.max(1e-6, Math.abs(random() * 2 - 1));
-    return scale * numerator / Math.pow(denominator, 1 / 1.5);
+    return (scale * numerator) / Math.pow(denominator, 1 / 1.5);
 }
 
 function makeBars(best: number[], changed: number): VisualEntity[] {
@@ -76,11 +76,23 @@ function makeBars(best: number[], changed: number): VisualEntity[] {
 /** The cuckoo search generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as CuckooSearchInput | null) ?? {};
-    const dimension = typeof task.dimension === "number" && task.dimension >= 1 ? Math.min(4, Math.floor(task.dimension)) : 2;
-    const populationSize = typeof task.population === "number" && task.population >= 2 ? Math.min(40, Math.floor(task.population)) : 14;
-    const generations = typeof task.generations === "number" && task.generations >= 1 ? Math.min(400, Math.floor(task.generations)) : 90;
+    const dimension =
+        typeof task.dimension === "number" && task.dimension >= 1
+            ? Math.min(4, Math.floor(task.dimension))
+            : 2;
+    const populationSize =
+        typeof task.population === "number" && task.population >= 2
+            ? Math.min(40, Math.floor(task.population))
+            : 14;
+    const generations =
+        typeof task.generations === "number" && task.generations >= 1
+            ? Math.min(400, Math.floor(task.generations))
+            : 90;
     const alpha = typeof task.alpha === "number" && task.alpha > 0 ? task.alpha : 0.35;
-    const discovery = typeof task.discovery === "number" && task.discovery > 0 && task.discovery < 1 ? task.discovery : 0.25;
+    const discovery =
+        typeof task.discovery === "number" && task.discovery > 0 && task.discovery < 1
+            ? task.discovery
+            : 0.25;
     const lower = typeof task.lower === "number" ? task.lower : -5;
     const upper = typeof task.upper === "number" && task.upper > lower ? task.upper : 5;
     const random = makeRandom(typeof task.seed === "number" ? task.seed : 37);
@@ -117,6 +129,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: meta(0, -1, false),
     };
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(best, -1),
+        edges: [],
+        description: `Initialized ${populationSize} nests with uniform samples inside [${lower}, ${upper}].`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: meta(0, -1, false),
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(best, -1),
+        edges: [],
+        description: `Evaluated every nest; best objective ${bestValue.toFixed(6)}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: meta(0, -1, false),
+    };
+
     for (let generation = 0; generation < generations; generation += 1) {
         const previousBest = [...best];
         const scale = alpha * Math.pow(0.97, generation);
@@ -135,12 +166,47 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             }
         }
+        if (generation === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(best, -1),
+                edges: [],
+                description: `Levy flights complete; replaced hosts whose objective improved, best ${bestValue.toFixed(6)}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: meta(0, -1, false),
+            };
+        }
         for (let i = 0; i < populationSize; i += 1) {
             if (random() >= discovery) continue;
             nests[i] = Array.from({ length: dimension }, () => lower + random() * (upper - lower));
             values[i] = objective(nests[i]!);
         }
-        const changed = best.findIndex((value, k) => Math.abs(value - (previousBest[k] ?? 0)) > 1e-12);
+        if (generation === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(best, -1),
+                edges: [],
+                description: `Abandoned a ${(discovery * 100).toFixed(0)}% fraction of nests and rebuilt them at random.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: meta(0, -1, false),
+            };
+        }
+        const changed = best.findIndex(
+            (value, k) => Math.abs(value - (previousBest[k] ?? 0)) > 1e-12,
+        );
+        if (generation === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(best, changed),
+                edges: [],
+                description: `Recorded the best objective seen so far: ${bestValue.toFixed(6)}.`,
+                codeLineNumber: 6,
+                layout: "array",
+                meta: meta(0, changed, false),
+            };
+        }
         yield {
             stepNumber: step++,
             entities: makeBars(best, changed),
@@ -152,6 +218,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     }
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(best, -1),
+        edges: [],
+        description: `Final best objective recorded: ${bestValue.toFixed(8)}.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: meta(generations, -1, false),
+    };
     yield {
         stepNumber: step,
         entities: makeBars(best, -1),

@@ -71,9 +71,18 @@ function makeBars(best: number[], changed: number): VisualEntity[] {
 /** The firefly algorithm generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as FireflyInput | null) ?? {};
-    const dimension = typeof task.dimension === "number" && task.dimension >= 1 ? Math.min(4, Math.floor(task.dimension)) : 2;
-    const populationSize = typeof task.population === "number" && task.population >= 2 ? Math.min(40, Math.floor(task.population)) : 12;
-    const generations = typeof task.generations === "number" && task.generations >= 1 ? Math.min(400, Math.floor(task.generations)) : 80;
+    const dimension =
+        typeof task.dimension === "number" && task.dimension >= 1
+            ? Math.min(4, Math.floor(task.dimension))
+            : 2;
+    const populationSize =
+        typeof task.population === "number" && task.population >= 2
+            ? Math.min(40, Math.floor(task.population))
+            : 12;
+    const generations =
+        typeof task.generations === "number" && task.generations >= 1
+            ? Math.min(400, Math.floor(task.generations))
+            : 80;
     const alpha = typeof task.alpha === "number" && task.alpha >= 0 ? task.alpha : 0.4;
     const beta = typeof task.beta === "number" && task.beta >= 0 ? task.beta : 1;
     const gamma = typeof task.gamma === "number" && task.gamma >= 0 ? task.gamma : 0.05;
@@ -113,9 +122,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: meta(0, -1, false),
     };
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(best, -1),
+        edges: [],
+        description: `Evaluated the objective of all ${populationSize} fireflies; brightest ${bestValue.toFixed(6)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: meta(0, -1, false),
+    };
+
     for (let generation = 0; generation < generations; generation += 1) {
         const previousBest = [...best];
         const walk = alpha * Math.pow(0.94, generation);
+        if (generation === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(best, -1),
+                edges: [],
+                description: `Pair loop: compare each firefly with every brighter one.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: meta(0, -1, false),
+            };
+        }
         for (let i = 0; i < populationSize; i += 1) {
             for (let j = 0; j < populationSize; j += 1) {
                 if ((values[j] ?? Infinity) >= (values[i] ?? Infinity)) continue;
@@ -128,8 +158,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 for (let k = 0; k < dimension; k += 1) {
                     const current = positions[i]![k] ?? 0;
                     const target = positions[j]![k] ?? 0;
-                    positions[i]![k] = Math.max(lower, Math.min(upper,
-                        current + attraction * (target - current) + walk * (random() - 0.5)));
+                    positions[i]![k] = Math.max(
+                        lower,
+                        Math.min(
+                            upper,
+                            current + attraction * (target - current) + walk * (random() - 0.5),
+                        ),
+                    );
                 }
             }
             values[i] = objective(positions[i]!);
@@ -138,13 +173,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 best = [...positions[i]!];
             }
         }
-        const changed = best.findIndex((value, k) => Math.abs(value - (previousBest[k] ?? 0)) > 1e-12);
+        const changed = best.findIndex(
+            (value, k) => Math.abs(value - (previousBest[k] ?? 0)) > 1e-12,
+        );
+        if (generation === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(best, changed),
+                edges: [],
+                description: `Attraction beta * exp(-gamma r^2) computed for every brighter pair with beta = ${beta}, gamma = ${gamma}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: meta(0, changed, false),
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(best, changed),
+                edges: [],
+                description: `Moved each firefly toward brighter neighbours plus a random walk of size ${walk.toFixed(4)}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: meta(0, changed, false),
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(best, changed),
+                edges: [],
+                description: `Clamped positions to the bounds and reevaluated every objective.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: meta(0, changed, false),
+            };
+        }
         yield {
             stepNumber: step++,
             entities: makeBars(best, changed),
             edges: [],
             description: `Generation ${generation + 1}: brightest firefly has objective ${bestValue.toFixed(6)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 6,
             layout: "array",
             meta: meta(generation + 1, changed, false),
         };

@@ -68,7 +68,8 @@ function offDiagonalNorm(a: number[][]): number {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { matrix?: number[][]; sweeps?: number; tolerance?: number } | null) ?? {};
+    const task =
+        (input as { matrix?: number[][]; sweeps?: number; tolerance?: number } | null) ?? {};
     const raw = Array.isArray(task.matrix) ? task.matrix : [];
     const source: number[][] =
         raw.length > 0
@@ -94,22 +95,96 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Jacobi diagonalization of a ${n} by ${n} symmetric matrix; off-diagonal norm ${offDiagonalNorm(a).toExponential(2)}.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: n, cols: n, n, matrix: flatten(a), vectors: flatten(v), eigenvalues: a.map((row, i) => row[i] ?? 0), offNorm: offDiagonalNorm(a), sweeps: 0 },
+        meta: {
+            rows: n,
+            cols: n,
+            n,
+            matrix: flatten(a),
+            vectors: flatten(v),
+            eigenvalues: a.map((row, i) => row[i] ?? 0),
+            offNorm: offDiagonalNorm(a),
+            sweeps: 0,
+        },
     };
     step += 1;
 
     let converged = false;
+    let shownPair = false;
+    let shownRotation = false;
+    let shownVectors = false;
     for (let sweep = 0; sweep < maxSweeps && !converged; sweep += 1) {
+        if (sweep === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeCells(a, -1, -1, false),
+                edges: [],
+                description: `Sweep loop: repeat until the off-diagonal norm drops below ${tolerance}.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: {
+                    rows: n,
+                    cols: n,
+                    n,
+                    matrix: flatten(a),
+                    vectors: flatten(v),
+                    eigenvalues: a.map((row, i) => row[i] ?? 0),
+                    offNorm: offDiagonalNorm(a),
+                    sweeps: 0,
+                },
+            };
+        }
         for (let p = 0; p < n - 1; p += 1) {
             for (let q = p + 1; q < n; q += 1) {
                 const apq = a[p]?.[q] ?? 0;
                 if (Math.abs(apq) < 1e-15) {
                     continue;
                 }
+                if (!shownPair) {
+                    shownPair = true;
+                    yield {
+                        stepNumber: step++,
+                        entities: makeCells(a, p, q, false),
+                        edges: [],
+                        description: `Pair (${p}, ${q}) selected with off-diagonal entry ${apq.toFixed(6)}.`,
+                        codeLineNumber: 2,
+                        layout: "grid",
+                        meta: {
+                            rows: n,
+                            cols: n,
+                            n,
+                            matrix: flatten(a),
+                            vectors: flatten(v),
+                            eigenvalues: a.map((row, i) => row[i] ?? 0),
+                            offNorm: offDiagonalNorm(a),
+                            sweeps: sweep + 1,
+                        },
+                    };
+                }
                 const theta = ((a[q]?.[q] ?? 0) - (a[p]?.[p] ?? 0)) / (2 * apq);
                 const t = (theta >= 0 ? 1 : -1) / (Math.abs(theta) + Math.sqrt(1 + theta * theta));
                 const c = 1 / Math.sqrt(1 + t * t);
                 const s = t * c;
+                if (!shownRotation) {
+                    shownRotation = true;
+                    yield {
+                        stepNumber: step++,
+                        entities: makeCells(a, p, q, false),
+                        edges: [],
+                        description: `Rotation with c = ${c.toFixed(4)}, s = ${s.toFixed(4)} zeroes A[${p}][${q}].`,
+                        codeLineNumber: 3,
+                        layout: "grid",
+                        meta: {
+                            rows: n,
+                            cols: n,
+                            n,
+                            matrix: flatten(a),
+                            vectors: flatten(v),
+                            eigenvalues: a.map((row, i) => row[i] ?? 0),
+                            offNorm: offDiagonalNorm(a),
+                            sweeps: sweep + 1,
+                        },
+                    };
+                }
 
                 for (let k = 0; k < n; k += 1) {
                     if (k === p || k === q) continue;
@@ -136,12 +211,62 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     description: `Sweep ${sweep + 1}: rotated rows ${p} and ${q} to zero their off-diagonal entry; off-norm ${offDiagonalNorm(a).toExponential(2)}.`,
                     codeLineNumber: 4,
                     layout: "grid",
-                    meta: { rows: n, cols: n, n, matrix: flatten(a), vectors: flatten(v), eigenvalues: a.map((row, i) => row[i] ?? 0), offNorm: offDiagonalNorm(a), sweeps: sweep + 1 },
+                    meta: {
+                        rows: n,
+                        cols: n,
+                        n,
+                        matrix: flatten(a),
+                        vectors: flatten(v),
+                        eigenvalues: a.map((row, i) => row[i] ?? 0),
+                        offNorm: offDiagonalNorm(a),
+                        sweeps: sweep + 1,
+                    },
                 };
                 step += 1;
+                if (!shownVectors) {
+                    shownVectors = true;
+                    yield {
+                        stepNumber: step++,
+                        entities: makeCells(a, p, q, false),
+                        edges: [],
+                        description: `Applied the same rotation to columns ${p} and ${q} of V.`,
+                        codeLineNumber: 5,
+                        layout: "grid",
+                        meta: {
+                            rows: n,
+                            cols: n,
+                            n,
+                            matrix: flatten(a),
+                            vectors: flatten(v),
+                            eigenvalues: a.map((row, i) => row[i] ?? 0),
+                            offNorm: offDiagonalNorm(a),
+                            sweeps: sweep + 1,
+                        },
+                    };
+                }
             }
         }
         converged = offDiagonalNorm(a) < tolerance;
+        if (sweep === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeCells(a, -1, -1, false),
+                edges: [],
+                description: `After sweep 1 the remaining off-diagonal norm is ${offDiagonalNorm(a).toExponential(2)}.`,
+                codeLineNumber: 6,
+                layout: "grid",
+                meta: {
+                    rows: n,
+                    cols: n,
+                    n,
+                    matrix: flatten(a),
+                    vectors: flatten(v),
+                    eigenvalues: a.map((row, i) => row[i] ?? 0),
+                    offNorm: offDiagonalNorm(a),
+                    sweeps: 1,
+                },
+            };
+        }
     }
 
     yield {
@@ -153,7 +278,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : `Stopped before full convergence; remaining off-diagonal norm ${offDiagonalNorm(a).toExponential(2)}.`,
         codeLineNumber: 7,
         layout: "grid",
-        meta: { rows: n, cols: n, n, matrix: flatten(a), vectors: flatten(v), eigenvalues: a.map((row, i) => row[i] ?? 0), offNorm: offDiagonalNorm(a), sweeps: step - 1, converged },
+        meta: {
+            rows: n,
+            cols: n,
+            n,
+            matrix: flatten(a),
+            vectors: flatten(v),
+            eigenvalues: a.map((row, i) => row[i] ?? 0),
+            offNorm: offDiagonalNorm(a),
+            sweeps: step - 1,
+            converged,
+        },
     };
 }
 

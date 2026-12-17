@@ -30,7 +30,8 @@ function determinant(a: number[][]): number {
     let det = 1;
     for (let col = 0; col < n; col += 1) {
         let p = col;
-        for (let r = col + 1; r < n; r += 1) if (Math.abs(m[r]?.[col] ?? 0) > Math.abs(m[p]?.[col] ?? 0)) p = r;
+        for (let r = col + 1; r < n; r += 1)
+            if (Math.abs(m[r]?.[col] ?? 0) > Math.abs(m[p]?.[col] ?? 0)) p = r;
         if (p !== col) {
             const t = m[col] as number[];
             m[col] = m[p] as number[];
@@ -61,7 +62,9 @@ function rng(seed: number): () => number {
 function symmetric(n: number, seed: number): number[][] {
     const random = rng(seed);
     const m = Array.from({ length: n }, () => Array.from({ length: n }, () => random() * 2 - 1));
-    return m.map((row, i) => row.map((value, j) => (value + (m[j]?.[i] ?? 0)) / 2 + (i === j ? n : 0)));
+    return m.map((row, i) =>
+        row.map((value, j) => (value + (m[j]?.[i] ?? 0)) / 2 + (i === j ? n : 0)),
+    );
 }
 
 describe("QR algorithm", () => {
@@ -91,7 +94,7 @@ describe("QR algorithm", () => {
                         let ve = 0;
                         for (let k = 0; k < n; k += 1) {
                             av += (matrix[row]?.[k] ?? 0) * (v[k]?.[col] ?? 0);
-                            ve += (v[row]?.[k] ?? 0) * (k === col ? eigenvalues[k] ?? 0 : 0);
+                            ve += (v[row]?.[k] ?? 0) * (k === col ? (eigenvalues[k] ?? 0) : 0);
                         }
                         expect(av).toBeCloseTo(ve, 4);
                     }

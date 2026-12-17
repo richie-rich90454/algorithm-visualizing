@@ -104,9 +104,32 @@ function checkFrames(frames: VisualFrame[], n: number): void {
 
 describe("Nonnegative least squares", () => {
     const cases: Array<{ a: number[][]; b: number[] }> = [
-        { a: [[1, 1], [1, 2], [1, 3], [1, 4]], b: [1, 2, 2, 3] },
-        { a: [[2, 0], [0, 3], [1, 1]], b: [2, 3, 2] },
-        { a: [[1, 2, 0], [2, 1, 1], [0, 1, 2], [1, 0, 1]], b: [3, 4, 2, 2] },
+        {
+            a: [
+                [1, 1],
+                [1, 2],
+                [1, 3],
+                [1, 4],
+            ],
+            b: [1, 2, 2, 3],
+        },
+        {
+            a: [
+                [2, 0],
+                [0, 3],
+                [1, 1],
+            ],
+            b: [2, 3, 2],
+        },
+        {
+            a: [
+                [1, 2, 0],
+                [2, 1, 1],
+                [0, 1, 2],
+                [1, 0, 1],
+            ],
+            b: [3, 4, 2, 2],
+        },
     ];
 
     it("matches the brute-force optimum on small problems", () => {

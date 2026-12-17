@@ -128,7 +128,13 @@ function makeBars(x: number[]): VisualEntity[] {
 
 /** The MINRES generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { matrix?: number[][]; b?: number[]; iterations?: number; tolerance?: number } | null) ?? {};
+    const task =
+        (input as {
+            matrix?: number[][];
+            b?: number[];
+            iterations?: number;
+            tolerance?: number;
+        } | null) ?? {};
     const raw = Array.isArray(task.matrix) ? task.matrix : [];
     const matrix: number[][] =
         raw.length > 0
@@ -139,7 +145,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                   [0, 1, 2],
               ];
     const n = matrix.length;
-    const b: number[] = Array.isArray(task.b) && task.b.length === n ? task.b.map(Number) : [1, 2, 3].slice(0, n);
+    const b: number[] =
+        Array.isArray(task.b) && task.b.length === n ? task.b.map(Number) : [1, 2, 3].slice(0, n);
     const maxIter = Math.min(n, Math.max(2, Math.floor(Number(task.iterations ?? 5)) || 5));
     const tolerance = typeof task.tolerance === "number" ? task.tolerance : 1e-10;
 
@@ -155,7 +162,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `MINRES on a ${n} by ${n} symmetric system; initial residual norm ${beta0.toExponential(3)}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { n, iteration: 0, residual: beta0, residualHistory: [...history], solution: [...x], converged: beta0 < tolerance },
+        meta: {
+            n,
+            iteration: 0,
+            residual: beta0,
+            residualHistory: [...history],
+            solution: [...x],
+            converged: beta0 < tolerance,
+        },
     };
 
     if (beta0 < tolerance) {
@@ -166,7 +180,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: "The right-hand side is already zero; the solution is the zero vector.",
             codeLineNumber: 7,
             layout: "array",
-            meta: { n, iteration: 0, residual: beta0, residualHistory: [...history], solution: [...x], converged: true },
+            meta: {
+                n,
+                iteration: 0,
+                residual: beta0,
+                residualHistory: [...history],
+                solution: [...x],
+                converged: true,
+            },
         };
         return;
     }
@@ -176,6 +197,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let vPrev = Array.from({ length: n }, () => 0);
     let betaPrev = 0;
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(x),
+        edges: [],
+        description: `First Lanczos vector v1 = r / beta = [${vCur.map((value) => value.toFixed(3)).join(", ")}].`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            n,
+            iteration: 0,
+            residual: beta0,
+            residualHistory: [...history],
+            solution: [...x],
+            converged: false,
+        },
+    };
     let converged = false;
     const colData: Array<{ alpha: number; lower: number; upper: number }> = [];
 
@@ -183,6 +220,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const av = matVec(matrix, vCur);
         const alpha = dot(vCur, av);
         const w = av.map((value, i) => value - alpha * (vCur[i] ?? 0) - betaPrev * (vPrev[i] ?? 0));
+        if (j === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x),
+                edges: [],
+                description: `Built w = A v - alpha v - beta v_prev with alpha = ${alpha.toFixed(4)}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    n,
+                    iteration: 0,
+                    residual: beta0,
+                    residualHistory: [...history],
+                    solution: [...x],
+                    converged: false,
+                },
+            };
+        }
         for (const q of basis) {
             const coeff = dot(q, w);
             for (let i = 0; i < n; i += 1) {
@@ -190,6 +245,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         const betaNext = norm(w);
+        if (j === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x),
+                edges: [],
+                description: `Reorthogonalized w against all ${basis.length} basis vector(s); beta = ${betaNext.toFixed(4)}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    n,
+                    iteration: 0,
+                    residual: beta0,
+                    residualHistory: [...history],
+                    solution: [...x],
+                    converged: false,
+                },
+            };
+        }
 
         // Record this column, then assemble the (j+2) by (j+1) tridiagonal projection.
         colData.push({ alpha, lower: betaPrev, upper: betaNext });
@@ -207,6 +280,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const rhs = Array.from({ length: rows }, () => 0);
         rhs[0] = beta0;
+        if (j === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x),
+                edges: [],
+                description: `Formed the ${rows} by ${cols} tridiagonal projection and its least-squares right-hand side.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: {
+                    n,
+                    iteration: 0,
+                    residual: beta0,
+                    residualHistory: [...history],
+                    solution: [...x],
+                    converged: false,
+                },
+            };
+        }
         const y = leastSquares(tri, rhs);
         x = Array.from({ length: n }, (_, i) =>
             basis.reduce((sum, q, idx) => sum + (q[i] ?? 0) * (y[idx] ?? 0), 0),
@@ -222,9 +313,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Iteration ${j + 1}: minimized residual to ${residual.toExponential(3)} over a ${j + 1}-dimensional Krylov space.`,
             codeLineNumber: 5,
             layout: "array",
-            meta: { n, iteration: j + 1, residual, residualHistory: [...history], solution: [...x], converged: residual < tolerance },
+            meta: {
+                n,
+                iteration: j + 1,
+                residual,
+                residualHistory: [...history],
+                solution: [...x],
+                converged: residual < tolerance,
+            },
         };
         step += 1;
+        if (j === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x),
+                edges: [],
+                description: `Recorded the new residual ${residual.toExponential(3)} and tested it against ${tolerance.toExponential(2)}.`,
+                codeLineNumber: 6,
+                layout: "array",
+                meta: {
+                    n,
+                    iteration: j + 1,
+                    residual,
+                    residualHistory: [...history],
+                    solution: [...x],
+                    converged: residual < tolerance,
+                },
+            };
+        }
 
         if (residual < tolerance) {
             converged = true;
@@ -248,7 +364,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : `Stopped after ${step - 1} iteration(s); final residual ${(history[history.length - 1] ?? 0).toExponential(3)}.`,
         codeLineNumber: 7,
         layout: "array",
-        meta: { n, iteration: step - 1, residual: history[history.length - 1] ?? 0, residualHistory: [...history], solution: [...x], converged },
+        meta: {
+            n,
+            iteration: step - 1,
+            residual: history[history.length - 1] ?? 0,
+            residualHistory: [...history],
+            solution: [...x],
+            converged,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(x),
+        edges: [],
+        description: `Done: reported the iterate with the smallest residual ${(history[history.length - 1] ?? 0).toExponential(3)}.`,
+        codeLineNumber: 8,
+        layout: "array",
+        meta: {
+            n,
+            iteration: step - 1,
+            residual: history[history.length - 1] ?? 0,
+            residualHistory: [...history],
+            solution: [...x],
+            converged,
+            done: true,
+        },
     };
 }
 

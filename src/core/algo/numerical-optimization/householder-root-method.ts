@@ -110,12 +110,55 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step++,
+        entities: makeEntities(coefficients, 0),
+        edges: [],
+        description: `Evaluated f(${x}) = ${residual} and set the current iterate to the start.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { iteration: 0, x, residual, order, converged: false },
+    };
+
     for (let iteration = 1; iteration <= iterations && !converged; iteration += 1) {
         const fjet = polynomialJet(coefficients, x, order);
+        if (iteration === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(coefficients, 0),
+                edges: [],
+                description: `Built the Taylor jet of f at x = ${x} up to order ${order}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { iteration, x, residual, order, converged: false },
+            };
+        }
         const gjet = reciprocalJet(fjet);
+        if (iteration === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(coefficients, 0),
+                edges: [],
+                description: `Inverted the jet to the Taylor series of 1 / f.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: { iteration, x, residual, order, converged: false },
+            };
+        }
         const numerator = (gjet[order - 1] ?? 0) * factorial(order - 1);
         const denominator = (gjet[order] ?? 0) * factorial(order);
         const delta = denominator === 0 ? 0 : (order * numerator) / denominator;
+        if (iteration === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(coefficients, 0),
+                edges: [],
+                description: `Householder step delta = ${order} times the ratio of derivatives of 1/f = ${delta}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: { iteration, x, residual, order, converged: false, delta },
+            };
+        }
         x += delta;
         residual = evalPolynomial(coefficients, x);
         converged = Math.abs(delta) < tolerance || Math.abs(residual) < tolerance;
@@ -127,11 +170,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ),
             edges: [],
             description: `Iteration ${iteration}: order-${order} step moved x to ${x}, residual ${residual}.`,
-            codeLineNumber: converged ? 4 : 3,
+            codeLineNumber: 5,
             layout: "array",
             meta: { iteration, x, residual, order, converged, delta },
         };
         step += 1;
+        if (converged) {
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(coefficients, -1),
+                edges: [],
+                description: `Stop test passed: step or residual is below the tolerance ${tolerance}.`,
+                codeLineNumber: 6,
+                layout: "array",
+                meta: { iteration, x, residual, order, converged, delta },
+            };
+        }
     }
 
     yield {
@@ -141,7 +195,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: converged
             ? `Converged to root x = ${x} with residual ${residual}.`
             : `Stopped after ${iterations} iterations near x = ${x}, residual ${residual}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 7,
         layout: "array",
         meta: { iteration: step - 1, x, residual, order, converged, root: x },
     };

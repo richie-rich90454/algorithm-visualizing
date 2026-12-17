@@ -28,7 +28,9 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 
 /** Multiply a square matrix by a vector. */
 function matVec(matrix: number[][], vector: number[]): number[] {
-    return matrix.map((row) => row.reduce((sum, value, index) => sum + value * (vector[index] ?? 0), 0));
+    return matrix.map((row) =>
+        row.reduce((sum, value, index) => sum + value * (vector[index] ?? 0), 0),
+    );
 }
 
 function dot(left: number[], right: number[]): number {
@@ -57,7 +59,8 @@ function makeBars(vector: number[], state: EntityState): VisualEntity[] {
 
 /** The power iteration generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { A?: number[][]; iterations?: number; tolerance?: number } | null) ?? {};
+    const task =
+        (input as { A?: number[][]; iterations?: number; tolerance?: number } | null) ?? {};
     const A: number[][] =
         Array.isArray(task.A) && task.A.length > 0
             ? task.A.map((row) => (Array.isArray(row) ? [...row] : []))
@@ -70,14 +73,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         typeof task.iterations === "number" && task.iterations >= 1
             ? Math.floor(task.iterations)
             : 50;
-    const tolerance = typeof task.tolerance === "number" && task.tolerance > 0 ? task.tolerance : 1e-10;
+    const tolerance =
+        typeof task.tolerance === "number" && task.tolerance > 0 ? task.tolerance : 1e-10;
 
     let v = normalize(Array.from({ length: n }, (_, index) => index + 1));
     const initialAv = matVec(A, v);
     const initialLambda = dot(v, initialAv) / dot(v, v);
     let eigenvalue = initialLambda;
     let residual = Math.sqrt(
-        initialAv.reduce((sum, value, index) => sum + (value - initialLambda * (v[index] ?? 0)) ** 2, 0),
+        initialAv.reduce(
+            (sum, value, index) => sum + (value - initialLambda * (v[index] ?? 0)) ** 2,
+            0,
+        ),
     );
     let converged = false;
     let used = 0;
@@ -95,23 +102,91 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let iteration = 0; iteration < iterations; iteration += 1) {
+        if (iteration === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(v, "comparing"),
+                edges: [],
+                description: `Iteration loop: starting from the unit vector v = [${v.map((value) => value.toFixed(3)).join(", ")}].`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: { iteration: 0, eigenvalue, residual, vector: [...v], converged: false },
+            };
+        }
         const w = matVec(A, v);
         const newEigenvalue = dot(v, w) / dot(v, v);
+        if (iteration === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(normalize(w), "comparing"),
+                edges: [],
+                description: `Multiplied the matrix by the current vector: A v = [${w.map((value) => value.toFixed(3)).join(", ")}].`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { iteration: 0, eigenvalue, residual, vector: [...v], converged: false },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(normalize(w), "comparing"),
+                edges: [],
+                description: `Rayleigh quotient v dot A v / v dot v = ${newEigenvalue.toFixed(6)}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    iteration: 0,
+                    eigenvalue: newEigenvalue,
+                    residual,
+                    vector: [...v],
+                    converged: false,
+                },
+            };
+        }
         const newV = normalize(w);
+        if (iteration === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(newV, "comparing"),
+                edges: [],
+                description: `Rescaled the product to unit length: v = [${newV.map((value) => value.toFixed(3)).join(", ")}].`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: {
+                    iteration: 0,
+                    eigenvalue: newEigenvalue,
+                    residual,
+                    vector: [...newV],
+                    converged: false,
+                },
+            };
+        }
         const Av = matVec(A, newV);
         residual = Math.sqrt(
-            Av.reduce((sum, value, index) => sum + (value - newEigenvalue * (newV[index] ?? 0)) ** 2, 0),
+            Av.reduce(
+                (sum, value, index) => sum + (value - newEigenvalue * (newV[index] ?? 0)) ** 2,
+                0,
+            ),
         );
         v = newV;
         eigenvalue = newEigenvalue;
         used = iteration + 1;
         converged = residual < tolerance;
+        if (iteration === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(v, converged ? "sorted" : "comparing"),
+                edges: [],
+                description: `Residual norm ||A v - lambda v|| = ${residual.toExponential(2)}.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: { iteration: used, eigenvalue, residual, vector: [...v], converged },
+            };
+        }
         yield {
             stepNumber: step,
             entities: makeBars(v, converged ? "sorted" : "comparing"),
             edges: [],
             description: `Iteration ${used}: eigenvalue estimate ${eigenvalue.toFixed(6)}, residual ${residual.toExponential(2)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 6,
             layout: "array",
             meta: { iteration: used, eigenvalue, residual, vector: [...v], converged },
         };
@@ -125,9 +200,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(v, "sorted"),
         edges: [],
-        description:
-            `Dominant eigenvalue approximated as ${eigenvalue.toFixed(8)} after ${used} iteration(s) with residual ${residual.toExponential(2)}.`,
-        codeLineNumber: 5,
+        description: `Dominant eigenvalue approximated as ${eigenvalue.toFixed(8)} after ${used} iteration(s) with residual ${residual.toExponential(2)}.`,
+        codeLineNumber: 7,
         layout: "array",
         meta: { iteration: used, eigenvalue, residual, vector: [...v], converged },
     };

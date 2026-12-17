@@ -22,7 +22,8 @@ function solve(matrix: number[][], rhs: number[]): number[] {
         for (let row = 0; row < n; row += 1) {
             if (row === col) continue;
             const factor = m[row]![col] ?? 0;
-            for (let c = col; c <= n; c += 1) m[row]![c] = (m[row]![c] ?? 0) - factor * (m[col]![c] ?? 0);
+            for (let c = col; c <= n; c += 1)
+                m[row]![c] = (m[row]![c] ?? 0) - factor * (m[col]![c] ?? 0);
         }
     }
     return m.map((row) => row[n] ?? 0);
@@ -62,8 +63,25 @@ function checkFrames(frames: VisualFrame[], count: number): void {
 describe("Method of Multipliers", () => {
     it("matches the exact Karush-Kuhn-Tucker solution", () => {
         const cases = [
-            { Q: [[4, 1], [1, 3]], c: [0, 0], A: [[1, 1]], b: [1] },
-            { Q: [[2, 0, 0], [0, 5, 0], [0, 0, 3]], c: [1, -2, 0], A: [[1, 1, 1]], b: [2] },
+            {
+                Q: [
+                    [4, 1],
+                    [1, 3],
+                ],
+                c: [0, 0],
+                A: [[1, 1]],
+                b: [1],
+            },
+            {
+                Q: [
+                    [2, 0, 0],
+                    [0, 5, 0],
+                    [0, 0, 3],
+                ],
+                c: [1, -2, 0],
+                A: [[1, 1, 1]],
+                b: [2],
+            },
         ];
         for (const { Q, c, A, b } of cases) {
             const frames = [...mod.run({ Q, c, A, b, rho: 2, iterations: 40, tolerance: 1e-11 })];
@@ -78,7 +96,9 @@ describe("Method of Multipliers", () => {
     it("never increases the constraint residual", () => {
         const frames = [...mod.run(mod.defaultInput as object)];
         for (let i = 1; i < frames.length; i += 1) {
-            expect(Number(frames[i]!.meta["residual"])).toBeLessThanOrEqual(Number(frames[i - 1]!.meta["residual"]) + 1e-9);
+            expect(Number(frames[i]!.meta["residual"])).toBeLessThanOrEqual(
+                Number(frames[i - 1]!.meta["residual"]) + 1e-9,
+            );
         }
     });
 

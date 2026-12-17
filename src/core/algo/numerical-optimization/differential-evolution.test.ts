@@ -47,7 +47,8 @@ function referenceOneGeneration(p: Params): number[][] {
         while (r3 === i || r3 === r1 || r3 === r2) r3 = Math.floor(random() * p.population);
         const jrand = Math.floor(random() * p.dimension);
         const trial = Array.from({ length: p.dimension }, (_, j) => {
-            const donor = population[r1]![j]! + p.scale * (population[r2]![j]! - population[r3]![j]!);
+            const donor =
+                population[r1]![j]! + p.scale * (population[r2]![j]! - population[r3]![j]!);
             return j === jrand || random() < p.crossover ? donor : population[i]![j]!;
         });
         const clamped = trial.map((v) => Math.max(p.lower, Math.min(p.upper, v)));
@@ -83,7 +84,9 @@ describe("differential evolution", () => {
     it("replicates one generation exactly", () => {
         const frames = [...mod.run({ ...input, generations: 1 })];
         checkFrames(frames, input.dimension);
-        const afterOne = frames[1]!.meta["populationFlat"] as number[];
+        const afterOne = frames.find((frame) => frame.meta["generation"] === 1)!.meta[
+            "populationFlat"
+        ] as number[];
         const expected = referenceOneGeneration(input).flat();
         expect(afterOne.length).toBe(expected.length);
         for (let i = 0; i < expected.length; i += 1) {
@@ -111,7 +114,10 @@ describe("differential evolution", () => {
         const random = makeRandom(999);
         let sampleBest = Infinity;
         for (let i = 0; i < 20000; i += 1) {
-            const point = Array.from({ length: input.dimension }, () => input.lower + random() * (input.upper - input.lower));
+            const point = Array.from(
+                { length: input.dimension },
+                () => input.lower + random() * (input.upper - input.lower),
+            );
             sampleBest = Math.min(sampleBest, sphere(point));
         }
         expect(bestValue).toBeLessThanOrEqual(sampleBest + 1e-9);

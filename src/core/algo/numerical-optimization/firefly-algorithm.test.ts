@@ -50,8 +50,13 @@ function referenceGeneration(p: Params): number[][] {
             for (let k = 0; k < p.dimension; k += 1) {
                 const current = positions[i]![k]!;
                 const target = positions[j]![k]!;
-                positions[i]![k] = Math.max(p.lower, Math.min(p.upper,
-                    current + attraction * (target - current) + walk * (random() - 0.5)));
+                positions[i]![k] = Math.max(
+                    p.lower,
+                    Math.min(
+                        p.upper,
+                        current + attraction * (target - current) + walk * (random() - 0.5),
+                    ),
+                );
             }
         }
         values[i] = objective(positions[i]!);
@@ -80,7 +85,9 @@ describe("firefly algorithm", () => {
     it("replicates one generation exactly", () => {
         const frames = [...mod.run({ ...input, generations: 1 })];
         checkFrames(frames, input.dimension);
-        const actual = frames[1]!.meta["populationFlat"] as number[];
+        const actual = frames.find((frame) => frame.meta["generation"] === 1)!.meta[
+            "populationFlat"
+        ] as number[];
         const expected = referenceGeneration(input).flat();
         expect(actual.length).toBe(expected.length);
         for (let i = 0; i < expected.length; i += 1) {
@@ -110,7 +117,10 @@ describe("firefly algorithm", () => {
         const random = makeRandom(999);
         let sampled = Infinity;
         for (let i = 0; i < 20000; i += 1) {
-            const point = Array.from({ length: input.dimension }, () => input.lower + random() * (input.upper - input.lower));
+            const point = Array.from(
+                { length: input.dimension },
+                () => input.lower + random() * (input.upper - input.lower),
+            );
             sampled = Math.min(sampled, objective(point));
         }
         expect(bestValue).toBeLessThanOrEqual(sampled + 1e-12);

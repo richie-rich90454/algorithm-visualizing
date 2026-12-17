@@ -22,7 +22,7 @@ function objective(x: number[]): number {
 function levyStep(random: () => number, scale: number): number {
     const numerator = random() * 2 - 1;
     const denominator = Math.max(1e-6, Math.abs(random() * 2 - 1));
-    return scale * numerator / Math.pow(denominator, 1 / 1.5);
+    return (scale * numerator) / Math.pow(denominator, 1 / 1.5);
 }
 
 interface Params {
@@ -56,7 +56,10 @@ function referenceGeneration(p: Params): number[][] {
     }
     for (let i = 0; i < p.population; i += 1) {
         if (random() >= p.discovery) continue;
-        nests[i] = Array.from({ length: p.dimension }, () => p.lower + random() * (p.upper - p.lower));
+        nests[i] = Array.from(
+            { length: p.dimension },
+            () => p.lower + random() * (p.upper - p.lower),
+        );
         values[i] = objective(nests[i]!);
     }
     return nests;
@@ -83,7 +86,9 @@ describe("cuckoo search", () => {
     it("replicates one generation exactly", () => {
         const frames = [...mod.run({ ...input, generations: 1 })];
         checkFrames(frames, input.dimension);
-        const actual = frames[1]!.meta["populationFlat"] as number[];
+        const actual = frames.find((frame) => frame.meta["generation"] === 1)!.meta[
+            "populationFlat"
+        ] as number[];
         const expected = referenceGeneration(input).flat();
         expect(actual.length).toBe(expected.length);
         for (let i = 0; i < expected.length; i += 1) {
@@ -113,7 +118,10 @@ describe("cuckoo search", () => {
         const random = makeRandom(999);
         let sampled = Infinity;
         for (let i = 0; i < 20000; i += 1) {
-            const point = Array.from({ length: input.dimension }, () => input.lower + random() * (input.upper - input.lower));
+            const point = Array.from(
+                { length: input.dimension },
+                () => input.lower + random() * (input.upper - input.lower),
+            );
             sampled = Math.min(sampled, objective(point));
         }
         expect(bestValue).toBeLessThanOrEqual(sampled + 1e-12);

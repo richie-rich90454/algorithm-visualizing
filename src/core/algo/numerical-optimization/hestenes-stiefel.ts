@@ -28,7 +28,9 @@
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
 function matVec(matrix: number[][], vector: number[]): number[] {
-    return matrix.map((row) => row.reduce((sum, value, index) => sum + value * (vector[index] ?? 0), 0));
+    return matrix.map((row) =>
+        row.reduce((sum, value, index) => sum + value * (vector[index] ?? 0), 0),
+    );
 }
 
 function dot(left: number[], right: number[]): number {
@@ -52,7 +54,13 @@ function makeBars(vector: number[], state: EntityState): VisualEntity[] {
 
 /** Minimize a quadratic by the Hestenes-Stiefel conjugate gradient recurrence. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { A?: number[][]; b?: number[]; iterations?: number; tolerance?: number } | null) ?? {};
+    const task =
+        (input as {
+            A?: number[][];
+            b?: number[];
+            iterations?: number;
+            tolerance?: number;
+        } | null) ?? {};
     const A: number[][] =
         Array.isArray(task.A) && task.A.length > 0
             ? task.A.map((row) => (Array.isArray(row) ? [...row] : []))
@@ -62,8 +70,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
               ];
     const b: number[] = Array.isArray(task.b) && task.b.length === A.length ? [...task.b] : [1, 2];
     const iterations =
-        typeof task.iterations === "number" && task.iterations >= 1 ? Math.floor(task.iterations) : A.length + 4;
-    const tolerance = typeof task.tolerance === "number" && task.tolerance > 0 ? task.tolerance : 1e-11;
+        typeof task.iterations === "number" && task.iterations >= 1
+            ? Math.floor(task.iterations)
+            : A.length + 4;
+    const tolerance =
+        typeof task.tolerance === "number" && task.tolerance > 0 ? task.tolerance : 1e-11;
 
     const n = A.length;
     let x: number[] = Array.from({ length: n }, () => 0);
@@ -72,7 +83,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let used = 0;
     let converged = false;
 
-    const objective = (vector: number[]): number => 0.5 * dot(vector, matVec(A, vector)) - dot(b, vector);
+    const objective = (vector: number[]): number =>
+        0.5 * dot(vector, matVec(A, vector)) - dot(b, vector);
     let currentObjective = objective(x);
 
     let step = 0;
@@ -83,17 +95,75 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Minimizing a ${n}-dimensional quadratic with the Hestenes-Stiefel conjugate gradient method.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { iteration: 0, f: currentObjective, gradientNorm: Math.sqrt(dot(gradient, gradient)), converged: false, solution: [...x] },
+        meta: {
+            iteration: 0,
+            f: currentObjective,
+            gradientNorm: Math.sqrt(dot(gradient, gradient)),
+            converged: false,
+            solution: [...x],
+        },
     };
     step += 1;
 
     for (let iteration = 0; iteration < iterations && !converged; iteration += 1) {
+        if (iteration === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, "comparing"),
+                edges: [],
+                description: `Iteration loop: start with direction -g and gradient norm ${Math.sqrt(dot(gradient, gradient)).toExponential(2)}.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: {
+                    iteration: 0,
+                    f: currentObjective,
+                    gradientNorm: Math.sqrt(dot(gradient, gradient)),
+                    converged: false,
+                    beta: 0,
+                    solution: [...x],
+                },
+            };
+        }
         const Ad = matVec(A, direction);
         const curvature = dot(direction, Ad);
         if (!Number.isFinite(curvature) || Math.abs(curvature) < 1e-18) {
             break;
         }
         const alpha = -dot(gradient, direction) / curvature;
+        if (iteration === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, "comparing"),
+                edges: [],
+                description: `Curvature d dot A d = ${curvature.toFixed(6)}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    iteration: 0,
+                    f: currentObjective,
+                    gradientNorm: Math.sqrt(dot(gradient, gradient)),
+                    converged: false,
+                    beta: 0,
+                    solution: [...x],
+                },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, "comparing"),
+                edges: [],
+                description: `Exact line step alpha = ${alpha.toFixed(6)}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    iteration: 0,
+                    f: currentObjective,
+                    gradientNorm: Math.sqrt(dot(gradient, gradient)),
+                    converged: false,
+                    beta: 0,
+                    solution: [...x],
+                },
+            };
+        }
         x = x.map((value, index) => value + alpha * (direction[index] ?? 0));
         const nextGradient = matVec(A, x).map((value, index) => value - (b[index] ?? 0));
         const y = nextGradient.map((value, index) => value - (gradient[index] ?? 0));
@@ -115,10 +185,83 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Iteration ${used}: exact line step alpha ${alpha.toFixed(5)} with Hestenes-Stiefel beta ${beta.toFixed(5)}; f = ${currentObjective.toExponential(3)}.`,
             codeLineNumber: 4,
             layout: "array",
-            meta: { iteration: used, f: currentObjective, gradientNorm: Math.sqrt(dot(gradient, gradient)), converged, beta, solution: [...x] },
+            meta: {
+                iteration: used,
+                f: currentObjective,
+                gradientNorm: Math.sqrt(dot(gradient, gradient)),
+                converged,
+                beta,
+                solution: [...x],
+            },
         };
         step += 1;
+        if (iteration === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, converged ? "sorted" : "comparing"),
+                edges: [],
+                description: `Hestenes-Stiefel beta = g dot y / (d dot y) = ${beta.toFixed(6)}.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: {
+                    iteration: used,
+                    f: currentObjective,
+                    gradientNorm: Math.sqrt(dot(gradient, gradient)),
+                    converged,
+                    beta,
+                    solution: [...x],
+                },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, converged ? "sorted" : "comparing"),
+                edges: [],
+                description: `Restart check: beta is reset to zero when consecutive gradients are not orthogonal.`,
+                codeLineNumber: 6,
+                layout: "array",
+                meta: {
+                    iteration: used,
+                    f: currentObjective,
+                    gradientNorm: Math.sqrt(dot(gradient, gradient)),
+                    converged,
+                    beta,
+                    solution: [...x],
+                },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, converged ? "sorted" : "comparing"),
+                edges: [],
+                description: `Formed the next direction -g + ${beta.toFixed(4)} d.`,
+                codeLineNumber: 7,
+                layout: "array",
+                meta: {
+                    iteration: used,
+                    f: currentObjective,
+                    gradientNorm: Math.sqrt(dot(gradient, gradient)),
+                    converged,
+                    beta,
+                    solution: [...x],
+                },
+            };
+        }
     }
+    yield {
+        stepNumber: step++,
+        entities: makeBars(x, "sorted"),
+        edges: [],
+        description: `Next direction ready; residual ${Math.sqrt(dot(gradient, gradient)).toExponential(2)}.`,
+        codeLineNumber: 7,
+        layout: "array",
+        meta: {
+            iteration: used,
+            f: currentObjective,
+            gradientNorm: Math.sqrt(dot(gradient, gradient)),
+            converged,
+            beta: 0,
+            solution: [...x],
+        },
+    };
 
     yield {
         stepNumber: step,
@@ -129,7 +272,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : `Stopped after ${used} iteration(s); objective ${currentObjective.toExponential(3)}.`,
         codeLineNumber: 8,
         layout: "array",
-        meta: { iteration: used, f: currentObjective, gradientNorm: Math.sqrt(dot(gradient, gradient)), converged, solution: [...x] },
+        meta: {
+            iteration: used,
+            f: currentObjective,
+            gradientNorm: Math.sqrt(dot(gradient, gradient)),
+            converged,
+            solution: [...x],
+        },
     };
 }
 

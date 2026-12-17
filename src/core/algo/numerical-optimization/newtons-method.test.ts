@@ -3,11 +3,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import mod, {
-    evaluatePolynomial,
-    newtonSolve,
-    polynomialDerivative,
-} from "./newtons-method";
+import mod, { evaluatePolynomial, newtonSolve, polynomialDerivative } from "./newtons-method";
 import type { VisualFrame } from "@/types";
 
 /** Expand product (x - r_i) into ascending coefficients. */
@@ -56,7 +52,8 @@ describe("Newton's Method", () => {
         for (const x of [-2, 0, 0.5, 3]) {
             const h = 1e-6;
             const finite =
-                (evaluatePolynomial(coefficients, x + h) - evaluatePolynomial(coefficients, x - h)) /
+                (evaluatePolynomial(coefficients, x + h) -
+                    evaluatePolynomial(coefficients, x - h)) /
                 (2 * h);
             expect(evaluatePolynomial(derivative, x)).toBeCloseTo(finite, 5);
         }
@@ -69,7 +66,12 @@ describe("Newton's Method", () => {
             tolerance: number;
             maxIterations: number;
         };
-        const result = newtonSolve(input.coefficients, input.initialGuess, input.tolerance, input.maxIterations);
+        const result = newtonSolve(
+            input.coefficients,
+            input.initialGuess,
+            input.tolerance,
+            input.maxIterations,
+        );
         expect(result.converged).toBe(true);
         expect(result.root).toBeCloseTo(Math.SQRT2, 9);
 

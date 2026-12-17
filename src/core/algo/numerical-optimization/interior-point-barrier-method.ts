@@ -111,6 +111,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     frame += 1;
 
     for (let round = 1; round <= outer; round += 1) {
+        if (round === 1) {
+            yield {
+                stepNumber: frame++,
+                entities: makeBars(x, "comparing"),
+                edges: [],
+                description: `Outer round 1 of ${outer} with barrier parameter t = ${t.toFixed(2)}.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: { x, t, gap: 1 / t, outer: round, iterate: x },
+            };
+        }
         const solution = solveSubproblem(x, t);
         for (const step of solution.steps) {
             x = step;
@@ -125,6 +136,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             };
             frame += 1;
         }
+        if (round === 1) {
+            yield {
+                stepNumber: frame++,
+                entities: makeBars(x, "comparing"),
+                edges: [],
+                description: `Iterate ${x.toFixed(6)} stays strictly inside the boundary x < 2.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: { x, t, gap: 1 / t, outer: round, iterate: x },
+            };
+            yield {
+                stepNumber: frame++,
+                entities: makeBars(x, "sorted"),
+                edges: [],
+                description: `Accepted the subproblem minimizer at x = ${x.toFixed(6)}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: { x, t, gap: 1 / t, outer: round, iterate: x },
+            };
+        }
         yield {
             stepNumber: frame,
             entities: makeBars(x, "sorted"),
@@ -138,6 +169,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         t *= mu;
     }
 
+    yield {
+        stepNumber: frame++,
+        entities: makeBars(x, "sorted"),
+        edges: [],
+        description: `Stopping: gap 1/t = ${(1 / t).toExponential(2)} is small enough.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: { x, t, gap: 1 / t, outer, iterate: x },
+    };
     yield {
         stepNumber: frame,
         entities: makeBars(x, "sorted"),

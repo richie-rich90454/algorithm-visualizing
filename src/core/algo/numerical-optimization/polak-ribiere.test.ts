@@ -84,12 +84,22 @@ describe("Polak-Ribiere Plus conjugate gradient", () => {
         const frames = [...mod.run(mod.defaultInput)];
         const objectives = frames.map((frame) => Number(frame.meta["objective"]));
         for (let i = 1; i < objectives.length; i += 1) {
-            expect(objectives[i] as number).toBeLessThanOrEqual((objectives[i - 1] as number) + 1e-12);
+            expect(objectives[i] as number).toBeLessThanOrEqual(
+                (objectives[i - 1] as number) + 1e-12,
+            );
         }
     });
 
     it("handles a different starting point and target", () => {
-        const input = { targetX: -1, targetY: 0, curvature: 5, startX: 2, startY: 3, tol: 1e-9, maxIter: 50 };
+        const input = {
+            targetX: -1,
+            targetY: 0,
+            curvature: 5,
+            startX: 2,
+            startY: 3,
+            tol: 1e-9,
+            maxIter: 50,
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames);
         const finalMeta = frames[frames.length - 1]?.meta;

@@ -54,8 +54,21 @@ function checkFrames(frames: VisualFrame[], codeLines: number): void {
 describe("Dai-Yuan conjugate gradient", () => {
     it("reaches the Gaussian elimination solution within n iterations", () => {
         const cases: Array<{ matrix: number[][]; vector: number[] }> = [
-            { matrix: [[4, 1], [1, 3]], vector: [1, 2] },
-            { matrix: [[6, 2, 1], [2, 5, 1], [1, 1, 4]], vector: [1, -2, 3] },
+            {
+                matrix: [
+                    [4, 1],
+                    [1, 3],
+                ],
+                vector: [1, 2],
+            },
+            {
+                matrix: [
+                    [6, 2, 1],
+                    [2, 5, 1],
+                    [1, 1, 4],
+                ],
+                vector: [1, -2, 3],
+            },
         ];
         for (const testCase of cases) {
             const frames = [...mod.run({ ...testCase, maxIterations: 12, tolerance: 1e-12 })];

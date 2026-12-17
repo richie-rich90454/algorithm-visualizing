@@ -61,7 +61,13 @@ function objective(x: number, y: number): number {
     return x * x + y * y;
 }
 
-function makeBars(x: number, y: number, value: number, sigma: number, done: boolean): VisualEntity[] {
+function makeBars(
+    x: number,
+    y: number,
+    value: number,
+    sigma: number,
+    done: boolean,
+): VisualEntity[] {
     const values = [x, y, value, sigma];
     return values.map((v, index) => ({
         id: `bar-${index}`,
@@ -73,7 +79,10 @@ function makeBars(x: number, y: number, value: number, sigma: number, done: bool
         y: 0,
         width: 0,
         height: 0,
-        metadata: { index, role: index === 0 ? "x" : index === 1 ? "y" : index === 2 ? "f" : "sigma" },
+        metadata: {
+            index,
+            role: index === 0 ? "x" : index === 1 ? "y" : index === 2 ? "f" : "sigma",
+        },
     }));
 }
 
@@ -82,7 +91,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let x = typeof task.startX === "number" ? task.startX : 3;
     let y = typeof task.startY === "number" ? task.startY : 4;
     let sigma = typeof task.sigma === "number" && task.sigma > 0 ? task.sigma : 1;
-    const generations = typeof task.generations === "number" ? Math.max(1, Math.floor(task.generations)) : 60;
+    const generations =
+        typeof task.generations === "number" ? Math.max(1, Math.floor(task.generations)) : 60;
     const window = typeof task.window === "number" ? Math.max(1, Math.floor(task.window)) : 10;
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 42;
     const rand = mulberry32(seed);
@@ -98,15 +108,84 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Start at (${x.toFixed(3)}, ${y.toFixed(3)}) with objective ${best.toFixed(4)} and step size ${sigma.toFixed(3)}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { generation: 0, x, y, objective: best, sigma, successes: 0, accepted: false, bestObjective: best },
+        meta: {
+            generation: 0,
+            x,
+            y,
+            objective: best,
+            sigma,
+            successes: 0,
+            accepted: false,
+            bestObjective: best,
+        },
     };
     step += 1;
 
     let successes = 0;
     for (let generation = 1; generation <= generations; generation += 1) {
+        if (generation === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, y, best, sigma, false),
+                edges: [],
+                description: `Generation loop: up to ${generations} generations with step size ${sigma.toFixed(3)}.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: {
+                    generation: 0,
+                    x,
+                    y,
+                    objective: best,
+                    sigma,
+                    successes: 0,
+                    accepted: false,
+                    bestObjective: best,
+                },
+            };
+        }
         const childX = x + sigma * normal(rand);
         const childY = y + sigma * normal(rand);
+        if (generation === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(childX, childY, best, sigma, false),
+                edges: [],
+                description: `Sampled an offspring at (${childX.toFixed(4)}, ${childY.toFixed(4)}) = parent + ${sigma.toFixed(3)} times a normal vector.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    generation: 0,
+                    x: childX,
+                    y: childY,
+                    objective: best,
+                    sigma,
+                    successes: 0,
+                    accepted: false,
+                    bestObjective: best,
+                },
+            };
+        }
         const childValue = objective(childX, childY);
+        if (generation === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(childX, childY, best, sigma, false),
+                edges: [],
+                description: `Offspring objective ${childValue.toFixed(5)} against parent best ${best.toFixed(5)}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    generation: 0,
+                    x: childX,
+                    y: childY,
+                    objective: childValue,
+                    sigma,
+                    successes: 0,
+                    accepted: false,
+                    bestObjective: best,
+                },
+            };
+        }
         const accepted = childValue < best;
         if (accepted) {
             x = childX;
@@ -117,7 +196,47 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let adjusted = false;
         if (generation % window === 0) {
             const rate = successes / window;
+            if (generation === window) {
+                yield {
+                    stepNumber: step++,
+                    entities: makeBars(x, y, best, sigma, false),
+                    edges: [],
+                    description: `Window complete: success rate ${rate.toFixed(3)} compared with one fifth.`,
+                    codeLineNumber: 5,
+                    layout: "array",
+                    meta: {
+                        generation,
+                        x,
+                        y,
+                        objective: best,
+                        sigma,
+                        successes,
+                        accepted,
+                        bestObjective: best,
+                    },
+                };
+            }
             sigma = rate > 0.2 ? sigma / 0.85 : sigma * 0.85;
+            if (generation === window) {
+                yield {
+                    stepNumber: step++,
+                    entities: makeBars(x, y, best, sigma, false),
+                    edges: [],
+                    description: `${rate > 0.2 ? "Increased" : "Reduced"} sigma to ${sigma.toFixed(4)} by the one-fifth rule.`,
+                    codeLineNumber: 6,
+                    layout: "array",
+                    meta: {
+                        generation,
+                        x,
+                        y,
+                        objective: best,
+                        sigma,
+                        successes,
+                        accepted,
+                        bestObjective: best,
+                    },
+                };
+            }
             successes = 0;
             adjusted = true;
         }
@@ -128,7 +247,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Generation ${generation}: ${accepted ? "accepted" : "rejected"} offspring${adjusted ? ", step size adjusted by the one-fifth rule" : ""}; best ${best.toFixed(5)}.`,
             codeLineNumber: adjusted ? 7 : 4,
             layout: "array",
-            meta: { generation, x, y, objective: best, sigma, successes, accepted, bestObjective: best },
+            meta: {
+                generation,
+                x,
+                y,
+                objective: best,
+                sigma,
+                successes,
+                accepted,
+                bestObjective: best,
+            },
         };
         step += 1;
     }
@@ -140,7 +268,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `After ${generations} generations the best point is (${x.toFixed(4)}, ${y.toFixed(4)}) with objective ${best.toExponential(3)}.`,
         codeLineNumber: 8,
         layout: "array",
-        meta: { generation: generations, x, y, objective: best, sigma, bestObjective: best, improved: best < initialBest },
+        meta: {
+            generation: generations,
+            x,
+            y,
+            objective: best,
+            sigma,
+            bestObjective: best,
+            improved: best < initialBest,
+        },
     };
 }
 

@@ -138,8 +138,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                   [1, 4],
               ];
     const rawB = Array.isArray(task.vector) ? task.vector : [];
-    const b: number[] =
-        rawB.length > 0 ? rawB.map((v) => Number(v)) : [1, 2, 2, 3];
+    const b: number[] = rawB.length > 0 ? rawB.map((v) => Number(v)) : [1, 2, 2, 3];
     const n = a[0]?.length ?? 0;
     const x = Array.from({ length: n }, () => 0);
     let passive: number[] = [];
@@ -171,8 +170,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    let shownNegative = false;
+    let shownRemoved = false;
+    let shownNoShorten = false;
     while (active.length > 0 && iteration < 4 * n + 4) {
         const w = gradient(a, residual(a, b, x));
+        if (iteration === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, passive, entering),
+                edges: [],
+                description: `Gradient of half the squared residual: [${w.map((v) => v.toFixed(3)).join(", ")}].`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: {
+                    n,
+                    x: x.slice(),
+                    passive: passive.slice(),
+                    active: active.slice(),
+                    objective: objective(),
+                    iteration,
+                },
+            };
+        }
         let best = -1;
         let bestValue = TOL;
         for (const index of active) {
@@ -187,9 +207,48 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         passive.push(best);
         active = active.filter((index) => index !== best);
         iteration += 1;
+        const firstOuter = iteration === 1;
+        if (firstOuter) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, passive, entering),
+                edges: [],
+                description: `Chose active variable ${best} with the largest positive gradient ${bestValue.toFixed(4)}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    n,
+                    x: x.slice(),
+                    passive: passive.slice(),
+                    active: active.slice(),
+                    objective: objective(),
+                    iteration,
+                    entering,
+                },
+            };
+        }
 
         for (let inner = 0; inner < n + 2; inner += 1) {
             const s = passiveSolve(a, b, passive);
+            if (firstOuter && inner === 0) {
+                yield {
+                    stepNumber: step++,
+                    entities: makeBars(x, passive, entering),
+                    edges: [],
+                    description: `Solved least squares on the passive set: [${s.map((v) => v.toFixed(3)).join(", ")}].`,
+                    codeLineNumber: 3,
+                    layout: "array",
+                    meta: {
+                        n,
+                        x: x.slice(),
+                        passive: passive.slice(),
+                        active: active.slice(),
+                        objective: objective(),
+                        iteration,
+                        entering,
+                    },
+                };
+            }
             let hasNegative = false;
             for (const value of s) {
                 if (value < -TOL) {
@@ -197,10 +256,70 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     break;
                 }
             }
+            if (firstOuter && inner === 0) {
+                yield {
+                    stepNumber: step++,
+                    entities: makeBars(x, passive, entering),
+                    edges: [],
+                    description: hasNegative
+                        ? `Some component is negative, so the step will be shortened to stay feasible.`
+                        : `All components are nonnegative, so no step shortening is needed.`,
+                    codeLineNumber: 5,
+                    layout: "array",
+                    meta: {
+                        n,
+                        x: x.slice(),
+                        passive: passive.slice(),
+                        active: active.slice(),
+                        objective: objective(),
+                        iteration,
+                        entering,
+                    },
+                };
+            }
+            if (!hasNegative && firstOuter && inner === 0) {
+                yield {
+                    stepNumber: step++,
+                    entities: makeBars(x, passive, entering),
+                    edges: [],
+                    description: `No solution component is negative; the unconstrained solution is feasible.`,
+                    codeLineNumber: 4,
+                    layout: "array",
+                    meta: {
+                        n,
+                        x: x.slice(),
+                        passive: passive.slice(),
+                        active: active.slice(),
+                        objective: objective(),
+                        iteration,
+                        entering,
+                    },
+                };
+            }
             if (!hasNegative) {
                 for (let k = 0; k < passive.length; k += 1) x[passive[k]!] = s[k] ?? 0;
                 for (const index of active) x[index] = 0;
                 break;
+            }
+            if (!shownNegative) {
+                shownNegative = true;
+                yield {
+                    stepNumber: step++,
+                    entities: makeBars(x, passive, entering),
+                    edges: [],
+                    description: `The unconstrained solution has a negative component, so a feasible step limit is needed.`,
+                    codeLineNumber: 4,
+                    layout: "array",
+                    meta: {
+                        n,
+                        x: x.slice(),
+                        passive: passive.slice(),
+                        active: active.slice(),
+                        objective: objective(),
+                        iteration,
+                        entering,
+                    },
+                };
             }
             let alpha = Infinity;
             for (let k = 0; k < passive.length; k += 1) {
@@ -220,12 +339,52 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             const removed = passive.filter((idx) => (x[idx] ?? 0) <= TOL);
             if (removed.length === 0) {
+                if (!shownNoShorten) {
+                    shownNoShorten = true;
+                    yield {
+                        stepNumber: step++,
+                        entities: makeBars(x, passive, entering),
+                        edges: [],
+                        description: `No variable reached zero; no step shortening was needed.`,
+                        codeLineNumber: 5,
+                        layout: "array",
+                        meta: {
+                            n,
+                            x: x.slice(),
+                            passive: passive.slice(),
+                            active: active.slice(),
+                            objective: objective(),
+                            iteration,
+                            entering,
+                        },
+                    };
+                }
                 for (let k = 0; k < passive.length; k += 1) x[passive[k]!] = s[k] ?? 0;
                 break;
             }
             passive = passive.filter((idx) => !removed.includes(idx));
             active = active.concat(removed).sort((p, q) => p - q);
             for (const idx of removed) x[idx] = 0;
+            if (!shownRemoved) {
+                shownRemoved = true;
+                yield {
+                    stepNumber: step++,
+                    entities: makeBars(x, passive, entering),
+                    edges: [],
+                    description: `Shortened the step by alpha = ${alpha.toFixed(4)} and returned variable(s) ${removed.join(", ")} to the active set.`,
+                    codeLineNumber: 5,
+                    layout: "array",
+                    meta: {
+                        n,
+                        x: x.slice(),
+                        passive: passive.slice(),
+                        active: active.slice(),
+                        objective: objective(),
+                        iteration,
+                        entering,
+                    },
+                };
+            }
         }
 
         yield {
@@ -233,7 +392,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(x, passive, entering),
             edges: [],
             description: `Iteration ${iteration}: bring variable ${entering} into the passive set; ${passive.length} variables may be positive.`,
-            codeLineNumber: 2,
+            codeLineNumber: 6,
             layout: "array",
             meta: {
                 n,
@@ -254,6 +413,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: [],
         description: `Optimal nonnegative solution found with objective ${objective().toExponential(3)} after ${iteration} variable entrance(s).`,
         codeLineNumber: 7,
+        layout: "array",
+        meta: {
+            n,
+            x: x.slice(),
+            passive: passive.slice(),
+            active: active.slice(),
+            objective: objective(),
+            iteration,
+        },
+    };
+    yield {
+        stepNumber: step + 1,
+        entities: makeBars(x, passive, -1),
+        edges: [],
+        description: `Done: reported the nonnegative minimizer [${x.map((v) => v.toFixed(3)).join(", ")}] and its objective.`,
+        codeLineNumber: 8,
         layout: "array",
         meta: {
             n,

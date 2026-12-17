@@ -34,17 +34,24 @@ function makeFunction(kind: FnKind): { f: (x: number) => number; root: number } 
         return { f: (x) => Math.cos(x) - x, root: 0.7390851332151607 };
     }
     if (kind === "exponential") {
-        return { f: (x) => Math.exp(x) - 3 * x, root: 0.6190612867369350 };
+        return { f: (x) => Math.exp(x) - 3 * x, root: 0.619061286736935 };
     }
     return { f: (x) => x * x * x - x - 2, root: 1.5213797068045676 };
 }
 
-function buildEntities(a: number, fa: number, b: number, fb: number, c: number | null): VisualEntity[] {
+function buildEntities(
+    a: number,
+    fa: number,
+    b: number,
+    fb: number,
+    c: number | null,
+): VisualEntity[] {
     const entries: Array<{ id: string; label: string; value: number; state: EntityState }> = [
         { id: "a", label: `a=${a.toFixed(4)}`, value: a, state: "pivot" },
         { id: "b", label: `b=${b.toFixed(4)}`, value: b, state: "pivot" },
     ];
-    if (c !== null) entries.push({ id: "c", label: `c=${c.toFixed(4)}`, value: c, state: "active" });
+    if (c !== null)
+        entries.push({ id: "c", label: `c=${c.toFixed(4)}`, value: c, state: "active" });
     return entries.map((e) => ({
         id: `bar-${e.id}`,
         type: "bar" as const,
@@ -60,14 +67,16 @@ function buildEntities(a: number, fa: number, b: number, fb: number, c: number |
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        kind?: FnKind;
-        a?: number;
-        b?: number;
-        iterations?: number;
-        tolerance?: number;
-    } | null) ?? {};
-    const kind: FnKind = task.kind === "cosine" || task.kind === "exponential" ? task.kind : "cubic";
+    const task =
+        (input as {
+            kind?: FnKind;
+            a?: number;
+            b?: number;
+            iterations?: number;
+            tolerance?: number;
+        } | null) ?? {};
+    const kind: FnKind =
+        task.kind === "cosine" || task.kind === "exponential" ? task.kind : "cubic";
     const { f } = makeFunction(kind);
     let a = typeof task.a === "number" ? task.a : 1;
     let b = typeof task.b === "number" ? task.b : 2;
@@ -91,10 +100,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { kind, a, b, fa, fb, phase: "start", validBracket },
     };
 
+    yield {
+        stepNumber: step++,
+        entities: buildEntities(a, fa, b, fb, null),
+        edges: [],
+        description: `Evaluated the endpoints: f(${a}) = ${fa.toFixed(6)}, f(${b}) = ${fb.toFixed(6)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { kind, a, b, fa, fb, phase: "start", validBracket },
+    };
+
     if (validBracket) {
         for (let i = 0; i < iterations; i += 1) {
             const denominator = fb - fa;
             const c = Math.abs(denominator) < 1e-15 ? (a + b) / 2 : (a * fb - b * fa) / denominator;
+            if (i === 0) {
+                yield {
+                    stepNumber: step++,
+                    entities: buildEntities(a, fa, b, fb, c),
+                    edges: [],
+                    description: `False-position estimate ${c.toFixed(8)} from the secant of the endpoints.`,
+                    codeLineNumber: 2,
+                    layout: "array",
+                    meta: { kind, a, b, fa, fb, c, iteration: 0, phase: "iterate" },
+                };
+            }
             const fc = f(c);
 
             if (fa * fc > 0) {
@@ -114,6 +144,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 layout: "array",
                 meta: { kind, a, b, fa, fb, c, fc, iteration: i + 1, phase: "iterate" },
             };
+            if (i === 0) {
+                yield {
+                    stepNumber: step++,
+                    entities: buildEntities(a, fa, b, fb, c),
+                    edges: [],
+                    description: `Evaluated f at the estimate: f(${c.toFixed(6)}) = ${fc.toFixed(6)}.`,
+                    codeLineNumber: 4,
+                    layout: "array",
+                    meta: { kind, a, b, fa, fb, c, fc, iteration: i + 1, phase: "iterate" },
+                };
+                yield {
+                    stepNumber: step++,
+                    entities: buildEntities(a, fa, b, fb, c),
+                    edges: [],
+                    description: `Replaced the stale endpoint and rescaled its stored value; bracket [${a.toFixed(4)}, ${b.toFixed(4)}].`,
+                    codeLineNumber: 5,
+                    layout: "array",
+                    meta: { kind, a, b, fa, fb, c, fc, iteration: i + 1, phase: "iterate" },
+                };
+            }
 
             if (Math.abs(fc) < tolerance || Math.abs(b - a) < tolerance) break;
         }

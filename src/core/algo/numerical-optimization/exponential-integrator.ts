@@ -138,16 +138,87 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    const expFactor = Math.exp(lambda * h);
+    const phi1 = Math.abs(lambda * h) < 1e-12 ? h : (Math.exp(lambda * h) - 1) / lambda;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(values, -1),
+        edges: [],
+        description: `Precomputed exp(lambda h) = ${expFactor.toFixed(6)} and phi1(lambda h) = ${phi1.toFixed(6)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { lambda, h, steps, mode, values: [...values], reference: [...reference], error: 0 },
+    };
+
     for (let i = 0; i < steps; i += 1) {
+        if (i === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(values, -1),
+                edges: [],
+                description: `Froze the nonlinearity at the current value y = ${y.toFixed(6)}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    lambda,
+                    h,
+                    mode,
+                    active: -1,
+                    values: [...values],
+                    reference: [...reference],
+                    current: y,
+                    error: 0,
+                },
+            };
+        }
         y = exponentialStep(y, lambda, h, forcing, mode);
         values.push(y);
         const error = Math.abs(y - (reference[i + 1] as number));
+        if (i === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(values, i),
+                edges: [],
+                description: `Updated y to exp(lambda h) y + h phi1 N(y) = ${y.toFixed(7)}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    lambda,
+                    h,
+                    mode,
+                    active: i,
+                    values: [...values],
+                    reference: [...reference],
+                    current: y,
+                    error,
+                },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(values, i),
+                edges: [],
+                description: `Recorded y and compared with the fine RK4 reference ${(reference[i + 1] as number).toFixed(7)}: error ${error.toExponential(2)}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: {
+                    lambda,
+                    h,
+                    mode,
+                    active: i,
+                    values: [...values],
+                    reference: [...reference],
+                    current: y,
+                    referenceValue: reference[i + 1] as number,
+                    error,
+                },
+            };
+        }
         yield {
             stepNumber: step,
             entities: makeBars(values, i),
             edges: [],
             description: `Step ${i + 1}: y=${y.toFixed(7)}, fine RK4 reference ${(reference[i + 1] as number).toFixed(7)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 5,
             layout: "array",
             meta: {
                 lambda,
@@ -166,11 +237,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const finalError = Math.abs((values[steps] as number) - (reference[steps] as number));
     yield {
+        stepNumber: step++,
+        entities: makeBars(values, -1),
+        edges: [],
+        description: `Last step reached: final value ${(values[steps] as number).toFixed(8)}, error ${finalError.toExponential(3)}.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: {
+            lambda,
+            h,
+            steps,
+            mode,
+            values: [...values],
+            reference: [...reference],
+            finalValue: values[steps] as number,
+            finalError,
+        },
+    };
+    yield {
         stepNumber: step,
         entities: makeBars(values, -1),
         edges: [],
         description: `Final value ${(values[steps] as number).toFixed(8)}, error ${finalError.toExponential(3)} against the fine reference.`,
-        codeLineNumber: 5,
+        codeLineNumber: 7,
         layout: "array",
         meta: {
             lambda,

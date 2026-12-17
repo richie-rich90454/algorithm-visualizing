@@ -99,12 +99,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as LMInput | null) ?? {};
     const xs = Array.isArray(task.xs) && task.xs.length > 0 ? task.xs : [0, 0.5, 1, 1.5, 2];
     const aTrue = typeof task.aTrue === "number" ? task.aTrue : 0.6;
-    const iterations = typeof task.iterations === "number" ? Math.max(1, Math.min(40, Math.floor(task.iterations))) : 12;
+    const iterations =
+        typeof task.iterations === "number"
+            ? Math.max(1, Math.min(40, Math.floor(task.iterations)))
+            : 12;
     let lambda = typeof task.lambda === "number" && task.lambda > 0 ? task.lambda : 0.01;
     const ys = xs.map((x) => Math.exp(aTrue * x));
 
     let a = 0;
-    const cost = (p: number): number => xs.reduce((s, x, i) => s + residual(p, x, ys[i] ?? 0) ** 2, 0);
+    const cost = (p: number): number =>
+        xs.reduce((s, x, i) => s + residual(p, x, ys[i] ?? 0) ** 2, 0);
     const residuals = (p: number): number[] => xs.map((x, i) => residual(p, x, ys[i] ?? 0));
 
     let currentCost = cost(a);
@@ -121,7 +125,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Fit y = exp(a x) to ${xs.length} points generated with a = ${aTrue}; start a = ${a}, cost ${currentCost.toExponential(3)}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { xs, ys, aTrue, a, cost: currentCost, lambda, params: [...params], costs: [...costs], lambdas: [...lambdas], accepted },
+        meta: {
+            xs,
+            ys,
+            aTrue,
+            a,
+            cost: currentCost,
+            lambda,
+            params: [...params],
+            costs: [...costs],
+            lambdas: [...lambdas],
+            accepted,
+        },
     };
 
     for (let iter = 0; iter < iterations; iter += 1) {
@@ -133,11 +148,97 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let jtr = 0;
         for (let i = 0; i < J.length; i += 1) jtr += J[i]! * r[i]!;
 
+        if (iter === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(r, true),
+                edges: [],
+                description: `Built the Jacobian J and residual vector r (${J.length} entries).`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: {
+                    xs,
+                    ys,
+                    aTrue,
+                    a,
+                    cost: currentCost,
+                    lambda,
+                    params: [...params],
+                    costs: [...costs],
+                    lambdas: [...lambdas],
+                    accepted: true,
+                },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(r, true),
+                edges: [],
+                description: `Formed J^T J = ${jtj.toFixed(4)} and J^T r = ${jtr.toFixed(4)}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    xs,
+                    ys,
+                    aTrue,
+                    a,
+                    cost: currentCost,
+                    lambda,
+                    params: [...params],
+                    costs: [...costs],
+                    lambdas: [...lambdas],
+                    accepted: true,
+                },
+            };
+        }
         // Damped normal equation in one parameter: (jtj + lambda * jtj) delta = -jtr.
         const solved = solve([[jtj * (1 + lambda)]], [-jtr]);
         const delta = solved?.[0] ?? 0;
+        if (iter === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(r, true),
+                edges: [],
+                description: `Solved the damped normal equation for delta = ${delta.toFixed(6)}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    xs,
+                    ys,
+                    aTrue,
+                    a,
+                    cost: currentCost,
+                    lambda,
+                    params: [...params],
+                    costs: [...costs],
+                    lambdas: [...lambdas],
+                    accepted: true,
+                },
+            };
+        }
         const candidate = a + delta;
         const candidateCost = cost(candidate);
+        if (iter === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(residuals(candidate), true),
+                edges: [],
+                description: `Candidate a = ${candidate.toFixed(6)} with cost ${candidateCost.toExponential(3)}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: {
+                    xs,
+                    ys,
+                    aTrue,
+                    a: candidate,
+                    cost: candidateCost,
+                    lambda,
+                    params: [...params],
+                    costs: [...costs],
+                    lambdas: [...lambdas],
+                    accepted: true,
+                },
+            };
+        }
 
         if (candidateCost < currentCost) {
             a = candidate;
@@ -162,7 +263,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 : `Iteration ${iter + 1}: step rejected, a stays ${a.toFixed(6)}, lambda grows to ${lambda.toExponential(2)}.`,
             codeLineNumber: accepted ? 5 : 6,
             layout: "array",
-            meta: { xs, ys, aTrue, a, cost: currentCost, lambda, params: [...params], costs: [...costs], lambdas: [...lambdas], accepted },
+            meta: {
+                xs,
+                ys,
+                aTrue,
+                a,
+                cost: currentCost,
+                lambda,
+                params: [...params],
+                costs: [...costs],
+                lambdas: [...lambdas],
+                accepted,
+            },
         };
     }
 
@@ -173,7 +285,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Converged to a = ${a.toFixed(8)} (true ${aTrue}) with cost ${currentCost.toExponential(3)} after ${iterations} iteration(s).`,
         codeLineNumber: 7,
         layout: "array",
-        meta: { xs, ys, aTrue, a, cost: currentCost, lambda, params: [...params], costs: [...costs], lambdas: [...lambdas], accepted: true, finalError: Math.abs(a - aTrue) },
+        meta: {
+            xs,
+            ys,
+            aTrue,
+            a,
+            cost: currentCost,
+            lambda,
+            params: [...params],
+            costs: [...costs],
+            lambdas: [...lambdas],
+            accepted: true,
+            finalError: Math.abs(a - aTrue),
+        },
     };
 }
 

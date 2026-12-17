@@ -113,49 +113,156 @@ function makePoints(trace: number[][], best: number[]): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { func?: ObjectiveName; start?: number[]; step?: number; iterations?: number; tolerance?: number } | null
-    ) ?? {};
+    const task =
+        (input as {
+            func?: ObjectiveName;
+            start?: number[];
+            step?: number;
+            iterations?: number;
+            tolerance?: number;
+        } | null) ?? {};
     const name: ObjectiveName =
-        task.func && ["quadratic", "sphere", "rosenbrock"].includes(task.func) ? task.func : "quadratic";
+        task.func && ["quadratic", "sphere", "rosenbrock"].includes(task.func)
+            ? task.func
+            : "quadratic";
     const start = Array.isArray(task.start) && task.start.length >= 2 ? [...task.start] : [0, 0];
     const initialStep = typeof task.step === "number" && task.step > 0 ? task.step : 1;
     const iterations = Math.min(200, Math.max(1, Math.floor(Number(task.iterations ?? 80)) || 80));
-    const tolerance = typeof task.tolerance === "number" && task.tolerance > 0 ? task.tolerance : 1e-4;
+    const tolerance =
+        typeof task.tolerance === "number" && task.tolerance > 0 ? task.tolerance : 1e-4;
     const f = (p: number[]): number => objective(name, p[0] ?? 0, p[1] ?? 0);
     const result = hookeJeeves(f, start, initialStep, iterations, tolerance);
     const values = result.trace.map((p) => f(p));
 
+    let step = 0;
     yield {
-        stepNumber: 0,
+        stepNumber: step++,
         entities: makePoints([result.trace[0] as number[]], result.trace[0] as number[]),
         edges: [],
         description: `Hooke-Jeeves minimizing ${name} from (${start[0]}, ${start[1]}) with initial step ${initialStep}.`,
         codeLineNumber: 0,
         layout: "point",
-        meta: { iterations, iteration: 0, best: [...(result.trace[0] as number[])], value: values[0] ?? 0, step: result.steps[0] ?? initialStep, history: values },
+        meta: {
+            iterations,
+            iteration: 0,
+            best: [...(result.trace[0] as number[])],
+            value: values[0] ?? 0,
+            step: result.steps[0] ?? initialStep,
+            history: values,
+        },
     };
 
+    let shownProbe = false;
+    let shownPattern = false;
+    let shownHalve = false;
     for (let i = 1; i < result.trace.length; i += 1) {
+        if (!shownProbe) {
+            shownProbe = true;
+            yield {
+                stepNumber: step++,
+                entities: makePoints(result.trace.slice(0, i + 1), result.best),
+                edges: [],
+                description: `Probed each coordinate by plus and minus the step ${(result.steps[i - 1] ?? 0).toFixed(4)} from the base point.`,
+                codeLineNumber: 1,
+                layout: "point",
+                meta: {
+                    iterations,
+                    iteration: i,
+                    best: [...(result.trace[i] as number[])],
+                    value: values[i] ?? 0,
+                    step: result.steps[i] ?? 0,
+                    history: values,
+                },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makePoints(result.trace.slice(0, i + 1), result.best),
+                edges: [],
+                description: `Accepted any probe that lowered the objective.`,
+                codeLineNumber: 2,
+                layout: "point",
+                meta: {
+                    iterations,
+                    iteration: i,
+                    best: [...(result.trace[i] as number[])],
+                    value: values[i] ?? 0,
+                    step: result.steps[i] ?? 0,
+                    history: values,
+                },
+            };
+        }
+        const improved = result.steps[i] === result.steps[i - 1];
+        if (improved && !shownPattern) {
+            shownPattern = true;
+            yield {
+                stepNumber: step++,
+                entities: makePoints(result.trace.slice(0, i + 1), result.best),
+                edges: [],
+                description: `The probe improved the point, so a pattern move extrapolated from the base point.`,
+                codeLineNumber: 3,
+                layout: "point",
+                meta: {
+                    iterations,
+                    iteration: i,
+                    best: [...(result.trace[i] as number[])],
+                    value: values[i] ?? 0,
+                    step: result.steps[i] ?? 0,
+                    history: values,
+                },
+            };
+        }
+        if (!improved && !shownHalve) {
+            shownHalve = true;
+            yield {
+                stepNumber: step++,
+                entities: makePoints(result.trace.slice(0, i + 1), result.best),
+                edges: [],
+                description: `No probe improved the point, so the step length was halved to ${(result.steps[i] ?? 0).toFixed(4)}.`,
+                codeLineNumber: 5,
+                layout: "point",
+                meta: {
+                    iterations,
+                    iteration: i,
+                    best: [...(result.trace[i] as number[])],
+                    value: values[i] ?? 0,
+                    step: result.steps[i] ?? 0,
+                    history: values,
+                },
+            };
+        }
         yield {
-            stepNumber: i,
+            stepNumber: step++,
             entities: makePoints(result.trace.slice(0, i + 1), result.best),
             edges: [],
             description: `Iteration ${i}: base point (${(result.trace[i]?.[0] ?? 0).toFixed(4)}, ${(result.trace[i]?.[1] ?? 0).toFixed(4)}), objective ${(values[i] ?? 0).toFixed(6)}, step ${(result.steps[i] ?? 0).toFixed(4)}.`,
             codeLineNumber: result.steps[i] !== result.steps[i - 1] ? 6 : 4,
             layout: "point",
-            meta: { iterations, iteration: i, best: [...(result.trace[i] as number[])], value: values[i] ?? 0, step: result.steps[i] ?? 0, history: values },
+            meta: {
+                iterations,
+                iteration: i,
+                best: [...(result.trace[i] as number[])],
+                value: values[i] ?? 0,
+                step: result.steps[i] ?? 0,
+                history: values,
+            },
         };
     }
 
     yield {
-        stepNumber: result.trace.length,
+        stepNumber: step,
         entities: makePoints(result.trace, result.best),
         edges: [],
         description: `Converged to (${result.best[0]?.toFixed(5)}, ${result.best[1]?.toFixed(5)}) with objective ${result.value.toFixed(8)} and step ${result.step.toExponential(2)}.`,
         codeLineNumber: 7,
         layout: "point",
-        meta: { iterations, iteration: result.trace.length - 1, best: result.best, value: result.value, step: result.step, history: values },
+        meta: {
+            iterations,
+            iteration: result.trace.length - 1,
+            best: result.best,
+            value: result.value,
+            step: result.step,
+            history: values,
+        },
     };
 }
 

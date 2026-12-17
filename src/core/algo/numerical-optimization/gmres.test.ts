@@ -29,10 +29,15 @@ describe("GMRES", () => {
         };
         for (let trial = 0; trial < 40; trial += 1) {
             const n = 3;
-            const raw = Array.from({ length: n }, () => Array.from({ length: n }, () => (rand() % 9) - 4));
+            const raw = Array.from({ length: n }, () =>
+                Array.from({ length: n }, () => (rand() % 9) - 4),
+            );
             const a = Array.from({ length: n }, (_, i) =>
-                Array.from({ length: n }, (_, j) =>
-                    raw[i]!.reduce((sum, v, k) => sum + v * (raw[j]![k] ?? 0), 0) + (i === j ? n : 0),
+                Array.from(
+                    { length: n },
+                    (_, j) =>
+                        raw[i]!.reduce((sum, v, k) => sum + v * (raw[j]![k] ?? 0), 0) +
+                        (i === j ? n : 0),
                 ),
             );
             const b = Array.from({ length: n }, () => (rand() % 11) - 5);
@@ -50,11 +55,17 @@ describe("GMRES", () => {
     });
 
     it("has a non-increasing residual across iterations", () => {
-        const a = [[4, 1, 1], [1, 3, 0], [1, 0, 2]];
+        const a = [
+            [4, 1, 1],
+            [1, 3, 0],
+            [1, 0, 2],
+        ];
         const b = [6, 4, 5];
         const result = gmres(a, b, 3);
         for (let i = 1; i < result.history.length; i += 1) {
-            expect(result.history[i]!.residual).toBeLessThanOrEqual(result.history[i - 1]!.residual + 1e-10);
+            expect(result.history[i]!.residual).toBeLessThanOrEqual(
+                result.history[i - 1]!.residual + 1e-10,
+            );
         }
         const frames = [...mod.run({ matrix: a, vector: b, iterations: 3 })];
         checkFrames(frames, 3);

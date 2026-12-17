@@ -35,7 +35,13 @@ function pickLeast(candidates: number[], loads: number[]): number {
     return best;
 }
 
-function assign(state: BalancerState, request: Request, servers: number, capacity: number, cacheSize: number): number {
+function assign(
+    state: BalancerState,
+    request: Request,
+    servers: number,
+    capacity: number,
+    cacheSize: number,
+): number {
     const local: number[] = [];
     for (let index = 0; index < servers; index += 1) {
         const cached = state.caches[index] ?? [];
@@ -43,22 +49,35 @@ function assign(state: BalancerState, request: Request, servers: number, capacit
             local.push(index);
         }
     }
-    const chosen = local.length > 0
-        ? pickLeast(local, state.loads)
-        : pickLeast(Array.from({ length: servers }, (_, i) => i), state.loads);
+    const chosen =
+        local.length > 0
+            ? pickLeast(local, state.loads)
+            : pickLeast(
+                  Array.from({ length: servers }, (_, i) => i),
+                  state.loads,
+              );
     state.loads[chosen] = (state.loads[chosen] ?? 0) + 1;
     const cache = state.caches[chosen] ?? [];
-    state.caches[chosen] = [request.doc, ...cache.filter((doc) => doc !== request.doc)].slice(0, cacheSize);
+    state.caches[chosen] = [request.doc, ...cache.filter((doc) => doc !== request.doc)].slice(
+        0,
+        cacheSize,
+    );
     return chosen;
 }
 
-function makeCells(state: BalancerState, servers: number, cacheSize: number, chosen: number): VisualEntity[] {
+function makeCells(
+    state: BalancerState,
+    servers: number,
+    cacheSize: number,
+    chosen: number,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let row = 0; row < servers; row += 1) {
         const cache = state.caches[row] ?? [];
         for (let col = 0; col < cacheSize; col += 1) {
             const doc = cache[col];
-            const stateName: EntityState = row === chosen ? "active" : doc === undefined ? "idle" : "sorted";
+            const stateName: EntityState =
+                row === chosen ? "active" : doc === undefined ? "idle" : "sorted";
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell",
@@ -77,15 +96,25 @@ function makeCells(state: BalancerState, servers: number, cacheSize: number, cho
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { servers?: number; capacity?: number; cacheSize?: number; requests?: Request[] } | null) ?? {};
+    const task =
+        (input as {
+            servers?: number;
+            capacity?: number;
+            cacheSize?: number;
+            requests?: Request[];
+        } | null) ?? {};
     const servers = Math.max(1, typeof task.servers === "number" ? task.servers : 3);
     const capacity = Math.max(1, typeof task.capacity === "number" ? task.capacity : 4);
     const cacheSize = Math.max(1, typeof task.cacheSize === "number" ? task.cacheSize : 2);
     const requests: Request[] = Array.isArray(task.requests)
         ? task.requests
         : [
-            { id: "r1", doc: "A" }, { id: "r2", doc: "B" }, { id: "r3", doc: "A" },
-            { id: "r4", doc: "C" }, { id: "r5", doc: "B" }, { id: "r6", doc: "A" },
+              { id: "r1", doc: "A" },
+              { id: "r2", doc: "B" },
+              { id: "r3", doc: "A" },
+              { id: "r4", doc: "C" },
+              { id: "r5", doc: "B" },
+              { id: "r6", doc: "A" },
           ];
     const state: BalancerState = {
         loads: Array.from({ length: servers }, () => 0),
@@ -103,19 +132,100 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { ...base, phase: "init", loads: state.loads, assignments: [] },
     };
     const assignments: number[] = [];
+    let step = 1;
+    let shownCached = false;
     for (let i = 0; i < requests.length; i += 1) {
         const request = requests[i];
         if (!request) {
             continue;
         }
+        if (i === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeCells(state, servers, cacheSize, -1),
+                edges: [],
+                description: `Request loop: ${requests.length} document requests, capacity ${capacity} per server.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: {
+                    ...base,
+                    phase: "request",
+                    request: request.id,
+                    loads: [...state.loads],
+                    caches: state.caches.map((cache) => [...cache]),
+                    assignments: [],
+                },
+            };
+        }
+        const cachedCandidates = state.caches
+            .map((cache, server) =>
+                cache.includes(request.doc) && (state.loads[server] ?? 0) < capacity ? server : -1,
+            )
+            .filter((server) => server >= 0);
+        if (i === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeCells(state, servers, cacheSize, -1),
+                edges: [],
+                description: `Servers caching ${request.doc} and below capacity: [${cachedCandidates.join(", ")}].`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: {
+                    ...base,
+                    phase: "request",
+                    request: request.id,
+                    loads: [...state.loads],
+                    caches: state.caches.map((cache) => [...cache]),
+                    assignments: [],
+                },
+            };
+        }
         const chosen = assign(state, request, servers, capacity, cacheSize);
         assignments.push(chosen);
+        if (cachedCandidates.length > 0 && !shownCached) {
+            shownCached = true;
+            yield {
+                stepNumber: step++,
+                entities: makeCells(state, servers, cacheSize, chosen),
+                edges: [],
+                description: `Chose the least loaded cached candidate: server ${chosen}.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: {
+                    ...base,
+                    phase: "assign",
+                    request: request.id,
+                    chosen,
+                    loads: [...state.loads],
+                    caches: state.caches.map((cache) => [...cache]),
+                    assignments: [...assignments],
+                },
+            };
+        } else if (cachedCandidates.length === 0 && i === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeCells(state, servers, cacheSize, chosen),
+                edges: [],
+                description: `No cached candidate qualified; chose the least loaded server ${chosen} overall.`,
+                codeLineNumber: 4,
+                layout: "grid",
+                meta: {
+                    ...base,
+                    phase: "assign",
+                    request: request.id,
+                    chosen,
+                    loads: [...state.loads],
+                    caches: state.caches.map((cache) => [...cache]),
+                    assignments: [...assignments],
+                },
+            };
+        }
         yield {
-            stepNumber: i + 1,
+            stepNumber: step++,
             entities: makeCells(state, servers, cacheSize, chosen),
             edges: [],
             description: `Request ${request.id} for ${request.doc} routed to server ${chosen}; loads [${state.loads}].`,
-            codeLineNumber: 4,
+            codeLineNumber: 5,
             layout: "grid",
             meta: {
                 ...base,
@@ -130,7 +240,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     }
     yield {
-        stepNumber: requests.length + 1,
+        stepNumber: step++,
+        entities: makeCells(state, servers, cacheSize, -1),
+        edges: [],
+        description: `Every cache held at most ${cacheSize} document(s) throughout by LRU eviction.`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: { ...base, phase: "done", loads: state.loads, caches: state.caches, assignments },
+    };
+    yield {
+        stepNumber: step,
         entities: makeCells(state, servers, cacheSize, -1),
         edges: [],
         description: `Assigned ${requests.length} request(s); final loads [${state.loads}].`,
@@ -174,8 +293,12 @@ const module: AlgorithmModule = {
         capacity: 4,
         cacheSize: 2,
         requests: [
-            { id: "r1", doc: "A" }, { id: "r2", doc: "B" }, { id: "r3", doc: "A" },
-            { id: "r4", doc: "C" }, { id: "r5", doc: "B" }, { id: "r6", doc: "A" },
+            { id: "r1", doc: "A" },
+            { id: "r2", doc: "B" },
+            { id: "r3", doc: "A" },
+            { id: "r4", doc: "C" },
+            { id: "r5", doc: "B" },
+            { id: "r6", doc: "A" },
         ],
     },
     visualType: "grid",

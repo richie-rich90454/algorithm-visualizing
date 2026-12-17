@@ -74,7 +74,12 @@ function overlaps(a: SFile, lo: number, hi: number): boolean {
 }
 
 /** Compact one overflowing level, then recurse into the level above it. */
-export function compactLevel(levels: Levels, index: number, threshold: number, fileSize: number): Levels {
+export function compactLevel(
+    levels: Levels,
+    index: number,
+    threshold: number,
+    fileSize: number,
+): Levels {
     const next: Levels = levels.map((level) => level.slice());
     if (index >= next.length) return next;
     const files = next[index] ?? [];
@@ -116,11 +121,18 @@ export function compactLevel(levels: Levels, index: number, threshold: number, f
 }
 
 /** Build the level structure from a write stream. */
-export function buildLevels(writes: { key: number; value: number }[], threshold: number, fileSize: number): Levels {
+export function buildLevels(
+    writes: { key: number; value: number }[],
+    threshold: number,
+    fileSize: number,
+): Levels {
     let levels: Levels = [[]];
     writes.forEach((write, seq) => {
         const withSeq = levels.map((level) => level.slice());
-        withSeq[0] = [...(withSeq[0] ?? []), makeFile([{ key: write.key, value: write.value, seq }])];
+        withSeq[0] = [
+            ...(withSeq[0] ?? []),
+            makeFile([{ key: write.key, value: write.value, seq }]),
+        ];
         levels = compactLevel(withSeq, 0, threshold, fileSize);
     });
     return levels;
@@ -138,7 +150,11 @@ export function lookup(levels: Levels, key: number): number | undefined {
 }
 
 /** Check the structural invariants a leveled store must maintain. */
-export function checkInvariants(levels: Levels): { sorted: boolean; disjoint: boolean; unique: boolean } {
+export function checkInvariants(levels: Levels): {
+    sorted: boolean;
+    disjoint: boolean;
+    unique: boolean;
+} {
     const seen = new Set<number>();
     let sorted = true;
     let disjoint = true;
@@ -189,14 +205,28 @@ function makeBars(levels: Levels, lastMerged: Set<number>): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { writes?: Array<{ key: number; value: number }>; threshold?: number; fileSize?: number } | null) ?? {};
-    const writes = Array.isArray(task.writes) && task.writes.length > 0
-        ? task.writes.map((w) => ({ key: Math.floor(Number(w?.key) || 0), value: Math.floor(Number(w?.value) || 0) }))
-        : [
-            { key: 5, value: 10 }, { key: 2, value: 20 }, { key: 9, value: 30 },
-            { key: 1, value: 40 }, { key: 7, value: 50 }, { key: 3, value: 60 },
-            { key: 5, value: 70 }, { key: 8, value: 80 },
-        ];
+    const task =
+        (input as {
+            writes?: Array<{ key: number; value: number }>;
+            threshold?: number;
+            fileSize?: number;
+        } | null) ?? {};
+    const writes =
+        Array.isArray(task.writes) && task.writes.length > 0
+            ? task.writes.map((w) => ({
+                  key: Math.floor(Number(w?.key) || 0),
+                  value: Math.floor(Number(w?.value) || 0),
+              }))
+            : [
+                  { key: 5, value: 10 },
+                  { key: 2, value: 20 },
+                  { key: 9, value: 30 },
+                  { key: 1, value: 40 },
+                  { key: 7, value: 50 },
+                  { key: 3, value: 60 },
+                  { key: 5, value: 70 },
+                  { key: 8, value: 80 },
+              ];
     const threshold = Math.max(1, Math.floor(Number(task.threshold ?? 2)) || 2);
     const fileSize = Math.max(1, Math.floor(Number(task.fileSize ?? 2)) || 2);
 
@@ -214,14 +244,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     stepNumber += 1;
 
+    let compactions = 0;
     for (let i = 0; i < writes.length; i += 1) {
         const write = writes[i]!;
         const withWrite = levels.map((level) => level.slice());
-        withWrite[0] = [...(withWrite[0] ?? []), makeFile([{ key: write.key, value: write.value, seq: i }])];
+        withWrite[0] = [
+            ...(withWrite[0] ?? []),
+            makeFile([{ key: write.key, value: write.value, seq: i }]),
+        ];
+        if ((withWrite[0] ?? []).length > threshold) {
+            compactions += 1;
+        }
         levels = compactLevel(withWrite, 0, threshold, fileSize);
         const all: Array<{ entry: Entry; level: number }> = [];
         levels.forEach((level, index) => {
-            for (const file of level) for (const entry of file.entries) all.push({ entry, level: index });
+            for (const file of level)
+                for (const entry of file.entries) all.push({ entry, level: index });
         });
         all.sort((a, b) => a.entry.key - b.entry.key);
         yield {
@@ -244,15 +282,67 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const invariants = checkInvariants(levels);
     const all: Array<{ entry: Entry; level: number }> = [];
     levels.forEach((level, index) => {
-        for (const file of level) for (const entry of file.entries) all.push({ entry, level: index });
+        for (const file of level)
+            for (const entry of file.entries) all.push({ entry, level: index });
     });
     all.sort((a, b) => a.entry.key - b.entry.key);
+    const summaryMeta = {
+        keys: all.map((x) => x.entry.key),
+        values: all.map((x) => x.entry.value),
+        levels: all.map((x) => x.level),
+        fileCounts: levels.map((level) => level.length),
+    };
+    yield {
+        stepNumber: stepNumber++,
+        entities: makeBars(levels, new Set()),
+        edges: [],
+        description: `Level 0 overflowed ${compactions} time(s), past the threshold of ${threshold} table(s).`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { ...summaryMeta },
+    };
+    yield {
+        stepNumber: stepNumber++,
+        entities: makeBars(levels, new Set()),
+        edges: [],
+        description: `Each overflow selected the overlapping tables from the next level.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { ...summaryMeta },
+    };
+    yield {
+        stepNumber: stepNumber++,
+        entities: makeBars(levels, new Set()),
+        edges: [],
+        description: `Merged the selected tables keeping the newest version of each key.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { ...summaryMeta },
+    };
+    yield {
+        stepNumber: stepNumber++,
+        entities: makeBars(levels, new Set()),
+        edges: [],
+        description: `Split each merged run into sorted tables of at most ${fileSize} entries.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { ...summaryMeta },
+    };
+    yield {
+        stepNumber: stepNumber++,
+        entities: makeBars(levels, new Set()),
+        edges: [],
+        description: `Placed the tables in the next level and compacted that level in turn.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: { ...summaryMeta },
+    };
     yield {
         stepNumber: stepNumber,
         entities: makeBars(levels, new Set()),
         edges: [],
         description: `Compaction finished with ${levels.length} level(s); sorted ${invariants.sorted}, disjoint ${invariants.disjoint}, unique ${invariants.unique}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 7,
         layout: "array",
         meta: {
             keys: all.map((x) => x.entry.key),
@@ -298,9 +388,14 @@ const module: AlgorithmModule = {
     complexity: { time: "O(w log w)", space: "O(w)" },
     defaultInput: {
         writes: [
-            { key: 5, value: 10 }, { key: 2, value: 20 }, { key: 9, value: 30 },
-            { key: 1, value: 40 }, { key: 7, value: 50 }, { key: 3, value: 60 },
-            { key: 5, value: 70 }, { key: 8, value: 80 },
+            { key: 5, value: 10 },
+            { key: 2, value: 20 },
+            { key: 9, value: 30 },
+            { key: 1, value: 40 },
+            { key: 7, value: 50 },
+            { key: 3, value: 60 },
+            { key: 5, value: 70 },
+            { key: 8, value: 80 },
         ],
         threshold: 2,
         fileSize: 2,

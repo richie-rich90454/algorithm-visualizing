@@ -97,10 +97,13 @@ function residual(matrix: number[][], rhs: number[], x: number[]): number {
 
 /** The Jacobi iteration generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { a?: number[][]; b?: number[]; iterations?: number } | null
-    ) ?? {};
-    const matrix = Array.isArray(task.a) ? task.a.map((row) => [...row]) : [[4, 1], [1, 3]];
+    const task = (input as { a?: number[][]; b?: number[]; iterations?: number } | null) ?? {};
+    const matrix = Array.isArray(task.a)
+        ? task.a.map((row) => [...row])
+        : [
+              [4, 1],
+              [1, 3],
+          ];
     const rhs = Array.isArray(task.b) ? [...task.b] : [1, 2];
     const iterations =
         typeof task.iterations === "number" ? Math.max(1, Math.floor(task.iterations)) : 20;
@@ -122,6 +125,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let converged = false;
     let used = 0;
     for (let iteration = 0; iteration < iterations; iteration += 1) {
+        if (iteration === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeCells(matrix, rhs, x),
+                edges: [],
+                description: `Sweep loop: repeat Jacobi updates for up to ${iterations} sweeps.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: {
+                    rows: n,
+                    cols,
+                    iteration: 0,
+                    residual: residual(matrix, rhs, x),
+                    solution: [...x],
+                },
+            };
+        }
         const next = new Array<number>(n).fill(0);
         let valid = true;
         for (let i = 0; i < n; i += 1) {
@@ -141,9 +161,58 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (!valid || next.some((value) => !Number.isFinite(value))) {
             break;
         }
+        if (iteration === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeCells(matrix, rhs, x),
+                edges: [],
+                description: `Every off-diagonal term used the previous iterate, never the values being written.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: {
+                    rows: n,
+                    cols,
+                    iteration: 0,
+                    residual: residual(matrix, rhs, x),
+                    solution: [...x],
+                },
+            };
+        }
         used = iteration + 1;
         x = next;
         converged = residual(matrix, rhs, x) < 1e-12;
+        if (iteration === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeCells(matrix, rhs, x, new Set(x.map((_, i) => i))),
+                edges: [],
+                description: `Replaced the whole iterate at once with the freshly computed values.`,
+                codeLineNumber: 4,
+                layout: "grid",
+                meta: {
+                    rows: n,
+                    cols,
+                    iteration: used,
+                    residual: residual(matrix, rhs, x),
+                    solution: [...x],
+                },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeCells(matrix, rhs, x, new Set(x.map((_, i) => i))),
+                edges: [],
+                description: `Stop check: max residual ${residual(matrix, rhs, x).toExponential(2)} against 1e-12.`,
+                codeLineNumber: 5,
+                layout: "grid",
+                meta: {
+                    rows: n,
+                    cols,
+                    iteration: used,
+                    residual: residual(matrix, rhs, x),
+                    solution: [...x],
+                },
+            };
+        }
         yield {
             stepNumber: step,
             entities: makeCells(matrix, rhs, x, new Set(x.map((_, i) => i))),
@@ -151,7 +220,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Iteration ${used}: every unknown is updated from the previous iterate.`,
             codeLineNumber: 2,
             layout: "grid",
-            meta: { rows: n, cols, iteration: used, residual: residual(matrix, rhs, x), solution: [...x] },
+            meta: {
+                rows: n,
+                cols,
+                iteration: used,
+                residual: residual(matrix, rhs, x),
+                solution: [...x],
+            },
         };
         step += 1;
         if (converged) {
@@ -207,7 +282,14 @@ const module: AlgorithmModule = {
     name: "Jacobi Iteration",
     category: "numerical-optimization",
     complexity: { time: "O(iterations * n^2)", space: "O(n^2)" },
-    defaultInput: { a: [[4, 1], [1, 3]], b: [1, 2], iterations: 20 },
+    defaultInput: {
+        a: [
+            [4, 1],
+            [1, 3],
+        ],
+        b: [1, 2],
+        iterations: 20,
+    },
     visualType: "grid",
     run,
     pseudocode: [

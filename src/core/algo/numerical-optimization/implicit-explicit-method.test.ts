@@ -34,15 +34,21 @@ describe("IMEX Euler", () => {
             y = imexStep(y, -3, h, 0, 2, "constant");
         }
         expect(y).toBeCloseTo(constantForcingExact(-3, 1, 2, 40 * h), 2);
-        const coarse = [...mod.run({ lambda: -3, h: 0.1, steps: 20, amplitude: 2, forcingMode: "constant" })];
-        const fine = [...mod.run({ lambda: -3, h: 0.05, steps: 40, amplitude: 2, forcingMode: "constant" })];
+        const coarse = [
+            ...mod.run({ lambda: -3, h: 0.1, steps: 20, amplitude: 2, forcingMode: "constant" }),
+        ];
+        const fine = [
+            ...mod.run({ lambda: -3, h: 0.05, steps: 40, amplitude: 2, forcingMode: "constant" }),
+        ];
         const coarseError = Number(coarse.at(-1)?.meta["finalError"]);
         const fineError = Number(fine.at(-1)?.meta["finalError"]);
         expect(fineError).toBeLessThan(coarseError);
     });
 
     it("stays stable under a large stiff coefficient with oscillatory forcing", () => {
-        const frames = [...mod.run({ ...(mod.defaultInput as Record<string, unknown>), lambda: -80, h: 0.2 })];
+        const frames = [
+            ...mod.run({ ...(mod.defaultInput as Record<string, unknown>), lambda: -80, h: 0.2 }),
+        ];
         checkFrames(frames);
         const final = frames[frames.length - 1]?.meta;
         expect(final?.["stable"]).toBe(true);

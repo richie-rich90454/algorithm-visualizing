@@ -94,10 +94,19 @@ function residual(matrix: number[][], rhs: number[], x: number[]): number {
 
 /** The Gauss-Seidel iteration generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { a?: number[][]; b?: number[]; iterations?: number; tolerance?: number } | null
-    ) ?? {};
-    const matrix = Array.isArray(task.a) ? task.a.map((row) => [...row]) : [[4, 1], [1, 3]];
+    const task =
+        (input as {
+            a?: number[][];
+            b?: number[];
+            iterations?: number;
+            tolerance?: number;
+        } | null) ?? {};
+    const matrix = Array.isArray(task.a)
+        ? task.a.map((row) => [...row])
+        : [
+              [4, 1],
+              [1, 3],
+          ];
     const rhs = Array.isArray(task.b) ? [...task.b] : [1, 2];
     const iterations =
         typeof task.iterations === "number" ? Math.max(1, Math.floor(task.iterations)) : 15;
@@ -124,8 +133,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let converged = false;
     let used = 0;
     for (let sweep = 0; sweep < iterations && !converged; sweep += 1) {
+        if (sweep === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeCells(matrix, rhs, x),
+                edges: [],
+                description: `Sweep loop: repeat row updates for up to ${iterations} sweeps.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: {
+                    ...baseMeta,
+                    sweep: 1,
+                    row: -1,
+                    x: [...x],
+                    residual: residual(matrix, rhs, x),
+                },
+            };
+        }
         for (let i = 0; i < n; i += 1) {
             const diagonal = matrix[i]?.[i] ?? 0;
+            if (sweep === 0 && i === 0) {
+                yield {
+                    stepNumber: step++,
+                    entities: makeCells(matrix, rhs, x, i),
+                    edges: [],
+                    description: `Row ${i}: solve for x[${i}] from the current iterate with diagonal ${diagonal}.`,
+                    codeLineNumber: 2,
+                    layout: "grid",
+                    meta: {
+                        ...baseMeta,
+                        sweep: 1,
+                        row: i,
+                        x: [...x],
+                        residual: residual(matrix, rhs, x),
+                    },
+                };
+            }
             if (diagonal === 0) {
                 yield {
                     stepNumber: step,
@@ -134,7 +177,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     description: `Row ${i} has a zero diagonal and cannot be solved for its unknown.`,
                     codeLineNumber: 2,
                     layout: "grid",
-                    meta: { ...baseMeta, sweep: sweep + 1, row: i, x: [...x], residual: residual(matrix, rhs, x) },
+                    meta: {
+                        ...baseMeta,
+                        sweep: sweep + 1,
+                        row: i,
+                        x: [...x],
+                        residual: residual(matrix, rhs, x),
+                    },
                 };
                 return;
             }
@@ -161,6 +210,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 },
             };
             step += 1;
+            if (sweep === 0 && i === 0) {
+                yield {
+                    stepNumber: step++,
+                    entities: makeCells(matrix, rhs, x, i),
+                    edges: [],
+                    description: `Wrote x[${i}] = ${(x[i] ?? 0).toFixed(6)} back immediately; later rows already see it.`,
+                    codeLineNumber: 4,
+                    layout: "grid",
+                    meta: {
+                        ...baseMeta,
+                        sweep: 1,
+                        row: i,
+                        x: [...x],
+                        residual: residual(matrix, rhs, x),
+                    },
+                };
+                yield {
+                    stepNumber: step++,
+                    entities: makeCells(matrix, rhs, x, i),
+                    edges: [],
+                    description: `Stop check: maximum residual ${residual(matrix, rhs, x).toExponential(2)} against tolerance ${tolerance.toExponential(2)}.`,
+                    codeLineNumber: 5,
+                    layout: "grid",
+                    meta: {
+                        ...baseMeta,
+                        sweep: 1,
+                        row: i,
+                        x: [...x],
+                        residual: residual(matrix, rhs, x),
+                    },
+                };
+            }
             if (converged) {
                 break;
             }
@@ -174,7 +255,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Solution ${x.map((value) => value.toFixed(6)).join(", ")} with residual ${residual(matrix, rhs, x).toExponential(2)} after ${used} sweep(s).`,
         codeLineNumber: 6,
         layout: "grid",
-        meta: { ...baseMeta, sweep: used, row: -1, x: [...x], residual: residual(matrix, rhs, x), converged },
+        meta: {
+            ...baseMeta,
+            sweep: used,
+            row: -1,
+            x: [...x],
+            residual: residual(matrix, rhs, x),
+            converged,
+        },
     };
 }
 
@@ -209,7 +297,15 @@ const module: AlgorithmModule = {
     name: "Gauss-Seidel Iteration",
     category: "numerical-optimization",
     complexity: { time: "O(iterations * n^2)", space: "O(n^2)" },
-    defaultInput: { a: [[4, 1], [1, 3]], b: [1, 2], iterations: 15, tolerance: 1e-12 },
+    defaultInput: {
+        a: [
+            [4, 1],
+            [1, 3],
+        ],
+        b: [1, 2],
+        iterations: 15,
+        tolerance: 1e-12,
+    },
     visualType: "grid",
     run,
     pseudocode: [

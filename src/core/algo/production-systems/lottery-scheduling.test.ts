@@ -4,7 +4,11 @@ import { describe, expect, it } from "vitest";
 import mod from "./lottery-scheduling";
 import type { VisualFrame } from "@/types";
 
-interface Proc { id: string; tickets: number; burst: number; }
+interface Proc {
+    id: string;
+    tickets: number;
+    burst: number;
+}
 
 function reference(procs: Proc[], seed: number) {
     const remaining = procs.map((proc) => proc.burst);
@@ -24,7 +28,10 @@ function reference(procs: Proc[], seed: number) {
         let winner = -1;
         for (let i = 0; i < procs.length; i += 1) {
             if (remaining[i] <= 0) continue;
-            if (ticket >= lower && ticket < lower + procs[i].tickets) { winner = i; break; }
+            if (ticket >= lower && ticket < lower + procs[i].tickets) {
+                winner = i;
+                break;
+            }
             lower += procs[i].tickets;
         }
         remaining[winner] -= 1;

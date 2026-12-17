@@ -112,7 +112,13 @@ function makeCells(a: number[][], activeColumn: number, final: boolean): VisualE
                 type: "cell" as const,
                 label: value.toFixed(3),
                 value,
-                state: final ? "sorted" : col === activeColumn ? "comparing" : row > col + 1 ? "visited" : "idle",
+                state: final
+                    ? "sorted"
+                    : col === activeColumn
+                      ? "comparing"
+                      : row > col + 1
+                        ? "visited"
+                        : "idle",
                 x: 0,
                 y: 0,
                 width: 0,
@@ -126,14 +132,15 @@ function makeCells(a: number[][], activeColumn: number, final: boolean): VisualE
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as HessenbergInput | null) ?? {};
-    const raw = Array.isArray(task.matrix) && task.matrix.length >= 3
-        ? task.matrix.map((row) => (Array.isArray(row) ? row.map((v) => Number(v) || 0) : []))
-        : [
-            [4, 1, -2, 2],
-            [1, 2, 0, 1],
-            [-2, 0, 3, -2],
-            [2, 1, -2, -1],
-          ];
+    const raw =
+        Array.isArray(task.matrix) && task.matrix.length >= 3
+            ? task.matrix.map((row) => (Array.isArray(row) ? row.map((v) => Number(v) || 0) : []))
+            : [
+                  [4, 1, -2, 2],
+                  [1, 2, 0, 1],
+                  [-2, 0, 3, -2],
+                  [2, 1, -2, -1],
+              ];
     const n = raw.length;
     const size = Math.min(10, Math.max(3, n));
     const matrix = Array.from({ length: size }, (_, i) =>
@@ -147,36 +154,89 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Reduce a ${size} by ${size} matrix to upper Hessenberg form with Householder reflectors.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: size, cols: size, size, matrix, belowSub: maxBelowSubdiagonal(matrix), reflectors: 0, done: false },
+        meta: {
+            rows: size,
+            cols: size,
+            size,
+            matrix,
+            belowSub: maxBelowSubdiagonal(matrix),
+            reflectors: 0,
+            done: false,
+        },
     };
 
     const result = reduce(matrix);
     let step = 1;
+    const resultMeta = (done: boolean) => ({
+        rows: size,
+        cols: size,
+        size,
+        matrix: result.hessenberg,
+        belowSub: maxBelowSubdiagonal(result.hessenberg),
+        reflectors: result.reflectors,
+        done,
+    });
     yield {
-        stepNumber: step,
+        stepNumber: step++,
+        entities: makeCells(result.hessenberg, -1, false),
+        edges: [],
+        description: `Column loop ran for k = 0 .. ${size - 3}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: resultMeta(false),
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(result.hessenberg, -1, false),
+        edges: [],
+        description: `Built a Householder reflector from the entries below row k + 1 for each column.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: resultMeta(false),
+    };
+    yield {
+        stepNumber: step++,
         entities: makeCells(result.hessenberg, -1, false),
         edges: [],
         description: `Applied ${result.reflectors} reflector(s) to annihilate entries below the first subdiagonal.`,
         codeLineNumber: 3,
         layout: "grid",
-        meta: {
-            rows: size,
-            cols: size,
-            size,
-            matrix: result.hessenberg,
-            belowSub: maxBelowSubdiagonal(result.hessenberg),
-            reflectors: result.reflectors,
-            done: false,
-        },
+        meta: resultMeta(false),
     };
-    step += 1;
+    yield {
+        stepNumber: step++,
+        entities: makeCells(result.hessenberg, -1, false),
+        edges: [],
+        description: `Applied the same reflectors to the trailing rows from the right.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: resultMeta(false),
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(result.hessenberg, -1, false),
+        edges: [],
+        description: `Accumulated all reflectors into Q.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: resultMeta(false),
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(result.hessenberg, -1, false),
+        edges: [],
+        description: `Verified entries below the first subdiagonal vanish (max ${maxBelowSubdiagonal(result.hessenberg).toExponential(2)}).`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: resultMeta(false),
+    };
 
     yield {
         stepNumber: step,
         entities: makeCells(result.hessenberg, -1, true),
         edges: [],
         description: `Upper Hessenberg form reached; largest magnitude below the subdiagonal is ${maxBelowSubdiagonal(result.hessenberg).toExponential(2)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 7,
         layout: "grid",
         meta: {
             rows: size,

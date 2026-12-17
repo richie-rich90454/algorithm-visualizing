@@ -101,10 +101,14 @@ export function crossEntropy(
         const elites = candidates.slice(0, eliteCount).map((c) => c.point);
         for (let d = 0; d < dim; d += 1) {
             let sum = 0;
-            for (const point of elites) { sum += point[d] ?? 0; }
+            for (const point of elites) {
+                sum += point[d] ?? 0;
+            }
             const newMean = sum / elites.length;
             let variance = 0;
-            for (const point of elites) { variance += ((point[d] ?? 0) - newMean) ** 2; }
+            for (const point of elites) {
+                variance += ((point[d] ?? 0) - newMean) ** 2;
+            }
             mean[d] = newMean;
             sigma[d] = Math.max(floor, Math.sqrt(variance / elites.length));
         }
@@ -149,7 +153,15 @@ function makePoints(elites: number[][], mean: number[]): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { samples?: number; elite?: number; iterations?: number; seed?: number; centerX?: number; centerY?: number } | null) ?? {};
+    const task =
+        (input as {
+            samples?: number;
+            elite?: number;
+            iterations?: number;
+            seed?: number;
+            centerX?: number;
+            centerY?: number;
+        } | null) ?? {};
     const centerX = typeof task.centerX === "number" ? task.centerX : 2;
     const centerY = typeof task.centerY === "number" ? task.centerY : -1;
     const samples = Math.min(80, Math.max(4, Math.floor(Number(task.samples ?? 30)) || 30));
@@ -158,7 +170,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const seed = typeof task.seed === "number" ? task.seed : 42;
     const objective = (point: number[]): number =>
         ((point[0] ?? 0) - centerX) ** 2 + ((point[1] ?? 0) - centerY) ** 2;
-    const result = crossEntropy(objective, 2, { samples, elite, iterations, seed, mean: [0, 0], sigma: [3, 3] });
+    const result = crossEntropy(objective, 2, {
+        samples,
+        elite,
+        iterations,
+        seed,
+        mean: [0, 0],
+        sigma: [3, 3],
+    });
     let step = 0;
 
     yield {
@@ -172,7 +191,98 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    let priorMean = [0, 0];
+    let priorSigma = [3, 3];
+    yield {
+        stepNumber: step,
+        entities: makePoints([], priorMean),
+        edges: [],
+        description: `Draw ${samples} candidates from the Gaussian at (${priorMean[0].toFixed(2)}, ${priorMean[1].toFixed(2)}) with spread ${priorSigma[0].toFixed(2)}.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: {
+            iterations,
+            samples,
+            elite,
+            iteration: 0,
+            meanX: priorMean[0],
+            meanY: priorMean[1],
+            sigmaX: priorSigma[0],
+        },
+    };
+    step += 1;
+
+    let first = true;
     for (const entry of result.history) {
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makePoints([], priorMean),
+                edges: [],
+                description: `Evaluate the objective at all ${samples} candidates; best value so far ${entry.bestValue.toFixed(6)}.`,
+                codeLineNumber: 2,
+                layout: "point",
+                meta: {
+                    iterations,
+                    samples,
+                    elite,
+                    iteration: entry.iteration,
+                    bestValue: entry.bestValue,
+                },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makePoints(entry.elites, priorMean),
+                edges: [],
+                description: `Keep the best ${entry.elites.length} of ${samples} candidates as elites (green).`,
+                codeLineNumber: 3,
+                layout: "point",
+                meta: {
+                    iterations,
+                    samples,
+                    elite,
+                    iteration: entry.iteration,
+                    eliteCount: entry.elites.length,
+                },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makePoints(entry.elites, entry.mean),
+                edges: [],
+                description: `Move the mean to the elite average (${entry.mean[0]?.toFixed(3)}, ${entry.mean[1]?.toFixed(3)}).`,
+                codeLineNumber: 4,
+                layout: "point",
+                meta: {
+                    iterations,
+                    samples,
+                    elite,
+                    iteration: entry.iteration,
+                    meanX: entry.mean[0] ?? 0,
+                    meanY: entry.mean[1] ?? 0,
+                },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makePoints(entry.elites, entry.mean),
+                edges: [],
+                description: `Shrink the spread to the elite standard deviation (${entry.sigma[0]?.toFixed(3)}, ${entry.sigma[1]?.toFixed(3)}) with a floor.`,
+                codeLineNumber: 5,
+                layout: "point",
+                meta: {
+                    iterations,
+                    samples,
+                    elite,
+                    iteration: entry.iteration,
+                    sigmaX: entry.sigma[0] ?? 0,
+                    sigmaY: entry.sigma[1] ?? 0,
+                },
+            };
+            step += 1;
+            first = false;
+        }
         yield {
             stepNumber: step,
             entities: makePoints(entry.elites, entry.mean),
@@ -180,9 +290,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Iteration ${entry.iteration}: elite mean (${entry.mean[0]?.toFixed(3)}, ${entry.mean[1]?.toFixed(3)}), best value ${entry.bestValue.toFixed(6)}.`,
             codeLineNumber: 4,
             layout: "point",
-            meta: { iterations, samples, elite, iteration: entry.iteration, bestValue: entry.bestValue, meanX: entry.mean[0] ?? 0, meanY: entry.mean[1] ?? 0 },
+            meta: {
+                iterations,
+                samples,
+                elite,
+                iteration: entry.iteration,
+                bestValue: entry.bestValue,
+                meanX: entry.mean[0] ?? 0,
+                meanY: entry.mean[1] ?? 0,
+            },
         };
         step += 1;
+        priorMean = entry.mean;
+        priorSigma = entry.sigma;
     }
 
     yield {
@@ -192,7 +312,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Best point (${result.best[0]?.toFixed(5)}, ${result.best[1]?.toFixed(5)}) with objective ${result.bestValue.toFixed(8)}.`,
         codeLineNumber: 6,
         layout: "point",
-        meta: { iterations, samples, elite, iteration: result.history.length, best: result.best, bestValue: result.bestValue },
+        meta: {
+            iterations,
+            samples,
+            elite,
+            iteration: result.history.length,
+            best: result.best,
+            bestValue: result.bestValue,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makePoints(result.history[result.history.length - 1]?.elites ?? [], result.best),
+        edges: [],
+        description: `Done: report the best point and its objective value after ${iterations} iterations.`,
+        codeLineNumber: 7,
+        layout: "point",
+        meta: {
+            iterations,
+            samples,
+            elite,
+            iteration: result.history.length,
+            best: result.best,
+            bestValue: result.bestValue,
+            done: true,
+        },
     };
 }
 
