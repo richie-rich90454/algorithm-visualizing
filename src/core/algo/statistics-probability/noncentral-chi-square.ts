@@ -118,7 +118,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { v?: number; lambda?: number; points?: number } | null) ?? {};
     const v = typeof task.v === "number" && task.v > 0 ? Math.floor(task.v) : 3;
     const lambda = typeof task.lambda === "number" && task.lambda >= 0 ? task.lambda : 4;
-    const points = typeof task.points === "number" ? Math.max(5, Math.min(300, Math.floor(task.points))) : 60;
+    const points =
+        typeof task.points === "number" ? Math.max(5, Math.min(300, Math.floor(task.points))) : 60;
     const mean = v + lambda;
     const variance = 2 * (v + 2 * lambda);
     const xMax = mean + 12 * Math.sqrt(variance) + 10;
@@ -134,20 +135,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { v, lambda, points, xs, cdf: [], mean, variance, complete: false },
     };
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(new Array<number>(points + 1).fill(0), -1, false),
+        edges: [],
+        description: `Mean v + lambda = ${mean.toFixed(4)} and variance 2(v + 2 lambda) = ${variance.toFixed(4)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { v, lambda, points, xs, cdf: [], mean, variance, complete: false },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(new Array<number>(points + 1).fill(0), -1, false),
+        edges: [],
+        description: `Grid of ${points + 1} nonnegative points up to ${(xs[points] as number).toFixed(3)}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { v, lambda, points, xs, cdf: [], mean, variance, complete: false },
+    };
     const cdf: number[] = [];
     for (let i = 0; i < xs.length; i += 1) {
         const value = cdfAt(xs[i] as number, v, lambda);
         cdf.push(value);
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars([...cdf, ...new Array<number>(points - i).fill(0)], i, false),
             edges: [],
-            description: `At x = ${(xs[i] as number).toFixed(3)}: cumulative probability ${value.toFixed(6)}.`,
-            codeLineNumber: 2,
+            description: `At x = ${(xs[i] as number).toFixed(3)}: start the Poisson weight at exp(-lambda/2) and the total at zero.`,
+            codeLineNumber: 3,
             layout: "array",
             meta: { v, lambda, points, xs, cdf: [...cdf], mean, variance, complete: false },
         };
-        step += 1;
+        yield {
+            stepNumber: step++,
+            entities: makeBars([...cdf, ...new Array<number>(points - i).fill(0)], i, false),
+            edges: [],
+            description: `At x = ${(xs[i] as number).toFixed(3)}: sum weight times gamma P((v+2j)/2, x/2) = ${value.toFixed(6)}.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: { v, lambda, points, xs, cdf: [...cdf], mean, variance, complete: false },
+        };
     }
 
     yield {

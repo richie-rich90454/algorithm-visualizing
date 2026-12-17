@@ -34,7 +34,9 @@ describe("Ledoit-Wolf Shrinkage", () => {
             for (let j = 0; j < p; j += 1) {
                 expect(shrunk[i]![j]!).toBeCloseTo(shrunk[j]![i]!, 12);
                 expect(shrunk[i]![j]!).toBeCloseTo(
-                    (1 - intensity) * sample[i]![j]! + intensity * target[i]![j]!, 12);
+                    (1 - intensity) * sample[i]![j]! + intensity * target[i]![j]!,
+                    12,
+                );
             }
         }
         const traceBefore = sample.reduce((sum, row, i) => sum + row[i]!, 0);
@@ -59,7 +61,14 @@ describe("Ledoit-Wolf Shrinkage", () => {
 
     it("pulls off-diagonal entries toward zero proportionally to the intensity", () => {
         const data = [
-            [1, 2], [2, 3.1], [3, 4], [4, 5.2], [5, 6], [6, 7.1], [7, 8], [8, 9],
+            [1, 2],
+            [2, 3.1],
+            [3, 4],
+            [4, 5.2],
+            [5, 6],
+            [6, 7.1],
+            [7, 8],
+            [8, 9],
         ];
         const frames = [...mod.run({ data })];
         const final = frames[frames.length - 1]!.meta;

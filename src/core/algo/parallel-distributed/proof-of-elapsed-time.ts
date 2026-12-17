@@ -67,9 +67,10 @@ function makeBars(data: PoETData, states: EntityState[]): VisualEntity[] {
 /** The Proof of Elapsed Time generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { waits?: number[] } | null) ?? {};
-    const waits = Array.isArray(task.waits) && task.waits.length > 0
-        ? task.waits.map((w) => (typeof w === "number" ? w : 0))
-        : [0.42, 0.17, 0.93, 0.61, 0.35];
+    const waits =
+        Array.isArray(task.waits) && task.waits.length > 0
+            ? task.waits.map((w) => (typeof w === "number" ? w : 0))
+            : [0.42, 0.17, 0.93, 0.61, 0.35];
     const data = simulateProofOfElapsedTime(waits);
 
     yield {
@@ -82,30 +83,111 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { participants: data.participants, winner: -1, phase: "setup" },
     };
 
-    const waitStates: EntityState[] = data.verified.map((ok) => (ok ? "comparing" : "error"));
     yield {
         stepNumber: 1,
+        entities: makeBars(data, Array<EntityState>(data.participants).fill("comparing")),
+        edges: [],
+        description: "Each participant requests a random wait from the trusted enclave.",
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { participants: data.participants, winner: -1, phase: "request", waits: data.waits },
+    };
+    yield {
+        stepNumber: 2,
+        entities: makeBars(data, Array<EntityState>(data.participants).fill("comparing")),
+        edges: [],
+        description: "A verifiable delay proof is computed for every wait and broadcast with it.",
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            participants: data.participants,
+            winner: -1,
+            phase: "broadcast",
+            waits: data.waits,
+        },
+    };
+    const waitStates: EntityState[] = data.verified.map((ok) => (ok ? "comparing" : "error"));
+    yield {
+        stepNumber: 3,
         entities: makeBars(data, waitStates),
         edges: [],
         description: `Verify every wait proof: ${data.verified.filter(Boolean).length} of ${data.participants} waits are finite and nonnegative.`,
-        codeLineNumber: 1,
+        codeLineNumber: 3,
         layout: "array",
-        meta: { participants: data.participants, winner: -1, phase: "verify", verifiedFlags: data.verified.map((v) => (v ? 1 : 0)) },
+        meta: {
+            participants: data.participants,
+            winner: -1,
+            phase: "verify",
+            verifiedFlags: data.verified.map((v) => (v ? 1 : 0)),
+        },
     };
-
+    yield {
+        stepNumber: 4,
+        entities: makeBars(data, waitStates),
+        edges: [],
+        description: `${data.verified.filter((ok) => !ok).length} participant(s) discarded for an invalid proof.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            participants: data.participants,
+            winner: -1,
+            phase: "discard",
+            verifiedFlags: data.verified.map((v) => (v ? 1 : 0)),
+        },
+    };
+    yield {
+        stepNumber: 5,
+        entities: makeBars(
+            data,
+            data.waits.map((_, index) => (index === data.winner ? "sorted" : "idle")),
+        ),
+        edges: [],
+        description: `Smallest valid wait is ${data.winner >= 0 ? data.waits[data.winner] : "none"} at participant ${data.winner}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            participants: data.participants,
+            winner: data.winner,
+            phase: "select",
+            waits: data.waits,
+        },
+    };
     const finalStates: EntityState[] = data.waits.map((_, index) =>
         index === data.winner ? "sorted" : data.verified[index] ? "active" : "error",
     );
     yield {
-        stepNumber: 2,
+        stepNumber: 6,
         entities: makeBars(data, finalStates),
         edges: [],
-        description: data.winner >= 0
-            ? `Participant ${data.winner} had the shortest verified wait (${data.waits[data.winner]}) and is elected leader.`
-            : "No participant submitted a valid wait, so no leader was elected.",
-        codeLineNumber: 3,
+        description:
+            data.winner >= 0
+                ? `Elect participant ${data.winner} as leader.`
+                : "No leader can be elected.",
+        codeLineNumber: 6,
         layout: "array",
-        meta: { participants: data.participants, winner: data.winner, phase: "done", waits: data.waits },
+        meta: {
+            participants: data.participants,
+            winner: data.winner,
+            phase: "elect",
+            waits: data.waits,
+        },
+    };
+    yield {
+        stepNumber: 7,
+        entities: makeBars(data, finalStates),
+        edges: [],
+        description:
+            data.winner >= 0
+                ? `Done: participant ${data.winner} had the shortest verified wait (${data.waits[data.winner]}) and is elected leader.`
+                : "Done: no participant submitted a valid wait, so no leader was elected.",
+        codeLineNumber: 7,
+        layout: "array",
+        meta: {
+            participants: data.participants,
+            winner: data.winner,
+            phase: "done",
+            waits: data.waits,
+        },
     };
 }
 

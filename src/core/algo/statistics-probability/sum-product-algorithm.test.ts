@@ -43,12 +43,30 @@ describe("Sum-Product Algorithm", () => {
         checkFrames(frames, 5);
         const meta = frames[frames.length - 1]?.meta;
         const marginals = meta?.["marginals"] as number[];
-        const unary = [[0.6, 0.4], [0.3, 0.7], [0.5, 0.5], [0.8, 0.2], [0.2, 0.8]];
+        const unary = [
+            [0.6, 0.4],
+            [0.3, 0.7],
+            [0.5, 0.5],
+            [0.8, 0.2],
+            [0.2, 0.8],
+        ];
         const pairwise = [
-            [[0.7, 0.3], [0.3, 0.7]],
-            [[0.8, 0.2], [0.2, 0.8]],
-            [[0.6, 0.4], [0.4, 0.6]],
-            [[0.9, 0.1], [0.1, 0.9]],
+            [
+                [0.7, 0.3],
+                [0.3, 0.7],
+            ],
+            [
+                [0.8, 0.2],
+                [0.2, 0.8],
+            ],
+            [
+                [0.6, 0.4],
+                [0.4, 0.6],
+            ],
+            [
+                [0.9, 0.1],
+                [0.1, 0.9],
+            ],
         ];
         const expected = bruteForceMarginals(unary, pairwise);
         marginals.forEach((value, i) => expect(value).toBeCloseTo(expected[i]!, 5));
@@ -56,17 +74,33 @@ describe("Sum-Product Algorithm", () => {
     });
 
     it("matches enumeration on a different random-looking chain", () => {
-        const unary = [[0.9, 0.1], [0.2, 0.8], [0.55, 0.45], [0.1, 0.9]];
+        const unary = [
+            [0.9, 0.1],
+            [0.2, 0.8],
+            [0.55, 0.45],
+            [0.1, 0.9],
+        ];
         const pairwise = [
-            [[0.4, 0.6], [0.6, 0.4]],
-            [[0.85, 0.15], [0.15, 0.85]],
-            [[0.5, 0.5], [0.5, 0.5]],
+            [
+                [0.4, 0.6],
+                [0.6, 0.4],
+            ],
+            [
+                [0.85, 0.15],
+                [0.15, 0.85],
+            ],
+            [
+                [0.5, 0.5],
+                [0.5, 0.5],
+            ],
         ];
         const frames = [...mod.run({ unary, pairwise })];
         checkFrames(frames, unary.length);
         const meta = frames[frames.length - 1]?.meta;
         const marginals = meta?.["marginals"] as number[];
-        bruteForceMarginals(unary, pairwise).forEach((value, i) => expect(marginals[i]).toBeCloseTo(value, 5));
+        bruteForceMarginals(unary, pairwise).forEach((value, i) =>
+            expect(marginals[i]).toBeCloseTo(value, 5),
+        );
     });
 
     it("terminates cleanly", () => {

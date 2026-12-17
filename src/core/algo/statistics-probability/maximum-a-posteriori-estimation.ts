@@ -35,7 +35,13 @@ interface Task {
 }
 
 /** Unnormalized Beta posterior density evaluated with logarithms. */
-function posteriorDensity(theta: number, k: number, n: number, alpha: number, beta: number): number {
+function posteriorDensity(
+    theta: number,
+    k: number,
+    n: number,
+    alpha: number,
+    beta: number,
+): number {
     if (theta <= 0 || theta >= 1) return 0;
     const a = k + alpha - 1;
     const b = n - k + beta - 1;
@@ -54,7 +60,12 @@ function makeCells(
 ): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let row = 0; row < grid.length; row += 1) {
-        const columns = [grid[row] ?? 0, likelihoods[row] ?? 0, priors[row] ?? 0, posteriors[row] ?? 0];
+        const columns = [
+            grid[row] ?? 0,
+            likelihoods[row] ?? 0,
+            priors[row] ?? 0,
+            posteriors[row] ?? 0,
+        ];
         for (let col = 0; col < columns.length; col += 1) {
             let state: EntityState = "idle";
             if (done) state = row === bestIndex ? "highlight" : "sorted";
@@ -79,14 +90,16 @@ function makeCells(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
     const trials = typeof task.trials === "number" ? Math.max(1, Math.floor(task.trials)) : 10;
-    const successes = typeof task.successes === "number"
-        ? Math.min(trials, Math.max(0, Math.floor(task.successes)))
-        : 6;
+    const successes =
+        typeof task.successes === "number"
+            ? Math.min(trials, Math.max(0, Math.floor(task.successes)))
+            : 6;
     const alpha = typeof task.alpha === "number" && task.alpha > 0 ? task.alpha : 2;
     const beta = typeof task.beta === "number" && task.beta > 0 ? task.beta : 2;
-    const grid = Array.isArray(task.grid) && task.grid.length > 1
-        ? task.grid.map(Number).filter((v) => v > 0 && v < 1)
-        : Array.from({ length: 101 }, (_, i) => (i + 1) / 102);
+    const grid =
+        Array.isArray(task.grid) && task.grid.length > 1
+            ? task.grid.map(Number).filter((v) => v > 0 && v < 1)
+            : Array.from({ length: 101 }, (_, i) => (i + 1) / 102);
 
     const postA = successes + alpha;
     const postB = trials - successes + beta;
@@ -96,8 +109,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     else if (postA > 1 && postB <= 1) analyticMode = 1;
     else analyticMode = 0.5;
 
-    const likelihoods = grid.map((theta) => Math.exp(successes * Math.log(theta) + (trials - successes) * Math.log(1 - theta)));
-    const priors = grid.map((theta) => Math.exp((alpha - 1) * Math.log(theta) + (beta - 1) * Math.log(1 - theta)));
+    const likelihoods = grid.map((theta) =>
+        Math.exp(successes * Math.log(theta) + (trials - successes) * Math.log(1 - theta)),
+    );
+    const priors = grid.map((theta) =>
+        Math.exp((alpha - 1) * Math.log(theta) + (beta - 1) * Math.log(1 - theta)),
+    );
     const posteriors = grid.map((theta) => posteriorDensity(theta, successes, trials, alpha, beta));
 
     let bestIndex = 0;
@@ -136,24 +153,69 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: makeCells(grid, likelihoods, priors, posteriors, -1, false, bestIndex),
+        edges: [],
+        description: `Posterior is Beta(${postA}, ${postB}) after adding ${successes} successes and ${trials - successes} failures to the prior.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: metaAll,
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(grid, likelihoods, priors, posteriors, -1, false, bestIndex),
+        edges: [],
+        description: `Closed-form mode (a-1)/(a+b-2) = ${analyticMode.toFixed(6)} when both parameters exceed one.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: metaAll,
+    };
     for (let i = 0; i < grid.length; i += 1) {
+        const frameMeta = {
+            ...metaAll,
+            current: i,
+            currentTheta: grid[i] ?? 0,
+            currentDensity: posteriors[i] ?? 0,
+        };
+        if (i === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeCells(grid, likelihoods, priors, posteriors, i, false, bestIndex),
+                edges: [],
+                description: `theta=${(grid[i] ?? 0).toFixed(3)}: likelihood ${(likelihoods[i] ?? 0).toFixed(4)} and prior ${(priors[i] ?? 0).toFixed(4)}.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: frameMeta,
+            };
+        }
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeCells(grid, likelihoods, priors, posteriors, i, false, bestIndex),
             edges: [],
-            description: `theta=${(grid[i] ?? 0).toFixed(3)}: posterior density ${(posteriors[i] ?? 0).toFixed(4)}; best so far ${(Math.max(...posteriors.slice(0, i + 1))).toFixed(4)}.`,
+            description: `theta=${(grid[i] ?? 0).toFixed(3)}: posterior density ${(posteriors[i] ?? 0).toFixed(4)}; best so far ${Math.max(...posteriors.slice(0, i + 1)).toFixed(4)}.`,
             codeLineNumber: 4,
             layout: "grid",
-            meta: { ...metaAll, current: i, currentTheta: grid[i] ?? 0, currentDensity: posteriors[i] ?? 0 },
+            meta: frameMeta,
         };
-        step += 1;
+        if (i === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeCells(grid, likelihoods, priors, posteriors, i, false, bestIndex),
+                edges: [],
+                description: "Track the grid value with the largest density so far.",
+                codeLineNumber: 5,
+                layout: "grid",
+                meta: frameMeta,
+            };
+        }
     }
 
     yield {
         stepNumber: step,
         entities: makeCells(grid, likelihoods, priors, posteriors, -1, true, bestIndex),
         edges: [],
-        description: `MAP mode ${analyticMode.toFixed(4)}; grid search peaked at ${(grid[bestIndex] ?? 0).toFixed(4)}, agreement ${matches ? "yes" : "no"}.`,
+        description: `Done: MAP mode ${analyticMode.toFixed(4)}; grid search peaked at ${(grid[bestIndex] ?? 0).toFixed(4)}, agreement ${matches ? "yes" : "no"}.`,
         codeLineNumber: 6,
         layout: "grid",
         meta: { ...metaAll, done: true },

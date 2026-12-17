@@ -40,7 +40,12 @@ interface Proof {
     value: number;
 }
 
-function makeBars(values: number[], state: EntityState, highlight: number, stateOfHighlight: EntityState): VisualEntity[] {
+function makeBars(
+    values: number[],
+    state: EntityState,
+    highlight: number,
+    stateOfHighlight: EntityState,
+): VisualEntity[] {
     return values.map((value, index) => ({
         id: `bar-${index}`,
         type: "bar" as const,
@@ -66,14 +71,23 @@ function* randomWords(seed: number, count: number): Generator<number, void, unkn
 
 /** Seal a dataset and run a sequence of replication challenges. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { sectors?: number; blocks?: number; seed?: number; challenges?: number[] } | null) ?? {};
+    const task =
+        (input as {
+            sectors?: number;
+            blocks?: number;
+            seed?: number;
+            challenges?: number[];
+        } | null) ?? {};
     const sectors = typeof task.sectors === "number" ? Math.max(1, Math.floor(task.sectors)) : 2;
     const blocks = typeof task.blocks === "number" ? Math.max(2, Math.floor(task.blocks)) : 8;
     const total = sectors * blocks;
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 7;
-    const challenges: number[] = Array.isArray(task.challenges) && task.challenges.length > 0
-        ? task.challenges.map((value) => Math.min(total - 1, Math.max(0, Math.floor(Number(value) || 0))))
-        : [0, 3, blocks + 5, total - 1];
+    const challenges: number[] =
+        Array.isArray(task.challenges) && task.challenges.length > 0
+            ? task.challenges.map((value) =>
+                  Math.min(total - 1, Math.max(0, Math.floor(Number(value) || 0))),
+              )
+            : [0, 3, blocks + 5, total - 1];
 
     const words = [...randomWords(seed, total * 3)];
     const data = words.slice(0, total).map((value) => value % 251);
@@ -87,7 +101,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const masks = words.slice(total * 2, total * 3).map((value) => value % 251);
     const replica = data.map((_, index) => (data[permutation[index]!]! + masks[index]!) % 251);
 
-    const metadata = (phase: string, challenge: number, valid: boolean, validCount: number, proof: Proof | null) => ({
+    const metadata = (
+        phase: string,
+        challenge: number,
+        valid: boolean,
+        validCount: number,
+        proof: Proof | null,
+    ) => ({
         phase,
         challenge,
         valid,
@@ -114,15 +134,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     yield {
-        stepNumber: step,
+        stepNumber: step++,
+        entities: makeBars(data, "comparing", -1, "idle"),
+        edges: [],
+        description: `Keyed permutation of the ${total} positions: ${permutation.join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: metadata("permutation", -1, false, 0, null),
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(data, "comparing", -1, "idle"),
+        edges: [],
+        description: "Derive a keyed additive mask for every position.",
+        codeLineNumber: 2,
+        layout: "array",
+        meta: metadata("masks", -1, false, 0, null),
+    };
+    yield {
+        stepNumber: step++,
         entities: makeBars(replica, "comparing", -1, "idle"),
         edges: [],
         description: "Sealing maps each block through a keyed permutation and additive mask.",
-        codeLineNumber: 2,
+        codeLineNumber: 3,
         layout: "array",
         meta: metadata("sealed", -1, false, 0, null),
     };
-    step += 1;
 
     let validCount = 0;
     for (let index = 0; index < challenges.length; index += 1) {
@@ -135,15 +172,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (valid) validCount += 1;
         const proof: Proof = { index: challenge, source, mask, value };
         yield {
-            stepNumber: step,
-            entities: makeBars(replica, "idle", challenge, valid ? "sorted" : "error"),
+            stepNumber: step++,
+            entities: makeBars(replica, "idle", challenge, "comparing"),
             edges: [],
-            description: `Challenge ${challenge}: replica block ${value} ${valid ? "matches" : "fails"} the recomputed expectation ${expected}.`,
+            description: `Challenge ${challenge}: open replica block ${value} with source ${source} and mask ${mask}.`,
             codeLineNumber: 4,
             layout: "array",
             meta: metadata("challenge", challenge, valid, validCount, proof),
         };
-        step += 1;
+        yield {
+            stepNumber: step++,
+            entities: makeBars(replica, "idle", challenge, "comparing"),
+            edges: [],
+            description: `Recompute the expected value from the original data: (${data[source]} + ${mask}) mod 251 = ${expected}.`,
+            codeLineNumber: 5,
+            layout: "array",
+            meta: metadata("recompute", challenge, valid, validCount, proof),
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeBars(replica, "idle", challenge, valid ? "sorted" : "error"),
+            edges: [],
+            description: valid
+                ? `The values agree, so accept the proof for block ${challenge}.`
+                : `The values differ (${value} versus ${expected}), so reject the proof.`,
+            codeLineNumber: 6,
+            layout: "array",
+            meta: metadata("decide", challenge, valid, validCount, proof),
+        };
     }
 
     yield {

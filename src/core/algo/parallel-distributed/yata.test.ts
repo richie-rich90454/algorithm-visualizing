@@ -52,7 +52,7 @@ function integrateAll(elements: Element[]): Element[] {
     const pending = [...elements];
     while (pending.length) {
         let progressed = false;
-        for (let i = 0; i < pending.length; ) {
+        for (let i = 0; i < pending.length;) {
             if (integrate(sequence, pending[i]!)) {
                 pending.splice(i, 1);
                 progressed = true;
@@ -101,9 +101,13 @@ describe("YATA sequence CRDT", () => {
     it("converges to one sequence over all 24 insertion orders", () => {
         const orders = permutations(elements);
         expect(orders.length).toBe(24);
-        const canonical = integrateAll(elements).map((e) => e.value).join(",");
+        const canonical = integrateAll(elements)
+            .map((e) => e.value)
+            .join(",");
         for (const order of orders) {
-            const result = integrateAll(order).map((e) => e.value).join(",");
+            const result = integrateAll(order)
+                .map((e) => e.value)
+                .join(",");
             expect(result).toBe(canonical);
         }
     });

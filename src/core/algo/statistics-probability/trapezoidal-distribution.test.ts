@@ -36,7 +36,11 @@ function checkFrames(frames: VisualFrame[], steps: number): void {
 
 describe("Trapezoidal Distribution", () => {
     it("matches the closed-form density, cumulative curve, and mean", () => {
-        for (const p of [{ a: 0, b: 4, c: 1, d: 3 }, { a: -2, b: 6, c: 0, d: 1 }, { a: 1, b: 9, c: 7, d: 8 }]) {
+        for (const p of [
+            { a: 0, b: 4, c: 1, d: 3 },
+            { a: -2, b: 6, c: 0, d: 1 },
+            { a: 1, b: 9, c: 7, d: 8 },
+        ]) {
             const frames = [...mod.run({ ...p, steps: 20 })];
             checkFrames(frames, 20);
             const meta = frames.at(-1)?.meta;
@@ -55,7 +59,8 @@ describe("Trapezoidal Distribution", () => {
         const meta = [...mod.run({ a: 0, b: 4, c: 1, d: 3, steps: 400 })].at(-1)?.meta;
         expect(Number(meta?.["area"])).toBeCloseTo(1, 3);
         const c = meta?.["cdf"] as number[];
-        for (let i = 1; i < c.length; i += 1) expect(c[i] as number).toBeGreaterThanOrEqual(c[i - 1] as number);
+        for (let i = 1; i < c.length; i += 1)
+            expect(c[i] as number).toBeGreaterThanOrEqual(c[i - 1] as number);
         expect(c.at(-1)).toBeCloseTo(1, 9);
     });
 

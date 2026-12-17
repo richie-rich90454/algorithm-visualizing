@@ -77,36 +77,54 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let k = 0; k <= maxFrequency; k += 1) {
         let re = 0;
         let im = 0;
+        const meta = () => ({
+            n,
+            maxFrequency,
+            frequencies,
+            power: [...power],
+            dominant: 0,
+            totalPower: 0,
+            complete: false,
+        });
+        yield {
+            stepNumber: step++,
+            entities: makeBars(new Array<number>(maxFrequency + 1).fill(0), k, false),
+            edges: [],
+            description: `Frequency bin ${k} of ${maxFrequency}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: meta(),
+        };
         for (let t = 0; t < n; t += 1) {
             const angle = (-2 * Math.PI * k * t) / n;
             const value = signal[t] as number;
             re += value * Math.cos(angle);
             im += value * Math.sin(angle);
         }
+        yield {
+            stepNumber: step++,
+            entities: makeBars(new Array<number>(maxFrequency + 1).fill(0), k, false),
+            edges: [],
+            description: `Fourier sums at bin ${k}: real ${re.toFixed(4)}, imaginary ${im.toFixed(4)}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: meta(),
+        };
         const value = (re * re + im * im) / n;
         power.push(value);
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars(
                 [...power, ...new Array<number>(maxFrequency - k).fill(0)],
                 k,
                 false,
             ),
             edges: [],
-            description: `Frequency ${k}/${n}: periodogram power ${value.toFixed(5)}.`,
-            codeLineNumber: 2,
+            description: `Power at frequency ${k}/${n} is ${value.toFixed(5)}.`,
+            codeLineNumber: 3,
             layout: "array",
-            meta: {
-                n,
-                maxFrequency,
-                frequencies,
-                power: [...power],
-                dominant: 0,
-                totalPower: 0,
-                complete: false,
-            },
+            meta: meta(),
         };
-        step += 1;
     }
 
     let dominant = 0;
@@ -114,6 +132,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if ((power[k] as number) > (power[dominant] as number)) dominant = k;
     }
     const totalPower = signal.reduce((a, value) => a + value * value, 0);
+    yield {
+        stepNumber: step++,
+        entities: makeBars(power, maxFrequency + 1, false),
+        edges: [],
+        description: `Largest power ${(power[dominant] ?? 0).toFixed(5)} is at bin ${dominant}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { n, maxFrequency, frequencies, power, dominant, totalPower, complete: false },
+    };
     yield {
         stepNumber: step,
         entities: makeBars(power, maxFrequency + 1, true),

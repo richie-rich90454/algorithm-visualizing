@@ -151,25 +151,52 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         errors.push(error);
         for (let j = 0; j < k; j += 1) W[i]![ordered[j] as number] = w[j] as number;
 
+        const frameMeta = {
+            n,
+            k,
+            neighbors: neighbors.map((row) => [...row]),
+            weights: weights.map((row) => [...row]),
+            errors: [...errors],
+            embedding: [],
+            totalError: 0,
+            complete: false,
+        };
         yield {
-            stepNumber: step,
+            stepNumber: step++,
+            entities: makeBars([...errors, ...new Array<number>(n - i - 1).fill(0)], i, false),
+            edges: [],
+            description: `Point ${i}: nearest neighbors are ${ordered.join(", ")} by squared distance.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: frameMeta,
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeBars([...errors, ...new Array<number>(n - i - 1).fill(0)], i, false),
+            edges: [],
+            description: `Point ${i}: Gram matrix of ${k} neighbor displacement vectors formed.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: frameMeta,
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeBars([...errors, ...new Array<number>(n - i - 1).fill(0)], i, false),
+            edges: [],
+            description: `Point ${i}: constrained least-squares weights ${w.map((v) => v.toFixed(4)).join(", ")} sum to one.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: frameMeta,
+        };
+        yield {
+            stepNumber: step++,
             entities: makeBars([...errors, ...new Array<number>(n - i - 1).fill(0)], i, false),
             edges: [],
             description: `Point ${i}: reconstruction error ${error.toFixed(6)} from ${k} neighbors.`,
-            codeLineNumber: 2,
+            codeLineNumber: 4,
             layout: "array",
-            meta: {
-                n,
-                k,
-                neighbors: neighbors.map((row) => [...row]),
-                weights: weights.map((row) => [...row]),
-                errors: [...errors],
-                embedding: [],
-                totalError: 0,
-                complete: false,
-            },
+            meta: frameMeta,
         };
-        step += 1;
     }
 
     const deflated: Matrix = W.map((row) => row.map((value) => value - 1 / n));
@@ -185,11 +212,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const embedding = vector.map((value) => value - vecMean);
     const totalError = errors.reduce((a, b) => a + b, 0);
     yield {
+        stepNumber: step++,
+        entities: makeBars(errors, n, false),
+        edges: [],
+        description: `Deflated weight matrix W - 1/n and 120 power iterations give the dominant eigenvector.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { n, k, neighbors, weights, errors, embedding: [], totalError: 0, complete: false },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(errors, n, false),
+        edges: [],
+        description: `Center the eigenvector by its mean ${vecMean.toFixed(6)} to obtain the embedding.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: { n, k, neighbors, weights, errors, embedding, totalError: 0, complete: false },
+    };
+    yield {
         stepNumber: step,
         entities: makeBars(errors, n, true),
         edges: [],
         description: `Embedding complete: total reconstruction error ${totalError.toFixed(6)} across ${n} points.`,
-        codeLineNumber: 5,
+        codeLineNumber: 7,
         layout: "array",
         meta: { n, k, neighbors, weights, errors, embedding, totalError, complete: true },
     };

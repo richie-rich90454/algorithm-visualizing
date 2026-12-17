@@ -13,7 +13,7 @@ function chunk(flat: number[], size: number): number[][] {
 }
 
 function checkFrames(frames: VisualFrame[], n: number): void {
-    expect(frames.length).toBe(n + 2);
+    expect(frames.length).toBe(n + 7);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("point");
@@ -41,11 +41,13 @@ describe("Latin Hypercube Sampling", () => {
             for (let d = 0; d < input.dimensions; d += 1) {
                 const column = points.map((p) => p[d] as number);
                 expect(column.every((v) => v >= 0 && v < 1)).toBe(true);
-                const strata = column.map((v) => Math.min(input.samples - 1, Math.floor(v * input.samples))).sort((a, b) => a - b);
+                const strata = column
+                    .map((v) => Math.min(input.samples - 1, Math.floor(v * input.samples)))
+                    .sort((a, b) => a - b);
                 expect(strata).toEqual(Array.from({ length: input.samples }, (_, i) => i));
 
                 const perm = chunk(final?.meta["permutationsFlat"] as number[], input.samples);
-                expect([...((perm[d] as number[]))].sort((a, b) => a - b)).toEqual(
+                expect([...(perm[d] as number[])].sort((a, b) => a - b)).toEqual(
                     Array.from({ length: input.samples }, (_, i) => i),
                 );
             }
@@ -57,7 +59,9 @@ describe("Latin Hypercube Sampling", () => {
         const b = [...mod.run({ samples: 10, dimensions: 2, seed: 123 })];
         const c = [...mod.run({ samples: 10, dimensions: 2, seed: 124 })];
         expect(a[a.length - 1]?.meta["pointsFlat"]).toEqual(b[b.length - 1]?.meta["pointsFlat"]);
-        expect(a[a.length - 1]?.meta["pointsFlat"]).not.toEqual(c[c.length - 1]?.meta["pointsFlat"]);
+        expect(a[a.length - 1]?.meta["pointsFlat"]).not.toEqual(
+            c[c.length - 1]?.meta["pointsFlat"],
+        );
     });
 
     it("terminates cleanly", () => {

@@ -8,7 +8,7 @@ import mod from "./skewness";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], values: number[]): void {
-    expect(frames.length).toBe(values.length + 2);
+    expect(frames.length).toBe(values.length + 7);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -78,7 +78,7 @@ describe("Skewness", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(11);
+        expect(count).toBe(16);
         expect(generator.next().done).toBe(true);
     });
 });

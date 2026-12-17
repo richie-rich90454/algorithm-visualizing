@@ -60,7 +60,10 @@ function makePoints(points: number[][], revealed: number, dimensions: number): V
         entities.push({
             id: `point-${i}`,
             type: "node" as const,
-            label: dimensions > 1 ? `${(coords[0] as number).toFixed(2)}, ${(coords[1] as number).toFixed(2)}` : (coords[0] as number).toFixed(3),
+            label:
+                dimensions > 1
+                    ? `${(coords[0] as number).toFixed(2)}, ${(coords[1] as number).toFixed(2)}`
+                    : (coords[0] as number).toFixed(3),
             value: [...coords],
             state,
             x: coords[0] as number,
@@ -76,12 +79,18 @@ function makePoints(points: number[][], revealed: number, dimensions: number): V
 /** The Latin hypercube sampling generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { samples?: number; dimensions?: number; seed?: number } | null) ?? {};
-    const n = typeof task.samples === "number" ? Math.min(50, Math.max(1, Math.floor(task.samples))) : 8;
-    const dimensions = typeof task.dimensions === "number" ? Math.min(6, Math.max(1, Math.floor(task.dimensions))) : 2;
+    const n =
+        typeof task.samples === "number" ? Math.min(50, Math.max(1, Math.floor(task.samples))) : 8;
+    const dimensions =
+        typeof task.dimensions === "number"
+            ? Math.min(6, Math.max(1, Math.floor(task.dimensions)))
+            : 2;
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 1;
     const rng = mulberry32(seed);
 
-    const points: number[][] = Array.from({ length: n }, () => Array.from({ length: dimensions }, () => 0));
+    const points: number[][] = Array.from({ length: n }, () =>
+        Array.from({ length: dimensions }, () => 0),
+    );
     const strata: number[][] = [];
     const permutations: number[][] = [];
     for (let d = 0; d < dimensions; d += 1) {
@@ -104,21 +113,83 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Latin hypercube design of ${n} samples in ${dimensions} dimension(s) with seed ${seed}.`,
         codeLineNumber: 0,
         layout: "point",
-        meta: { n, dimensions, seed, pointsFlat: points.flat(), strataFlat: strata.flat(), permutationsFlat: permutations.flat(), revealed: 0 },
+        meta: {
+            n,
+            dimensions,
+            seed,
+            pointsFlat: points.flat(),
+            strataFlat: strata.flat(),
+            permutationsFlat: permutations.flat(),
+            revealed: 0,
+        },
     };
     let step = 1;
+    const designMeta = {
+        n,
+        dimensions,
+        seed,
+        pointsFlat: points.flat(),
+        strataFlat: strata.flat(),
+        permutationsFlat: permutations.flat(),
+    };
+
+    yield {
+        stepNumber: step++,
+        entities: makePoints(points, 0, dimensions),
+        edges: [],
+        description: `Seeded generator ready with seed ${seed}.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { ...designMeta, revealed: 0 },
+    };
+
+    yield {
+        stepNumber: step++,
+        entities: makePoints(points, 0, dimensions),
+        edges: [],
+        description: `Dimension 0: divide the unit interval into ${n} strata.`,
+        codeLineNumber: 2,
+        layout: "point",
+        meta: { ...designMeta, revealed: 0 },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makePoints(points, 0, dimensions),
+        edges: [],
+        description: `Draw one uniform value inside each stratum: ${strata[0]!.map((v) => v.toFixed(3)).join(", ")}.`,
+        codeLineNumber: 3,
+        layout: "point",
+        meta: { ...designMeta, revealed: 0 },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makePoints(points, 0, dimensions),
+        edges: [],
+        description: `Shuffle stratum labels: ${permutations[0]!.join(", ")}.`,
+        codeLineNumber: 4,
+        layout: "point",
+        meta: { ...designMeta, revealed: 0 },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makePoints(points, 0, dimensions),
+        edges: [],
+        description: "Assign one shuffled stratum value to each sample coordinate.",
+        codeLineNumber: 5,
+        layout: "point",
+        meta: { ...designMeta, revealed: 0 },
+    };
 
     for (let i = 0; i < n; i += 1) {
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makePoints(points, i + 1, dimensions),
             edges: [],
             description: `Placed sample ${i} at ${(points[i] as number[]).map((v) => v.toFixed(3)).join(", ")}; one per stratum in every dimension.`,
-            codeLineNumber: 2,
+            codeLineNumber: 5,
             layout: "point",
-            meta: { n, dimensions, seed, pointsFlat: points.flat(), strataFlat: strata.flat(), permutationsFlat: permutations.flat(), revealed: i + 1 },
+            meta: { ...designMeta, revealed: i + 1 },
         };
-        step += 1;
     }
 
     yield {
@@ -126,9 +197,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makePoints(points, n, dimensions),
         edges: [],
         description: `Complete LHS design: ${n} samples, ${dimensions} dimension(s), each dimension covering all ${n} strata exactly once.`,
-        codeLineNumber: 4,
+        codeLineNumber: 6,
         layout: "point",
-        meta: { n, dimensions, seed, pointsFlat: points.flat(), strataFlat: strata.flat(), permutationsFlat: permutations.flat(), revealed: n, complete: true },
+        meta: { ...designMeta, revealed: n, complete: true },
     };
 }
 

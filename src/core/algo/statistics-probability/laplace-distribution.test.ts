@@ -25,9 +25,8 @@ function checkFrames(frames: VisualFrame[]): void {
 }
 
 const pdf = (x: number, mu: number, b: number): number => Math.exp(-Math.abs(x - mu) / b) / (2 * b);
-const cdf = (x: number, mu: number, b: number): number => x < mu
-    ? 0.5 * Math.exp((x - mu) / b)
-    : 1 - 0.5 * Math.exp(-(x - mu) / b);
+const cdf = (x: number, mu: number, b: number): number =>
+    x < mu ? 0.5 * Math.exp((x - mu) / b) : 1 - 0.5 * Math.exp(-(x - mu) / b);
 
 describe("LaplaceDistribution", () => {
     it("matches the closed-form density and CDF", () => {
@@ -79,7 +78,7 @@ describe("LaplaceDistribution", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(27);
+        expect(count).toBe(54);
         expect(generator.next().done).toBe(true);
     });
 });

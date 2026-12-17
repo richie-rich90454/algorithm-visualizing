@@ -49,7 +49,12 @@ function makeBars(density: number[], current: number, done: boolean): VisualEnti
 }
 
 function trapezoid(values: number[], h: number): number {
-    return values.reduce((total, value, i) => total + (i === 0 || i === values.length - 1 ? value / 2 : value), 0) * h;
+    return (
+        values.reduce(
+            (total, value, i) => total + (i === 0 || i === values.length - 1 ? value / 2 : value),
+            0,
+        ) * h
+    );
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
@@ -88,26 +93,106 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         cdf.push(cumulative);
         quantiles.push(quantile);
         const shown = [...pdf, ...new Array<number>(steps - i).fill(0)];
+        const meta = {
+            sigma,
+            maxX,
+            steps,
+            xs,
+            pdf: [...pdf],
+            cdf: [...cdf],
+            quantiles: [...quantiles],
+            mean,
+            variance,
+            area: trapezoid(pdf, h),
+        };
+        if (i === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(shown, i, false),
+                edges: [],
+                description: `First grid point x = ${x.toFixed(3)} from zero to maxX.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta,
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(shown, i, false),
+                edges: [],
+                description: `Exponential factor exp(-x^2 / 2 sigma^2) = ${exponent.toFixed(5)}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta,
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(shown, i, false),
+                edges: [],
+                description: `Density x / sigma^2 times the factor = ${density.toFixed(5)}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta,
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(shown, i, false),
+                edges: [],
+                description: `Cumulative one minus the factor = ${cumulative.toFixed(5)}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta,
+            };
+        }
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars(shown, i, false),
             edges: [],
-            description: `At x = ${x.toFixed(3)}: density ${density.toFixed(5)}, cumulative ${cumulative.toFixed(5)}, quantile ${quantile.toFixed(5)}.`,
-            codeLineNumber: 2,
+            description: `At x = ${x.toFixed(3)}: quantile sigma sqrt(-2 log(1 - F)) = ${quantile.toFixed(5)}.`,
+            codeLineNumber: 5,
             layout: "array",
-            meta: { sigma, maxX, steps, xs, pdf: [...pdf], cdf: [...cdf], quantiles: [...quantiles], mean, variance, area: trapezoid(pdf, h) },
+            meta,
         };
-        step += 1;
     }
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(pdf, steps + 1, true),
+        edges: [],
+        description: `Trapezoid area ${trapezoid(pdf, h).toFixed(4)}; mean ${mean.toFixed(4)}, variance ${variance.toFixed(4)}.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: {
+            sigma,
+            maxX,
+            steps,
+            xs,
+            pdf,
+            cdf,
+            quantiles,
+            mean,
+            variance,
+            area: trapezoid(pdf, h),
+        },
+    };
     yield {
         stepNumber: step,
         entities: makeBars(pdf, steps + 1, true),
         edges: [],
-        description: `Rayleigh curve complete: truncated area ${trapezoid(pdf, h).toFixed(4)}, mean ${mean.toFixed(4)}, variance ${variance.toFixed(4)}.`,
-        codeLineNumber: 5,
+        description: `Done: Rayleigh curve complete with density, cumulative, and quantile curves.`,
+        codeLineNumber: 7,
         layout: "array",
-        meta: { sigma, maxX, steps, xs, pdf, cdf, quantiles, mean, variance, area: trapezoid(pdf, h) },
+        meta: {
+            sigma,
+            maxX,
+            steps,
+            xs,
+            pdf,
+            cdf,
+            quantiles,
+            mean,
+            variance,
+            area: trapezoid(pdf, h),
+        },
     };
 }
 

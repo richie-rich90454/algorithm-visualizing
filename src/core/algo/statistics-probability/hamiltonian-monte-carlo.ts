@@ -86,11 +86,16 @@ function makeNodes(samples: Array<{ value: number; accepted: boolean }>): Visual
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
-        (input as { steps?: number; stepSize?: number; leapfrogSteps?: number; seed?: number } | null) ??
-        {};
+        (input as {
+            steps?: number;
+            stepSize?: number;
+            leapfrogSteps?: number;
+            seed?: number;
+        } | null) ?? {};
     const steps = typeof task.steps === "number" ? Math.max(1, Math.floor(task.steps)) : 60;
     const eps = typeof task.stepSize === "number" ? Math.max(0.001, task.stepSize) : 0.3;
-    const leap = typeof task.leapfrogSteps === "number" ? Math.max(1, Math.floor(task.leapfrogSteps)) : 5;
+    const leap =
+        typeof task.leapfrogSteps === "number" ? Math.max(1, Math.floor(task.leapfrogSteps)) : 5;
     const rng = makeRng(typeof task.seed === "number" ? Math.floor(task.seed) : 7);
 
     const samples: Array<{ value: number; accepted: boolean }> = [{ value: 0, accepted: false }];
@@ -108,10 +113,51 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { iteration: 0, current: 0, accepted: 0, acceptRate: 0, mean: 0 },
     };
 
+    let frameIndex = 1;
+    const subFrame = (line: number, description: string): VisualFrame => ({
+        stepNumber: frameIndex++,
+        entities: makeNodes(samples),
+        edges: [],
+        description,
+        codeLineNumber: line,
+        layout: "point",
+        meta: {
+            iteration: samples.length - 1,
+            current,
+            accepted: acceptedCount,
+            acceptedCount,
+            acceptRate: acceptedCount / Math.max(1, samples.length - 1),
+            mean: sum / (acceptedCount || 1),
+        },
+    });
+
     for (let iteration = 1; iteration <= steps; iteration += 1) {
+        const detailed = iteration === 1;
+        if (detailed) {
+            yield subFrame(1, `Iteration 1 of ${steps}.`);
+        }
         const p0 = normal(rng);
+        if (detailed) {
+            yield subFrame(2, `Draw momentum p = ${p0.toFixed(3)} from the standard normal.`);
+        }
         const [proposal, pProposal] = leapfrog(current, p0, eps, leap);
+        if (detailed) {
+            yield subFrame(
+                3,
+                `Leapfrog ${leap} step(s) of size ${eps} move the position to ${proposal.toFixed(3)}.`,
+            );
+            yield subFrame(
+                4,
+                `Momentum is negated to ${pProposal.toFixed(3)} so the proposal is reversible.`,
+            );
+        }
         const deltaH = hamiltonian(proposal, pProposal) - hamiltonian(current, p0);
+        if (detailed) {
+            yield subFrame(
+                5,
+                `Hamiltonian difference H(proposal) - H(current) = ${deltaH.toFixed(3)}.`,
+            );
+        }
         const accepted = rng() < Math.min(1, Math.exp(-deltaH));
         if (accepted) {
             current = proposal;
@@ -121,7 +167,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         samples.push({ value: current, accepted });
 
         yield {
-            stepNumber: iteration,
+            stepNumber: frameIndex++,
             entities: makeNodes(samples),
             edges: [],
             description: `Iteration ${iteration}: momentum ${p0.toFixed(2)}, proposal ${proposal.toFixed(3)}, energy gain ${deltaH.toFixed(3)}, ${accepted ? "accepted" : "rejected"}; q=${current.toFixed(3)}.`,
@@ -141,7 +187,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield {
-        stepNumber: steps + 1,
+        stepNumber: frameIndex,
         entities: makeNodes(samples),
         edges: [],
         description: `Chain finished: ${acceptedCount} of ${steps} proposals accepted; mean position ${(sum / (acceptedCount || 1)).toFixed(4)}.`,

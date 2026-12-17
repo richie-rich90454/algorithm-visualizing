@@ -50,7 +50,12 @@ function makeBars(density: number[], current: number, done: boolean): VisualEnti
 }
 
 function trapezoid(values: number[], h: number): number {
-    return values.reduce((total, value, i) => total + (i === 0 || i === values.length - 1 ? value / 2 : value), 0) * h;
+    return (
+        values.reduce(
+            (total, value, i) => total + (i === 0 || i === values.length - 1 ? value / 2 : value),
+            0,
+        ) * h
+    );
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
@@ -76,7 +81,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Evaluating the Pareto density and CDF on ${steps + 1} points from ${xm.toFixed(3)} to ${maxX.toFixed(3)} with shape ${alpha}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { xm, alpha, maxX, steps, xs, pdf: [], cdf: [], quantiles: [], mean, variance, meanDefined: alpha > 1, varianceDefined: alpha > 2, area: 0 },
+        meta: {
+            xm,
+            alpha,
+            maxX,
+            steps,
+            xs,
+            pdf: [],
+            cdf: [],
+            quantiles: [],
+            mean,
+            variance,
+            meanDefined: alpha > 1,
+            varianceDefined: alpha > 2,
+            area: 0,
+        },
     };
     let step = 1;
 
@@ -90,26 +109,115 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         cdf.push(cumulative);
         quantiles.push(quantile);
         const shown = [...pdf, ...new Array<number>(steps - i).fill(0)];
+        const meta = {
+            xm,
+            alpha,
+            maxX,
+            steps,
+            xs,
+            pdf: [...pdf],
+            cdf: [...cdf],
+            quantiles: [...quantiles],
+            mean,
+            variance,
+            meanDefined: alpha > 1,
+            varianceDefined: alpha > 2,
+            area: trapezoid(pdf, h),
+        };
+        if (i === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(shown, i, false),
+                edges: [],
+                description: `First grid point x = ${x.toFixed(3)} from xm to maxX.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta,
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(shown, i, false),
+                edges: [],
+                description: `Survival (xm / x)^alpha = ${survival.toFixed(5)}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta,
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(shown, i, false),
+                edges: [],
+                description: `Density alpha / x times survival = ${density.toFixed(5)}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta,
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(shown, i, false),
+                edges: [],
+                description: `Cumulative 1 - survival = ${cumulative.toFixed(5)}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta,
+            };
+        }
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars(shown, i, false),
             edges: [],
-            description: `At x = ${x.toFixed(3)}: density ${density.toFixed(5)}, cumulative ${cumulative.toFixed(5)}, quantile ${quantile.toFixed(5)}.`,
-            codeLineNumber: 2,
+            description: `At x = ${x.toFixed(3)}: quantile xm (1 - F)^(-1/alpha) = ${quantile.toFixed(5)}.`,
+            codeLineNumber: 5,
             layout: "array",
-            meta: { xm, alpha, maxX, steps, xs, pdf: [...pdf], cdf: [...cdf], quantiles: [...quantiles], mean, variance, meanDefined: alpha > 1, varianceDefined: alpha > 2, area: trapezoid(pdf, h) },
+            meta,
         };
-        step += 1;
     }
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(pdf, steps + 1, true),
+        edges: [],
+        description: `Trapezoid area ${trapezoid(pdf, h).toFixed(4)}; mean ${alpha > 1 ? mean.toFixed(4) : "undefined"}, variance ${alpha > 2 ? variance.toFixed(4) : "undefined"}.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: {
+            xm,
+            alpha,
+            maxX,
+            steps,
+            xs,
+            pdf,
+            cdf,
+            quantiles,
+            mean,
+            variance,
+            meanDefined: alpha > 1,
+            varianceDefined: alpha > 2,
+            area: trapezoid(pdf, h),
+        },
+    };
     yield {
         stepNumber: step,
         entities: makeBars(pdf, steps + 1, true),
         edges: [],
-        description: `Pareto curve complete: truncated area ${trapezoid(pdf, h).toFixed(4)}, mean ${alpha > 1 ? mean.toFixed(4) : "undefined"}, variance ${alpha > 2 ? variance.toFixed(4) : "undefined"}.`,
-        codeLineNumber: 5,
+        description: `Done: Pareto curve complete with density, cumulative, and quantile curves.`,
+        codeLineNumber: 7,
         layout: "array",
-        meta: { xm, alpha, maxX, steps, xs, pdf, cdf, quantiles, mean, variance, meanDefined: alpha > 1, varianceDefined: alpha > 2, area: trapezoid(pdf, h) },
+        meta: {
+            xm,
+            alpha,
+            maxX,
+            steps,
+            xs,
+            pdf,
+            cdf,
+            quantiles,
+            mean,
+            variance,
+            meanDefined: alpha > 1,
+            varianceDefined: alpha > 2,
+            area: trapezoid(pdf, h),
+        },
     };
 }
 

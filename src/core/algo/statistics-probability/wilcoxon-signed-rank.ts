@@ -26,8 +26,13 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 
 function normalCdf(z: number): number {
     const t = 1 / (1 + 0.2316419 * Math.abs(z));
-    const poly = 0.319381530 * t - 0.356563782 * t ** 2 + 1.781477937 * t ** 3 - 1.821255978 * t ** 4 + 1.330274429 * t ** 5;
-    const upper = Math.exp((-z * z) / 2) / Math.sqrt(2 * Math.PI) * poly;
+    const poly =
+        0.31938153 * t -
+        0.356563782 * t ** 2 +
+        1.781477937 * t ** 3 -
+        1.821255978 * t ** 4 +
+        1.330274429 * t ** 5;
+    const upper = (Math.exp((-z * z) / 2) / Math.sqrt(2 * Math.PI)) * poly;
     return z >= 0 ? 1 - upper : upper;
 }
 
@@ -39,7 +44,11 @@ function absoluteRanks(values: number[]): number[] {
     let i = 0;
     while (i < indexed.length) {
         let j = i + 1;
-        while (j < indexed.length && (indexed[j] as { value: number }).value === (indexed[i] as { value: number }).value) j += 1;
+        while (
+            j < indexed.length &&
+            (indexed[j] as { value: number }).value === (indexed[i] as { value: number }).value
+        )
+            j += 1;
         const averageRank = (i + 1 + j) / 2;
         for (let k = i; k < j; k += 1) ranks[(indexed[k] as { index: number }).index] = averageRank;
         i = j;
@@ -67,11 +76,15 @@ function exactPValue(ranks: number[], observedW: number): number {
     return total === 0 ? 1 : extreme / total;
 }
 
-function makeCells(rows: Array<Array<{ label: string; value: number; state: EntityState }>>): VisualEntity[] {
+function makeCells(
+    rows: Array<Array<{ label: string; value: number; state: EntityState }>>,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let row = 0; row < rows.length; row += 1) {
         for (let col = 0; col < (rows[row]?.length ?? 0); col += 1) {
-            const cell = (rows[row] as Array<{ label: string; value: number; state: EntityState }>)[col] as { label: string; value: number; state: EntityState };
+            const cell = (rows[row] as Array<{ label: string; value: number; state: EntityState }>)[
+                col
+            ] as { label: string; value: number; state: EntityState };
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell" as const,
@@ -91,9 +104,10 @@ function makeCells(rows: Array<Array<{ label: string; value: number; state: Enti
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { differences?: number[] } | null) ?? {};
-    const raw = Array.isArray(task.differences) && task.differences.length > 0
-        ? task.differences.map(Number)
-        : [-1, 2, -3, 4, -5, 6, 7, -8];
+    const raw =
+        Array.isArray(task.differences) && task.differences.length > 0
+            ? task.differences.map(Number)
+            : [-1, 2, -3, 4, -5, 6, 7, -8];
     const differences = raw.filter((d) => d !== 0);
     const n = differences.length;
     const abs = differences.map(Math.abs);
@@ -111,7 +125,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const z = variance > 0 ? (w - mean) / Math.sqrt(variance) : 0;
     const pValue = n === 0 ? 1 : exact ? exactPValue(ranks, w) : Math.min(1, 2 * normalCdf(z));
 
-    const buildRows = (revealed: number): Array<Array<{ label: string; value: number; state: EntityState }>> => {
+    const buildRows = (
+        revealed: number,
+    ): Array<Array<{ label: string; value: number; state: EntityState }>> => {
         const diffRow: Array<{ label: string; value: number; state: EntityState }> = [];
         const absRow: Array<{ label: string; value: number; state: EntityState }> = [];
         const rankRow: Array<{ label: string; value: number; state: EntityState }> = [];
@@ -119,10 +135,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let i = 0; i < n; i += 1) {
             const positive = (differences[i] as number) > 0;
             const shown = i < revealed;
-            diffRow.push({ label: String(differences[i]), value: differences[i] as number, state: shown ? "comparing" : "idle" });
-            absRow.push({ label: String(abs[i]), value: abs[i] as number, state: shown ? "active" : "idle" });
-            rankRow.push({ label: shown ? (ranks[i] as number).toFixed(1) : "-", value: ranks[i] as number, state: shown ? "active" : "idle" });
-            signRow.push({ label: positive ? "+" : "-", value: positive ? 1 : 0, state: shown ? (positive ? "sorted" : "visited") : "idle" });
+            diffRow.push({
+                label: String(differences[i]),
+                value: differences[i] as number,
+                state: shown ? "comparing" : "idle",
+            });
+            absRow.push({
+                label: String(abs[i]),
+                value: abs[i] as number,
+                state: shown ? "active" : "idle",
+            });
+            rankRow.push({
+                label: shown ? (ranks[i] as number).toFixed(1) : "-",
+                value: ranks[i] as number,
+                state: shown ? "active" : "idle",
+            });
+            signRow.push({
+                label: positive ? "+" : "-",
+                value: positive ? 1 : 0,
+                state: shown ? (positive ? "sorted" : "visited") : "idle",
+            });
         }
         return [diffRow, absRow, rankRow, signRow];
     };
@@ -134,7 +166,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Start with ${raw.length} paired differences; drop the zeros and rank the absolute values.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 4, cols: n, n, wPlus: 0, wMinus: 0, w: 0, pValue: 1, method: exact ? "exact" : "normal" },
+        meta: {
+            rows: 4,
+            cols: n,
+            n,
+            wPlus: 0,
+            wMinus: 0,
+            w: 0,
+            pValue: 1,
+            method: exact ? "exact" : "normal",
+        },
     };
     let step = 1;
     for (let i = 0; i < n; i += 1) {
@@ -145,18 +186,75 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Difference ${differences[i]} has absolute value ${abs[i]} and midrank ${(ranks[i] as number).toFixed(1)}; it belongs to the ${(differences[i] as number) > 0 ? "positive" : "negative"} group.`,
             codeLineNumber: 1,
             layout: "grid",
-            meta: { rows: 4, cols: n, n, wPlus: 0, wMinus: 0, w: 0, pValue: 1, method: exact ? "exact" : "normal" },
+            meta: {
+                rows: 4,
+                cols: n,
+                n,
+                wPlus: 0,
+                wMinus: 0,
+                w: 0,
+                pValue: 1,
+                method: exact ? "exact" : "normal",
+            },
         };
         step += 1;
     }
+    const finalMeta = {
+        rows: 4,
+        cols: n,
+        n,
+        wPlus,
+        wMinus,
+        w,
+        pValue,
+        method: exact ? "exact" : "normal",
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(buildRows(n)),
+        edges: [],
+        description: `W+ = sum of positive ranks = ${wPlus.toFixed(1)}.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: finalMeta,
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(buildRows(n)),
+        edges: [],
+        description: `W- = sum of negative ranks = ${wMinus.toFixed(1)}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: finalMeta,
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(buildRows(n)),
+        edges: [],
+        description: `W = min(W+, W-) = ${w.toFixed(1)}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: finalMeta,
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(buildRows(n)),
+        edges: [],
+        description: exact
+            ? `Enumerate the ${2 ** n} sign assignments for the exact null distribution.`
+            : `Normal approximation: z = ${z.toFixed(4)} from mean ${mean.toFixed(2)} and variance ${variance.toFixed(2)}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: finalMeta,
+    };
     yield {
         stepNumber: step,
         entities: makeCells(buildRows(n)),
         edges: [],
-        description: `W+ = ${wPlus.toFixed(1)}, W- = ${wMinus.toFixed(1)}, W = ${w.toFixed(1)}; ${exact ? "exact" : "normal-approximation"} two-sided p-value ${pValue.toFixed(4)}.`,
-        codeLineNumber: 4,
+        description: `Done: W = ${w.toFixed(1)}; two-sided p-value ${pValue.toFixed(4)}.`,
+        codeLineNumber: 6,
         layout: "grid",
-        meta: { rows: 4, cols: n, n, wPlus, wMinus, w, pValue, method: exact ? "exact" : "normal" },
+        meta: finalMeta,
     };
 }
 

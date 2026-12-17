@@ -5,7 +5,10 @@ import type { VisualFrame } from "@/types";
 
 function referenceJ(scores: number[], labels: number[], t: number): number {
     const n = Math.min(scores.length, labels.length);
-    let tp = 0, fp = 0, pos = 0, neg = 0;
+    let tp = 0,
+        fp = 0,
+        pos = 0,
+        neg = 0;
     for (let i = 0; i < n; i += 1) {
         if (labels[i] === 1) pos += 1;
         else neg += 1;
@@ -46,15 +49,21 @@ describe("Youden J Statistic", () => {
             const thresholds = frames.at(-1)?.meta["thresholds"] as number[];
             checkFrames(frames, thresholds.length);
             const js = frames.at(-1)?.meta["js"] as number[];
-            thresholds.forEach((t, i) => expect(js[i]).toBeCloseTo(referenceJ(c.scores, c.labels, t), 9));
+            thresholds.forEach((t, i) =>
+                expect(js[i]).toBeCloseTo(referenceJ(c.scores, c.labels, t), 9),
+            );
             expect(Number(frames.at(-1)?.meta["bestJ"])).toBeCloseTo(Math.max(...js), 9);
         }
     });
 
     it("reaches one for perfectly separable scores and zero for an uninformative case", () => {
-        const perfect = [...mod.run({ scores: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6], labels: [0, 0, 0, 1, 1, 1] })].at(-1)?.meta;
+        const perfect = [
+            ...mod.run({ scores: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6], labels: [0, 0, 0, 1, 1, 1] }),
+        ].at(-1)?.meta;
         expect(Number(perfect?.["bestJ"])).toBeCloseTo(1, 9);
-        const flat = [...mod.run({ scores: [0.5, 0.5, 0.5, 0.5], labels: [0, 1, 0, 1] })].at(-1)?.meta;
+        const flat = [...mod.run({ scores: [0.5, 0.5, 0.5, 0.5], labels: [0, 1, 0, 1] })].at(
+            -1,
+        )?.meta;
         expect(Number(flat?.["bestJ"])).toBeCloseTo(0, 9);
     });
 

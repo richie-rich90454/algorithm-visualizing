@@ -42,10 +42,19 @@ function checkFrames(frames: VisualFrame[], cols: number): void {
 describe("Wasserstein Distance", () => {
     it("equals a brute-force numerical integral of the CDF gap", () => {
         const cases: Array<[number[], number[]]> = [
-            [[0, 1, 2, 3, 4], [2, 3, 4, 5, 6]],
-            [[1, 1, 1, 1], [0, 2]],
+            [
+                [0, 1, 2, 3, 4],
+                [2, 3, 4, 5, 6],
+            ],
+            [
+                [1, 1, 1, 1],
+                [0, 2],
+            ],
             [[-2, -1, 0, 1, 2], [0]],
-            [[0, 5, 10], [2, 3, 4, 9]],
+            [
+                [0, 5, 10],
+                [2, 3, 4, 9],
+            ],
         ];
         for (const [xs, ys] of cases) {
             const result = wasserstein1(xs, ys);
@@ -56,9 +65,18 @@ describe("Wasserstein Distance", () => {
 
     it("matches the rank-paired closed form for equal sample sizes", () => {
         const cases: Array<[number[], number[]]> = [
-            [[0, 1, 2, 3, 4], [2, 3, 4, 5, 6]],
-            [[5, -1, 3, 0], [1, 2, 4, 8]],
-            [[1, 1, 2, 2], [0, 0, 3, 3]],
+            [
+                [0, 1, 2, 3, 4],
+                [2, 3, 4, 5, 6],
+            ],
+            [
+                [5, -1, 3, 0],
+                [1, 2, 4, 8],
+            ],
+            [
+                [1, 1, 2, 2],
+                [0, 0, 3, 3],
+            ],
         ];
         for (const [xs, ys] of cases) {
             const result = wasserstein1(xs, ys);

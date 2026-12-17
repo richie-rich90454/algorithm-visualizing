@@ -67,10 +67,23 @@ function solveStationary(P: number[][]): number[] {
 describe("MarkovChainStationaryDistribution", () => {
     it("converges to a solution of the stationary linear system", () => {
         const chains: number[][][] = [
-            [[0.9, 0.1], [0.2, 0.8]],
-            [[0.5, 0.5], [0.25, 0.75]],
-            [[0.7, 0.2, 0.1], [0.1, 0.8, 0.1], [0.2, 0.3, 0.5]],
-            [[0.1, 0.9], [0.8, 0.2]],
+            [
+                [0.9, 0.1],
+                [0.2, 0.8],
+            ],
+            [
+                [0.5, 0.5],
+                [0.25, 0.75],
+            ],
+            [
+                [0.7, 0.2, 0.1],
+                [0.1, 0.8, 0.1],
+                [0.2, 0.3, 0.5],
+            ],
+            [
+                [0.1, 0.9],
+                [0.8, 0.2],
+            ],
         ];
         for (const P of chains) {
             const frames = [...mod.run({ transition: P, iterations: 200 })];
@@ -84,7 +97,15 @@ describe("MarkovChainStationaryDistribution", () => {
     });
 
     it("matches the known two-state equilibrium", () => {
-        const frames = [...mod.run({ transition: [[0.9, 0.1], [0.2, 0.8]], iterations: 60 })];
+        const frames = [
+            ...mod.run({
+                transition: [
+                    [0.9, 0.1],
+                    [0.2, 0.8],
+                ],
+                iterations: 60,
+            }),
+        ];
         checkFrames(frames, 2);
         const result = frames[frames.length - 1]?.meta["distribution"] as number[];
         expect(result[0]).toBeCloseTo(2 / 3, 6);
@@ -92,10 +113,21 @@ describe("MarkovChainStationaryDistribution", () => {
     });
 
     it("drives the residual toward zero", () => {
-        const frames = [...mod.run({ transition: [[0.5, 0.5], [0.25, 0.75]], iterations: 80 })];
+        const frames = [
+            ...mod.run({
+                transition: [
+                    [0.5, 0.5],
+                    [0.25, 0.75],
+                ],
+                iterations: 80,
+            }),
+        ];
         checkFrames(frames, 2);
-        const early = Number(frames[1]?.meta["residual"]);
-        const late = Number(frames[frames.length - 2]?.meta["residual"]);
+        const residuals = frames
+            .map((frame) => Number(frame.meta["residual"]))
+            .filter((value) => Number.isFinite(value) && value > 0);
+        const early = residuals[0] as number;
+        const late = residuals[residuals.length - 1] as number;
         expect(late).toBeLessThan(early);
         expect(late).toBeLessThan(1e-6);
     });
@@ -106,7 +138,7 @@ describe("MarkovChainStationaryDistribution", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(22);
+        expect(count).toBe(44);
         expect(generator.next().done).toBe(true);
     });
 });

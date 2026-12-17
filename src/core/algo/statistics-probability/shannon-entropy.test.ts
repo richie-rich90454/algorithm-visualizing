@@ -19,7 +19,7 @@ function reference(weights: number[], base: 2 | "e" | 10): number {
 }
 
 function checkFrames(frames: VisualFrame[], n: number): void {
-    expect(frames.length).toBe(n + 2);
+    expect(frames.length).toBe(2 * n + 5);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -47,7 +47,10 @@ describe("Shannon Entropy", () => {
             const frames = [...mod.run(testCase)];
             checkFrames(frames, testCase.weights.length);
             const final = frames[frames.length - 1];
-            expect(Number(final?.meta["entropy"])).toBeCloseTo(reference(testCase.weights, testCase.base), 12);
+            expect(Number(final?.meta["entropy"])).toBeCloseTo(
+                reference(testCase.weights, testCase.base),
+                12,
+            );
         }
     });
 

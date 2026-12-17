@@ -57,8 +57,15 @@ function makeCells(table: number[][], current: Pair | null, done: boolean): Visu
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { trueLabels?: number[]; predictedLabels?: number[]; positives?: number } | null) ?? {};
-    const truth: number[] = Array.isArray(task.trueLabels) ? task.trueLabels : [1, 1, 1, 1, 0, 0, 0, 0, 0, 0];
+    const task =
+        (input as {
+            trueLabels?: number[];
+            predictedLabels?: number[];
+            positives?: number;
+        } | null) ?? {};
+    const truth: number[] = Array.isArray(task.trueLabels)
+        ? task.trueLabels
+        : [1, 1, 1, 1, 0, 0, 0, 0, 0, 0];
     const predicted: number[] = Array.isArray(task.predictedLabels)
         ? task.predictedLabels
         : [1, 1, 0, 1, 0, 0, 1, 0, 0, 0];
@@ -88,6 +95,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(null, false, `Building a binary confusion matrix from ${n} labeled case(s).`, 0);
     step += 1;
+    yield frame(null, false, "Two by two confusion table initialized with zeros.", 1);
+    step += 1;
 
     for (let i = 0; i < n; i += 1) {
         const t = (Number(truth[i]) || 0) === positive ? 1 : 0;
@@ -95,7 +104,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const row = t;
         const cell = table[row];
         if (cell) cell[p] = (cell[p] ?? 0) + 1;
-        yield frame([row, p], false, `Case ${i}: true class ${t}, predicted class ${p}; cell (${row}, ${p}) is now ${cell?.[p] ?? 0}.`, 2);
+        yield frame(
+            [row, p],
+            false,
+            `Case ${i}: true class ${t}, predicted class ${p}; cell (${row}, ${p}) is now ${cell?.[p] ?? 0}.`,
+            2,
+        );
         step += 1;
     }
 
@@ -103,9 +117,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const fp = table[0]?.[1] ?? 0;
     const fn = table[1]?.[0] ?? 0;
     const tp = table[1]?.[1] ?? 0;
+    yield frame(null, false, `TP ${tp}, FP ${fp}, TN ${tn}, FN ${fn} from the four cells.`, 3, {
+        tp,
+        fp,
+        tn,
+        fn,
+    });
+    step += 1;
+    const numerator = tp * tn - fp * fn;
+    yield frame(null, false, `Numerator = tp tn - fp fn = ${numerator}.`, 4, { tp, fp, tn, fn });
+    step += 1;
     const denominator = Math.sqrt((tp + fp) * (tp + fn) * (tn + fp) * (tn + fn));
-    const mcc = denominator === 0 ? 0 : (tp * tn - fp * fn) / denominator;
-    yield frame(null, true, `TP ${tp}, FP ${fp}, TN ${tn}, FN ${fn}; Matthews correlation coefficient ${mcc.toFixed(4)}.`, 5, { tp, fp, tn, fn, mcc });
+    yield frame(
+        null,
+        false,
+        `Denominator = sqrt of the four marginal products = ${denominator.toFixed(4)}.`,
+        5,
+        { tp, fp, tn, fn },
+    );
+    step += 1;
+    const mcc = denominator === 0 ? 0 : numerator / denominator;
+    yield frame(
+        null,
+        false,
+        `MCC = ${numerator} / ${denominator.toFixed(4)} = ${mcc.toFixed(4)}.`,
+        6,
+        { tp, fp, tn, fn, mcc },
+    );
+    step += 1;
+    yield frame(
+        null,
+        true,
+        `Done: TP ${tp}, FP ${fp}, TN ${tn}, FN ${fn}; Matthews correlation coefficient ${mcc.toFixed(4)}.`,
+        7,
+        { tp, fp, tn, fn, mcc },
+    );
 }
 
 /** The Matthews correlation coefficient module. */

@@ -34,23 +34,13 @@ interface SbfInput {
     value?: number;
 }
 
-function makeCells(
-    reports: number[],
-    value: number,
-    upto: number,
-): VisualEntity[] {
+function makeCells(reports: number[], value: number, upto: number): VisualEntity[] {
     return reports.map((report, index) => ({
         id: `replica-${index}`,
         type: "cell" as const,
         label: index < upto ? (report === value ? "ok" : "bad") : "-",
         value: index < upto ? report : -1,
-        state: (
-            index >= upto
-                ? "idle"
-                : report === value
-                  ? "sorted"
-                  : "error"
-        ) as EntityState,
+        state: (index >= upto ? "idle" : report === value ? "sorted" : "error") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -62,15 +52,24 @@ function makeCells(
 /** The SBFT collector generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SbfInput | null) ?? {};
-    const replicas = typeof task.replicas === "number" && task.replicas >= 4 ? Math.floor(task.replicas) : 4;
+    const replicas =
+        typeof task.replicas === "number" && task.replicas >= 4 ? Math.floor(task.replicas) : 4;
     const value = typeof task.value === "number" ? task.value : 7;
     const faulty = Array.isArray(task.faulty)
-        ? [...new Set(task.faulty.filter((n): n is number => typeof n === "number" && n >= 0 && n < replicas))]
+        ? [
+              ...new Set(
+                  task.faulty.filter(
+                      (n): n is number => typeof n === "number" && n >= 0 && n < replicas,
+                  ),
+              ),
+          ]
         : [];
     const f = Math.floor((replicas - 1) / 3);
     const threshold = f + 1;
     const slowThreshold = 2 * f + 1;
-    const reports = Array.from({ length: replicas }, (_, index) => (faulty.includes(index) ? value + 100 : value));
+    const reports = Array.from({ length: replicas }, (_, index) =>
+        faulty.includes(index) ? value + 100 : value,
+    );
     let step = 0;
 
     yield {
@@ -80,7 +79,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Starting SBFT with ${replicas} replicas, f = ${f}, fast threshold ${threshold}.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 1, cols: replicas, f, threshold, slowThreshold, shares: 0, conflicting: 0, phase: "request", committed: false },
+        meta: {
+            rows: 1,
+            cols: replicas,
+            f,
+            threshold,
+            slowThreshold,
+            shares: 0,
+            conflicting: 0,
+            phase: "request",
+            committed: false,
+        },
+    };
+
+    yield {
+        stepNumber: step++,
+        entities: makeCells(reports, value, 0),
+        edges: [],
+        description: `Primary orders the client request; n = ${replicas} equals 3f+1 with f = ${f}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: replicas,
+            f,
+            threshold,
+            slowThreshold,
+            shares: 0,
+            conflicting: 0,
+            phase: "order",
+            committed: false,
+        },
     };
 
     for (let index = 0; index < replicas; index += 1) {
@@ -90,10 +119,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step++,
             entities: makeCells(reports, value, index + 1),
             edges: [],
-            description: `Replica ${index} sends a signed reply share; ${shares} matching share(s) collected.`,
+            description: `Replica ${index} executes and signs a reply share; ${shares} matching share(s) collected.`,
             codeLineNumber: 2,
             layout: "grid",
-            meta: { rows: 1, cols: replicas, f, threshold, slowThreshold, shares, conflicting, phase: "collect", committed: false },
+            meta: {
+                rows: 1,
+                cols: replicas,
+                f,
+                threshold,
+                slowThreshold,
+                shares,
+                conflicting,
+                phase: "collect",
+                committed: false,
+            },
         };
     }
 
@@ -104,16 +143,71 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const safetyViolation = conflicting >= threshold;
     const committed = matching >= threshold && !safetyViolation;
     const phase = fastPath ? "fast-certificate" : slowPath ? "slow-certificate" : "no-quorum";
+    const finalMeta = {
+        rows: 1,
+        cols: replicas,
+        f,
+        threshold,
+        slowThreshold,
+        shares: matching,
+        conflicting,
+        phase,
+        committed,
+        fastPath,
+        safetyViolation,
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(reports, value, replicas),
+        edges: [],
+        description: `Collector gathered ${matching} matching and ${conflicting} conflicting share(s).`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: finalMeta,
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(reports, value, replicas),
+        edges: [],
+        description: fastPath
+            ? `${matching} matching share(s) reach the f+1 = ${threshold} threshold, so a threshold certificate forms.`
+            : `${matching} matching share(s) fall short of ${threshold}; no fast certificate.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: finalMeta,
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(reports, value, replicas),
+        edges: [],
+        description: fastPath
+            ? "The fast path succeeded, so the 2f+1 slow path is not needed."
+            : `Fall back to the slow path needing 2f+1 = ${slowThreshold} matching shares (${matching} present).`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: finalMeta,
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(reports, value, replicas),
+        edges: [],
+        description: safetyViolation
+            ? `Conflicting shares ${conflicting} reach the threshold, so reject the value: safety violation.`
+            : `Conflicting shares ${conflicting} stay below the threshold, so no safety violation.`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: finalMeta,
+    };
     yield {
         stepNumber: step,
         entities: makeCells(reports, value, replicas),
         edges: [],
         description: committed
-            ? `Collector formed a ${threshold}-share certificate on the ${fastPath ? "fast" : "slow"} path; value ${value} committed.`
+            ? `Done: collector formed a ${threshold}-share certificate on the ${fastPath ? "fast" : "slow"} path; value ${value} committed.`
             : conflicting >= threshold
-              ? `Conflicting shares reached the threshold; safety violation detected, no commit.`
-              : `Only ${matching} matching share(s); no quorum, no commit.`,
-        codeLineNumber: 4,
+              ? `Done: conflicting shares reached the threshold; safety violation detected, no commit.`
+              : `Done: only ${matching} matching share(s); no quorum, no commit.`,
+        codeLineNumber: 7,
         layout: "grid",
         meta: {
             rows: 1,

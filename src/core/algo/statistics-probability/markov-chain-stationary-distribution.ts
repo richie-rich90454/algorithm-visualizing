@@ -59,11 +59,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
           ];
     const n = transition.length;
     const iterations = Math.max(1, Math.floor(task.iterations ?? 20));
-    let distribution: number[] = Array.isArray(task.initial) && task.initial.length === n
-        ? [...task.initial]
-        : new Array<number>(n).fill(1 / n);
+    let distribution: number[] =
+        Array.isArray(task.initial) && task.initial.length === n
+            ? [...task.initial]
+            : new Array<number>(n).fill(1 / n);
     const initialSum = distribution.reduce((a, b) => a + b, 0);
-    distribution = initialSum === 0 ? new Array<number>(n).fill(1 / n) : distribution.map((v) => v / initialSum);
+    distribution =
+        initialSum === 0
+            ? new Array<number>(n).fill(1 / n)
+            : distribution.map((v) => v / initialSum);
 
     let step = 0;
     yield {
@@ -77,6 +81,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(distribution, false),
+        edges: [],
+        description: `Starting distribution normalized to sum to one: [${distribution.map((v) => v.toFixed(4)).join(", ")}].`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { states: n, iteration: 0, distribution: [...distribution], residual: 0 },
+    };
+
+    let lastResidual = 0;
     for (let iteration = 1; iteration <= iterations; iteration += 1) {
         const next = new Array<number>(n).fill(0);
         for (let i = 0; i < n; i += 1) {
@@ -85,28 +100,60 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 next[j] = (next[j] ?? 0) + (distribution[i] ?? 0) * (row[j] ?? 0);
             }
         }
-        const residual = next.reduce((max, value, j) => Math.max(max, Math.abs(value - (distribution[j] ?? 0))), 0);
+        yield {
+            stepNumber: step++,
+            entities: makeBars(next, false),
+            edges: [],
+            description: `Iteration ${iteration}: multiply the distribution by the transition matrix: [${next.map((v) => v.toFixed(3)).join(", ")}].`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { states: n, iteration, distribution: [...next], residual: 0 },
+        };
+        lastResidual = next.reduce(
+            (max, value, j) => Math.max(max, Math.abs(value - (distribution[j] ?? 0))),
+            0,
+        );
         distribution = next;
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars(distribution, false),
             edges: [],
-            description: `Iteration ${iteration}: distribution [${distribution.map((v) => v.toFixed(3)).join(", ")}], residual ${residual.toFixed(6)}.`,
-            codeLineNumber: 1,
+            description: `Largest change across states is ${lastResidual.toFixed(6)}; replace the distribution.`,
+            codeLineNumber: 4,
             layout: "array",
-            meta: { states: n, iteration, distribution: [...distribution], residual },
+            meta: { states: n, iteration, distribution: [...distribution], residual: lastResidual },
         };
-        step += 1;
     }
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(distribution, true),
+        edges: [],
+        description: `Residual after ${iterations} iteration(s) is ${lastResidual.toFixed(6)}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            states: n,
+            iteration: iterations,
+            distribution: [...distribution],
+            residual: lastResidual,
+            done: true,
+        },
+    };
     yield {
         stepNumber: step,
         entities: makeBars(distribution, true),
         edges: [],
-        description: `Final stationary estimate [${distribution.map((v) => v.toFixed(4)).join(", ")}].`,
-        codeLineNumber: 3,
+        description: `Stopped after the requested ${iterations} iterations; final stationary estimate [${distribution.map((v) => v.toFixed(4)).join(", ")}].`,
+        codeLineNumber: 5,
         layout: "array",
-        meta: { states: n, iteration: iterations, distribution: [...distribution], residual: 0, done: true },
+        meta: {
+            states: n,
+            iteration: iterations,
+            distribution: [...distribution],
+            residual: lastResidual,
+            done: true,
+        },
     };
 }
 

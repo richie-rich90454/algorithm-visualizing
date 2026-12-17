@@ -43,9 +43,7 @@ function makeBars(values: number[], states: Map<number, EntityState> = new Map()
 /** Accumulate logarithms and exponentiate their average. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[] } | null) ?? {};
-    const values = Array.isArray(task.values)
-        ? task.values.map(Number)
-        : [1, 2, 4, 8, 16];
+    const values = Array.isArray(task.values) ? task.values.map(Number) : [1, 2, 4, 8, 16];
 
     let step = 0;
     if (values.length === 0) {
@@ -72,10 +70,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(values),
+        edges: [],
+        description: `The list has ${values.length} values, so a geometric mean is defined.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { count: values.length, logSum: 0, valid: true },
+    };
+    step += 1;
+
     let logSum = 0;
     let valid = true;
     for (let i = 0; i < values.length; i += 1) {
         const value = values[i] ?? 0;
+        const seen = new Map<number, EntityState>();
+        for (let j = 0; j < i; j += 1) {
+            seen.set(j, "sorted");
+        }
+        seen.set(i, "comparing");
+        yield {
+            stepNumber: step,
+            entities: makeBars(values, seen),
+            edges: [],
+            description: `Visit value ${value} at position ${i + 1} of ${values.length}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { count: values.length, index: i, logSum, valid },
+        };
+        step += 1;
+
         if (value > 0) {
             logSum += Math.log(value);
         } else {
@@ -90,12 +115,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeBars(values, states),
             edges: [],
-            description: `Value ${value}: add ln(${value.toFixed(4)}) to the running log sum.`,
-            codeLineNumber: value > 0 ? 4 : 3,
+            description:
+                value > 0
+                    ? `Value ${value} is positive, so its logarithm is defined.`
+                    : `Value ${value} is not positive, so the geometric mean is undefined.`,
+            codeLineNumber: 3,
             layout: "array",
             meta: { count: values.length, index: i, logSum, valid },
         };
         step += 1;
+        if (value > 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(values, states),
+                edges: [],
+                description: `Add ln(${value.toFixed(4)}) = ${Math.log(value).toFixed(4)} to the running log sum ${logSum.toFixed(4)}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: { count: values.length, index: i, logSum, valid },
+            };
+            step += 1;
+        }
     }
 
     const result = valid ? Math.exp(logSum / values.length) : 0;
@@ -103,6 +143,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < values.length; i += 1) {
         finalStates.set(i, valid ? "sorted" : "idle");
     }
+    yield {
+        stepNumber: step,
+        entities: makeBars(values, finalStates),
+        edges: [],
+        description: valid
+            ? `Divide the log sum ${logSum.toFixed(4)} by ${values.length} and exponentiate to get ${result.toFixed(4)}.`
+            : "No average can be exponentiated because a value was not positive.",
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { count: values.length, logSum, result, valid },
+    };
+    step += 1;
+
     yield {
         stepNumber: step,
         entities: makeBars(values, finalStates),

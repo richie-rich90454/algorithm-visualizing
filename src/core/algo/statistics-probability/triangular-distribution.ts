@@ -48,9 +48,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const xs = Array.from({ length: steps + 1 }, (_, i) => a + ((b - a) * i) / steps);
     const mean = (a + b + c) / 3;
     const variance = (a * a + b * b + c * c - a * b - a * c - b * c) / 18;
-    const median = c <= (a + b) / 2
-        ? a + Math.sqrt(((b - a) * (c - a)) / 2)
-        : b - Math.sqrt(((b - a) * (b - c)) / 2);
+    const median =
+        c <= (a + b) / 2
+            ? a + Math.sqrt(((b - a) * (c - a)) / 2)
+            : b - Math.sqrt(((b - a) * (b - c)) / 2);
 
     const density = (x: number): number => {
         if (x < a || x > b) return 0;
@@ -84,26 +85,133 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         pdf.push(d);
         cdf.push(f);
         const display = [...pdf, ...new Array<number>(steps - i).fill(0)];
-        const area = pdf.reduce((total, value, k) => total + (k === 0 || k === pdf.length - 1 ? value / 2 : value), 0) * ((b - a) / steps);
+        const area =
+            pdf.reduce(
+                (total, value, k) => total + (k === 0 || k === pdf.length - 1 ? value / 2 : value),
+                0,
+            ) *
+            ((b - a) / steps);
+        const meta = {
+            a,
+            b,
+            c,
+            steps,
+            xs,
+            pdf: [...pdf],
+            cdf: [...cdf],
+            mean,
+            variance,
+            median,
+            area,
+        };
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars(display, i, false),
             edges: [],
-            description: `At x = ${x.toFixed(3)}: density ${d.toFixed(5)}, cumulative ${f.toFixed(5)}.`,
+            description: `At x = ${x.toFixed(3)}: density line ${d.toFixed(5)}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta,
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeBars(display, i, false),
+            edges: [],
+            description: `At x = ${x.toFixed(3)}: quadratic cumulative ${f.toFixed(5)}.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { a, b, c, steps, xs, pdf: [...pdf], cdf: [...cdf], mean, variance, median, area },
+            meta,
         };
-        step += 1;
+        yield {
+            stepNumber: step++,
+            entities: makeBars(display, i, false),
+            edges: [],
+            description: `Trapezoid area so far ${area.toFixed(5)}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta,
+        };
     }
+    yield {
+        stepNumber: step++,
+        entities: makeBars(pdf, steps, true),
+        edges: [],
+        description: `Mean = (a + b + c) / 3 = ${mean.toFixed(4)}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            a,
+            b,
+            c,
+            steps,
+            xs,
+            pdf,
+            cdf,
+            mean,
+            variance,
+            median,
+            area:
+                pdf.reduce(
+                    (total, value, k) =>
+                        total + (k === 0 || k === pdf.length - 1 ? value / 2 : value),
+                    0,
+                ) *
+                ((b - a) / steps),
+        },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(pdf, steps, true),
+        edges: [],
+        description: `Variance from the closed form = ${variance.toFixed(4)}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            a,
+            b,
+            c,
+            steps,
+            xs,
+            pdf,
+            cdf,
+            mean,
+            variance,
+            median,
+            area:
+                pdf.reduce(
+                    (total, value, k) =>
+                        total + (k === 0 || k === pdf.length - 1 ? value / 2 : value),
+                    0,
+                ) *
+                ((b - a) / steps),
+        },
+    };
     yield {
         stepNumber: step,
         entities: makeBars(pdf, steps, true),
         edges: [],
-        description: `Triangular distribution complete: mean ${mean.toFixed(4)}, variance ${variance.toFixed(4)}, median ${median.toFixed(4)}.`,
-        codeLineNumber: 5,
+        description: `Done: median from the cumulative equation ${median.toFixed(4)}; mean ${mean.toFixed(4)}, variance ${variance.toFixed(4)}.`,
+        codeLineNumber: 6,
         layout: "array",
-        meta: { a, b, c, steps, xs, pdf, cdf, mean, variance, median, area: pdf.reduce((total, value, k) => total + (k === 0 || k === pdf.length - 1 ? value / 2 : value), 0) * ((b - a) / steps) },
+        meta: {
+            a,
+            b,
+            c,
+            steps,
+            xs,
+            pdf,
+            cdf,
+            mean,
+            variance,
+            median,
+            area:
+                pdf.reduce(
+                    (total, value, k) =>
+                        total + (k === 0 || k === pdf.length - 1 ? value / 2 : value),
+                    0,
+                ) *
+                ((b - a) / steps),
+        },
     };
 }
 

@@ -41,7 +41,11 @@ function nodeId(level: number, position: number): string {
     return `v-${level}-${position}`;
 }
 
-function makeNodes(dimensions: number, size: number, states: Map<string, EntityState>): VisualEntity[] {
+function makeNodes(
+    dimensions: number,
+    size: number,
+    states: Map<string, EntityState>,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let level = 0; level <= dimensions; level += 1) {
         for (let position = 0; position < size; position += 1) {
@@ -93,7 +97,8 @@ function makeEdges(dimensions: number, size: number, hot: Set<string>): VisualEd
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ViceroyInput | null) ?? {};
-    const dimensions = typeof task.dimensions === "number" ? Math.max(1, Math.min(4, task.dimensions)) : 2;
+    const dimensions =
+        typeof task.dimensions === "number" ? Math.max(1, Math.min(4, task.dimensions)) : 2;
     const size = 1 << dimensions;
     const source = typeof task.source === "number" ? ((task.source % size) + size) % size : 1;
     const target = typeof task.target === "number" ? ((task.target % size) + size) % size : 3;
@@ -123,6 +128,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { dimensions, size, source, target, hops: 0, path: [], complete: false },
     };
     step += 1;
+    yield {
+        stepNumber: step++,
+        entities: makeNodes(dimensions, size, new Map([[nodeId(0, source), "active"]])),
+        edges: makeEdges(dimensions, size, new Set()),
+        description: `Start at the level 0 node for the source key ${source}.`,
+        codeLineNumber: 1,
+        layout: "graph",
+        meta: { dimensions, size, source, target, hops: 0, path: [], complete: false },
+    };
 
     for (let hop = 0; hop < path.length - 1; hop += 1) {
         const from = path[hop] as { level: number; position: number };
@@ -136,17 +150,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         states.set(nodeId(to.level, to.position), "active");
         states.set(nodeId(dimensions, target), "sorted");
-
+        const meta = {
+            dimensions,
+            size,
+            source,
+            target,
+            hops: hop + 1,
+            path: path.slice(0, hop + 2).map((n) => nodeId(n.level, n.position)),
+            complete: false,
+        };
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeNodes(dimensions, size, states),
             edges: makeEdges(dimensions, size, hot),
-            description: `Hop ${hop + 1}: fix bit ${hop} of the key and move to level ${to.level}, position ${to.position}.`,
+            description: `Level ${hop}: ${from.position} has bit ${(from.position >> hop) & 1}, the target needs ${(target >> hop) & 1}.`,
             codeLineNumber: 2,
             layout: "graph",
-            meta: { dimensions, size, source, target, hops: hop + 1, path: path.slice(0, hop + 2).map((n) => nodeId(n.level, n.position)), complete: false },
+            meta,
         };
-        step += 1;
+        yield {
+            stepNumber: step++,
+            entities: makeNodes(dimensions, size, states),
+            edges: makeEdges(dimensions, size, hot),
+            description: `Set bit ${hop} of the position to the target's bit.`,
+            codeLineNumber: 3,
+            layout: "graph",
+            meta,
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeNodes(dimensions, size, states),
+            edges: makeEdges(dimensions, size, hot),
+            description: `Move to level ${to.level}, position ${to.position}, straight up or across one butterfly edge.`,
+            codeLineNumber: 4,
+            layout: "graph",
+            meta,
+        };
     }
 
     const finalStates = new Map<string, EntityState>();
@@ -155,11 +194,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     finalStates.set(nodeId(dimensions, target), "sorted");
     yield {
+        stepNumber: step++,
+        entities: makeNodes(dimensions, size, finalStates),
+        edges: makeEdges(dimensions, size, new Set()),
+        description: `After ${dimensions} hop(s) the low ${dimensions} bits equal the target key ${target}.`,
+        codeLineNumber: 5,
+        layout: "graph",
+        meta: {
+            dimensions,
+            size,
+            source,
+            target,
+            hops: dimensions,
+            path: path.map((n) => nodeId(n.level, n.position)),
+            complete: path[path.length - 1]?.position === target,
+        },
+    };
+    yield {
         stepNumber: step,
         entities: makeNodes(dimensions, size, finalStates),
         edges: makeEdges(dimensions, size, new Set()),
-        description: `Key ${target} reached at level ${dimensions} in ${dimensions} hop(s) from key ${source}.`,
-        codeLineNumber: 5,
+        description: `Done: key ${target} reached at level ${dimensions} in ${dimensions} hop(s) from key ${source}.`,
+        codeLineNumber: 6,
         layout: "graph",
         meta: {
             dimensions,

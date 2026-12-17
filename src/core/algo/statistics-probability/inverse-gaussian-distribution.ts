@@ -25,7 +25,10 @@ import type { AlgorithmModule, VisualEntity, VisualFrame } from "@/types";
 
 function normalCdf(z: number): number {
     const t = 1 / (1 + 0.2316419 * Math.abs(z));
-    const poly = t * (0.319381530 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+    const poly =
+        t *
+        (0.31938153 +
+            t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
     const upper = (Math.exp(-0.5 * z * z) / Math.sqrt(2 * Math.PI)) * poly;
     return z >= 0 ? 1 - upper : upper;
 }
@@ -46,22 +49,29 @@ function makeBars(density: number[], current: number, done: boolean): VisualEnti
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { mu?: number; lambda?: number; steps?: number; maxX?: number } | null) ?? {};
+    const task =
+        (input as { mu?: number; lambda?: number; steps?: number; maxX?: number } | null) ?? {};
     const mu = typeof task.mu === "number" && task.mu > 0 ? task.mu : 2;
     const lambda = typeof task.lambda === "number" && task.lambda > 0 ? task.lambda : 4;
     const steps = typeof task.steps === "number" ? Math.max(2, Math.floor(task.steps)) : 16;
     const maxX = typeof task.maxX === "number" && task.maxX > 0 ? task.maxX : 4 * mu;
     const xs = Array.from({ length: steps + 1 }, (_, i) => (maxX * i) / steps);
-    const variance = (mu ** 3) / lambda;
+    const variance = mu ** 3 / lambda;
 
     const density = (x: number): number => {
         if (x <= 0) return 0;
-        return Math.sqrt(lambda / (2 * Math.PI * x ** 3)) * Math.exp((-lambda * (x - mu) ** 2) / (2 * mu * mu * x));
+        return (
+            Math.sqrt(lambda / (2 * Math.PI * x ** 3)) *
+            Math.exp((-lambda * (x - mu) ** 2) / (2 * mu * mu * x))
+        );
     };
     const cumulative = (x: number): number => {
         if (x <= 0) return 0;
         const root = Math.sqrt(lambda / x);
-        return normalCdf(root * (x / mu - 1)) + Math.exp((2 * lambda) / mu) * normalCdf(-root * (x / mu + 1));
+        return (
+            normalCdf(root * (x / mu - 1)) +
+            Math.exp((2 * lambda) / mu) * normalCdf(-root * (x / mu + 1))
+        );
     };
 
     const pdf: number[] = [];
@@ -82,18 +92,49 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         pdf.push(density(x));
         cdf.push(Math.min(1, cumulative(x)));
         const display = [...pdf, ...new Array<number>(steps - i).fill(0)];
-        const area = pdf.reduce((s, v, k) => s + (k === 0 || k === pdf.length - 1 ? v / 2 : v), 0) * (maxX / steps);
+        const area =
+            pdf.reduce((s, v, k) => s + (k === 0 || k === pdf.length - 1 ? v / 2 : v), 0) *
+            (maxX / steps);
         yield {
             stepNumber: step++,
             entities: makeBars(display, i, false),
             edges: [],
-            description: `At x = ${x.toFixed(3)}: density ${(pdf[i] ?? 0).toFixed(5)}, cumulative ${(cdf[i] ?? 0).toFixed(5)}.`,
+            description: `At x = ${x.toFixed(3)}: density kernel sqrt(lambda / 2pi x^3) exp(-lambda (x-mu)^2 / 2 mu^2 x) = ${(pdf[i] ?? 0).toFixed(5)}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { ...base, xs, pdf: [...pdf], cdf: [...cdf], area },
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeBars(display, i, false),
+            edges: [],
+            description: `At the same x: two-term normal cumulative formula gives ${(cdf[i] ?? 0).toFixed(5)}.`,
             codeLineNumber: 2,
             layout: "array",
             meta: { ...base, xs, pdf: [...pdf], cdf: [...cdf], area },
         };
+        yield {
+            stepNumber: step++,
+            entities: makeBars(display, i, false),
+            edges: [],
+            description: `Trapezoid area under the density so far is ${area.toFixed(5)}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { ...base, xs, pdf: [...pdf], cdf: [...cdf], area },
+        };
     }
-    const area = pdf.reduce((s, v, k) => s + (k === 0 || k === pdf.length - 1 ? v / 2 : v), 0) * (maxX / steps);
+    const area =
+        pdf.reduce((s, v, k) => s + (k === 0 || k === pdf.length - 1 ? v / 2 : v), 0) *
+        (maxX / steps);
+    yield {
+        stepNumber: step++,
+        entities: makeBars(pdf, steps, true),
+        edges: [],
+        description: `Variance mu^3 / lambda = ${mu}^3 / ${lambda} = ${variance.toFixed(4)}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { ...base, xs, pdf, cdf, area },
+    };
     yield {
         stepNumber: step,
         entities: makeBars(pdf, steps, true),

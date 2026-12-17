@@ -9,7 +9,7 @@ import mod from "./rayleigh-distribution";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], steps: number): void {
-    expect(frames.length).toBe(steps + 3);
+    expect(frames.length).toBe(steps + 8);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -52,7 +52,8 @@ describe("RayleighDistribution", () => {
         const quantiles = meta["quantiles"] as number[];
         const xs = meta["xs"] as number[];
         const h = maxX / steps;
-        const area = pdf.reduce((s, v, k) => s + (k === 0 || k === pdf.length - 1 ? v / 2 : v), 0) * h;
+        const area =
+            pdf.reduce((s, v, k) => s + (k === 0 || k === pdf.length - 1 ? v / 2 : v), 0) * h;
         expect(area).toBeCloseTo(1, 2);
         expect(Number(meta["area"])).toBeCloseTo(area, 10);
         for (let i = 1; i < cdf.length; i += 1) {
@@ -69,7 +70,7 @@ describe("RayleighDistribution", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(15);
+        expect(count).toBe(20);
         expect(generator.next().done).toBe(true);
     });
 });

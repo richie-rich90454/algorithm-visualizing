@@ -163,11 +163,59 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     };
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: [],
+        edges: [],
+        description: `Enumerated ${subsetList.length} subsets of ${h} points out of ${n}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            n,
+            h,
+            subsetCount: subsetList.length,
+            determinants: [],
+            bestSubset: [],
+            bestDet: null,
+            bestMean: [],
+            bestCov: [],
+            complete: false,
+        },
+    };
     for (let index = 0; index < subsetList.length; index += 1) {
         const subset = subsetList[index] as number[];
         const stats = subsetStats(points, subset);
         const det = determinant(stats.cov);
         determinants.push(det);
+        const frameMeta = {
+            n,
+            h,
+            subsetCount: subsetList.length,
+            determinants: [...determinants],
+            bestSubset: [...bestSubset],
+            bestDet,
+            bestMean: [...bestMean],
+            bestCov: bestCov.map((row) => [...row]),
+            complete: false,
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeBars(determinants, index, bestIndex),
+            edges: [],
+            description: `Subset [${subset.join(", ")}]: sample mean [${stats.mean.map((v) => v.toFixed(3)).join(", ")}] and covariance computed.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: frameMeta,
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeBars(determinants, index, bestIndex),
+            edges: [],
+            description: `Covariance determinant by Gaussian elimination is ${det.toExponential(3)}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: frameMeta,
+        };
         if (det < bestDet) {
             bestDet = det;
             bestIndex = index;
@@ -176,11 +224,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             bestCov = stats.cov;
         }
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars(determinants, index, bestIndex),
             edges: [],
-            description: `Subset ${index + 1}: determinant ${det.toExponential(3)}, best ${bestDet.toExponential(3)}.`,
-            codeLineNumber: 2,
+            description: `Record determinant ${det.toExponential(3)}; best so far ${bestDet.toExponential(3)}.`,
+            codeLineNumber: 4,
             layout: "array",
             meta: {
                 n,
@@ -194,7 +242,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 complete: false,
             },
         };
-        step += 1;
     }
 
     const finalDet = Number.isFinite(bestDet) ? bestDet : 0;
@@ -202,7 +249,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(determinants, subsetList.length, bestIndex),
         edges: [],
-        description: `Search complete: subset [${bestSubset.join(", ")}] has determinant ${finalDet.toExponential(3)}.`,
+        description: `Search complete: subset [${bestSubset.join(", ")}] has determinant ${finalDet.toExponential(3)}; return its center and scatter as the robust estimate.`,
         codeLineNumber: 5,
         layout: "array",
         meta: {

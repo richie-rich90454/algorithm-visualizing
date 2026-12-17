@@ -76,6 +76,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 1;
 
     let absoluteTotal = 0;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(p, q, -1, false),
+        edges: [],
+        description: `Normalized distributions: p [${p.map((v) => v.toFixed(2)).join(", ")}], q [${q.map((v) => v.toFixed(2)).join(", ")}].`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { n, absoluteTotal: 0, distance: 0 },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(p, q, -1, false),
+        edges: [],
+        description: "Absolute difference total starts at zero.",
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { n, absoluteTotal: 0, distance: 0 },
+    };
     for (let i = 0; i < n; i += 1) {
         const difference = (p[i] ?? 0) - (q[i] ?? 0);
         absoluteTotal += Math.abs(difference);
@@ -93,10 +111,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const distance = absoluteTotal / 2;
     yield {
+        stepNumber: step++,
+        entities: makeBars(p, q, -1, false),
+        edges: [],
+        description: `Halve the absolute total ${absoluteTotal.toFixed(4)}: ${distance.toFixed(4)}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { n, absoluteTotal, distance },
+    };
+    yield {
         stepNumber: step,
         entities: makeBars(p, q, -1, true),
         edges: [],
-        description: `Absolute total ${absoluteTotal.toFixed(4)}; total variation distance ${distance.toFixed(4)}.`,
+        description: `Done: absolute total ${absoluteTotal.toFixed(4)}; total variation distance ${distance.toFixed(4)}.`,
         codeLineNumber: 5,
         layout: "array",
         meta: { n, absoluteTotal, distance },

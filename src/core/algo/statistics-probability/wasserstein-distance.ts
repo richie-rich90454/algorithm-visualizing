@@ -117,12 +117,14 @@ function makeCells(result: WassersteinResult, active: number, phase: string): Vi
 /** The Wasserstein-1 generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { xs?: number[]; ys?: number[] } | null) ?? {};
-    const xs = Array.isArray(task.xs) && task.xs.length > 0
-        ? task.xs.map((v) => Number(v) || 0)
-        : [0, 1, 2, 3, 4];
-    const ys = Array.isArray(task.ys) && task.ys.length > 0
-        ? task.ys.map((v) => Number(v) || 0)
-        : [2, 3, 4, 5, 6];
+    const xs =
+        Array.isArray(task.xs) && task.xs.length > 0
+            ? task.xs.map((v) => Number(v) || 0)
+            : [0, 1, 2, 3, 4];
+    const ys =
+        Array.isArray(task.ys) && task.ys.length > 0
+            ? task.ys.map((v) => Number(v) || 0)
+            : [2, 3, 4, 5, 6];
     const result = wasserstein1(xs, ys);
     const cols = Math.max(1, xs.length, ys.length);
     const base = {
@@ -149,37 +151,65 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let accumulated = 0;
+    yield {
+        stepNumber: 1,
+        entities: makeCells(result, -1, "setup"),
+        edges: [],
+        description: `Breakpoints are the ${result.breakpoints.length} distinct values of both samples: ${result.breakpoints.join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { ...base, rows: 2, cols, phase: "breakpoints" },
+    };
     for (let i = 0; i + 1 < result.breakpoints.length; i += 1) {
         const gap = Math.abs((result.cdfX[i] ?? 0) - (result.cdfY[i] ?? 0));
         const width = (result.breakpoints[i + 1] ?? 0) - (result.breakpoints[i] ?? 0);
         const piece = result.contributions[i] ?? 0;
         accumulated += piece;
+        const meta = {
+            ...base,
+            rows: 2,
+            cols,
+            phase: "sweep",
+            index: i,
+            gap,
+            width,
+            piece,
+            accumulated,
+        };
         yield {
-            stepNumber: 1 + i,
+            stepNumber: 2 + 2 * i,
             entities: makeCells(result, i, "sweep"),
             edges: [],
-            description: `Interval ${(result.breakpoints[i] ?? 0).toFixed(2)} to ${(result.breakpoints[i + 1] ?? 0).toFixed(2)}: CDF gap ${gap.toFixed(3)} times width ${width.toFixed(3)} adds ${piece.toFixed(4)}.`,
+            description: `At breakpoint ${(result.breakpoints[i] ?? 0).toFixed(2)}: CDF gap |${(result.cdfX[i] ?? 0).toFixed(3)} - ${(result.cdfY[i] ?? 0).toFixed(3)}| = ${gap.toFixed(3)}.`,
             codeLineNumber: 2,
             layout: "grid",
-            meta: {
-                ...base,
-                rows: 2,
-                cols,
-                phase: "sweep",
-                index: i,
-                gap,
-                width,
-                piece,
-                accumulated,
-            },
+            meta,
+        };
+        yield {
+            stepNumber: 3 + 2 * i,
+            entities: makeCells(result, i, "sweep"),
+            edges: [],
+            description: `Times width ${width.toFixed(3)} adds ${piece.toFixed(4)}; accumulated ${accumulated.toFixed(4)}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta,
         };
     }
 
     yield {
-        stepNumber: 1 + Math.max(0, result.breakpoints.length - 1),
+        stepNumber: 2 * Math.max(0, result.breakpoints.length - 1) + 2,
         entities: makeCells(result, -1, "done"),
         edges: [],
-        description: `Wasserstein-1 distance is ${result.distance.toFixed(6)}${result.equalCountValue > 0 || result.distance > 0 ? `; rank-paired mean absolute difference is ${result.equalCountValue.toFixed(6)}` : ""}.`,
+        description: `Total area accumulated: ${result.distance.toFixed(6)}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { ...base, rows: 2, cols, phase: "total" },
+    };
+    yield {
+        stepNumber: 2 * Math.max(0, result.breakpoints.length - 1) + 3,
+        entities: makeCells(result, -1, "done"),
+        edges: [],
+        description: `Done: Wasserstein-1 distance ${result.distance.toFixed(6)}${result.equalCountValue > 0 || result.distance > 0 ? `; rank-paired mean absolute difference ${result.equalCountValue.toFixed(6)}` : ""}.`,
         codeLineNumber: 5,
         layout: "grid",
         meta: { ...base, rows: 2, cols, phase: "done", done: true },

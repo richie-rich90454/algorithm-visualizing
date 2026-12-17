@@ -52,19 +52,31 @@ function hill(sample: number[], k: number): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as HillInput | null) ?? {};
-    const raw = Array.isArray(task.sample) ? task.sample.map(Number).filter((v) => Number.isFinite(v) && v > 0) : [];
-    const sample = (raw.length >= 3 ? raw : Array.from({ length: 60 }, (_, i) =>
-        Math.pow((i + 1) / 61, -1 / 2.5)))
+    const raw = Array.isArray(task.sample)
+        ? task.sample.map(Number).filter((v) => Number.isFinite(v) && v > 0)
+        : [];
+    const sample = (
+        raw.length >= 3
+            ? raw
+            : Array.from({ length: 60 }, (_, i) => Math.pow((i + 1) / 61, -1 / 2.5))
+    )
         .slice()
         .sort((a, b) => b - a)
         .slice(0, 400);
-    const requested = Math.min(sample.length - 1, Math.max(2, Math.floor(Number(task.k ?? 30)) || 30));
+    const requested = Math.min(
+        sample.length - 1,
+        Math.max(2, Math.floor(Number(task.k ?? 30)) || 30),
+    );
     const estimates: number[] = [];
     for (let k = 1; k < sample.length; k += 1) estimates.push(hill(sample, k));
 
     yield {
         stepNumber: 0,
-        entities: makeBars(estimates.map(() => 0), -1, false),
+        entities: makeBars(
+            estimates.map(() => 0),
+            -1,
+            false,
+        ),
         edges: [],
         description: `Hill estimator on ${sample.length} positive observations sorted from largest to smallest.`,
         codeLineNumber: 0,
@@ -77,20 +89,56 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 1;
     for (let i = 0; i < estimates.length; i += batch) {
         const upto = Math.min(estimates.length, i + batch);
+        const meta = {
+            n: sample.length,
+            requested,
+            estimates: estimates.slice(0, upto).map((v) => (Number.isFinite(v) ? v : 0)),
+            chosen: 0,
+            threshold: sample[i + 1] ?? 0,
+        };
+        if (i === 0) {
+            const k = 1;
+            const threshold = sample[k]!;
+            const logSum = Math.log(sample[0]! / threshold);
+            yield {
+                stepNumber: step,
+                entities: makeBars(estimates, 0, false),
+                edges: [],
+                description: `Walk k from 1 to ${estimates.length} upper order statistics.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta,
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeBars(estimates, 0, false),
+                edges: [],
+                description: `For k = 1 the threshold is the observation at rank 2: ${threshold.toFixed(4)}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta,
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeBars(estimates, 0, false),
+                edges: [],
+                description: `Sum of log ratios above the threshold is ln(${sample[0]!.toFixed(4)} / ${threshold.toFixed(4)}) = ${logSum.toFixed(4)}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta,
+            };
+            step += 1;
+        }
         yield {
             stepNumber: step,
             entities: makeBars(estimates, i, false),
             edges: [],
             description: `With k = ${i + 1} upper order statistics the tail index estimate is ${Number.isFinite(estimates[i]) ? estimates[i]!.toFixed(4) : "undefined"}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 4,
             layout: "array",
-            meta: {
-                n: sample.length,
-                requested,
-                estimates: estimates.slice(0, upto).map((v) => Number.isFinite(v) ? v : 0),
-                chosen: 0,
-                threshold: sample[i + 1] ?? 0,
-            },
+            meta,
         };
         step += 1;
     }
@@ -106,7 +154,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: {
             n: sample.length,
             requested,
-            estimates: estimates.map((v) => Number.isFinite(v) ? v : 0),
+            estimates: estimates.map((v) => (Number.isFinite(v) ? v : 0)),
             chosen,
             threshold: sample[requested] ?? 0,
             done: true,
@@ -144,7 +192,9 @@ const module: AlgorithmModule = {
     category: "statistics-probability",
     complexity: { time: "O(n^2)", space: "O(n)" },
     defaultInput: {
-        sample: Array.from({ length: 60 }, (_, i) => Number(Math.pow((i + 1) / 61, -1 / 2.5).toFixed(6))),
+        sample: Array.from({ length: 60 }, (_, i) =>
+            Number(Math.pow((i + 1) / 61, -1 / 2.5).toFixed(6)),
+        ),
         k: 30,
     },
     visualType: "array",

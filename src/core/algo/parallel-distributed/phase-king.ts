@@ -41,15 +41,27 @@ function nodePosition(i: number, n: number): [number, number] {
     return [Math.round(180 * Math.cos(angle)), Math.round(180 * Math.sin(angle))];
 }
 
-function makeNodes(n: number, values: number[], faulty: boolean[], king: number, adopted: boolean): VisualEntity[] {
+function makeNodes(
+    n: number,
+    values: number[],
+    faulty: boolean[],
+    king: number,
+    adopted: boolean,
+): VisualEntity[] {
     return Array.from({ length: n }, (_, i) => {
         const [x, y] = nodePosition(i, n);
-        const state: EntityState = faulty[i] ? "error" : i === king ? "active" : adopted ? "comparing" : "idle";
+        const state: EntityState = faulty[i]
+            ? "error"
+            : i === king
+              ? "active"
+              : adopted
+                ? "comparing"
+                : "idle";
         return {
             id: `proc-${i}`,
             type: "node" as const,
             label: `P${i}`,
-            value: faulty[i] ? "faulty" : values[i] ?? 0,
+            value: faulty[i] ? "faulty" : (values[i] ?? 0),
             state,
             x,
             y,
@@ -81,7 +93,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
     const n = Math.max(3, Math.min(7, Math.floor(task.processes ?? 4)));
     const faulty = Array.from({ length: n }, () => false);
-    const faultList = Array.isArray(task.faulty) ? task.faulty : defaultInput.faulty ?? [];
+    const faultList = Array.isArray(task.faulty) ? task.faulty : (defaultInput.faulty ?? []);
     for (const f of faultList) {
         const idx = Math.max(0, Math.min(n - 1, Math.floor(f)));
         faulty[idx] = true;
@@ -119,30 +131,65 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: meta(0, -1, false, "initialized"),
     };
 
+    yield {
+        stepNumber: step++,
+        entities: makeNodes(n, values, faulty, -1, false),
+        edges: [],
+        description: `Each correct process starts with an estimate: ${values.join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: meta(0, -1, false, "estimates"),
+    };
+
     for (let phase = 0; phase < rounds; phase += 1) {
         const king = phase % n;
         const kingOk = !faulty[king];
+        yield {
+            stepNumber: step++,
+            entities: makeNodes(n, values, faulty, king, false),
+            edges: [],
+            description: `Phase ${phase}: the king is process ${phase} modulo ${n}, here P${king}.`,
+            codeLineNumber: 2,
+            layout: "point",
+            meta: meta(phase + 1, king, false, "phase"),
+        };
         if (kingOk) {
             const kv = values[king] ?? 0;
+            yield {
+                stepNumber: step++,
+                entities: makeNodes(n, values, faulty, king, false),
+                edges: makeEdges(n, king, faulty),
+                description: `Correct king P${king} broadcasts its estimate ${kv} to all.`,
+                codeLineNumber: 3,
+                layout: "point",
+                meta: meta(phase + 1, king, false, "broadcast"),
+            };
             for (let i = 0; i < n; i += 1) {
                 if (!faulty[i]) values[i] = kv;
             }
             correct.forEach((_, i) => {
                 if (!faulty[i]) correct[i] = kv;
             });
+            yield {
+                stepNumber: step++,
+                entities: makeNodes(n, values, faulty, king, true),
+                edges: makeEdges(n, king, faulty),
+                description: `Every correct process adopts ${kv}.`,
+                codeLineNumber: 4,
+                layout: "point",
+                meta: meta(phase + 1, king, true, "adopt"),
+            };
+        } else {
+            yield {
+                stepNumber: step++,
+                entities: makeNodes(n, values, faulty, king, false),
+                edges: [],
+                description: `King P${king} is faulty and ignored; correct processes keep their estimates.`,
+                codeLineNumber: 5,
+                layout: "point",
+                meta: meta(phase + 1, king, false, "faulty-king"),
+            };
         }
-        const desc = kingOk
-            ? `Phase ${phase}: correct king P${king} broadcasts ${values[king]}; all correct processes adopt it.`
-            : `Phase ${phase}: king P${king} is faulty and ignored; correct processes keep their estimates.`;
-        yield {
-            stepNumber: step++,
-            entities: makeNodes(n, values, faulty, king, kingOk),
-            edges: makeEdges(n, king, faulty),
-            description: desc,
-            codeLineNumber: kingOk ? 3 : 2,
-            layout: "point",
-            meta: meta(phase + 1, king, kingOk, desc),
-        };
     }
 
     const survivors = correct.filter((v) => v >= 0);
@@ -152,11 +199,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ? `All ${survivors.length} correct processes decided ${decided} after ${rounds} phase(s).`
         : `Consensus failed to align (check fault assumptions); latest values ${values.join(", ")}.`;
     yield {
+        stepNumber: step++,
+        entities: makeNodes(n, values, faulty, -1, false),
+        edges: [],
+        description: `After ${rounds} phase(s) the correct estimates are ${survivors.join(", ")}.`,
+        codeLineNumber: 6,
+        layout: "point",
+        meta: meta(rounds, -1, false, "estimates"),
+    };
+    yield {
         stepNumber: step,
         entities: makeNodes(n, values, faulty, -1, false),
         edges: [],
         description: done,
-        codeLineNumber: 5,
+        codeLineNumber: 7,
         layout: "point",
         meta: meta(rounds, -1, false, done),
     };

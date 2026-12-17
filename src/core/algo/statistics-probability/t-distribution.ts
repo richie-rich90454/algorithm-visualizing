@@ -36,9 +36,9 @@ interface TInput {
 /** Natural log of the gamma function via the Lanczos approximation. */
 function logGamma(z: number): number {
     const coefficients = [
-        0.9999999999998099, 676.5203681218851, -1259.1392167224028,
-        771.3234287776531, -176.6150291621406, 12.507343278686905,
-        -0.13857109526572012, 9.984369578019572e-6, 1.5056327351493116e-7,
+        0.9999999999998099, 676.5203681218851, -1259.1392167224028, 771.3234287776531,
+        -176.6150291621406, 12.507343278686905, -0.13857109526572012, 9.984369578019572e-6,
+        1.5056327351493116e-7,
     ];
     if (z < 0.5) {
         return Math.log(Math.PI / Math.sin(Math.PI * z)) - logGamma(1 - z);
@@ -74,8 +74,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const steps = typeof task.steps === "number" ? Math.max(1, Math.floor(task.steps)) : 12;
     const h = (2 * maxX) / steps;
     const xs = Array.from({ length: steps + 1 }, (_, i) => -maxX + i * h);
-    const logConstant =
-        logGamma((df + 1) / 2) - logGamma(df / 2) - 0.5 * Math.log(df * Math.PI);
+    const logConstant = logGamma((df + 1) / 2) - logGamma(df / 2) - 0.5 * Math.log(df * Math.PI);
     const pdfAt = (x: number): number =>
         Math.exp(logConstant - ((df + 1) / 2) * Math.log1p((x * x) / df));
     const mean = 0;
@@ -107,9 +106,64 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Evaluating Student's t density with ${df} degree(s) of freedom on ${steps + 1} points from ${-maxX} to ${maxX}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { df, maxX, steps, xs, pdf: [], cdf: [], mean, variance, meanDefined: df > 1, varianceDefined: df > 2, area: 0 },
+        meta: {
+            df,
+            maxX,
+            steps,
+            xs,
+            pdf: [],
+            cdf: [],
+            mean,
+            variance,
+            meanDefined: df > 1,
+            varianceDefined: df > 2,
+            area: 0,
+        },
     };
     let step = 1;
+
+    yield {
+        stepNumber: step++,
+        entities: makeBars(pending, -1, false),
+        edges: [],
+        description: `Log normalizing constant from gamma functions of ${df}: ${logConstant.toFixed(5)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            df,
+            maxX,
+            steps,
+            xs,
+            pdf: [],
+            cdf: [],
+            mean,
+            variance,
+            meanDefined: df > 1,
+            varianceDefined: df > 2,
+            area: 0,
+        },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(pending, -1, false),
+        edges: [],
+        description: `Fine grid of ${fineN + 1} points integrated by trapezoid gives total area ${area.toFixed(5)}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            df,
+            maxX,
+            steps,
+            xs,
+            pdf: [],
+            cdf: [],
+            mean,
+            variance,
+            meanDefined: df > 1,
+            varianceDefined: df > 2,
+            area,
+        },
+    };
 
     for (let i = 0; i < xs.length; i += 1) {
         const x = xs[i] ?? 0;
@@ -118,26 +172,59 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         pdf.push(density);
         cdf.push(cumulative);
         const shown = [...pdf, ...new Array<number>(steps - i).fill(0)];
+        const meta = {
+            df,
+            maxX,
+            steps,
+            xs,
+            pdf: [...pdf],
+            cdf: [...cdf],
+            mean,
+            variance,
+            meanDefined: df > 1,
+            varianceDefined: df > 2,
+            area,
+        };
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars(shown, i, false),
             edges: [],
-            description: `At x = ${x.toFixed(3)}: density ${density.toFixed(5)}, cumulative ${cumulative.toFixed(5)}.`,
+            description: `At x = ${x.toFixed(3)}: constant times (1 + x^2/${df})^(-${(df + 1) / 2}) = ${density.toFixed(5)}.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { df, maxX, steps, xs, pdf: [...pdf], cdf: [...cdf], mean, variance, meanDefined: df > 1, varianceDefined: df > 2, area },
+            meta,
         };
-        step += 1;
+        yield {
+            stepNumber: step++,
+            entities: makeBars(shown, i, false),
+            edges: [],
+            description: `At x = ${x.toFixed(3)}: record density ${density.toFixed(5)} and cumulative ${cumulative.toFixed(5)}.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta,
+        };
     }
 
     yield {
         stepNumber: step,
         entities: makeBars(pdf, steps + 1, true),
         edges: [],
-        description: `Student's t curve complete: integrated area ${area.toFixed(5)}, mean ${df > 1 ? mean.toFixed(4) : "undefined"}, variance ${df > 2 ? variance.toFixed(4) : "undefined"}.`,
+        description: `Done: Student's t curve complete, integrated area ${area.toFixed(5)}, mean ${df > 1 ? mean.toFixed(4) : "undefined"}, variance ${df > 2 ? variance.toFixed(4) : "undefined"}.`,
         codeLineNumber: 5,
         layout: "array",
-        meta: { df, maxX, steps, xs, pdf, cdf, mean, variance, meanDefined: df > 1, varianceDefined: df > 2, area },
+        meta: {
+            df,
+            maxX,
+            steps,
+            xs,
+            pdf,
+            cdf,
+            mean,
+            variance,
+            meanDefined: df > 1,
+            varianceDefined: df > 2,
+            area,
+        },
     };
 }
 

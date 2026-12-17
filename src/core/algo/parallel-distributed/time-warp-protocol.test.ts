@@ -25,7 +25,9 @@ function checkFrames(frames: VisualFrame[]): void {
 /** Independent reference: sort every event by timestamp and sum per process. */
 function bruteStates(events: Event[], lps: number): number[] {
     const state = new Array<number>(lps).fill(0);
-    const sorted = events.slice().sort((a, b) => a.lp - b.lp || a.time - b.time || a.id.localeCompare(b.id));
+    const sorted = events
+        .slice()
+        .sort((a, b) => a.lp - b.lp || a.time - b.time || a.id.localeCompare(b.id));
     for (const e of sorted) state[e.lp] = (state[e.lp] as number) + e.value;
     return state;
 }
@@ -65,7 +67,9 @@ describe("TimeWarpProtocol", () => {
             checkFrames(frames);
             const final = frames[frames.length - 1]?.meta;
             expect(final?.["states"]).toEqual(bruteStates(events, lps));
-            expect(Number(final?.["rollbacks"])).toBeGreaterThanOrEqual(bruteStragglers(events, lps));
+            expect(Number(final?.["rollbacks"])).toBeGreaterThanOrEqual(
+                bruteStragglers(events, lps),
+            );
             expect(Number(final?.["antimessages"])).toBeGreaterThanOrEqual(0);
         }
     });
@@ -75,7 +79,9 @@ describe("TimeWarpProtocol", () => {
         checkFrames(frames);
         const final = frames[frames.length - 1]?.meta;
         expect(Number(final?.["rollbacks"])).toBeGreaterThanOrEqual(2);
-        expect(final?.["states"]).toEqual(bruteStates((mod.defaultInput as { events: Event[] }).events, 2));
+        expect(final?.["states"]).toEqual(
+            bruteStates((mod.defaultInput as { events: Event[] }).events, 2),
+        );
         const rollbackFrames = frames.filter((f) => f.meta["phase"] === "rollback");
         expect(rollbackFrames.length).toBeGreaterThanOrEqual(2);
     });

@@ -64,7 +64,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as InstrumentalInput | null) ?? {};
     const x: number[] = Array.isArray(task.x) ? task.x.map((v) => Number(v)) : [1, 2, 3, 4, 5];
     const z: number[] = Array.isArray(task.z) ? task.z.map((v) => Number(v)) : [1, 1, 2, 2, 3];
-    const y: number[] = Array.isArray(task.y) ? task.y.map((v) => Number(v)) : [2.1, 4.2, 5.8, 8.1, 10.2];
+    const y: number[] = Array.isArray(task.y)
+        ? task.y.map((v) => Number(v))
+        : [2.1, 4.2, 5.8, 8.1, 10.2];
     const n = Math.min(x.length, z.length, y.length);
     const values = { x: x.slice(0, n), z: z.slice(0, n), y: y.slice(0, n) };
 
@@ -81,9 +83,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Estimating a causal slope from ${n} observation(s) with one endogenous regressor and one instrument.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { n, sumZX: 0, sumZY: 0, sumZZ: 0, sumXX: 0, sumXY: 0, betaIV: 0, betaOLS: 0, firstStage: 0, reducedForm: 0, identified: false },
+        meta: {
+            n,
+            sumZX: 0,
+            sumZY: 0,
+            sumZZ: 0,
+            sumXX: 0,
+            sumXY: 0,
+            betaIV: 0,
+            betaOLS: 0,
+            firstStage: 0,
+            reducedForm: 0,
+            identified: false,
+        },
     };
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(values.y, -1, false),
+        edges: [],
+        description: "Cross-product accumulators start at zero.",
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            n,
+            sumZX: 0,
+            sumZY: 0,
+            sumZZ: 0,
+            sumXX: 0,
+            sumXY: 0,
+            betaIV: 0,
+            betaOLS: 0,
+            firstStage: 0,
+            reducedForm: 0,
+            identified: false,
+        },
+    };
 
     for (let i = 0; i < n; i += 1) {
         const xi = values.x[i] ?? 0;
@@ -91,26 +126,94 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const yi = values.y[i] ?? 0;
         sumZX += zi * xi;
         sumZY += zi * yi;
+        yield {
+            stepNumber: step++,
+            entities: makeBars(values.y, i, false),
+            edges: [],
+            description: `Observation ${i + 1}: add z*x = ${(zi * xi).toFixed(3)} and z*y = ${(zi * yi).toFixed(3)}; totals ${sumZX.toFixed(3)} and ${sumZY.toFixed(3)}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                n,
+                sumZX,
+                sumZY,
+                sumZZ,
+                sumXX,
+                sumXY,
+                betaIV: 0,
+                betaOLS: 0,
+                firstStage: 0,
+                reducedForm: 0,
+                identified: false,
+                current: i,
+            },
+        };
         sumZZ += zi * zi;
         sumXX += xi * xi;
         sumXY += xi * yi;
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars(values.y, i, false),
             edges: [],
-            description: `Observation ${i + 1}: x=${xi.toFixed(2)}, z=${zi.toFixed(2)}, y=${yi.toFixed(2)}; cross products z*x=${sumZX.toFixed(3)}, z*y=${sumZY.toFixed(3)}.`,
-            codeLineNumber: 2,
+            description: `Also add z^2 = ${(zi * zi).toFixed(3)}, x^2 = ${(xi * xi).toFixed(3)}, and x*y = ${(xi * yi).toFixed(3)}; totals ${sumZZ.toFixed(3)}, ${sumXX.toFixed(3)}, ${sumXY.toFixed(3)}.`,
+            codeLineNumber: 3,
             layout: "array",
-            meta: { n, sumZX, sumZY, sumZZ, sumXX, sumXY, betaIV: 0, betaOLS: 0, firstStage: 0, reducedForm: 0, identified: false, current: i },
+            meta: {
+                n,
+                sumZX,
+                sumZY,
+                sumZZ,
+                sumXX,
+                sumXY,
+                betaIV: 0,
+                betaOLS: 0,
+                firstStage: 0,
+                reducedForm: 0,
+                identified: false,
+                current: i,
+            },
         };
-        step += 1;
     }
 
-    const identified = Math.abs(sumZX) > 1e-12 && Math.abs(sumZZ) > 1e-12 && Math.abs(sumXX) > 1e-12;
+    const identified =
+        Math.abs(sumZX) > 1e-12 && Math.abs(sumZZ) > 1e-12 && Math.abs(sumXX) > 1e-12;
     const betaIV = identified ? sumZY / sumZX : 0;
     const betaOLS = Math.abs(sumXX) > 1e-12 ? sumXY / sumXX : 0;
     const firstStage = Math.abs(sumZZ) > 1e-12 ? sumZX / sumZZ : 0;
     const reducedForm = Math.abs(sumZZ) > 1e-12 ? sumZY / sumZZ : 0;
+    const finalMeta = {
+        n,
+        sumZX,
+        sumZY,
+        sumZZ,
+        sumXX,
+        sumXY,
+        betaIV,
+        betaOLS,
+        firstStage,
+        reducedForm,
+        identified,
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(values.y, -1, true),
+        edges: [],
+        description: identified
+            ? `IV slope = z*y total / z*x total = ${sumZY.toFixed(3)} / ${sumZX.toFixed(3)} = ${betaIV.toFixed(4)}.`
+            : "The instrument is uncorrelated with the regressor, so no IV slope is defined.",
+        codeLineNumber: 4,
+        layout: "array",
+        meta: finalMeta,
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(values.y, -1, true),
+        edges: [],
+        description: `OLS slope = x*y total / x^2 total = ${sumXY.toFixed(3)} / ${sumXX.toFixed(3)} = ${betaOLS.toFixed(4)}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: finalMeta,
+    };
     yield {
         stepNumber: step,
         entities: makeBars(values.y, -1, true),
@@ -120,7 +223,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : `The instrument is not correlated with the regressor; the IV slope is not identified.`,
         codeLineNumber: 6,
         layout: "array",
-        meta: { n, sumZX, sumZY, sumZZ, sumXX, sumXY, betaIV, betaOLS, firstStage, reducedForm, identified },
+        meta: {
+            n,
+            sumZX,
+            sumZY,
+            sumZZ,
+            sumXX,
+            sumXY,
+            betaIV,
+            betaOLS,
+            firstStage,
+            reducedForm,
+            identified,
+        },
     };
 }
 

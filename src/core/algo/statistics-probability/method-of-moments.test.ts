@@ -58,7 +58,9 @@ describe("MethodOfMoments", () => {
     });
 
     it("recovers exponential and uniform parameters from large seeded samples", () => {
-        const exponential = [...mod.run({ family: "exponential", lambda: 0.5, count: 20000, seed: 11 })];
+        const exponential = [
+            ...mod.run({ family: "exponential", lambda: 0.5, count: 20000, seed: 11 }),
+        ];
         checkFrames(exponential);
         expect(Number(lastMeta(exponential)["lambdaHat"])).toBeGreaterThan(0.45);
         expect(Number(lastMeta(exponential)["lambdaHat"])).toBeLessThan(0.55);

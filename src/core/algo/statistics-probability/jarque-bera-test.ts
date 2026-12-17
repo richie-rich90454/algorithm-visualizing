@@ -32,7 +32,7 @@ function makeBars(values: number[], active: number, done: boolean): VisualEntity
         type: "bar" as const,
         label: value.toFixed(3),
         value,
-        state: done ? "sorted" : (index === active ? "comparing" : "idle"),
+        state: done ? "sorted" : index === active ? "comparing" : "idle",
         x: 0,
         y: 0,
         width: 0,
@@ -43,9 +43,10 @@ function makeBars(values: number[], active: number, done: boolean): VisualEntity
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[] } | null) ?? {};
-    const values: number[] = Array.isArray(task.values) && task.values.length > 0
-        ? task.values.map((v) => Number(v) || 0)
-        : [-2, -1, 0, 1, 2, 8];
+    const values: number[] =
+        Array.isArray(task.values) && task.values.length > 0
+            ? task.values.map((v) => Number(v) || 0)
+            : [-2, -1, 0, 1, 2, 8];
     const n = values.length;
     const mean = values.reduce((total, v) => total + v, 0) / n;
     let m2 = 0;
@@ -85,31 +86,64 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     m2 /= n;
     m3 /= n;
     m4 /= n;
-    const skewness = m2 > 0 ? m3 / Math.pow(m2, 1.5) : 0;
-    const kurtosis = m2 > 0 ? m4 / (m2 * m2) : 0;
-    const excess = m2 > 0 ? kurtosis - 3 : 0;
-    const statistic = (n / 6) * (skewness * skewness + (excess * excess) / 4);
-    const pValue = Math.exp(-statistic / 2);
-
     yield {
-        stepNumber: step,
+        stepNumber: step++,
         entities: makeBars(values, -1, false),
         edges: [],
-        description: `Skewness ${skewness.toFixed(4)}, excess kurtosis ${excess.toFixed(4)}; assembling the test statistic.`,
+        description: `Moment estimates: m2 ${m2.toFixed(4)}, m3 ${m3.toFixed(4)}, m4 ${m4.toFixed(4)}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { n, mean, m2, m3, m4 },
+    };
+    const skewness = m2 > 0 ? m3 / Math.pow(m2, 1.5) : 0;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(values, -1, false),
+        edges: [],
+        description: `Skewness = m3 / m2^1.5 = ${skewness.toFixed(4)}.`,
         codeLineNumber: 3,
+        layout: "array",
+        meta: { n, mean, skewness },
+    };
+    const kurtosis = m2 > 0 ? m4 / (m2 * m2) : 0;
+    const excess = m2 > 0 ? kurtosis - 3 : 0;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(values, -1, false),
+        edges: [],
+        description: `Excess kurtosis = m4 / m2^2 - 3 = ${excess.toFixed(4)}.`,
+        codeLineNumber: 4,
         layout: "array",
         meta: { n, mean, skewness, kurtosis, excess },
     };
-    step += 1;
+    const statistic = (n / 6) * (skewness * skewness + (excess * excess) / 4);
+    yield {
+        stepNumber: step++,
+        entities: makeBars(values, -1, false),
+        edges: [],
+        description: `Statistic = n/6 (skewness^2 + excess^2/4) = ${statistic.toFixed(4)}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { n, skewness, kurtosis, excess, statistic },
+    };
+    const pValue = Math.exp(-statistic / 2);
 
     yield {
         stepNumber: step,
         entities: makeBars(values, -1, true),
         edges: [],
         description: `Jarque-Bera statistic ${statistic.toFixed(4)} with tail probability ${pValue.toFixed(6)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "array",
-        meta: { n, skewness, kurtosis, excess, statistic, pValue, rejectAtFivePercent: pValue < 0.05 },
+        meta: {
+            n,
+            skewness,
+            kurtosis,
+            excess,
+            statistic,
+            pValue,
+            rejectAtFivePercent: pValue < 0.05,
+        },
     };
 }
 

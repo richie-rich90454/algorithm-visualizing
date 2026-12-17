@@ -27,11 +27,20 @@ describe("Proof of Authority", () => {
         const names = ["A", "B", "C", "X"];
         for (let slots = 1; slots <= 6; slots += 1) {
             for (let trial = 0; trial < 200; trial += 1) {
-                const signers = Array.from({ length: slots }, (_, i) => names[(trial + i) % names.length] ?? "A");
+                const signers = Array.from(
+                    { length: slots },
+                    (_, i) => names[(trial + i) % names.length] ?? "A",
+                );
                 const data = simulateProofOfAuthority(authorities, signers);
-                const expectedValid = signers.map((s, i) => s === (authorities[i % authorities.length] ?? "A"));
-                const expectedAccepted = expectedValid.map((v, i) => (v ? i : -1)).filter((i) => i >= 0);
-                expect(data.scheduled).toEqual(signers.map((_, i) => authorities[i % authorities.length]));
+                const expectedValid = signers.map(
+                    (s, i) => s === (authorities[i % authorities.length] ?? "A"),
+                );
+                const expectedAccepted = expectedValid
+                    .map((v, i) => (v ? i : -1))
+                    .filter((i) => i >= 0);
+                expect(data.scheduled).toEqual(
+                    signers.map((_, i) => authorities[i % authorities.length]),
+                );
                 expect(data.valid).toEqual(expectedValid);
                 expect(data.accepted).toEqual(expectedAccepted);
             }

@@ -30,7 +30,11 @@ function checkFrames(frames: VisualFrame[], steps: number): void {
 
 describe("Triangular Distribution", () => {
     it("matches closed-form density, CDF, mean, variance, and median", () => {
-        const params = [{ a: 0, b: 4, c: 1 }, { a: -2, b: 3, c: 0 }, { a: 1, b: 9, c: 7 }];
+        const params = [
+            { a: 0, b: 4, c: 1 },
+            { a: -2, b: 3, c: 0 },
+            { a: 1, b: 9, c: 7 },
+        ];
         for (const { a, b, c } of params) {
             const steps = 16;
             const frames = [...mod.run({ a, b, c, steps })];
@@ -44,10 +48,14 @@ describe("Triangular Distribution", () => {
                 expect(emittedCdf[i]).toBeCloseTo(cdf(x, a, b, c), 9);
             });
             expect(Number(final?.["mean"])).toBeCloseTo((a + b + c) / 3, 9);
-            expect(Number(final?.["variance"])).toBeCloseTo((a * a + b * b + c * c - a * b - a * c - b * c) / 18, 9);
-            const expectedMedian = c <= (a + b) / 2
-                ? a + Math.sqrt(((b - a) * (c - a)) / 2)
-                : b - Math.sqrt(((b - a) * (b - c)) / 2);
+            expect(Number(final?.["variance"])).toBeCloseTo(
+                (a * a + b * b + c * c - a * b - a * c - b * c) / 18,
+                9,
+            );
+            const expectedMedian =
+                c <= (a + b) / 2
+                    ? a + Math.sqrt(((b - a) * (c - a)) / 2)
+                    : b - Math.sqrt(((b - a) * (b - c)) / 2);
             expect(Number(final?.["median"])).toBeCloseTo(expectedMedian, 9);
             expect(emittedCdf.at(-1)).toBeCloseTo(1, 9);
         }
@@ -57,7 +65,8 @@ describe("Triangular Distribution", () => {
         const final = [...mod.run({ a: 0, b: 4, c: 1, steps: 400 })].at(-1)?.meta;
         expect(Number(final?.["area"])).toBeCloseTo(1, 3);
         const cdf = final?.["cdf"] as number[];
-        for (let i = 1; i < cdf.length; i += 1) expect(cdf[i] as number).toBeGreaterThanOrEqual(cdf[i - 1] as number);
+        for (let i = 1; i < cdf.length; i += 1)
+            expect(cdf[i] as number).toBeGreaterThanOrEqual(cdf[i - 1] as number);
     });
 
     it("terminates cleanly", () => {

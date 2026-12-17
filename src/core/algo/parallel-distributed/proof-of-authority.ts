@@ -44,7 +44,14 @@ export function simulateProofOfAuthority(authorities: string[], signers: string[
     const scheduled = signers.map((_, i) => set[i % set.length] ?? set[0] ?? "A");
     const valid = signers.map((signer, i) => signer === scheduled[i]);
     const accepted = valid.map((ok, i) => (ok ? i : -1)).filter((i) => i >= 0);
-    return { slots: signers.length, authorities: set, signers: [...signers], scheduled, valid, accepted };
+    return {
+        slots: signers.length,
+        authorities: set,
+        signers: [...signers],
+        scheduled,
+        valid,
+        accepted,
+    };
 }
 
 /** Grid cells, one per slot. */
@@ -59,7 +66,13 @@ function makeCells(data: PoAData, states: EntityState[]): VisualEntity[] {
         y: 0,
         width: 0,
         height: 0,
-        metadata: { index, signer, scheduled: data.scheduled[index] ?? "", row: Math.floor(index / 6), col: index % 6 },
+        metadata: {
+            index,
+            signer,
+            scheduled: data.scheduled[index] ?? "",
+            row: Math.floor(index / 6),
+            col: index % 6,
+        },
     }));
 }
 
@@ -67,9 +80,10 @@ function makeCells(data: PoAData, states: EntityState[]): VisualEntity[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { authorities?: string[]; signers?: string[] } | null) ?? {};
     const authorities = Array.isArray(task.authorities) ? task.authorities : ["A", "B", "C"];
-    const signers = Array.isArray(task.signers) && task.signers.length > 0
-        ? [...task.signers]
-        : ["A", "B", "C", "A", "B", "A"];
+    const signers =
+        Array.isArray(task.signers) && task.signers.length > 0
+            ? [...task.signers]
+            : ["A", "B", "C", "A", "B", "A"];
     const data = simulateProofOfAuthority(authorities, signers);
 
     yield {
@@ -82,26 +96,95 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { slots: data.slots, accepted: 0, phase: "setup" },
     };
 
-    const validating: EntityState[] = data.valid.map((ok) => (ok ? "comparing" : "error"));
+    let step = 1;
     yield {
-        stepNumber: 1,
-        entities: makeCells(data, validating),
+        stepNumber: step++,
+        entities: makeCells(data, Array<EntityState>(data.slots).fill("idle")),
         edges: [],
-        description: `Signature check: ${data.valid.filter(Boolean).length} of ${data.slots} block(s) were signed by their scheduled authority.`,
+        description: `Authority i mod ${data.authorities.length} is scheduled for slot i: ${data.scheduled.join(", ")}.`,
         codeLineNumber: 1,
         layout: "grid",
-        meta: { slots: data.slots, accepted: 0, phase: "validate", validFlags: data.valid.map((v) => (v ? 1 : 0)) },
+        meta: { slots: data.slots, accepted: 0, phase: "schedule", scheduled: data.scheduled },
     };
+
+    for (let index = 0; index < data.slots; index += 1) {
+        const states: EntityState[] = Array<EntityState>(data.slots).fill("idle");
+        states[index] = "comparing";
+        yield {
+            stepNumber: step++,
+            entities: makeCells(data, states),
+            edges: [],
+            description: `Slot ${index}: received block signed by ${data.signers[index]}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                slots: data.slots,
+                accepted: data.accepted.filter((s) => s < index).length,
+                phase: "receive",
+                slot: index,
+            },
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeCells(data, states),
+            edges: [],
+            description: `Slot ${index}: compare signer ${data.signers[index]} with scheduled ${data.scheduled[index]}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: {
+                slots: data.slots,
+                accepted: data.accepted.filter((s) => s < index).length,
+                phase: "compare",
+                slot: index,
+            },
+        };
+        states[index] = data.valid[index] ? "sorted" : "error";
+        yield {
+            stepNumber: step++,
+            entities: makeCells(data, states),
+            edges: [],
+            description: data.valid[index]
+                ? `Slot ${index}: signer matches, so accept the block.`
+                : `Slot ${index}: signer differs, so discard the block.`,
+            codeLineNumber: data.valid[index] ? 4 : 5,
+            layout: "grid",
+            meta: {
+                slots: data.slots,
+                accepted: data.accepted.filter((s) => s <= index).length,
+                phase: "decide",
+                slot: index,
+            },
+        };
+    }
 
     const finalStates: EntityState[] = data.valid.map((ok) => (ok ? "sorted" : "error"));
     yield {
-        stepNumber: 2,
+        stepNumber: step++,
         entities: makeCells(data, finalStates),
         edges: [],
-        description: `Accepted slots [${data.accepted.join(", ")}] form the canonical chain; mis-signed slots are discarded.`,
-        codeLineNumber: 3,
+        description: `Append the ${data.accepted.length} accepted slot(s) to the canonical chain.`,
+        codeLineNumber: 6,
         layout: "grid",
-        meta: { slots: data.slots, accepted: data.accepted.length, acceptedSlots: data.accepted, phase: "done" },
+        meta: {
+            slots: data.slots,
+            accepted: data.accepted.length,
+            acceptedSlots: data.accepted,
+            phase: "append",
+        },
+    };
+    yield {
+        stepNumber: step,
+        entities: makeCells(data, finalStates),
+        edges: [],
+        description: `Done: accepted slots [${data.accepted.join(", ")}] form the canonical chain; mis-signed slots are discarded.`,
+        codeLineNumber: 7,
+        layout: "grid",
+        meta: {
+            slots: data.slots,
+            accepted: data.accepted.length,
+            acceptedSlots: data.accepted,
+            phase: "done",
+        },
     };
 }
 

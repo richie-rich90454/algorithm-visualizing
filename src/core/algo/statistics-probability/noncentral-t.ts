@@ -99,12 +99,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { nu?: number; delta?: number; points?: number } | null) ?? {};
     const nu = typeof task.nu === "number" && task.nu > 0 ? Math.max(1, Math.floor(task.nu)) : 10;
     const delta = typeof task.delta === "number" ? Math.max(-6, Math.min(6, task.delta)) : 2;
-    const points = typeof task.points === "number"
-        ? Math.max(5, Math.min(200, Math.floor(task.points))) : 61;
+    const points =
+        typeof task.points === "number" ? Math.max(5, Math.min(200, Math.floor(task.points))) : 61;
     const span = 8;
     const xs = Array.from({ length: points }, (_, i) => -span + (2 * span * i) / (points - 1));
     const nodes = chiSquareNodes(nu, 1400);
-    const mean = nu > 1 ? delta * Math.sqrt(nu / 2) * Math.exp(logGamma((nu - 1) / 2) - logGamma(nu / 2)) : NaN;
+    const mean =
+        nu > 1
+            ? delta * Math.sqrt(nu / 2) * Math.exp(logGamma((nu - 1) / 2) - logGamma(nu / 2))
+            : NaN;
     const variance = nu > 2 ? (nu / (nu - 2)) * (1 + delta * delta) - mean * mean : NaN;
 
     yield {
@@ -117,20 +120,54 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { nu, delta, points, xs, pdf: [], mean, variance, complete: false },
     };
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(new Array<number>(points).fill(0), -1, false),
+        edges: [],
+        description: `Built ${nodes.length} chi-square quadrature node(s) for ${nu} degrees of freedom.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { nu, delta, points, xs, pdf: [], mean, variance, complete: false },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(new Array<number>(points).fill(0), -1, false),
+        edges: [],
+        description: `Grid of ${points} t values from ${xs[0]?.toFixed(2)} to ${xs[points - 1]?.toFixed(2)}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { nu, delta, points, xs, pdf: [], mean, variance, complete: false },
+    };
     const pdf: number[] = [];
     for (let i = 0; i < xs.length; i += 1) {
         const value = densityAt(xs[i] as number, nu, delta, nodes);
         pdf.push(value);
         yield {
-            stepNumber: step,
-            entities: makeBars([...pdf, ...new Array<number>(points - pdf.length).fill(0)], i, false),
+            stepNumber: step++,
+            entities: makeBars(
+                [...pdf, ...new Array<number>(points - pdf.length).fill(0)],
+                i,
+                false,
+            ),
             edges: [],
-            description: `At t = ${(xs[i] as number).toFixed(3)} the density is ${value.toFixed(6)}.`,
-            codeLineNumber: 2,
+            description: `At t = ${(xs[i] as number).toFixed(3)}: loop over the chi-square nodes v with weight w.`,
+            codeLineNumber: 3,
             layout: "array",
             meta: { nu, delta, points, xs, pdf: [...pdf], mean, variance, complete: false },
         };
-        step += 1;
+        yield {
+            stepNumber: step++,
+            entities: makeBars(
+                [...pdf, ...new Array<number>(points - pdf.length).fill(0)],
+                i,
+                false,
+            ),
+            edges: [],
+            description: `At t = ${(xs[i] as number).toFixed(3)}: accumulated density ${value.toFixed(6)}.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: { nu, delta, points, xs, pdf: [...pdf], mean, variance, complete: false },
+        };
     }
 
     const reference = delta === 0 ? xs.map((x) => centralTDensity(x, nu)) : undefined;
@@ -141,7 +178,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Density complete: mean ${Number.isFinite(mean) ? mean.toFixed(4) : "undefined"}, variance ${Number.isFinite(variance) ? variance.toFixed(4) : "undefined"}.`,
         codeLineNumber: 5,
         layout: "array",
-        meta: { nu, delta, points, xs, pdf, mean, variance, reference: reference ?? null, complete: true },
+        meta: {
+            nu,
+            delta,
+            points,
+            xs,
+            pdf,
+            mean,
+            variance,
+            reference: reference ?? null,
+            complete: true,
+        },
     };
 }
 

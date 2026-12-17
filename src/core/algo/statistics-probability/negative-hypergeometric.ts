@@ -11,8 +11,8 @@
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
 const LANCZOS = [
-    76.18009172947146, -86.50532032941677, 24.01409824083091,
-    -1.231739572450155, 0.001208650973866179, -0.000005395239384953,
+    76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155,
+    0.001208650973866179, -0.000005395239384953,
 ];
 
 function logGamma(z: number): number {
@@ -72,7 +72,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: 0,
-        entities: makeBars(values.map(() => 0), -1, false),
+        entities: makeBars(
+            values.map(() => 0),
+            -1,
+            false,
+        ),
         edges: [],
         description: `Negative hypergeometric: draw without replacement from ${N} items with ${K} successes until ${r} successes appear.`,
         codeLineNumber: 0,
@@ -81,17 +85,48 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(
+            values.map(() => 0),
+            -1,
+            false,
+        ),
+        edges: [],
+        description: `Support runs over 0..${maxFailures} failures (N - K = ${N - K}).`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { N, K, r, mean, total, pmf: values.map(() => 0) },
+    };
     for (let k = 0; k <= maxFailures; k += 1) {
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars(values, k, false),
             edges: [],
-            description: `P(${k} failures before success ${r}) = C(${k + r - 1},${r - 1}) C(${N - k - r},${K - r}) / C(${N},${K}) = ${values[k]!.toFixed(6)}.`,
+            description: `Failure count k = ${k}.`,
             codeLineNumber: 2,
             layout: "array",
             meta: { N, K, r, mean, total, pmf: values.slice(0, k + 1) },
         };
-        step += 1;
+        const numerator = Math.exp(logChoose(k + r - 1, r - 1) + logChoose(N - k - r, K - r));
+        yield {
+            stepNumber: step++,
+            entities: makeBars(values, k, false),
+            edges: [],
+            description: `k = ${k}: C(${k + r - 1},${r - 1}) times C(${N - k - r},${K - r}) = ${numerator.toExponential(4)}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { N, K, r, mean, total, pmf: values.slice(0, k + 1) },
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeBars(values, k, false),
+            edges: [],
+            description: `Divide by C(${N},${K}) in log space: P(${k} failures before success ${r}) = ${values[k]!.toFixed(6)}.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: { N, K, r, mean, total, pmf: values.slice(0, k + 1) },
+        };
     }
 
     yield {

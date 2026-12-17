@@ -77,27 +77,37 @@ function makeBars(values: number[], current: number, done: boolean): VisualEntit
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        exceedances?: number[]; threshold?: number; years?: number; returnPeriods?: number[]; points?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            exceedances?: number[];
+            threshold?: number;
+            years?: number;
+            returnPeriods?: number[];
+            points?: number;
+        } | null) ?? {};
     const threshold = typeof task.threshold === "number" ? task.threshold : 10;
     const raw = Array.isArray(task.exceedances)
         ? task.exceedances.filter((v) => typeof v === "number" && v > threshold)
         : [];
-    const exceedances = raw.length > 0 ? raw : [0.4, 0.9, 1.3, 0.2, 2.1, 1.7, 0.6, 3.2, 1.1, 0.8, 2.6, 0.5];
+    const exceedances =
+        raw.length > 0 ? raw : [0.4, 0.9, 1.3, 0.2, 2.1, 1.7, 0.6, 3.2, 1.1, 0.8, 2.6, 0.5];
     const years = typeof task.years === "number" && task.years > 0 ? task.years : 10;
-    const returnPeriods = Array.isArray(task.returnPeriods) && task.returnPeriods.length > 0
-        ? task.returnPeriods : [2, 5, 10, 25, 50, 100];
-    const points = typeof task.points === "number"
-        ? Math.max(5, Math.min(200, Math.floor(task.points))) : 60;
+    const returnPeriods =
+        Array.isArray(task.returnPeriods) && task.returnPeriods.length > 0
+            ? task.returnPeriods
+            : [2, 5, 10, 25, 50, 100];
+    const points =
+        typeof task.points === "number" ? Math.max(5, Math.min(200, Math.floor(task.points))) : 60;
     const fit = fitGpd(exceedances, years);
     const zMax = Math.max(...exceedances) * 1.8 + 1;
     const zs = Array.from({ length: points + 1 }, (_, i) => (zMax * i) / points);
-    const levels: { period: number; level: number; annualExceedance: number }[] = returnPeriods.map((period) => ({
-        period,
-        level: returnLevel(period, fit, threshold),
-        annualExceedance: 1 / period,
-    }));
+    const levels: { period: number; level: number; annualExceedance: number }[] = returnPeriods.map(
+        (period) => ({
+            period,
+            level: returnLevel(period, fit, threshold),
+            annualExceedance: 1 / period,
+        }),
+    );
 
     yield {
         stepNumber: 0,
@@ -107,28 +117,84 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         codeLineNumber: 0,
         layout: "array",
         meta: {
-            threshold, years, exceedances, xi: fit.xi, sigma: fit.sigma, rate: fit.rate,
-            points, zs, survival: [], returnLevels: levels, complete: false,
+            threshold,
+            years,
+            exceedances,
+            xi: fit.xi,
+            sigma: fit.sigma,
+            rate: fit.rate,
+            points,
+            zs,
+            survival: [],
+            returnLevels: levels,
+            complete: false,
         },
     };
     let step = 1;
+    const baseMeta = {
+        threshold,
+        years,
+        exceedances,
+        xi: fit.xi,
+        sigma: fit.sigma,
+        rate: fit.rate,
+        points,
+        zs,
+        returnLevels: levels,
+        complete: false,
+    };
+    const meanExcess = exceedances.reduce((a, b) => a + b, 0) / exceedances.length;
+    const excessVariance =
+        exceedances.reduce((a, b) => a + (b - meanExcess) ** 2, 0) / exceedances.length;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(exceedances, -1, false),
+        edges: [],
+        description: `Exceedances collected: ${exceedances.length}; mean ${meanExcess.toFixed(4)}, variance ${excessVariance.toFixed(4)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { ...baseMeta, survival: [] },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(exceedances, -1, false),
+        edges: [],
+        description: `Shape xi = (1 - mean^2 / variance) / 2 = ${fit.xi.toFixed(4)}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { ...baseMeta, survival: [] },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(exceedances, -1, false),
+        edges: [],
+        description: `Scale sigma = mean times (1 - xi) = ${fit.sigma.toFixed(4)}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { ...baseMeta, survival: [] },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(exceedances, -1, false),
+        edges: [],
+        description: `Exceedance rate = ${exceedances.length} / ${years} years = ${fit.rate.toFixed(4)} per year.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { ...baseMeta, survival: [] },
+    };
     const survival: number[] = [];
     for (let i = 0; i < zs.length; i += 1) {
         const value = gpdSurvival(zs[i] as number, fit.xi, fit.sigma);
         survival.push(value);
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars(survival, i, false),
             edges: [],
             description: `Fitted tail survival at excess ${(zs[i] as number).toFixed(3)} is ${value.toFixed(6)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 5,
             layout: "array",
-            meta: {
-                threshold, years, exceedances, xi: fit.xi, sigma: fit.sigma, rate: fit.rate,
-                points, zs, survival: [...survival], returnLevels: levels, complete: false,
-            },
+            meta: { ...baseMeta, survival: [...survival] },
         };
-        step += 1;
     }
 
     const summary: MetaValue = { xi: fit.xi, sigma: fit.sigma, rate: fit.rate, levels };
@@ -140,8 +206,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         codeLineNumber: 6,
         layout: "array",
         meta: {
-            threshold, years, exceedances, xi: fit.xi, sigma: fit.sigma, rate: fit.rate,
-            points, zs, survival, returnLevels: levels, fit: summary, complete: true,
+            threshold,
+            years,
+            exceedances,
+            xi: fit.xi,
+            sigma: fit.sigma,
+            rate: fit.rate,
+            points,
+            zs,
+            survival,
+            returnLevels: levels,
+            fit: summary,
+            complete: true,
         },
     };
 }

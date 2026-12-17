@@ -44,7 +44,11 @@ function variance(values: number[]): number {
     return values.reduce((sum, value) => sum + (value - m) * (value - m), 0) / (values.length - 1);
 }
 
-function makeGrid(columns: Array<Array<number | null>>, imputed: boolean[][], done: boolean): VisualEntity[] {
+function makeGrid(
+    columns: Array<Array<number | null>>,
+    imputed: boolean[][],
+    done: boolean,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let row = 0; row < (columns[0]?.length ?? 0); row += 1) {
         for (let col = 0; col < columns.length; col += 1) {
@@ -74,9 +78,12 @@ function makeGrid(columns: Array<Array<number | null>>, imputed: boolean[][], do
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as MiInput | null) ?? {};
     const raw = Array.isArray(task.values) ? task.values : [];
-    const values: Array<number | null> = raw.length >= 3
-        ? raw.map((value) => (typeof value === "number" && Number.isFinite(value) ? value : null))
-        : [12, 15, null, 18, 21, null, 24, 27, 30, 33];
+    const values: Array<number | null> =
+        raw.length >= 3
+            ? raw.map((value) =>
+                  typeof value === "number" && Number.isFinite(value) ? value : null,
+              )
+            : [12, 15, null, 18, 21, null, 24, 27, 30, 33];
     const imputations = Math.min(20, Math.max(2, Math.floor(Number(task.imputations ?? 5)) || 5));
     const seed = Math.floor(Number(task.seed ?? 42)) || 42;
     const rng = makeRng(seed);
@@ -107,12 +114,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const between = variance(q);
     const total = ubar + (1 + 1 / imputations) * between;
     const se = Math.sqrt(total);
-    const df = between === 0 ? Number.POSITIVE_INFINITY : (imputations - 1) * (1 + ubar / ((1 + 1 / imputations) * between)) ** 2;
+    const df =
+        between === 0
+            ? Number.POSITIVE_INFINITY
+            : (imputations - 1) * (1 + ubar / ((1 + 1 / imputations) * between)) ** 2;
     const z = 1.959964;
     const ciLow = qbar - z * se;
     const ciHigh = qbar + z * se;
 
-    const base = { n, observedCount: observed.length, missingCount, mu, sd, imputations, seed, q: q.slice(), u: u.slice() };
+    const base = {
+        n,
+        observedCount: observed.length,
+        missingCount,
+        mu,
+        sd,
+        imputations,
+        seed,
+        q: q.slice(),
+        u: u.slice(),
+    };
 
     const columnsFor = (count: number): Array<Array<number | null>> => {
         const cols: Array<Array<number | null>> = [values.slice()];
@@ -132,17 +152,89 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Load ${n} rows with ${missingCount} missing value(s); estimate the mean ${mu.toFixed(3)} and spread ${sd.toFixed(3)} from the rest.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { ...base, phase: "load", qbar: 0, ubar: 0, between: 0, total: 0, se: 0, df: 0, ciLow: 0, ciHigh: 0 },
+        meta: {
+            ...base,
+            phase: "load",
+            qbar: 0,
+            ubar: 0,
+            between: 0,
+            total: 0,
+            se: 0,
+            df: 0,
+            ciLow: 0,
+            ciHigh: 0,
+        },
     };
 
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: makeGrid(columnsFor(0), imputedFor(0), false),
+        edges: [],
+        description: `Observed entries estimate mean ${mu.toFixed(4)} and spread ${sd.toFixed(4)}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            ...base,
+            phase: "estimate",
+            qbar: 0,
+            ubar: 0,
+            between: 0,
+            total: 0,
+            se: 0,
+            df: 0,
+            ciLow: 0,
+            ciHigh: 0,
+        },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeGrid(columnsFor(0), imputedFor(0), false),
+        edges: [],
+        description: `Repeat the draw-and-analyze step for each of the ${imputations} imputations.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: {
+            ...base,
+            phase: "impute",
+            qbar: 0,
+            ubar: 0,
+            between: 0,
+            total: 0,
+            se: 0,
+            df: 0,
+            ciLow: 0,
+            ciHigh: 0,
+        },
+    };
     for (let m = 0; m < imputations; m += 1) {
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeGrid(columnsFor(m + 1), imputedFor(m + 1), false),
             edges: [],
-            description: `Imputation ${m + 1}/${imputations}: fill the gaps with draws; completed mean ${(q[m] ?? 0).toFixed(4)}.`,
-            codeLineNumber: 2,
+            description: `Imputation ${m + 1}/${imputations}: draw a value for each missing entry and complete the dataset.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: {
+                ...base,
+                phase: "impute",
+                completedThrough: m + 1,
+                qbar: 0,
+                ubar: 0,
+                between: 0,
+                total: 0,
+                se: 0,
+                df: 0,
+                ciLow: 0,
+                ciHigh: 0,
+            },
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeGrid(columnsFor(m + 1), imputedFor(m + 1), false),
+            edges: [],
+            description: `Imputation ${m + 1}: estimate q_m ${(q[m] ?? 0).toFixed(4)} with within variance u_m ${(u[m] ?? 0).toFixed(4)}.`,
+            codeLineNumber: 4,
             layout: "grid",
             meta: {
                 ...base,
@@ -158,31 +250,57 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 ciHigh: 0,
             },
         };
-        step += 1;
     }
 
+    const poolMeta = {
+        ...base,
+        phase: "pool",
+        completedThrough: imputations,
+        completed: completed.map((row) => row.slice()),
+        qbar,
+        ubar,
+        between,
+        total,
+        se,
+        df,
+        ciLow,
+        ciHigh,
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeGrid(columnsFor(imputations), imputedFor(imputations), true),
+        edges: [],
+        description: `Pool the estimates: q_bar = ${qbar.toFixed(4)} and u_bar = ${ubar.toFixed(4)}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: poolMeta,
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeGrid(columnsFor(imputations), imputedFor(imputations), true),
+        edges: [],
+        description: `Between-imputation variance b = ${between.toFixed(4)}.`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: poolMeta,
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeGrid(columnsFor(imputations), imputedFor(imputations), true),
+        edges: [],
+        description: `Total variance T = ${total.toFixed(4)}; 95% interval [${ciLow.toFixed(3)}, ${ciHigh.toFixed(3)}].`,
+        codeLineNumber: 7,
+        layout: "grid",
+        meta: poolMeta,
+    };
     yield {
         stepNumber: step,
         entities: makeGrid(columnsFor(imputations), imputedFor(imputations), true),
         edges: [],
-        description: `Pooled estimate ${qbar.toFixed(4)}: within ${ubar.toFixed(4)}, between ${between.toFixed(4)}, total ${total.toFixed(4)}; 95% interval [${ciLow.toFixed(3)}, ${ciHigh.toFixed(3)}].`,
-        codeLineNumber: 4,
+        description: `Done: pooled estimate ${qbar.toFixed(4)} with total variance ${total.toFixed(4)}.`,
+        codeLineNumber: 8,
         layout: "grid",
-        meta: {
-            ...base,
-            phase: "pool",
-            completedThrough: imputations,
-            completed: completed.map((row) => row.slice()),
-            qbar,
-            ubar,
-            between,
-            total,
-            se,
-            df,
-            ciLow,
-            ciHigh,
-            done: true,
-        },
+        meta: { ...poolMeta, done: true },
     };
 }
 
@@ -217,7 +335,11 @@ const module: AlgorithmModule = {
     name: "Multiple Imputation (Rubin's Rules)",
     category: "statistics-probability",
     complexity: { time: "O(M * n)", space: "O(M * n)" },
-    defaultInput: { values: [12, 15, null, 18, 21, null, 24, 27, 30, 33], imputations: 5, seed: 42 },
+    defaultInput: {
+        values: [12, 15, null, 18, 21, null, 24, 27, 30, 33],
+        imputations: 5,
+        seed: 42,
+    },
     visualType: "grid",
     run,
     pseudocode: [

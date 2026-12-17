@@ -26,7 +26,9 @@ function referenceProduct(A: number[][], B: number[][]): number[][] {
     for (let i = 0; i < n; i += 1) {
         for (let k = 0; k < n; k += 1) {
             for (let j = 0; j < n; j += 1) {
-                (C[i] as number[])[j] = ((C[i] as number[])[j] as number) + (((A[i] as number[])[k] as number) * ((B[k] as number[])[j] as number));
+                (C[i] as number[])[j] =
+                    ((C[i] as number[])[j] as number) +
+                    ((A[i] as number[])[k] as number) * ((B[k] as number[])[j] as number);
             }
         }
     }
@@ -37,14 +39,20 @@ describe("SUMMA", () => {
     it("matches a naive triple-loop product on several grid sizes", () => {
         for (const grid of [1, 2, 4]) {
             const n = 4;
-            const A = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => i * 2 + j - 3));
-            const B = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => i - j + 1));
+            const A = Array.from({ length: n }, (_, i) =>
+                Array.from({ length: n }, (_, j) => i * 2 + j - 3),
+            );
+            const B = Array.from({ length: n }, (_, i) =>
+                Array.from({ length: n }, (_, j) => i - j + 1),
+            );
             const trace = summaTrace(A, B, grid);
             const assembled = assembleResult(trace, grid);
             const expected = referenceProduct(A, B);
-            assembled.forEach((row, i) => row.forEach((value, j) => {
-                expect(value).toBe((expected[i] as number[])[j]);
-            }));
+            assembled.forEach((row, i) =>
+                row.forEach((value, j) => {
+                    expect(value).toBe((expected[i] as number[])[j]);
+                }),
+            );
             expect(denseMultiply(A, B)).toEqual(expected);
         }
     });
@@ -59,7 +67,17 @@ describe("SUMMA", () => {
     });
 
     it("assigns one output block owner per process", () => {
-        const trace = summaTrace([[1, 2], [3, 4]], [[5, 6], [7, 8]], 2);
+        const trace = summaTrace(
+            [
+                [1, 2],
+                [3, 4],
+            ],
+            [
+                [5, 6],
+                [7, 8],
+            ],
+            2,
+        );
         const processes = new Set(trace.map((step) => step.process));
         expect(processes).toEqual(new Set([0, 1, 2, 3]));
     });

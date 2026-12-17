@@ -31,7 +31,11 @@ function midranks(values: number[]): number[] {
     let i = 0;
     while (i < indexed.length) {
         let j = i + 1;
-        while (j < indexed.length && (indexed[j] as { value: number }).value === (indexed[i] as { value: number }).value) j += 1;
+        while (
+            j < indexed.length &&
+            (indexed[j] as { value: number }).value === (indexed[i] as { value: number }).value
+        )
+            j += 1;
         const averageRank = (i + 1 + j) / 2;
         for (let t = i; t < j; t += 1) ranks[(indexed[t] as { index: number }).index] = averageRank;
         i = j;
@@ -48,14 +52,14 @@ function makeCells(data: number[][], ranks: number[][], revealed: number): Visua
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell" as const,
-                label: shown ? (ranks[row] as number[])[col]?.toFixed(1) ?? "-" : "-",
+                label: shown ? ((ranks[row] as number[])[col]?.toFixed(1) ?? "-") : "-",
                 value: (data[row] as number[])[col] as number,
                 state,
                 x: 0,
                 y: 0,
                 width: 0,
                 height: 0,
-                metadata: { row, col, rank: shown ? (ranks[row] as number[])[col] ?? 0 : 0 },
+                metadata: { row, col, rank: shown ? ((ranks[row] as number[])[col] ?? 0) : 0 },
             });
         }
     }
@@ -71,15 +75,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [1, 3, 5, 7],
         [5, 6, 8, 9],
     ];
-    const data = Array.isArray(task.data) && task.data.length > 0 && task.data.every((r) => Array.isArray(r) && r.length >= 3)
-        ? task.data.map((r) => r.map(Number))
-        : fallback;
+    const data =
+        Array.isArray(task.data) &&
+        task.data.length > 0 &&
+        task.data.every((r) => Array.isArray(r) && r.length >= 3)
+            ? task.data.map((r) => r.map(Number))
+            : fallback;
     const n = data.length;
     const k = (data[0] as number[]).length;
     const ranks = data.map((row) => midranks(row));
     const rankSums = new Array<number>(k).fill(0);
     for (let col = 0; col < k; col += 1) {
-        for (let row = 0; row < n; row += 1) rankSums[col] = (rankSums[col] as number) + ((ranks[row] as number[])[col] as number);
+        for (let row = 0; row < n; row += 1)
+            rankSums[col] = (rankSums[col] as number) + ((ranks[row] as number[])[col] as number);
     }
     let lStat = 0;
     for (let col = 0; col < k; col += 1) lStat += (col + 1) * (rankSums[col] as number);
@@ -94,7 +102,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Columns are an ordered sequence of ${k} treatments across ${n} subjects; rank each row and weight by column position.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: n, cols: k, n, k, rankSums: new Array<number>(k).fill(0), lStat: 0, expectedL, varianceL, z: 0 },
+        meta: {
+            rows: n,
+            cols: k,
+            n,
+            k,
+            rankSums: new Array<number>(k).fill(0),
+            lStat: 0,
+            expectedL,
+            varianceL,
+            z: 0,
+        },
     };
     let step = 1;
     for (let row = 0; row < n; row += 1) {
@@ -105,18 +123,65 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Subject ${row + 1} ranks ${(ranks[row] as number[]).map((r) => r.toFixed(1)).join(", ")}; weighted column contributions are accumulating.`,
             codeLineNumber: 1,
             layout: "grid",
-            meta: { rows: n, cols: k, n, k, rankSums: new Array<number>(k).fill(0), lStat: 0, expectedL, varianceL, z: 0 },
+            meta: {
+                rows: n,
+                cols: k,
+                n,
+                k,
+                rankSums: new Array<number>(k).fill(0),
+                lStat: 0,
+                expectedL,
+                varianceL,
+                z: 0,
+            },
         };
         step += 1;
     }
+    const finalMeta = { rows: n, cols: k, n, k, rankSums, lStat, expectedL, varianceL, z };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(data, ranks, n),
+        edges: [],
+        description: `Column rank sums ${rankSums.join(", ")} weighted by column numbers.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: finalMeta,
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(data, ranks, n),
+        edges: [],
+        description: `Add the weighted sums: L = ${lStat.toFixed(1)}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: finalMeta,
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(data, ranks, n),
+        edges: [],
+        description: `Under no trend the expected value is n k (k+1)^2 / 4 = ${expectedL.toFixed(1)}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: finalMeta,
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(data, ranks, n),
+        edges: [],
+        description: `Null variance of L is n k^2 (k+1)(k^2-1) / 144 = ${varianceL.toFixed(2)}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: finalMeta,
+    };
     yield {
         stepNumber: step,
         entities: makeCells(data, ranks, n),
         edges: [],
-        description: `Weighted rank sum L = ${lStat.toFixed(1)} versus expected ${expectedL.toFixed(1)}; standardized z = ${z.toFixed(4)}.`,
-        codeLineNumber: 4,
+        description: `Done: standardized z = (${lStat.toFixed(1)} - ${expectedL.toFixed(1)}) / sqrt(${varianceL.toFixed(2)}) = ${z.toFixed(4)}.`,
+        codeLineNumber: 6,
         layout: "grid",
-        meta: { rows: n, cols: k, n, k, rankSums, lStat, expectedL, varianceL, z },
+        meta: finalMeta,
     };
 }
 

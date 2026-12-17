@@ -53,7 +53,7 @@ interface Estimates {
 }
 
 function makeUniform(seed: number): () => number {
-    let state = (seed >>> 0) || 1;
+    let state = seed >>> 0 || 1;
     return () => {
         state = (Math.imul(1664525, state) + 1013904223) >>> 0;
         return (state + 0.5) / 4294967296;
@@ -77,7 +77,10 @@ function gammaSample(
     uniform: () => number,
 ): number {
     if (shape < 1) {
-        return gammaSample(shape + 1, scale, normal, uniform) * Math.pow(Math.max(1e-12, uniform()), 1 / shape);
+        return (
+            gammaSample(shape + 1, scale, normal, uniform) *
+            Math.pow(Math.max(1e-12, uniform()), 1 / shape)
+        );
     }
     const d = shape - 1 / 3;
     const c = 1 / Math.sqrt(9 * d);
@@ -88,13 +91,21 @@ function gammaSample(
         const v = base * base * base;
         const u = uniform();
         if (u < 1 - 0.0331 * x * x * x * x) return scale * d * v;
-        if (Math.log(Math.max(1e-12, u)) < 0.5 * x * x + d * (1 - v + Math.log(v))) return scale * d * v;
+        if (Math.log(Math.max(1e-12, u)) < 0.5 * x * x + d * (1 - v + Math.log(v)))
+            return scale * d * v;
     }
     return scale * shape;
 }
 
 function estimate(family: Family, mean: number, variance: number): Estimates {
-    const empty: Estimates = { lambdaHat: 0, muHat: 0, sigmaHat: 0, thetaHat: 0, shapeHat: 0, scaleHat: 0 };
+    const empty: Estimates = {
+        lambdaHat: 0,
+        muHat: 0,
+        sigmaHat: 0,
+        thetaHat: 0,
+        shapeHat: 0,
+        scaleHat: 0,
+    };
     if (!Number.isFinite(mean) || !Number.isFinite(variance)) return empty;
     if (family === "exponential") {
         return { ...empty, lambdaHat: mean > 0 ? 1 / mean : 0 };
@@ -134,11 +145,15 @@ function makeBars(data: number[], stepSize: number): VisualEntity[] {
 /** The method of moments generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as MoMInput | null) ?? {};
-    const family: Family = task.family === "normal" || task.family === "uniform" || task.family === "gamma"
-        ? task.family
-        : "exponential";
-    const seed = typeof task.seed === "number" ? (task.seed >>> 0) : 777;
-    const count = typeof task.count === "number" ? Math.max(1, Math.min(50000, Math.floor(task.count))) : 2000;
+    const family: Family =
+        task.family === "normal" || task.family === "uniform" || task.family === "gamma"
+            ? task.family
+            : "exponential";
+    const seed = typeof task.seed === "number" ? task.seed >>> 0 : 777;
+    const count =
+        typeof task.count === "number"
+            ? Math.max(1, Math.min(50000, Math.floor(task.count)))
+            : 2000;
     const uniform = makeUniform(seed);
     const normal = makeNormal(uniform);
     const lambda = typeof task.lambda === "number" && task.lambda > 0 ? task.lambda : 0.5;
@@ -164,10 +179,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
     }
-    const truthLabel = family === "exponential" ? "lambda" : family === "uniform" ? "theta" : family === "gamma" ? "shape" : "mu";
-    const truthValue = family === "exponential" ? lambda : family === "uniform" ? theta : family === "gamma" ? alpha : mu;
+    const truthLabel =
+        family === "exponential"
+            ? "lambda"
+            : family === "uniform"
+              ? "theta"
+              : family === "gamma"
+                ? "shape"
+                : "mu";
+    const truthValue =
+        family === "exponential"
+            ? lambda
+            : family === "uniform"
+              ? theta
+              : family === "gamma"
+                ? alpha
+                : mu;
 
-    const display = data.length > 60 ? data.filter((_value, index) => index % Math.ceil(data.length / 60) === 0) : data;
+    const display =
+        data.length > 60
+            ? data.filter((_value, index) => index % Math.ceil(data.length / 60) === 0)
+            : data;
     const chunk = Math.max(1, Math.floor(data.length / 24));
     let runningSum = 0;
     let runningSquares = 0;
@@ -179,7 +211,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Estimating ${family} parameters by matching sample moments on ${data.length} observations.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { family, count: data.length, mean: 0, variance: 0, lambdaHat: 0, muHat: 0, sigmaHat: 0, thetaHat: 0, shapeHat: 0, scaleHat: 0, truthLabel, truthValue, complete: false },
+        meta: {
+            family,
+            count: data.length,
+            mean: 0,
+            variance: 0,
+            lambdaHat: 0,
+            muHat: 0,
+            sigmaHat: 0,
+            thetaHat: 0,
+            shapeHat: 0,
+            scaleHat: 0,
+            truthLabel,
+            truthValue,
+            complete: false,
+        },
     };
     let step = 1;
 
@@ -193,13 +239,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const result = estimate(family, mean, variance);
         const boundary = Math.min(display.length, Math.ceil((seen / data.length) * display.length));
         yield {
+            stepNumber: step++,
+            entities: makeBars(display, boundary),
+            edges: [],
+            description: `After ${seen} observations: running sum ${runningSum.toFixed(3)}, sum of squares ${runningSquares.toFixed(3)}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: {
+                family,
+                count: data.length,
+                mean,
+                variance,
+                ...result,
+                truthLabel,
+                truthValue,
+                complete: false,
+            },
+        };
+        yield {
             stepNumber: step,
             entities: makeBars(display, boundary),
             edges: [],
             description: `After ${seen} observations: mean ${mean.toFixed(4)}, variance ${variance.toFixed(4)}; current estimate ${result[family === "exponential" ? "lambdaHat" : family === "normal" ? "muHat" : family === "uniform" ? "thetaHat" : "shapeHat"].toFixed(4)}.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { family, count: data.length, mean, variance, ...result, truthLabel, truthValue, complete: false },
+            meta: {
+                family,
+                count: data.length,
+                mean,
+                variance,
+                ...result,
+                truthLabel,
+                truthValue,
+                complete: false,
+            },
         };
         step += 1;
     }
@@ -207,14 +280,51 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const mean = runningSum / data.length;
     const variance = Math.max(0, runningSquares / data.length - mean * mean);
     const result = estimate(family, mean, variance);
+    const headline =
+        result[
+            family === "exponential"
+                ? "lambdaHat"
+                : family === "normal"
+                  ? "muHat"
+                  : family === "uniform"
+                    ? "thetaHat"
+                    : "shapeHat"
+        ];
+    yield {
+        stepNumber: step++,
+        entities: makeBars(display, 0),
+        edges: [],
+        description: `Method of moments: ${truthLabel} estimate ${headline.toFixed(4)} from mean ${mean.toFixed(4)} and variance ${variance.toFixed(4)}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            family,
+            count: data.length,
+            mean,
+            variance,
+            ...result,
+            truthLabel,
+            truthValue,
+            complete: false,
+        },
+    };
     yield {
         stepNumber: step,
         entities: makeBars(display, 0),
         edges: [],
-        description: `Method of moments: ${truthLabel} estimate ${result[family === "exponential" ? "lambdaHat" : family === "normal" ? "muHat" : family === "uniform" ? "thetaHat" : "shapeHat"].toFixed(4)} against true ${truthValue.toFixed(4)}.`,
-        codeLineNumber: 5,
+        description: `Done: ${truthLabel} estimate ${headline.toFixed(4)} against true ${truthValue.toFixed(4)}.`,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { family, count: data.length, mean, variance, ...result, truthLabel, truthValue, complete: true },
+        meta: {
+            family,
+            count: data.length,
+            mean,
+            variance,
+            ...result,
+            truthLabel,
+            truthValue,
+            complete: true,
+        },
     };
 }
 
@@ -256,9 +366,8 @@ const module: AlgorithmModule = {
         "read the family and either data or generator parameters",
         "accumulate the running sum and sum of squares of the observations",
         "compute the sample mean and sample variance",
-        "exponential: set lambda to one over the mean",
-        "uniform: set theta to twice the mean; normal: use mean and variance",
-        "gamma: set scale to variance over mean and shape to mean squared over variance; then report the parameter estimates for the chosen family",
+        "compute the family estimate: exponential 1/mean, uniform twice the mean, normal mean and standard deviation, gamma scale variance/mean and shape mean squared/variance",
+        "done: report the parameter estimates against the true values",
     ],
 };
 

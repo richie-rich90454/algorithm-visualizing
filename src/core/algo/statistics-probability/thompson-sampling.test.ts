@@ -54,7 +54,8 @@ describe("Thompson Sampling", () => {
     });
 
     it("concentrates pulls on the best arm on an easy instance", () => {
-        const meta = [...mod.run({ rates: [0.05, 0.9, 0.2], rounds: 400, seed: 31 })].at(-1)?.meta as Meta;
+        const meta = [...mod.run({ rates: [0.05, 0.9, 0.2], rounds: 400, seed: 31 })].at(-1)
+            ?.meta as Meta;
         const pulls = arr(meta["pulls"]);
         expect(Number(meta["best"])).toBe(1);
         expect(pulls[1] as number).toBeGreaterThan(pulls[0] as number);

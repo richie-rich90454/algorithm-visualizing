@@ -41,7 +41,9 @@ describe("Proof of Replication", () => {
             for (let index = 0; index < total; index += 1) {
                 const expected = ((data[permutation[index]!] ?? 0) + (masks[index] ?? 0)) % 251;
                 expect(replica[index]).toBe(expected);
-                expect(data[permutation[index]!]).toBe((replica[index]! - masks[index]! + 251) % 251);
+                expect(data[permutation[index]!]).toBe(
+                    (replica[index]! - masks[index]! + 251) % 251,
+                );
             }
             const challengeFrames = frames.filter((frame) => frame.meta["phase"] === "challenge");
             expect(challengeFrames.length).toBe(challenges.length);

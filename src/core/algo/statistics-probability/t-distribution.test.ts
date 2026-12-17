@@ -8,7 +8,7 @@ import mod from "./t-distribution";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], steps: number): void {
-    expect(frames.length).toBe(steps + 3);
+    expect(frames.length).toBe(2 * steps + 6);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -26,7 +26,11 @@ describe("TDistribution", () => {
         const cases: Array<{ df: number; expected: number; tolerance: number }> = [
             { df: 1, expected: 1 / Math.PI, tolerance: 8 },
             { df: 2, expected: 1 / (2 * Math.SQRT2), tolerance: 8 },
-            { df: 5, expected: 2 / (0.75 * Math.sqrt(Math.PI) * Math.sqrt(5 * Math.PI)), tolerance: 8 },
+            {
+                df: 5,
+                expected: 2 / (0.75 * Math.sqrt(Math.PI) * Math.sqrt(5 * Math.PI)),
+                tolerance: 8,
+            },
             { df: 200, expected: 1 / Math.sqrt(2 * Math.PI), tolerance: 2 },
         ];
         for (const testCase of cases) {
@@ -69,7 +73,7 @@ describe("TDistribution", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(15);
+        expect(count).toBe(30);
         expect(generator.next().done).toBe(true);
     });
 });

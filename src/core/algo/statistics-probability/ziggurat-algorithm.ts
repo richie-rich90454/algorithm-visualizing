@@ -31,7 +31,7 @@ import type { AlgorithmModule, VisualEntity, VisualFrame } from "@/types";
 function makeRng(seed: number): () => number {
     let a = seed >>> 0;
     return () => {
-        a = (a + 0x6D2B79F5) >>> 0;
+        a = (a + 0x6d2b79f5) >>> 0;
         let t = Math.imul(a ^ (a >>> 15), 1 | a);
         t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
         return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
@@ -96,10 +96,12 @@ function makeEntities(values: number[], tails: boolean[], current: number): Visu
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { seed?: number; samples?: number; layers?: number } | null) ?? {};
     const seed = typeof task.seed === "number" ? task.seed : 999;
-    const samples = typeof task.samples === "number"
-        ? Math.max(2, Math.min(20000, Math.floor(task.samples))) : 3000;
-    const layerCount = typeof task.layers === "number"
-        ? Math.max(8, Math.min(128, Math.floor(task.layers))) : 64;
+    const samples =
+        typeof task.samples === "number"
+            ? Math.max(2, Math.min(20000, Math.floor(task.samples)))
+            : 3000;
+    const layerCount =
+        typeof task.layers === "number" ? Math.max(8, Math.min(128, Math.floor(task.layers))) : 64;
     const rng = makeRng(seed);
     const { layers, tailStart, totalArea } = buildLayers(layerCount);
     const tailProbability = (pdf(tailStart) * 1) / totalArea;
@@ -147,9 +149,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Building a ${layerCount}-layer ziggurat and drawing ${samples} normals with seed ${seed}.`,
         codeLineNumber: 0,
         layout: "point",
-        meta: { seed, samples, layerCount, values: [], mean: 0, variance: 0, acceptance: 0, complete: false },
+        meta: {
+            seed,
+            samples,
+            layerCount,
+            values: [],
+            mean: 0,
+            variance: 0,
+            acceptance: 0,
+            complete: false,
+        },
     };
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: [],
+        edges: [],
+        description: `Layer table ready: ${layers.length} rectangles plus a tail from ${tailStart}, total area ${totalArea.toFixed(4)}.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: {
+            seed,
+            samples,
+            layerCount,
+            values: [],
+            mean: 0,
+            variance: 0,
+            acceptance: 0,
+            complete: false,
+        },
+    };
     const stride = Math.max(1, Math.floor(count / 40));
     const shown: number[] = [];
     const shownTails: boolean[] = [];
@@ -157,32 +186,68 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         shown.push(values[i]!);
         shownTails.push(tails[i]!);
         if (i % stride === stride - 1 || i === count - 1) {
+            const meta = {
+                seed,
+                samples,
+                layerCount,
+                values: shown.slice(),
+                mean: 0,
+                variance: 0,
+                acceptance: 0,
+                complete: false,
+            };
             yield {
-                stepNumber: step,
+                stepNumber: step++,
                 entities: makeEntities(shown.slice(), shownTails.slice(), i),
                 edges: [],
-                description: `Sample ${i + 1}: ${values[i]!.toFixed(4)}${tails[i] ? " from the tail layer" : ""}.`,
+                description: "Pick a subregion with probability proportional to its area.",
+                codeLineNumber: 2,
+                layout: "point",
+                meta,
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(shown.slice(), shownTails.slice(), i),
+                edges: [],
+                description: tails[i]
+                    ? `Sample ${i + 1} came from the tail layer: exponential proposal accepted under the curve.`
+                    : `Sample ${i + 1} fell in a rectangle and was accepted under the curve: ${values[i]!.toFixed(4)}.`,
                 codeLineNumber: 3,
                 layout: "point",
-                meta: {
-                    seed, samples, layerCount, values: shown.slice(),
-                    mean: 0, variance: 0, acceptance: 0, complete: false,
-                },
+                meta,
             };
-            step += 1;
         }
     }
 
     yield {
+        stepNumber: step++,
+        entities: makeEntities(values, tails, count - 1),
+        edges: [],
+        description:
+            "Attach a fair random sign to each accepted magnitude, making the output symmetric.",
+        codeLineNumber: 4,
+        layout: "point",
+        meta: { seed, samples, layerCount, values, mean, variance, acceptance, complete: false },
+    };
+    yield {
         stepNumber: step,
         entities: makeEntities(values, tails, count - 1),
         edges: [],
-        description: `Generated ${count} variates from ${proposals} proposals: mean ${mean.toFixed(4)}, variance ${variance.toFixed(4)}.`,
-        codeLineNumber: 6,
+        description: `Done: generated ${count} variates from ${proposals} proposals: mean ${mean.toFixed(4)}, variance ${variance.toFixed(4)}.`,
+        codeLineNumber: 5,
         layout: "point",
         meta: {
-            seed, samples, layerCount, proposals, count, values, mean, variance,
-            acceptance, tailProbability, complete: true,
+            seed,
+            samples,
+            layerCount,
+            proposals,
+            count,
+            values,
+            mean,
+            variance,
+            acceptance,
+            tailProbability,
+            complete: true,
         },
     };
 }
@@ -223,8 +288,7 @@ const module: AlgorithmModule = {
         "build stacked rectangles under the half normal curve",
         "record each rectangle's cumulative area and the tail start",
         "for each sample pick a subregion by its area",
-        "if the tail was picked propose with an exponential and accept under the curve",
-        "otherwise sample a point in the rectangle and accept if it is under the curve",
+        "sample a point in the picked subregion (exponential for the tail, uniform in the rectangle) and accept if it is under the curve",
         "attach a fair random sign to the accepted magnitude",
         "done: report the count, mean, and variance",
     ],

@@ -41,10 +41,14 @@ function makeBars(binary: number[], continuous: number[], revealed: number): Vis
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { binary?: number[]; continuous?: number[] } | null) ?? {};
-    const binary = Array.isArray(task.binary) && task.binary.length > 1 ? task.binary.map(Number) : [0, 0, 0, 0, 1, 1, 1, 1];
-    const continuous = Array.isArray(task.continuous) && task.continuous.length === binary.length
-        ? task.continuous.map(Number)
-        : [4, 5, 6, 5, 9, 10, 11, 12];
+    const binary =
+        Array.isArray(task.binary) && task.binary.length > 1
+            ? task.binary.map(Number)
+            : [0, 0, 0, 0, 1, 1, 1, 1];
+    const continuous =
+        Array.isArray(task.continuous) && task.continuous.length === binary.length
+            ? task.continuous.map(Number)
+            : [4, 5, 6, 5, 9, 10, 11, 12];
     const n = binary.length;
     const ones = binary.filter((b) => b === 1).length;
     const zeros = n - ones;
@@ -57,9 +61,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const m0 = m0Values.length > 0 ? m0Values.reduce((sum, v) => sum + v, 0) / m0Values.length : 0;
     const sumSquares = continuous.reduce((sum, v) => sum + (v - meanAll) ** 2, 0);
     const sd = sumSquares > 0 && n > 1 ? Math.sqrt(sumSquares / (n - 1)) : 0;
-    const r = sumSquares > 0 && ones > 0 && zeros > 0
-        ? ((m1 - m0) * Math.sqrt(n * p * q)) / Math.sqrt(sumSquares)
-        : 0;
+    const r =
+        sumSquares > 0 && ones > 0 && zeros > 0
+            ? ((m1 - m0) * Math.sqrt(n * p * q)) / Math.sqrt(sumSquares)
+            : 0;
 
     yield {
         stepNumber: 0,
@@ -83,14 +88,51 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
+    const meta = { n, p, q, m1, m0, sd, r };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(binary, continuous, n),
+        edges: [],
+        description: `Total squared deviation of the scores is ${sumSquares.toFixed(4)}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta,
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(binary, continuous, n),
+        edges: [],
+        description: `Proportions: p = ${p.toFixed(3)} ones, q = ${q.toFixed(3)} zeros.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta,
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(binary, continuous, n),
+        edges: [],
+        description: `Mean gap ${(m1 - m0).toFixed(3)} times sqrt(n p q) = ${((m1 - m0) * Math.sqrt(n * p * q)).toFixed(4)}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta,
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(binary, continuous, n),
+        edges: [],
+        description: `Divide by sqrt(${sumSquares.toFixed(4)}) to get r = ${r.toFixed(4)}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta,
+    };
     yield {
         stepNumber: step,
         entities: makeBars(binary, continuous, n),
         edges: [],
-        description: `Group means ${m0.toFixed(3)} vs ${m1.toFixed(3)} give point-biserial r = ${r.toFixed(4)}.`,
-        codeLineNumber: 4,
+        description: `Done: group means ${m0.toFixed(3)} vs ${m1.toFixed(3)} give point-biserial r = ${r.toFixed(4)}.`,
+        codeLineNumber: 6,
         layout: "array",
-        meta: { n, p, q, m1, m0, sd, r },
+        meta,
     };
 }
 

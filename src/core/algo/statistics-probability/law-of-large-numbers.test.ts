@@ -8,7 +8,7 @@ import mod from "./law-of-large-numbers";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], n: number): void {
-    expect(frames.length).toBe(n + 2);
+    expect(frames.length).toBe(n + 6);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -19,8 +19,9 @@ function checkFrames(frames: VisualFrame[], n: number): void {
         expect(frame.codeLineNumber).toBeLessThan(mod.pseudocode?.length ?? 0);
     });
     expect(frames[0]?.entities.length).toBe(0);
-    for (let i = 1; i <= n; i += 1) {
-        expect(frames[i]?.entities.length).toBe(i);
+    for (const frame of frames) {
+        const count = Number(frame.meta["sampleCount"]);
+        if (count > 0) expect(frame.entities.length).toBe(count);
     }
     expect(frames[frames.length - 1]?.entities.length).toBe(n);
 }
@@ -65,7 +66,7 @@ describe("law of large numbers", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(102);
+        expect(count).toBe(106);
         expect(generator.next().done).toBe(true);
     });
 });

@@ -122,6 +122,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         type Promise = { index: number; acceptedBallot: number; acceptedValue: number };
         const promises: Promise[] = [];
 
+        yield {
+            stepNumber: step++,
+            entities: makeCells(acceptors, -1, "idle"),
+            edges: [],
+            description: `Ballot ${ballot.number} proposes value ${ballot.value}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: {
+                rows: 1,
+                cols: count,
+                ballot: ballot.number,
+                phase: "start",
+                promises: 0,
+                accepts: 0,
+                majority,
+                chosenValue: chosen ?? -1,
+                chosen: chosen !== null,
+            },
+        };
+
         for (let index = 0; index < count; index += 1) {
             const acceptor = acceptors[index]!;
             if (ballot.number > acceptor.promised) {
@@ -175,6 +195,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
 
+        yield {
+            stepNumber: step++,
+            entities: makeCells(acceptors, -1, "idle"),
+            edges: [],
+            description: `${promises.length} promise(s) against the ${majority} needed for a majority.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: {
+                rows: 1,
+                cols: count,
+                ballot: ballot.number,
+                phase: "promises",
+                promises: promises.length,
+                accepts: 0,
+                majority,
+                chosenValue: chosen ?? -1,
+                chosen: chosen !== null,
+            },
+        };
         if (promises.length < majority) {
             yield {
                 stepNumber: step,
@@ -207,11 +246,52 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 value = promise.acceptedValue;
             }
         }
+        yield {
+            stepNumber: step++,
+            entities: makeCells(acceptors, -1, "idle"),
+            edges: [],
+            description:
+                highest >= 0
+                    ? `Adopt value ${value} from the highest accepted ballot ${highest}.`
+                    : `No accepted value was seen, so keep the proposed value ${value}.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: {
+                rows: 1,
+                cols: count,
+                ballot: ballot.number,
+                phase: "adopt",
+                promises: promises.length,
+                accepts: 0,
+                majority,
+                chosenValue: value,
+                chosen: false,
+            },
+        };
 
         let accepts = 0;
         for (const promise of promises) {
             const acceptor = acceptors[promise.index]!;
             if (ballot.number >= acceptor.promised) {
+                yield {
+                    stepNumber: step++,
+                    entities: makeCells(acceptors, promise.index, "comparing"),
+                    edges: [],
+                    description: `Send accept(${ballot.number}, ${value}) to acceptor ${promise.index}.`,
+                    codeLineNumber: 5,
+                    layout: "grid",
+                    meta: {
+                        rows: 1,
+                        cols: count,
+                        ballot: ballot.number,
+                        phase: "accept",
+                        promises: promises.length,
+                        accepts,
+                        majority,
+                        chosenValue: value,
+                        chosen: false,
+                    },
+                };
                 acceptor.acceptedBallot = ballot.number;
                 acceptor.acceptedValue = value;
                 accepts += 1;
@@ -241,6 +321,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const won = accepts >= majority;
         if (won && chosen === null) {
             chosen = value;
+        }
+        if (won) {
+            yield {
+                stepNumber: step++,
+                entities: makeCells(acceptors, -1, "sorted"),
+                edges: [],
+                description: `Value ${value} is fixed: any later ballot must reuse it.`,
+                codeLineNumber: 7,
+                layout: "grid",
+                meta: {
+                    rows: 1,
+                    cols: count,
+                    ballot: ballot.number,
+                    phase: "chosen",
+                    promises: promises.length,
+                    accepts,
+                    majority,
+                    chosenValue: value,
+                    chosen: true,
+                },
+            };
         }
         yield {
             stepNumber: step,

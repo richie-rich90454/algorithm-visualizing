@@ -65,7 +65,9 @@ function makeBars(items: Item[], current: number, done: boolean): VisualEntity[]
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as PRInput | null) ?? {};
-    const scores: number[] = Array.isArray(task.scores) ? task.scores : [0.9, 0.8, 0.55, 0.5, 0.4, 0.1];
+    const scores: number[] = Array.isArray(task.scores)
+        ? task.scores
+        : [0.9, 0.8, 0.55, 0.5, 0.4, 0.1];
     const labels: number[] = Array.isArray(task.labels) ? task.labels : [1, 1, 0, 1, 0, 0];
     const n = Math.min(scores.length, labels.length);
     const items: Item[] = Array.from({ length: n }, (_, i) => ({
@@ -81,7 +83,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const thresholds: number[] = [];
     let step = 0;
 
-    const frame = (current: number, done: boolean, ap: number, description: string, codeLineNumber: number): VisualFrame => ({
+    const frame = (
+        current: number,
+        done: boolean,
+        ap: number,
+        description: string,
+        codeLineNumber: number,
+    ): VisualFrame => ({
         stepNumber: step,
         entities: makeBars(items, current, done),
         edges: [],
@@ -99,7 +107,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame(-1, false, 0, `Sweeping ${n} scored items by descending score to build the precision-recall curve.`, 0);
+    yield frame(
+        -1,
+        false,
+        0,
+        `Sweeping ${n} scored items by descending score to build the precision-recall curve.`,
+        0,
+    );
+    step += 1;
+    yield frame(-1, false, 0, `${positives} positive label(s) among ${n} item(s).`, 1);
+    step += 1;
+    yield frame(
+        -1,
+        false,
+        0,
+        "True positives, previous recall, and average precision start at zero.",
+        2,
+    );
     step += 1;
 
     let truePositives = 0;
@@ -112,18 +136,54 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const selected = k + 1;
         const precision = truePositives / selected;
         const recall = positives === 0 ? 1 : truePositives / positives;
+        yield frame(
+            k,
+            false,
+            ap,
+            `Cutoff ${selected}: add label ${item.label}, true positives ${truePositives}.`,
+            3,
+        );
+        step += 1;
+        yield frame(
+            k,
+            false,
+            ap,
+            `Precision = ${truePositives} / ${selected} = ${precision.toFixed(4)}.`,
+            4,
+        );
+        step += 1;
+        yield frame(
+            k,
+            false,
+            ap,
+            `Recall = ${truePositives} / ${positives} = ${recall.toFixed(4)}.`,
+            5,
+        );
+        step += 1;
         if (item.label === 1) {
             ap += precision * (recall - previousRecall);
+            yield frame(
+                k,
+                false,
+                ap,
+                `Positive item: average precision rises by ${(precision * (recall - previousRecall)).toFixed(4)} to ${ap.toFixed(4)}.`,
+                6,
+            );
+            step += 1;
         }
         previousRecall = recall;
         recalls.push(recall);
         precisions.push(precision);
         thresholds.push(item.score);
-        yield frame(k, false, ap, `Cutoff ${selected}: true positives ${truePositives}/${positives}, precision ${precision.toFixed(4)}, recall ${recall.toFixed(4)}.`, 3);
-        step += 1;
     }
 
-    yield frame(n - 1, true, ap, `Curve complete with ${recalls.length} point(s); average precision ${ap.toFixed(4)}.`, 5);
+    yield frame(
+        n - 1,
+        true,
+        ap,
+        `Done: curve complete with ${recalls.length} point(s); average precision ${ap.toFixed(4)}.`,
+        7,
+    );
 }
 
 const module: AlgorithmModule = {

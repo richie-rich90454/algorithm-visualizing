@@ -74,7 +74,7 @@ function betaContinuedFraction(a: number, b: number, x: number): number {
         }
         d = 1 / d;
         h *= d * c;
-        term = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+        term = (-(a + m) * (qab + m) * x) / ((a + m2) * (qap + m2));
         d = 1 + term * d;
         if (Math.abs(d) < tiny) {
             d = tiny;
@@ -130,15 +130,24 @@ function inverseStudentT(p: number, df: number): number {
     return (lo + hi) / 2;
 }
 
-function makeBars(values: number[], active: number, done: boolean, outlier: number): VisualEntity[] {
+function makeBars(
+    values: number[],
+    active: number,
+    done: boolean,
+    outlier: number,
+): VisualEntity[] {
     return values.map((value, index) => ({
         id: `bar-${index}`,
         type: "bar" as const,
         label: value.toFixed(3),
         value,
         state: done
-            ? (outlier === index ? "error" : "sorted")
-            : (index === active ? "comparing" : "idle"),
+            ? outlier === index
+                ? "error"
+                : "sorted"
+            : index === active
+              ? "comparing"
+              : "idle",
         x: 0,
         y: 0,
         width: 0,
@@ -149,10 +158,12 @@ function makeBars(values: number[], active: number, done: boolean, outlier: numb
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[]; alpha?: number } | null) ?? {};
-    const values: number[] = Array.isArray(task.values) && task.values.length > 0
-        ? task.values.map((v) => Number(v) || 0)
-        : [10, 11, 10, 12, 11, 48];
-    const alpha = typeof task.alpha === "number" && task.alpha > 0 && task.alpha < 1 ? task.alpha : 0.05;
+    const values: number[] =
+        Array.isArray(task.values) && task.values.length > 0
+            ? task.values.map((v) => Number(v) || 0)
+            : [10, 11, 10, 12, 11, 48];
+    const alpha =
+        typeof task.alpha === "number" && task.alpha > 0 && task.alpha < 1 ? task.alpha : 0.05;
     const n = values.length;
     const mean = values.reduce((total, v) => total + v, 0) / n;
     let sumSquares = 0;
@@ -182,10 +193,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeBars(values, i, false, -1),
             edges: [],
-            description: `Value ${values[i]?.toFixed(3)} deviates from the mean by ${deviation.toFixed(4)}.`,
+            description: `Value ${values[i]?.toFixed(3)} deviates from the mean by ${deviation.toFixed(4)}; sum of squares is ${sumSquares.toFixed(4)}.`,
             codeLineNumber: 1,
             layout: "array",
             meta: { n, alpha, mean, current: i, maxDeviation },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(values, i, false, -1),
+            edges: [],
+            description: `Largest deviation so far is ${maxDeviation.toFixed(4)} at index ${outlier}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { n, alpha, mean, current: i, maxDeviation, outlierIndex: outlier },
         };
         step += 1;
     }
@@ -193,31 +214,73 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const sd = n >= 2 ? Math.sqrt(sumSquares / (n - 1)) : 0;
     const statistic = sd > 0 ? maxDeviation / sd : 0;
     let critical = 0;
+    let tQuantile = 0;
     let reject = false;
     if (n >= 3 && sd > 0) {
-        const tQuantile = inverseStudentT(1 - alpha / (2 * n), n - 2);
-        critical = ((n - 1) / Math.sqrt(n)) * Math.sqrt((tQuantile * tQuantile) / (n - 2 + tQuantile * tQuantile));
+        tQuantile = inverseStudentT(1 - alpha / (2 * n), n - 2);
+        critical =
+            ((n - 1) / Math.sqrt(n)) *
+            Math.sqrt((tQuantile * tQuantile) / (n - 2 + tQuantile * tQuantile));
         reject = statistic > critical;
     }
+    const meta = {
+        n,
+        alpha,
+        mean,
+        sd,
+        statistic,
+        critical,
+        tQuantile,
+        outlierIndex: reject ? outlier : -1,
+        reject,
+    };
+    yield {
+        stepNumber: step,
+        entities: makeBars(values, -1, false, -1),
+        edges: [],
+        description: `Sample standard deviation ${sd.toFixed(4)}, so the statistic is ${maxDeviation.toFixed(4)} / ${sd.toFixed(4)} = ${statistic.toFixed(4)}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta,
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(values, -1, false, -1),
+        edges: [],
+        description:
+            n >= 3
+                ? `t quantile at ${alpha} / (2 * ${n}) with ${n - 2} degrees of freedom is ${tQuantile.toFixed(5)}.`
+                : `At least three values are needed for a t quantile; none is computed.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta,
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(values, -1, false, -1),
+        edges: [],
+        description:
+            n >= 3
+                ? `Cutoff = (${n - 1})/sqrt(${n}) * sqrt(t^2 / (${n - 2} + t^2)) = ${critical.toFixed(4)}.`
+                : `No cutoff is available, so the statistic cannot be compared.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta,
+    };
+    step += 1;
     yield {
         stepNumber: step,
         entities: makeBars(values, -1, true, reject ? outlier : -1),
         edges: [],
-        description: n >= 3
-            ? `Grubbs statistic ${statistic.toFixed(4)} versus critical ${critical.toFixed(4)}; ${reject ? "outlier detected" : "no outlier detected"}.`
-            : `Grubbs statistic ${statistic.toFixed(4)}; at least three values are needed for a critical value.`,
-        codeLineNumber: 4,
+        description:
+            n >= 3
+                ? `Grubbs statistic ${statistic.toFixed(4)} versus critical ${critical.toFixed(4)}; ${reject ? "outlier detected" : "no outlier detected"}.`
+                : `Grubbs statistic ${statistic.toFixed(4)}; at least three values are needed for a critical value.`,
+        codeLineNumber: 6,
         layout: "array",
-        meta: {
-            n,
-            alpha,
-            mean,
-            sd,
-            statistic,
-            critical,
-            outlierIndex: reject ? outlier : -1,
-            reject,
-        },
+        meta,
     };
 }
 

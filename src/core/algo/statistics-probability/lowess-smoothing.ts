@@ -120,11 +120,17 @@ function makePoints(samples: Sample[], fitted: number[], revealed: number): Visu
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as LowessInput | null) ?? {};
-    const xs = Array.isArray(task.x) ? task.x.map(Number).filter(Number.isFinite) : [0, 1, 2, 3, 4, 5, 6, 7, 8];
-    const ys = Array.isArray(task.y) ? task.y.map(Number).filter(Number.isFinite) : xs.map((x) => x + Math.sin(x));
+    const xs = Array.isArray(task.x)
+        ? task.x.map(Number).filter(Number.isFinite)
+        : [0, 1, 2, 3, 4, 5, 6, 7, 8];
+    const ys = Array.isArray(task.y)
+        ? task.y.map(Number).filter(Number.isFinite)
+        : xs.map((x) => x + Math.sin(x));
     const count = Math.min(xs.length, ys.length);
-    const samples: Sample[] = Array.from({ length: count }, (_, i) => ({ x: xs[i]!, y: ys[i]! }))
-        .sort((a, b) => a.x - b.x);
+    const samples: Sample[] = Array.from({ length: count }, (_, i) => ({
+        x: xs[i]!,
+        y: ys[i]!,
+    })).sort((a, b) => a.x - b.x);
     const frac = Math.min(1, Math.max(0.1, Number(task.frac ?? 0.5) || 0.5));
     const iterations = Math.min(6, Math.max(1, Math.floor(Number(task.iterations ?? 2)) || 2));
     const fitted = lowess(samples, frac, iterations);
@@ -142,28 +148,106 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // Batch large data sets so the precomputed frame buffer stays small.
     const batch = Math.max(1, Math.ceil(samples.length / 40));
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: makePoints(samples, fitted, 0),
+        edges: [],
+        description: `Span ${frac} uses the ${Math.max(2, Math.ceil(frac * samples.length))} nearest points; robustness weights start at one.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { n: samples.length, frac, iterations, fitted: [], revealed: 0 },
+    };
     for (let i = 0; i < samples.length; i += batch) {
         const upto = Math.min(samples.length, i + batch);
+        const meta = {
+            n: samples.length,
+            frac,
+            iterations,
+            fitted: fitted.slice(0, upto),
+            revealed: upto,
+        };
+        if (i === 0) {
+            const nearest = samples.map((s) => Math.abs(s.x - samples[0]!.x)).sort((a, b) => a - b);
+            const bandwidth =
+                nearest[
+                    Math.min(samples.length - 1, Math.max(2, Math.ceil(frac * samples.length)) - 1)
+                ] ?? 1;
+            yield {
+                stepNumber: step++,
+                entities: makePoints(samples, fitted, upto),
+                edges: [],
+                description: `At x = ${samples[0]!.x.toFixed(3)} the local bandwidth is ${bandwidth.toFixed(3)} (distance to the r-th neighbor).`,
+                codeLineNumber: 2,
+                layout: "point",
+                meta,
+            };
+            yield {
+                stepNumber: step++,
+                entities: makePoints(samples, fitted, upto),
+                edges: [],
+                description:
+                    "Fit a weighted line with tricube times robustness weights around the target.",
+                codeLineNumber: 3,
+                layout: "point",
+                meta,
+            };
+        }
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makePoints(samples, fitted, upto),
             edges: [],
             description: `At x = ${samples[i]!.x.toFixed(3)} the local weighted line predicts ${(fitted[i] ?? 0).toFixed(4)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 4,
             layout: "point",
-            meta: { n: samples.length, frac, iterations, fitted: fitted.slice(0, upto), revealed: upto },
+            meta,
         };
-        step += 1;
     }
 
+    yield {
+        stepNumber: step++,
+        entities: makePoints(samples, fitted, samples.length),
+        edges: [],
+        description: "Recompute bisquare robustness weights from the residuals after this pass.",
+        codeLineNumber: 5,
+        layout: "point",
+        meta: {
+            n: samples.length,
+            frac,
+            iterations,
+            fitted: [...fitted],
+            revealed: samples.length,
+        },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makePoints(samples, fitted, samples.length),
+        edges: [],
+        description: `Repeat the fit for ${iterations} robustness pass(es).`,
+        codeLineNumber: 6,
+        layout: "point",
+        meta: {
+            n: samples.length,
+            frac,
+            iterations,
+            fitted: [...fitted],
+            revealed: samples.length,
+        },
+    };
     yield {
         stepNumber: step,
         entities: makePoints(samples, fitted, samples.length),
         edges: [],
-        description: `Fitted ${samples.length} smoothed values; robustness weights downweight residuals after each pass.`,
-        codeLineNumber: 5,
+        description: `Done: fitted ${samples.length} smoothed values; robustness weights downweight residuals after each pass.`,
+        codeLineNumber: 7,
         layout: "point",
-        meta: { n: samples.length, frac, iterations, fitted: [...fitted], revealed: samples.length, done: true },
+        meta: {
+            n: samples.length,
+            frac,
+            iterations,
+            fitted: [...fitted],
+            revealed: samples.length,
+            done: true,
+        },
     };
 }
 

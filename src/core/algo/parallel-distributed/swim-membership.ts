@@ -75,16 +75,15 @@ function makeCells(
 
 /** The SWIM membership generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             nodes?: number;
             failed?: number;
             flaky?: number;
             rounds?: number;
             indirectK?: number;
             suspectThreshold?: number;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const n = Math.min(12, Math.max(3, Math.floor(Number(task.nodes ?? 8)) || 8));
     const failedInput = Math.floor(Number(task.failed ?? 5));
     const failed = failedInput >= 0 && failedInput < n ? failedInput : -1;
@@ -92,10 +91,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const flaky = flakyInput >= 0 && flakyInput < n ? flakyInput : -1;
     const rounds = Math.min(120, Math.max(1, Math.floor(Number(task.rounds ?? 4 * n)) || 4 * n));
     const indirectK = Math.min(n - 2, Math.max(1, Math.floor(Number(task.indirectK ?? 2)) || 2));
-    const suspectThreshold = Math.min(8, Math.max(1, Math.floor(Number(task.suspectThreshold ?? 2)) || 2));
+    const suspectThreshold = Math.min(
+        8,
+        Math.max(1, Math.floor(Number(task.suspectThreshold ?? 2)) || 2),
+    );
 
-    const table: Status[][] = Array.from({ length: n }, () => Array.from({ length: n }, () => "alive" as Status));
-    const suspicions: number[][] = Array.from({ length: n }, () => Array.from({ length: n }, () => 0));
+    const table: Status[][] = Array.from({ length: n }, () =>
+        Array.from({ length: n }, () => "alive" as Status),
+    );
+    const suspicions: number[][] = Array.from({ length: n }, () =>
+        Array.from({ length: n }, () => 0),
+    );
     let indirectProbes = 0;
 
     const meta = (round: number, observer: number, target: number, done: boolean) => {
@@ -135,6 +141,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: meta(0, -1, -1, false),
     };
     let step = 1;
+    let detailed = false;
 
     let converged = false;
     for (let round = 0; round < rounds && !converged; round += 1) {
@@ -147,6 +154,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 continue;
             }
 
+            if (!detailed) {
+                detailed = true;
+                yield {
+                    stepNumber: step++,
+                    entities: makeCells(table, observer, target, failed, flaky),
+                    edges: [],
+                    description: `Round 1: s${observer} picks peer s${target} with the round-robin schedule.`,
+                    codeLineNumber: 1,
+                    layout: "grid",
+                    meta: meta(round + 1, observer, target, false),
+                };
+                yield {
+                    stepNumber: step++,
+                    entities: makeCells(table, observer, target, failed, flaky),
+                    edges: [],
+                    description: `s${observer} sends a direct ping to s${target} and waits for an acknowledgement.`,
+                    codeLineNumber: 2,
+                    layout: "grid",
+                    meta: meta(round + 1, observer, target, false),
+                };
+            }
             if (target === failed) {
                 // Direct ping times out, then k indirect relays also fail.
                 indirectProbes += indirectK;
@@ -157,6 +185,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (table[observer]) {
                     table[observer]![target] = count >= suspectThreshold ? "dead" : "suspect";
                 }
+                yield {
+                    stepNumber: step++,
+                    entities: makeCells(table, observer, target, failed, flaky),
+                    edges: [],
+                    description: `No direct ack, so ask ${indirectK} other members to relay an indirect ping; all fail.`,
+                    codeLineNumber: 3,
+                    layout: "grid",
+                    meta: meta(round + 1, observer, target, false),
+                };
+                yield {
+                    stepNumber: step++,
+                    entities: makeCells(table, observer, target, failed, flaky),
+                    edges: [],
+                    description: `Suspicion ${count}/${suspectThreshold}, so s${observer} marks s${target} ${count >= suspectThreshold ? "dead" : "suspect"}.`,
+                    codeLineNumber: 4,
+                    layout: "grid",
+                    meta: meta(round + 1, observer, target, false),
+                };
             } else if (target === flaky) {
                 // Direct acknowledgement is dropped, but indirect relays get through.
                 indirectProbes += indirectK;
@@ -166,6 +212,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (table[observer]) {
                     table[observer]![target] = "alive";
                 }
+                yield {
+                    stepNumber: step++,
+                    entities: makeCells(table, observer, target, failed, flaky),
+                    edges: [],
+                    description: `Direct ack dropped, so ${indirectK} relays are asked; they answer.`,
+                    codeLineNumber: 3,
+                    layout: "grid",
+                    meta: meta(round + 1, observer, target, false),
+                };
+                yield {
+                    stepNumber: step++,
+                    entities: makeCells(table, observer, target, failed, flaky),
+                    edges: [],
+                    description: `An indirect answer arrived, so clear the suspicion on s${target}; it stays alive.`,
+                    codeLineNumber: 5,
+                    layout: "grid",
+                    meta: meta(round + 1, observer, target, false),
+                };
             } else {
                 // Acknowledgement received; clear any stale suspicion.
                 if (suspicions[observer]) {
@@ -176,12 +240,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
                 // Piggyback membership updates in both directions.
                 for (let subject = 0; subject < n; subject += 1) {
-                    if (table[observer]?.[subject] === "dead" && table[target]?.[subject] !== "dead") {
+                    if (
+                        table[observer]?.[subject] === "dead" &&
+                        table[target]?.[subject] !== "dead"
+                    ) {
                         if (table[target]) {
                             table[target]![subject] = "dead";
                         }
                     }
-                    if (table[target]?.[subject] === "dead" && table[observer]?.[subject] !== "dead") {
+                    if (
+                        table[target]?.[subject] === "dead" &&
+                        table[observer]?.[subject] !== "dead"
+                    ) {
                         if (table[observer]) {
                             table[observer]![subject] = "dead";
                         }
@@ -197,7 +267,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             converged = deadKnown === n - 1;
             yield {
-                stepNumber: step,
+                stepNumber: step++,
                 entities: makeCells(table, observer, target, failed, flaky),
                 edges: [],
                 description:
@@ -206,22 +276,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         : target === flaky
                           ? `Round ${round + 1}: s${observer} loses the direct ack from flaky node ${target}; indirect probes confirm it is alive.`
                           : `Round ${round + 1}: s${observer} gets an ack from s${target} and piggybacks membership updates.`,
-                codeLineNumber: target === failed ? 3 : target === flaky ? 5 : 6,
+                codeLineNumber: target === failed ? 4 : 5,
                 layout: "grid",
                 meta: meta(round + 1, observer, target, converged),
             };
-            step += 1;
         }
     }
 
     yield {
-        stepNumber: step,
+        stepNumber: step++,
         entities: makeCells(table, -1, -1, failed, flaky),
         edges: [],
         description: converged
             ? `All ${n - 1} live members agree that node ${failed} is dead after ${indirectProbes} indirect probe(s).`
             : `Stopped before full agreement: ${(meta(rounds, -1, -1, false) as { deadKnown: number }).deadKnown} of ${n - 1} live members marked node ${failed} dead.`,
-        codeLineNumber: 8,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: { ...meta(rounds, -1, -1, converged), converged },
+    };
+    yield {
+        stepNumber: step,
+        entities: makeCells(table, -1, -1, failed, flaky),
+        edges: [],
+        description: converged
+            ? `Done: all ${n - 1} live members agree that node ${failed} is dead after ${indirectProbes} indirect probe(s).`
+            : `Done: stopped before full agreement, ${(meta(rounds, -1, -1, false) as { deadKnown: number }).deadKnown} of ${n - 1} live members marked node ${failed} dead.`,
+        codeLineNumber: 7,
         layout: "grid",
         meta: { ...meta(rounds, -1, -1, converged), converged },
     };
@@ -266,8 +346,7 @@ const module: AlgorithmModule = {
         "send a direct ping and wait for an acknowledgement",
         "if no ack ask k other members to relay an indirect ping",
         "raise suspicion on total failure and confirm death at the threshold",
-        "clear suspicion when any direct or indirect answer arrives",
-        "piggyback known deaths on every ping and acknowledgement",
+        "clear suspicion when any direct or indirect answer arrives and piggyback known deaths on acknowledgements",
         "repeat until all live members agree or rounds run out",
         "done: report the converged membership table",
     ],

@@ -67,7 +67,9 @@ describe("SBFT", () => {
                 const final = frames[frames.length - 1]?.meta;
                 expect(final?.["committed"]).toBe(true);
                 expect(final?.["safetyViolation"]).toBe(false);
-                expect(Number(final?.["shares"])).toBeGreaterThanOrEqual(Number(final?.["threshold"]));
+                expect(Number(final?.["shares"])).toBeGreaterThanOrEqual(
+                    Number(final?.["threshold"]),
+                );
             }
         }
     });

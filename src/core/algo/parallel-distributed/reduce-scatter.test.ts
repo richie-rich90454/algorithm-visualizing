@@ -56,7 +56,9 @@ describe("Reduce-scatter", () => {
     it("never lets the message counter decrease", () => {
         const frames = [...mod.run(mod.defaultInput)];
         for (let i = 1; i < frames.length; i += 1) {
-            expect(Number(frames[i]!.meta["messages"])).toBeGreaterThanOrEqual(Number(frames[i - 1]!.meta["messages"]));
+            expect(Number(frames[i]!.meta["messages"])).toBeGreaterThanOrEqual(
+                Number(frames[i - 1]!.meta["messages"]),
+            );
         }
     });
 

@@ -57,7 +57,7 @@ describe("Message-Logging Recovery", () => {
         const frames = [...mod.run(input)];
         checkFrames(frames);
         const expected = reference(input.processes, input.checkpointState, input.messages);
-        expect((frames[frames.length - 1]?.meta["states"] as number[])).toEqual(expected);
+        expect(frames[frames.length - 1]?.meta["states"] as number[]).toEqual(expected);
         const midFrame = frames[3];
         expect(midFrame).toBeDefined();
         expect(Number(midFrame?.meta["replayed"])).toBeGreaterThan(0);

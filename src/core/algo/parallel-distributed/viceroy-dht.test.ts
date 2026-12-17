@@ -54,16 +54,23 @@ describe("Viceroy DHT", () => {
                 expect(path[i]).toBe(`v-${level}-${position}`);
             });
             expect(path[path.length - 1]).toBe(`v-${input.dimensions}-${input.target}`);
-            expect(frames.length).toBe(input.dimensions + 2);
+            expect(frames.length).toBe(3 * input.dimensions + 4);
         }
     });
 
     it("keeps each hop on a single butterfly level increase", () => {
         const frames = [...mod.run({ dimensions: 3, source: 2, target: 5 })];
         checkFrames(frames, 3);
-        for (let i = 1; i < frames.length - 1; i += 1) {
-            const hops = Number(frames[i]?.meta["hops"]);
-            expect(hops).toBe(i);
+        const hopValues = frames
+            .map((frame) => Number(frame.meta["hops"]))
+            .filter((hops, index, all) => hops > 0 && all.indexOf(hops) === index);
+        expect(hopValues).toEqual([1, 2, 3]);
+        for (const frame of frames) {
+            for (const edge of frame.edges) {
+                const sourceLevel = Number(edge.sourceId.split("-")[1]);
+                const targetLevel = Number(edge.targetId.split("-")[1]);
+                expect(targetLevel).toBeGreaterThanOrEqual(sourceLevel);
+            }
         }
     });
 

@@ -94,34 +94,99 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     };
 
+    let step = 1;
+    const elboMeta = (iteration: number) => ({
+        iteration,
+        m1: params.m1,
+        m2: params.m2,
+        s1: params.s1,
+        s2: params.s2,
+        elbo: elbo(params),
+    });
+    yield {
+        stepNumber: step++,
+        entities: makeNodes(values),
+        edges: [],
+        description: `Target precision matrix has diagonal ${l11.toFixed(4)} and off-diagonal ${l12.toFixed(4)}.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: elboMeta(0),
+    };
     for (let iteration = 1; iteration <= iterations; iteration += 1) {
+        if (iteration === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeNodes(values),
+                edges: [],
+                description: `Coordinate-ascent pass ${iteration}.`,
+                codeLineNumber: 2,
+                layout: "point",
+                meta: elboMeta(iteration),
+            };
+        }
         // CAVI: each factor becomes the exact conditional of its coordinate.
         params.m1 = mu1 - (l12 / l11) * (params.m2 - mu2);
         params.s1 = 1 / l11;
-        params.m2 = mu2 - (l12 / l11) * (params.m1 - mu1);
-        params.s2 = 1 / l11;
-        values.push(elbo(params));
-
         yield {
-            stepNumber: iteration,
+            stepNumber: step++,
             entities: makeNodes(values),
             edges: [],
-            description: `CAVI pass ${iteration}: updated q1 mean to ${params.m1.toFixed(3)}, ELBO now ${values[iteration]?.toFixed(4)}.`,
-            codeLineNumber: iteration % 2 === 1 ? 3 : 5,
+            description: `Updated q1: mean ${params.m1.toFixed(3)}, variance ${params.s1.toFixed(3)}.`,
+            codeLineNumber: 3,
             layout: "point",
-            meta: {
-                iteration,
-                m1: params.m1,
-                m2: params.m2,
-                s1: params.s1,
-                s2: params.s2,
-                elbo: values[iteration],
-            },
+            meta: elboMeta(iteration),
+        };
+        values.push(elbo(params));
+        yield {
+            stepNumber: step++,
+            entities: makeNodes(values),
+            edges: [],
+            description: `ELBO after the q1 update: ${(values[values.length - 1] ?? 0).toFixed(4)}.`,
+            codeLineNumber: 4,
+            layout: "point",
+            meta: elboMeta(iteration),
+        };
+        params.m2 = mu2 - (l12 / l11) * (params.m1 - mu1);
+        params.s2 = 1 / l11;
+        yield {
+            stepNumber: step++,
+            entities: makeNodes(values),
+            edges: [],
+            description: `Updated q2: mean ${params.m2.toFixed(3)}, variance ${params.s2.toFixed(3)}.`,
+            codeLineNumber: 5,
+            layout: "point",
+            meta: elboMeta(iteration),
+        };
+        values.push(elbo(params));
+        yield {
+            stepNumber: step++,
+            entities: makeNodes(values),
+            edges: [],
+            description: `ELBO after the q2 update: ${(values[values.length - 1] ?? 0).toFixed(4)}.`,
+            codeLineNumber: 6,
+            layout: "point",
+            meta: elboMeta(iteration),
         };
     }
 
     yield {
-        stepNumber: iterations + 1,
+        stepNumber: step++,
+        entities: makeNodes(values),
+        edges: [],
+        description: "Repeat the two coordinate updates until the ELBO stops increasing.",
+        codeLineNumber: 7,
+        layout: "point",
+        meta: {
+            iteration: iterations,
+            m1: params.m1,
+            m2: params.m2,
+            s1: params.s1,
+            s2: params.s2,
+            elbo: values[values.length - 1],
+        },
+    };
+    yield {
+        stepNumber: step,
         entities: makeNodes(values),
         edges: [],
         description: `Converged near m=(${params.m1.toFixed(3)}, ${params.m2.toFixed(3)}); final ELBO ${values[values.length - 1]?.toFixed(4)}.`,

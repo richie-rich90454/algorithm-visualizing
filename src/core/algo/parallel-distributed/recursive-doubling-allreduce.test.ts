@@ -77,7 +77,7 @@ describe("Recursive doubling allreduce", () => {
         }
         const metaFrame = finalMeta(frames);
         expect(metaFrame["rounds"]).toBe(3);
-        expect(frames.length).toBe(5); // initial + 3 rounds + final
+        expect(frames.length).toBe(18);
         expect(generator.next().done).toBe(true);
     });
 });

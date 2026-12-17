@@ -25,7 +25,11 @@ function tableNeighbor(current: string, target: string, nodes: string[]): string
     }
     let best: string | null = null;
     for (const candidate of nodes) {
-        if (candidate === current || sharedPrefix(candidate, current) < j || candidate[j] !== target[j]) {
+        if (
+            candidate === current ||
+            sharedPrefix(candidate, current) < j ||
+            candidate[j] !== target[j]
+        ) {
             continue;
         }
         if (best === null || parseInt(candidate, 8) < parseInt(best, 8)) {
@@ -91,7 +95,9 @@ describe("Tapestry overlay routing", () => {
                 expect(path[path.length - 1]).toBe(target);
                 expect(path.length - 1).toBeLessThanOrEqual(3);
                 for (let i = 1; i < path.length; i += 1) {
-                    expect(sharedPrefix(path[i] ?? "", target)).toBeGreaterThan(sharedPrefix(path[i - 1] ?? "", target));
+                    expect(sharedPrefix(path[i] ?? "", target)).toBeGreaterThan(
+                        sharedPrefix(path[i - 1] ?? "", target),
+                    );
                     expect(tableNeighbor(path[i - 1] ?? "", target, NODES)).toBe(path[i]);
                 }
                 for (let i = 1; i < prefixes.length; i += 1) {

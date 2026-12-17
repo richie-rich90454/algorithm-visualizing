@@ -8,7 +8,7 @@ import mod from "./renyi-entropy";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], n: number): void {
-    expect(frames.length).toBe(n + 2);
+    expect(frames.length).toBe(n + 6);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -40,25 +40,38 @@ describe("RenyiEntropy", () => {
         const alpha = 1.7;
         const frames = [...mod.run({ probabilities, alpha })];
         checkFrames(frames, probabilities.length);
-        expect(Number(frames[frames.length - 1].meta["entropy"])).toBeCloseTo(reference(probabilities, alpha), 12);
+        expect(Number(frames[frames.length - 1].meta["entropy"])).toBeCloseTo(
+            reference(probabilities, alpha),
+            12,
+        );
     });
 
     it("reduces to Shannon entropy at order one", () => {
         const shannon = -[0.5, 0.3, 0.2].reduce((s, p) => s + p * Math.log(p), 0);
-        const result = Number([...mod.run({ probabilities: [0.5, 0.3, 0.2], alpha: 1 })].at(-1)?.meta["entropy"]);
+        const result = Number(
+            [...mod.run({ probabilities: [0.5, 0.3, 0.2], alpha: 1 })].at(-1)?.meta["entropy"],
+        );
         expect(result).toBeCloseTo(shannon, 12);
     });
 
     it("order zero counts support and entropy falls with order", () => {
-        const h0 = Number([...mod.run({ probabilities: [0.5, 0.25, 0.25, 0], alpha: 0 })].at(-1)?.meta["entropy"]);
+        const h0 = Number(
+            [...mod.run({ probabilities: [0.5, 0.25, 0.25, 0], alpha: 0 })].at(-1)?.meta["entropy"],
+        );
         expect(h0).toBeCloseTo(Math.log(3), 12);
-        const h1 = Number([...mod.run({ probabilities: [0.5, 0.25, 0.25], alpha: 1 })].at(-1)?.meta["entropy"]);
-        const h2 = Number([...mod.run({ probabilities: [0.5, 0.25, 0.25], alpha: 2 })].at(-1)?.meta["entropy"]);
+        const h1 = Number(
+            [...mod.run({ probabilities: [0.5, 0.25, 0.25], alpha: 1 })].at(-1)?.meta["entropy"],
+        );
+        const h2 = Number(
+            [...mod.run({ probabilities: [0.5, 0.25, 0.25], alpha: 2 })].at(-1)?.meta["entropy"],
+        );
         expect(h2).toBeLessThan(h1);
     });
 
     it("uniform distributions give log of the outcome count", () => {
-        const h = Number([...mod.run({ probabilities: [1, 1, 1, 1], alpha: 2 })].at(-1)?.meta["entropy"]);
+        const h = Number(
+            [...mod.run({ probabilities: [1, 1, 1, 1], alpha: 2 })].at(-1)?.meta["entropy"],
+        );
         expect(h).toBeCloseTo(Math.log(4), 12);
     });
 
@@ -68,7 +81,7 @@ describe("RenyiEntropy", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(7);
+        expect(count).toBe(11);
         expect(generator.next().done).toBe(true);
     });
 });

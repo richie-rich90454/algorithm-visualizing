@@ -28,7 +28,12 @@ function clampProbability(value: unknown, fallback: number): number {
     return Math.min(0.999, Math.max(0.001, parsed));
 }
 
-function makeNodes(trajectory: number[], logA: number, logB: number, decided: boolean): VisualEntity[] {
+function makeNodes(
+    trajectory: number[],
+    logA: number,
+    logB: number,
+    decided: boolean,
+): VisualEntity[] {
     const nodes: VisualEntity[] = [
         {
             id: "boundary-a",
@@ -77,9 +82,13 @@ function makeNodes(trajectory: number[], logA: number, logB: number, decided: bo
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SprtInput | null) ?? {};
-    const observations = Array.isArray(task.observations) && task.observations.length > 0
-        ? task.observations.map((value) => (Number(value) > 0.5 ? 1 : 0))
-        : [1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 1, 1];
+    const observations =
+        Array.isArray(task.observations) && task.observations.length > 0
+            ? task.observations.map((value) => (Number(value) > 0.5 ? 1 : 0))
+            : [
+                  1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 0,
+                  1, 1, 1,
+              ];
     const p0 = clampProbability(task.p0, 0.5);
     let p1 = clampProbability(task.p1, 0.8);
     if (p1 === p0) p1 = p0 >= 0.5 ? p0 - 0.2 : p0 + 0.2;
@@ -114,8 +123,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const meanIncrement1 = p1 * incSuccess + (1 - p1) * incFailure;
     const meanIncrement0 = p0 * incSuccess + (1 - p0) * incFailure;
-    const expectedN1 = meanIncrement1 === 0 ? 0 : (beta * logB + (1 - beta) * logA) / meanIncrement1;
-    const expectedN0 = meanIncrement0 === 0 ? 0 : ((1 - alpha) * logB + alpha * logA) / meanIncrement0;
+    const expectedN1 =
+        meanIncrement1 === 0 ? 0 : (beta * logB + (1 - beta) * logA) / meanIncrement1;
+    const expectedN0 =
+        meanIncrement0 === 0 ? 0 : ((1 - alpha) * logB + alpha * logA) / meanIncrement0;
 
     const base = {
         p0,
@@ -137,21 +148,76 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 0,
         entities: makeNodes([0], logA, logB, false),
         edges: [],
+        description: `Read ${observations.length} observation(s) with hypothesized rates ${p0} and ${p1}, error limits ${alpha} and ${beta}.`,
+        codeLineNumber: 0,
+        layout: "point",
+        meta: {
+            ...base,
+            phase: "setup",
+            decision: "running",
+            steps: 0,
+            trajectory: [0],
+            increments: [],
+        },
+    };
+    yield {
+        stepNumber: 1,
+        entities: makeNodes([0], logA, logB, false),
+        edges: [],
         description: `Set boundaries: accept H1 above ${logA.toFixed(3)}, accept H0 below ${logB.toFixed(3)}.`,
         codeLineNumber: 1,
         layout: "point",
-        meta: { ...base, phase: "setup", decision: "running", steps: 0, trajectory: [0], increments: [] },
+        meta: {
+            ...base,
+            phase: "setup",
+            decision: "running",
+            steps: 0,
+            trajectory: [0],
+            increments: [],
+        },
     };
 
-    let step = 1;
+    let step = 2;
+    yield {
+        stepNumber: step++,
+        entities: makeNodes([0], logA, logB, false),
+        edges: [],
+        description: "The cumulative log-likelihood ratio starts at zero.",
+        codeLineNumber: 2,
+        layout: "point",
+        meta: {
+            ...base,
+            phase: "setup",
+            decision: "running",
+            steps: 0,
+            trajectory: [0],
+            increments: [],
+        },
+    };
     for (let i = 0; i < steps; i += 1) {
         const reached = i === steps - 1 && decision !== "continue";
         yield {
-            stepNumber: step,
+            stepNumber: step++,
+            entities: makeNodes(trajectory.slice(0, i + 2), logA, logB, false),
+            edges: [],
+            description: `Observation ${i + 1}: process ${observations[i]} and update the ratio.`,
+            codeLineNumber: 3,
+            layout: "point",
+            meta: {
+                ...base,
+                phase: "sampling",
+                decision: "running",
+                steps: i + 1,
+                trajectory: trajectory.slice(0, i + 2),
+                increments: increments.slice(0, i + 1),
+            },
+        };
+        yield {
+            stepNumber: step++,
             entities: makeNodes(trajectory.slice(0, i + 2), logA, logB, reached),
             edges: [],
             description: `Observation ${i + 1} = ${observations[i]}: ratio ${(trajectory[i + 1] ?? 0).toFixed(3)}${reached ? `, stop with ${decision}` : ", continue"}.`,
-            codeLineNumber: reached ? (decision === "accept H1" ? 4 : 5) : 6,
+            codeLineNumber: reached ? 4 : 5,
             layout: "point",
             meta: {
                 ...base,
@@ -162,7 +228,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 increments: increments.slice(0, i + 1),
             },
         };
-        step += 1;
     }
 
     yield {
@@ -170,7 +235,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(trajectory, logA, logB, decision !== "continue"),
         edges: [],
         description: `Finished after ${steps} observation(s): ${decision}; final log-likelihood ratio ${ratio.toFixed(3)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 6,
         layout: "point",
         meta: {
             ...base,
@@ -217,7 +282,10 @@ const module: AlgorithmModule = {
     category: "statistics-probability",
     complexity: { time: "O(k)", space: "O(k)" },
     defaultInput: {
-        observations: [1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 1, 1],
+        observations: [
+            1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 1,
+            1,
+        ],
         p0: 0.5,
         p1: 0.8,
         alpha: 0.05,
@@ -231,8 +299,7 @@ const module: AlgorithmModule = {
         "start the cumulative log-likelihood ratio at zero",
         "for each observation",
         "add log(p1/p0) after a success or log((1 - p1)/(1 - p0)) after a failure",
-        "if the ratio is at or above the upper boundary accept H1 and stop",
-        "if the ratio is at or below the lower boundary accept H0 and stop",
+        "if the ratio leaves the interval accept H1 above the upper boundary or H0 below the lower one and stop",
         "otherwise draw the next observation; then report the decision and how many observations were used",
     ],
 };

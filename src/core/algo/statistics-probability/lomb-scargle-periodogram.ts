@@ -43,14 +43,30 @@ function makeBars(values: number[], current: number, done: boolean): VisualEntit
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { times?: number[]; values?: number[]; frequencyCount?: number; fMax?: number } | null) ?? {};
-    let times: number[] = Array.isArray(task.times) ? task.times.filter((value) => Number.isFinite(value)) : [];
-    let values: number[] = Array.isArray(task.values) ? task.values.filter((value) => Number.isFinite(value)) : [];
+    const task =
+        (input as {
+            times?: number[];
+            values?: number[];
+            frequencyCount?: number;
+            fMax?: number;
+        } | null) ?? {};
+    let times: number[] = Array.isArray(task.times)
+        ? task.times.filter((value) => Number.isFinite(value))
+        : [];
+    let values: number[] = Array.isArray(task.values)
+        ? task.values.filter((value) => Number.isFinite(value))
+        : [];
     if (times.length < 3 || times.length !== values.length) {
         times = Array.from({ length: 60 }, (_, i) => (20 * (i + 0.3 * Math.sin(i * 1.7))) / 60);
-        values = times.map((time) => Math.sin(2 * Math.PI * 0.3 * time) + 0.2 * Math.cos(2 * Math.PI * 0.07 * time));
+        values = times.map(
+            (time) =>
+                Math.sin(2 * Math.PI * 0.3 * time) + 0.2 * Math.cos(2 * Math.PI * 0.07 * time),
+        );
     }
-    const count = typeof task.frequencyCount === "number" ? Math.max(10, Math.min(1000, Math.floor(task.frequencyCount))) : 300;
+    const count =
+        typeof task.frequencyCount === "number"
+            ? Math.max(10, Math.min(1000, Math.floor(task.frequencyCount)))
+            : 300;
     const fMax = typeof task.fMax === "number" && task.fMax > 0 ? task.fMax : 0.8;
     const n = times.length;
     const mean = values.reduce((sum, value) => sum + value, 0) / n;
@@ -69,10 +85,62 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Scanning ${count} frequency bin(s) over ${n} unevenly sampled observation(s).`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { n, frequencyCount: count, fMax, frequencies, power: [], peakFrequency: 0, peakPower: 0, signalMean: mean, signalVariance: variance, complete: false },
+        meta: {
+            n,
+            frequencyCount: count,
+            fMax,
+            frequencies,
+            power: [],
+            peakFrequency: 0,
+            peakPower: 0,
+            signalMean: mean,
+            signalVariance: variance,
+            complete: false,
+        },
     };
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(new Array<number>(count).fill(0), -1, false),
+        edges: [],
+        description: `Centered the ${n} values (mean ${mean.toFixed(4)}) with variance ${variance.toFixed(4)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            n,
+            frequencyCount: count,
+            fMax,
+            frequencies,
+            power: [],
+            peakFrequency: 0,
+            peakPower: 0,
+            signalMean: mean,
+            signalVariance: variance,
+            complete: false,
+        },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(new Array<number>(count).fill(0), -1, false),
+        edges: [],
+        description: `Trial frequencies run from ${frequencies[0]?.toFixed(4)} to ${frequencies[count - 1]?.toFixed(4)}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            n,
+            frequencyCount: count,
+            fMax,
+            frequencies,
+            power: [],
+            peakFrequency: 0,
+            peakPower: 0,
+            signalMean: mean,
+            signalVariance: variance,
+            complete: false,
+        },
+    };
 
+    let firstFrequency = true;
     for (const frequency of frequencies) {
         const omega = 2 * Math.PI * frequency;
         let twoOmegaSin = 0;
@@ -82,6 +150,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             twoOmegaCos += Math.cos(2 * omega * time);
         }
         const tau = Math.atan2(twoOmegaSin, twoOmegaCos) / (2 * omega);
+        if (firstFrequency) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(new Array<number>(count).fill(0), -1, false),
+                edges: [],
+                description: `At f = ${frequency.toFixed(4)}: offset tau = atan2(sum sin 2 omega t, sum cos 2 omega t) / 2 omega = ${tau.toFixed(4)}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    n,
+                    frequencyCount: count,
+                    fMax,
+                    frequencies,
+                    power: [],
+                    peakFrequency: 0,
+                    peakPower: 0,
+                    signalMean: mean,
+                    signalVariance: variance,
+                    complete: false,
+                },
+            };
+        }
         let yc = 0;
         let ys = 0;
         let cc = 0;
@@ -105,14 +195,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield {
             stepNumber: step,
-            entities: makeBars([...power, ...new Array<number>(count - power.length).fill(0)], power.length - 1, false),
+            entities: makeBars(
+                [...power, ...new Array<number>(count - power.length).fill(0)],
+                power.length - 1,
+                false,
+            ),
             edges: [],
             description: `At f = ${frequency.toFixed(4)}: spectral power ${spectralPower.toFixed(4)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 4,
             layout: "array",
-            meta: { n, frequencyCount: count, fMax, frequencies, power: [...power], peakFrequency, peakPower, signalMean: mean, signalVariance: variance, complete: false },
+            meta: {
+                n,
+                frequencyCount: count,
+                fMax,
+                frequencies,
+                power: [...power],
+                peakFrequency,
+                peakPower,
+                signalMean: mean,
+                signalVariance: variance,
+                complete: false,
+            },
         };
         step += 1;
+        firstFrequency = false;
     }
 
     yield {
@@ -122,7 +228,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Periodogram complete: peak frequency ${peakFrequency.toFixed(4)} with power ${peakPower.toFixed(4)}.`,
         codeLineNumber: 5,
         layout: "array",
-        meta: { n, frequencyCount: count, fMax, frequencies, power, peakFrequency, peakPower, signalMean: mean, signalVariance: variance, complete: true },
+        meta: {
+            n,
+            frequencyCount: count,
+            fMax,
+            frequencies,
+            power,
+            peakFrequency,
+            peakPower,
+            signalMean: mean,
+            signalVariance: variance,
+            complete: true,
+        },
     };
 }
 

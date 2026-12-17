@@ -63,7 +63,13 @@ function makeCells(
                 y: 0,
                 width: 0,
                 height: 0,
-                metadata: { row, col: i, measurement, estimate: estimate ?? 0, kind: isEstimate ? "estimate" : "measurement" },
+                metadata: {
+                    row,
+                    col: i,
+                    measurement,
+                    estimate: estimate ?? 0,
+                    kind: isEstimate ? "estimate" : "measurement",
+                },
             });
         }
     });
@@ -80,7 +86,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const R = typeof task.R === "number" ? Math.max(1e-9, task.R) : 0.5;
     let estimate = typeof task.initialEstimate === "number" ? task.initialEstimate : 10;
     let P = typeof task.initialP === "number" ? Math.max(0, task.initialP) : 1;
-    const estimates: Array<number | null> = new Array<number | null>(measurements.length).fill(null);
+    const estimates: Array<number | null> = new Array<number | null>(measurements.length).fill(
+        null,
+    );
     const gains: number[] = [];
     const errors: number[] = [];
 
@@ -97,19 +105,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let i = 0; i < measurements.length; i += 1) {
         const z = measurements[i] ?? 0;
-        const predictedP = P + Q;
-        const K = predictedP / (predictedP + R);
-        estimate = estimate + K * (z - estimate);
-        P = (1 - K) * predictedP;
-        estimates[i] = estimate;
-        gains.push(K);
-        errors.push(P);
-        yield {
-            stepNumber: step,
+        const frame = (line: number, description: string): VisualFrame => ({
+            stepNumber: step++,
             entities: makeCells(measurements, estimates, i, false),
             edges: [],
-            description: `Step ${i}: measurement ${z.toFixed(3)}, gain ${K.toFixed(4)}, estimate ${estimate.toFixed(4)}, uncertainty ${P.toFixed(6)}.`,
-            codeLineNumber: 1,
+            description,
+            codeLineNumber: line,
             layout: "grid",
             meta: {
                 rows: 2,
@@ -120,8 +121,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 Q,
                 R,
             },
-        };
-        step += 1;
+        });
+        const predictedP = P + Q;
+        if (i === 0) {
+            yield frame(1, `Incoming measurement ${z.toFixed(3)}.`);
+            yield frame(
+                2,
+                `Predict: uncertainty ${P.toFixed(4)} + process noise ${Q} = ${predictedP.toFixed(4)}.`,
+            );
+        }
+        const K = predictedP / (predictedP + R);
+        if (i === 0) {
+            yield frame(
+                3,
+                `Gain K = ${predictedP.toFixed(4)} / (${predictedP.toFixed(4)} + ${R}) = ${K.toFixed(4)}.`,
+            );
+        }
+        estimate = estimate + K * (z - estimate);
+        if (i === 0) {
+            yield frame(4, `Blend: estimate = ${estimate.toFixed(4)}.`);
+        }
+        P = (1 - K) * predictedP;
+        if (i === 0) {
+            yield frame(5, `Uncertainty shrinks to ${P.toFixed(6)}.`);
+        }
+        estimates[i] = estimate;
+        gains.push(K);
+        errors.push(P);
+        yield frame(
+            6,
+            `Step ${i}: measurement ${z.toFixed(3)}, gain ${K.toFixed(4)}, estimate ${estimate.toFixed(4)}, uncertainty ${P.toFixed(6)}.`,
+        );
     }
 
     yield {
@@ -129,9 +159,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(measurements, estimates, -1, true),
         edges: [],
         description: `Filter complete: final estimate ${estimate.toFixed(4)} with uncertainty ${P.toFixed(6)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 7,
         layout: "grid",
-        meta: { rows: 2, cols: measurements.length, estimates: estimates.map((v) => v ?? 0), gains, errors, Q, R, finalEstimate: estimate },
+        meta: {
+            rows: 2,
+            cols: measurements.length,
+            estimates: estimates.map((v) => v ?? 0),
+            gains,
+            errors,
+            Q,
+            R,
+            finalEstimate: estimate,
+        },
     };
 }
 

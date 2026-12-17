@@ -73,8 +73,12 @@ function makeCells(
 /** The Kaplan-Meier generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { times?: number[]; events?: number[] } | null) ?? {};
-    const times = Array.isArray(task.times) ? task.times.map(Number) : [1, 2, 2, 3, 4, 5, 5, 8, 9, 12];
-    const eventsInput = Array.isArray(task.events) ? task.events.map(Number) : [1, 1, 0, 1, 0, 1, 1, 0, 1, 1];
+    const times = Array.isArray(task.times)
+        ? task.times.map(Number)
+        : [1, 2, 2, 3, 4, 5, 5, 8, 9, 12];
+    const eventsInput = Array.isArray(task.events)
+        ? task.events.map(Number)
+        : [1, 1, 0, 1, 0, 1, 1, 0, 1, 1];
     const n = Math.min(times.length, eventsInput.length);
     const records: Observed[] = [];
     for (let i = 0; i < n; i += 1) {
@@ -102,6 +106,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let medianSurvival = "none";
     let i = 0;
 
+    yield {
+        stepNumber: step++,
+        entities: makeCells(tableTimes, riskSets, eventCounts, survival, -1, false),
+        edges: [],
+        description: `Sorted ${n} records by ascending time: ${records.map((r) => r.time).join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: 4, cols: 0, n, eventTotal, survival: [], times: [], medianSurvival },
+    };
+
     while (i < n) {
         const t = records[i]?.time as number;
         let eventHere = 0;
@@ -120,26 +134,90 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         riskSets.push(atRisk);
         eventCounts.push(eventHere);
         survival.push(currentSurvival);
-        if (medianSurvival === "none" && currentSurvival <= 0.5) medianSurvival = String(t);
+        let medianHere = false;
+        if (medianSurvival === "none" && currentSurvival <= 0.5) {
+            medianSurvival = String(t);
+            medianHere = true;
+        }
+        const tableMeta = {
+            rows: 4,
+            cols: tableTimes.length,
+            n,
+            eventTotal,
+            survival: [...survival],
+            times: [...tableTimes],
+            medianSurvival,
+        };
 
         yield {
-            stepNumber: step,
-            entities: makeCells(tableTimes, riskSets, eventCounts, survival, tableTimes.length - 1, false),
+            stepNumber: step++,
+            entities: makeCells(
+                tableTimes,
+                riskSets,
+                eventCounts,
+                survival,
+                tableTimes.length - 1,
+                false,
+            ),
             edges: [],
-            description: `Time ${t.toFixed(2)}: ${atRisk} at risk, ${eventHere} event(s), survival S = ${currentSurvival.toFixed(4)}.`,
-            codeLineNumber: eventHere > 0 ? 3 : 2,
+            description: `Time ${t.toFixed(2)}: risk set counts ${atRisk} subject(s) with time at least ${t.toFixed(2)}.`,
+            codeLineNumber: 2,
             layout: "grid",
-            meta: {
-                rows: 4,
-                cols: tableTimes.length,
-                n,
-                eventTotal,
-                survival: [...survival],
-                times: [...tableTimes],
-                medianSurvival,
-            },
+            meta: tableMeta,
         };
-        step += 1;
+        yield {
+            stepNumber: step++,
+            entities: makeCells(
+                tableTimes,
+                riskSets,
+                eventCounts,
+                survival,
+                tableTimes.length - 1,
+                false,
+            ),
+            edges: [],
+            description: `Time ${t.toFixed(2)}: ${eventHere} event(s) observed among the records at this time.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: tableMeta,
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeCells(
+                tableTimes,
+                riskSets,
+                eventCounts,
+                survival,
+                tableTimes.length - 1,
+                false,
+            ),
+            edges: [],
+            description:
+                eventHere > 0
+                    ? `Time ${t.toFixed(2)}: ${eventHere} event(s), so multiply survival by 1 - ${eventHere}/${atRisk} = ${currentSurvival.toFixed(4)}.`
+                    : `Time ${t.toFixed(2)}: only censoring here, so survival stays ${currentSurvival.toFixed(4)}.`,
+            codeLineNumber: eventHere > 0 ? 4 : 5,
+            layout: "grid",
+            meta: tableMeta,
+        };
+        if (medianHere) {
+            yield {
+                stepNumber: step++,
+                entities: makeCells(
+                    tableTimes,
+                    riskSets,
+                    eventCounts,
+                    survival,
+                    tableTimes.length - 1,
+                    false,
+                ),
+                edges: [],
+                description: `Survival first fell to at most one half at time ${medianSurvival}, so that is the median.`,
+                codeLineNumber: 6,
+                layout: "grid",
+                meta: tableMeta,
+            };
+        }
     }
 
     yield {
@@ -147,7 +225,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(tableTimes, riskSets, eventCounts, survival, tableTimes.length, true),
         edges: [],
         description: `Survival curve over ${tableTimes.length} distinct time(s); median survival ${medianSurvival}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 7,
         layout: "grid",
         meta: {
             rows: 4,
@@ -193,7 +271,10 @@ const module: AlgorithmModule = {
     name: "Kaplan-Meier Estimator",
     category: "statistics-probability",
     complexity: { time: "O(n^2)", space: "O(n)" },
-    defaultInput: { times: [1, 2, 2, 3, 4, 5, 5, 8, 9, 12], events: [1, 1, 0, 1, 0, 1, 1, 0, 1, 1] },
+    defaultInput: {
+        times: [1, 2, 2, 3, 4, 5, 5, 8, 9, 12],
+        events: [1, 1, 0, 1, 0, 1, 1, 0, 1, 1],
+    },
     visualType: "grid",
     run,
     pseudocode: [

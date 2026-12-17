@@ -84,41 +84,88 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { holder, passes: 0, rounds, entries: entries.slice(), inCS: -1 },
     };
 
+    yield {
+        stepNumber: step++,
+        entities: makeNodes(processes, holder, visited),
+        edges: makeEdges(processes, -1),
+        description: `Tour 1 of ${rounds}: visit processes in ring order starting at ${holder}.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { holder, passes: 0, rounds, entries: entries.slice(), inCS: -1 },
+    };
     for (let round = 0; round < rounds; round += 1) {
         for (let index = 0; index < processes; index += 1) {
             const owner = holder;
-            holder = owner;
             visited.add(owner);
             entries[owner] = (entries[owner] ?? 0) + 1;
             yield {
-                stepNumber: step,
+                stepNumber: step++,
                 entities: makeNodes(processes, holder, visited),
                 edges: makeEdges(processes, -1),
                 description: `Round ${round + 1}: process ${owner} holds the token and enters the critical section (visit ${entries[owner]}).`,
                 codeLineNumber: 2,
                 layout: "point",
-                meta: { holder, passes: round * processes + index, rounds, entries: entries.slice(), inCS: owner },
+                meta: {
+                    holder,
+                    passes: round * processes + index,
+                    rounds,
+                    entries: entries.slice(),
+                    inCS: owner,
+                },
             };
-            step += 1;
 
             const successor = (owner + 1) % processes;
             yield {
-                stepNumber: step,
+                stepNumber: step++,
+                entities: makeNodes(processes, owner, visited),
+                edges: makeEdges(processes, owner),
+                description: `Process ${owner} leaves the section and sends the token to process ${successor}.`,
+                codeLineNumber: 3,
+                layout: "point",
+                meta: {
+                    holder: owner,
+                    passes: round * processes + index,
+                    rounds,
+                    entries: entries.slice(),
+                    inCS: -1,
+                },
+            };
+            holder = successor;
+            yield {
+                stepNumber: step++,
                 entities: makeNodes(processes, successor, visited),
                 edges: makeEdges(processes, owner),
-                description: `Process ${owner} leaves the section and passes the token to process ${successor}.`,
+                description: `Process ${successor} becomes the holder for the next step.`,
                 codeLineNumber: 4,
                 layout: "point",
-                meta: { holder: successor, passes: round * processes + index + 1, rounds, entries: entries.slice(), inCS: -1 },
+                meta: {
+                    holder: successor,
+                    passes: round * processes + index + 1,
+                    rounds,
+                    entries: entries.slice(),
+                    inCS: -1,
+                },
             };
-            step += 1;
-            holder = successor;
         }
     }
 
     yield {
+        stepNumber: step++,
+        entities: makeNodes(processes, holder, visited),
+        edges: makeEdges(processes, -1),
+        description: `Repeat the tour for the requested ${rounds} round(s); no two processes ever hold the token together.`,
+        codeLineNumber: 5,
+        layout: "point",
+        meta: { holder, passes: rounds * processes, rounds, entries: entries.slice(), inCS: -1 },
+    };
+
+    yield {
         stepNumber: step,
-        entities: makeNodes(processes, holder, new Set(Array.from({ length: processes }, (_, i) => i))),
+        entities: makeNodes(
+            processes,
+            holder,
+            new Set(Array.from({ length: processes }, (_, i) => i)),
+        ),
         edges: makeEdges(processes, -1),
         description: `After ${rounds} round(s) each process entered ${rounds} time(s); the token rests at process ${holder}.`,
         codeLineNumber: 6,

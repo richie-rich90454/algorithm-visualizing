@@ -68,11 +68,17 @@ interface Context {
 
 /** Log density of a Gaussian, up to an additive constant. */
 function logDensity(q: number, mean: number, sigmaSq: number): number {
-    return -0.5 * ((q - mean) * (q - mean)) / sigmaSq;
+    return (-0.5 * ((q - mean) * (q - mean))) / sigmaSq;
 }
 
 /** One leapfrog step of Hamiltonian dynamics with unit mass. */
-export function leapfrog(q: number, p: number, eps: number, mean: number, sigmaSq: number): NutsState {
+export function leapfrog(
+    q: number,
+    p: number,
+    eps: number,
+    mean: number,
+    sigmaSq: number,
+): NutsState {
     let pHalf = p + eps * 0.5 * (-(q - mean) / sigmaSq);
     const qNext = q + eps * pHalf;
     pHalf = pHalf + eps * 0.5 * (-(qNext - mean) / sigmaSq);
@@ -102,7 +108,14 @@ function gaussian(rng: () => number): number {
 }
 
 /** Recursively build one NUTS subtree by doubling. */
-function buildTree(q: number, p: number, logu: number, v: number, depth: number, ctx: Context): TreeResult {
+function buildTree(
+    q: number,
+    p: number,
+    logu: number,
+    v: number,
+    depth: number,
+    ctx: Context,
+): TreeResult {
     if (depth === 0) {
         const next = leapfrog(q, p, v * ctx.eps, ctx.mean, ctx.sigmaSq);
         const logWeight = logDensity(next.q, ctx.mean, ctx.sigmaSq) - 0.5 * next.p * next.p;
@@ -132,9 +145,10 @@ function buildTree(q: number, p: number, logu: number, v: number, depth: number,
 
     const first = buildTree(q, p, logu, v, depth - 1, ctx);
     if (!first.s) return first;
-    const second = v === -1
-        ? buildTree(first.qMinus, first.pMinus, logu, v, depth - 1, ctx)
-        : buildTree(first.qPlus, first.pPlus, logu, v, depth - 1, ctx);
+    const second =
+        v === -1
+            ? buildTree(first.qMinus, first.pMinus, logu, v, depth - 1, ctx)
+            : buildTree(first.qPlus, first.pPlus, logu, v, depth - 1, ctx);
 
     let sample = first.sample;
     const total = first.n + second.n;
@@ -162,7 +176,10 @@ function buildTree(q: number, p: number, logu: number, v: number, depth: number,
 /** One complete NUTS transition from a starting position. */
 function nutsStep(q0: number, ctx: Context): number {
     const p0 = gaussian(ctx.rng);
-    const logu = logDensity(q0, ctx.mean, ctx.sigmaSq) - 0.5 * p0 * p0 - Math.log(Math.max(1e-12, ctx.rng()));
+    const logu =
+        logDensity(q0, ctx.mean, ctx.sigmaSq) -
+        0.5 * p0 * p0 -
+        Math.log(Math.max(1e-12, ctx.rng()));
     let qMinus = q0;
     let qPlus = q0;
     let pMinus = p0;
@@ -174,9 +191,10 @@ function nutsStep(q0: number, ctx: Context): number {
 
     while (depth < ctx.maxDepth && s) {
         const v = ctx.rng() < 0.5 ? -1 : 1;
-        const result = v === -1
-            ? buildTree(qMinus, pMinus, logu, v, depth, ctx)
-            : buildTree(qPlus, pPlus, logu, v, depth, ctx);
+        const result =
+            v === -1
+                ? buildTree(qMinus, pMinus, logu, v, depth, ctx)
+                : buildTree(qPlus, pPlus, logu, v, depth, ctx);
         if (v === -1) {
             qMinus = result.qMinus;
             pMinus = result.pMinus;
@@ -192,7 +210,12 @@ function nutsStep(q0: number, ctx: Context): number {
         s = result.s && noUTurn(qMinus, pMinus, qPlus, pPlus);
         depth += 1;
     }
-    ctx.stopReason = depth >= ctx.maxDepth ? "max-depth" : noUTurn(qMinus, pMinus, qPlus, pPlus) ? "u-turn" : "divergence";
+    ctx.stopReason =
+        depth >= ctx.maxDepth
+            ? "max-depth"
+            : noUTurn(qMinus, pMinus, qPlus, pPlus)
+              ? "u-turn"
+              : "divergence";
     return sample;
 }
 
@@ -227,21 +250,28 @@ function makeEntities(events: TraceEvent[]): VisualEntity[] {
 
 /** The NUTS generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        mean?: number;
-        sigma?: number;
-        q0?: number;
-        stepSize?: number;
-        maxDepth?: number;
-        iterations?: number;
-        seed?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            mean?: number;
+            sigma?: number;
+            q0?: number;
+            stepSize?: number;
+            maxDepth?: number;
+            iterations?: number;
+            seed?: number;
+        } | null) ?? {};
     const mean = typeof task.mean === "number" ? task.mean : 0;
     const sigma = typeof task.sigma === "number" && task.sigma > 0 ? task.sigma : 1;
     const q0 = typeof task.q0 === "number" ? task.q0 : 0.5;
     const stepSize = typeof task.stepSize === "number" && task.stepSize > 0 ? task.stepSize : 0.4;
-    const maxDepth = typeof task.maxDepth === "number" ? Math.min(10, Math.max(0, Math.floor(task.maxDepth))) : 4;
-    const iterations = typeof task.iterations === "number" ? Math.min(60, Math.max(1, Math.floor(task.iterations))) : 1;
+    const maxDepth =
+        typeof task.maxDepth === "number"
+            ? Math.min(10, Math.max(0, Math.floor(task.maxDepth)))
+            : 4;
+    const iterations =
+        typeof task.iterations === "number"
+            ? Math.min(60, Math.max(1, Math.floor(task.iterations)))
+            : 1;
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 7;
     const rng = mulberry32(seed);
     const sigmaSq = sigma * sigma;
@@ -251,7 +281,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const stopReasons: string[] = [];
     let q = q0;
     for (let iteration = 0; iteration < iterations; iteration += 1) {
-        const ctx: Context = { mean, sigmaSq, eps: stepSize, maxDepth, rng, trace: [], iteration, stopReason: "max-depth" };
+        const ctx: Context = {
+            mean,
+            sigmaSq,
+            eps: stepSize,
+            maxDepth,
+            rng,
+            trace: [],
+            iteration,
+            stopReason: "max-depth",
+        };
         const next = nutsStep(q, ctx);
         allTrace.push(...ctx.trace);
         samples.push(next);
@@ -268,50 +307,159 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         codeLineNumber: 0,
         layout: "point",
         meta: {
-            mean, sigma, stepSize, maxDepth, iterations, seed,
-            q: q0, p: 0, logWeight: 0, accepted: false, divergent: false,
-            sample: q0, samples, sampleMean, stopReasons, totalEvents: allTrace.length,
+            mean,
+            sigma,
+            stepSize,
+            maxDepth,
+            iterations,
+            seed,
+            q: q0,
+            p: 0,
+            logWeight: 0,
+            accepted: false,
+            divergent: false,
+            sample: q0,
+            samples,
+            sampleMean,
+            stopReasons,
+            totalEvents: allTrace.length,
         },
     };
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: makeEntities([]),
+        edges: [],
+        description: "Draw a momentum and set the slice variable below the current energy.",
+        codeLineNumber: 1,
+        layout: "point",
+        meta: {
+            mean,
+            sigma,
+            stepSize,
+            maxDepth,
+            iterations,
+            seed,
+            q: q0,
+            p: 0,
+            logWeight: 0,
+            accepted: false,
+            divergent: false,
+            sample: q0,
+            samples,
+            sampleMean,
+            stopReasons,
+            totalEvents: allTrace.length,
+        },
+    };
 
     for (let index = 0; index < allTrace.length; index += 1) {
         const event = allTrace[index] as TraceEvent;
-        const edges = index === 0 ? [] : [{
-            id: `edge-${index}`,
-            sourceId: `state-${index - 1}`,
-            targetId: `state-${index}`,
-            label: event.direction > 0 ? "+" : "-",
-            state: "path" as const,
-            directed: true,
-        }];
+        if (index === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(allTrace.slice(0, 1)),
+                edges: [],
+                description: `Leapfrog one step: position ${event.q.toFixed(3)}, momentum ${event.p.toFixed(3)}.`,
+                codeLineNumber: 2,
+                layout: "point",
+                meta: {
+                    mean,
+                    sigma,
+                    stepSize,
+                    maxDepth,
+                    iterations,
+                    seed,
+                    iteration: event.iteration,
+                    depth: event.depth,
+                    direction: event.direction,
+                    q: event.q,
+                    p: event.p,
+                    logWeight: event.logWeight,
+                    accepted: event.accepted,
+                    divergent: event.divergent,
+                    sample: samples[event.iteration] ?? 0,
+                    samples,
+                    sampleMean,
+                    stopReasons,
+                    totalEvents: allTrace.length,
+                },
+            };
+        }
+        const edges =
+            index === 0
+                ? []
+                : [
+                      {
+                          id: `edge-${index}`,
+                          sourceId: `state-${index - 1}`,
+                          targetId: `state-${index}`,
+                          label: event.direction > 0 ? "+" : "-",
+                          state: "path" as const,
+                          directed: true,
+                      },
+                  ];
+        const eventMeta = {
+            mean,
+            sigma,
+            stepSize,
+            maxDepth,
+            iterations,
+            seed,
+            iteration: event.iteration,
+            depth: event.depth,
+            direction: event.direction,
+            q: event.q,
+            p: event.p,
+            logWeight: event.logWeight,
+            accepted: event.accepted,
+            divergent: event.divergent,
+            sample: samples[event.iteration] ?? 0,
+            samples,
+            sampleMean,
+            stopReasons,
+            totalEvents: allTrace.length,
+        };
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeEntities(allTrace.slice(0, index + 1)),
             edges,
-            description: `Iteration ${event.iteration}, depth ${event.depth}, direction ${event.direction > 0 ? "+" : "-"}: leapfrog to q ${event.q.toFixed(3)}, p ${event.p.toFixed(3)}, log-weight ${event.logWeight.toFixed(2)}, ${event.accepted ? "accepted" : "rejected"}${event.divergent ? ", divergent" : ""}.`,
-            codeLineNumber: event.accepted ? 3 : 2,
+            description: `Iteration ${event.iteration}, depth ${event.depth}: log weight ${event.logWeight.toFixed(2)} ${event.accepted ? "clears the slice, so keep this state" : "stays below the slice, so this state is not kept"}${event.divergent ? " (divergent)" : ""}.`,
+            codeLineNumber: 3,
             layout: "point",
-            meta: {
-                mean, sigma, stepSize, maxDepth, iterations, seed,
-                iteration: event.iteration,
-                depth: event.depth,
-                direction: event.direction,
-                q: event.q,
-                p: event.p,
-                logWeight: event.logWeight,
-                accepted: event.accepted,
-                divergent: event.divergent,
-                sample: samples[event.iteration] ?? 0,
-                samples,
-                sampleMean,
-                stopReasons,
-                totalEvents: allTrace.length,
-            },
+            meta: eventMeta,
         };
-        step += 1;
+        yield {
+            stepNumber: step++,
+            entities: makeEntities(allTrace.slice(0, index + 1)),
+            edges: [],
+            description: `Double the trajectory tree in direction ${event.direction > 0 ? "+" : "-"}; stop expanding on a U-turn or at the depth cap.`,
+            codeLineNumber: 4,
+            layout: "point",
+            meta: eventMeta,
+        };
     }
 
+    yield {
+        stepNumber: step++,
+        entities: makeEntities(allTrace),
+        edges: [],
+        description: `Draw the next state from the accepted points: ${sampleMean.toFixed(3)} over ${samples.length} transition(s).`,
+        codeLineNumber: 5,
+        layout: "point",
+        meta: {
+            mean,
+            sigma,
+            stepSize,
+            maxDepth,
+            iterations,
+            seed,
+            samples,
+            sampleMean,
+            stopReasons,
+            totalEvents: allTrace.length,
+        },
+    };
     yield {
         stepNumber: step,
         entities: makeEntities(allTrace),
@@ -327,7 +475,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         codeLineNumber: 6,
         layout: "point",
         meta: {
-            mean, sigma, stepSize, maxDepth, iterations, seed,
+            mean,
+            sigma,
+            stepSize,
+            maxDepth,
+            iterations,
+            seed,
             samples,
             sampleMean,
             stopReasons,
@@ -367,7 +520,15 @@ const module: AlgorithmModule = {
     name: "No-U-Turn Sampler (NUTS)",
     category: "statistics-probability",
     complexity: { time: "O(2^depth)", space: "O(2^depth)" },
-    defaultInput: { mean: 0, sigma: 1, q0: 0.5, stepSize: 0.4, maxDepth: 4, iterations: 1, seed: 7 },
+    defaultInput: {
+        mean: 0,
+        sigma: 1,
+        q0: 0.5,
+        stepSize: 0.4,
+        maxDepth: 4,
+        iterations: 1,
+        seed: 7,
+    },
     visualType: "point",
     run,
     pseudocode: [

@@ -46,7 +46,8 @@ function leastSquaresRSquared(times: number[], values: number[], frequency: numb
     let sse = 0;
     let sst = 0;
     for (let i = 0; i < times.length; i += 1) {
-        const fit = coefficients[0] + coefficients[1] * features[i][1] + coefficients[2] * features[i][2];
+        const fit =
+            coefficients[0] + coefficients[1] * features[i][1] + coefficients[2] * features[i][2];
         sse += (values[i] - fit) ** 2;
         sst += (values[i] - mean) ** 2;
     }
@@ -69,7 +70,9 @@ function checkFrames(frames: VisualFrame[]): void {
 
 describe("Lomb-Scargle Periodogram", () => {
     const times = Array.from({ length: 60 }, (_, i) => (20 * (i + 0.3 * Math.sin(i * 1.7))) / 60);
-    const values = times.map((time) => Math.sin(2 * Math.PI * 0.3 * time) + 0.2 * Math.cos(2 * Math.PI * 0.07 * time));
+    const values = times.map(
+        (time) => Math.sin(2 * Math.PI * 0.3 * time) + 0.2 * Math.cos(2 * Math.PI * 0.07 * time),
+    );
 
     it("recovers the frequency of an unevenly sampled sine wave", () => {
         const frames = [...mod.run({ times, values, frequencyCount: 400, fMax: 0.8 })];

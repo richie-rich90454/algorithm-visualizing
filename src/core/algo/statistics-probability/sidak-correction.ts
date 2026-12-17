@@ -32,7 +32,12 @@ interface SidakInput {
     alpha?: number;
 }
 
-function makeBars(pValues: number[], current: number, rejected: number[], done: boolean): VisualEntity[] {
+function makeBars(
+    pValues: number[],
+    current: number,
+    rejected: number[],
+    done: boolean,
+): VisualEntity[] {
     return pValues.map((p, index) => {
         let state: EntityState = "idle";
         if (done || rejected[index] === 1) {
@@ -80,25 +85,81 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     let step = 1;
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(pValues, -1, rejected, false),
+        edges: [],
+        description: `Per-test threshold 1 - (1 - ${alpha})^(1/${m}) = ${threshold.toFixed(6)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { m, alpha, threshold, adjustedP, rejected, rejectCount, fwer, bonferroniThreshold },
+    };
+
     for (let i = 0; i < pValues.length; i += 1) {
         const p = pValues[i] ?? 0;
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars(pValues, i, rejected, false),
             edges: [],
-            description: `H${i + 1}: p=${p.toFixed(5)} ${rejected[i] === 1 ? "at or below" : "above"} ${threshold.toFixed(6)}, adjusted p=${(adjustedP[i] ?? 0).toFixed(5)}.`,
+            description: `H${i + 1}: adjusted p = 1 - (1 - ${p.toFixed(5)})^${m} = ${(adjustedP[i] ?? 0).toFixed(5)}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                m,
+                alpha,
+                threshold,
+                adjustedP,
+                rejected,
+                rejectCount,
+                fwer,
+                bonferroniThreshold,
+                current: i,
+            },
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeBars(pValues, i, rejected, false),
+            edges: [],
+            description: `H${i + 1}: p=${p.toFixed(5)} ${rejected[i] === 1 ? "at or below" : "above"} ${threshold.toFixed(6)}, so ${rejected[i] === 1 ? "reject" : "retain"}.`,
             codeLineNumber: 3,
             layout: "array",
-            meta: { m, alpha, threshold, adjustedP, rejected, rejectCount, fwer, bonferroniThreshold, current: i },
+            meta: {
+                m,
+                alpha,
+                threshold,
+                adjustedP,
+                rejected,
+                rejectCount,
+                fwer,
+                bonferroniThreshold,
+                current: i,
+            },
         };
-        step += 1;
     }
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(pValues, -1, rejected, false),
+        edges: [],
+        description: `${rejectCount} of ${m} hypotheses rejected.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { m, alpha, threshold, adjustedP, rejected, rejectCount, fwer, bonferroniThreshold },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(pValues, -1, rejected, false),
+        edges: [],
+        description: `Under independence the family-wise error is 1 - (1 - ${threshold.toFixed(6)})^${m} = ${fwer.toFixed(4)}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { m, alpha, threshold, adjustedP, rejected, rejectCount, fwer, bonferroniThreshold },
+    };
     yield {
         stepNumber: step,
         entities: makeBars(pValues, -1, rejected, true),
         edges: [],
-        description: `${rejectCount} of ${m} hypotheses rejected; under independence family-wise error is exactly ${fwer.toFixed(4)}.`,
+        description: `Done: ${rejectCount} of ${m} hypotheses rejected; under independence family-wise error is exactly ${fwer.toFixed(4)}.`,
         codeLineNumber: 6,
         layout: "array",
         meta: { m, alpha, threshold, adjustedP, rejected, rejectCount, fwer, bonferroniThreshold },

@@ -44,7 +44,16 @@ describe("Phase-Type Distribution", () => {
     });
 
     it("matches a two-phase series absorption in closed form", () => {
-        const frames = [...mod.run({ alpha: [1, 0], T: [[-1, 1], [0, -2]], points: 120 })];
+        const frames = [
+            ...mod.run({
+                alpha: [1, 0],
+                T: [
+                    [-1, 1],
+                    [0, -2],
+                ],
+                points: 120,
+            }),
+        ];
         const final = frames[frames.length - 1];
         const xs = final?.meta["xs"] as number[];
         const cdf = final?.meta["cdf"] as number[];

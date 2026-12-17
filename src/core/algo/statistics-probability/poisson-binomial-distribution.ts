@@ -74,32 +74,75 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Poisson-binomial: convolving ${ps.length} independent Bernoulli trials with unequal probabilities.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { trials: ps.length, probabilities: ps, mean, variance, total, pmf: [...pmf], activeTrial: 0 },
+        meta: {
+            trials: ps.length,
+            probabilities: ps,
+            mean,
+            variance,
+            total,
+            pmf: [...pmf],
+            activeTrial: 0,
+        },
     };
 
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: makeCells(rows[0] ?? [1], -1, false),
+        edges: [],
+        description: "Start the distribution row with P(0) = 1.",
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            trials: ps.length,
+            probabilities: ps,
+            mean,
+            variance,
+            total,
+            pmf: [...pmf],
+            activeTrial: 0,
+        },
+    };
     for (let i = 1; i < rows.length; i += 1) {
         const row = rows[i] ?? [];
         const peak = row.indexOf(Math.max(...row));
+        const meta = {
+            trials: ps.length,
+            probabilities: ps,
+            mean,
+            variance,
+            total,
+            pmf: [...pmf],
+            activeTrial: i,
+            rows,
+        };
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeCells(row, peak, false),
             edges: [],
-            description: `After trial ${i} with p = ${ps[i - 1]!.toFixed(3)}, the probability of a sum of s successes is updated by a two-point convolution.`,
+            description: `Next trial has success probability p = ${ps[i - 1]!.toFixed(3)}.`,
             codeLineNumber: 2,
             layout: "grid",
-            meta: {
-                trials: ps.length,
-                probabilities: ps,
-                mean,
-                variance,
-                total,
-                pmf: [...pmf],
-                activeTrial: i,
-                rows,
-            },
+            meta,
         };
-        step += 1;
+        yield {
+            stepNumber: step++,
+            entities: makeCells(row, peak, false),
+            edges: [],
+            description: `Extend the row to ${row.length} states, all zero.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta,
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeCells(row, peak, false),
+            edges: [],
+            description: `Add (1-p) times the old entry and p times the shifted old entry; the row sums to ${row.reduce((a, b) => a + b, 0).toFixed(6)}.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta,
+        };
     }
 
     yield {
@@ -109,7 +152,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Final distribution over sums 0..${ps.length}: masses sum to ${total.toFixed(9)}, mean ${mean.toFixed(4)}, variance ${variance.toFixed(4)}.`,
         codeLineNumber: 5,
         layout: "grid",
-        meta: { trials: ps.length, probabilities: ps, mean, variance, total, pmf: [...pmf], rows, done: true },
+        meta: {
+            trials: ps.length,
+            probabilities: ps,
+            mean,
+            variance,
+            total,
+            pmf: [...pmf],
+            rows,
+            done: true,
+        },
     };
 }
 

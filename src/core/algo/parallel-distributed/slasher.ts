@@ -70,8 +70,9 @@ function detect(votes: NormalizedVote[]): Violation[] {
             if (a.target === b.target && a.hash !== b.hash) {
                 violations.push({ type: "double", a: i, b: j });
             }
-            const surrounds = (a.source < b.source && b.target < a.target)
-                || (b.source < a.source && a.target < b.target);
+            const surrounds =
+                (a.source < b.source && b.target < a.target) ||
+                (b.source < a.source && a.target < b.target);
             if (surrounds) {
                 violations.push({ type: "surround", a: i, b: j });
             }
@@ -84,7 +85,13 @@ function makeCells(votes: NormalizedVote[], flagged: Set<number>, done: boolean)
     const entities: VisualEntity[] = [];
     for (let r = 0; r < votes.length; r += 1) {
         const vote = votes[r]!;
-        const values = [vote.validator, vote.source, vote.target, vote.hash, flagged.has(r) ? "SLASH" : "ok"];
+        const values = [
+            vote.validator,
+            vote.source,
+            vote.target,
+            vote.hash,
+            flagged.has(r) ? "SLASH" : "ok",
+        ];
         for (let c = 0; c < values.length; c += 1) {
             entities.push({
                 id: `cell-${r}-${c}`,
@@ -106,13 +113,17 @@ function makeCells(votes: NormalizedVote[], flagged: Set<number>, done: boolean)
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SlasherInput | null) ?? {};
     const raw = Array.isArray(task.votes) ? task.votes : [];
-    const votes = normalize(raw.length > 0 ? raw : [
-        { validator: "alice", source: 1, target: 2, hash: "a1" },
-        { validator: "alice", source: 1, target: 3, hash: "a2" },
-        { validator: "bob", source: 2, target: 4, hash: "b1" },
-        { validator: "bob", source: 3, target: 5, hash: "b2" },
-        { validator: "bob", source: 4, target: 6, hash: "b3" },
-    ]);
+    const votes = normalize(
+        raw.length > 0
+            ? raw
+            : [
+                  { validator: "alice", source: 1, target: 2, hash: "a1" },
+                  { validator: "alice", source: 1, target: 3, hash: "a2" },
+                  { validator: "bob", source: 2, target: 4, hash: "b1" },
+                  { validator: "bob", source: 3, target: 5, hash: "b2" },
+                  { validator: "bob", source: 4, target: 6, hash: "b3" },
+              ],
+    );
 
     yield {
         stepNumber: 0,
@@ -121,7 +132,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Scanning ${votes.length} attestations for double and surround votes.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: votes.length, cols: 5, violations: 0, doubleVotes: 0, surroundVotes: 0, converged: false },
+        meta: {
+            rows: votes.length,
+            cols: 5,
+            violations: 0,
+            doubleVotes: 0,
+            surroundVotes: 0,
+            converged: false,
+        },
     };
 
     const violations = detect(votes);
@@ -132,40 +150,74 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     let step = 1;
-    for (let i = 0; i < violations.length; i += 1) {
-        const violation = violations[i]!;
-        const visible = new Set<number>();
-        for (let k = 0; k <= i; k += 1) {
-            visible.add(violations[k]!.a);
-            visible.add(violations[k]!.b);
+    const pairMeta = (doubleVotes: number, surroundVotes: number) => ({
+        rows: votes.length,
+        cols: 5,
+        violations: doubleVotes + surroundVotes,
+        doubleVotes,
+        surroundVotes,
+        converged: false,
+    });
+    yield {
+        stepNumber: step++,
+        entities: makeCells(votes, new Set(), false),
+        edges: [],
+        description: `Grouped ${votes.length} attestation(s) by validator.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: pairMeta(0, 0),
+    };
+    let doubleVotes = 0;
+    let surroundVotes = 0;
+    for (let i = 0; i < votes.length; i += 1) {
+        for (let j = i + 1; j < votes.length; j += 1) {
+            const a = votes[i]!;
+            const b = votes[j]!;
+            if (a.validator !== b.validator) continue;
+            yield {
+                stepNumber: step++,
+                entities: makeCells(votes, new Set([i, j]), false),
+                edges: [],
+                description: `Pair (${i}, ${j}) of ${a.validator}: source/target ${a.source}->${a.target} versus ${b.source}->${b.target}.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: pairMeta(doubleVotes, surroundVotes),
+            };
+            const isDouble = a.target === b.target && a.hash !== b.hash;
+            const isSurround =
+                (a.source < b.source && b.target < a.target) ||
+                (b.source < a.source && a.target < b.target);
+            if (isDouble) doubleVotes += 1;
+            if (isSurround) surroundVotes += 1;
+            yield {
+                stepNumber: step++,
+                entities: makeCells(votes, new Set([i, j]), false),
+                edges: [],
+                description: `Double vote: ${isDouble}; surround vote: ${isSurround}; both attestations ${isDouble || isSurround ? "marked" : "left clean"}.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: pairMeta(doubleVotes, surroundVotes),
+            };
         }
-        yield {
-            stepNumber: step,
-            entities: makeCells(votes, visible, false),
-            edges: [],
-            description: `Violation ${i + 1}: ${violation.type} vote by ${votes[violation.a]!.validator} involving attestations ${violation.a} and ${violation.b}.`,
-            codeLineNumber: violation.type === "double" ? 4 : 6,
-            layout: "grid",
-            meta: {
-                rows: votes.length,
-                cols: 5,
-                violations: i + 1,
-                doubleVotes: violations.filter((v) => v.type === "double").length,
-                surroundVotes: violations.filter((v) => v.type === "surround").length,
-                converged: false,
-            },
-        };
-        step += 1;
     }
 
     const doubleCount = violations.filter((v) => v.type === "double").length;
     const surroundCount = violations.filter((v) => v.type === "surround").length;
     yield {
+        stepNumber: step++,
+        entities: makeCells(votes, flagged, false),
+        edges: [],
+        description: "All pairs from each validator have been examined.",
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: pairMeta(doubleCount, surroundCount),
+    };
+    yield {
         stepNumber: step,
         entities: makeCells(votes, flagged, true),
         edges: [],
-        description: `Found ${doubleCount} double vote(s) and ${surroundCount} surround vote(s) among ${votes.length} attestations.`,
-        codeLineNumber: 7,
+        description: `Done: found ${doubleCount} double vote(s) and ${surroundCount} surround vote(s) among ${votes.length} attestations.`,
+        codeLineNumber: 5,
         layout: "grid",
         meta: {
             rows: votes.length,
@@ -222,10 +274,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "normalize each signed attestation to validator, source, target, hash",
         "group attestations by validator",
-        "for every pair of attestations from one validator",
-        "flag a double vote when targets match but hashes differ",
-        "flag a surround vote when one source is earlier and its target is later",
-        "record the offending pair and mark both attestations",
+        "for every pair of attestations from one validator compare epochs and hashes",
+        "flag a double vote when targets match but hashes differ, or a surround vote when one epoch range encloses the other, and mark both",
         "stop after all pairs are examined",
         "done: report the double and surround vote counts",
     ],

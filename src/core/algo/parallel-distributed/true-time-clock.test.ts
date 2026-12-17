@@ -17,7 +17,8 @@ function reference(specs: Spec[]): Array<{ assigned: number; wait: number; ack: 
     let real = 0;
     const out: Array<{ assigned: number; wait: number; ack: number }> = [];
     for (const spec of specs) {
-        const e = typeof spec.uncertainty === "number" && spec.uncertainty > 0 ? spec.uncertainty : 1;
+        const e =
+            typeof spec.uncertainty === "number" && spec.uncertainty > 0 ? spec.uncertainty : 1;
         const raw = typeof spec.offset === "number" ? spec.offset : 0;
         const d = Math.max(-e / 2, Math.min(e / 2, raw));
         const assigned = real + d + e;
@@ -48,10 +49,14 @@ describe("TrueTime Clock", () => {
         checkFrames(frames);
         const final = frames[frames.length - 1]?.meta;
         expect(final?.["ordered"]).toBe(true);
-        const rows = frames.slice(1, -1).map((frame) => {
+        const firstFramePerRow = new Map<number, VisualFrame>();
+        for (const frame of frames.slice(1, -1)) {
             const r = Number(frame.meta["rows"]) - 1;
-            return Number(frame.entities.find((e) => e.id === `cell-${r}-4`)?.value);
-        });
+            if (!firstFramePerRow.has(r)) firstFramePerRow.set(r, frame);
+        }
+        const rows = [...firstFramePerRow.entries()]
+            .sort((a, b) => a[0] - b[0])
+            .map(([r, frame]) => Number(frame.entities.find((e) => e.id === `cell-${r}-4`)?.value));
         expect(rows.length).toBeGreaterThan(1);
         for (let i = 1; i < rows.length; i += 1) {
             expect(rows[i]!).toBeGreaterThan(rows[i - 1]!);
@@ -62,7 +67,12 @@ describe("TrueTime Clock", () => {
         const specs = (mod.defaultInput as { transactions: Spec[] }).transactions;
         const expected = reference(specs);
         const frames = [...mod.run(mod.defaultInput)];
-        const trace = frames.slice(1, -1);
+        const seen = new Map<number, VisualFrame>();
+        for (const frame of frames.slice(1, -1)) {
+            const r = Number(frame.meta["rows"]) - 1;
+            if (!seen.has(r)) seen.set(r, frame);
+        }
+        const trace = [...seen.entries()].sort((a, b) => a[0] - b[0]).map(([, frame]) => frame);
         expect(trace).toHaveLength(expected.length);
         trace.forEach((frame, i) => {
             const cells = frame.entities;

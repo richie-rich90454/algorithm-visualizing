@@ -6,7 +6,11 @@ import { describe, expect, it } from "vitest";
 import mod from "./pregel";
 import type { VisualFrame } from "@/types";
 
-interface EdgeSpec { source: string; target: string; weight: number }
+interface EdgeSpec {
+    source: string;
+    target: string;
+    weight: number;
+}
 const INF = Number.POSITIVE_INFINITY;
 
 /** Independent Bellman-Ford shortest distances. */
@@ -94,12 +98,23 @@ describe("Pregel", () => {
     });
 
     it("the source sends its messages in the first superstep", () => {
-        const frames = [...mod.run({ vertices: ["A", "B"], edges: [{ source: "A", target: "B", weight: 7 }], source: "A" })];
-        const firstSuperstep = frames[1];
+        const frames = [
+            ...mod.run({
+                vertices: ["A", "B"],
+                edges: [{ source: "A", target: "B", weight: 7 }],
+                source: "A",
+            }),
+        ];
+        const firstSuperstep = frames.find((frame) => frame.edges.length > 0);
         expect(firstSuperstep?.meta["superstep"]).toBe(1);
         expect(firstSuperstep?.edges.length).toBe(1);
-        expect(JSON.parse(String(firstSuperstep?.meta["distances"] ?? "{}"))).toEqual({ A: 0, B: -1 });
-        const final = JSON.parse(String(frames[frames.length - 1]?.meta["distances"] ?? "{}")) as Record<string, number>;
+        expect(JSON.parse(String(firstSuperstep?.meta["distances"] ?? "{}"))).toEqual({
+            A: 0,
+            B: -1,
+        });
+        const final = JSON.parse(
+            String(frames[frames.length - 1]?.meta["distances"] ?? "{}"),
+        ) as Record<string, number>;
         expect(final["B"]).toBe(7);
     });
 

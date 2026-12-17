@@ -21,7 +21,7 @@ function referenceD(sample: number[], a: number, b: number): number {
 }
 
 function checkFrames(frames: VisualFrame[], n: number): void {
-    expect(frames.length).toBe(n + 2);
+    expect(frames.length).toBe(2 * n + 6);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -47,7 +47,10 @@ describe("Kolmogorov-Smirnov Test", () => {
             const frames = [...mod.run(testCase)];
             checkFrames(frames, testCase.sample.length);
             const final = frames[frames.length - 1];
-            expect(Number(final?.meta["D"])).toBeCloseTo(referenceD(testCase.sample, testCase.a, testCase.b), 12);
+            expect(Number(final?.meta["D"])).toBeCloseTo(
+                referenceD(testCase.sample, testCase.a, testCase.b),
+                12,
+            );
             expect(Number(final?.meta["dPlus"])).toBeGreaterThanOrEqual(0);
             expect(Number(final?.meta["dMinus"])).toBeGreaterThanOrEqual(0);
         }

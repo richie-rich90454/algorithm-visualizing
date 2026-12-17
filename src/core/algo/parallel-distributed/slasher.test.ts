@@ -21,8 +21,12 @@ function detect(votes: Vote[]): Array<{ type: string; a: number; b: number }> {
             const a = votes[i]!;
             const b = votes[j]!;
             if (a.validator !== b.validator) continue;
-            if (a.target === b.target && a.hash !== b.hash) out.push({ type: "double", a: i, b: j });
-            if ((a.source < b.source && b.target < a.target) || (b.source < a.source && a.target < b.target)) {
+            if (a.target === b.target && a.hash !== b.hash)
+                out.push({ type: "double", a: i, b: j });
+            if (
+                (a.source < b.source && b.target < a.target) ||
+                (b.source < a.source && a.target < b.target)
+            ) {
                 out.push({ type: "surround", a: i, b: j });
             }
         }
@@ -88,8 +92,12 @@ describe("Slasher", () => {
         const frames = [...mod.run({ votes })];
         const final = frames[frames.length - 1]?.meta;
         expect(Number(final?.["violations"])).toBe(expected.length);
-        expect(Number(final?.["doubleVotes"])).toBe(expected.filter((v) => v.type === "double").length);
-        expect(Number(final?.["surroundVotes"])).toBe(expected.filter((v) => v.type === "surround").length);
+        expect(Number(final?.["doubleVotes"])).toBe(
+            expected.filter((v) => v.type === "double").length,
+        );
+        expect(Number(final?.["surroundVotes"])).toBe(
+            expected.filter((v) => v.type === "surround").length,
+        );
     });
 
     it("terminates cleanly", () => {

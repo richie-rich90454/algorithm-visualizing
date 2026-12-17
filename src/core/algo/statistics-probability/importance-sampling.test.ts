@@ -55,7 +55,7 @@ function numericGroundTruth(A: number): number {
 }
 
 function checkFrames(frames: VisualFrame[], batches: number): void {
-    expect(frames.length).toBe(batches + 2);
+    expect(frames.length).toBe(batches + 6);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -104,8 +104,18 @@ describe("Importance Sampling", () => {
         };
         const frames = [...mod.run(input)];
         checkFrames(frames, input.batches);
-        const first = importanceEstimate(input.proposalHalfWidth, input.samples, input.seed, input.batches);
-        const second = importanceEstimate(input.proposalHalfWidth, input.samples, input.seed, input.batches);
+        const first = importanceEstimate(
+            input.proposalHalfWidth,
+            input.samples,
+            input.seed,
+            input.batches,
+        );
+        const second = importanceEstimate(
+            input.proposalHalfWidth,
+            input.samples,
+            input.seed,
+            input.batches,
+        );
         expect(first.estimate).toBe(second.estimate);
         const final = frames[frames.length - 1]?.meta;
         expect(Number(final?.["estimate"])).toBeCloseTo(first.estimate, 10);

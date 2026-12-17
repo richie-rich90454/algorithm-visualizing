@@ -27,23 +27,35 @@
 
 import type { AlgorithmModule, EntityState, VisualEdge, VisualEntity, VisualFrame } from "@/types";
 
-interface Block { id: string; parent: string | null; work: number }
-interface NakamotoInput { blocks?: Block[]; previousTip?: string }
+interface Block {
+    id: string;
+    parent: string | null;
+    work: number;
+}
+interface NakamotoInput {
+    blocks?: Block[];
+    previousTip?: string;
+}
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as NakamotoInput | null) ?? {};
-    const blocks: Block[] = Array.isArray(task.blocks) && task.blocks.length > 0
-        ? task.blocks.map((b) => ({ id: String(b.id), parent: b.parent ?? null, work: typeof b.work === "number" ? b.work : 1 }))
-        : [
-              { id: "G", parent: null, work: 1 },
-              { id: "A", parent: "G", work: 1 },
-              { id: "B", parent: "A", work: 1 },
-              { id: "C", parent: "B", work: 1 },
-              { id: "X", parent: "A", work: 1 },
-              { id: "Y", parent: "X", work: 1 },
-              { id: "Z", parent: "Y", work: 1 },
-              { id: "W", parent: "Z", work: 1 },
-          ];
+    const blocks: Block[] =
+        Array.isArray(task.blocks) && task.blocks.length > 0
+            ? task.blocks.map((b) => ({
+                  id: String(b.id),
+                  parent: b.parent ?? null,
+                  work: typeof b.work === "number" ? b.work : 1,
+              }))
+            : [
+                  { id: "G", parent: null, work: 1 },
+                  { id: "A", parent: "G", work: 1 },
+                  { id: "B", parent: "A", work: 1 },
+                  { id: "C", parent: "B", work: 1 },
+                  { id: "X", parent: "A", work: 1 },
+                  { id: "Y", parent: "X", work: 1 },
+                  { id: "Z", parent: "Y", work: 1 },
+                  { id: "W", parent: "Z", work: 1 },
+              ];
     const byId = new Map(blocks.map((b) => [b.id, b]));
     const cumulative = new Map<string, number>();
     const compute = (id: string): number => {
@@ -82,18 +94,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             sourceId: `node-${b.parent}`,
             targetId: `node-${b.id}`,
             label: String(b.work),
-            state: (chainSet.has(b.id) && chainSet.has(b.parent ?? "") ? "path" : "idle") as EntityState,
+            state: (chainSet.has(b.id) && chainSet.has(b.parent ?? "")
+                ? "path"
+                : "idle") as EntityState,
             directed: true,
         }));
 
     const makeNodes = (phase: string): VisualEntity[] =>
         blocks.map((b) => {
             const value = phase === "work" ? (cumulative.get(b.id) ?? 0) : b.work;
-            const state: EntityState = phase === "chain" && chainSet.has(b.id)
-                ? "sorted"
-                : phase === "work"
-                    ? "comparing"
-                    : "unvisited";
+            const state: EntityState =
+                phase === "chain" && chainSet.has(b.id)
+                    ? "sorted"
+                    : phase === "work"
+                      ? "comparing"
+                      : "unvisited";
             return {
                 id: `node-${b.id}`,
                 type: "node" as const,
@@ -104,11 +119,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 y: 0,
                 width: 0,
                 height: 0,
-                metadata: { blockId: b.id, parentId: b.parent ?? "", work: b.work, cumulative: cumulative.get(b.id) ?? 0 },
+                metadata: {
+                    blockId: b.id,
+                    parentId: b.parent ?? "",
+                    work: b.work,
+                    cumulative: cumulative.get(b.id) ?? 0,
+                },
             };
         });
 
-    const base = { n: blocks.length, tip, chain, cumulative: JSON.stringify(Object.fromEntries(cumulative)), previousTip };
+    const base = {
+        n: blocks.length,
+        tip,
+        chain,
+        cumulative: JSON.stringify(Object.fromEntries(cumulative)),
+        previousTip,
+    };
     yield {
         stepNumber: 0,
         entities: makeNodes("setup"),
@@ -122,30 +148,66 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 1,
         entities: makeNodes("work"),
         edges,
-        description: `Cumulative work is the sum along each path; the heaviest tip is ${tip} with ${cumulative.get(tip) ?? 0}.`,
+        description: `Cumulative work is the sum along each path from genesis.`,
         codeLineNumber: 1,
         layout: "tree",
         meta: { ...base, phase: "work", reorg: false },
     };
     yield {
         stepNumber: 2,
+        entities: makeNodes("work"),
+        edges,
+        description: `The heaviest tip is ${tip} with ${cumulative.get(tip) ?? 0} accumulated work.`,
+        codeLineNumber: 2,
+        layout: "tree",
+        meta: { ...base, phase: "tip", reorg: false },
+    };
+    yield {
+        stepNumber: 3,
+        entities: makeNodes("work"),
+        edges,
+        description: `Ties in work are broken by lexical block id; the winner is ${tip}.`,
+        codeLineNumber: 3,
+        layout: "tree",
+        meta: { ...base, phase: "tie", reorg: false },
+    };
+    yield {
+        stepNumber: 4,
         entities: makeNodes("chain"),
         edges,
-        description: `Canonical chain from genesis to ${tip}: ${chain.join(" -> ")}.`,
-        codeLineNumber: 2,
+        description: `Walk parent links from ${tip} back to genesis.`,
+        codeLineNumber: 4,
+        layout: "tree",
+        meta: { ...base, phase: "walk", reorg },
+    };
+    yield {
+        stepNumber: 5,
+        entities: makeNodes("chain"),
+        edges,
+        description: `Reverse the path to form the canonical chain: ${chain.join(" -> ")}.`,
+        codeLineNumber: 5,
         layout: "tree",
         meta: { ...base, phase: "chain", reorg },
     };
     yield {
-        stepNumber: 3,
+        stepNumber: 6,
         entities: makeNodes("chain"),
         edges,
         description: reorg
             ? `Reorganization: the old tip ${previousTip} was replaced by heavier tip ${tip}.`
             : `No reorganization: the heaviest tip remains ${tip}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 6,
         layout: "tree",
         meta: { ...base, phase: "verdict", reorg },
+    };
+    yield {
+        stepNumber: 7,
+        entities: makeNodes("chain"),
+        edges,
+        description: `Done: canonical chain [${chain.join(", ")}] with ${reorg ? "a" : "no"} reorganization.`,
+        codeLineNumber: 7,
+        layout: "tree",
+        meta: { ...base, phase: "done", reorg },
     };
 }
 

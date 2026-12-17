@@ -35,7 +35,7 @@ interface LaplaceInput {
 }
 
 function makeUniform(seed: number): () => number {
-    let state = (seed >>> 0) || 1;
+    let state = seed >>> 0 || 1;
     return () => {
         state = (Math.imul(1664525, state) + 1013904223) >>> 0;
         return (state + 0.5) / 4294967296;
@@ -67,11 +67,19 @@ function makeBars(xs: number[], pdf: number[], current: number): VisualEntity[] 
 /** The Laplace distribution generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as LaplaceInput | null) ?? {};
-    const location = typeof task.location === "number" && Number.isFinite(task.location) ? task.location : 0;
-    const scale = typeof task.scale === "number" && Number.isFinite(task.scale) && task.scale > 0 ? task.scale : 1;
-    const points = typeof task.points === "number" ? Math.max(3, Math.min(101, Math.floor(task.points))) : 25;
-    const samples = typeof task.samples === "number" ? Math.max(1, Math.min(20000, Math.floor(task.samples))) : 2000;
-    const seed = typeof task.seed === "number" ? (task.seed >>> 0) : 12345;
+    const location =
+        typeof task.location === "number" && Number.isFinite(task.location) ? task.location : 0;
+    const scale =
+        typeof task.scale === "number" && Number.isFinite(task.scale) && task.scale > 0
+            ? task.scale
+            : 1;
+    const points =
+        typeof task.points === "number" ? Math.max(3, Math.min(101, Math.floor(task.points))) : 25;
+    const samples =
+        typeof task.samples === "number"
+            ? Math.max(1, Math.min(20000, Math.floor(task.samples)))
+            : 2000;
+    const seed = typeof task.seed === "number" ? task.seed >>> 0 : 12345;
 
     const xs: number[] = [];
     for (let i = 0; i < points; i += 1) {
@@ -85,7 +93,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Evaluating the Laplace density on ${points} points with location ${location.toFixed(3)} and scale ${scale.toFixed(3)}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { location, scale, points, samples, xs: [], pdf: [], cdf: [], sampleMean: 0, sampleVariance: 0, complete: false },
+        meta: {
+            location,
+            scale,
+            points,
+            samples,
+            xs: [],
+            pdf: [],
+            cdf: [],
+            sampleMean: 0,
+            sampleVariance: 0,
+            complete: false,
+        },
     };
     let step = 1;
 
@@ -94,30 +113,63 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < points; i += 1) {
         const x = xs[i] as number;
         const density = Math.exp(-Math.abs(x - location) / scale) / (2 * scale);
-        const cumulative = x < location
-            ? 0.5 * Math.exp((x - location) / scale)
-            : 1 - 0.5 * Math.exp(-(x - location) / scale);
+        const cumulative =
+            x < location
+                ? 0.5 * Math.exp((x - location) / scale)
+                : 1 - 0.5 * Math.exp(-(x - location) / scale);
         pdf.push(density);
         cdf.push(cumulative);
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars(xs, pdf, i),
             edges: [],
-            description: `At x = ${x.toFixed(3)}: density ${density.toFixed(5)}, CDF ${cumulative.toFixed(5)}.`,
+            description: `At x = ${x.toFixed(3)}: density exp(-|x - ${location}| / ${scale}) / (2 * ${scale}) = ${density.toFixed(5)}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: {
+                location,
+                scale,
+                points,
+                samples,
+                xs: xs.slice(0, i + 1),
+                pdf: [...pdf],
+                cdf: [...cdf],
+                sampleMean: 0,
+                sampleVariance: 0,
+                complete: false,
+            },
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeBars(xs, pdf, i),
+            edges: [],
+            description: `At x = ${x.toFixed(3)}: piecewise CDF ${x < location ? "0.5 exp((x-mu)/b)" : "1 - 0.5 exp(-(x-mu)/b)"} = ${cumulative.toFixed(5)}.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { location, scale, points, samples, xs: xs.slice(0, i + 1), pdf: [...pdf], cdf: [...cdf], sampleMean: 0, sampleVariance: 0, complete: false },
+            meta: {
+                location,
+                scale,
+                points,
+                samples,
+                xs: xs.slice(0, i + 1),
+                pdf: [...pdf],
+                cdf: [...cdf],
+                sampleMean: 0,
+                sampleVariance: 0,
+                complete: false,
+            },
         };
-        step += 1;
     }
 
     const uniform = makeUniform(seed);
     let sum = 0;
     let sumSquares = 0;
+    let firstDraw = 0;
     for (let i = 0; i < samples; i += 1) {
         const u = Math.min(1 - 1e-12, Math.max(1e-12, uniform()));
         const offset = u - 0.5;
         const value = location - scale * Math.sign(offset) * Math.log(1 - 2 * Math.abs(offset));
+        if (i === 0) firstDraw = value;
         sum += value;
         sumSquares += value * value;
     }
@@ -125,13 +177,64 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const sampleVariance = Math.max(0, sumSquares / samples - sampleMean * sampleMean);
 
     yield {
+        stepNumber: step++,
+        entities: makeBars(xs, pdf, -1),
+        edges: [],
+        description: `First draw: uniform u inverted through the CDF gives x = ${firstDraw.toFixed(4)}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            location,
+            scale,
+            points,
+            samples,
+            xs,
+            pdf,
+            cdf,
+            sampleMean: 0,
+            sampleVariance: 0,
+            complete: false,
+        },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(xs, pdf, -1),
+        edges: [],
+        description: `Accumulate draws: sample mean ${sampleMean.toFixed(4)}, sample variance ${sampleVariance.toFixed(5)}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            location,
+            scale,
+            points,
+            samples,
+            xs,
+            pdf,
+            cdf,
+            sampleMean,
+            sampleVariance,
+            complete: false,
+        },
+    };
+    yield {
         stepNumber: step,
         entities: makeBars(xs, pdf, -1),
         edges: [],
         description: `Drew ${samples} samples: mean ${sampleMean.toFixed(4)} (theory ${location.toFixed(4)}), variance ${sampleVariance.toFixed(5)} (theory ${(2 * scale * scale).toFixed(5)}).`,
         codeLineNumber: 5,
         layout: "array",
-        meta: { location, scale, points, samples, xs, pdf, cdf, sampleMean, sampleVariance, complete: true },
+        meta: {
+            location,
+            scale,
+            points,
+            samples,
+            xs,
+            pdf,
+            cdf,
+            sampleMean,
+            sampleVariance,
+            complete: true,
+        },
     };
 }
 

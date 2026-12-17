@@ -61,9 +61,11 @@ function makeCells(servers: Server[], leader: number, acknowledged: Set<number>)
 
 /** The Zab teaching simulation generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { servers?: Array<{ id: number; epoch: number }>; proposals?: string[] } | null
-    ) ?? {};
+    const task =
+        (input as {
+            servers?: Array<{ id: number; epoch: number }>;
+            proposals?: string[];
+        } | null) ?? {};
     const rawServers = Array.isArray(task.servers) ? task.servers : [];
     const servers: Server[] =
         rawServers.length > 0
@@ -74,9 +76,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                   { id: 2, epoch: 1 },
                   { id: 3, epoch: 1 },
               ];
-    const proposals = Array.isArray(task.proposals)
-        ? task.proposals.map(String)
-        : ["a", "b", "c"];
+    const proposals = Array.isArray(task.proposals) ? task.proposals.map(String) : ["a", "b", "c"];
     const quorum = Math.floor(servers.length / 2) + 1;
 
     // Zab picks the server with the greatest (epoch, id) pair as leader.
@@ -97,20 +97,52 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Starting Zab with ${servers.length} servers and ${proposals.length} proposal(s); quorum is ${quorum}.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 1, cols: servers.length, leader: -1, epoch: leaderEpoch, quorum, zxids: [], committed: 0 },
+        meta: {
+            rows: 1,
+            cols: servers.length,
+            leader: -1,
+            epoch: leaderEpoch,
+            quorum,
+            zxids: [],
+            committed: 0,
+        },
     };
     step += 1;
 
     yield {
-        stepNumber: step,
+        stepNumber: step++,
+        entities: makeCells(servers, -1, new Set()),
+        edges: [],
+        description: `Quorum is a strict majority of ${servers.length} servers: ${quorum}.`,
+        codeLineNumber: 0,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: servers.length,
+            leader: -1,
+            epoch: leaderEpoch,
+            quorum,
+            zxids: [],
+            committed: 0,
+        },
+    };
+    yield {
+        stepNumber: step++,
         entities: makeCells(servers, leader, new Set()),
         edges: [],
         description: `Epoch ${leaderEpoch}: server ${leader} has the greatest (epoch, id) pair and becomes leader.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "grid",
-        meta: { rows: 1, cols: servers.length, leader, epoch: leaderEpoch, quorum, zxids: [], committed: 0 },
+        meta: {
+            rows: 1,
+            cols: servers.length,
+            leader,
+            epoch: leaderEpoch,
+            quorum,
+            zxids: [],
+            committed: 0,
+        },
     };
-    step += 1;
 
     const zxids: number[] = [];
     let committed = 0;
@@ -118,6 +150,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const counter = i + 1;
         const zxid = leaderEpoch * 1000 + counter;
         zxids.push(zxid);
+        const proposalMeta = () => ({
+            rows: 1,
+            cols: servers.length,
+            leader,
+            epoch: leaderEpoch,
+            quorum,
+            zxids: [...zxids],
+            committed,
+            proposal: proposals[i],
+            zxid,
+        });
+        yield {
+            stepNumber: step++,
+            entities: makeCells(servers, leader, new Set([leader])),
+            edges: [],
+            description: `Proposal "${proposals[i]}" arrives at the leader.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: proposalMeta(),
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeCells(servers, leader, new Set([leader])),
+            edges: [],
+            description: `Assign zxid ${zxid} from epoch ${leaderEpoch} and counter ${counter}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: proposalMeta(),
+        };
 
         // The leader plus quorum-1 followers acknowledge before commit.
         const acks = new Set<number>([leader]);
@@ -129,28 +190,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 acks.add(server.id);
             }
         }
-        committed = i + 1;
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeCells(servers, leader, acks),
             edges: [],
-            description: `Proposal "${proposals[i]}" gets zxid ${zxid}; ${acks.size} acknowledgment(s) reach quorum ${quorum}, so it is delivered in order.`,
+            description: `${acks.size} acknowledgment(s) collected, reaching quorum ${quorum}.`,
             codeLineNumber: 4,
             layout: "grid",
-            meta: {
-                rows: 1,
-                cols: servers.length,
-                leader,
-                epoch: leaderEpoch,
-                quorum,
-                zxids: [...zxids],
-                committed,
-                proposal: proposals[i],
-                zxid,
-                acknowledgments: acks.size,
-            },
+            meta: { ...proposalMeta(), acknowledgments: acks.size },
         };
-        step += 1;
+        committed = i + 1;
+        yield {
+            stepNumber: step++,
+            entities: makeCells(servers, leader, acks),
+            edges: [],
+            description: `Deliver "${proposals[i]}" to every server in zxid order (committed prefix ${committed}).`,
+            codeLineNumber: 5,
+            layout: "grid",
+            meta: { ...proposalMeta(), acknowledgments: acks.size },
+        };
     }
 
     yield {

@@ -34,10 +34,7 @@ type RecoveryInput = {
     failed?: number;
 };
 
-function makeGrid(
-    logs: LogMessage[][],
-    states: Map<string, EntityState>,
-): VisualEntity[] {
+function makeGrid(logs: LogMessage[][], states: Map<string, EntityState>): VisualEntity[] {
     const entities: VisualEntity[] = [];
     logs.forEach((log, process) => {
         log.forEach((message, slot) => {
@@ -61,7 +58,8 @@ function makeGrid(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as RecoveryInput | null) ?? {};
-    const processes = typeof task.processes === "number" ? Math.max(1, Math.min(6, task.processes)) : 3;
+    const processes =
+        typeof task.processes === "number" ? Math.max(1, Math.min(6, task.processes)) : 3;
     const checkpointState: number[] = Array.isArray(task.checkpointState)
         ? [...task.checkpointState]
         : [10, 20, 30];
@@ -74,7 +72,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
               { id: 4, from: 0, to: 2, seq: 1, delta: 4 },
               { id: 5, from: 1, to: 2, seq: 2, delta: -1 },
           ];
-    const failed = typeof task.failed === "number" ? Math.max(0, Math.min(processes - 1, task.failed)) : 1;
+    const failed =
+        typeof task.failed === "number" ? Math.max(0, Math.min(processes - 1, task.failed)) : 1;
 
     const logs: LogMessage[][] = Array.from({ length: processes }, () => []);
     for (const message of messages) {
@@ -95,9 +94,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Process ${failed} crashed; restoring checkpoint value ${states[failed]} and replaying ${logs[failed]?.length ?? 0} logged message(s).`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { failed, states: [...states], replayed: 0, total: logs.reduce((sum, log) => sum + log.length, 0) },
+        meta: {
+            failed,
+            states: [...states],
+            replayed: 0,
+            total: logs.reduce((sum, log) => sum + log.length, 0),
+        },
     };
     step += 1;
+
+    yield {
+        stepNumber: step++,
+        entities: makeGrid(logs, visualStates),
+        edges: [],
+        description: `Group ${messages.length} logged message(s) by receiving process.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { failed, states: [...states], replayed: 0, total: messages.length },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeGrid(logs, visualStates),
+        edges: [],
+        description: "Sort each process log by sequence number, breaking ties by message id.",
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { failed, states: [...states], replayed: 0, total: messages.length },
+    };
 
     for (let p = 0; p < processes; p += 1) {
         const log = logs[p] ?? [];
@@ -107,29 +130,69 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             visualStates.set(id, "comparing");
             states[p] = (states[p] ?? 0) + message.delta;
             const replayed = logs.slice(0, p + 1).reduce((sum, l) => sum + l.length, 0) + slot + 1;
+            const frameMeta = {
+                failed,
+                states: [...states],
+                replayed,
+                current: id,
+                delta: message.delta,
+            };
 
             yield {
-                stepNumber: step,
+                stepNumber: step++,
                 entities: makeGrid(logs, visualStates),
                 edges: [],
-                description: `Process ${p} replays message ${message.id} (sequence ${message.seq}, delta ${message.delta}); state becomes ${states[p]}.`,
+                description: `Apply delta ${message.delta >= 0 ? "+" : ""}${message.delta} to process ${p}: state becomes ${states[p]}.`,
+                codeLineNumber: 4,
+                layout: "grid",
+                meta: frameMeta,
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeGrid(logs, visualStates),
+                edges: [],
+                description:
+                    p === failed
+                        ? `Replay message ${message.id} (sequence ${message.seq}) from the failed process log.`
+                        : `Mark message ${message.id} as replayed for process ${p}.`,
                 codeLineNumber: p === failed ? 3 : 5,
                 layout: "grid",
-                meta: { failed, states: [...states], replayed, current: id, delta: message.delta },
+                meta: frameMeta,
             };
-            step += 1;
             visualStates.set(id, p === failed ? "sorted" : "visited");
         }
     }
 
+    const deltaSum = messages
+        .filter((message) => message.to === failed)
+        .reduce((sum, message) => sum + message.delta, 0);
+    yield {
+        stepNumber: step++,
+        entities: makeGrid(logs, visualStates),
+        edges: [],
+        description: `Verify: checkpoint ${checkpointState[failed] ?? 0} plus log deltas ${deltaSum >= 0 ? "+" : ""}${deltaSum} equals ${states[failed]}.`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: {
+            failed,
+            states: [...states],
+            replayed: messages.length,
+            expected: (checkpointState[failed] ?? 0) + deltaSum,
+        },
+    };
     yield {
         stepNumber: step,
         entities: makeGrid(logs, visualStates),
         edges: [],
-        description: `Recovery complete: process ${failed} reconstructed state ${states[failed]} from its checkpoint and log.`,
-        codeLineNumber: 6,
+        description: `Done: process ${failed} reconstructed state ${states[failed]} from its checkpoint and log.`,
+        codeLineNumber: 7,
         layout: "grid",
-        meta: { failed, states: [...states], replayed: logs.reduce((sum, log) => sum + log.length, 0), recovered: states[failed] },
+        meta: {
+            failed,
+            states: [...states],
+            replayed: logs.reduce((sum, log) => sum + log.length, 0),
+            recovered: states[failed],
+        },
     };
 }
 

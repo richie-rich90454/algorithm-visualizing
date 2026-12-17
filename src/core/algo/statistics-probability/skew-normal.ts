@@ -33,7 +33,12 @@ function erf(x: number): number {
     const sign = x < 0 ? -1 : 1;
     const ax = Math.abs(x);
     const t = 1 / (1 + 0.3275911 * ax);
-    const y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-ax * ax);
+    const y =
+        1 -
+        ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t +
+            0.254829592) *
+            t *
+            Math.exp(-ax * ax);
     return sign * y;
 }
 
@@ -57,13 +62,24 @@ function makeBars(values: number[], current: number, done: boolean): VisualEntit
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { xi?: number; omega?: number; alpha?: number; points?: number; zRange?: number } | null) ?? {};
+    const task =
+        (input as {
+            xi?: number;
+            omega?: number;
+            alpha?: number;
+            points?: number;
+            zRange?: number;
+        } | null) ?? {};
     const xi = typeof task.xi === "number" ? task.xi : 0;
     const omega = typeof task.omega === "number" && task.omega > 0 ? task.omega : 1;
     const alpha = typeof task.alpha === "number" ? task.alpha : 5;
-    const points = typeof task.points === "number" ? Math.max(5, Math.min(400, Math.floor(task.points))) : 80;
+    const points =
+        typeof task.points === "number" ? Math.max(5, Math.min(400, Math.floor(task.points))) : 80;
     const zRange = typeof task.zRange === "number" && task.zRange > 0 ? task.zRange : 6;
-    const xs = Array.from({ length: points + 1 }, (_, i) => xi + omega * (-zRange + (2 * zRange * i) / points));
+    const xs = Array.from(
+        { length: points + 1 },
+        (_, i) => xi + omega * (-zRange + (2 * zRange * i) / points),
+    );
 
     const phi = (z: number): number => Math.exp(-(z * z) / 2) / Math.sqrt(2 * Math.PI);
     const pdfAt = (x: number): number => {
@@ -85,28 +101,99 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Evaluating the skew normal density with shape ${alpha}, location ${xi}, and scale ${omega}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { xi, omega, alpha, points, xs, pdf: [], cdf: [], quantiles: [], mean, variance, delta, complete: false },
+        meta: {
+            xi,
+            omega,
+            alpha,
+            points,
+            xs,
+            pdf: [],
+            cdf: [],
+            quantiles: [],
+            mean,
+            variance,
+            delta,
+            complete: false,
+        },
     };
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(new Array<number>(points + 1).fill(0), -1, false),
+        edges: [],
+        description: `Grid of ${points + 1} points from ${(xi - zRange * omega).toFixed(2)} to ${(xi + zRange * omega).toFixed(2)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            xi,
+            omega,
+            alpha,
+            points,
+            xs,
+            pdf: [],
+            cdf: [],
+            quantiles: [],
+            mean,
+            variance,
+            delta,
+            complete: false,
+        },
+    };
 
     for (let i = 0; i < xs.length; i += 1) {
         const x = xs[i] as number;
+        const z = (x - xi) / omega;
         const density = pdfAt(x);
-        if (i > 0) {
-            area += ((pdf[i - 1] as number + density) / 2) * (x - (xs[i - 1] as number));
-        }
         pdf.push(density);
-        cdf.push(area);
+        const meta = {
+            xi,
+            omega,
+            alpha,
+            points,
+            xs,
+            pdf: [...pdf],
+            cdf: [...cdf],
+            quantiles: [],
+            mean,
+            variance,
+            delta,
+            complete: false,
+        };
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars([...pdf, ...new Array<number>(points - i).fill(0)], i, false),
             edges: [],
-            description: `At x = ${x.toFixed(3)}: density ${density.toFixed(5)}, cumulative ${area.toFixed(5)}.`,
+            description: `At x = ${x.toFixed(3)}: z = ${z.toFixed(3)}, density 2 phi(z) Phi(alpha z) / omega = ${density.toFixed(5)}.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { xi, omega, alpha, points, xs, pdf: [...pdf], cdf: [...cdf], quantiles: [], mean, variance, delta, complete: false },
+            meta,
         };
-        step += 1;
+        if (i > 0) {
+            area += (((pdf[i - 1] as number) + density) / 2) * (x - (xs[i - 1] as number));
+        }
+        cdf.push(area);
+        yield {
+            stepNumber: step++,
+            entities: makeBars([...pdf, ...new Array<number>(points - i).fill(0)], i, false),
+            edges: [],
+            description: `Trapezoid area so far ${area.toFixed(5)}; the cumulative curve is normalized at the end.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                xi,
+                omega,
+                alpha,
+                points,
+                xs,
+                pdf: [...pdf],
+                cdf: [...cdf],
+                quantiles: [],
+                mean,
+                variance,
+                delta,
+                complete: false,
+            },
+        };
     }
 
     const total = area || 1;
@@ -125,13 +212,48 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const quantiles = [0.1, 0.5, 0.9].map(quantile);
 
     yield {
+        stepNumber: step++,
+        entities: makeBars(pdf, points + 1, true),
+        edges: [],
+        description: `Invert the normalized cumulative at 0.1, 0.5, 0.9: ${quantiles.map((q) => q.toFixed(3)).join(", ")}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            xi,
+            omega,
+            alpha,
+            points,
+            xs,
+            pdf,
+            cdf: normalized,
+            quantiles,
+            mean,
+            variance,
+            delta,
+            complete: false,
+        },
+    };
+    yield {
         stepNumber: step,
         entities: makeBars(pdf, points + 1, true),
         edges: [],
-        description: `Skew normal curve complete: mean ${mean.toFixed(4)}, variance ${variance.toFixed(4)}, median ${quantiles[1]?.toFixed(4)}.`,
+        description: `Done: delta ${delta.toFixed(4)}, mean ${mean.toFixed(4)}, variance ${variance.toFixed(4)}, median ${quantiles[1]?.toFixed(4)}.`,
         codeLineNumber: 5,
         layout: "array",
-        meta: { xi, omega, alpha, points, xs, pdf, cdf: normalized, quantiles, mean, variance, delta, complete: true },
+        meta: {
+            xi,
+            omega,
+            alpha,
+            points,
+            xs,
+            pdf,
+            cdf: normalized,
+            quantiles,
+            mean,
+            variance,
+            delta,
+            complete: true,
+        },
     };
 }
 

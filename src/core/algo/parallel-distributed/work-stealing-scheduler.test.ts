@@ -33,7 +33,9 @@ describe("Work-stealing scheduler", () => {
             const result = simulateWorkStealing(sizes, 4, seed);
             expect(result.complete).toBe(true);
             expect(result.executions.length).toBe(sizes.length);
-            const tasks = result.executions.map((execution) => execution.task).sort((a, b) => a - b);
+            const tasks = result.executions
+                .map((execution) => execution.task)
+                .sort((a, b) => a - b);
             expect(tasks).toEqual(sizes.map((_, id) => id));
         }
     });

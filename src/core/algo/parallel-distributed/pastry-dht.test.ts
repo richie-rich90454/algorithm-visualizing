@@ -43,7 +43,8 @@ function checkFrames(frames: VisualFrame[]): void {
         expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);
         expect(frame.codeLineNumber).toBeLessThan(mod.pseudocode?.length ?? 0);
         const ids = new Set(frame.entities.map((e) => e.id));
-        for (const e of frame.entities) expect(Number.isFinite(e.x) && Number.isFinite(e.y)).toBe(true);
+        for (const e of frame.entities)
+            expect(Number.isFinite(e.x) && Number.isFinite(e.y)).toBe(true);
         for (const edge of frame.edges) {
             expect(ids.has(edge.sourceId)).toBe(true);
             expect(ids.has(edge.targetId)).toBe(true);
@@ -58,9 +59,15 @@ describe("PastryDht", () => {
             { nodes: (mod.defaultInput as { nodes: number[] }).nodes, key: 100, start: 3 },
         ];
         for (let t = 0; t < 12; t += 1) {
-            const nodes = Array.from(new Set(Array.from({ length: 10 }, () => Math.floor(rand() * SPACE)))).sort((a, b) => a - b);
+            const nodes = Array.from(
+                new Set(Array.from({ length: 10 }, () => Math.floor(rand() * SPACE))),
+            ).sort((a, b) => a - b);
             if (nodes.length < 2) continue;
-            cases.push({ nodes, key: Math.floor(rand() * SPACE), start: nodes[Math.floor(rand() * nodes.length)]! });
+            cases.push({
+                nodes,
+                key: Math.floor(rand() * SPACE),
+                start: nodes[Math.floor(rand() * nodes.length)]!,
+            });
         }
         for (const c of cases) {
             const frames = [...mod.run(c)];

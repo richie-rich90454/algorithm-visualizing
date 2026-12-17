@@ -12,7 +12,9 @@ function bruteError(points: number[][], i: number, neighbors: number[], w: numbe
     let error = 0;
     const dim = (points[i] as number[]).length;
     for (let d = 0; d < dim; d += 1) {
-        const reconstructed = w * (points[neighbors[0] as number]?.[d] as number) + other * (points[neighbors[1] as number]?.[d] as number);
+        const reconstructed =
+            w * (points[neighbors[0] as number]?.[d] as number) +
+            other * (points[neighbors[1] as number]?.[d] as number);
         error += ((points[i]?.[d] as number) - reconstructed) ** 2;
     }
     return Math.sqrt(error);
@@ -35,7 +37,11 @@ function checkFrames(frames: VisualFrame[], n: number): void {
 describe("Locally Linear Embedding", () => {
     it("reconstructs collinear points exactly with normalized weights", () => {
         const points = [
-            [0, 0], [1, 0], [2, 0], [3, 0], [4, 0],
+            [0, 0],
+            [1, 0],
+            [2, 0],
+            [3, 0],
+            [4, 0],
         ];
         const frames = [...mod.run({ points, k: 2 })];
         checkFrames(frames, points.length);
@@ -50,7 +56,12 @@ describe("Locally Linear Embedding", () => {
 
     it("matches a brute-force optimum of the reconstruction weights", () => {
         const points = [
-            [0, 0], [1, 0.1], [2, -0.2], [3, 0.4], [4, 0.1], [5, 0.3],
+            [0, 0],
+            [1, 0.1],
+            [2, -0.2],
+            [3, 0.4],
+            [4, 0.1],
+            [5, 0.3],
         ];
         const final = [...mod.run({ points, k: 2 })].at(-1);
         const errors = final?.meta["errors"] as number[];

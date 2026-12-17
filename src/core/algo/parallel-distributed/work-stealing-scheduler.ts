@@ -75,9 +75,15 @@ export function simulateWorkStealing(
 ): WorkStealingResult {
     const p = Math.max(1, Math.floor(workerCount));
     const sizes = taskSizes.length > 0 ? [...taskSizes] : [3, 2, 4, 1, 5, 2, 3, 1];
-    const tasks = new Map<number, Task>(sizes.map((size, id) => [id, { id, size: Math.max(1, Math.floor(size)) }]));
+    const tasks = new Map<number, Task>(
+        sizes.map((size, id) => [id, { id, size: Math.max(1, Math.floor(size)) }]),
+    );
     const totalWork = [...tasks.values()].reduce((sum, task) => sum + task.size, 0);
-    const workers: WorkerState[] = Array.from({ length: p }, () => ({ deque: [], current: null, remaining: 0 }));
+    const workers: WorkerState[] = Array.from({ length: p }, () => ({
+        deque: [],
+        current: null,
+        remaining: 0,
+    }));
     sizes.forEach((_, id) => workers[0]?.deque.push(id));
 
     const executions: Execution[] = [];
@@ -142,7 +148,9 @@ export function simulateWorkStealing(
         }
 
         tick += 1;
-        const anyLeft = workers.some((worker) => worker.current !== null || worker.deque.length > 0);
+        const anyLeft = workers.some(
+            (worker) => worker.current !== null || worker.deque.length > 0,
+        );
         if (!anyLeft) {
             break;
         }
@@ -153,7 +161,9 @@ export function simulateWorkStealing(
             execution.end = tick;
         }
     }
-    const complete = executions.length === sizes.length && new Set(executions.map((execution) => execution.task)).size === sizes.length;
+    const complete =
+        executions.length === sizes.length &&
+        new Set(executions.map((execution) => execution.task)).size === sizes.length;
     return { workers: p, ticks: tick, executions, steals, complete, totalWork };
 }
 
@@ -183,7 +193,12 @@ function makeNodes(
             y: 0,
             width: 0,
             height: 0,
-            metadata: { role: "worker", index, queue: queue.join(","), busy: active.get(index) ?? false },
+            metadata: {
+                role: "worker",
+                index,
+                queue: queue.join(","),
+                busy: active.get(index) ?? false,
+            },
         };
     });
 }
@@ -191,8 +206,12 @@ function makeNodes(
 /** The work-stealing generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { tasks?: number[]; workers?: number; seed?: number } | null) ?? {};
-    const tasks = Array.isArray(task.tasks) && task.tasks.length > 0 ? [...task.tasks] : [3, 2, 4, 1, 5, 2, 3, 1];
-    const workerCount = typeof task.workers === "number" ? Math.max(1, Math.floor(task.workers)) : 4;
+    const tasks =
+        Array.isArray(task.tasks) && task.tasks.length > 0
+            ? [...task.tasks]
+            : [3, 2, 4, 1, 5, 2, 3, 1];
+    const workerCount =
+        typeof task.workers === "number" ? Math.max(1, Math.floor(task.workers)) : 4;
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 7;
     const result = simulateWorkStealing(tasks, workerCount, seed);
     const stealCount = result.steals.length;
@@ -200,21 +219,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     yield {
         stepNumber: step++,
-        entities: makeNodes(workerCount, [tasks.map((_, index) => index), ...Array.from({ length: workerCount - 1 }, () => [])], new Map(), null),
+        entities: makeNodes(
+            workerCount,
+            [tasks.map((_, index) => index), ...Array.from({ length: workerCount - 1 }, () => [])],
+            new Map(),
+            null,
+        ),
         edges: [],
         description: `Work-stealing with ${workerCount} workers and ${tasks.length} tasks (total work ${result.totalWork}); all work starts on worker 0.`,
         codeLineNumber: 0,
         layout: "graph",
-        meta: { workers: workerCount, tasks: tasks.length, ticks: 0, steals: 0, makespan: 0, complete: false },
+        meta: {
+            workers: workerCount,
+            tasks: tasks.length,
+            ticks: 0,
+            steals: 0,
+            makespan: 0,
+            complete: false,
+        },
     };
 
     const deques: number[][] = Array.from({ length: workerCount }, () => []);
     tasks.forEach((_, index) => deques[0]?.push(index));
     const active = new Map<number, boolean>();
 
+    let ownDetailed = false;
+    let stealDetailed = false;
     for (const execution of result.executions) {
         active.set(execution.worker, true);
-        const steal = execution.stolen ? result.steals.find((event) => event.task === execution.task) : undefined;
+        const steal = execution.stolen
+            ? result.steals.find((event) => event.task === execution.task)
+            : undefined;
         if (steal) {
             const victimQueue = deques[steal.victim] ?? [];
             const index = victimQueue.indexOf(execution.task);
@@ -229,34 +264,95 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         const stealPair: [number, number] | null = steal ? [steal.thief, steal.victim] : null;
+        const meta = {
+            workers: workerCount,
+            tasks: tasks.length,
+            ticks: 0,
+            steals: stealCount,
+            task: execution.task,
+            worker: execution.worker,
+            makespan: result.ticks,
+            complete: false,
+        };
+        if (!execution.stolen && !ownDetailed) {
+            ownDetailed = true;
+            yield {
+                stepNumber: step++,
+                entities: makeNodes(workerCount, deques, active, null),
+                edges: [],
+                description: `Worker ${execution.worker} pops task ${execution.task} from the bottom of its own deque.`,
+                codeLineNumber: 1,
+                layout: "graph",
+                meta,
+            };
+        }
+        if (execution.stolen && !stealDetailed) {
+            stealDetailed = true;
+            yield {
+                stepNumber: step++,
+                entities: makeNodes(workerCount, deques, active, stealPair),
+                edges: [],
+                description: `Worker ${execution.worker} is idle and picks victim ${steal?.victim}, whose deque is nonempty.`,
+                codeLineNumber: 3,
+                layout: "graph",
+                meta,
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeNodes(workerCount, deques, active, stealPair),
+                edges: [],
+                description: `Steal task ${execution.task} from the top of worker ${steal?.victim}'s deque.`,
+                codeLineNumber: 4,
+                layout: "graph",
+                meta,
+            };
+        }
         yield {
             stepNumber: step++,
             entities: makeNodes(workerCount, deques, active, stealPair),
             edges: stealPair
-                ? [{
-                    id: `steal-${execution.task}`,
-                    sourceId: `worker-${stealPair[0]}`,
-                    targetId: `worker-${stealPair[1]}`,
-                    label: "steal",
-                    state: "active",
-                    directed: true,
-                }]
+                ? [
+                      {
+                          id: `steal-${execution.task}`,
+                          sourceId: `worker-${stealPair[0]}`,
+                          targetId: `worker-${stealPair[1]}`,
+                          label: "steal",
+                          state: "active",
+                          directed: true,
+                      },
+                  ]
                 : [],
             description: execution.stolen
-                ? `Worker ${execution.worker} steals task ${execution.task} from the top of worker ${steal?.victim}'s deque.`
-                : `Worker ${execution.worker} pops task ${execution.task} from the bottom of its own deque.`,
-            codeLineNumber: execution.stolen ? 4 : 2,
+                ? `Record the steal and execute task ${execution.task} on worker ${execution.worker}.`
+                : `Execute task ${execution.task} for its full size on worker ${execution.worker}.`,
+            codeLineNumber: execution.stolen ? 5 : 2,
             layout: "graph",
-            meta: { workers: workerCount, tasks: tasks.length, ticks: 0, steals: stealCount, task: execution.task, worker: execution.worker, makespan: result.ticks, complete: false },
+            meta,
         };
         active.set(execution.worker, false);
     }
 
     yield {
+        stepNumber: step++,
+        entities: makeNodes(workerCount, deques, new Map(), null),
+        edges: [],
+        description: "Repeat until no deque and no worker holds a task.",
+        codeLineNumber: 6,
+        layout: "graph",
+        meta: {
+            workers: workerCount,
+            tasks: tasks.length,
+            steals: stealCount,
+            makespan: result.ticks,
+            complete: result.complete,
+            totalWork: result.totalWork,
+        },
+    };
+    yield {
         stepNumber: step,
         entities: makeNodes(workerCount, deques, new Map(), null),
         edges: [],
-        description: `Completed ${tasks.length} task(s) in ${result.ticks} tick(s) with ${stealCount} steal(s); makespan ${result.ticks}.`,
+        description: `Done: completed ${tasks.length} task(s) in ${result.ticks} tick(s) with ${stealCount} steal(s); makespan ${result.ticks}.`,
         codeLineNumber: 7,
         layout: "graph",
         meta: {
@@ -266,7 +362,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             makespan: result.ticks,
             complete: result.complete,
             totalWork: result.totalWork,
-            stealEvents: result.steals.map((event) => `${event.thief}->${event.victim}:${event.task}@${event.tick}`),
+            stealEvents: result.steals.map(
+                (event) => `${event.thief}->${event.victim}:${event.task}@${event.tick}`,
+            ),
             note: "teaching model: discrete-event deque simulation, not real threads",
         },
     };

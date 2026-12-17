@@ -30,7 +30,7 @@ import type { AlgorithmModule, VisualEntity, VisualFrame } from "@/types";
 function makeRng(seed: number): () => number {
     let a = seed >>> 0;
     return () => {
-        a = (a + 0x6D2B79F5) >>> 0;
+        a = (a + 0x6d2b79f5) >>> 0;
         let t = Math.imul(a ^ (a >>> 15), 1 | a);
         t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
         return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
@@ -64,8 +64,10 @@ function makeEntities(pairs: Pair[], current: number): VisualEntity[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { seed?: number; samples?: number } | null) ?? {};
     const seed = typeof task.seed === "number" ? task.seed : 12345;
-    const samples = typeof task.samples === "number"
-        ? Math.max(2, Math.min(20000, Math.floor(task.samples))) : 400;
+    const samples =
+        typeof task.samples === "number"
+            ? Math.max(2, Math.min(20000, Math.floor(task.samples)))
+            : 400;
     const rng = makeRng(seed);
     const pairs: Pair[] = [];
     const normals: number[] = [];
@@ -81,6 +83,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     let step = 1;
     let attempts = 0;
+    let firstAcceptance = false;
     while (normals.length < samples && attempts < samples * 100) {
         const u0 = rng();
         const u1 = rng();
@@ -88,16 +91,86 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const v1 = 2 * u1 - 1;
         const s = v0 * v0 + v1 * v1;
         const accepted = s > 0 && s < 1;
+        let factor = 0;
+        const first = pairs.length === 0;
+        if (first) {
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(pairs, -1),
+                edges: [],
+                description: `Draw uniforms and map to the square: v0 = ${v0.toFixed(4)}, v1 = ${v1.toFixed(4)}.`,
+                codeLineNumber: 1,
+                layout: "point",
+                meta: { seed, samples, pairs: [], mean: 0, variance: 0, count: 0, complete: false },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(pairs, -1),
+                edges: [],
+                description: `Radius squared s = v0^2 + v1^2 = ${s.toFixed(4)}.`,
+                codeLineNumber: 2,
+                layout: "point",
+                meta: { seed, samples, pairs: [], mean: 0, variance: 0, count: 0, complete: false },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(pairs, -1),
+                edges: [],
+                description: accepted
+                    ? "s lies strictly between zero and one, so keep the point."
+                    : "s is outside the unit disk, so reject it and start over.",
+                codeLineNumber: 3,
+                layout: "point",
+                meta: { seed, samples, pairs: [], mean: 0, variance: 0, count: 0, complete: false },
+            };
+        }
         let z0 = 0;
         let z1 = 0;
         if (accepted) {
-            const factor = Math.sqrt((-2 * Math.log(s)) / s);
+            factor = Math.sqrt((-2 * Math.log(s)) / s);
             z0 = v0 * factor;
             z1 = v1 * factor;
             normals.push(z0, z1);
         }
         pairs.push({ v0, v1, s, z0, z1, accepted });
         attempts += 1;
+        if (accepted && !firstAcceptance) {
+            firstAcceptance = true;
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(pairs, pairs.length - 1),
+                edges: [],
+                description: `Scale factor sqrt(-2 log s / s) = ${factor.toFixed(4)}.`,
+                codeLineNumber: 4,
+                layout: "point",
+                meta: {
+                    seed,
+                    samples,
+                    pairs: pairs.map((p) => [p.v0, p.v1, p.s, p.z0, p.z1, p.accepted ? 1 : 0]),
+                    mean: 0,
+                    variance: 0,
+                    count: normals.length,
+                    complete: false,
+                },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(pairs, pairs.length - 1),
+                edges: [],
+                description: `Emit z0 = ${z0.toFixed(3)}, z1 = ${z1.toFixed(3)}.`,
+                codeLineNumber: 5,
+                layout: "point",
+                meta: {
+                    seed,
+                    samples,
+                    pairs: pairs.map((p) => [p.v0, p.v1, p.s, p.z0, p.z1, p.accepted ? 1 : 0]),
+                    mean: 0,
+                    variance: 0,
+                    count: normals.length,
+                    complete: false,
+                },
+            };
+        }
         if (pairs.length % 8 === 0 || normals.length >= samples) {
             yield {
                 stepNumber: step,
@@ -109,8 +182,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 codeLineNumber: accepted ? 4 : 2,
                 layout: "point",
                 meta: {
-                    seed, samples, pairs: pairs.map((p) => [p.v0, p.v1, p.s, p.z0, p.z1, p.accepted ? 1 : 0]),
-                    mean: 0, variance: 0, count: normals.length, complete: false,
+                    seed,
+                    samples,
+                    pairs: pairs.map((p) => [p.v0, p.v1, p.s, p.z0, p.z1, p.accepted ? 1 : 0]),
+                    mean: 0,
+                    variance: 0,
+                    count: normals.length,
+                    complete: false,
                 },
             };
             step += 1;
@@ -128,7 +206,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         codeLineNumber: 6,
         layout: "point",
         meta: {
-            seed, samples, attempts, count, mean, variance,
+            seed,
+            samples,
+            attempts,
+            count,
+            mean,
+            variance,
             pairs: pairs.map((p) => [p.v0, p.v1, p.s, p.z0, p.z1, p.accepted ? 1 : 0]),
             complete: true,
         },

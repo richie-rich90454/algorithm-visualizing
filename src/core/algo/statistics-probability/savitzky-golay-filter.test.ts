@@ -20,7 +20,11 @@ function checkFrames(frames: VisualFrame[]): void {
 
 describe("Savitzky-Golay Filter", () => {
     it("reproduces every polynomial up to the fit order exactly", () => {
-        for (const input of [{ window: 7, order: 3 }, { window: 9, order: 4 }, { window: 5, order: 2 }]) {
+        for (const input of [
+            { window: 7, order: 3 },
+            { window: 9, order: 4 },
+            { window: 5, order: 2 },
+        ]) {
             const frames = [...mod.run(input)];
             checkFrames(frames);
             const final = frames[frames.length - 1]!.meta;

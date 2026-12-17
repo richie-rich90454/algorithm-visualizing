@@ -60,12 +60,14 @@ describe("Zero-Inflated Poisson Distribution", () => {
         for (let i = 0; i < pmf.length; i += 1) {
             total += pmf[i] as number;
             expect(cdf[i] as number).toBeCloseTo(total, 10);
-            expect(cdf[i] as number).toBeGreaterThanOrEqual(cdf[i - 1] === undefined ? 0 : (cdf[i - 1] as number));
+            expect(cdf[i] as number).toBeGreaterThanOrEqual(
+                cdf[i - 1] === undefined ? 0 : (cdf[i - 1] as number),
+            );
         }
         expect(total).toBeCloseTo(1, 10);
         expect(final?.meta["theoryMean"]).toBeCloseTo(0.6 * 3, 10);
         expect(final?.meta["theoryVariance"]).toBeCloseTo(0.6 * 3 * (1 + 0.4 * 3), 10);
-        expect((pmf[0] as number)).toBeGreaterThan(referencePmf(1, 0.4, 3));
+        expect(pmf[0] as number).toBeGreaterThan(referencePmf(1, 0.4, 3));
     });
 
     it("terminates cleanly", () => {

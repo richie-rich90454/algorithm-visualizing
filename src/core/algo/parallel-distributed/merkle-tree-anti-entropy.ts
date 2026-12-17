@@ -62,7 +62,12 @@ function buildTree(values: string[]): TreeNode[] {
             const leftHash = nodes[left]?.hash ?? 0;
             const rightHash = nodes[right]?.hash ?? 0;
             const nodeIndex = nodes.length;
-            nodes.push({ hash: hash(`${leftHash}:${rightHash}`), left, right: hasRight ? right : null, leaf: null });
+            nodes.push({
+                hash: hash(`${leftHash}:${rightHash}`),
+                left,
+                right: hasRight ? right : null,
+                leaf: null,
+            });
             nextLevel.push(nodeIndex);
         }
         level = nextLevel;
@@ -112,7 +117,13 @@ function makeEntities(
             y: -level,
             width: 0,
             height: 0,
-            metadata: { kind: leaf !== null ? "leaf" : "internal", leaf: leaf ?? -1, hashA: nodeA.hash, hashB: nodesB[index]?.hash ?? 0, parentId: findParent(index, nodesA, root) },
+            metadata: {
+                kind: leaf !== null ? "leaf" : "internal",
+                leaf: leaf ?? -1,
+                hashA: nodeA.hash,
+                hashB: nodesB[index]?.hash ?? 0,
+                parentId: findParent(index, nodesA, root),
+            },
         };
     });
 }
@@ -146,7 +157,8 @@ function findParent(index: number, nodes: TreeNode[], root: number): number {
 
 /** The Merkle anti-entropy generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { keys?: string[]; replicaA?: string[]; replicaB?: string[] } | null) ?? {};
+    const task =
+        (input as { keys?: string[]; replicaA?: string[]; replicaB?: string[] } | null) ?? {};
     const keys: string[] = Array.isArray(task.keys) ? task.keys.map(String) : ["a", "b", "c", "d"];
     const replicaA: string[] = Array.isArray(task.replicaA)
         ? task.replicaA.map(String)
@@ -181,9 +193,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Two replicas built Merkle trees over ${keys.length} key slots; the root hashes are ready to compare.`,
         codeLineNumber: 0,
         layout: "tree",
-        meta: { keys, rootA: nodesA[root]?.hash ?? 0, rootB: nodesB[root]?.hash ?? 0, compared: 0, differingLeaves: [] },
+        meta: {
+            keys,
+            rootA: nodesA[root]?.hash ?? 0,
+            rootB: nodesB[root]?.hash ?? 0,
+            compared: 0,
+            differingLeaves: [],
+        },
     };
     step += 1;
+
+    yield {
+        stepNumber: step++,
+        entities: makeEntities(nodesA, nodesB, root, states, null, keys),
+        edges: [],
+        description: `Compare the two root hashes: 0x${(nodesA[root]?.hash ?? 0).toString(16)} versus 0x${(nodesB[root]?.hash ?? 0).toString(16)}.`,
+        codeLineNumber: 1,
+        layout: "tree",
+        meta: {
+            keys,
+            rootA: nodesA[root]?.hash ?? 0,
+            rootB: nodesB[root]?.hash ?? 0,
+            compared: 0,
+            differingLeaves: [],
+        },
+    };
 
     let differing: number[] = [];
     for (const index of order) {
@@ -194,26 +228,56 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (!match && nodeA.leaf !== null) {
             differing.push(nodeA.leaf);
         }
-        yield {
-            stepNumber: step,
-            entities: makeEntities(nodesA, nodesB, root, states, nodeA.leaf, keys),
-            edges: [],
-            description: match
-                ? `Node ${index}: hashes match (0x${(nodeA.hash >>> 0).toString(16)}), so this whole subtree is identical.`
-                : `Node ${index}: hashes differ, so descend into its children to locate the change.`,
-            codeLineNumber: 2,
-            layout: "tree",
-            meta: {
-                keys,
-                rootA: nodesA[root]?.hash ?? 0,
-                rootB: nodesB[root]?.hash ?? 0,
-                compared: step,
-                differingLeaves: [...differing],
-                nodeIndex: index,
-                match,
-            },
+        const frameMeta = {
+            keys,
+            rootA: nodesA[root]?.hash ?? 0,
+            rootB: nodesB[root]?.hash ?? 0,
+            compared: step,
+            differingLeaves: [...differing],
+            nodeIndex: index,
+            match,
         };
-        step += 1;
+        const entities = makeEntities(nodesA, nodesB, root, states, nodeA.leaf, keys);
+        if (match) {
+            yield {
+                stepNumber: step++,
+                entities,
+                edges: [],
+                description: `Node ${index}: hashes match (0x${(nodeA.hash >>> 0).toString(16)}), so this whole subtree is identical.`,
+                codeLineNumber: 2,
+                layout: "tree",
+                meta: frameMeta,
+            };
+        } else if (nodeA.leaf !== null) {
+            yield {
+                stepNumber: step++,
+                entities,
+                edges: [],
+                description: `Leaf ${nodeA.leaf} differs, so collect key ${keys[nodeA.leaf] ?? ""} for repair.`,
+                codeLineNumber: 5,
+                layout: "tree",
+                meta: frameMeta,
+            };
+        } else {
+            yield {
+                stepNumber: step++,
+                entities,
+                edges: [],
+                description: `Node ${index}: hashes differ, so compare each pair of children.`,
+                codeLineNumber: 3,
+                layout: "tree",
+                meta: frameMeta,
+            };
+            yield {
+                stepNumber: step++,
+                entities,
+                edges: [],
+                description: `Recurse into the child pair under node ${index} whose hashes differ.`,
+                codeLineNumber: 4,
+                layout: "tree",
+                meta: frameMeta,
+            };
+        }
     }
 
     differing = [...new Set(differing)].sort((a, b) => a - b);
@@ -266,7 +330,11 @@ const module: AlgorithmModule = {
     name: "Merkle Tree Anti-Entropy",
     category: "parallel-distributed",
     complexity: { time: "O(n + d * n)", space: "O(n)" },
-    defaultInput: { keys: ["a", "b", "c", "d"], replicaA: ["1", "2", "3", "4"], replicaB: ["1", "9", "3", "4"] },
+    defaultInput: {
+        keys: ["a", "b", "c", "d"],
+        replicaA: ["1", "2", "3", "4"],
+        replicaB: ["1", "9", "3", "4"],
+    },
     visualType: "tree",
     run,
     pseudocode: [

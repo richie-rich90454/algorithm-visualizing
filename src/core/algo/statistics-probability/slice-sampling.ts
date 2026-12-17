@@ -30,7 +30,7 @@
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
 function lcg(seed: number): () => number {
-    let state = (seed >>> 0) || 1;
+    let state = seed >>> 0 || 1;
     return () => {
         state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
         return state / 4294967296;
@@ -63,13 +63,14 @@ function makeBars(values: number[], active: number, done: boolean): VisualEntity
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        mean?: number;
-        sigma?: number;
-        width?: number;
-        iterations?: number;
-        seed?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            mean?: number;
+            sigma?: number;
+            width?: number;
+            iterations?: number;
+            seed?: number;
+        } | null) ?? {};
     const mean = typeof task.mean === "number" ? task.mean : 0;
     const sigma = typeof task.sigma === "number" && task.sigma > 0 ? task.sigma : 1;
     const width = typeof task.width === "number" && task.width > 0 ? task.width : 2;
@@ -85,9 +86,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const meta = (iteration: number, accepted: number) => {
         const n = chain.length;
         const sampleMean = n > 0 ? chain.reduce((sum, x) => sum + x, 0) / n : 0;
-        const sampleVar = n > 1
-            ? chain.reduce((sum, x) => sum + (x - sampleMean) ** 2, 0) / (n - 1)
-            : 0;
+        const sampleVar =
+            n > 1 ? chain.reduce((sum, x) => sum + (x - sampleMean) ** 2, 0) / (n - 1) : 0;
         return {
             iterations,
             iteration,
@@ -128,12 +128,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let lower = current - leftShift;
         let upper = current + rightShift;
         let guard = 0;
-        while (lower > current - 8 * width && target(lower, mean, sigma) >= sliceLevel && guard < 64) {
+        while (
+            lower > current - 8 * width &&
+            target(lower, mean, sigma) >= sliceLevel &&
+            guard < 64
+        ) {
             lower -= width;
             guard += 1;
         }
         guard = 0;
-        while (upper < current + 8 * width && target(upper, mean, sigma) >= sliceLevel && guard < 64) {
+        while (
+            upper < current + 8 * width &&
+            target(upper, mean, sigma) >= sliceLevel &&
+            guard < 64
+        ) {
             upper += width;
             guard += 1;
         }
@@ -157,16 +165,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         uppers.push(upper);
 
         if (iter % displayEvery === 0 || iter === iterations - 1) {
-            yield {
-                stepNumber: step,
+            const frame = (line: number, description: string): VisualFrame => ({
+                stepNumber: step++,
                 entities: makeBars(chain, chain.length - 1, false),
                 edges: [],
-                description: `Iteration ${iter + 1}: slice height ${sliceLevel.toFixed(4)}, accepted x = ${current.toFixed(4)} after ${shrink} shrink step(s).`,
-                codeLineNumber: shrink > 0 ? 4 : 3,
+                description,
+                codeLineNumber: line,
                 layout: "array",
                 meta: meta(iter + 1, chain.length),
-            };
-            step += 1;
+            });
+            yield frame(
+                1,
+                `Iteration ${iter + 1}: slice height ${sliceLevel.toFixed(4)} drawn below the density ${height.toFixed(4)}.`,
+            );
+            yield frame(
+                2,
+                `Step out to the bracket [${lower.toFixed(3)}, ${upper.toFixed(3)}] where the density falls below the slice.`,
+            );
+            yield frame(3, `Draw candidate ${proposal.toFixed(4)} uniformly inside the bracket.`);
+            yield frame(
+                shrink > 0 ? 4 : 5,
+                shrink > 0
+                    ? `Candidate was below the slice ${shrink} time(s); bracket shrunk to [${lower.toFixed(3)}, ${upper.toFixed(3)}].`
+                    : `Candidate ${proposal.toFixed(4)} is above the slice and is accepted.`,
+            );
         }
     }
 

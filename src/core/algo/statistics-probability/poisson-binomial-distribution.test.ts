@@ -57,9 +57,14 @@ describe("Poisson-Binomial Distribution", () => {
             for (let k = 0; k < expected.length; k += 1) {
                 expect(Math.abs((actual[k] ?? 0) - (expected[k] ?? 0))).toBeLessThan(1e-12);
             }
-            expect(Number(final["mean"])).toBeCloseTo(ps.reduce((a, b) => a + b, 0), 12);
+            expect(Number(final["mean"])).toBeCloseTo(
+                ps.reduce((a, b) => a + b, 0),
+                12,
+            );
             expect(Number(final["variance"])).toBeCloseTo(
-                ps.reduce((sum, p) => sum + p * (1 - p), 0), 12);
+                ps.reduce((sum, p) => sum + p * (1 - p), 0),
+                12,
+            );
             expect(Number(final["total"])).toBeCloseTo(1, 12);
         }
     });
@@ -71,8 +76,10 @@ describe("Poisson-Binomial Distribution", () => {
         const frames = [...mod.run({ probabilities: ps })];
         const actual = frames[frames.length - 1]!.meta["pmf"] as number[];
         for (let k = 0; k <= n; k += 1) {
-            const choose = Array.from({ length: k }, (_, i) => (n - i) / (i + 1))
-                .reduce((a, b) => a * b, 1);
+            const choose = Array.from({ length: k }, (_, i) => (n - i) / (i + 1)).reduce(
+                (a, b) => a * b,
+                1,
+            );
             expect(actual[k] ?? 0).toBeCloseTo(choose * p ** k * (1 - p) ** (n - k), 12);
         }
     });

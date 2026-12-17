@@ -58,12 +58,14 @@ function makeNodes(n: number, states: number[], tokens: number[]): VisualEntity[
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { processes?: number; initial?: number[]; maxMoves?: number } | null) ?? {};
+    const task =
+        (input as { processes?: number; initial?: number[]; maxMoves?: number } | null) ?? {};
     const n = Math.max(3, Math.min(8, Math.floor(Number(task.processes ?? 5)) || 5));
     const k = n + 1;
-    const source = Array.isArray(task.initial) && task.initial.length === n
-        ? task.initial.map((value) => ((Math.floor(Number(value)) % k) + k) % k)
-        : Array.from({ length: n }, (_, i) => (i * 3 + 1) % k);
+    const source =
+        Array.isArray(task.initial) && task.initial.length === n
+            ? task.initial.map((value) => ((Math.floor(Number(value)) % k) + k) % k)
+            : Array.from({ length: n }, (_, i) => (i * 3 + 1) % k);
     const states = source.slice();
     const maxMoves = Math.max(10, Math.min(200, Math.floor(Number(task.maxMoves ?? 60)) || 60));
 
@@ -121,22 +123,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let scan = 0; scan < n && !applied; scan += 1) {
             const i = (cursor + scan) % n;
             if (!enabled(i)) continue;
+            if (moves === 0) {
+                yield emit(`The round-robin scheduler picks enabled process ${i}.`, 5);
+            }
             if (i === 0) {
                 const before = states[0] as number;
+                yield emit(
+                    `P0 is enabled because its state ${before} equals its predecessor's.`,
+                    1,
+                );
                 states[0] = (before + 1) % k;
                 moves += 1;
-                yield emit(
-                    `P0 equals its predecessor ${before}, so it increments to ${states[0]} (move ${moves}).`,
-                    2,
-                );
+                yield emit(`P0 increments to ${states[0]} modulo ${k} (move ${moves}).`, 2);
             } else {
                 const before = states[i] as number;
+                yield emit(
+                    `P${i} is enabled because ${before} differs from its predecessor ${states[i - 1]}.`,
+                    3,
+                );
                 states[i] = states[i - 1] as number;
                 moves += 1;
-                yield emit(
-                    `P${i} differs from its predecessor, so it copies ${states[i]} over ${before} (move ${moves}).`,
-                    4,
-                );
+                yield emit(`P${i} copies ${states[i]} over ${before} (move ${moves}).`, 4);
             }
             applied = true;
             cursor = (i + 1) % n;
@@ -146,7 +153,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const finalTokens = tokens().reduce((sum, value) => sum + value, 0);
     yield emit(
-        `After ${moves} move(s) the ring holds ${finalTokens} token(s) (peak ${maxTokens}); a single token now circulates forever: [${states.join(", ")}].`,
+        `Token rule: a token sits at P0 when states agree and at P_i for i above zero when they differ; ${finalTokens} token(s) now.`,
+        6,
+    );
+    yield emit(
+        `Repeat the fair schedule; once exactly one token remains it circulates forever (peak ${maxTokens}).`,
+        7,
+    );
+    yield emit(
+        `Done: after ${moves} move(s) the ring holds ${finalTokens} token(s) (peak ${maxTokens}); a single token circulates forever: [${states.join(", ")}].`,
         8,
     );
 }

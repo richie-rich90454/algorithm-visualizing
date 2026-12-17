@@ -43,7 +43,13 @@ function makeCells(
                 type: "cell" as const,
                 label: String(counts[index] ?? 0),
                 value: counts[index] ?? 0,
-                state: (done ? "sorted" : index === active ? "comparing" : index < active ? "visited" : "idle") as EntityState,
+                state: (done
+                    ? "sorted"
+                    : index === active
+                      ? "comparing"
+                      : index < active
+                        ? "visited"
+                        : "idle") as EntityState,
                 x: 0,
                 y: 0,
                 width: 0,
@@ -58,10 +64,24 @@ function makeCells(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { pairs?: Array<[number, number]> } | null) ?? {};
     const fallback: Array<[number, number]> = [
-        [0, 0], [0, 0], [0, 1], [1, 1], [1, 1], [1, 2], [2, 2], [2, 2], [2, 1], [2, 2],
+        [0, 0],
+        [0, 0],
+        [0, 1],
+        [1, 1],
+        [1, 1],
+        [1, 2],
+        [2, 2],
+        [2, 2],
+        [2, 1],
+        [2, 2],
     ];
     const pairs = (Array.isArray(task.pairs) ? task.pairs : fallback)
-        .filter((pair) => Array.isArray(pair) && Number.isFinite(Number(pair[0])) && Number.isFinite(Number(pair[1])))
+        .filter(
+            (pair) =>
+                Array.isArray(pair) &&
+                Number.isFinite(Number(pair[0])) &&
+                Number.isFinite(Number(pair[1])),
+        )
         .map((pair) => [Number(pair[0]), Number(pair[1])] as [number, number]);
     const safePairs = pairs.length > 0 ? pairs : fallback;
     const xs = [...new Set(safePairs.map((pair) => pair[0]))].sort((a, b) => a - b);
@@ -132,6 +152,50 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: meta("setup", -1),
     };
     let step = 1;
+    const setupMeta = {
+        rows,
+        cols,
+        n,
+        xs,
+        ys,
+        counts,
+        joint,
+        px,
+        py,
+        contributions,
+        mi,
+        entropyX,
+        entropyY,
+        entropyXY,
+        identity,
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(counts, rows, cols, -1, false),
+        edges: [],
+        description: `Distinct X values ${xs.join(", ")} and Y values ${ys.join(", ")} give a ${rows} by ${cols} table.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { ...setupMeta, phase: "count" },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(counts, rows, cols, -1, false),
+        edges: [],
+        description: `Joint probabilities divide each count by ${n}.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { ...setupMeta, phase: "joint" },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(counts, rows, cols, -1, false),
+        edges: [],
+        description: `Marginals p(x) = [${px.map((p) => p.toFixed(3)).join(", ")}], p(y) = [${py.map((p) => p.toFixed(3)).join(", ")}].`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { ...setupMeta, phase: "marginal" },
+    };
 
     for (let index = 0; index < counts.length; index += 1) {
         const r = Math.floor(index / cols);
@@ -149,10 +213,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield {
+        stepNumber: step++,
+        entities: makeCells(counts, rows, cols, -1, false),
+        edges: [],
+        description: `H(X) = ${entropyX.toFixed(4)}, H(Y) = ${entropyY.toFixed(4)}, H(X,Y) = ${entropyXY.toFixed(4)} bits.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: meta("entropy", -1),
+    };
+    yield {
         stepNumber: step,
         entities: makeCells(counts, rows, cols, -1, true),
         edges: [],
-        description: `I(X;Y) = ${mi.toFixed(4)} bits; H(X)+H(Y)-H(X,Y) = ${identity.toFixed(4)} agrees.`,
+        description: `Done: I(X;Y) = ${mi.toFixed(4)} bits; H(X)+H(Y)-H(X,Y) = ${identity.toFixed(4)} agrees.`,
         codeLineNumber: 6,
         layout: "grid",
         meta: { ...meta("done", -1), phase: "done" },
@@ -189,7 +262,18 @@ const module: AlgorithmModule = {
     category: "statistics-probability",
     complexity: { time: "O(n + r * c)", space: "O(r * c)" },
     defaultInput: {
-        pairs: [[0, 0], [0, 0], [0, 1], [1, 1], [1, 1], [1, 2], [2, 2], [2, 2], [2, 1], [2, 2]],
+        pairs: [
+            [0, 0],
+            [0, 0],
+            [0, 1],
+            [1, 1],
+            [1, 1],
+            [1, 2],
+            [2, 2],
+            [2, 2],
+            [2, 1],
+            [2, 2],
+        ],
     },
     visualType: "grid",
     run,

@@ -50,7 +50,13 @@ function makeRandom(seed: number): () => number {
 function makeNodes(knowledge: Set<number>[], active: Set<number>): VisualEntity[] {
     const rumors = knowledge.reduce((max, set) => Math.max(max, set.size), 0);
     return knowledge.map((set, i) => {
-        const state: EntityState = active.has(i) ? "comparing" : set.size === rumors ? "sorted" : set.size === 0 ? "unvisited" : "idle";
+        const state: EntityState = active.has(i)
+            ? "comparing"
+            : set.size === rumors
+              ? "sorted"
+              : set.size === 0
+                ? "unvisited"
+                : "idle";
         return {
             id: `p-${i}`,
             type: "node" as const,
@@ -91,18 +97,22 @@ function choosePairs(n: number, fanout: number, random: () => number): Array<[nu
 /** Rumor mongering generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const n = typeof task.processes === "number" && Number.isFinite(task.processes)
-        ? Math.max(2, Math.min(8, Math.floor(task.processes)))
-        : 6;
-    const rumors = typeof task.rumors === "number" && Number.isFinite(task.rumors)
-        ? Math.max(1, Math.min(8, Math.floor(task.rumors)))
-        : 4;
-    const rounds = typeof task.rounds === "number" && Number.isFinite(task.rounds)
-        ? Math.max(1, Math.min(20, Math.floor(task.rounds)))
-        : 8;
-    const fanout = typeof task.fanout === "number" && Number.isFinite(task.fanout)
-        ? Math.max(1, Math.min(4, Math.floor(task.fanout)))
-        : 2;
+    const n =
+        typeof task.processes === "number" && Number.isFinite(task.processes)
+            ? Math.max(2, Math.min(8, Math.floor(task.processes)))
+            : 6;
+    const rumors =
+        typeof task.rumors === "number" && Number.isFinite(task.rumors)
+            ? Math.max(1, Math.min(8, Math.floor(task.rumors)))
+            : 4;
+    const rounds =
+        typeof task.rounds === "number" && Number.isFinite(task.rounds)
+            ? Math.max(1, Math.min(20, Math.floor(task.rounds)))
+            : 8;
+    const fanout =
+        typeof task.fanout === "number" && Number.isFinite(task.fanout)
+            ? Math.max(1, Math.min(4, Math.floor(task.fanout)))
+            : 2;
     const random = makeRandom(typeof task.seed === "number" ? task.seed : 12345);
 
     // Seed each rumor at a distinct process, cycling when there are more rumors than processes.
@@ -138,6 +148,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let round = 1; round <= rounds; round += 1) {
         const pairs = choosePairs(n, fanout, random);
+        const active = new Set<number>();
+        for (const [a, b] of pairs) {
+            active.add(a);
+            active.add(b);
+        }
+        yield {
+            stepNumber: step++,
+            entities: makeNodes(knowledge, active),
+            edges: [],
+            description: `Round ${round}: each process selected ${fanout} peer(s), giving ${pairs.length} gossip pair(s).`,
+            codeLineNumber: 1,
+            layout: "graph",
+            meta: { ...meta(round, pairs.length, false), step },
+        };
         for (const [a, b] of pairs) {
             const left = knowledge[a]!;
             const right = knowledge[b]!;
@@ -147,31 +171,56 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 right.add(rumor);
             }
         }
-        const active = new Set<number>();
-        for (const [a, b] of pairs) {
-            active.add(a);
-            active.add(b);
-        }
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeNodes(knowledge, active),
             edges: makeEdges(pairs, round),
-            description: `Round ${round}: ${pairs.length} push-pull exchanges; ${missing()} fact(s) still missing.`,
+            description: `Round ${round}: union every pair's knowledge; ${missing()} fact(s) still missing.`,
             codeLineNumber: 2,
             layout: "graph",
             meta: { ...meta(round, pairs.length, false), step },
         };
-        step += 1;
+        if (round === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeNodes(knowledge, active),
+                edges: makeEdges(pairs, round),
+                description:
+                    "Both processes of a pair receive the union, so information flows both ways.",
+                codeLineNumber: 3,
+                layout: "graph",
+                meta: { ...meta(round, pairs.length, false), step },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeNodes(knowledge, active),
+                edges: [],
+                description: `Count the missing rumor occurrences: ${missing()}.`,
+                codeLineNumber: 4,
+                layout: "graph",
+                meta: { ...meta(round, pairs.length, false), step },
+            };
+        }
     }
 
+    yield {
+        stepNumber: step++,
+        entities: makeNodes(knowledge, new Set()),
+        edges: [],
+        description: `Repeat until the missing count is zero or the ${rounds} rounds run out.`,
+        codeLineNumber: 5,
+        layout: "graph",
+        meta: { ...meta(rounds, 0, false), step },
+    };
     yield {
         stepNumber: step,
         entities: makeNodes(knowledge, new Set()),
         edges: [],
-        description: missing() === 0
-            ? `Converged after ${rounds} round(s): every process knows all ${rumors} rumor(s).`
-            : `After ${rounds} round(s) the group is still missing ${missing()} fact occurrence(s).`,
-        codeLineNumber: 5,
+        description:
+            missing() === 0
+                ? `Done: converged after ${rounds} round(s): every process knows all ${rumors} rumor(s).`
+                : `Done: after ${rounds} round(s) the group is still missing ${missing()} fact occurrence(s).`,
+        codeLineNumber: 6,
         layout: "graph",
         meta: { ...meta(rounds, 0, true), step },
     };

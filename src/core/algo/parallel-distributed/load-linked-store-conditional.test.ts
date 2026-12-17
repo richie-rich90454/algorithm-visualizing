@@ -3,7 +3,11 @@
  */
 
 import { describe, expect, it } from "vitest";
-import mod, { allLLSchedules, executeLLSCHEDULE, overlappingSchedules } from "./load-linked-store-conditional";
+import mod, {
+    allLLSchedules,
+    executeLLSCHEDULE,
+    overlappingSchedules,
+} from "./load-linked-store-conditional";
 import type { LLOperation } from "./load-linked-store-conditional";
 import type { VisualFrame } from "@/types";
 
@@ -58,7 +62,8 @@ describe("Load-Linked / Store-Conditional", () => {
             const successes = steps.filter((step) => step.success === true);
             expect(successes.length).toBeGreaterThanOrEqual(1);
             const firstSC = schedule.findIndex((op) => op.kind === "SC");
-            const bothLoadedFirst = schedule.filter((op) => op.kind === "LL").length === 2 && firstSC >= 2;
+            const bothLoadedFirst =
+                schedule.filter((op) => op.kind === "LL").length === 2 && firstSC >= 2;
             if (bothLoadedFirst) {
                 expect(successes.length).toBe(1);
             }

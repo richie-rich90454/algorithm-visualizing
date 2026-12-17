@@ -21,27 +21,36 @@ function checkFrames(frames: VisualFrame[]): void {
 describe("Peaks Over Threshold Extreme Value Method", () => {
     it("returns levels whose fitted survival matches the target annual rate", () => {
         const periods = [2, 5, 10, 25, 50, 100];
-        const frames = [...mod.run({ threshold: 10, years: 10, returnPeriods: periods, points: 40 })];
+        const frames = [
+            ...mod.run({ threshold: 10, years: 10, returnPeriods: periods, points: 40 }),
+        ];
         checkFrames(frames);
         const final = frames[frames.length - 1]!.meta;
         const xi = Number(final["xi"]);
         const sigma = Number(final["sigma"]);
         const rate = Number(final["rate"]);
         const threshold = Number(final["threshold"]);
-        const levels = final["returnLevels"] as { period: number; level: number; annualExceedance: number }[];
+        const levels = final["returnLevels"] as {
+            period: number;
+            level: number;
+            annualExceedance: number;
+        }[];
         expect(levels.length).toBe(periods.length);
         for (const { period, level } of levels) {
             const z = level - threshold;
-            const survival = Math.abs(xi) < 1e-9
-                ? Math.exp(-z / sigma)
-                : Math.pow(Math.max(0, 1 + (xi * z) / sigma), -1 / xi);
+            const survival =
+                Math.abs(xi) < 1e-9
+                    ? Math.exp(-z / sigma)
+                    : Math.pow(Math.max(0, 1 + (xi * z) / sigma), -1 / xi);
             expect(survival).toBeCloseTo(1 / (period * rate), 6);
         }
     });
 
     it("gives strictly increasing levels for longer return periods", () => {
         const frames = [...mod.run({ returnPeriods: [2, 10, 50], points: 30 })];
-        const levels = (frames[frames.length - 1]!.meta["returnLevels"] as { level: number }[]).map((l) => l.level);
+        const levels = (frames[frames.length - 1]!.meta["returnLevels"] as { level: number }[]).map(
+            (l) => l.level,
+        );
         expect(levels[0]!).toBeLessThan(levels[1]!);
         expect(levels[1]!).toBeLessThan(levels[2]!);
     });

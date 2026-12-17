@@ -103,7 +103,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Point ${i}: (${x}, ${y}); raw sums xy=${sumXY}, x^2=${sumX2}, y^2=${sumY2}.`,
             codeLineNumber: 1,
             layout: "point",
-            meta: { n, r: 0, meanX: sumX / (i + 1), meanY: sumY / (i + 1), covariance: 0, varX: 0, varY: 0 },
+            meta: {
+                n,
+                r: 0,
+                meanX: sumX / (i + 1),
+                meanY: sumY / (i + 1),
+                covariance: 0,
+                varX: 0,
+                varY: 0,
+            },
         };
         step += 1;
     }
@@ -115,14 +123,64 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const varY = n === 0 ? 0 : (sumY2 - (sumY * sumY) / n) / n;
     const denominator = Math.sqrt(varX * varY);
     let r = denominator === 0 ? 0 : covariance / denominator;
+    const rawMeta = {
+        n,
+        r: 0,
+        meanX,
+        meanY,
+        covariance,
+        varX,
+        varY,
+        sumX,
+        sumY,
+        sumXY,
+        sumX2,
+        sumY2,
+    };
+    yield {
+        stepNumber: step++,
+        entities: makePoints(points, -1, false),
+        edges: [],
+        description: `Means: x-bar ${meanX.toFixed(4)}, y-bar ${meanY.toFixed(4)}.`,
+        codeLineNumber: 2,
+        layout: "point",
+        meta: rawMeta,
+    };
+    yield {
+        stepNumber: step++,
+        entities: makePoints(points, -1, false),
+        edges: [],
+        description: `Centered covariance ${covariance.toFixed(4)}, variances ${varX.toFixed(4)} and ${varY.toFixed(4)}.`,
+        codeLineNumber: 3,
+        layout: "point",
+        meta: rawMeta,
+    };
+    yield {
+        stepNumber: step++,
+        entities: makePoints(points, -1, false),
+        edges: [],
+        description: `r = ${covariance.toFixed(4)} / sqrt(${varX.toFixed(4)} * ${varY.toFixed(4)}) = ${r.toFixed(6)}.`,
+        codeLineNumber: 4,
+        layout: "point",
+        meta: rawMeta,
+    };
     r = Math.max(-1, Math.min(1, r));
+    yield {
+        stepNumber: step++,
+        entities: makePoints(points, -1, false),
+        edges: [],
+        description: `Clamp to [-1, 1]: ${r.toFixed(6)}.`,
+        codeLineNumber: 5,
+        layout: "point",
+        meta: { ...rawMeta, r },
+    };
 
     yield {
         stepNumber: step,
         entities: makePoints(points, -1, true),
         edges: [],
-        description: `r = ${r.toFixed(6)}; covariance ${covariance.toFixed(4)}, spread (${Math.sqrt(varX).toFixed(4)}, ${Math.sqrt(varY).toFixed(4)}).`,
-        codeLineNumber: 4,
+        description: `Done: r = ${r.toFixed(6)}; covariance ${covariance.toFixed(4)}, spread (${Math.sqrt(varX).toFixed(4)}, ${Math.sqrt(varY).toFixed(4)}).`,
+        codeLineNumber: 6,
         layout: "point",
         meta: { n, r, meanX, meanY, covariance, varX, varY, sumX, sumY, sumXY, sumX2, sumY2 },
     };

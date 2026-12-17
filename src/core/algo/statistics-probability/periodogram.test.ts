@@ -13,8 +13,8 @@ function referencePower(signal: number[], k: number): number {
     let im = 0;
     for (let t = 0; t < n; t += 1) {
         const angle = (-2 * Math.PI * k * t) / n;
-        re += signal[t] as number * Math.cos(angle);
-        im += signal[t] as number * Math.sin(angle);
+        re += (signal[t] as number) * Math.cos(angle);
+        im += (signal[t] as number) * Math.sin(angle);
     }
     return (re * re + im * im) / n;
 }
@@ -46,7 +46,11 @@ describe("Periodogram", () => {
 
     it("satisfies Parseval and locates a pure sinusoid peak", () => {
         const n = 64;
-        const signal = Array.from({ length: n }, (_, t) => Math.cos((2 * Math.PI * 10 * t) / n) + 0.5 * Math.sin((2 * Math.PI * 19 * t) / n));
+        const signal = Array.from(
+            { length: n },
+            (_, t) =>
+                Math.cos((2 * Math.PI * 10 * t) / n) + 0.5 * Math.sin((2 * Math.PI * 19 * t) / n),
+        );
         const frames = [...mod.run({ signal })];
         const final = frames[frames.length - 1];
         const power = final?.meta["power"] as number[];

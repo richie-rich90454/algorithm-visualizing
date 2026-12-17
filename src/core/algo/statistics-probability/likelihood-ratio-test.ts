@@ -25,7 +25,12 @@
 
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
-function makeBars(values: number[], nullIndex: number, bestIndex: number, active: number): VisualEntity[] {
+function makeBars(
+    values: number[],
+    nullIndex: number,
+    bestIndex: number,
+    active: number,
+): VisualEntity[] {
     return values.map((value, index) => {
         let state: EntityState = "idle";
         if (index === active) {
@@ -51,7 +56,8 @@ function makeBars(values: number[], nullIndex: number, bestIndex: number, active
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { logLikelihoods?: number[]; nullIndex?: number; df?: number } | null) ?? {};
+    const task =
+        (input as { logLikelihoods?: number[]; nullIndex?: number; df?: number } | null) ?? {};
     const logLikelihoods: number[] = Array.isArray(task.logLikelihoods)
         ? task.logLikelihoods.slice()
         : [-10.2, -8.4, -5.1, -6.7, -9.3];
@@ -69,22 +75,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { k, nullIndex, df, bestIndex: 0, statistic: 0 },
     };
     let step = 1;
-
     let bestIndex = 0;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(logLikelihoods, nullIndex, bestIndex, -1),
+        edges: [],
+        description: `Best index initialized to the first candidate ${bestIndex}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { k, nullIndex, df, bestIndex, statistic: 0 },
+    };
     for (let i = 0; i < k; i += 1) {
-        if ((logLikelihoods[i] ?? -Infinity) > (logLikelihoods[bestIndex] ?? -Infinity)) {
+        const better = (logLikelihoods[i] ?? -Infinity) > (logLikelihoods[bestIndex] ?? -Infinity);
+        if (better) {
             bestIndex = i;
         }
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars(logLikelihoods, nullIndex, bestIndex, i),
             edges: [],
-            description: `Candidate ${i} has log likelihood ${(logLikelihoods[i] ?? 0).toFixed(3)}; the running best is candidate ${bestIndex}.`,
+            description: `Candidate ${i} has log likelihood ${(logLikelihoods[i] ?? 0).toFixed(3)}; compare with the running best ${(logLikelihoods[bestIndex] ?? 0).toFixed(3)}.`,
             codeLineNumber: 2,
             layout: "array",
             meta: { k, nullIndex, df, bestIndex, statistic: 0 },
         };
-        step += 1;
+        yield {
+            stepNumber: step++,
+            entities: makeBars(logLikelihoods, nullIndex, bestIndex, i),
+            edges: [],
+            description: `Largest log likelihood found so far: ${(logLikelihoods[bestIndex] ?? 0).toFixed(3)} at candidate ${bestIndex}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { k, nullIndex, df, bestIndex, statistic: 0 },
+        };
     }
 
     yield {
@@ -102,10 +125,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const bestValue = k > 0 ? (logLikelihoods[bestIndex] ?? 0) : 0;
     const statistic = k > 0 ? Math.max(0, 2 * (bestValue - nullValue)) : 0;
     yield {
+        stepNumber: step++,
+        entities: makeBars(logLikelihoods, nullIndex, bestIndex, -1),
+        edges: [],
+        description: `Under the null the statistic follows a chi-square with ${df} degree(s) of freedom.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { k, nullIndex, df, bestIndex, statistic, nullValue, bestValue },
+    };
+    yield {
         stepNumber: step,
         entities: makeBars(logLikelihoods, nullIndex, bestIndex, -1),
         edges: [],
-        description: `Likelihood ratio statistic = 2 times (${bestValue.toFixed(3)} minus ${nullValue.toFixed(3)}) = ${statistic.toFixed(4)}.`,
+        description: `Done: likelihood ratio statistic = 2 times (${bestValue.toFixed(3)} minus ${nullValue.toFixed(3)}) = ${statistic.toFixed(4)}.`,
         codeLineNumber: 6,
         layout: "array",
         meta: { k, nullIndex, df, bestIndex, statistic, nullValue, bestValue },

@@ -8,7 +8,7 @@ import mod from "./sidak-correction";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], m: number): void {
-    expect(frames.length).toBe(m + 2);
+    expect(frames.length).toBe(2 * m + 5);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -47,7 +47,9 @@ describe("SidakCorrection", () => {
             const fwer = 1 - Math.pow(1 - Number(meta["threshold"]), pValues.length);
             expect(fwer).toBeCloseTo(alpha, 10);
             expect(Number(meta["fwer"])).toBeCloseTo(alpha, 10);
-            expect(Number(meta["threshold"])).toBeGreaterThanOrEqual(alpha / pValues.length - 1e-12);
+            expect(Number(meta["threshold"])).toBeGreaterThanOrEqual(
+                alpha / pValues.length - 1e-12,
+            );
             const adjusted = meta["adjustedP"] as number[];
             for (let i = 0; i < pValues.length; i += 1) {
                 expect(adjusted[i]!).toBeGreaterThanOrEqual(pValues[i]!);
@@ -72,7 +74,7 @@ describe("SidakCorrection", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(7);
+        expect(count).toBe(15);
         expect(generator.next().done).toBe(true);
     });
 });

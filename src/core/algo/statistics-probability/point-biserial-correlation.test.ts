@@ -54,7 +54,9 @@ describe("Point-Biserial Correlation", () => {
     });
 
     it("approaches one for perfect separation and respects the range", () => {
-        const final = [...mod.run({ binary: [0, 0, 0, 1, 1, 1], continuous: [1, 2, 3, 7, 8, 9] })].at(-1)?.meta;
+        const final = [
+            ...mod.run({ binary: [0, 0, 0, 1, 1, 1], continuous: [1, 2, 3, 7, 8, 9] }),
+        ].at(-1)?.meta;
         const r = Number(final?.["r"]);
         expect(r).toBeGreaterThan(0.9);
         expect(r).toBeLessThanOrEqual(1);

@@ -41,7 +41,11 @@ function checkFrames(frames: VisualFrame[]): void {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("point");
         expect(frame.entities.length).toBeGreaterThan(0);
-        expect(frame.entities.every((e) => e.type === "node" && e.x >= 0 && e.x < 1 && e.y >= 0 && e.y < 1)).toBe(true);
+        expect(
+            frame.entities.every(
+                (e) => e.type === "node" && e.x >= 0 && e.x < 1 && e.y >= 0 && e.y < 1,
+            ),
+        ).toBe(true);
         expect(Array.isArray(frame.edges)).toBe(true);
         expect(frame.description.length).toBeGreaterThan(10);
         expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);
@@ -67,7 +71,10 @@ describe("Quasi-Monte Carlo", () => {
         const last = frames[frames.length - 1]?.meta;
         expect(Number(last?.["estimate"])).toBeCloseTo(referencePi(samples), 12);
         expect(Math.abs(Number(last?.["estimate"]) - Math.PI)).toBeLessThan(0.02);
-        expect(Number(last?.["error"])).toBeCloseTo(Math.abs(Number(last?.["estimate"]) - Math.PI), 12);
+        expect(Number(last?.["error"])).toBeCloseTo(
+            Math.abs(Number(last?.["estimate"]) - Math.PI),
+            12,
+        );
     });
 
     it("is deterministic and terminates cleanly", () => {

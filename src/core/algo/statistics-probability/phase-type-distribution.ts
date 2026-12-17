@@ -141,28 +141,87 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { m, alpha, theta, points, xs, cdf: [], meanAbsorption, complete: false },
     };
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(new Array<number>(points + 1).fill(0), -1, false),
+        edges: [],
+        description: `theta is the largest exit rate and P = I + T/theta has rows summing to at most one.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { m, alpha, theta, points, xs, cdf: [], meanAbsorption, complete: false },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(new Array<number>(points + 1).fill(0), -1, false),
+        edges: [],
+        description: `Solve (-T) z = 1 and set the mean absorption time to alpha z = ${meanAbsorption.toFixed(4)}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { m, alpha, theta, points, xs, cdf: [], meanAbsorption, complete: false },
+    };
     const cdf: number[] = [];
     for (let i = 0; i < xs.length; i += 1) {
-        const value = cdfAt(xs[i] as number, alpha, transition, theta);
+        const x = xs[i] as number;
+        const value = cdfAt(x, alpha, transition, theta);
         cdf.push(value);
+        const meta = {
+            m,
+            alpha,
+            theta,
+            points,
+            xs,
+            cdf: [...cdf],
+            meanAbsorption,
+            complete: false,
+        };
+        if (i === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars([...cdf, ...new Array<number>(points - i).fill(0)], i, false),
+                edges: [],
+                description: `At t = ${x.toFixed(3)}: Poisson weight exp(-theta x) = ${Math.exp(-theta * x).toExponential(4)} and row vector alpha.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta,
+            };
+        }
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars([...cdf, ...new Array<number>(points - i).fill(0)], i, false),
             edges: [],
-            description: `At t = ${(xs[i] as number).toFixed(3)}: absorption probability ${value.toFixed(6)}.`,
-            codeLineNumber: 2,
+            description: `At t = ${x.toFixed(3)}: add weight times the row sum to the survival probability.`,
+            codeLineNumber: 4,
             layout: "array",
-            meta: { m, alpha, theta, points, xs, cdf: [...cdf], meanAbsorption, complete: false },
+            meta,
         };
-        step += 1;
+        if (i === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars([...cdf, ...new Array<number>(points - i).fill(0)], i, false),
+                edges: [],
+                description: `Multiply the row vector by P and update the Poisson weight until it is negligible.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta,
+            };
+        }
+        yield {
+            stepNumber: step++,
+            entities: makeBars([...cdf, ...new Array<number>(points - i).fill(0)], i, false),
+            edges: [],
+            description: `At t = ${x.toFixed(3)}: absorption probability 1 - survival = ${value.toFixed(6)}.`,
+            codeLineNumber: 6,
+            layout: "array",
+            meta,
+        };
     }
 
     yield {
         stepNumber: step,
         entities: makeBars(cdf, points + 1, true),
         edges: [],
-        description: `Absorption curve complete: mean time ${meanAbsorption.toFixed(4)} across ${m} transient phase(s).`,
-        codeLineNumber: 5,
+        description: `Done: absorption curve complete, mean time ${meanAbsorption.toFixed(4)} across ${m} transient phase(s).`,
+        codeLineNumber: 7,
         layout: "array",
         meta: { m, alpha, theta, points, xs, cdf, meanAbsorption, complete: true },
     };

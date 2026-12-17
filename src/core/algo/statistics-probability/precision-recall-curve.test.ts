@@ -8,7 +8,8 @@ import mod from "./precision-recall-curve";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], n: number): void {
-    expect(frames.length).toBe(n + 2);
+    const positives = Number(frames[0]?.meta["positives"] ?? 0);
+    expect(frames.length).toBe(3 * n + positives + 4);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -25,7 +26,9 @@ function checkFrames(frames: VisualFrame[], n: number): void {
 /** Straightforward reference sweep independent of the module's sort and loop. */
 function reference(scores: number[], labels: number[]) {
     const n = Math.min(scores.length, labels.length);
-    const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => (scores[b] ?? 0) - (scores[a] ?? 0) || a - b);
+    const order = Array.from({ length: n }, (_, i) => i).sort(
+        (a, b) => (scores[b] ?? 0) - (scores[a] ?? 0) || a - b,
+    );
     const positives = order.filter((i) => (labels[i] ?? 0) >= 0.5).length;
     const recalls: number[] = [];
     const precisions: number[] = [];
@@ -98,7 +101,7 @@ describe("PrecisionRecallCurve", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(8);
+        expect(count).toBe(25);
         expect(generator.next().done).toBe(true);
     });
 });

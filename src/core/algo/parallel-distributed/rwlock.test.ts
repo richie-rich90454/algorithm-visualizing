@@ -39,25 +39,32 @@ describe("Readers-Writer Lock", () => {
     it("blocks a writer behind readers and grants it after they leave", () => {
         const frames = [...mod.run(mod.defaultInput)];
         checkFrames(frames, 3);
-        expect(frames[3]!.meta["writer"]).toBeNull();
-        expect(frames[3]!.meta["waiting"]).toEqual([2]);
-        expect(frames[5]!.meta["writer"]).toBe(2);
+        const blocked = frames.find(
+            (frame) =>
+                (frame.meta["waiting"] as number[]).includes(2) && frame.meta["writer"] === null,
+        );
+        expect(blocked?.meta["waiting"]).toEqual([2]);
+        const granted = frames.find((frame) => frame.meta["writer"] === 2);
+        expect(granted).toBeDefined();
         const last = frames[frames.length - 1]!.meta;
         expect(Number(last["grants"])).toBeGreaterThanOrEqual(3);
         expect(last["waiting"]).toEqual([]);
     });
 
     it("allows concurrent readers", () => {
-        const frames = [...mod.run({
-            threads: 4,
-            events: [
-                { thread: 0, action: "acquire", type: "read" },
-                { thread: 1, action: "acquire", type: "read" },
-            ],
-        })];
+        const frames = [
+            ...mod.run({
+                threads: 4,
+                events: [
+                    { thread: 0, action: "acquire", type: "read" },
+                    { thread: 1, action: "acquire", type: "read" },
+                ],
+            }),
+        ];
         checkFrames(frames, 4);
-        expect(frames[2]!.meta["readers"]).toEqual([0, 1]);
-        expect(frames[2]!.meta["writer"]).toBeNull();
+        const both = frames.find((frame) => (frame.meta["readers"] as number[]).length === 2);
+        expect(both?.meta["readers"]).toEqual([0, 1]);
+        expect(both?.meta["writer"]).toBeNull();
     });
 
     it("terminates cleanly", () => {

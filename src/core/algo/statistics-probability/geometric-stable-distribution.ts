@@ -41,7 +41,8 @@ function cfAt(t: number, alpha: number, beta: number, scale: number): CfValue {
     const modulus = Math.exp(-magnitude);
     let angle: number;
     if (Math.abs(alpha - 1) < 1e-9) {
-        angle = -beta * Math.sign(t) * (2 / Math.PI) * Math.log(Math.abs(t)) * (scale * Math.abs(t));
+        angle =
+            -beta * Math.sign(t) * (2 / Math.PI) * Math.log(Math.abs(t)) * (scale * Math.abs(t));
     } else {
         angle = -beta * Math.sign(t) * Math.tan((Math.PI * alpha) / 2) * magnitude;
     }
@@ -64,12 +65,13 @@ function makeBars(values: number[], current: number, done: boolean): VisualEntit
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { alpha?: number; beta?: number; scale?: number; points?: number } | null) ?? {};
+    const task =
+        (input as { alpha?: number; beta?: number; scale?: number; points?: number } | null) ?? {};
     const alpha = typeof task.alpha === "number" ? Math.max(0.2, Math.min(2, task.alpha)) : 1.4;
     const beta = typeof task.beta === "number" ? Math.max(-1, Math.min(1, task.beta)) : 0.3;
     const scale = typeof task.scale === "number" && task.scale > 0 ? task.scale : 1;
-    const points = typeof task.points === "number"
-        ? Math.max(5, Math.min(200, Math.floor(task.points))) : 61;
+    const points =
+        typeof task.points === "number" ? Math.max(5, Math.min(200, Math.floor(task.points))) : 61;
     const tMax = 6;
     const ts = Array.from({ length: points }, (_, i) => -tMax + (2 * tMax * i) / (points - 1));
     const values = ts.map((t) => cfAt(t, alpha, beta, scale));
@@ -86,20 +88,83 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "array",
         meta: { alpha, beta, scale, points, ts, moduli: [], re: [], im: [], complete: false },
     };
-    let step = 1;
+    yield {
+        stepNumber: 1,
+        entities: makeBars(new Array<number>(points).fill(0), -1, false),
+        edges: [],
+        description: `Built ${points} frequencies from ${-tMax} to ${tMax}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { alpha, beta, scale, points, ts, moduli: [], re: [], im: [], complete: false },
+    };
+    let step = 2;
     for (let i = 0; i < ts.length; i += 1) {
+        const t = ts[i] as number;
+        const value = values[i]!;
+        const partial = {
+            alpha,
+            beta,
+            scale,
+            points,
+            ts,
+            moduli: moduli.slice(0, i + 1),
+            re: reals.slice(0, i + 1),
+            im: imags.slice(0, i + 1),
+            complete: false,
+        };
+        const detail = (line: number, description: string): VisualFrame => ({
+            stepNumber: step,
+            entities: makeBars(
+                moduli.slice(0, i + 1).concat(new Array<number>(points - i - 1).fill(0)),
+                i,
+                false,
+            ),
+            edges: [],
+            description,
+            codeLineNumber: line,
+            layout: "array",
+            meta: partial,
+        });
+        if (i === 0) {
+            yield detail(
+                2,
+                `t = ${t.toFixed(3)} is nonzero, so evaluate the exponent of the characteristic function.`,
+            );
+            step += 1;
+            yield detail(
+                3,
+                `magnitude = (${scale} * ${Math.abs(t).toFixed(3)})^${alpha} = ${Math.pow(scale * Math.abs(t), alpha).toFixed(6)}.`,
+            );
+            step += 1;
+            yield detail(4, `modulus = exp(-magnitude) = ${value.modulus.toFixed(6)}.`);
+            step += 1;
+            yield detail(
+                5,
+                `phase angle from beta ${beta}, sign of t, and the ${Math.abs(alpha - 1) < 1e-9 ? "logarithmic" : "tangent"} form.`,
+            );
+            step += 1;
+            yield detail(
+                6,
+                `real part = modulus cos(phase) = ${value.re.toFixed(6)}, imaginary part = ${value.im.toFixed(6)}.`,
+            );
+            step += 1;
+        }
+        if (t === 0) {
+            yield detail(2, "At t = 0 the characteristic value is exactly one.");
+            step += 1;
+        }
         yield {
             stepNumber: step,
-            entities: makeBars(moduli.slice(0, i + 1).concat(new Array<number>(points - i - 1).fill(0)), i, false),
+            entities: makeBars(
+                moduli.slice(0, i + 1).concat(new Array<number>(points - i - 1).fill(0)),
+                i,
+                false,
+            ),
             edges: [],
-            description: `At frequency ${(ts[i] as number).toFixed(3)} the modulus is ${moduli[i]!.toFixed(6)}.`,
-            codeLineNumber: 2,
+            description: `At frequency ${t.toFixed(3)} the modulus is ${moduli[i]!.toFixed(6)}.`,
+            codeLineNumber: 4,
             layout: "array",
-            meta: {
-                alpha, beta, scale, points, ts,
-                moduli: moduli.slice(0, i + 1), re: reals.slice(0, i + 1), im: imags.slice(0, i + 1),
-                complete: false,
-            },
+            meta: partial,
         };
         step += 1;
     }
@@ -110,11 +175,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(moduli, points, true),
         edges: [],
         description: `Curve complete: modulus at frequency one is ${atOne.modulus.toFixed(6)}, real part ${atOne.re.toFixed(6)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 7,
         layout: "array",
         meta: {
-            alpha, beta, scale, points, ts, moduli, re: reals, im: imags,
-            atOne: { modulus: atOne.modulus, re: atOne.re, im: atOne.im }, complete: true,
+            alpha,
+            beta,
+            scale,
+            points,
+            ts,
+            moduli,
+            re: reals,
+            im: imags,
+            atOne: { modulus: atOne.modulus, re: atOne.re, im: atOne.im },
+            complete: true,
         },
     };
 }

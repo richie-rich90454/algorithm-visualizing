@@ -89,22 +89,26 @@ function makeBars(trajectory: number[], active: number, done: boolean): VisualEn
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        beta?: number;
-        z?: number;
-        J?: number;
-        h?: number;
-        initial?: number;
-        tolerance?: number;
-        maxIterations?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            beta?: number;
+            z?: number;
+            J?: number;
+            h?: number;
+            initial?: number;
+            tolerance?: number;
+            maxIterations?: number;
+        } | null) ?? {};
     const beta = Math.max(0, Number(task.beta ?? 1.2) || 1.2);
     const z = Math.max(1, Number(task.z ?? 4) || 4);
     const J = Math.max(0.01, Number(task.J ?? 1) || 1);
     const h = Number(task.h ?? 0) || 0;
     const initial = Number(task.initial ?? 0.2) || 0;
     const tolerance = Math.max(1e-9, Number(task.tolerance ?? 1e-7) || 1e-7);
-    const maxIterations = Math.max(2, Math.min(200, Math.floor(Number(task.maxIterations ?? 60) || 60)));
+    const maxIterations = Math.max(
+        2,
+        Math.min(200, Math.floor(Number(task.maxIterations ?? 60) || 60)),
+    );
     const result = meanFieldSolve(beta, z, J, h, initial, tolerance, maxIterations);
     let step = 0;
 
@@ -119,18 +123,93 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step++,
+        entities: [],
+        edges: [],
+        description: `Start the magnetization at the initial guess ${(initial === 0 ? 0.01 : initial).toFixed(3)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { beta, z, J, h, betaC: result.criticalBeta, m: initial, residual: Infinity },
+    };
+
     for (let i = 0; i < result.trajectory.length; i += 1) {
         const m = result.trajectory[i] ?? 0;
+        const previous = result.trajectory[i - 1] ?? (initial === 0 ? 0.01 : initial);
+        if (i === 0) {
+            yield {
+                stepNumber: step++,
+                entities: [],
+                edges: [],
+                description:
+                    "Repeat the fixed-point update while the change exceeds the tolerance.",
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    beta,
+                    z,
+                    J,
+                    h,
+                    betaC: result.criticalBeta,
+                    m: previous,
+                    residual: Infinity,
+                },
+            };
+        }
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars(result.trajectory.slice(0, i + 1), i, false),
             edges: [],
-            description: `Iteration ${i + 1}: m = tanh(${beta.toFixed(2)} x (${z} x ${J} x ${(result.trajectory[i - 1] ?? initial).toFixed(3)} + ${h})) = ${m.toFixed(5)}.`,
+            description: `Iteration ${i + 1}: m = tanh(${beta.toFixed(2)} x (${z} x ${J} x ${previous.toFixed(3)} + ${h})) = ${m.toFixed(5)}.`,
             codeLineNumber: 3,
             layout: "array",
-            meta: { beta, z, J, h, betaC: result.criticalBeta, iteration: i + 1, m, residual: Math.abs(m - Math.tanh(beta * (z * J * m + h))) },
+            meta: {
+                beta,
+                z,
+                J,
+                h,
+                betaC: result.criticalBeta,
+                iteration: i + 1,
+                m,
+                residual: Math.abs(m - Math.tanh(beta * (z * J * m + h))),
+            },
         };
-        step += 1;
+        yield {
+            stepNumber: step++,
+            entities: makeBars(result.trajectory.slice(0, i + 1), i, false),
+            edges: [],
+            description: `Change from the previous magnetization: ${Math.abs(m - previous).toExponential(2)} against tolerance ${tolerance}.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: {
+                beta,
+                z,
+                J,
+                h,
+                betaC: result.criticalBeta,
+                iteration: i + 1,
+                m,
+                residual: Math.abs(m - Math.tanh(beta * (z * J * m + h))),
+            },
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeBars(result.trajectory.slice(0, i + 1), i, false),
+            edges: [],
+            description: `Record m${i + 1} = ${m.toFixed(5)} in the trajectory.`,
+            codeLineNumber: 5,
+            layout: "array",
+            meta: {
+                beta,
+                z,
+                J,
+                h,
+                betaC: result.criticalBeta,
+                iteration: i + 1,
+                m,
+                residual: Math.abs(m - Math.tanh(beta * (z * J * m + h))),
+            },
+        };
     }
 
     yield {

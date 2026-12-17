@@ -11,8 +11,12 @@ function cdf(x: number): number {
     if (x < 0) return 1 - cdf(-x);
     const t = 1 / (1 + 0.2316419 * x);
     const phi = Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI);
-    const poly = 0.319381530 * t - 0.356563782 * t ** 2 + 1.781477937 * t ** 3
-        - 1.821255978 * t ** 4 + 1.330274429 * t ** 5;
+    const poly =
+        0.31938153 * t -
+        0.356563782 * t ** 2 +
+        1.781477937 * t ** 3 -
+        1.821255978 * t ** 4 +
+        1.330274429 * t ** 5;
     return 1 - phi * poly;
 }
 
@@ -42,7 +46,12 @@ function checkFrames(frames: VisualFrame[], n: number): void {
 describe("One-sample z test", () => {
     it("matches an independent reference for mean, z, p, and decision", () => {
         const cases: Array<{ data: number[]; mu0: number; sigma: number; alpha: number }> = [
-            { data: [105, 102, 108, 99, 111, 107, 104, 98, 112, 106], mu0: 100, sigma: 15, alpha: 0.05 },
+            {
+                data: [105, 102, 108, 99, 111, 107, 104, 98, 112, 106],
+                mu0: 100,
+                sigma: 15,
+                alpha: 0.05,
+            },
             { data: [50, 52, 49, 51, 50, 48, 53, 50], mu0: 50, sigma: 4, alpha: 0.1 },
             { data: [10, 14, 16, 12, 15], mu0: 5, sigma: 3, alpha: 0.01 },
         ];

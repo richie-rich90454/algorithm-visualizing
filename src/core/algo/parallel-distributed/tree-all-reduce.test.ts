@@ -47,8 +47,8 @@ describe("Tree all-reduce", () => {
         expect(final?.["rounds"]).toBe(6);
         const reduce = frames.filter((f) => f.meta["phase"] === "reduce").length;
         const broadcast = frames.filter((f) => f.meta["phase"] === "broadcast").length;
-        expect(reduce).toBe(3);
-        expect(broadcast).toBe(3);
+        expect(reduce).toBe(7);
+        expect(broadcast).toBe(6);
     });
 
     it("terminates cleanly", () => {

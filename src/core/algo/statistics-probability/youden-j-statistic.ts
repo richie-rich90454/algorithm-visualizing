@@ -24,7 +24,13 @@
  */
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
-function makeBars(values: number[], thresholds: number[], best: number, current: number, done: boolean): VisualEntity[] {
+function makeBars(
+    values: number[],
+    thresholds: number[],
+    best: number,
+    current: number,
+    done: boolean,
+): VisualEntity[] {
     return values.map((value, index) => {
         let state: EntityState = "idle";
         if (done) state = index === best ? "sorted" : "visited";
@@ -46,8 +52,12 @@ function makeBars(values: number[], thresholds: number[], best: number, current:
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { scores?: number[]; labels?: number[] } | null) ?? {};
-    const scores: number[] = Array.isArray(task.scores) ? task.scores.map((v) => Number(v) || 0) : [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8];
-    const labels: number[] = Array.isArray(task.labels) ? task.labels.map((v) => (Number(v) ? 1 : 0)) : [0, 0, 0, 0, 1, 1, 1, 1];
+    const scores: number[] = Array.isArray(task.scores)
+        ? task.scores.map((v) => Number(v) || 0)
+        : [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8];
+    const labels: number[] = Array.isArray(task.labels)
+        ? task.labels.map((v) => (Number(v) ? 1 : 0))
+        : [0, 0, 0, 0, 1, 1, 1, 1];
     const n = Math.min(scores.length, labels.length);
     const thresholds = Array.from(new Set(scores.slice(0, n))).sort((a, b) => a - b);
     const positives = labels.slice(0, n).reduce((s, v) => s + v, 0);
@@ -60,7 +70,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let bestThreshold = thresholds[0] ?? 0;
 
     for (const t of thresholds) {
-        let tp = 0, fp = 0;
+        let tp = 0,
+            fp = 0;
         for (let i = 0; i < n; i += 1) {
             if ((scores[i] ?? 0) >= t) {
                 if (labels[i] === 1) tp += 1;
@@ -82,29 +93,105 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: 0,
-        entities: makeBars(thresholds.map(() => 0), thresholds, best, -1, false),
+        entities: makeBars(
+            thresholds.map(() => 0),
+            thresholds,
+            best,
+            -1,
+            false,
+        ),
         edges: [],
         description: `Sweeping ${thresholds.length} thresholds to maximize Youden's J on ${n} scored cases.`,
         codeLineNumber: 0,
         layout: "array",
         meta: { n, thresholds, js: [], bestJ, bestThreshold, positives, negatives },
     };
+    yield {
+        stepNumber: 1,
+        entities: makeBars(
+            thresholds.map(() => 0),
+            thresholds,
+            -1,
+            -1,
+            false,
+        ),
+        edges: [],
+        description: `Candidate thresholds are the ${thresholds.length} distinct scores: ${thresholds.join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { n, thresholds, js: [], bestJ, bestThreshold, positives, negatives },
+    };
     for (let i = 0; i < thresholds.length; i += 1) {
+        const frameMeta = {
+            n,
+            thresholds,
+            js: js.slice(0, i + 1),
+            bestJ,
+            bestThreshold,
+            positives,
+            negatives,
+            current: i,
+        };
         yield {
-            stepNumber: i + 1,
-            entities: makeBars([...js.slice(0, i + 1), ...js.map(() => 0)].slice(0, thresholds.length), thresholds, best, i, false),
+            stepNumber: 3 * i + 2,
+            entities: makeBars(
+                [...js.slice(0, i + 1), ...js.map(() => 0)].slice(0, thresholds.length),
+                thresholds,
+                best,
+                i,
+                false,
+            ),
             edges: [],
-            description: `Threshold ${thresholds[i]?.toFixed(3)}: sensitivity ${sensitivities[i]?.toFixed(3)}, specificity ${specificities[i]?.toFixed(3)}, J ${js[i]?.toFixed(3)}.`,
+            description: `Threshold ${thresholds[i]?.toFixed(3)}: count true and false positives above it.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: frameMeta,
+        };
+        yield {
+            stepNumber: 3 * i + 3,
+            entities: makeBars(
+                [...js.slice(0, i + 1), ...js.map(() => 0)].slice(0, thresholds.length),
+                thresholds,
+                best,
+                i,
+                false,
+            ),
+            edges: [],
+            description: `Sensitivity ${sensitivities[i]?.toFixed(3)}, specificity ${specificities[i]?.toFixed(3)}.`,
             codeLineNumber: 3,
             layout: "array",
-            meta: { n, thresholds, js: js.slice(0, i + 1), bestJ, bestThreshold, positives, negatives, current: i },
+            meta: frameMeta,
+        };
+        yield {
+            stepNumber: 3 * i + 4,
+            entities: makeBars(
+                [...js.slice(0, i + 1), ...js.map(() => 0)].slice(0, thresholds.length),
+                thresholds,
+                best,
+                i,
+                false,
+            ),
+            edges: [],
+            description: `J = sensitivity + specificity - 1 = ${js[i]?.toFixed(3)}.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: frameMeta,
         };
     }
     yield {
-        stepNumber: thresholds.length + 1,
+        stepNumber: 3 * thresholds.length + 2,
         entities: makeBars(js, thresholds, best, -1, true),
         edges: [],
-        description: `Best J = ${bestJ.toFixed(4)} at threshold ${bestThreshold.toFixed(4)}.`,
+        description: `Track the largest J = ${bestJ.toFixed(4)} at threshold ${bestThreshold.toFixed(4)}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { n, thresholds, js, bestJ, bestThreshold, bestIndex: best, positives, negatives },
+    };
+    yield {
+        stepNumber: 3 * thresholds.length + 3,
+        entities: makeBars(js, thresholds, best, -1, true),
+        edges: [],
+        description: `Done: best J = ${bestJ.toFixed(4)} at threshold ${bestThreshold.toFixed(4)}.`,
         codeLineNumber: 6,
         layout: "array",
         meta: { n, thresholds, js, bestJ, bestThreshold, bestIndex: best, positives, negatives },
@@ -140,7 +227,10 @@ const module: AlgorithmModule = {
     name: "Youden's J Statistic",
     category: "statistics-probability",
     complexity: { time: "O(n^2)", space: "O(n)" },
-    defaultInput: { scores: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8], labels: [0, 0, 0, 0, 1, 1, 1, 1] },
+    defaultInput: {
+        scores: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8],
+        labels: [0, 0, 0, 0, 1, 1, 1, 1],
+    },
     visualType: "array",
     run,
     pseudocode: [

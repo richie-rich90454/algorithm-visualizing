@@ -118,33 +118,82 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     };
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(new Array<number>(points + 1).fill(0), -1, false),
+        edges: [],
+        description: `Weights normalized to sum to one: ${weights.map((w) => w.toFixed(3)).join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            weights,
+            rates,
+            points,
+            xs,
+            pdf: [],
+            cdf: [],
+            mean,
+            variance,
+            quantiles: [],
+            complete: false,
+        },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(new Array<number>(points + 1).fill(0), -1, false),
+        edges: [],
+        description: `Exact mean ${mean.toFixed(4)} and variance ${variance.toFixed(4)} from the component rates.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            weights,
+            rates,
+            points,
+            xs,
+            pdf: [],
+            cdf: [],
+            mean,
+            variance,
+            quantiles: [],
+            complete: false,
+        },
+    };
     const pdf: number[] = [];
     const cdf: number[] = [];
     for (let i = 0; i < xs.length; i += 1) {
         const x = xs[i] as number;
         pdf.push(pdfAt(x, weights, rates));
         cdf.push(cdfAt(x, weights, rates));
+        const meta = {
+            weights,
+            rates,
+            points,
+            xs,
+            pdf: [...pdf],
+            cdf: [...cdf],
+            mean,
+            variance,
+            quantiles: [],
+            complete: false,
+        };
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars([...pdf, ...new Array<number>(points - i).fill(0)], i, false),
             edges: [],
-            description: `At x = ${x.toFixed(3)}: density ${(pdf[i] as number).toFixed(5)}, cumulative ${(cdf[i] as number).toFixed(5)}.`,
+            description: `At x = ${x.toFixed(3)}: density sum p_i rate_i exp(-rate_i x) = ${(pdf[i] as number).toFixed(5)}.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: {
-                weights,
-                rates,
-                points,
-                xs,
-                pdf: [...pdf],
-                cdf: [...cdf],
-                mean,
-                variance,
-                quantiles: [],
-                complete: false,
-            },
+            meta,
         };
-        step += 1;
+        yield {
+            stepNumber: step++,
+            entities: makeBars([...pdf, ...new Array<number>(points - i).fill(0)], i, false),
+            edges: [],
+            description: `At the same x = ${x.toFixed(3)}: cumulative sum p_i (1 - exp(-rate_i x)) = ${(cdf[i] as number).toFixed(5)}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta,
+        };
     }
 
     const quantiles = [0.1, 0.5, 0.9].map((u) => quantileAt(u, weights, rates, xMax));

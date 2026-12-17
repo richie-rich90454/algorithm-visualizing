@@ -32,14 +32,8 @@ interface TTestInput {
 }
 
 const LANCZOS = [
-    0.99999999999980993,
-    676.5203681218851,
-    -1259.1392167224028,
-    771.32342877765313,
-    -176.61502916214059,
-    12.507343278686905,
-    -0.13857109526572012,
-    9.9843695780195716e-6,
+    0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313,
+    -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6,
     1.5056327351493116e-7,
 ];
 
@@ -187,25 +181,78 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Observation ${i}: value ${value}, running sum ${sum}, running sum of squares ${sumSquares}.`,
             codeLineNumber: 1,
             layout: "array",
-            meta: { n, mu0, mean: runningMean, sampleStd: 0, standardError: 0, t: 0, df: n - 1, pValue: 1 },
+            meta: {
+                n,
+                mu0,
+                mean: runningMean,
+                sampleStd: 0,
+                standardError: 0,
+                t: 0,
+                df: n - 1,
+                pValue: 1,
+            },
         };
         step += 1;
     }
 
     const mean = n === 0 ? 0 : sum / n;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(sample, -1, false),
+        edges: [],
+        description: `Sample mean = ${sum} / ${n} = ${mean.toFixed(4)}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { n, mu0, mean, sampleStd: 0, standardError: 0, t: 0, df: n - 1, pValue: 1 },
+    };
     const variance = n > 1 ? (sumSquares - (sum * sum) / n) / (n - 1) : 0;
     const sampleStd = Math.sqrt(Math.max(0, variance));
+    yield {
+        stepNumber: step++,
+        entities: makeBars(sample, -1, false),
+        edges: [],
+        description: `Unbiased variance = ${variance.toFixed(4)} with ${n - 1} degree(s) of freedom; s = ${sampleStd.toFixed(4)}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { n, mu0, mean, sampleStd, standardError: 0, t: 0, df: n - 1, pValue: 1 },
+    };
     const standardError = n > 0 ? sampleStd / Math.sqrt(n) : 0;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(sample, -1, false),
+        edges: [],
+        description: `Standard error = s / sqrt(n) = ${standardError.toFixed(4)}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { n, mu0, mean, sampleStd, standardError, t: 0, df: n - 1, pValue: 1 },
+    };
     const t = standardError === 0 ? 0 : (mean - mu0) / standardError;
     const df = n - 1;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(sample, -1, false),
+        edges: [],
+        description: `t = (${mean.toFixed(4)} - ${mu0}) / ${standardError.toFixed(4)} = ${t.toFixed(4)}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { n, mu0, mean, sampleStd, standardError, t, df, pValue: 1 },
+    };
     const pValue = twoSidedPValue(t, df);
-
+    yield {
+        stepNumber: step++,
+        entities: makeBars(sample, -1, false),
+        edges: [],
+        description: `Two-sided p value from the incomplete beta function: ${pValue.toFixed(6)}.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: { n, mu0, mean, sampleStd, standardError, t, df, pValue },
+    };
     yield {
         stepNumber: step,
         entities: makeBars(sample, -1, true),
         edges: [],
-        description: `mean ${mean.toFixed(4)}, s ${sampleStd.toFixed(4)}, t(${df}) = ${t.toFixed(4)}, two-sided p = ${pValue.toFixed(6)}.`,
-        codeLineNumber: 4,
+        description: `Done: mean ${mean.toFixed(4)}, s ${sampleStd.toFixed(4)}, t(${df}) = ${t.toFixed(4)}, two-sided p = ${pValue.toFixed(6)}.`,
+        codeLineNumber: 7,
         layout: "array",
         meta: { n, mu0, mean, sampleStd, standardError, t, df, pValue },
     };

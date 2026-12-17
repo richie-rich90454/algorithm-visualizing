@@ -77,8 +77,12 @@ describe("Vector autoregression", () => {
         let state = [...(input.series[input.series.length - 1] as number[])];
         for (let h = 0; h < input.horizon; h += 1) {
             const next = [
-                final.intercept[0]! + transition[0]![0]! * state[0]! + transition[0]![1]! * state[1]!,
-                final.intercept[1]! + transition[1]![0]! * state[0]! + transition[1]![1]! * state[1]!,
+                final.intercept[0]! +
+                    transition[0]![0]! * state[0]! +
+                    transition[0]![1]! * state[1]!,
+                final.intercept[1]! +
+                    transition[1]![0]! * state[0]! +
+                    transition[1]![1]! * state[1]!,
             ];
             expect(next[0]).toBeCloseTo(final.forecastFlat[2 * h]!, 8);
             expect(next[1]).toBeCloseTo(final.forecastFlat[2 * h + 1]!, 8);

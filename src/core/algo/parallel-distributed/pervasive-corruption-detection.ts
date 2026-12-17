@@ -69,9 +69,10 @@ function makeBars(values: number[], flags: boolean[], active: number): VisualEnt
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as PcdInput | null) ?? {};
     const n = Math.min(16, Math.max(2, Math.floor(Number(task.nodes ?? 6)) || 6));
-    const values: number[] = Array.isArray(task.values) && task.values.length === n
-        ? task.values.map((value) => Number(value) || 0)
-        : Array.from({ length: n }, (_, index) => index + 1);
+    const values: number[] =
+        Array.isArray(task.values) && task.values.length === n
+            ? task.values.map((value) => Number(value) || 0)
+            : Array.from({ length: n }, (_, index) => index + 1);
     const corrupted = new Set<number>(
         Array.isArray(task.corrupted)
             ? task.corrupted.map((index) => ((Math.floor(Number(index)) % n) + n) % n)
@@ -99,40 +100,171 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Recording ${n} chain nodes with hash witnesses; ${corrupted.size} node(s) are tampered with.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { n, values, computed, reported, witnesses, flags: [...flags], corrupted: [...corrupted], detected: 0, done: false },
+        meta: {
+            n,
+            values,
+            computed,
+            reported,
+            witnesses,
+            flags: [...flags],
+            corrupted: [...corrupted],
+            detected: 0,
+            done: false,
+        },
     };
     step += 1;
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(values, flags, -1),
+        edges: [],
+        description: `Each node records its predecessor hash as witness: [${witnesses.map((w) => (w >>> 0).toString(16)).join(", ")}].`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            n,
+            values,
+            computed,
+            reported,
+            witnesses,
+            flags: [...flags],
+            corrupted: [...corrupted],
+            detected: 0,
+            done: false,
+        },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(values, flags, -1),
+        edges: [],
+        description:
+            "Compute each node's hash from witness and data and report it (tampered nodes report a different value).",
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            n,
+            values,
+            computed,
+            reported,
+            witnesses,
+            flags: [...flags],
+            corrupted: [...corrupted],
+            detected: 0,
+            done: false,
+        },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(values, flags, 0),
+        edges: [],
+        description:
+            "Verification starts at the first node, whose witness must be the genesis hash.",
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            n,
+            values,
+            computed,
+            reported,
+            witnesses,
+            flags: [...flags],
+            corrupted: [...corrupted],
+            detected: 0,
+            done: false,
+        },
+    };
+
     for (let index = 0; index < n; index += 1) {
-        const witnessMatches = index === 0
-            ? (witnesses[index] ?? 0) === genesis
-            : (witnesses[index] ?? 0) === (reported[index - 1] ?? 0);
+        const witnessMatches =
+            index === 0
+                ? (witnesses[index] ?? 0) === genesis
+                : (witnesses[index] ?? 0) === (reported[index - 1] ?? 0);
+        yield {
+            stepNumber: step++,
+            entities: makeBars(values, flags, index),
+            edges: [],
+            description: `Node ${index}: its witness ${witnessMatches ? "matches" : "mismatches"} the predecessor's reported hash.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: {
+                n,
+                values,
+                computed,
+                reported,
+                witnesses,
+                flags: [...flags],
+                corrupted: [...corrupted],
+                detected: flags.filter(Boolean).length,
+                done: false,
+                node: index,
+            },
+        };
         const recomputed = hash(`${witnesses[index] ?? 0}:${values[index] ?? 0}`);
         const hashMatches = recomputed === (reported[index] ?? 0);
         if (!witnessMatches || !hashMatches) {
             flags[index] = true;
         }
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars(values, flags, index),
             edges: [],
-            description: `Node ${index}: witness ${witnessMatches ? "matches" : "mismatches"} predecessor, hash ${hashMatches ? "matches" : "mismatches"} recomputation${flags[index] ? " - flagged" : ""}.`,
-            codeLineNumber: witnessMatches ? (hashMatches ? 3 : 4) : 2,
+            description: `Node ${index}: recomputed hash ${hashMatches ? "matches" : "mismatches"} the reported one${flags[index] ? " - flagged" : ""}.`,
+            codeLineNumber: 5,
             layout: "array",
-            meta: { n, values, computed, reported, witnesses, flags: [...flags], corrupted: [...corrupted], detected: flags.filter(Boolean).length, done: false, node: index },
+            meta: {
+                n,
+                values,
+                computed,
+                reported,
+                witnesses,
+                flags: [...flags],
+                corrupted: [...corrupted],
+                detected: flags.filter(Boolean).length,
+                done: false,
+                node: index,
+            },
         };
-        step += 1;
     }
+
+    yield {
+        stepNumber: step++,
+        entities: makeBars(values, flags, -1),
+        edges: [],
+        description: "Advance through the chain until every node has been verified.",
+        codeLineNumber: 6,
+        layout: "array",
+        meta: {
+            n,
+            values,
+            computed,
+            reported,
+            witnesses,
+            flags: [...flags],
+            corrupted: [...corrupted],
+            detected: flags.filter(Boolean).length,
+            done: false,
+        },
+    };
 
     const detected = flags.flatMap((flag, index) => (flag ? [index] : []));
     yield {
         stepNumber: step,
         entities: makeBars(values, flags, -1),
         edges: [],
-        description: `Verification flagged ${detected.length} node(s): ${detected.length > 0 ? detected.join(", ") : "none"}.`,
-        codeLineNumber: 6,
+        description: `Done: verification flagged ${detected.length} node(s): ${detected.length > 0 ? detected.join(", ") : "none"}.`,
+        codeLineNumber: 7,
         layout: "array",
-        meta: { n, values, computed, reported, witnesses, flags, detected, corrupted: [...corrupted], done: true },
+        meta: {
+            n,
+            values,
+            computed,
+            reported,
+            witnesses,
+            flags,
+            detected,
+            corrupted: [...corrupted],
+            done: true,
+        },
     };
 }
 

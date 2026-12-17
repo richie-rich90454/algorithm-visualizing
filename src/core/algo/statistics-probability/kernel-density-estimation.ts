@@ -37,13 +37,18 @@ function densityAt(query: number, values: number[], bandwidth: number): number {
     return total / (values.length * bandwidth * SQRT_TWO_PI);
 }
 
-function makeBars(query: number[], densities: number[], active: number, done: boolean): VisualEntity[] {
+function makeBars(
+    query: number[],
+    densities: number[],
+    active: number,
+    done: boolean,
+): VisualEntity[] {
     return query.map((point, index) => ({
         id: `bar-${index}`,
         type: "bar" as const,
         label: (densities[index] ?? 0).toFixed(4),
         value: densities[index] ?? 0,
-        state: done ? "sorted" : (index === active ? "comparing" : "idle"),
+        state: done ? "sorted" : index === active ? "comparing" : "idle",
         x: 0,
         y: 0,
         width: 0,
@@ -53,10 +58,12 @@ function makeBars(query: number[], densities: number[], active: number, done: bo
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { values?: number[]; bandwidth?: number; query?: number[] } | null) ?? {};
-    const values: number[] = Array.isArray(task.values) && task.values.length > 0
-        ? task.values.map((v) => Number(v) || 0)
-        : [1, 2, 3, 4, 5];
+    const task =
+        (input as { values?: number[]; bandwidth?: number; query?: number[] } | null) ?? {};
+    const values: number[] =
+        Array.isArray(task.values) && task.values.length > 0
+            ? task.values.map((v) => Number(v) || 0)
+            : [1, 2, 3, 4, 5];
     const bandwidth = typeof task.bandwidth === "number" && task.bandwidth > 0 ? task.bandwidth : 1;
     let query: number[];
     if (Array.isArray(task.query) && task.query.length > 0) {
@@ -83,16 +90,59 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < query.length; i += 1) {
         const point = query[i] ?? 0;
         const density = densities[i] ?? 0;
+        const meta = {
+            n: values.length,
+            bandwidth,
+            points: query.length,
+            current: i,
+            queryPoint: point,
+            density,
+        };
+        if (i === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(query, densities, i, false),
+                edges: [],
+                description: `Query point ${point.toFixed(3)}: density accumulator starts at zero.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta,
+            };
+        }
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars(query, densities, i, false),
             edges: [],
-            description: `At ${point.toFixed(3)} the ${values.length} Gaussian kernels sum to density ${density.toFixed(5)}.`,
+            description: `At ${point.toFixed(3)} the ${values.length} Gaussian kernels sum to ${(
+                density *
+                values.length *
+                bandwidth *
+                SQRT_TWO_PI
+            ).toFixed(5)}.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { n: values.length, bandwidth, points: query.length, current: i, queryPoint: point, density },
+            meta,
         };
-        step += 1;
+        if (i === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(query, densities, i, false),
+                edges: [],
+                description: `Divide by n h sqrt(2 pi) = ${(values.length * bandwidth * SQRT_TWO_PI).toFixed(5)} to get ${density.toFixed(5)}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta,
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(query, densities, i, false),
+                edges: [],
+                description: `Stored density ${density.toFixed(5)} for query point ${point.toFixed(3)}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta,
+            };
+        }
     }
 
     yield {
@@ -102,7 +152,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Complete density profile: ${query.length} point(s) evaluated, peak density ${Math.max(...densities).toFixed(5)}.`,
         codeLineNumber: 5,
         layout: "array",
-        meta: { n: values.length, bandwidth, points: query.length, query, densities, peak: Math.max(...densities) },
+        meta: {
+            n: values.length,
+            bandwidth,
+            points: query.length,
+            query,
+            densities,
+            peak: Math.max(...densities),
+        },
     };
 }
 

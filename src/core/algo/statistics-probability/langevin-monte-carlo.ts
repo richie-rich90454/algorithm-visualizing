@@ -90,7 +90,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let sumSq = 0;
     samples.push({ value: current, accepted: false });
 
-    const meta = (iteration: number, from: number, proposal: number, logRatio: number, accepted: boolean) => ({
+    const meta = (
+        iteration: number,
+        from: number,
+        proposal: number,
+        logRatio: number,
+        accepted: boolean,
+    ) => ({
         seed,
         steps,
         stepSize,
@@ -117,15 +123,59 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 1;
 
     for (let iteration = 1; iteration <= steps; iteration += 1) {
+        const detailed = iteration === 1;
+        const from = current;
+        const grad = gradient(current);
+        if (detailed) {
+            yield {
+                stepNumber: step++,
+                entities: makeNodes(samples),
+                edges: [],
+                description: `Gradient of the log target at ${from.toFixed(3)} is ${grad.toFixed(3)}.`,
+                codeLineNumber: 1,
+                layout: "point",
+                meta: meta(iteration, from, from, 0, false),
+            };
+        }
         const center = current + (stepSize * stepSize * gradient(current)) / 2;
+        if (detailed) {
+            yield {
+                stepNumber: step++,
+                entities: makeNodes(samples),
+                edges: [],
+                description: `Proposal center = ${from.toFixed(3)} + half step squared times gradient = ${center.toFixed(3)}.`,
+                codeLineNumber: 2,
+                layout: "point",
+                meta: meta(iteration, from, from, 0, false),
+            };
+        }
         const z = normal(rng(), rng());
         const proposal = center + stepSize * z;
-        const from = current;
         const logRatio =
             logTarget(proposal) +
             logProposal(proposal, from, stepSize) -
             logTarget(from) -
             logProposal(from, proposal, stepSize);
+        if (detailed) {
+            yield {
+                stepNumber: step++,
+                entities: makeNodes(samples),
+                edges: [],
+                description: `Add Gaussian noise ${z.toFixed(3)} scaled by ${stepSize}: proposal ${proposal.toFixed(3)}.`,
+                codeLineNumber: 3,
+                layout: "point",
+                meta: meta(iteration, from, proposal, logRatio, false),
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeNodes(samples),
+                edges: [],
+                description: `Metropolis ratio includes both proposal densities: log ratio ${logRatio.toFixed(3)}.`,
+                codeLineNumber: 4,
+                layout: "point",
+                meta: meta(iteration, from, proposal, logRatio, false),
+            };
+        }
         const accepted = Math.log(Math.max(rng(), 1e-300)) < logRatio;
         if (accepted) {
             current = proposal;
@@ -135,15 +185,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         sumSq += current * current;
         samples.push({ value: current, accepted });
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeNodes(samples),
             edges: [],
             description: `Step ${iteration}: drifted center ${center.toFixed(3)}, proposed ${proposal.toFixed(3)}, log acceptance ratio ${logRatio.toFixed(3)}, ${accepted ? "accepted" : "rejected"}; state ${current.toFixed(3)}.`,
-            codeLineNumber: accepted ? 2 : 4,
+            codeLineNumber: 5,
             layout: "point",
             meta: meta(iteration, from, proposal, logRatio, accepted),
         };
-        step += 1;
     }
 
     yield {
@@ -153,7 +202,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Chain finished: ${acceptedCount} of ${steps} moves accepted; sample mean ${(sum / samples.length).toFixed(3)} and variance ${(sumSq / samples.length - (sum / samples.length) ** 2).toFixed(3)}.`,
         codeLineNumber: 6,
         layout: "point",
-        meta: { ...meta(steps, current, 0, 0, false), finite: Number.isFinite(sum / samples.length) },
+        meta: {
+            ...meta(steps, current, 0, 0, false),
+            finite: Number.isFinite(sum / samples.length),
+        },
     };
 }
 

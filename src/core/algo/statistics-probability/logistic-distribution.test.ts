@@ -28,7 +28,11 @@ function checkFrames(frames: VisualFrame[], steps: number): void {
 
 describe("Logistic Distribution", () => {
     it("matches closed-form density, CDF, mean, and variance", () => {
-        for (const { mu, s } of [{ mu: 0, s: 1 }, { mu: 2, s: 3 }, { mu: -1, s: 0.5 }]) {
+        for (const { mu, s } of [
+            { mu: 0, s: 1 },
+            { mu: 2, s: 3 },
+            { mu: -1, s: 0.5 },
+        ]) {
             const steps = 16;
             const frames = [...mod.run({ mu, s, steps })];
             checkFrames(frames, steps);
@@ -55,7 +59,8 @@ describe("Logistic Distribution", () => {
         expect(q90).toBeCloseTo(Math.log(9), 9);
         expect(cdf(q90, mu, s)).toBeCloseTo(0.9, 9);
         const cdfValues = final?.["cdf"] as number[];
-        for (let i = 1; i < cdfValues.length; i += 1) expect(cdfValues[i] as number).toBeGreaterThanOrEqual(cdfValues[i - 1] as number);
+        for (let i = 1; i < cdfValues.length; i += 1)
+            expect(cdfValues[i] as number).toBeGreaterThanOrEqual(cdfValues[i - 1] as number);
     });
 
     it("terminates cleanly", () => {

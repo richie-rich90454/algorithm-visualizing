@@ -7,7 +7,7 @@ import mod from "./pervasive-corruption-detection";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], n: number): void {
-    expect(frames.length).toBe(n + 2);
+    expect(frames.length).toBe(2 * n + 6);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -28,7 +28,9 @@ describe("Pervasive Corruption Detection", () => {
             checkFrames(frames, n);
             const last = frames[frames.length - 1]?.meta;
             expect(last?.["detected"]).toEqual([corrupted]);
-            expect(last?.["flags"]).toEqual(Array.from({ length: n }, (_, index) => index === corrupted));
+            expect(last?.["flags"]).toEqual(
+                Array.from({ length: n }, (_, index) => index === corrupted),
+            );
         }
     });
 

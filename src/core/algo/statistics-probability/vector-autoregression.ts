@@ -151,15 +151,18 @@ function makeCells(transition: number[][], activeRow: number, done: boolean): Vi
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { series?: number[][]; horizon?: number } | null) ?? {};
-    const raw = Array.isArray(task.series) && task.series.length >= 4 ? task.series : [
-        [0.1, -0.2],
-        [0.5, 0.1],
-        [0.2, 0.6],
-        [0.8, 0.3],
-        [0.4, 0.9],
-        [1.0, 0.5],
-        [0.7, 1.1],
-    ];
+    const raw =
+        Array.isArray(task.series) && task.series.length >= 4
+            ? task.series
+            : [
+                  [0.1, -0.2],
+                  [0.5, 0.1],
+                  [0.2, 0.6],
+                  [0.8, 0.3],
+                  [0.4, 0.9],
+                  [1.0, 0.5],
+                  [0.7, 1.1],
+              ];
     const series = raw.map((v) => [Number(v?.[0]) || 0, Number(v?.[1]) || 0]);
     const k = 2;
     const horizon = Math.max(1, Math.min(6, Math.floor(Number(task.horizon ?? 3) || 3)));
@@ -177,9 +180,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step++,
+        entities: makeCells(fit.transition, -1, false),
+        edges: [],
+        description: `Accumulated Z transpose Z and Z transpose Y over ${series.length - 1} lagged rows.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: k, cols: k, horizon, observations: series.length },
+    };
     for (let j = 0; j < k; j += 1) {
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeCells(fit.transition, j, false),
             edges: [],
             description: `Solving normal equations for response column ${j} of the coefficient matrix.`,
@@ -193,13 +205,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 intercept: [...fit.intercept],
             },
         };
-        step += 1;
     }
+    yield {
+        stepNumber: step++,
+        entities: makeCells(fit.transition, -1, false),
+        edges: [],
+        description: `Split the solution into intercept c = [${fit.intercept.map((v) => v.toFixed(3)).join(", ")}] and transition A.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            rows: k,
+            cols: k,
+            horizon,
+            transition: fit.transition.flat(),
+            intercept: [...fit.intercept],
+        },
+    };
 
     const fits: number[][] = [];
     for (let t = 1; t < series.length; t += 1) {
         fits.push(varStep(fit, series[t - 1] as number[]));
     }
+    yield {
+        stepNumber: step++,
+        entities: makeCells(fit.transition, -1, false),
+        edges: [],
+        description: `One-step fitted values for each lagged row: [${fits.map((row) => row.map((v) => v.toFixed(2)).join("/")).join("; ")}].`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { rows: k, cols: k, horizon, oneStepFits: fits.flat() },
+    };
 
     let last = [...(series[series.length - 1] as number[])];
     const forecast: number[][] = [];

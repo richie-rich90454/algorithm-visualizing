@@ -9,7 +9,7 @@ import type { VisualFrame } from "@/types";
 function patterns(length: number): number[][] {
     const out: number[][] = [];
     for (let mask = 0; mask < 2 ** length; mask += 1) {
-        out.push(Array.from({ length }, (_, i) => ((mask >> i) & 1)));
+        out.push(Array.from({ length }, (_, i) => (mask >> i) & 1));
     }
     return out;
 }
@@ -23,7 +23,8 @@ function checkFrames(frames: VisualFrame[]): void {
         expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);
         expect(frame.codeLineNumber).toBeLessThan(mod.pseudocode?.length ?? 0);
         const ids = new Set(frame.entities.map((e) => e.id));
-        for (const e of frame.entities) expect(Number.isFinite(e.x) && Number.isFinite(e.y)).toBe(true);
+        for (const e of frame.entities)
+            expect(Number.isFinite(e.x) && Number.isFinite(e.y)).toBe(true);
         for (const edge of frame.edges) {
             expect(ids.has(edge.sourceId)).toBe(true);
             expect(ids.has(edge.targetId)).toBe(true);
@@ -62,7 +63,10 @@ describe("PhaseKing", () => {
             const frames = [...mod.run({ processes: 4, values: [0, 1, 1, 0], faulty })];
             checkFrames(frames);
             const phases = faulty.length + 1;
-            expect(frames.length).toBe(phases + 2);
+            const correctKings = Array.from({ length: phases }, (_, k) => k % 4).filter(
+                (p) => !faulty.includes(p),
+            ).length;
+            expect(frames.length).toBe(4 + 2 * phases + correctKings);
         }
     });
 
@@ -70,7 +74,7 @@ describe("PhaseKing", () => {
         const gen = mod.run(mod.defaultInput);
         let count = 0;
         for (const _f of gen) count += 1;
-        expect(count).toBe(2 + 2);
+        expect(count).toBe(9);
         expect(gen.next().done).toBe(true);
     });
 });

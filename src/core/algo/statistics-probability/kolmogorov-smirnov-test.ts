@@ -78,7 +78,9 @@ function makeCells(
             else if (col === current) state = "comparing";
             const labels = [
                 `x ${(sorted[col] as number).toFixed(3)}`,
-                empirical[col] === undefined ? "Fn -" : `Fn ${(empirical[col] as number).toFixed(3)}`,
+                empirical[col] === undefined
+                    ? "Fn -"
+                    : `Fn ${(empirical[col] as number).toFixed(3)}`,
                 reference[col] === undefined ? "F -" : `F ${(reference[col] as number).toFixed(3)}`,
                 gaps[col] === undefined ? "-" : (gaps[col] as number).toFixed(3),
             ];
@@ -101,10 +103,12 @@ function makeCells(
 
 /** The one-sample KS generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { sample?: number[]; a?: number; b?: number; alpha?: number } | null) ?? {};
-    const sample = Array.isArray(task.sample) && task.sample.length > 0
-        ? task.sample.map(Number)
-        : [0.11, 0.29, 0.33, 0.42, 0.55, 0.61, 0.78, 0.83, 0.91, 0.97, 0.12, 0.48];
+    const task =
+        (input as { sample?: number[]; a?: number; b?: number; alpha?: number } | null) ?? {};
+    const sample =
+        Array.isArray(task.sample) && task.sample.length > 0
+            ? task.sample.map(Number)
+            : [0.11, 0.29, 0.33, 0.42, 0.55, 0.61, 0.78, 0.83, 0.91, 0.97, 0.12, 0.48];
     const a = typeof task.a === "number" ? task.a : 0;
     const b = typeof task.b === "number" && task.b > a ? task.b : 1;
     const alpha = typeof task.alpha === "number" ? Math.min(1, Math.max(0, task.alpha)) : 0.05;
@@ -129,9 +133,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `One-sample KS test of ${n} observations against a uniform reference on [${a}, ${b}].`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 4, cols: n, n, D: 0, dPlus: 0, dMinus: 0, pValue: 1, alpha, critical: crit, significant: false, dIndex },
+        meta: {
+            rows: 4,
+            cols: n,
+            n,
+            D: 0,
+            dPlus: 0,
+            dMinus: 0,
+            pValue: 1,
+            alpha,
+            critical: crit,
+            significant: false,
+            dIndex,
+        },
     };
     let step = 1;
+
+    yield {
+        stepNumber: step++,
+        entities: makeCells(sorted, empirical, reference, gaps as number[], -1, dIndex, false),
+        edges: [],
+        description: `Sorted the ${n} observations in ascending order.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: 4,
+            cols: n,
+            n,
+            D: 0,
+            dPlus: 0,
+            dMinus: 0,
+            pValue: 1,
+            alpha,
+            critical: crit,
+            significant: false,
+            dIndex,
+        },
+    };
 
     for (let i = 0; i < n; i += 1) {
         const x = sorted[i] as number;
@@ -150,40 +188,124 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             runningD = currentD;
             dIndex = i;
         }
+        const meta = {
+            rows: 4,
+            cols: n,
+            n,
+            D: runningD,
+            dPlus,
+            dMinus,
+            pValue: pFromD(runningD),
+            alpha,
+            critical: crit,
+            significant: pFromD(runningD) < alpha,
+            dIndex,
+        };
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeCells(sorted, empirical, reference, gaps as number[], i, dIndex, false),
             edges: [],
-            description: `Point ${i}: x ${x.toFixed(3)}, empirical ${fn.toFixed(3)}, reference ${f.toFixed(3)}, gap ${gap.toFixed(3)}; running D ${runningD.toFixed(3)}.`,
+            description: `Point ${i}: x ${x.toFixed(3)}, empirical ${fn.toFixed(3)}, reference ${f.toFixed(3)}.`,
             codeLineNumber: 2,
             layout: "grid",
-            meta: {
-                rows: 4,
-                cols: n,
-                n,
-                D: runningD,
-                dPlus,
-                dMinus,
-                pValue: pFromD(runningD),
-                alpha,
-                critical: crit,
-                significant: pFromD(runningD) < alpha,
-                dIndex,
-            },
+            meta,
         };
-        step += 1;
+        yield {
+            stepNumber: step++,
+            entities: makeCells(sorted, empirical, reference, gaps as number[], i, dIndex, false),
+            edges: [],
+            description: `Gap ${gap.toFixed(3)}; running D plus ${dPlus.toFixed(3)}, D minus ${dMinus.toFixed(3)}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta,
+        };
     }
 
     const D = Math.max(dPlus, dMinus);
     const pValue = pFromD(D);
     yield {
+        stepNumber: step++,
+        entities: makeCells(sorted, empirical, reference, gaps as number[], n, dIndex, true),
+        edges: [],
+        description: `D is the larger of the two one-sided gaps: max(${dPlus.toFixed(4)}, ${dMinus.toFixed(4)}) = ${D.toFixed(4)} at point ${dIndex}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            rows: 4,
+            cols: n,
+            n,
+            D,
+            dPlus,
+            dMinus,
+            pValue,
+            alpha,
+            critical: crit,
+            significant: pValue < alpha,
+            dIndex,
+        },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(sorted, empirical, reference, gaps as number[], n, dIndex, true),
+        edges: [],
+        description: `Kolmogorov tail at sqrt(n) D gives p-value ${pValue.toFixed(5)}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            rows: 4,
+            cols: n,
+            n,
+            D,
+            dPlus,
+            dMinus,
+            pValue,
+            alpha,
+            critical: crit,
+            significant: pValue < alpha,
+            dIndex,
+        },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(sorted, empirical, reference, gaps as number[], n, dIndex, true),
+        edges: [],
+        description: `Compare p-value ${pValue.toFixed(5)} with alpha ${alpha}: ${pValue < alpha ? "reject" : "fail to reject"} the null.`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: {
+            rows: 4,
+            cols: n,
+            n,
+            D,
+            dPlus,
+            dMinus,
+            pValue,
+            alpha,
+            critical: crit,
+            significant: pValue < alpha,
+            dIndex,
+        },
+    };
+    yield {
         stepNumber: step,
         entities: makeCells(sorted, empirical, reference, gaps as number[], n, dIndex, true),
         edges: [],
-        description: `D = ${D.toFixed(4)} at point ${dIndex}; p-value ${pValue.toFixed(5)}${pValue < alpha ? ", reject the null" : ", fail to reject the null"}.`,
-        codeLineNumber: 5,
+        description: `Done: D = ${D.toFixed(4)} at point ${dIndex}; p-value ${pValue.toFixed(5)}${pValue < alpha ? ", reject the null" : ", fail to reject the null"}.`,
+        codeLineNumber: 7,
         layout: "grid",
-        meta: { rows: 4, cols: n, n, D, dPlus, dMinus, pValue, alpha, critical: crit, significant: pValue < alpha, dIndex },
+        meta: {
+            rows: 4,
+            cols: n,
+            n,
+            D,
+            dPlus,
+            dMinus,
+            pValue,
+            alpha,
+            critical: crit,
+            significant: pValue < alpha,
+            dIndex,
+        },
     };
 }
 
@@ -217,7 +339,12 @@ const module: AlgorithmModule = {
     name: "Kolmogorov-Smirnov Test",
     category: "statistics-probability",
     complexity: { time: "O(n log n)", space: "O(n)" },
-    defaultInput: { sample: [0.11, 0.29, 0.33, 0.42, 0.55, 0.61, 0.78, 0.83, 0.91, 0.97, 0.12, 0.48], a: 0, b: 1, alpha: 0.05 },
+    defaultInput: {
+        sample: [0.11, 0.29, 0.33, 0.42, 0.55, 0.61, 0.78, 0.83, 0.91, 0.97, 0.12, 0.48],
+        a: 0,
+        b: 1,
+        alpha: 0.05,
+    },
     visualType: "grid",
     run,
     pseudocode: [

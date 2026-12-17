@@ -32,7 +32,17 @@ function checkFrames(frames: VisualFrame[], n: number): void {
 
 describe("Quantile Regression", () => {
     it("reduces absolute error below the least-squares line and keeps it non-increasing", () => {
-        const points = [[1, 2], [2, 4], [3, 3], [4, 6], [5, 5], [6, 9], [7, 8], [8, 12], [9, 30]];
+        const points = [
+            [1, 2],
+            [2, 4],
+            [3, 3],
+            [4, 6],
+            [5, 5],
+            [6, 9],
+            [7, 8],
+            [8, 12],
+            [9, 30],
+        ];
         const frames = [...mod.run({ points, iterations: 40 })];
         checkFrames(frames, points.length);
         const meta = frames.at(-1)?.meta;
@@ -41,13 +51,24 @@ describe("Quantile Regression", () => {
         const ols = olsFit(points);
         expect(absLoss(points, b0, b1)).toBeLessThanOrEqual(absLoss(points, ols.b0, ols.b1) + 1e-6);
         const losses = frames.map((f) => Number(f.meta["loss"]));
-        for (let i = 1; i < losses.length; i += 1) expect(losses[i] as number).toBeLessThanOrEqual((losses[i - 1] as number) + 1e-6);
+        for (let i = 1; i < losses.length; i += 1)
+            expect(losses[i] as number).toBeLessThanOrEqual((losses[i - 1] as number) + 1e-6);
         const fitted = meta?.["fitted"] as number[];
         fitted.forEach((v, i) => expect(v).toBeCloseTo(b0 + b1 * points[i]![0], 8));
     });
 
     it("resists a single extreme outlier more than least squares", () => {
-        const points = [[1, 2], [2, 4], [3, 3], [4, 6], [5, 5], [6, 9], [7, 8], [8, 12], [9, 60]];
+        const points = [
+            [1, 2],
+            [2, 4],
+            [3, 3],
+            [4, 6],
+            [5, 5],
+            [6, 9],
+            [7, 8],
+            [8, 12],
+            [9, 60],
+        ];
         const meta = [...mod.run({ points, iterations: 60 })].at(-1)?.meta;
         const medianSlope = Number(meta?.["b1"]);
         expect(medianSlope).toBeLessThan(olsFit(points).b1);

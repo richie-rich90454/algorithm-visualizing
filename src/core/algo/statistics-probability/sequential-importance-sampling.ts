@@ -29,7 +29,7 @@ import type { AlgorithmModule, VisualEntity, VisualFrame } from "@/types";
 function makeRng(seed: number): () => number {
     let a = seed >>> 0;
     return () => {
-        a = (a + 0x6D2B79F5) >>> 0;
+        a = (a + 0x6d2b79f5) >>> 0;
         let t = Math.imul(a ^ (a >>> 15), 1 | a);
         t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
         return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
@@ -54,7 +54,12 @@ function makeEntities(xs: number[], weights: number[], current: number): VisualE
         type: "node" as const,
         label: weights[index]!.toFixed(3),
         value: { x, weight: weights[index] },
-        state: index > current ? "unvisited" : weights[index]! > 0.6 * maxWeight ? "highlight" : "active",
+        state:
+            index > current
+                ? "unvisited"
+                : weights[index]! > 0.6 * maxWeight
+                  ? "highlight"
+                  : "active",
         x,
         y: weights[index]! * 4,
         width: 0,
@@ -66,9 +71,12 @@ function makeEntities(xs: number[], weights: number[], current: number): VisualE
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { seed?: number; particles?: number; proposalSd?: number } | null) ?? {};
     const seed = typeof task.seed === "number" ? task.seed : 2024;
-    const particles = typeof task.particles === "number"
-        ? Math.max(2, Math.min(20000, Math.floor(task.particles))) : 2000;
-    const proposalSd = typeof task.proposalSd === "number" && task.proposalSd > 0 ? task.proposalSd : 1.5;
+    const particles =
+        typeof task.particles === "number"
+            ? Math.max(2, Math.min(20000, Math.floor(task.particles)))
+            : 2000;
+    const proposalSd =
+        typeof task.proposalSd === "number" && task.proposalSd > 0 ? task.proposalSd : 1.5;
     const rng = makeRng(seed);
 
     const xs = Array.from({ length: particles }, () => proposalSd * standardNormal(rng));
@@ -94,26 +102,69 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         shown[i] = weights[i]!;
         if (i % stride === stride - 1 || i === particles - 1) {
             yield {
-                stepNumber: step,
+                stepNumber: step++,
                 entities: makeEntities(xs, shown, i),
                 edges: [],
-                description: `Particle ${i + 1} of ${particles}: importance weight ${weights[i]!.toFixed(6)}.`,
+                description: `Particle ${i + 1} of ${particles}: drawn at ${(xs[i] ?? 0).toFixed(4)} from the proposal.`,
+                codeLineNumber: 1,
+                layout: "point",
+                meta: { seed, particles, proposalSd, estimate: 0, ess: 0, complete: false },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(xs, shown, i),
+                edges: [],
+                description: `Importance weight p(x)/q(x) = ${weights[i]!.toFixed(6)}.`,
                 codeLineNumber: 2,
                 layout: "point",
                 meta: { seed, particles, proposalSd, estimate: 0, ess: 0, complete: false },
             };
-            step += 1;
         }
     }
 
     yield {
+        stepNumber: step++,
+        entities: makeEntities(xs, weights, particles - 1),
+        edges: [],
+        description: `Raw weights sum to ${weightSum.toFixed(3)}; normalized weights sum to one.`,
+        codeLineNumber: 3,
+        layout: "point",
+        meta: { seed, particles, proposalSd, estimate: 0, ess: 0, complete: false },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeEntities(xs, weights, particles - 1),
+        edges: [],
+        description: `Weighted average of x squared gives the estimate ${estimate.toFixed(4)}.`,
+        codeLineNumber: 4,
+        layout: "point",
+        meta: { seed, particles, proposalSd, estimate, ess: 0, complete: false },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeEntities(xs, weights, particles - 1),
+        edges: [],
+        description: `Effective sample size 1 / sum of squared weights = ${ess.toFixed(1)}.`,
+        codeLineNumber: 5,
+        layout: "point",
+        meta: { seed, particles, proposalSd, estimate, ess, complete: false },
+    };
+    yield {
         stepNumber: step,
         entities: makeEntities(xs, weights, particles - 1),
         edges: [],
-        description: `Weighted estimate of E[X squared] is ${estimate.toFixed(4)}; effective sample size ${ess.toFixed(1)}.`,
+        description: `Done: weighted estimate of E[X squared] is ${estimate.toFixed(4)}; effective sample size ${ess.toFixed(1)}.`,
         codeLineNumber: 6,
         layout: "point",
-        meta: { seed, particles, proposalSd, estimate, ess, weightSum: weights.reduce((a, b) => a + b, 0), complete: true },
+        meta: {
+            seed,
+            particles,
+            proposalSd,
+            estimate,
+            ess,
+            weightSum: weights.reduce((a, b) => a + b, 0),
+            complete: true,
+        },
     };
 }
 

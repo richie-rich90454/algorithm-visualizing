@@ -51,7 +51,9 @@ describe("Slice Sampling", () => {
         const input = { mean: 0, sigma: 1, width: 2, iterations: 40, seed: 3 };
         const first = [...mod.run(input)];
         const second = [...mod.run(input)];
-        expect(first[first.length - 1]?.meta["chain"]).toEqual(second[second.length - 1]?.meta["chain"]);
+        expect(first[first.length - 1]?.meta["chain"]).toEqual(
+            second[second.length - 1]?.meta["chain"],
+        );
         const generator = mod.run(input);
         let count = 0;
         for (const _frame of generator) {

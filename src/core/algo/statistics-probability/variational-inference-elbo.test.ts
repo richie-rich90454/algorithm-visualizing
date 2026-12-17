@@ -57,7 +57,11 @@ function checkFrames(frames: VisualFrame[]): void {
 
 describe("Variational Inference (ELBO)", () => {
     it("matches an independent coordinate-ascent reference", () => {
-        const input = mod.defaultInput as { rho: number; mean: [number, number]; iterations: number };
+        const input = mod.defaultInput as {
+            rho: number;
+            mean: [number, number];
+            iterations: number;
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames);
         const expected = reference(input.rho, input.mean[0], input.mean[1], input.iterations);
@@ -69,7 +73,11 @@ describe("Variational Inference (ELBO)", () => {
     });
 
     it("reports an ELBO equal to log Z minus KL at every frame", () => {
-        const input = mod.defaultInput as { rho: number; mean: [number, number]; iterations: number };
+        const input = mod.defaultInput as {
+            rho: number;
+            mean: [number, number];
+            iterations: number;
+        };
         const frames = [...mod.run(input)];
         for (const frame of frames) {
             const m = frame.meta;
