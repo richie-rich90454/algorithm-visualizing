@@ -134,8 +134,9 @@ function chordFromMidpoint(r: number, theta: number): { a: number[]; b: number[]
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BertrandInput | null) ?? {};
     // shortcut: cap sampled chords so a huge count cannot run forever
-    const samples =
-        typeof task.samples === "number" ? Math.min(10000, Math.max(1, task.samples)) : 40;
+    const samples = Number.isFinite(task.samples)
+        ? Math.floor(Math.min(10000, Math.max(1, Number(task.samples))))
+        : 40;
     const seed = typeof task.seed === "number" ? task.seed : 5;
     const rng = makeRng(seed);
     const threshold = Math.sqrt(3);

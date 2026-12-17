@@ -52,7 +52,10 @@ function exactTail(n: number, range: number, threshold: number): number {
     return count / total;
 }
 
-function bars(values: Array<{ id: string; value: number; label: string }>, active: number): VisualEntity[] {
+function bars(
+    values: Array<{ id: string; value: number; label: string }>,
+    active: number,
+): VisualEntity[] {
     return values.map((entry, index) => ({
         id: entry.id,
         type: "bar" as const,
@@ -72,7 +75,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number; range?: number; steps?: number } | null) ?? {};
     const n = Math.max(1, Math.min(30, typeof task.n === "number" ? Math.floor(task.n) : 20));
     const range = typeof task.range === "number" && task.range > 0 ? task.range : 1;
-    const steps = Math.max(1, Math.min(12, typeof task.steps === "number" ? Math.floor(task.steps) : 6));
+    const steps = Math.max(
+        1,
+        Math.min(12, typeof task.steps === "number" ? Math.floor(task.steps) : 6),
+    );
     const variance = (n * range * range) / 4;
 
     let step = 0;
@@ -93,7 +99,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const exponent = (threshold * threshold) / (2 * (variance + (range * threshold) / 3));
         yield {
             stepNumber: step,
-            entities: bars([{ id: "exponent", value: exponent, label: `exponent=${exponent.toFixed(4)}` }], 0),
+            entities: bars(
+                [{ id: "exponent", value: exponent, label: `exponent=${exponent.toFixed(4)}` }],
+                0,
+            ),
             edges: [],
             description: `Threshold ${threshold.toFixed(2)}: Bernstein exponent is ${exponent.toFixed(5)}.`,
             codeLineNumber: 1,
@@ -211,7 +220,7 @@ const module: AlgorithmModule = {
             "S. Boucheron, G. Lugosi, and P. Massart, Concentration Inequalities, 2013",
         ],
         workedExample:
-            "With n = 20 and range 1, the variance is 5. At threshold 4 the exponent is 16 / (2 (5 + 4/3)) = 1.412, so the bound is 2 e^{-1.412} = 0.487. The exact tail is 2 P(Binomial(20, 1/2) <= 6) = 0.115, comfortably below the bound.",
+            "With n = 20 and range 1, the variance is 5. At threshold 4 the exponent is 16 / (2 (5 + 4/3)) = 1.263, so the bound is 2 e^{-1.263} = 0.566. The exact tail is 2 P(Binomial(20, 1/2) <= 6) = 0.115, comfortably below the bound.",
     },
     id: "bernstein-inequality",
     name: "Bernstein Inequality",

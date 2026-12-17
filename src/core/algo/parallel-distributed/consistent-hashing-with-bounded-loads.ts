@@ -122,16 +122,17 @@ function makeFrame(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
         (input as { nodes?: NodeSpec[]; keys?: KeySpec[]; capacity?: number } | null) ?? {};
-    const nodes: NodeSpec[] = Array.isArray(task.nodes)
-        ? task.nodes.map((n, i) => ({
-              id: String(n.id ?? i),
-              position: ((Number(n.position) % 1) + 1) % 1,
-          }))
-        : [
-              { id: "A", position: 0.1 },
-              { id: "B", position: 0.45 },
-              { id: "C", position: 0.8 },
-          ];
+    const nodes: NodeSpec[] =
+        Array.isArray(task.nodes) && task.nodes.length > 0
+            ? task.nodes.map((n, i) => ({
+                  id: String(n.id ?? i),
+                  position: ((Number(n.position) % 1) + 1) % 1,
+              }))
+            : [
+                  { id: "A", position: 0.1 },
+                  { id: "B", position: 0.45 },
+                  { id: "C", position: 0.8 },
+              ];
     const keys: KeySpec[] = Array.isArray(task.keys)
         ? task.keys.map((k, i) => ({ id: String(k.id ?? i), hash: ((Number(k.hash) % 1) + 1) % 1 }))
         : [0.05, 0.2, 0.3, 0.5, 0.6, 0.7, 0.85, 0.95].map((h, i) => ({ id: `k${i}`, hash: h }));

@@ -45,9 +45,7 @@ const DEFAULT_TASK: Task = {
     l2Bits: 4,
     l1Table: [1, -1, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
     l2Tables: [
-        [
-            -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 5, -1, -1, -1, -1, -1,
-        ],
+        [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 5, -1, -1, -1, -1, -1],
         [-1, 2, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
     ],
 };
@@ -55,7 +53,9 @@ const DEFAULT_TASK: Task = {
 function normalize(input: unknown): Task {
     const task = (input as Partial<Task> | null) ?? {};
     const bits = (value: unknown, fallback: number): number =>
-        typeof value === "number" && Number.isFinite(value) ? Math.max(1, Math.min(6, Math.trunc(value))) : fallback;
+        typeof value === "number" && Number.isFinite(value)
+            ? Math.max(1, Math.min(6, Math.trunc(value)))
+            : fallback;
     const offsetBits = bits(task.offsetBits, DEFAULT_TASK.offsetBits);
     const l1Bits = bits(task.l1Bits, DEFAULT_TASK.l1Bits);
     const l2Bits = bits(task.l2Bits, DEFAULT_TASK.l2Bits);
@@ -73,17 +73,30 @@ function normalize(input: unknown): Task {
         const entry = Number.isFinite(value) ? Math.trunc(value) : fallback;
         return entry >= 0 && entry < 16 ? entry : -1;
     });
-    const l2Tables = Array.from({ length: Math.max(2, Array.isArray(task.l2Tables) ? task.l2Tables.length : 2) }, (_, t) => {
-        const source = Array.isArray(task.l2Tables) ? task.l2Tables[t] : undefined;
-        return Array.from({ length: l2Size }, (_, index) => {
-            const value = Array.isArray(source) ? Number(source[index]) : NaN;
-            const fallback = DEFAULT_TASK.l2Tables[t]?.[index] ?? -1;
-            const entry = Number.isFinite(value) ? Math.trunc(value) : fallback;
-            return entry >= 0 && entry < 2 ** offsetBits ? entry : -1;
-        });
-    });
+    const l2Tables = Array.from(
+        { length: Math.max(2, Array.isArray(task.l2Tables) ? task.l2Tables.length : 2) },
+        (_, t) => {
+            const source = Array.isArray(task.l2Tables) ? task.l2Tables[t] : undefined;
+            return Array.from({ length: l2Size }, (_, index) => {
+                const value = Array.isArray(source) ? Number(source[index]) : NaN;
+                const fallback = DEFAULT_TASK.l2Tables[t]?.[index] ?? -1;
+                const entry = Number.isFinite(value) ? Math.trunc(value) : fallback;
+                return entry >= 0 && entry < 2 ** offsetBits ? entry : -1;
+            });
+        },
+    );
+    for (let index = 0; index < l1Table.length; index += 1) {
+        if ((l1Table[index] as number) >= l2Tables.length) l1Table[index] = -1;
+    }
 
-    return { address: address & ((1 << totalBits) - 1), offsetBits, l1Bits, l2Bits, l1Table, l2Tables };
+    return {
+        address: address & ((1 << totalBits) - 1),
+        offsetBits,
+        l1Bits,
+        l2Bits,
+        l1Table,
+        l2Tables,
+    };
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
@@ -107,7 +120,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const resolved = new Set<string>();
     let stepNumber = 0;
 
-    const frameOf = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frameOf = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = [];
         for (let col = 0; col < row0; col += 1) {
             const entry = l1Table[col] ?? -1;
@@ -169,10 +186,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frameOf(`Virtual address 0x${address.toString(16)} spans ${offsetBits + l2Bits + l1Bits} bit(s).`, 0);
-    yield frameOf(`Offset = low ${offsetBits} bit(s) = ${offset}.`, 1, { field: "offset", value: offset });
-    yield frameOf(`Second-level index = next ${l2Bits} bit(s) = ${l2Index}.`, 2, { field: "l2", value: l2Index });
-    yield frameOf(`First-level index = top ${l1Bits} bit(s) = ${l1Index}.`, 3, { field: "l1", value: l1Index });
+    yield frameOf(
+        `Virtual address 0x${address.toString(16)} spans ${offsetBits + l2Bits + l1Bits} bit(s).`,
+        0,
+    );
+    yield frameOf(`Offset = low ${offsetBits} bit(s) = ${offset}.`, 1, {
+        field: "offset",
+        value: offset,
+    });
+    yield frameOf(`Second-level index = next ${l2Bits} bit(s) = ${l2Index}.`, 2, {
+        field: "l2",
+        value: l2Index,
+    });
+    yield frameOf(`First-level index = top ${l1Bits} bit(s) = ${l1Index}.`, 3, {
+        field: "l1",
+        value: l1Index,
+    });
 
     activeRow = 0;
     activeCol = l1Index;

@@ -235,7 +235,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description:
             decision === null
                 ? `Stopped after ${round} rounds without a certified decision; estimates are ${estimates.join("")}.`
-                : `Done in ${round} rounds: every process decides ${decision}.`,
+                : `Done in ${round + 1} rounds: every process decides ${decision}.`,
         codeLineNumber: 8,
         layout: "grid",
         meta: meta(round, { complete: true }),
