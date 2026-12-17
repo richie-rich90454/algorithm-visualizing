@@ -19,7 +19,9 @@ function stAt(pos: number[], s: EntityState): Map<number, EntityState> {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { text?: string; patterns?: string[] } | null) ?? {};
     const text = t.text ?? "ababcab";
-    const pats = t.patterns ?? ["ab", "bc"];
+    const pats = ((t.patterns ?? ["ab", "bc"]) as unknown[]).filter(
+        (p): p is string => typeof p === "string" && p.length > 0,
+    );
     let step = 0;
     const F = (
         entities: VisualEntity[],
@@ -40,7 +42,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         hits: [],
     });
     step += 1;
-    const m = Math.min(...pats.map((p) => p.length));
+    const m = pats.length > 0 ? Math.min(...pats.map((p) => p.length)) : 0;
     yield F(tx(text), `Block shift table on min length ${m}.`, 1, { comparisons: 0 });
     step += 1;
     const hits: Array<{ pat: string; pos: number }> = [];

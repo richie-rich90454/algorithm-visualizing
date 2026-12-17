@@ -64,7 +64,11 @@ function gramSchmidt(basis: Vec[]): { bstar: Vec[]; mu: number[][] } {
             if (!bj) {
                 continue;
             }
-            const coefficient = dot(basis[i] ?? [], bj) / dot(bj, bj);
+            const denominator = dot(bj, bj);
+            if (denominator === 0) {
+                continue;
+            }
+            const coefficient = dot(basis[i] ?? [], bj) / denominator;
             mu[i]![j] = coefficient;
             v = sub(v, scale(bj, coefficient));
         }
@@ -89,7 +93,7 @@ function nearestPlane(
     const coefficients = new Array<number>(basis.length).fill(0);
     for (let i = basis.length - 1; i >= 0; i -= 1) {
         const bi = bstar[i];
-        if (!bi) {
+        if (!bi || dot(bi, bi) === 0) {
             continue;
         }
         const c = Math.round(dot(residual, bi) / dot(bi, bi));

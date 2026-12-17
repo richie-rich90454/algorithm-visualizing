@@ -68,6 +68,13 @@ function makeCells(values: number[], activeIndex = -1): VisualEntity[] {
     }));
 }
 
+/** Trial-division primality test for the modulus. */
+function isPrime(value: number): boolean {
+    if (value < 2) return false;
+    for (let d = 2; d * d <= value; d += 1) if (value % d === 0) return false;
+    return true;
+}
+
 /**
  * The Tonelli-Shanks generator.
  *
@@ -75,8 +82,9 @@ function makeCells(values: number[], activeIndex = -1): VisualEntity[] {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number; p?: number } | null) ?? {};
-    const n = typeof task.n === "number" ? task.n : 5;
-    const p = typeof task.p === "number" ? task.p : 41;
+    const requestedP = typeof task.p === "number" ? Math.trunc(task.p) : 41;
+    const p = isPrime(requestedP) ? requestedP : 41;
+    const n = typeof task.n === "number" ? ((Math.trunc(task.n) % p) + p) % p : 5;
 
     let step = 0;
 

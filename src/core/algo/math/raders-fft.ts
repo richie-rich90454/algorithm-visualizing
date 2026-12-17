@@ -122,7 +122,8 @@ function makeBars(values: number[], active: number): VisualEntity[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[]; p?: number } | null) ?? {};
     const values = task.values ?? [1, 2, 3, 4, 5];
-    let p = typeof task.p === "number" ? task.p : values.length;
+    let p = typeof task.p === "number" && Number.isInteger(task.p) ? task.p : values.length;
+    p = Math.max(3, Math.min(97, p));
     while (!primitiveRootSafe(p)) p += 1;
     const serial = values.slice(0, p);
     while (serial.length < p) serial.push(0);

@@ -46,7 +46,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield F(tx(text), `SA = [${sa.join(", ")}].`, 1, { comparisons: 0, sa });
     step += 1;
     if (pat.length === 0) {
-        yield F(tx(text), `Empty pattern "" - nothing to search for.`, 5, {
+        yield F(tx(text), `Empty pattern "" - nothing to search for.`, 4, {
             comparisons: 0,
             matches: [],
         });

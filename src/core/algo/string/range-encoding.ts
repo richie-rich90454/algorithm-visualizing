@@ -46,7 +46,9 @@ const MAX_LENGTH = 32;
 /** Build a frequency model with deterministic symbol ordering. */
 function buildModel(message: string): Model {
     const counts = new Map<string, bigint>();
-    for (const ch of message) {
+    // Index by UTF-16 code unit to match the encode/decode loops and display.
+    for (let i = 0; i < message.length; i += 1) {
+        const ch = message[i] as string;
         counts.set(ch, (counts.get(ch) ?? 0n) + 1n);
     }
     const alphabet = [...counts.keys()];

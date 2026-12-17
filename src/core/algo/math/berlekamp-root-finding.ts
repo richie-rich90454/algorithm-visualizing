@@ -55,7 +55,7 @@ function inv(value: number, p: number): number {
 function add(a: Poly, b: Poly, p: number): Poly {
     const result = new Array<number>(Math.max(a.length, b.length)).fill(0);
     for (let i = 0; i < result.length; i += 1) {
-        result[i] = (((a[i] ?? 0) + (b[i] ?? 0)) % p + p) % p;
+        result[i] = ((((a[i] ?? 0) + (b[i] ?? 0)) % p) + p) % p;
     }
     return trim(result);
 }
@@ -63,7 +63,7 @@ function add(a: Poly, b: Poly, p: number): Poly {
 function sub(a: Poly, b: Poly, p: number): Poly {
     const result = new Array<number>(Math.max(a.length, b.length)).fill(0);
     for (let i = 0; i < result.length; i += 1) {
-        result[i] = (((a[i] ?? 0) - (b[i] ?? 0)) % p + p) % p;
+        result[i] = ((((a[i] ?? 0) - (b[i] ?? 0)) % p) + p) % p;
     }
     return trim(result);
 }
@@ -90,7 +90,8 @@ function rem(a: Poly, b: Poly, p: number): Poly {
         const shift = result.length - b.length;
         const factor = ((result[result.length - 1] as number) * leadInv) % p;
         for (let i = 0; i < b.length; i += 1) {
-            result[shift + i] = (((result[shift + i] as number) - factor * (b[i] as number)) % p + p) % p;
+            result[shift + i] =
+                ((((result[shift + i] as number) - factor * (b[i] as number)) % p) + p) % p;
         }
         trimInPlace(result);
     }
@@ -144,7 +145,8 @@ function div(a: Poly, b: Poly, p: number): Poly {
         const factor = ((work[work.length - 1] as number) * leadInv) % p;
         quotient[shift] = factor;
         for (let i = 0; i < b.length; i += 1) {
-            work[shift + i] = (((work[shift + i] as number) - factor * (b[i] as number)) % p + p) % p;
+            work[shift + i] =
+                ((((work[shift + i] as number) - factor * (b[i] as number)) % p) + p) % p;
         }
         trimInPlace(work);
     }
@@ -180,7 +182,12 @@ function findRoots(f: Poly, p: number): { roots: number[]; steps: SplitStep[] } 
             const left = gcd(sub(power, [1], p), h, p);
             if (left.length > 1 && left.length < h.length) {
                 const right = div(h, left, p);
-                steps.push({ poly: h.slice(), candidate: a, left: left.slice(), right: right.slice() });
+                steps.push({
+                    poly: h.slice(),
+                    candidate: a,
+                    left: left.slice(),
+                    right: right.slice(),
+                });
                 recurse(left, depth + 1);
                 recurse(right, depth + 1);
                 return;
@@ -206,7 +213,11 @@ function makeBars(values: number[], highlight: number): VisualEntity[] {
         type: "bar" as const,
         label: String(value),
         value,
-        state: (index === highlight ? "active" : index === values.length - 1 ? "sorted" : "idle") as EntityState,
+        state: (index === highlight
+            ? "active"
+            : index === values.length - 1
+              ? "sorted"
+              : "idle") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -246,6 +257,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const f = trim(coefficients.map((c) => ((c % p) + p) % p));
+    if (f.length === 1 && f[0] === 0) {
+        const all = Array.from({ length: p }, (_, index) => index);
+        yield {
+            stepNumber: step,
+            entities: makeBars(all, -1),
+            edges: [],
+            description: `The zero polynomial vanishes at every element, so all ${p} elements of GF(${p}) are roots.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: { p, roots: all, count: all.length, complete: true, zeroPolynomial: true },
+        };
+        return;
+    }
     yield {
         stepNumber: step,
         entities: makeBars(f, -1),
@@ -275,7 +299,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Candidate ${split.candidate} splits the current factor of degree ${split.poly.length - 1} into degrees ${split.left.length - 1} and ${split.right.length - 1}.`,
             codeLineNumber: 3,
             layout: "array",
-            meta: { p, candidate: split.candidate, leftDegree: split.left.length - 1, rightDegree: split.right.length - 1 },
+            meta: {
+                p,
+                candidate: split.candidate,
+                leftDegree: split.left.length - 1,
+                rightDegree: split.right.length - 1,
+            },
         };
         step += 1;
     }
@@ -284,9 +313,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(roots.length > 0 ? roots : [0], -1),
         edges: [],
-        description: roots.length > 0
-            ? `Found ${roots.length} root(s) in GF(${p}): ${roots.join(", ")}.`
-            : `The polynomial has no roots in GF(${p}).`,
+        description:
+            roots.length > 0
+                ? `Found ${roots.length} root(s) in GF(${p}): ${roots.join(", ")}.`
+                : `The polynomial has no roots in GF(${p}).`,
         codeLineNumber: 4,
         layout: "array",
         meta: { p, roots: roots.slice(), count: roots.length, complete: true },
@@ -331,7 +361,7 @@ const module: AlgorithmModule = {
         "for each field element as a splitting candidate",
         "compute (x plus a) to the (p-1)/2 modulo the current factor; gcd that with the factor to split the root set; recurse until each factor is linear and read its root",
         "done: report all roots in sorted order",
-        ],
+    ],
 };
 
 export default module;

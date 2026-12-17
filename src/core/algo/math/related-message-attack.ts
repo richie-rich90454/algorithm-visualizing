@@ -106,8 +106,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         {};
     const n = BigInt(Math.max(3, Math.floor(task.n ?? 1000003)));
     const e = Math.max(2, Math.floor(task.e ?? 3));
-    const a = BigInt(task.a ?? 2);
-    const b = BigInt(task.b ?? 3);
+    const a = BigInt(Math.trunc(task.a ?? 2));
+    const b = BigInt(Math.trunc(task.b ?? 3));
     const m = BigInt(Math.max(1, Math.floor(task.message ?? 1234)));
     const frames: VisualFrame[] = [];
     const c1 = powMod(m, BigInt(e), n);

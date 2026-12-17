@@ -101,7 +101,12 @@ function star(a: string): string {
 }
 
 /** Read an input transition list, falling back to the default NFA. */
-function readInput(input: unknown): { states: number; start: number; accept: number; transitions: Transition[] } {
+function readInput(input: unknown): {
+    states: number;
+    start: number;
+    accept: number;
+    transitions: Transition[];
+} {
     const fallback = {
         states: 4,
         start: 0,
@@ -113,10 +118,29 @@ function readInput(input: unknown): { states: number; start: number; accept: num
             { from: 2, to: 3, label: "b" },
         ],
     };
-    const task = (input as { states?: number; start?: number; accept?: number; transitions?: Transition[] } | null) ?? {};
-    const states = Number.isInteger(task.states) && (task.states as number) > 0 ? (task.states as number) : fallback.states;
-    const start = Number.isInteger(task.start) && (task.start as number) >= 0 && (task.start as number) < states ? (task.start as number) : 0;
-    const accept = Number.isInteger(task.accept) && (task.accept as number) >= 0 && (task.accept as number) < states ? (task.accept as number) : states - 1;
+    const task =
+        (input as {
+            states?: number;
+            start?: number;
+            accept?: number;
+            transitions?: Transition[];
+        } | null) ?? {};
+    const states =
+        Number.isInteger(task.states) && (task.states as number) > 0
+            ? (task.states as number)
+            : fallback.states;
+    const start =
+        Number.isInteger(task.start) &&
+        (task.start as number) >= 0 &&
+        (task.start as number) < states
+            ? (task.start as number)
+            : 0;
+    const accept =
+        Number.isInteger(task.accept) &&
+        (task.accept as number) >= 0 &&
+        (task.accept as number) < states
+            ? (task.accept as number)
+            : states - 1;
     const transitions = Array.isArray(task.transitions)
         ? task.transitions.filter(
               (t) =>
@@ -131,7 +155,8 @@ function readInput(input: unknown): { states: number; start: number; accept: num
                   t.label.length > 0,
           )
         : fallback.transitions;
-    return { states, start, accept, transitions: transitions.length > 0 ? transitions : fallback.transitions };
+    const usable = transitions.filter((t) => t.from < states && t.to < states);
+    return { states, start, accept, transitions: usable };
 }
 
 /**
@@ -145,13 +170,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const key = (p: number, q: number): string => `${p},${q}`;
 
     for (const transition of transitions) {
-        matrix.set(key(transition.from, transition.to), union(matrix.get(key(transition.from, transition.to)) ?? NONE, transition.label));
+        matrix.set(
+            key(transition.from, transition.to),
+            union(matrix.get(key(transition.from, transition.to)) ?? NONE, transition.label),
+        );
     }
 
     let step = 0;
     const eliminated = new Set<number>();
 
-    const frame = (description: string, line: number, pivot: number, activeStates: Set<number>, extra: Record<string, number | string | boolean> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        pivot: number,
+        activeStates: Set<number>,
+        extra: Record<string, number | string | boolean> = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = [];
         for (let s = 0; s < states; s += 1) {
             let state: EntityState = "idle";
@@ -227,7 +261,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const loopLabel = matrix.get(key(q, q)) ?? EPS;
         const loop = star(loopLabel);
-        yield frame(`The self-loop through q${q} contributes ${display(loopLabel)}, so paths may repeat it: ${display(loop)}.`, 2, q, new Set([q]));
+        yield frame(
+            `The self-loop through q${q} contributes ${display(loopLabel)}, so paths may repeat it: ${display(loop)}.`,
+            2,
+            q,
+            new Set([q]),
+        );
         step += 1;
 
         const incoming: number[] = [];
@@ -239,14 +278,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         if (incoming.length > 0 && outgoing.length > 0) {
-            yield frame(`Rewire every entry into q${q} to every exit from q${q}.`, 3, q, new Set([q, ...incoming, ...outgoing]));
+            yield frame(
+                `Rewire every entry into q${q} to every exit from q${q}.`,
+                3,
+                q,
+                new Set([q, ...incoming, ...outgoing]),
+            );
             step += 1;
         }
 
         for (const p of incoming) {
             for (const r of outgoing) {
                 const before = matrix.get(key(p, r)) ?? NONE;
-                const through = concat(concat(matrix.get(key(p, q)) ?? NONE, loop), matrix.get(key(q, r)) ?? NONE);
+                const through = concat(
+                    concat(matrix.get(key(p, q)) ?? NONE, loop),
+                    matrix.get(key(q, r)) ?? NONE,
+                );
                 const after = union(before, through);
                 matrix.set(key(p, r), after);
                 yield frame(

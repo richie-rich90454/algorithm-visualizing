@@ -39,7 +39,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     const m = pat.length;
     if (m === 0) {
-        yield F(tx(text), `Empty pattern "" - nothing to search for.`, 5, {
+        yield F(tx(text), `Empty pattern "" - nothing to search for.`, 4, {
             comparisons: 0,
             matches: [],
         });

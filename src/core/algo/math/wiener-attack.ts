@@ -127,9 +127,16 @@ function bars(candidates: Convergent[], activeIndex: number, success: boolean): 
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { p?: number; q?: number; d?: number } | null) ?? {};
-    const p = BigInt(task.p ?? 10007);
-    const q = BigInt(task.q ?? 20011);
-    const d = BigInt(task.d ?? 13);
+    const toBigInt = (value: unknown, fallback: number, low: number): bigint =>
+        BigInt(
+            Math.max(
+                low,
+                Math.trunc(typeof value === "number" && Number.isFinite(value) ? value : fallback),
+            ),
+        );
+    const p = toBigInt(task.p, 10007, 2);
+    const q = toBigInt(task.q, 20011, 2);
+    const d = toBigInt(task.d, 13, 1);
     const n = p * q;
     const phi = (p - 1n) * (q - 1n);
     const e = modInverse(d, phi) ?? d;

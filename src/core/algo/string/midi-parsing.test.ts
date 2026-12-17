@@ -68,6 +68,23 @@ describe("MIDI File Parsing", () => {
         expect(events[0]).toMatchObject({ kind: "program-change", channel: 0, data: [5] });
     });
 
+    it("terminates when a track length claims more bytes than the file has", () => {
+        const bytes = [
+            ...HEADER,
+            0x4d, 0x54, 0x72, 0x6b, 0x7f, 0xff, 0xff, 0xff, // MTrk with a hostile length
+            0x00, 0x90, 0x3c, 0x64,
+        ];
+        const list = frames({ bytes });
+        expect(list.length).toBeGreaterThan(0);
+        expect(list[list.length - 1]?.description.length).toBeGreaterThan(10);
+    });
+
+    it("terminates when the header length is hostile", () => {
+        const bytes = [0x4d, 0x54, 0x68, 0x64, 0x7f, 0xff, 0xff, 0xff, 0, 0, 0, 1, 0, 0x60];
+        const list = frames({ bytes });
+        expect(list.length).toBeGreaterThan(0);
+    });
+
     it("terminates and is deterministic", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;

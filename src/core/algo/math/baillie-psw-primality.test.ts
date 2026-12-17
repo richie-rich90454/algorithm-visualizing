@@ -32,6 +32,15 @@ describe("BailliePswPrimality", () => {
         expect(frames).toBeGreaterThan(0);
     });
 
+    it("never calls a prime composite", () => {
+        // Primes whose n-1 has a large power of two, so the base-2 stage needs
+        // more squarings than the frame budget: the verdict must still be right.
+        for (const n of [1013, 12289, 65537]) {
+            expect(isPrime(n)).toBe(true);
+            expect(finalMeta(n).composite).not.toBe(true);
+        }
+    });
+
     it("never calls a prime composite and rejects every composite below 2047", () => {
         // 2047 is the smallest strong pseudoprime to base 2, so below it the
         // base-2 stage is exact and trial division is a fully independent oracle.

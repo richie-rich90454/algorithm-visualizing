@@ -101,6 +101,11 @@ describe("Butterworth Filter Design", () => {
         checkFrames(collect(mod.run(mod.defaultInput)), true);
     });
 
+    it("terminates for extreme specifications", () => {
+        const frames = collect(mod.run({ wp: 1, ws: 1.000001, ap: 1, as: 100000 }));
+        expect(frames.length).toBeGreaterThan(0);
+    });
+
     it("is deterministic and terminates", () => {
         const first = collect(mod.run(mod.defaultInput));
         const second = collect(mod.run(mod.defaultInput));

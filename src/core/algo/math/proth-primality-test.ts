@@ -93,8 +93,14 @@ function makeBars(residues: number[], highlight: number): VisualEntity[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ProthInput | null) ?? {};
     const explicit =
-        typeof task.k === "number" && typeof task.m === "number"
-            ? { k: Math.floor(task.k), m: Math.floor(task.m) }
+        typeof task.k === "number" &&
+        typeof task.m === "number" &&
+        Number.isInteger(task.k) &&
+        Number.isInteger(task.m) &&
+        task.k >= 1 &&
+        task.m >= 1 &&
+        task.k * 2 ** task.m + 1 <= Number.MAX_SAFE_INTEGER
+            ? { k: task.k, m: task.m }
             : null;
     const n = Math.max(
         3,

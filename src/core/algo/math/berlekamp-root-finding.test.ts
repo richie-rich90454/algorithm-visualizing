@@ -44,6 +44,8 @@ describe("Berlekamp Root Finding", () => {
             { coefficients: [1, 1, 1], p: 11 },
             { coefficients: [0, 1], p: 13 },
             { coefficients: [2, 0, 0, 0, 1], p: 17 },
+            { coefficients: [0, 0, 0], p: 7 },
+            { coefficients: [14, 7], p: 7 },
         ];
         for (const input of cases) {
             const frames = [...mod.run(input)];

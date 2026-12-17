@@ -195,10 +195,21 @@ function makeBars(values: number[], highlight: number): VisualEntity[] {
     }));
 }
 
+/** Parse a nonnegative decimal input, falling back when it is not one. */
+function parseBigInt(value: unknown, fallback: bigint): bigint {
+    if (typeof value === "bigint") return value >= 0n ? value : fallback;
+    if (typeof value === "number" && Number.isFinite(value)) {
+        const truncated = Math.trunc(value);
+        return truncated >= 0 ? BigInt(truncated) : fallback;
+    }
+    if (typeof value === "string" && /^\d+$/.test(value.trim())) return BigInt(value.trim());
+    return fallback;
+}
+
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { a?: string | number; b?: string | number } | null) ?? {};
-    const a = BigInt(task.a ?? 123456789);
-    const b = BigInt(task.b ?? 987654321);
+    const a = parseBigInt(task.a, 123456789n);
+    const b = parseBigInt(task.b, 987654321n);
     let step = 0;
 
     yield {

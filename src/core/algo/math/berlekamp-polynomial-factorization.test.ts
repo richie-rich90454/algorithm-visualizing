@@ -152,6 +152,25 @@ describe("Berlekamp polynomial factorization", () => {
         ).toEqual(irreducible);
     });
 
+    it("flags a non-square-free input instead of returning bogus factors", () => {
+        // (x + 1)^2 = x^2 + 1 over GF(2) has a repeated factor.
+        const frames = [...mod.run({ polynomial: [1, 0, 1], modulus: 2 })];
+        checkFrames(frames);
+        const final = frames[frames.length - 1]?.meta;
+        expect(final?.["squareFree"]).toBe(false);
+        expect(final?.["factors"]).toBeUndefined();
+    });
+
+    it("factors its default input into pieces that multiply back", () => {
+        const input = mod.defaultInput as { polynomial: Poly; modulus: number };
+        const frames = [...mod.run(input)];
+        checkFrames(frames);
+        const found = (
+            (frames[frames.length - 1]?.meta?.["factors"] as unknown as string[]) ?? []
+        ).map((s) => s.split(",").map(Number));
+        expect(product(found, input.modulus)).toEqual(trim(input.polynomial));
+    });
+
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
