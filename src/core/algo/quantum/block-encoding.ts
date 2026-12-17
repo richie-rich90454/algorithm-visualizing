@@ -29,7 +29,7 @@
  *   - The final frame reports the unitarity residual.
  */
 
-import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
+import type { AlgorithmModule, EntityState, MetaValue, VisualEntity, VisualFrame } from "@/types";
 
 interface BlockInput {
     a?: number;
@@ -57,7 +57,10 @@ function spectralNorm(m: Mat2): number {
 }
 
 /** Cells for a matrix of arbitrary small shape. */
-function makeCells(values: number[][], states: Map<string, EntityState> = new Map()): VisualEntity[] {
+function makeCells(
+    values: number[][],
+    states: Map<string, EntityState> = new Map(),
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let i = 0; i < values.length; i += 1) {
         for (let j = 0; j < values[i]!.length; j += 1) {
@@ -83,15 +86,111 @@ function makeCells(values: number[][], states: Map<string, EntityState> = new Ma
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BlockInput | null) ?? {};
     const clamp = (value: unknown, fallback: number): number =>
-        typeof value === "number" && Number.isFinite(value) ? Math.max(-3, Math.min(3, value)) : fallback;
+        typeof value === "number" && Number.isFinite(value)
+            ? Math.max(-3, Math.min(3, value))
+            : fallback;
     const m: Mat2 = [clamp(task.a, 0.5), clamp(task.b, 0), clamp(task.c, 0), clamp(task.d, 0.5)];
-    const alpha = Math.max(spectralNorm(m), 1e-12);
-    const n: Mat2 = [m[0] / alpha, m[1] / alpha, m[2] / alpha, m[3] / alpha];
 
-    const aaT: [number, number, number] = [n[0] ** 2 + n[1] ** 2, n[0] * n[2] + n[1] * n[3], n[2] ** 2 + n[3] ** 2];
-    const ata: [number, number, number] = [n[0] ** 2 + n[2] ** 2, n[0] * n[1] + n[2] * n[3], n[1] ** 2 + n[3] ** 2];
+    let step = 0;
+    const frame = (
+        codeLineNumber: number,
+        description: string,
+        entities: VisualEntity[],
+        meta: Record<string, MetaValue>,
+    ): VisualFrame => ({
+        stepNumber: step++,
+        entities,
+        edges: [],
+        description,
+        codeLineNumber,
+        layout: "matrix",
+        meta,
+    });
+
+    yield frame(
+        0,
+        "Loaded the real two-by-two matrix A.",
+        makeCells([
+            [m[0], m[1]],
+            [m[2], m[3]],
+        ]),
+        {
+            flatA: [...m],
+            phase: "input",
+        },
+    );
+
+    const alpha = Math.max(spectralNorm(m), 1e-12);
+    yield frame(
+        1,
+        `The spectral norm of A is alpha = ${alpha.toFixed(4)}, an upper bound on how much the block can amplify.`,
+        makeCells([
+            [m[0], m[1]],
+            [m[2], m[3]],
+        ]),
+        {
+            alpha,
+            flatA: [...m],
+            phase: "alpha",
+        },
+    );
+
+    const n: Mat2 = [m[0] / alpha, m[1] / alpha, m[2] / alpha, m[3] / alpha];
+    yield frame(
+        2,
+        "Divided A by alpha so the top-left block has norm at most one.",
+        makeCells([
+            [n[0], n[1]],
+            [n[2], n[3]],
+        ]),
+        {
+            alpha,
+            flatNormalized: [...n],
+            phase: "normalize",
+        },
+    );
+
+    const aaT: [number, number, number] = [
+        n[0] ** 2 + n[1] ** 2,
+        n[0] * n[2] + n[1] * n[3],
+        n[2] ** 2 + n[3] ** 2,
+    ];
+    const ata: [number, number, number] = [
+        n[0] ** 2 + n[2] ** 2,
+        n[0] * n[1] + n[2] * n[3],
+        n[1] ** 2 + n[3] ** 2,
+    ];
+    yield frame(
+        3,
+        "Formed A A transpose and A transpose A; both are symmetric two-by-two matrices.",
+        makeCells([
+            [aaT[0], aaT[1]],
+            [aaT[1], aaT[2]],
+            [ata[0], ata[1]],
+            [ata[1], ata[2]],
+        ]),
+        {
+            flatAaT: [...aaT],
+            flatAtA: [...ata],
+            phase: "gram",
+        },
+    );
+
     const s1 = sqrtSym(1 - aaT[0], -aaT[1], 1 - aaT[2]);
     const s2 = sqrtSym(1 - ata[0], -ata[1], 1 - ata[2]);
+    yield frame(
+        4,
+        "Took matrix square roots of I minus A A transpose and I minus A transpose A.",
+        makeCells([
+            [s1[0], s1[1]],
+            [s1[2], s1[3]],
+            [s2[0], s2[1]],
+            [s2[2], s2[3]],
+        ]),
+        {
+            phase: "completion",
+        },
+    );
 
     const u = [
         [n[0], n[1], s1[0], s1[1]],
@@ -99,6 +198,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [s2[0], s2[1], -n[0], -n[2]],
         [s2[2], s2[3], -n[1], -n[3]],
     ];
+    yield frame(
+        5,
+        "Assembled the four-by-four unitary with A in the top-left block.",
+        makeCells(u),
+        {
+            flatU: u.flat(),
+            phase: "assemble",
+        },
+    );
+
     let residual = 0;
     for (let i = 0; i < 4; i += 1) {
         for (let j = 0; j < 4; j += 1) {
@@ -107,62 +216,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             residual = Math.max(residual, Math.abs(dot - (i === j ? 1 : 0)));
         }
     }
-
-    const metaBase = {
-        alpha,
-        flatA: [...m],
-        flatNormalized: [...n],
-        flatU: u.flat(),
-        residual,
-    };
-
-    let step = 0;
-    yield {
-        stepNumber: step,
-        entities: makeCells([[m[0], m[1]], [m[2], m[3]]]),
-        edges: [],
-        description: `Loaded a two-by-two matrix with spectral norm ${alpha.toFixed(4)}.`,
-        codeLineNumber: 0,
-        layout: "matrix",
-        meta: { ...metaBase, phase: "input" },
-    };
-    step += 1;
-
-    yield {
-        stepNumber: step,
-        entities: makeCells([[n[0], n[1]], [n[2], n[3]]]),
-        edges: [],
-        description: `Scaled the matrix by one over alpha so its norm is at most one.`,
-        codeLineNumber: 1,
-        layout: "matrix",
-        meta: { ...metaBase, phase: "normalize" },
-    };
-    step += 1;
-
-    yield {
-        stepNumber: step,
-        entities: makeCells([[s1[0], s1[1]], [s1[2], s1[3]], [s2[0], s2[1]], [s2[2], s2[3]]]),
-        edges: [],
-        description: `Computed the square-root completions for I minus A A transpose and I minus A transpose A.`,
-        codeLineNumber: 2,
-        layout: "matrix",
-        meta: { ...metaBase, phase: "completion" },
-    };
-    step += 1;
-
     const highlight = new Map<string, EntityState>();
     for (let i = 0; i < 2; i += 1) {
         for (let j = 0; j < 2; j += 1) highlight.set(`m-${i}-${j}`, "sorted");
     }
-    yield {
-        stepNumber: step,
-        entities: makeCells(u, highlight),
-        edges: [],
-        description: `The four-by-four block encoding is unitary to within ${residual.toExponential(2)}.`,
-        codeLineNumber: 3,
-        layout: "matrix",
-        meta: { ...metaBase, phase: "done" },
-    };
+    yield frame(
+        6,
+        `Verified U transpose U is the identity to within ${residual.toExponential(2)}.`,
+        makeCells(u, highlight),
+        {
+            alpha,
+            flatNormalized: [...n],
+            flatU: u.flat(),
+            residual,
+            phase: "done",
+        },
+    );
 }
 
 /** The block encoding module. */

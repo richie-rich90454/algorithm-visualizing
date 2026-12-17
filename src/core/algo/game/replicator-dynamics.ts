@@ -13,15 +13,19 @@
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { payoffs?: number[][]; initial?: number[]; steps?: number } | null) ?? {};
+    const task =
+        (input as { payoffs?: number[][]; initial?: number[]; steps?: number } | null) ?? {};
     const payoffs: number[][] = task.payoffs ?? [
         [3, 0],
         [5, 1],
     ];
     const n = payoffs.length;
-    let x: number[] = task.initial && task.initial.length === n ? task.initial.slice() : new Array<number>(n).fill(1 / n);
+    let x: number[] =
+        task.initial && task.initial.length === n
+            ? task.initial.slice()
+            : new Array<number>(n).fill(1 / n);
     const total = x.reduce((a, b) => a + b, 0);
-    x = x.map((v) => v / total);
+    x = total > 0 ? x.map((v) => v / total) : new Array<number>(n).fill(1 / Math.max(1, n));
     const steps = typeof task.steps === "number" ? Math.max(0, Math.min(task.steps, 30)) : 8;
 
     let step = 0;
@@ -60,11 +64,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let g = 1; g <= steps; g += 1) {
-        const fitness = x.map((_, i) => payoffs[i]!.reduce((sum, p, j) => sum + p * x[j]!, 0));
-        const average = x.reduce((sum, freq, i) => sum + freq * fitness[i]!, 0);
-        x = x.map((freq, i) => (average === 0 ? freq : (freq * fitness[i]!) / average));
+        const fitness = x.map((_, i) => {
+            const row = payoffs[i] ?? [];
+            let sum = 0;
+            for (let j = 0; j < n; j += 1) sum += (row[j] ?? 0) * (x[j] ?? 0);
+            return sum;
+        });
+        const average = x.reduce((sum, freq, i) => sum + freq * (fitness[i] ?? 0), 0);
+        x = x.map((freq, i) => (average === 0 ? freq : (freq * (fitness[i] ?? 0)) / average));
         const norm = x.reduce((a, b) => a + b, 0);
-        x = x.map((v) => v / norm);
+        x = norm > 0 ? x.map((v) => v / norm) : new Array<number>(n).fill(1 / Math.max(1, n));
         trajectory.push(x.slice());
         const leader = fitness.indexOf(Math.max(...fitness));
         yield frame(
@@ -75,7 +84,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
-    yield frame(`Done after ${steps} generations; frequencies sum to ${x.reduce((a, b) => a + b, 0).toFixed(3)}.`, 5, 0);
+    yield frame(
+        `Done after ${steps} generations; frequencies sum to ${x.reduce((a, b) => a + b, 0).toFixed(3)}.`,
+        5,
+        0,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -108,7 +121,10 @@ const module: AlgorithmModule = {
     category: "game",
     complexity: { time: "O(T n^2)", space: "O(T n)" },
     defaultInput: {
-        payoffs: [[3, 0], [5, 1]],
+        payoffs: [
+            [3, 0],
+            [5, 1],
+        ],
         initial: [0.5, 0.5],
         steps: 8,
     },

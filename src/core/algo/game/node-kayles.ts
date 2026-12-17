@@ -86,6 +86,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { vertices: count, winning, winner: winning ? "first" : "second" },
     };
     step += 1;
+    yield {
+        stepNumber: step,
+        entities: nodeCells(count, alive),
+        edges: [],
+        description: `Bitmask recursion memoized ${memo.size} positions while classifying P${count}.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { vertices: count, memo: memo.size, winning },
+    };
+    step += 1;
     let pick = -1;
     if (winning) {
         for (let v = 0; v < count; v += 1) {
@@ -114,7 +124,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodeCells(count, alive),
             edges: [],
             description: `Node Kayles on P${count} with ${count} vertices is losing for the player to move.`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { vertices: count, winning: false, winner: "second" },
         };
@@ -129,7 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             .sort((a, b) => a - b)
             .map((v) => `v${v}`)
             .join(", ")} from path P${count}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { vertices: count, pick, winning: true },
     };
@@ -140,7 +150,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodeCells(count, rest),
         edges: [],
         description: `Remaining ${rest.size} vertices ${[...rest].map((v) => `v${v}`).join(", ") || "none"} form losing components for the player to move – a P-position.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { vertices: count, remaining: [...rest], winning: true },
     };
@@ -150,33 +160,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodeCells(count, rest),
         edges: [],
         description: `First player wins Node Kayles on P${count} by taking center vertex v${pick}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { vertices: count, winning: true, winner: "first", pick },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Node Kayles is played on a graph: a move chooses a vertex and removes it together with all its neighbors. The player unable to move loses. Positions are solved by recursion over the remaining vertex set, usually represented as a bitmask with memoization.",
-        "invariants": [
+        intuition:
+            "Node Kayles is played on a graph: a move chooses a vertex and removes it together with all its neighbors. The player unable to move loses. Positions are solved by recursion over the remaining vertex set, usually represented as a bitmask with memoization.",
+        invariants: [
             "A move deletes the chosen vertex and its entire closed neighborhood.",
             "The game ends when no vertex remains.",
-            "A position is winning if some choice leaves a losing position."
+            "A position is winning if some choice leaves a losing position.",
         ],
-        "correctness": "The recursion explores exactly the legal moves, each producing a smaller vertex set, so it terminates. Labeling a position winning when it has a move to a losing position is the definition of normal-play outcomes on a finite game, so the computed winner and highlighted winning move are correct.",
-        "complexityRationale": "There are at most 2^n vertex subsets and each state examines up to n choices, giving O(2^n) time and O(2^n) memo table space.",
-        "uses": [
+        correctness:
+            "The recursion explores exactly the legal moves, each producing a smaller vertex set, so it terminates. Labeling a position winning when it has a move to a losing position is the definition of normal-play outcomes on a finite game, so the computed winner and highlighted winning move are correct.",
+        complexityRationale:
+            "There are at most 2^n vertex subsets and each state examines up to n choices, giving O(2^n) time and O(2^n) memo table space.",
+        uses: [
             "A graph-based impartial game for teaching game search",
             "Modeling domination and independent-set style conflicts",
-            "A test case for bitmask memoization"
+            "A test case for bitmask memoization",
         ],
-        "references": [
+        references: [
             "Berlekamp, Conway, and Guy, Winning Ways for Your Mathematical Plays",
-            "Garey and Johnson, Computers and Intractability, Node Kayles problem"
+            "Garey and Johnson, Computers and Intractability, Node Kayles problem",
         ],
-        "workedExample": "On the path P5 the winning move picks the center vertex v2. Removing v2 and its neighbors v1 and v3 leaves two isolated single vertices, which together form a losing position for the opponent because each remaining move simply removes one isolated vertex."
+        workedExample:
+            "On the path P5 the winning move picks the center vertex v2. Removing v2 and its neighbors v1 and v3 leaves two isolated single vertices, which together form a losing position for the opponent because each remaining move simply removes one isolated vertex.",
     },
     id: "node-kayles",
     name: "Node Kayles",
@@ -189,9 +202,8 @@ const module: AlgorithmModule = {
         "start from path graph P5 with all 5 vertices live",
         "a move picks one live vertex and deletes its closed neighborhood",
         "solve positions by bitmask recursion with memoization",
-        "if every pick leaves a winning reply: losing P-position",
-        "else highlight the center pick leaving two losing singles",
-        "winner is the first player via the center vertex deletion",
+        "a pick whose remainder is losing gives the winner",
+        "first player wins via that pick, second from a P-position",
     ],
 };
 

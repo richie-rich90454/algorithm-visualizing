@@ -175,6 +175,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step += 1;
             break;
         }
+        yield snap(`Pose (${current.x},${current.y},h${current.h}) is not the goal – keep expanding.`, 3);
+        step += 1;
 
         const successors: string[] = [];
         for (const steer of [-1, 0, 1]) {

@@ -9,6 +9,13 @@ describe("Treblecross", () => {
         expect(Array.isArray(first.value?.entities)).toBe(true);
     });
 
+    it("finds the hand-computed winning reply on the default strip", () => {
+        const frames = [...treblecross.run(treblecross.defaultInput)];
+        const threats = frames.find((frame) => frame.codeLineNumber === 1);
+        expect(threats?.meta?.threats).toEqual([1, 4]);
+        expect(frames.at(-1)?.meta?.winner).toBe("mover");
+    });
+
     it("finishes and the generator terminates cleanly", () => {
         const generator = treblecross.run(treblecross.defaultInput);
         let frames = 0;

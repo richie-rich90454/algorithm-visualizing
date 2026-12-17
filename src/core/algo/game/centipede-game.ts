@@ -52,8 +52,12 @@ function makeCells(
             String(d),
             `P${d % 2}`,
             String(pots[d] ?? 0),
-            takePayoffs[d] === null || takePayoffs[d] === undefined ? "-" : (takePayoffs[d] as number).toFixed(1),
-            passPayoffs[d] === null || passPayoffs[d] === undefined ? "-" : (passPayoffs[d] as number).toFixed(1),
+            takePayoffs[d] === null || takePayoffs[d] === undefined
+                ? "-"
+                : (takePayoffs[d] as number).toFixed(1),
+            passPayoffs[d] === null || passPayoffs[d] === undefined
+                ? "-"
+                : (passPayoffs[d] as number).toFixed(1),
             values[d] === null || values[d] === undefined ? "-" : (values[d] as number).toFixed(1),
             actions[d] ?? "-",
         ];
@@ -87,14 +91,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const takePayoffs: Array<number | null> = new Array<number | null>(length).fill(null);
     const passPayoffs: Array<number | null> = new Array<number | null>(length).fill(null);
     const values: Array<number | null> = new Array<number | null>(length).fill(null);
-    const valueVectors: Array<[number, number] | null> = new Array<[number, number] | null>(length).fill(null);
+    const valueVectors: Array<[number, number] | null> = new Array<[number, number] | null>(
+        length,
+    ).fill(null);
     const actions: string[] = new Array<string>(length).fill("");
 
     let step = 0;
-    const emit = (description: string, codeLine: number, active: number, finalState: boolean): VisualFrame => {
+    const emit = (
+        description: string,
+        codeLine: number,
+        active: number,
+        finalState: boolean,
+    ): VisualFrame => {
         const frame: VisualFrame = {
             stepNumber: step,
-            entities: makeCells(length, pots, takePayoffs, passPayoffs, values, actions, active, finalState),
+            entities: makeCells(
+                length,
+                pots,
+                takePayoffs,
+                passPayoffs,
+                values,
+                actions,
+                active,
+                finalState,
+            ),
             edges: [],
             description,
             codeLineNumber: codeLine,
@@ -126,6 +146,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let d = length - 1; d >= 0; d -= 1) {
         const player = d % 2;
         const pot = pots[d] as number;
+        yield emit(
+            d === length - 1
+                ? `Node ${d} is the last node (P${player}), where taking the pot ${pot} is forced.`
+                : `Node ${d} (P${player}, pot ${pot}): solve it now that every later node is solved.`,
+            d === length - 1 ? 1 : 2,
+            d,
+            false,
+        );
+
         const take: [number, number] = [0, 0];
         take[player] = pot;
         take[player === 0 ? 1 : 0] = pot / 2;
@@ -136,6 +165,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             pass = valueVectors[d + 1] as [number, number];
             passPayoffs[d] = pass[player] as number;
         }
+
+        yield emit(
+            `Node ${d}: take pays ${(take[player] as number).toFixed(1)}, pass pays ${pass ? (pass[player] as number).toFixed(1) : "nothing (last node)"}.`,
+            3,
+            d,
+            false,
+        );
 
         if (pass !== null && (pass[player] as number) > (take[player] as number)) {
             valueVectors[d] = [pass[0], pass[1]];
@@ -148,8 +184,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         yield emit(
-            `Node ${d} (P${player}, pot ${pot}): take pays ${(take[player] as number).toFixed(1)}, pass pays ${pass ? (pass[player] as number).toFixed(1) : "nothing (last node)"}; choose ${actions[d]}.`,
-            pass === null ? 2 : 5,
+            `Node ${d}: the player picks ${actions[d]} for a payoff of ${(values[d] as number).toFixed(1)}.`,
+            4,
             d,
             false,
         );
@@ -167,8 +203,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(length, pots, takePayoffs, passPayoffs, values, actions, -1, true),
         edges: [],
-        description: `Backward induction complete: root value ${(valueVectors[0] as [number, number]).map((v) => v.toFixed(1)).join(", ")}; equilibrium path ${path.map((d) => `N${d}`).join(" -> ")} ends with ${actions[path[path.length - 1] as number]}.`,
-        codeLineNumber: 8,
+        description: `Done: backward induction gives root value ${(valueVectors[0] as [number, number]).map((v) => v.toFixed(1)).join(", ")}; equilibrium path ${path.map((d) => `N${d}`).join(" -> ")} ends with ${actions[path[path.length - 1] as number]}.`,
+        codeLineNumber: 5,
         layout: "grid",
         meta: {
             length,
@@ -222,12 +258,9 @@ const module: AlgorithmModule = {
         "read the pot schedule and the number of decision nodes",
         "start at the last node, where taking is forced",
         "for each earlier node from the end backward",
-        "compute the take payoff for the player to move",
-        "read the equilibrium payoffs of the pass successor",
-        "the player chooses whichever gives her the larger payoff",
-        "record the action and the resulting payoff vector",
-        "follow the recorded actions from the root for the equilibrium path",
-        "done: report the root value and the subgame-perfect path",
+        "compute the take payoff and read the pass successor value",
+        "the player chooses whichever gives her the larger payoff and records it",
+        "done: follow the actions from the root for the subgame-perfect path",
     ],
 };
 

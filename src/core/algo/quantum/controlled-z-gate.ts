@@ -60,16 +60,28 @@ function makeBars(state: Complex[], highlight: number, stateFlag: EntityState): 
             y: 0,
             width: 0,
             height: 0,
-            metadata: { index, basis: LABELS[index] ?? String(index), re: z[0], im: z[1], probability },
+            metadata: {
+                index,
+                basis: LABELS[index] ?? String(index),
+                re: z[0],
+                im: z[1],
+                probability,
+            },
         };
     });
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as GateInput | null) ?? {};
-    const raw = Array.isArray(task.amplitudes) && task.amplitudes.length === 4
-        ? task.amplitudes.map((z) => [Number(z?.[0] ?? 0), Number(z?.[1] ?? 0)] as Complex)
-        : [[0, 0], [0, 0], [0, 0], [1, 0]] as Complex[];
+    const raw =
+        Array.isArray(task.amplitudes) && task.amplitudes.length === 4
+            ? task.amplitudes.map((z) => [Number(z?.[0] ?? 0), Number(z?.[1] ?? 0)] as Complex)
+            : ([
+                  [0, 0],
+                  [0, 0],
+                  [0, 0],
+                  [1, 0],
+              ] as Complex[]);
     const norm = Math.sqrt(raw.reduce((sum, z) => sum + z[0] * z[0] + z[1] * z[1], 0)) || 1;
     const start = raw.map((z) => cMulScalar(z, 1 / norm));
     const after = applyCZ(start);
@@ -96,20 +108,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: 2,
+        entities: makeBars(start, -1, "idle"),
+        edges: [],
+        description: "The |00>, |01>, and |10> amplitudes are unchanged: CZ only phases |11>.",
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { amplitudes: start.flatMap((z) => [z[0], z[1]]), gateCount: 0 },
+    };
+
+    yield {
+        stepNumber: 3,
         entities: makeBars(after, 3, "comparing"),
         edges: [],
-        description: "The |11> amplitude is multiplied by minus one, adding a conditional phase of pi.",
-        codeLineNumber: 2,
+        description:
+            "The |11> amplitude is multiplied by minus one, adding a conditional phase of pi.",
+        codeLineNumber: 3,
         layout: "array",
         meta: { amplitudes: after.flatMap((z) => [z[0], z[1]]), gateCount: 1 },
     };
 
     yield {
-        stepNumber: 3,
+        stepNumber: 4,
         entities: makeBars(after, -1, "sorted"),
         edges: [],
-        description: "Applying the gate twice restores the input because the diagonal entries square to one.",
-        codeLineNumber: 3,
+        description:
+            "Applying the gate twice restores the input because the diagonal entries square to one.",
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             amplitudes: after.flatMap((z) => [z[0], z[1]]),
@@ -149,7 +173,14 @@ const module: AlgorithmModule = {
     name: "Controlled-Z Gate",
     category: "quantum",
     complexity: { time: "O(1)", space: "O(1)" },
-    defaultInput: { amplitudes: [[0.5, 0], [0.5, 0], [0.5, 0], [0.5, 0]] },
+    defaultInput: {
+        amplitudes: [
+            [0.5, 0],
+            [0.5, 0],
+            [0.5, 0],
+            [0.5, 0],
+        ],
+    },
     visualType: "array",
     run,
     pseudocode: [
@@ -157,8 +188,7 @@ const module: AlgorithmModule = {
         "identify the |11> amplitude as the phase target",
         "leave the other three amplitudes unchanged",
         "multiply the |11> amplitude by minus one",
-        "report the resulting amplitudes and probabilities",
-        "done: gate is self-inverse and norm preserving",
+        "done: report amplitudes, probabilities, and the self-inverse check",
     ],
 };
 

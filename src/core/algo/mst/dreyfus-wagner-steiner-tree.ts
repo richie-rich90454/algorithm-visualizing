@@ -56,9 +56,15 @@ function solve(vertices: string[], edges: Edge[], terminals: string[]): Result {
     const t = termIdx.length;
     if (t === 0) return { cost: 0, usedEdges: new Set(), subsetCount: 0 };
     const full = (1 << t) - 1;
-    const dp: number[][] = Array.from({ length: full + 1 }, () => Array.from({ length: n }, () => INF));
-    const splitAt: number[][] = Array.from({ length: full + 1 }, () => Array.from({ length: n }, () => 0));
-    const moveFrom: number[][] = Array.from({ length: full + 1 }, () => Array.from({ length: n }, () => -1));
+    const dp: number[][] = Array.from({ length: full + 1 }, () =>
+        Array.from({ length: n }, () => INF),
+    );
+    const splitAt: number[][] = Array.from({ length: full + 1 }, () =>
+        Array.from({ length: n }, () => 0),
+    );
+    const moveFrom: number[][] = Array.from({ length: full + 1 }, () =>
+        Array.from({ length: n }, () => -1),
+    );
     for (let i = 0; i < t; i += 1) {
         for (let v = 0; v < n; v += 1) dp[1 << i]![v] = dist[termIdx[i] as number]?.[v] ?? INF;
     }
@@ -109,6 +115,7 @@ function solve(vertices: string[], edges: Edge[], terminals: string[]): Result {
         return result;
     };
     const used = new Set<number>();
+    const built = new Set<string>();
     const addPath = (a: number, b: number): void => {
         const seq = [a, ...path(a, b)];
         for (let p = 0; p + 1 < seq.length; p += 1) {
@@ -121,6 +128,9 @@ function solve(vertices: string[], edges: Edge[], terminals: string[]): Result {
         }
     };
     const build = (mask: number, v: number): void => {
+        const key = `${mask},${v}`;
+        if (built.has(key)) return;
+        built.add(key);
         const from = moveFrom[mask]![v] ?? -1;
         if (from >= 0) {
             build(mask, from);
@@ -141,11 +151,19 @@ function solve(vertices: string[], edges: Edge[], terminals: string[]): Result {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { vertices?: string[]; edges?: Edge[]; terminals?: string[] } | null) ?? {};
+    const task =
+        (input as { vertices?: string[]; edges?: Edge[]; terminals?: string[] } | null) ?? {};
     const vertices = task.vertices ?? ["A", "B", "C", "D", "E", "F"];
     const edges: Edge[] = task.edges ?? [
-        ["A", "B", 4], ["A", "C", 2], ["B", "C", 1], ["B", "D", 5],
-        ["C", "D", 8], ["C", "E", 10], ["D", "E", 2], ["D", "F", 6], ["E", "F", 3],
+        ["A", "B", 4],
+        ["A", "C", 2],
+        ["B", "C", 1],
+        ["B", "D", 5],
+        ["C", "D", 8],
+        ["C", "E", 10],
+        ["D", "E", 2],
+        ["D", "F", 6],
+        ["E", "F", 3],
     ];
     const terminals = task.terminals ?? ["A", "C", "F"];
     const nodes = makeGraphNodes(vertices);
@@ -164,7 +182,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const n of nodes) n.state = "unvisited";
         for (const e of visualEdges) e.state = "idle";
     };
-    const snap = (description: string, codeLineNumber: number, meta: Record<string, number | string | boolean>): VisualFrame => ({
+    const snap = (
+        description: string,
+        codeLineNumber: number,
+        meta: Record<string, number | string | boolean>,
+    ): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((n) => ({ ...n })),
         edges: visualEdges.map((e) => ({ ...e })),
@@ -270,8 +292,15 @@ const module: AlgorithmModule = {
     defaultInput: {
         vertices: ["A", "B", "C", "D", "E", "F"],
         edges: [
-            ["A", "B", 4], ["A", "C", 2], ["B", "C", 1], ["B", "D", 5],
-            ["C", "D", 8], ["C", "E", 10], ["D", "E", 2], ["D", "F", 6], ["E", "F", 3],
+            ["A", "B", 4],
+            ["A", "C", 2],
+            ["B", "C", 1],
+            ["B", "D", 5],
+            ["C", "D", 8],
+            ["C", "E", 10],
+            ["D", "E", 2],
+            ["D", "F", 6],
+            ["E", "F", 3],
         ],
         terminals: ["A", "C", "F"],
     },

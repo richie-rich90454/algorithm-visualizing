@@ -69,6 +69,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ["0", "3", 2],
     ];
     const maxPasses = task.maxPasses ?? 3;
+    for (const e of edgeList) if (!(e[2] >= 0)) e[2] = 0;
     const n = vertices.length;
     const index = new Map(vertices.map((v, i) => [v, i]));
 
@@ -98,8 +99,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         Array.from({ length: n }, (_, j) => (i === j ? 0 : Infinity)),
     );
     for (const [u, v, w] of edgeList) {
-        const a = index.get(u) ?? 0;
-        const b = index.get(v) ?? 0;
+        const a = index.get(u);
+        const b = index.get(v);
+        if (a === undefined || b === undefined) continue;
         dist[a]![b] = Math.min(dist[a]![b] as number, w);
         dist[b]![a] = Math.min(dist[b]![a] as number, w);
     }
@@ -290,11 +292,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield emit(`Center chosen: ${vertices[center]}.`, 1, { center: vertices[center] ?? "" });
 
-    yield emit(
-        `Shortest-path tree from ${vertices[center]} uses ${tree.size} edge(s).`,
-        2,
-        { initialEdges: original.join(",") },
-    );
+    yield emit(`Shortest-path tree from ${vertices[center]} uses ${tree.size} edge(s).`, 2, {
+        initialEdges: original.join(","),
+    });
 
     yield emit(
         `Initial stretch: max ${current.max.toFixed(3)}, average ${current.average.toFixed(3)}.`,

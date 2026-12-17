@@ -37,18 +37,16 @@ const INFINITY = Number.POSITIVE_INFINITY;
 const EPSILON = 1e-12;
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task =
-        (input as { vertices?: string[]; edges?: Edge[] } | null) ?? {};
-    const edgeList: Edge[] =
-        task.edges ?? [
-            ["A", "B", 1],
-            ["A", "C", 1],
-            ["A", "D", 1],
-            ["B", "C", 1],
-            ["B", "D", 1],
-            ["C", "D", 1],
-            ["C", "E", 1],
-        ];
+    const task = (input as { vertices?: string[]; edges?: Edge[] } | null) ?? {};
+    const edgeList: Edge[] = task.edges ?? [
+        ["A", "B", 1],
+        ["A", "C", 1],
+        ["A", "D", 1],
+        ["B", "C", 1],
+        ["B", "D", 1],
+        ["C", "D", 1],
+        ["C", "E", 1],
+    ];
     const vertices = task.vertices ?? ["A", "B", "C", "D", "E"];
     const n = vertices.length;
     const m = edgeList.length;
@@ -59,17 +57,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         Array.from({ length: n }, (_, j) => (i === j ? 0 : INFINITY)),
     );
     for (const [a, b, weight] of edgeList) {
-        const u = indexOf.get(a) ?? 0;
-        const v = indexOf.get(b) ?? 0;
+        const u = indexOf.get(a);
+        const v = indexOf.get(b);
+        if (u === undefined || v === undefined) continue;
         if (weight < (graphDistance[u]?.[v] ?? INFINITY)) {
-            (graphDistance[u] as number[])[v] = weight;
-            (graphDistance[v] as number[])[u] = weight;
+            graphDistance[u]![v] = weight;
+            graphDistance[v]![u] = weight;
         }
     }
     for (let k = 0; k < n; k += 1) {
         for (let i = 0; i < n; i += 1) {
             for (let j = 0; j < n; j += 1) {
-                const through = (graphDistance[i]?.[k] ?? INFINITY) + (graphDistance[k]?.[j] ?? INFINITY);
+                const through =
+                    (graphDistance[i]?.[k] ?? INFINITY) + (graphDistance[k]?.[j] ?? INFINITY);
                 if (through < (graphDistance[i]?.[j] ?? INFINITY)) {
                     (graphDistance[i] as number[])[j] = through;
                 }
@@ -95,7 +95,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             type: "node",
             label: name,
             value: name,
-            state: pair && (pair[0] === index || pair[1] === index) ? "comparing" : rejected ? "error" : "unvisited",
+            state:
+                pair && (pair[0] === index || pair[1] === index)
+                    ? "comparing"
+                    : rejected
+                      ? "error"
+                      : "unvisited",
             x: 0,
             y: 0,
             width: 0,
@@ -130,11 +135,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return snapshot;
     };
 
-    yield frame(
-        `Read ${n} vertices and ${m} edges; all-pairs graph distances are ready.`,
-        0,
-        0,
-    );
+    yield frame(`Read ${n} vertices and ${m} edges; all-pairs graph distances are ready.`, 0, 0);
 
     for (let mask = 0; mask < 1 << m; mask += 1) {
         let size = 0;
@@ -146,7 +147,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(`Examine edge subset ${mask.toString(2)} with ${size} edges.`, 1, mask);
 
         const parent = Array.from({ length: n }, (_, index) => index);
-        const find = (x: number): number => (parent[x] === x ? x : (parent[x] = find(parent[x] ?? x)));
+        const find = (x: number): number =>
+            parent[x] === x ? x : (parent[x] = find(parent[x] ?? x));
         let acyclic = true;
         const treeAdjacency: Array<Array<[number, number]>> = Array.from({ length: n }, () => []);
         let totalWeight = 0;
@@ -216,7 +218,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const ratio = (treeDistance[u]?.[v] ?? INFINITY) / base;
                 if (
                     ratio > dilation + EPSILON ||
-                    (Math.abs(ratio - dilation) <= EPSILON && (u < pair[0] || (u === pair[0] && v < pair[1])))
+                    (Math.abs(ratio - dilation) <= EPSILON &&
+                        (u < pair[0] || (u === pair[0] && v < pair[1])))
                 ) {
                     dilation = ratio;
                     pair = [u, v];
@@ -254,7 +257,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         `Done: minimum dilation ${bestDilation.toFixed(3)} achieved by edge subset ${bestMask.toString(2)} of weight ${bestWeight}.`,
         6,
         bestMask,
-        { dilation: bestDilation, totalWeight: bestWeight },
+        {
+            dilation: Number.isFinite(bestDilation) ? bestDilation : -1,
+            totalWeight: Number.isFinite(bestWeight) ? bestWeight : -1,
+        },
     );
 }
 

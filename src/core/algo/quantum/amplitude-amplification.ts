@@ -36,7 +36,11 @@
 
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
-function makeBars(probabilities: number[], marked: Set<number>, state: EntityState): VisualEntity[] {
+function makeBars(
+    probabilities: number[],
+    marked: Set<number>,
+    state: EntityState,
+): VisualEntity[] {
     return probabilities.map((probability, index) => ({
         id: `bar-${index}`,
         type: "bar" as const,
@@ -53,11 +57,12 @@ function makeBars(probabilities: number[], marked: Set<number>, state: EntitySta
 
 /** Amplitude amplification generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { states?: number; marked?: number[]; iterations?: number } | null
-    ) ?? {};
+    const task =
+        (input as { states?: number; marked?: number[]; iterations?: number } | null) ?? {};
     const states =
-        typeof task.states === "number" && task.states >= 2 && Number.isInteger(Math.log2(task.states))
+        typeof task.states === "number" &&
+        task.states >= 2 &&
+        Number.isInteger(Math.log2(task.states))
             ? Math.min(16, Math.max(2, task.states))
             : 4;
     const marked = new Set<number>(
@@ -96,7 +101,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     yield {
         stepNumber: step,
-        entities: makeBars(amplitudes.map((value) => value ** 2), marked, "idle"),
+        entities: makeBars(
+            amplitudes.map((value) => value ** 2),
+            marked,
+            "idle",
+        ),
         edges: [],
         description: `Start with a uniform superposition over ${states} states; ${m} state(s) are marked.`,
         codeLineNumber: 0,
@@ -109,10 +118,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const index of marked) amplitudes[index] = -(amplitudes[index] ?? 0);
         yield {
             stepNumber: step,
-            entities: makeBars(amplitudes.map((value) => value ** 2), marked, "pivot"),
+            entities: makeBars(
+                amplitudes.map((value) => value ** 2),
+                marked,
+                "pivot",
+            ),
             edges: [],
             description: `Iteration ${k} oracle: flip the sign of the ${m} marked amplitude(s).`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "array",
             meta: meta(k, "oracle", false),
         };
@@ -122,22 +135,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let i = 0; i < states; i += 1) amplitudes[i] = 2 * mean - (amplitudes[i] ?? 0);
         yield {
             stepNumber: step,
-            entities: makeBars(amplitudes.map((value) => value ** 2), marked, "comparing"),
+            entities: makeBars(
+                amplitudes.map((value) => value ** 2),
+                marked,
+                "comparing",
+            ),
             edges: [],
             description: `Iteration ${k} diffusion: reflect every amplitude about the mean; success chance is now ${(success() * 100).toFixed(1)} percent.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "array",
             meta: meta(k, "diffusion", false),
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeBars(
+                amplitudes.map((value) => value ** 2),
+                marked,
+                "visited",
+            ),
+            edges: [],
+            description: `Iteration ${k} complete: the state sits at rotation angle ${((2 * k + 1) * theta).toFixed(4)} radians, success chance ${(success() * 100).toFixed(1)} percent.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: meta(k, "rotation", false),
         };
         step += 1;
     }
 
     yield {
         stepNumber: step,
-        entities: makeBars(amplitudes.map((value) => value ** 2), marked, "sorted"),
+        entities: makeBars(
+            amplitudes.map((value) => value ** 2),
+            marked,
+            "sorted",
+        ),
         edges: [],
         description: `After ${iterations} iteration(s), measuring finds a marked state with probability ${success().toFixed(6)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: meta(iterations, "done", true),
     };
@@ -179,12 +215,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "prepare a uniform superposition over all N states",
-        "for each iteration apply the oracle phase flip to marked states",
+        "apply the oracle phase flip to marked states",
         "reflect every amplitude about the mean of all amplitudes",
-        "the pair of reflections rotates toward the marked subspace",
-        "repeat about pi over four theta times",
-        "measure: the marked states now hold most of the probability",
-        "done: report the success probability",
+        "the pair of reflections rotates toward marked by two theta",
+        "repeat about pi over four theta times and report the success probability",
     ],
 };
 

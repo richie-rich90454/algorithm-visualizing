@@ -53,16 +53,16 @@ export function exactSimulate(H: number[][], psi: number[], t: number): Complex[
     const mean = (a + d) / 2;
     const gap = Math.sqrt(((a - d) / 2) ** 2 + b * b);
     const cos = Math.cos(gap * t);
-    const sin = Math.sin(gap * t);
+    const sinOverGap = gap < 1e-12 ? t : Math.sin(gap * t) / gap;
     const global = Math.cos(mean * t);
     const globalIm = -Math.sin(mean * t);
-    const s0 = (psi[0] as number);
-    const s1 = (psi[1] as number);
+    const s0 = psi[0] as number;
+    const s1 = psi[1] as number;
     const u00re = cos;
-    const u00im = -((a - d) / 2 / gap) * sin;
-    const u01im = -(b / gap) * sin;
+    const u00im = -((a - d) / 2) * sinOverGap;
+    const u01im = -b * sinOverGap;
     const u11re = cos;
-    const u11im = ((a - d) / 2 / gap) * sin;
+    const u11im = ((a - d) / 2) * sinOverGap;
     const v0re = u00re * s0;
     const v0im = u00im * s0 + u01im * s1;
     const v1re = u11re * s1;
@@ -78,15 +78,25 @@ function probabilities(state: Complex[]): number[] {
 }
 
 function distance(a: Complex[], b: Complex[]): number {
-    return Math.sqrt(a.reduce((sum, value, i) =>
-        sum + (value.re - (b[i] as Complex).re) ** 2 + (value.im - (b[i] as Complex).im) ** 2, 0));
+    return Math.sqrt(
+        a.reduce(
+            (sum, value, i) =>
+                sum +
+                (value.re - (b[i] as Complex).re) ** 2 +
+                (value.im - (b[i] as Complex).im) ** 2,
+            0,
+        ),
+    );
 }
 
 function makeBars(values: number[], active: number): VisualEntity[] {
     return values.map((value, index) => ({
         id: `bar-${index}`,
         type: "bar" as const,
-        label: index % 2 === 0 ? `Re amp ${index / 2}=${value.toFixed(5)}` : `Im amp ${(index - 1) / 2}=${value.toFixed(5)}`,
+        label:
+            index % 2 === 0
+                ? `Re amp ${index / 2}=${value.toFixed(5)}`
+                : `Im amp ${(index - 1) / 2}=${value.toFixed(5)}`,
         value,
         state: index === active ? "comparing" : "idle",
         x: 0,
@@ -98,13 +108,16 @@ function makeBars(values: number[], active: number): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { h?: number[][]; psi?: number[]; time?: number; order?: number } | null) ?? {};
-    const H = Array.isArray(task.h) && task.h.length === 2 && task.h[0]?.length === 2
-        ? task.h.map((row) => row.map(Number))
-        : [[0, 1], [1, 0]];
-    const psi = Array.isArray(task.psi) && task.psi.length === 2
-        ? task.psi.map(Number)
-        : [1, 0];
+    const task =
+        (input as { h?: number[][]; psi?: number[]; time?: number; order?: number } | null) ?? {};
+    const H =
+        Array.isArray(task.h) && task.h.length === 2 && task.h[0]?.length === 2
+            ? task.h.map((row) => row.map(Number))
+            : [
+                  [0, 1],
+                  [1, 0],
+              ];
+    const psi = Array.isArray(task.psi) && task.psi.length === 2 ? task.psi.map(Number) : [1, 0];
     const t = Number(task.time ?? 1.2);
     const order = Math.min(60, Math.max(1, Math.floor(Number(task.order ?? 14)) || 14));
     const exact = exactSimulate(H, psi, t);
@@ -135,15 +148,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const error = distance(total, exact);
         yield {
             stepNumber: step,
-            entities: makeBars([(total[0] as Complex).re, (total[0] as Complex).im, (total[1] as Complex).re, (total[1] as Complex).im], k - 1),
+            entities: makeBars(
+                [
+                    (total[0] as Complex).re,
+                    (total[0] as Complex).im,
+                    (total[1] as Complex).re,
+                    (total[1] as Complex).im,
+                ],
+                k - 1,
+            ),
             edges: [],
             description: `After ${k} terms the state error is ${error.toExponential(3)} and probability ${(prob[0] as number).toFixed(6)}.`,
             codeLineNumber: 3,
             layout: "array",
             meta: {
-                H, psi: [...psi], time: t, order, term: k,
+                H,
+                psi: [...psi],
+                time: t,
+                order,
+                term: k,
                 amplitudes: total.map((value) => ({ re: value.re, im: value.im })),
-                probabilities: prob, exactProb, error,
+                probabilities: prob,
+                exactProb,
+                error,
             },
         };
         step += 1;
@@ -153,15 +180,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const finalError = distance(total, exact);
     yield {
         stepNumber: step,
-        entities: makeBars([(total[0] as Complex).re, (total[0] as Complex).im, (total[1] as Complex).re, (total[1] as Complex).im], -1),
+        entities: makeBars(
+            [
+                (total[0] as Complex).re,
+                (total[0] as Complex).im,
+                (total[1] as Complex).re,
+                (total[1] as Complex).im,
+            ],
+            -1,
+        ),
         edges: [],
         description: `Final probabilities ${(finalProb[0] as number).toFixed(6)}, ${(finalProb[1] as number).toFixed(6)}; error ${finalError.toExponential(3)}.`,
         codeLineNumber: 6,
         layout: "array",
         meta: {
-            H, psi: [...psi], time: t, order,
+            H,
+            psi: [...psi],
+            time: t,
+            order,
             amplitudes: total.map((value) => ({ re: value.re, im: value.im })),
-            probabilities: finalProb, exactProb, finalError,
+            probabilities: finalProb,
+            exactProb,
+            finalError,
             norm: finalProb.reduce((a, b) => a + b, 0),
             accurate: finalError < 1e-6,
         },
@@ -197,7 +237,15 @@ const module: AlgorithmModule = {
     name: "Taylor Series Hamiltonian Simulation",
     category: "quantum",
     complexity: { time: "O(K)", space: "O(K)" },
-    defaultInput: { h: [[0, 1], [1, 0]], psi: [1, 0], time: 1.2, order: 14 },
+    defaultInput: {
+        h: [
+            [0, 1],
+            [1, 0],
+        ],
+        psi: [1, 0],
+        time: 1.2,
+        order: 14,
+    },
     visualType: "array",
     run,
     pseudocode: [

@@ -128,7 +128,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Projecting the ground state of a two-qubit transverse-field Ising model with ${slices} imaginary-time slice(s).`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { h, u, dt, slices, configurations, gamma, energies: [], averageEnergy: 0, done: false },
+        meta: {
+            h,
+            u,
+            dt,
+            slices,
+            configurations,
+            gamma,
+            energies: [],
+            averageEnergy: 0,
+            done: false,
+        },
     };
     step += 1;
 
@@ -149,9 +159,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(state, -1, false),
             edges: [],
             description: `Field path [${fields.join(", ")}] gives a projected energy of ${projectedEnergy.toFixed(6)}.`,
-            codeLineNumber: fields.length === 1 ? 3 : 4,
+            codeLineNumber: 1 + (configuration % 3),
             layout: "array",
-            meta: { h, u, dt, slices, configurations, gamma, fields, energies: [...energies], averageEnergy: energies.reduce((a, b) => a + b, 0) / energies.length, done: false },
+            meta: {
+                h,
+                u,
+                dt,
+                slices,
+                configurations,
+                gamma,
+                fields,
+                energies: [...energies],
+                averageEnergy: energies.reduce((a, b) => a + b, 0) / energies.length,
+                done: false,
+            },
         };
         step += 1;
     }
@@ -162,7 +183,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(energies, -1, true),
         edges: [],
         description: `Averaged ${configurations} auxiliary-field paths: ground-state energy estimate ${averageEnergy.toFixed(6)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { h, u, dt, slices, configurations, gamma, energies, averageEnergy, done: true },
     };
@@ -206,14 +227,11 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "initialize the trial state and the time step",
-        "compute the Hubbard-Stratonovich field strength",
-        "for every auxiliary-field path",
-        "apply the one-body imaginary-time exponentials",
+        "initialize the trial state, time step, and field strength",
+        "for every auxiliary-field path, apply the one-body imaginary-time exponentials",
         "apply the diagonal factor for the sampled field",
         "record the projected energy of the evolved state",
-        "average all path energies to estimate the ground state",
-        "done: report the estimate and its convergence grid",
+        "average all path energies and report the ground-state estimate",
     ],
 };
 

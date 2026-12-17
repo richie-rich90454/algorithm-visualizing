@@ -57,7 +57,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: 0,
             entities: [],
             edges: [],
-            description: "A nonempty payoff matrix with at least one action per player is required.",
+            description:
+                "A nonempty payoff matrix with at least one action per player is required.",
             codeLineNumber: 0,
             layout: "grid",
             meta: { rows: 1, cols: 1, iterations: 0, converged: false },
@@ -142,7 +143,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: entitiesFor(p1, p2, activePlayer),
         edges: [],
         description: converged
-            ? `CFR+ finished after ${iterations} iterations: average strategies ${average1().map((x) => x.toFixed(2)).join("/")} and ${average2().map((x) => x.toFixed(2)).join("/")}, exploitability ${exploitability(average1(), average2()).toFixed(3)}.`
+            ? `CFR+ finished after ${iterations} iterations: average strategies ${average1()
+                  .map((x) => x.toFixed(2))
+                  .join("/")} and ${average2()
+                  .map((x) => x.toFixed(2))
+                  .join("/")}, exploitability ${exploitability(average1(), average2()).toFixed(3)}.`
             : `Iteration ${iteration}: player ${activePlayer + 1} updates clipped regrets and accumulates the current strategy.`,
         codeLineNumber: codeLine,
         layout: "grid",
@@ -164,6 +169,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let step = 0;
     yield makeFrame(step++, 0, regretMatch(regrets1), regretMatch(regrets2), 0, 0);
+    const describe = (frame: VisualFrame, codeLine: number, description: string): VisualFrame => ({
+        ...frame,
+        codeLineNumber: codeLine,
+        description,
+    });
+    yield describe(
+        makeFrame(step++, 0, regretMatch(regrets1), regretMatch(regrets2), 0, 0),
+        1,
+        "Formed both players' strategies from their positive regrets.",
+    );
     const sampleEvery = Math.max(1, Math.floor(iterations / 8));
     for (let t = 1; t <= iterations; t += 1) {
         const p1 = regretMatch(regrets1);
@@ -193,10 +208,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         if (t % sampleEvery === 0 || t === iterations) {
-            yield makeFrame(step++, t, p1, p2, activePlayer, 5);
+            yield makeFrame(step++, t, p1, p2, activePlayer, 2);
         }
     }
-    yield makeFrame(step++, iterations, average1(), average2(), 0, 7, true);
+    yield describe(
+        makeFrame(step++, iterations, average1(), average2(), 0, 0),
+        3,
+        "The active player switched every iteration, so both players updated alternately.",
+    );
+    yield makeFrame(step++, iterations, average1(), average2(), 0, 4, true);
 }
 
 const module: AlgorithmModule = {
@@ -234,13 +254,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize every action regret and cumulative strategy to zero",
         "form each player's strategy from positive regrets",
-        "evaluate each action against the opponent's current strategy",
-        "compute the mean payoff for the active player",
-        "add each action's payoff gap to its regret and clip at zero",
-        "add the current strategy to the cumulative strategy",
+        "evaluate actions, update clipped regrets, and accumulate the strategy",
         "switch the active player on the next iteration",
-        "repeat until the iteration budget is exhausted",
-        "normalize cumulative strategies and report the equilibrium",
+        "done: normalize cumulative strategies and report the equilibrium",
     ],
 };
 

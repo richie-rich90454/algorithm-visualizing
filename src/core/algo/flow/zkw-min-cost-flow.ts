@@ -75,7 +75,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         vertices.map((label, index) => {
             let state: EntityState = "unvisited";
             if (currentPath.size > 0) {
-                const onPath = graph[index]!.some(
+                const onPath = (graph[index] ?? []).some(
                     (arc) => currentPath.has(arc.edgeId) && arc.cap > 0,
                 );
                 state = onPath ? "path" : "visited";
@@ -95,7 +95,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 y: 0,
                 width: 0,
                 height: 0,
-                metadata: { label, distance: distance[index] === INF ? -1 : (distance[index] ?? 0) },
+                metadata: {
+                    label,
+                    distance: distance[index] === INF ? -1 : (distance[index] ?? 0),
+                },
             };
         });
 
@@ -144,8 +147,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame(0, `${vertices.length} vertices and ${rawEdges.length} arc(s), source ${source}, sink ${sink}.`);
+    yield frame(
+        0,
+        `${vertices.length} vertices and ${rawEdges.length} arc(s), source ${source}, sink ${sink}.`,
+    );
     yield frame(1, "Flow and cost begin at zero; residual arcs mirror every original arc.");
+
+    if (count === 0 || s === t) {
+        yield frame(
+            7,
+            "Degenerate network: source and sink coincide or there are no vertices - nothing to route.",
+        );
+        return;
+    }
 
     const spfa = (): number[] => {
         const dist = new Array<number>(count).fill(INF);
@@ -255,7 +269,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
         }
         currentPath.clear();
-        yield frame(6, `Phase ${phase} pushed ${augmented} unit(s); total flow ${flow}, total cost ${cost}.`);
+        yield frame(
+            6,
+            `Phase ${phase} pushed ${augmented} unit(s); total flow ${flow}, total cost ${cost}.`,
+        );
     }
 
     yield frame(7, `Done - maximum flow ${flow} at minimum cost ${cost}.`);

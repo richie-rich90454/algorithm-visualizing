@@ -44,7 +44,14 @@ const ALL_LABELS: Label[] = ["R0", "R1", "C0", "C1"];
 const TOL = 1e-8;
 
 /** Solve a two-by-two linear system, returning null for singular systems. */
-function solve2(a: number, b: number, c: number, d: number, e: number, f: number): [number, number] | null {
+function solve2(
+    a: number,
+    b: number,
+    c: number,
+    d: number,
+    e: number,
+    f: number,
+): [number, number] | null {
     const det = a * d - b * c;
     if (Math.abs(det) < TOL) return null;
     return [(e * d - b * f) / det, (a * f - e * c) / det];
@@ -55,19 +62,20 @@ function verticesOf(poly: "P" | "Q", A: number[][], B: number[][]): Vertex[] {
     // Feasible region is written as a·x ≤ rhs, so nonnegativity x_i ≥ 0 is
     // stored with a negative coefficient. A label is active when the
     // corresponding inequality is tight (x_i = 0 or an opponent best response).
-    const constraints: Constraint[] = poly === "P"
-        ? [
-              { a: -1, b: 0, rhs: 0, label: "R0" },
-              { a: 0, b: -1, rhs: 0, label: "R1" },
-              { a: B[0]?.[0] ?? 0, b: B[1]?.[0] ?? 0, rhs: 1, label: "C0" },
-              { a: B[0]?.[1] ?? 0, b: B[1]?.[1] ?? 0, rhs: 1, label: "C1" },
-          ]
-        : [
-              { a: -1, b: 0, rhs: 0, label: "C0" },
-              { a: 0, b: -1, rhs: 0, label: "C1" },
-              { a: A[0]?.[0] ?? 0, b: A[0]?.[1] ?? 0, rhs: 1, label: "R0" },
-              { a: A[1]?.[0] ?? 0, b: A[1]?.[1] ?? 0, rhs: 1, label: "R1" },
-          ];
+    const constraints: Constraint[] =
+        poly === "P"
+            ? [
+                  { a: -1, b: 0, rhs: 0, label: "R0" },
+                  { a: 0, b: -1, rhs: 0, label: "R1" },
+                  { a: B[0]?.[0] ?? 0, b: B[1]?.[0] ?? 0, rhs: 1, label: "C0" },
+                  { a: B[0]?.[1] ?? 0, b: B[1]?.[1] ?? 0, rhs: 1, label: "C1" },
+              ]
+            : [
+                  { a: -1, b: 0, rhs: 0, label: "C0" },
+                  { a: 0, b: -1, rhs: 0, label: "C1" },
+                  { a: A[0]?.[0] ?? 0, b: A[0]?.[1] ?? 0, rhs: 1, label: "R0" },
+                  { a: A[1]?.[0] ?? 0, b: A[1]?.[1] ?? 0, rhs: 1, label: "R1" },
+              ];
 
     const found: Vertex[] = [];
     for (let i = 0; i < constraints.length; i += 1) {
@@ -104,7 +112,9 @@ function verticesOf(poly: "P" | "Q", A: number[][], B: number[][]): Vertex[] {
 
 /** Find a vertex whose label set is exactly the given pair. */
 function byLabels(vertices: Vertex[], wanted: Label[]): Vertex | undefined {
-    return vertices.find((v) => wanted.every((l) => v.labels.has(l)) && v.labels.size === wanted.length);
+    return vertices.find(
+        (v) => wanted.every((l) => v.labels.has(l)) && v.labels.size === wanted.length,
+    );
 }
 
 /** Normalize a nonnegative pair into a probability distribution. */
@@ -126,24 +136,45 @@ function payoff(M: number[][], x: number[], y: number[]): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { A?: number[][]; B?: number[][] } | null) ?? {};
-    const A = Array.isArray(task.A) && task.A.length === 2 && task.A.every((r) => Array.isArray(r) && r.length === 2)
-        ? task.A
-        : [[3, 1], [1, 3]];
-    const B = Array.isArray(task.B) && task.B.length === 2 && task.B.every((r) => Array.isArray(r) && r.length === 2)
-        ? task.B
-        : [[1, 3], [3, 1]];
+    const A =
+        Array.isArray(task.A) &&
+        task.A.length === 2 &&
+        task.A.every((r) => Array.isArray(r) && r.length === 2)
+            ? task.A
+            : [
+                  [3, 1],
+                  [1, 3],
+              ];
+    const B =
+        Array.isArray(task.B) &&
+        task.B.length === 2 &&
+        task.B.every((r) => Array.isArray(r) && r.length === 2)
+            ? task.B
+            : [
+                  [1, 3],
+                  [3, 1],
+              ];
 
     const pVertices = verticesOf("P", A, B);
     const qVertices = verticesOf("Q", A, B);
     const allVertices = [...pVertices, ...qVertices];
     const byId = new Map(allVertices.map((v) => [v.id, v]));
 
-    const entityView = (p: Vertex, q: Vertex, visited: Set<string>, done: boolean): VisualEntity[] =>
+    const entityView = (
+        p: Vertex,
+        q: Vertex,
+        visited: Set<string>,
+        done: boolean,
+    ): VisualEntity[] =>
         allVertices.map((v) => {
             const chosen = v.id === p.id || v.id === q.id;
             const state: EntityState = chosen
-                ? (done ? "sorted" : "active")
-                : (visited.has(v.id) ? "visited" : "idle");
+                ? done
+                    ? "sorted"
+                    : "active"
+                : visited.has(v.id)
+                  ? "visited"
+                  : "idle";
             return {
                 id: v.id,
                 type: "node" as const,
@@ -195,11 +226,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (!p0 || !q0) {
         yield {
             stepNumber: step,
-            entities: entityView(pVertices[0] ?? p0 ?? { id: "P-0", poly: "P", x0: 0, x1: 0, labels: new Set(), adjacency: [] },
-                qVertices[0] ?? q0 ?? { id: "Q-0", poly: "Q", x0: 0, x1: 0, labels: new Set(), adjacency: [] },
-                new Set(), false),
+            entities: entityView(
+                pVertices[0] ??
+                    p0 ?? { id: "P-0", poly: "P", x0: 0, x1: 0, labels: new Set(), adjacency: [] },
+                qVertices[0] ??
+                    q0 ?? { id: "Q-0", poly: "Q", x0: 0, x1: 0, labels: new Set(), adjacency: [] },
+                new Set(),
+                false,
+            ),
             edges: [],
-            description: "Degenerate payoff matrices: no initial origin vertex exists to start the Lemke-Howson path.",
+            description:
+                "Degenerate payoff matrices: no initial origin vertex exists to start the Lemke-Howson path.",
             codeLineNumber: 0,
             layout: "graph",
             meta: { equilibrium: false, pivots: 0 },
@@ -249,7 +286,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: fullyLabeled
                 ? `Pivot ${pivots}: the pair is fully labeled; gained ${gained ?? "none"} and reached an equilibrium.`
                 : `Pivot ${pivots}: gained label ${gained ?? "none"} in the ${inP ? "row" : "column"} polytope and dropped ${dropped}.`,
-            codeLineNumber: fullyLabeled ? 6 : (inP ? 3 : 5),
+            codeLineNumber: fullyLabeled ? 3 : inP ? 1 : 2,
             layout: "graph",
             meta: {
                 equilibrium: fullyLabeled,
@@ -292,7 +329,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: equilibrium
             ? `Nash equilibrium found: row plays (${x[0].toFixed(3)}, ${x[1].toFixed(3)}), column plays (${y[0].toFixed(3)}, ${y[1].toFixed(3)}).`
             : "No fully labeled pair was reached; the game may be degenerate.",
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "graph",
         meta: {
             equilibrium,
@@ -334,19 +371,24 @@ const module: AlgorithmModule = {
     name: "Lemke-Howson Nash Equilibrium",
     category: "game",
     complexity: { time: "O(pivots)", space: "O(V + E)" },
-    defaultInput: { A: [[3, 1], [1, 3]], B: [[1, 3], [3, 1]] },
+    defaultInput: {
+        A: [
+            [3, 1],
+            [1, 3],
+        ],
+        B: [
+            [1, 3],
+            [3, 1],
+        ],
+    },
     visualType: "graph",
     run,
     pseudocode: [
-        "build the row and column best-response polytopes",
-        "label each facet by a pure strategy of either player",
-        "start at the origin pair and drop row label zero",
-        "pivot in the active polytope along the edge dropping that label",
-        "gained label becomes the duplicate to drop in the other polytope",
-        "alternate polytopes on the duplicated label",
+        "build the best-response polytopes and label each facet by a pure strategy",
+        "start at the origin pair and pivot in the active polytope, dropping a label",
+        "the gained label becomes the duplicate to drop in the other polytope; alternate",
         "stop when the vertex pair carries every label",
-        "normalize both vertices into mixed strategies",
-        "report the equilibrium and expected payoffs",
+        "normalize both vertices and report the equilibrium and expected payoffs",
     ],
 };
 

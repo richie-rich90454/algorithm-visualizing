@@ -14,7 +14,7 @@ const EXPECTED: Record<string, number> = {
 };
 
 function checkFrames(frames: VisualFrame[]): void {
-    expect(frames.length).toBe(4);
+    expect(frames.length).toBe(5);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -26,7 +26,7 @@ function checkFrames(frames: VisualFrame[]): void {
         expect(frame.codeLineNumber).toBeLessThan(mod.pseudocode?.length ?? 0);
         expect(frame.meta).toBeDefined();
         expect(frame.meta["norm"] as number).toBeCloseTo(1, 12);
-        expect(frame.meta["gateCount"]).toBe(index);
+        expect(frame.meta["gateCount"]).toBe(Math.min(index, 3));
     });
 }
 
@@ -72,7 +72,7 @@ describe("BellStateMeasurement", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(4);
+        expect(count).toBe(5);
         expect(generator.next().done).toBe(true);
     });
 });

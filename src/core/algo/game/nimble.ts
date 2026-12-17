@@ -115,8 +115,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: stripCells(coins, size, from),
         edges: [],
+        description: `Search finds coin at ${from}: ${from} ⊕ ${x} = ${to} < ${from} and square ${to} is empty.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { coins: [...coins], xor: x, from, to },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: stripCells(coins, size, from),
+        edges: [],
         description: `Winning Nimble move: slide the coin from square ${from} back to ${to} (${from} ^ ${x} = ${to}), zeroing the xor.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { coins: [...coins], xor: x, from, to, winning: true },
     };
@@ -129,7 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: stripCells(after, size, to),
         edges: [],
         description: `Coins at squares [${[...after].sort((a, b) => a - b).join(", ")}] – xor = ${[...after].reduce((a, b) => a ^ b, 0)}, a P-position.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { coins: [...after], xor: 0, winning: true },
     };
@@ -139,33 +149,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: stripCells(after, size),
         edges: [],
         description: `First player wins Nimble from [${[...coins].sort((a, b) => a - b).join(", ")}] by sliding ${from} to ${to}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { coins: [...after], xor: 0, from, to, winning: true },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Nimble places coins on a strip of squares. A move slides one coin any number of squares to the left, and coins do not stack. The position is equivalent to Nim with heaps equal to the coin squares, so the winner is decided by xoring the occupied square numbers.",
-        "invariants": [
+        intuition:
+            "Nimble places coins on a strip of squares. A move slides one coin any number of squares to the left, and coins do not stack. The position is equivalent to Nim with heaps equal to the coin squares, so the winner is decided by xoring the occupied square numbers.",
+        invariants: [
             "Coins occupy distinct squares and only move left.",
             "The game value is the xor of the occupied square indices.",
-            "A move that zeros the xor leaves a P-position."
+            "A move that zeros the xor leaves a P-position.",
         ],
-        "correctness": "Sliding a coin from square c to a smaller empty square d is exactly reducing a Nim heap from c to d, and the no-stacking rule mirrors one heap per coin. By the Sprague-Grundy theorem the xor of heap values is the position value, so a move to xor zero is winning and no move exists from xor zero to xor zero.",
-        "complexityRationale": "Xoring c coin positions and searching for a legal target costs O(c) time and O(c) space for the coin set.",
-        "uses": [
+        correctness:
+            "Sliding a coin from square c to a smaller empty square d is exactly reducing a Nim heap from c to d, and the no-stacking rule mirrors one heap per coin. By the Sprague-Grundy theorem the xor of heap values is the position value, so a move to xor zero is winning and no move exists from xor zero to xor zero.",
+        complexityRationale:
+            "Xoring c coin positions and searching for a legal target costs O(c) time and O(c) space for the coin set.",
+        uses: [
             "Showing how a board game is equivalent to Nim heaps",
             "Teaching Sprague-Grundy reduction of token games",
-            "A compact example of xor invariants"
+            "A compact example of xor invariants",
         ],
-        "references": [
+        references: [
             "Conway, On Numbers and Games",
-            "Berlekamp, Conway, and Guy, Winning Ways for Your Mathematical Plays"
+            "Berlekamp, Conway, and Guy, Winning Ways for Your Mathematical Plays",
         ],
-        "workedExample": "Coins at squares 1, 4, and 6 give xor 1 xor 4 xor 6 = 3. The coin at 6 can move to 5 because 6 xor 3 = 5 is smaller and empty. The new coins at 1, 4, 5 xor to zero, leaving a losing position."
+        workedExample:
+            "Coins at squares 1, 4, and 6 give xor 1 xor 4 xor 6 = 3. The coin at 6 can move to 5 because 6 xor 3 = 5 is smaller and empty. The new coins at 1, 4, 5 xor to zero, leaving a losing position.",
     },
     id: "nimble",
     name: "Nimble",
@@ -176,8 +189,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "place coins on strip squares, value is xor of coin squares",
-        "if xor = 0: losing P-position, every slide makes xor nonzero",
-        "else find coin c with (c ⊕ xor) < c on an empty square",
+        "if xor = 0: losing P-position; else find coin c with (c ⊕ xor) < c on an empty square",
         "slide coin c back to c ⊕ xor, zeroing the total xor",
         "show new coin squares with xor 0 for the opponent to face",
         "winner is the player making the last slide on the strip",

@@ -67,11 +67,7 @@ function position(i: number, n: number): [number, number] {
     return [Math.round(220 * Math.cos(angle)), Math.round(220 * Math.sin(angle))];
 }
 
-function makeNodes(
-    n: number,
-    assigned: number[],
-    remaining: Set<number>,
-): VisualEntity[] {
+function makeNodes(n: number, assigned: number[], remaining: Set<number>): VisualEntity[] {
     return Array.from({ length: n }, (_, i) => {
         const [x, y] = position(i, n);
         let state: EntityState = "unvisited";
@@ -80,7 +76,8 @@ function makeNodes(
         return {
             id: `agent-${i}`,
             type: "node" as const,
-            label: assigned[i] !== undefined && assigned[i] >= 0 ? `P${i}:H${assigned[i]}` : `P${i}`,
+            label:
+                assigned[i] !== undefined && assigned[i] >= 0 ? `P${i}:H${assigned[i]}` : `P${i}`,
             value: assigned[i] !== undefined && assigned[i] >= 0 ? assigned[i] : i,
             state,
             x,
@@ -96,11 +93,7 @@ function makeNodes(
     });
 }
 
-function makeEdges(
-    pointer: number[],
-    cycleNodes: Set<number>,
-    ownedHouse: number[],
-): VisualEdge[] {
+function makeEdges(pointer: number[], cycleNodes: Set<number>, ownedHouse: number[]): VisualEdge[] {
     const edges: VisualEdge[] = [];
     for (let i = 0; i < pointer.length; i += 1) {
         const target = pointer[i] ?? -1;
@@ -125,7 +118,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         2,
         Math.min(
             7,
-            Math.floor(Number(task.agents ?? (Array.isArray(raw) ? raw.length : DEFAULT_PREFERENCES.length))) || 4,
+            Math.floor(
+                Number(
+                    task.agents ?? (Array.isArray(raw) ? raw.length : DEFAULT_PREFERENCES.length),
+                ),
+            ) || 4,
         ),
     );
     const preferences = normalizePreferences(
@@ -141,11 +138,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let iteration = 0;
     let step = 0;
 
-    const emit = (
-        description: string,
-        codeLine: number,
-        cycleNodes: Set<number>,
-    ): VisualFrame => {
+    const emit = (description: string, codeLine: number, cycleNodes: Set<number>): VisualFrame => {
         const frame: VisualFrame = {
             stepNumber: step,
             entities: makeNodes(n, assigned, remaining),
@@ -175,8 +168,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     while (remaining.size > 0) {
         iteration += 1;
         for (const i of remaining) {
-            const top = (preferences[i] as number[]).find(
-                (house) => remaining.has(owner[house] as number),
+            const top = (preferences[i] as number[]).find((house) =>
+                remaining.has(owner[house] as number),
             ) as number;
             pointer[i] = owner[top] as number;
         }
@@ -208,10 +201,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         for (const cycle of cycles) {
             const cycleSet = new Set(cycle);
-            const trades = cycle.map((agent) => `P${agent} gets H${ownedHouse[pointer[agent] as number]}`);
+            const trades = cycle.map(
+                (agent) => `P${agent} gets H${ownedHouse[pointer[agent] as number]}`,
+            );
             yield emit(
                 `Cycle found: ${cycle.map((agent) => `P${agent}`).join(" -> ")} -> P${cycle[0]}. ${trades.join(", ")}.`,
-                3,
+                2,
                 cycleSet,
             );
             for (const agent of cycle) {
@@ -220,7 +215,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             yield emit(
                 `Traded houses along the cycle; ${remaining.size} agent(s) remain.`,
-                4,
+                3,
                 cycleSet,
             );
         }
@@ -228,7 +223,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield emit(
         `All agents traded. Final assignment ${assigned.map((house, agent) => `P${agent}:H${house}`).join(", ")}.`,
-        6,
+        4,
         new Set(),
     );
 }
@@ -269,9 +264,7 @@ const module: AlgorithmModule = {
         "each agent owns one house and ranks every house",
         "while any agent remains, point each agent at the owner of her favorite remaining house",
         "follow pointers to find a cycle in the functional graph",
-        "give every agent in the cycle the house she pointed at",
-        "remove the traded agents and their houses from the market",
-        "repeat because removing a cycle cannot hurt the remaining agents",
+        "give every agent in the cycle the house she pointed at and remove them",
         "done: report the final assignment, which lies in the core",
     ],
 };

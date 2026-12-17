@@ -28,23 +28,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         "#.....#.",
         "#######.",
     ];
-    const [startRow, startCol] = task.start ?? [1, 1];
-    const [goalRow, goalCol] = task.goal ?? [5, 5];
+    const [rawStartRow, rawStartCol] = task.start ?? [1, 1];
+    const [rawGoalRow, rawGoalCol] = task.goal ?? [5, 5];
     const rows = grid.length;
-    const cols = Math.max(...grid.map((line) => line.length));
+    const cols = Math.max(0, ...grid.map((line) => line.length));
+    const clamp = (value: number, limit: number): number => Math.max(0, Math.min(limit - 1, value));
+    const startRow = clamp(rawStartRow, rows);
+    const startCol = clamp(rawStartCol, cols);
+    const goalRow = clamp(rawGoalRow, rows);
+    const goalCol = clamp(rawGoalCol, cols);
 
     const free = (row: number, col: number): boolean =>
-        row >= 0 &&
-        row < rows &&
-        col >= 0 &&
-        col < cols &&
-        (grid[row]?.[col] ?? "#") !== "#";
+        row >= 0 && row < rows && col >= 0 && col < cols && (grid[row]?.[col] ?? "#") !== "#";
 
     const dist: number[][][] = Array.from({ length: rows }, () =>
         Array.from({ length: cols }, () => new Array<number>(4).fill(Infinity)),
     );
     const parent = new Map<string, string | null>();
-    const best: number[][] = Array.from({ length: rows }, () => new Array<number>(cols).fill(Infinity));
+    const best: number[][] = Array.from({ length: rows }, () =>
+        new Array<number>(cols).fill(Infinity),
+    );
     const deque: string[] = [];
     const stateKey = (row: number, col: number, dir: number): string => `${row},${col},${dir}`;
     const parseKey = (key: string): [number, number, number] => {
@@ -79,7 +82,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities.push({
                     id: `cell-${row}-${col}`,
                     type: "cell" as const,
-                    label: blocked ? "#" : best[row]?.[col] === Infinity ? "." : String(best[row]?.[col]),
+                    label: blocked
+                        ? "#"
+                        : best[row]?.[col] === Infinity
+                          ? "."
+                          : String(best[row]?.[col]),
                     value: blocked ? "#" : (best[row]?.[col] ?? "."),
                     state,
                     x: 0,
@@ -113,9 +120,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield snap(0, `Grid ${rows}×${cols}: start (${startRow}, ${startCol}), goal (${goalRow}, ${goalCol}).`);
+    yield snap(
+        0,
+        `Grid ${rows}×${cols}: start (${startRow}, ${startCol}), goal (${goalRow}, ${goalCol}).`,
+    );
+    if (rows === 0 || cols === 0) return;
     best[startRow]![startCol] = 0;
-    yield snap(1, "Every (cell, direction) state is ∞ except the four first moves from the start, which cost 1.");
+    yield snap(
+        1,
+        "Every (cell, direction) state is ∞ except the four first moves from the start, which cost 1.",
+    );
 
     for (let dir = 0; dir < 4; dir += 1) {
         const [dr, dc] = DIRECTIONS[dir] as [number, number];
@@ -139,7 +153,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap(2, `Pop state (${row}, ${col}) heading ${dir} with ${cost} segment(s).`);
 
         const improvements: Array<{ row: number; col: number; dir: number; cost: number }> = [];
-        const relax = (nextRow: number, nextCol: number, nextDir: number, nextCost: number): void => {
+        const relax = (
+            nextRow: number,
+            nextCol: number,
+            nextDir: number,
+            nextCost: number,
+        ): void => {
             if (!free(nextRow, nextCol)) {
                 return;
             }
@@ -239,15 +258,7 @@ const module: AlgorithmModule = {
     category: "shortest-path",
     complexity: { time: "O(R·C)", space: "O(R·C)" },
     defaultInput: {
-        grid: [
-            "#######.",
-            "#.....#.",
-            "#.###.#.",
-            "#.#...#.",
-            "#.#.###.",
-            "#.....#.",
-            "#######.",
-        ],
+        grid: ["#######.", "#.....#.", "#.###.#.", "#.#...#.", "#.#.###.", "#.....#.", "#######."],
         start: [1, 1],
         goal: [5, 5],
     },

@@ -50,18 +50,16 @@ const COMPONENT_STATES: EntityState[] = [
 ];
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task =
-        (input as { vertices?: string[]; edges?: Edge[] } | null) ?? {};
-    const edgeList: Edge[] =
-        task.edges ?? [
-            ["A", "B", 1],
-            ["A", "C", 2],
-            ["A", "D", 3],
-            ["B", "C", 4],
-            ["B", "D", 5],
-            ["C", "D", 6],
-            ["A", "E", 7],
-        ];
+    const task = (input as { vertices?: string[]; edges?: Edge[] } | null) ?? {};
+    const edgeList: Edge[] = task.edges ?? [
+        ["A", "B", 1],
+        ["A", "C", 2],
+        ["A", "D", 3],
+        ["B", "C", 4],
+        ["B", "D", 5],
+        ["C", "D", 6],
+        ["A", "E", 7],
+    ];
     const vertices = task.vertices ?? ["A", "B", "C", "D", "E"];
     const n = vertices.length;
     const m = edgeList.length;
@@ -99,7 +97,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let index = 0; index < m; index += 1) {
             if ((mask & (1 << index)) === 0) continue;
             const [a, b] = edgeList[index] ?? [];
-            if (a && b) union(indexOf.get(a) ?? 0, indexOf.get(b) ?? 0);
+            if (!a || !b) continue;
+            const ai = indexOf.get(a);
+            const bi = indexOf.get(b);
+            if (ai === undefined || bi === undefined) continue;
+            union(ai, bi);
         }
         const componentOf = vertices.map((_, index) => find(index));
         const roots = [...new Set(componentOf)];
@@ -136,7 +138,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             layout: "graph" as const,
             meta: {
                 subset: mask,
-                edgesInSubset: mask.toString(2).split("").filter((bit) => bit === "1").length,
+                edgesInSubset: mask
+                    .toString(2)
+                    .split("")
+                    .filter((bit) => bit === "1").length,
                 components: roots.length,
                 best,
                 certificate: bestMask,
@@ -147,23 +152,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return snapshot;
     };
 
-    yield frame(
-        "Start with the covering bound at one and no certificate.",
-        0,
-        0,
-    );
+    yield frame("Start with the covering bound at one and no certificate.", 0, 0);
 
     for (let mask = 1; mask < 1 << m; mask += 1) {
-        const size = mask.toString(2).split("").filter((bit) => bit === "1").length;
+        const size = mask
+            .toString(2)
+            .split("")
+            .filter((bit) => bit === "1").length;
         // Recompute components for the rank without reusing the frame's DSU.
         const parent = Array.from({ length: n }, (_, index) => index);
-        const find = (x: number): number => (parent[x] === x ? x : (parent[x] = find(parent[x] ?? x)));
+        const find = (x: number): number =>
+            parent[x] === x ? x : (parent[x] = find(parent[x] ?? x));
         for (let index = 0; index < m; index += 1) {
             if ((mask & (1 << index)) === 0) continue;
             const [a, b] = edgeList[index] ?? [];
             if (!a || !b) continue;
-            const ra = find(indexOf.get(a) ?? 0);
-            const rb = find(indexOf.get(b) ?? 0);
+            const ai = indexOf.get(a);
+            const bi = indexOf.get(b);
+            if (ai === undefined || bi === undefined) continue;
+            const ra = find(ai);
+            const rb = find(bi);
             if (ra !== rb) parent[ra] = rb;
         }
         const components = new Set(vertices.map((_, index) => find(index))).size;
@@ -172,11 +180,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const ratio = size / rank;
         const ceil = Math.ceil(ratio - 1e-12);
 
-        yield frame(
-            `Examine subset ${mask.toString(2)} with ${size} edge(s).`,
-            1,
-            mask,
-        );
+        yield frame(`Examine subset ${mask.toString(2)} with ${size} edge(s).`, 1, mask);
         yield frame(
             `The subgraph has ${components} component(s), so its rank is ${n} - ${components} = ${rank}.`,
             2,

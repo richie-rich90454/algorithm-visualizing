@@ -37,9 +37,20 @@ const SIDE = 3;
 const SITES = SIDE * SIDE;
 const QUBITS = 2 * SITES;
 /** X-check polynomial 1 + x + y. */
-const A_SUPPORT: Array<[number, number]> = [[0, 0], [1, 0], [0, 1]];
+const A_SUPPORT: Array<[number, number]> = [
+    [0, 0],
+    [1, 0],
+    [0, 1],
+];
 /** Z-check polynomial (1 + y)(1 + xy + x^2 y^2) on a 3 by 3 torus. */
-const B_SUPPORT: Array<[number, number]> = [[0, 0], [0, 1], [1, 1], [1, 2], [2, 0], [2, 2]];
+const B_SUPPORT: Array<[number, number]> = [
+    [0, 0],
+    [0, 1],
+    [1, 1],
+    [1, 2],
+    [2, 0],
+    [2, 2],
+];
 
 /** Build the torus-shifted check matrix for one polynomial. */
 function buildChecks(support: Array<[number, number]>): number[][] {
@@ -98,7 +109,12 @@ function allCommute(xChecks: number[][], zChecks: number[][]): boolean {
     return true;
 }
 
-function makeCells(matrix: number[][], highlightedRow: number, done: boolean, phase: "x" | "z"): VisualEntity[] {
+function makeCells(
+    matrix: number[][],
+    highlightedRow: number,
+    done: boolean,
+    phase: "x" | "z",
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let row = 0; row < matrix.length; row += 1) {
         for (let col = 0; col < (matrix[row]?.length ?? 0); col += 1) {
@@ -163,7 +179,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(zChecks, -1, false, "z"),
         edges: [],
         description: `The second polynomial gives ${zChecks.length} Z checks, each covering six qubits.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "matrix",
         meta: { ...commonMeta, phase: "z" },
     };
@@ -175,7 +191,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: commute
             ? "Testing the first X check against each Z check: every overlap has even parity."
             : "An odd overlap was found, so this pair does not define a CSS code.",
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "matrix",
         meta: { ...commonMeta, phase: "z" },
     };
@@ -185,9 +201,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(xChecks, -1, true, "x"),
         edges: [],
         description: `The two families commute; binary ranks ${rankX} and ${rankZ} leave ${logicals} logical qubits.`,
-        codeLineNumber: 6,
+        codeLineNumber: 3,
         layout: "matrix",
         meta: { ...commonMeta, phase: "x" },
+    };
+
+    yield {
+        stepNumber: step++,
+        entities: makeCells(xChecks, -1, true, "x"),
+        edges: [],
+        description: `Done: commutation ${commute ? "holds" : "fails"}; ${QUBITS} physical qubits encode ${logicals} logical qubit(s).`,
+        codeLineNumber: 4,
+        layout: "matrix",
+        meta: { ...commonMeta, phase: "summary" },
     };
 }
 
@@ -226,12 +252,9 @@ const module: AlgorithmModule = {
     visualType: "matrix",
     run,
     pseudocode: [
-        "choose two polynomials on a wrapping two-dimensional torus",
-        "shift each polynomial to build its check matrix",
-        "place X-type checks on one set of physical qubits",
+        "choose two polynomials and build the X check matrix",
         "place Z-type checks on the full qubit set",
         "for every X and Z check pair count shared qubits",
-        "reject the construction if any overlap is odd",
         "compute binary ranks and subtract from the qubit count",
         "done: report commutation and the number of logical qubits",
     ],

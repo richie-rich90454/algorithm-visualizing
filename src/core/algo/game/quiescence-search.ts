@@ -38,7 +38,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             {
                 type: "min",
                 children: [
-                    { type: "horizon", v: 2, captures: [{ type: "horizon", v: 5, captures: [{ type: "horizon", v: 4 }] }] },
+                    {
+                        type: "horizon",
+                        v: 2,
+                        captures: [
+                            { type: "horizon", v: 5, captures: [{ type: "horizon", v: 4 }] },
+                        ],
+                    },
                     { type: "horizon", v: 6 },
                 ],
             },
@@ -54,21 +60,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const flat: Flat[] = [];
     flatten(root, "n", null, flat);
-    const states = new Map<string, EntityState>(flat.map((f) => [f.id, "unvisited" as EntityState]));
+    const states = new Map<string, EntityState>(
+        flat.map((f) => [f.id, "unvisited" as EntityState]),
+    );
     const values = new Map<string, number>(flat.map((f) => [f.id, 0]));
-    const edges = flat.filter((f) => f.parent !== null).map((f) => ({
-        id: `edge-${f.parent}-${f.id}`,
-        sourceId: String(f.parent),
-        targetId: f.id,
-        label: f.node.captures ? "capture" : "",
-        state: "idle" as EntityState,
-        directed: false,
-    }));
+    const edges = flat
+        .filter((f) => f.parent !== null)
+        .map((f) => ({
+            id: `edge-${f.parent}-${f.id}`,
+            sourceId: String(f.parent),
+            targetId: f.id,
+            label: f.node.captures ? "capture" : "",
+            state: "idle" as EntityState,
+            directed: false,
+        }));
     const view = (): VisualEntity[] =>
         flat.map((f) => ({
             id: f.id,
             type: "node" as const,
-            label: f.node.type === "horizon" ? `Q=${values.get(f.id) ?? f.node.v ?? 0}` : String(values.get(f.id) ?? 0),
+            label:
+                f.node.type === "horizon"
+                    ? `Q=${values.get(f.id) ?? f.node.v ?? 0}`
+                    : String(values.get(f.id) ?? 0),
             value: values.get(f.id) ?? 0,
             state: states.get(f.id) ?? "unvisited",
             x: 0,
@@ -81,9 +94,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     let terminals = 0;
     yield {
-        stepNumber: step, entities: view(), edges,
+        stepNumber: step,
+        entities: view(),
+        edges,
         description: `Quiescence search on a tree with ${flat.length} nodes; horizon nodes with captures are extended until quiet.`,
-        codeLineNumber: 0, layout: "tree",
+        codeLineNumber: 0,
+        layout: "tree",
         meta: { nodes: flat.length, terminals: 0 },
     };
     step += 1;
@@ -103,9 +119,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             values.set(f.id, best);
             states.set(f.id, "comparing");
             yield {
-                stepNumber: step, entities: view(), edges,
+                stepNumber: step,
+                entities: view(),
+                edges,
                 description: `Horizon ${f.id} searched ${captures.length} capture(s) and settled on ${best}.`,
-                codeLineNumber: captures.length > 0 ? 3 : 2,
+                codeLineNumber: captures.length > 0 ? 2 : 1,
                 layout: "tree",
                 meta: { node: f.id, quiet: captures.length === 0, value: best, terminals },
             };
@@ -124,9 +142,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         values.set(f.id, best);
         states.set(f.id, "comparing");
         yield {
-            stepNumber: step, entities: view(), edges,
+            stepNumber: step,
+            entities: view(),
+            edges,
             description: `${isMax ? "MAX" : "MIN"} node ${f.id} backed up ${best} from its children.`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "tree",
             meta: { node: f.id, isMax, value: best },
         };
@@ -138,9 +158,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const value = yield* quiesce(flat[0] ?? { id: "n", node: root, parent: null }, true);
     states.set("n", "sorted");
     yield {
-        stepNumber: step, entities: view(), edges,
+        stepNumber: step,
+        entities: view(),
+        edges,
         description: `Quiescence value ${value} after extending every active capture line to a quiet leaf.`,
-        codeLineNumber: 6, layout: "tree",
+        codeLineNumber: 4,
+        layout: "tree",
         meta: { value, optimal: value, terminals, nodes: flat.length },
     };
 }
@@ -178,14 +201,26 @@ const module: AlgorithmModule = {
         root: {
             type: "max",
             children: [
-                { type: "min", children: [
-                    { type: "horizon", v: 2, captures: [{ type: "horizon", v: 5, captures: [{ type: "horizon", v: 4 }] }] },
-                    { type: "horizon", v: 6 },
-                ] },
-                { type: "min", children: [
-                    { type: "horizon", v: 1, captures: [{ type: "horizon", v: 7 }] },
-                    { type: "horizon", v: 8 },
-                ] },
+                {
+                    type: "min",
+                    children: [
+                        {
+                            type: "horizon",
+                            v: 2,
+                            captures: [
+                                { type: "horizon", v: 5, captures: [{ type: "horizon", v: 4 }] },
+                            ],
+                        },
+                        { type: "horizon", v: 6 },
+                    ],
+                },
+                {
+                    type: "min",
+                    children: [
+                        { type: "horizon", v: 1, captures: [{ type: "horizon", v: 7 }] },
+                        { type: "horizon", v: 8 },
+                    ],
+                },
             ],
         },
     },
@@ -195,9 +230,7 @@ const module: AlgorithmModule = {
         "walk the game tree from the root with minimax alternation",
         "at a horizon node read its static evaluation",
         "if capture continuations exist, evaluate each one recursively",
-        "take the best static or capture value for the mover",
-        "at decision nodes back up max or min of child quiescence values",
-        "continue until every line reaches a quiet leaf",
+        "take the best value and back it up at decision nodes",
         "report the root value of the extended tree",
     ],
 };

@@ -108,11 +108,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: turtleCells(coins, new Set([flip, toggle].filter((v) => v >= 0))),
         edges: [],
+        description: `Apply the move: flip head ${flip + 1} to T${toggle >= 0 ? ` and toggle coin ${toggle + 1}` : ""}.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { coins: [...coins], xor: x, flip, toggle },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: turtleCells(coins, new Set([flip, toggle].filter((v) => v >= 0))),
+        edges: [],
         description:
             toggle >= 0
                 ? `Winning Turtles move on [${coins.map((h) => (h ? "H" : "T")).join(" ")}]: flip head ${flip + 1} to T and toggle coin ${toggle + 1}, zeroing xor ${x}.`
                 : `Winning Turtles move on [${coins.map((h) => (h ? "H" : "T")).join(" ")}]: flip head ${flip + 1} to T, zeroing xor ${x}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { coins: coins.map((h) => (h ? 1 : 0)), xor: x, flip, toggle, winning: true },
     };
@@ -125,7 +135,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: turtleCells(after),
         edges: [],
         description: `After flip row [${after.map((h) => (h ? "H" : "T")).join(" ")}] – head-xor = ${headXor(after)}, a P-position.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { coins: after.map((h) => (h ? 1 : 0)), xor: 0, winning: true },
     };
@@ -135,33 +145,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: turtleCells(after),
         edges: [],
         description: `First player wins Turning Turtles [${coins.map((h) => (h ? "H" : "T")).join(" ")}] by flipping head ${flip + 1}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { coins: after.map((h) => (h ? 1 : 0)), xor: 0, flip, toggle, winning: true },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Turning Turtles shows coins as heads or tails in a row. A move flips a head to tails and may also flip one coin to its left. It is equivalent to a Nim-like game where the value is the xor of the head positions, so the winning strategy is to restore a zero xor.",
-        "invariants": [
+        intuition:
+            "Turning Turtles shows coins as heads or tails in a row. A move flips a head to tails and may also flip one coin to its left. It is equivalent to a Nim-like game where the value is the xor of the head positions, so the winning strategy is to restore a zero xor.",
+        invariants: [
             "Every move turns a head to tails.",
             "The optional extra flip must be to a square left of the chosen head.",
-            "The game value is the xor of the 1-indexed head squares."
+            "The game value is the xor of the 1-indexed head squares.",
         ],
-        "correctness": "Flipping a head at position c reduces the head set much like lowering a Nim heap from c, and the optional left flip adjusts lower-order contributions. The Sprague-Grundy value of the row is the xor of head squares, so a move to zero xor leaves a P-position and no move from zero xor stays at zero.",
-        "complexityRationale": "The demo searches head flips and optional left toggles, costing O(n^2) time in the worst case and O(n) space for the row state.",
-        "uses": [
+        correctness:
+            "Flipping a head at position c reduces the head set much like lowering a Nim heap from c, and the optional left flip adjusts lower-order contributions. The Sprague-Grundy value of the row is the xor of head squares, so a move to zero xor leaves a P-position and no move from zero xor stays at zero.",
+        complexityRationale:
+            "The demo searches head flips and optional left toggles, costing O(n^2) time in the worst case and O(n) space for the row state.",
+        uses: [
             "Another coin-sliding game equivalent to Nim",
             "Teaching how an optional extra move changes strategy",
-            "A compact xor-invariant example"
+            "A compact xor-invariant example",
         ],
-        "references": [
+        references: [
             "Conway, On Numbers and Games",
-            "Berlekamp, Conway, and Guy, Winning Ways for Your Mathematical Plays"
+            "Berlekamp, Conway, and Guy, Winning Ways for Your Mathematical Plays",
         ],
-        "workedExample": "The row H T H T has heads at squares 1 and 3, whose xor is 2. Flip the head at 3 to tails and toggle the head at 1 to tails as the optional left flip. No heads remain, the xor is zero, and the opponent faces a losing row."
+        workedExample:
+            "The row H T H T has heads at squares 1 and 3, whose xor is 2. Flip the head at 3 to tails and toggle the head at 1 to tails as the optional left flip. No heads remain, the xor is zero, and the opponent faces a losing row.",
     },
     id: "turning-turtles",
     name: "Turning Turtles",
@@ -172,8 +185,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read coins H/T left to right, value is xor of head positions",
-        "if head-xor = 0: losing P-position for the player to move",
-        "else search head flip plus optional left toggle zeroing xor",
+        "if head-xor = 0: losing P-position; else search head flip plus optional left toggle zeroing xor",
         "flip chosen head to T and toggle the helper coin if needed",
         "show resulting row with head-xor 0 for the opponent to face",
         "winner is the player making the last flip on the row",

@@ -39,7 +39,14 @@
  *   - The contact count equals the number of H-H lattice adjacencies.
  */
 
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 
 const DIRECTIONS: Array<[number, number]> = [
     [1, 0],
@@ -52,7 +59,8 @@ const DEFAULT_SEQUENCE = "HPPHPH";
 
 function normalize(input: unknown): string {
     const task = (input as { sequence?: unknown } | null) ?? {};
-    const raw = typeof task.sequence === "string" ? task.sequence.toUpperCase().replace(/[^HP]/g, "") : "";
+    const raw =
+        typeof task.sequence === "string" ? task.sequence.toUpperCase().replace(/[^HP]/g, "") : "";
     return raw.length >= 2 && raw.length <= 10 ? raw : DEFAULT_SEQUENCE;
 }
 
@@ -85,7 +93,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const position = spot(point);
             const isCurrent = index === coords.length - 1;
             let state: EntityState = isCurrent ? "comparing" : "path";
-            if (candidate !== null && point[0] === candidate[0] && point[1] === candidate[1]) state = "error";
+            if (candidate !== null && point[0] === candidate[0] && point[1] === candidate[1])
+                state = "error";
             return {
                 id: `residue-${index}`,
                 type: "node",
@@ -155,7 +164,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(0, `Sequence ${sequence} has ${n} residues; place residue 0 at the origin heading east.`);
+    yield frame(
+        0,
+        `Sequence ${sequence} has ${n} residues; place residue 0 at the origin heading east.`,
+    );
 
     function* place(k: number, lastDir: number): Generator<VisualFrame, void, unknown> {
         if (k >= n || expansions >= budget) return;
@@ -182,13 +194,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 for (let j = 0; j + 1 < k; j += 1) {
                     if (sequence[j] !== "H") continue;
                     const [qx, qy] = coords[j] as [number, number];
-                    if (Math.abs(qx - next[0]) + Math.abs(qy - next[1]) === 1) newContacts.push([j, k]);
+                    if (Math.abs(qx - next[0]) + Math.abs(qy - next[1]) === 1)
+                        newContacts.push([j, k]);
                 }
             }
             contactCount += newContacts.length;
             contacts.push(...newContacts);
             yield frame(
-                2,
+                1,
                 `Place residue ${k} (${sequence[k]}) at (${next[0]}, ${next[1]}) with ${newContacts.length} new contact(s); total ${contactCount}.`,
                 { placed: k },
             );
@@ -197,20 +210,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (contactCount > bestContacts) {
                     bestContacts = contactCount;
                     bestFold = coords.map(([x, y]) => [x, y]);
-                    yield frame(3, `Chain complete with ${contactCount} contact(s): a new best fold.`, { improved: true });
+                    yield frame(
+                        2,
+                        `Chain complete with ${contactCount} contact(s): a new best fold.`,
+                        { improved: true },
+                    );
                 } else {
-                    yield frame(3, `Chain complete with ${contactCount} contact(s); the best is still ${bestContacts}.`, {
-                        improved: false,
-                    });
+                    yield frame(
+                        2,
+                        `Chain complete with ${contactCount} contact(s); the best is still ${bestContacts}.`,
+                        {
+                            improved: false,
+                        },
+                    );
                 }
             } else {
-                yield frame(4, `Recurse to residue ${k + 1}.`, { placed: k });
+                yield frame(3, `Recurse to residue ${k + 1}.`, { placed: k });
                 yield* place(k + 1, dir);
             }
 
-            yield frame(5, `Backtrack: remove residue ${k} and undo its ${newContacts.length} contact(s).`, {
-                removed: k,
-            });
+            yield frame(
+                4,
+                `Backtrack: remove residue ${k} and undo its ${newContacts.length} contact(s).`,
+                {
+                    removed: k,
+                },
+            );
             contacts.splice(contacts.length - newContacts.length, newContacts.length);
             contactCount -= newContacts.length;
             occupied.delete(key);
@@ -220,9 +245,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield* place(1, 0);
 
-    yield frame(6, `Done: best fold ${bestFold.map(([x, y]) => `(${x},${y})`).join(" ")} with ${bestContacts} H-H contact(s) after ${expansions} expansion(s).`, {
-        exhausted: expansions >= budget,
-    });
+    yield frame(
+        5,
+        `Done: best fold ${bestFold.map(([x, y]) => `(${x},${y})`).join(" ")} with ${bestContacts} H-H contact(s) after ${expansions} expansion(s).`,
+        {
+            exhausted: expansions >= budget,
+        },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -235,11 +264,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start: place residue 0 at the origin heading east",
-        "for each non-reversing direction, if the next cell is free",
-        "   place the residue and count H-H contacts with non-consecutive residues",
-        "   if the chain is complete, keep the fold when it beats the best",
-        "   otherwise recurse on the next residue",
-        "   remove the residue and undo its contacts",
+        "for each non-reversing direction with a free next cell: place it and count H-H contacts",
+        "if the chain is complete, keep the fold when it beats the best",
+        "otherwise recurse on the next residue",
+        "remove the residue and undo its contacts",
         "done: return the fold with the most H-H contacts",
     ],
     education: {
@@ -262,9 +290,9 @@ const module: AlgorithmModule = {
             "Comparing exact enumeration with folding heuristics",
         ],
         references: [
-            "K. F. Lau and K. A. Dill, \"A lattice statistical mechanics model of the conformational and sequence spaces of proteins\", Macromolecules 1989",
-            "H. S. Chan and K. A. Dill, \"The protein folding problem\", Physics Today 1993",
-            "S. Iuchi et al., \"HP lattice model\" in Computational Methods for Protein Folding, Advances in Chemical Physics 2002",
+            'K. F. Lau and K. A. Dill, "A lattice statistical mechanics model of the conformational and sequence spaces of proteins", Macromolecules 1989',
+            'H. S. Chan and K. A. Dill, "The protein folding problem", Physics Today 1993',
+            'S. Iuchi et al., "HP lattice model" in Computational Methods for Protein Folding, Advances in Chemical Physics 2002',
         ],
         workedExample:
             "For HPPHPH, placing residues in a tight U shape brings residues 0, 3, and 5 pairwise adjacent. Only H residues count, so the H at 0 and the H at 3 form one contact and the H at 0 and the H at 5 form another when the cells touch, for a total of two. A straight line gives zero contacts, so the search keeps the U fold.",

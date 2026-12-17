@@ -54,11 +54,19 @@ function groundState(s: number): [Complex, Complex] {
     const vx = s;
     const vz = 1 - s;
     const norm = Math.hypot(vx, vz);
-    if (norm < 1e-14) return [[0, 0], [1, 0]];
+    if (norm < 1e-14)
+        return [
+            [0, 0],
+            [1, 0],
+        ];
     const a = vx;
     const b = -vz - norm;
     const length = Math.hypot(a, b);
-    if (length < 1e-14) return [[0, 0], [1, 0]];
+    if (length < 1e-14)
+        return [
+            [0, 0],
+            [1, 0],
+        ];
     return [
         [a / length, 0],
         [b / length, 0],
@@ -66,13 +74,7 @@ function groundState(s: number): [Complex, Complex] {
 }
 
 /** Apply exp(-i H dt) for fixed H = vx X + vz Z using the closed-form 2x2 exponential. */
-function evolve(
-    a: Complex,
-    b: Complex,
-    vx: number,
-    vz: number,
-    dt: number,
-): [Complex, Complex] {
+function evolve(a: Complex, b: Complex, vx: number, vz: number, dt: number): [Complex, Complex] {
     const norm = Math.hypot(vx, vz);
     if (norm < 1e-14) return [a, b];
     const cosine = Math.cos(norm * dt);
@@ -88,11 +90,7 @@ function evolve(
 }
 
 /** Ground-state probability of a state relative to the eigenstate at s. */
-function groundProbability(
-    a: Complex,
-    b: Complex,
-    s: number,
-): number {
+function groundProbability(a: Complex, b: Complex, s: number): number {
     const [g0, g1] = groundState(s);
     const overlap = cAdd(cMul(g0, cConj(a)), cMul(g1, cConj(b)));
     return cAbs2(overlap);
@@ -174,7 +172,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(curve, index, false),
                 edges: [],
                 description: `At s = ${s.toFixed(3)} the instantaneous ground-state probability is ${(curve[index] ?? 0).toFixed(4)}.`,
-                codeLineNumber: 3,
+                codeLineNumber: index === 0 ? 1 : index === snapshots - 1 ? 3 : 2,
                 layout: "array",
                 meta: metaFor("sweep", index),
             };
@@ -189,7 +187,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(curve, -1, true),
         edges: [],
         description: `Sweep complete: final target-ground overlap is ${finalProb.toFixed(4)}${finalProb > 0.9 ? ", so evolution stayed adiabatic" : ", so some excitation occurred"}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: metaFor("complete", -1),
     };
@@ -229,12 +227,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize the qubit in the ground state of the starting Hamiltonian",
-        "divide the total time into small steps",
-        "for each step set s from zero to one along the schedule",
+        "divide the total time into small steps and sweep s from zero to one",
         "evolve exactly under the instantaneous Hamiltonian for one time step",
         "record the ground-state overlap at sampled points",
-        "compare the final state with the target ground state",
-        "done: report the adiabaticity curve and final overlap",
+        "compare the final state with the target and report the adiabaticity curve",
     ],
 };
 

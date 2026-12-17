@@ -74,6 +74,7 @@ function maxFlowValue(
     });
     const s = index.get(source) ?? 0;
     const t = index.get(sink) ?? n - 1;
+    if (n < 2 || s === t) return 0;
     let flow = 0;
     for (;;) {
         const parent = new Array<number>(n).fill(-1);

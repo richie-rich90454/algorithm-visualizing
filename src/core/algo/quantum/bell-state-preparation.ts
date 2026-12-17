@@ -24,7 +24,7 @@
  *   - The entangled final state is green.
  */
 
-import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
+import type { AlgorithmModule, EntityState, MetaValue, VisualEntity, VisualFrame } from "@/types";
 
 const INV_SQRT2 = Math.SQRT1_2;
 
@@ -45,29 +45,6 @@ function makeBars(amplitudes: number[], state: EntityState = "idle"): VisualEnti
     }));
 }
 
-/** Apply Hadamard to the most significant qubit of a two-qubit state. */
-function hadamardFirst(state: number[]): number[] {
-    const next = [...state];
-    for (let i = 0; i < 2; i += 1) {
-        const a = state[i] ?? 0;
-        const b = state[i + 2] ?? 0;
-        next[i] = (a + b) * INV_SQRT2;
-        next[i + 2] = (a - b) * INV_SQRT2;
-    }
-    return next;
-}
-
-/** Apply controlled-NOT with the first qubit as control and the second as target. */
-function cnot(state: number[]): number[] {
-    const next = [...state];
-    for (let i = 2; i < 4; i += 1) {
-        next[i] = state[i ^ 1] ?? 0;
-    }
-    next[0] = state[0] ?? 0;
-    next[1] = state[1] ?? 0;
-    return next;
-}
-
 /** The Bell state preparation generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { initial?: string } | null) ?? {};
@@ -77,43 +54,71 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const amplitudes = [0, 0, 0, 0];
     amplitudes[index] = 1;
     let state = [...amplitudes];
+    let step = 0;
 
-    yield {
-        stepNumber: 0,
-        entities: makeBars(state),
+    const frame = (
+        codeLineNumber: number,
+        description: string,
+        gateCount: number,
+        entityState: EntityState = "idle",
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => ({
+        stepNumber: step++,
+        entities: makeBars(state, entityState),
         edges: [],
-        description: `Starting from the product state |${bits}>.`,
-        codeLineNumber: 0,
-        layout: "array",
-        meta: { amplitudes: [...state], probabilities: state.map((a) => a * a), gateCount: 0 },
-    };
-
-    state = hadamardFirst(state);
-    yield {
-        stepNumber: 1,
-        entities: makeBars(state, "comparing"),
-        edges: [],
-        description: "Hadamard on the first qubit creates a superposition over both control values.",
-        codeLineNumber: 2,
-        layout: "array",
-        meta: { amplitudes: [...state], probabilities: state.map((a) => a * a), gateCount: 1 },
-    };
-
-    state = cnot(state);
-    yield {
-        stepNumber: 2,
-        entities: makeBars(state, "sorted"),
-        edges: [],
-        description: "Controlled-NOT flips the second qubit only when the first is one, producing a Bell state.",
-        codeLineNumber: 4,
+        description,
+        codeLineNumber,
         layout: "array",
         meta: {
             amplitudes: [...state],
             probabilities: state.map((a) => a * a),
-            gateCount: 2,
-            entangled: true,
+            gateCount,
+            ...extra,
         },
-    };
+    });
+
+    yield frame(0, `Starting from the product state |${bits}>.`, 0);
+
+    for (let i = 0; i < 2; i += 1) {
+        const a = state[i] ?? 0;
+        const b = state[i + 2] ?? 0;
+        yield frame(
+            1,
+            `Hadamard reads the amplitude pair for target ${i}: ${(a * a).toFixed(4)} and ${(b * b).toFixed(4)} in probability.`,
+            i,
+        );
+        state[i] = (a + b) * INV_SQRT2;
+        state[i + 2] = (a - b) * INV_SQRT2;
+        yield frame(
+            2,
+            `Combined into (a + b) / sqrt2 = ${state[i]!.toFixed(4)} and (a - b) / sqrt2 = ${state[i + 2]!.toFixed(4)}.`,
+            i + 1,
+            "comparing",
+        );
+    }
+
+    const next = [...state];
+    next[0] = state[0] ?? 0;
+    next[1] = state[1] ?? 0;
+    yield frame(
+        3,
+        "Controlled-NOT keeps the target amplitudes untouched where the control is zero.",
+        2,
+    );
+
+    for (let i = 2; i < 4; i += 1) {
+        next[i] = state[i ^ 1] ?? 0;
+    }
+    state = next;
+    yield frame(
+        4,
+        "Where the control is one the target amplitudes are swapped, producing the entangled Bell state.",
+        3,
+        "sorted",
+        { entangled: true },
+    );
+
+    yield frame(5, "Done: the state is entangled, with probabilities summing to one.", 3, "sorted");
 }
 
 /** The Bell state preparation module. */

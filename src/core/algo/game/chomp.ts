@@ -105,6 +105,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { rows, cols, winning },
     };
     step += 1;
+    yield {
+        stepNumber: step,
+        entities: boardCells(heights, cols),
+        edges: [],
+        description: `Recursion labels the ${rows}×${cols} board as ${winning ? "winning" : "losing"} for the player to move using ${memo.size} memoized positions.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows, cols, winning, memo: memo.size },
+    };
+    step += 1;
     let move: [number, number] | null = null;
     for (let r = 0; r < rows && !move; r += 1) {
         for (let c = 0; c < (heights[r] ?? 0) && !move; c += 1) {
@@ -153,33 +163,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: boardCells(heights, cols),
         edges: [],
         description: `First player wins ${rows}x${cols} Chomp by chomping (${mr}, ${mc}) first.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { rows, cols, winning: true, winner: "first", move },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Chomp is played on a chocolate bar with a poisoned top-left square. A move eats one cookie plus everything below and to the right, and whoever eats the poison loses. A strategy-stealing argument shows the first player wins on every board larger than one square; small boards are solved here by recursion.",
-        "invariants": [
+        intuition:
+            "Chomp is played on a chocolate bar with a poisoned top-left square. A move eats one cookie plus everything below and to the right, and whoever eats the poison loses. A strategy-stealing argument shows the first player wins on every board larger than one square; small boards are solved here by recursion.",
+        invariants: [
             "A move always removes an up-right closed set of cookies.",
             "A position is losing exactly when every legal move leaves a winning position for the opponent.",
-            "The poisoned square is never chosen until no other cookie remains."
+            "The poisoned square is never chosen until no other cookie remains.",
         ],
-        "correctness": "The recursive solver labels a position winning if any chomp move leads to a losing position. By definition this is the normal-play classification of a finite game, so the verdict is correct. The strategy-stealing argument proves a first-move win for any board bigger than 1x1: if the second player had a winning reply to taking the bottom-right cookie, the first player could have taken that reply square directly.",
-        "complexityRationale": "Each cell is either present or absent, giving up to 3^(r*c) reachable states for an r by c board with memoization, so the exhaustive solver is exponential but fine on tiny boards. The memo table uses the same order of space.",
-        "uses": [
+        correctness:
+            "The recursive solver labels a position winning if any chomp move leads to a losing position. By definition this is the normal-play classification of a finite game, so the verdict is correct. The strategy-stealing argument proves a first-move win for any board bigger than 1x1: if the second player had a winning reply to taking the bottom-right cookie, the first player could have taken that reply square directly.",
+        complexityRationale:
+            "Each cell is either present or absent, giving up to 3^(r*c) reachable states for an r by c board with memoization, so the exhaustive solver is exponential but fine on tiny boards. The memo table uses the same order of space.",
+        uses: [
             "Teaching strategy-stealing arguments in combinatorial game theory",
             "A finite perfect-information game for search demonstrations",
-            "Testing retrograde and recursive game solvers"
+            "Testing retrograde and recursive game solvers",
         ],
-        "references": [
+        references: [
             "Gale, A Note on Chomp (1974)",
-            "Berlekamp, Conway, and Guy, Winning Ways for Your Mathematical Plays"
+            "Berlekamp, Conway, and Guy, Winning Ways for Your Mathematical Plays",
         ],
-        "workedExample": "On a 3x3 bar the first player chomps the bottom-right single cookie at (2,2), leaving an L-shaped position. The recursive solver classifies that shape as a P-position, so whatever the opponent eats, the first player can restore a losing shape and eventually force the opponent to take the poison."
+        workedExample:
+            "On a 3x3 bar the first player chomps the bottom-right single cookie at (2,2), leaving an L-shaped position. The recursive solver classifies that shape as a P-position, so whatever the opponent eats, the first player can restore a losing shape and eventually force the opponent to take the poison.",
     },
     id: "chomp",
     name: "Chomp",
@@ -190,11 +203,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start from an r x c chocolate bar with poison at top-left (0, 0)",
-        "solve tiny boards by recursion: a move wins if a reply loses",
-        "if only poison remains: losing P-position, player to move loses",
-        "else find a chomp square whose remainder is a P-position",
-        "highlight the winning chomp square and its below-right region",
-        "show the remaining board as a P-position for the opponent",
+        "solve tiny boards by recursion: poison-only is P, else a move wins if a reply loses",
+        "find a chomp square whose remainder is a P-position",
+        "highlight that square and show the remaining P board for the opponent",
         "winner is the first player except on 1x1 where second wins",
     ],
 };

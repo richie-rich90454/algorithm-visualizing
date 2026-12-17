@@ -8,7 +8,7 @@ import mod from "./centipede-game";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], length: number): void {
-    expect(frames.length).toBe(length + 2);
+    expect(frames.length).toBe(length * 3 + 2);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");

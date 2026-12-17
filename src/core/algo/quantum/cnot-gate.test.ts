@@ -62,7 +62,7 @@ describe("CnotGate", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(4);
+        expect(count).toBe(5);
         expect(generator.next().done).toBe(true);
     });
 });

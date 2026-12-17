@@ -65,9 +65,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
     const d = input as In;
+    if (
+        !Array.isArray(d.men) ||
+        !Array.isArray(d.women) ||
+        d.men.length === 0 ||
+        d.women.length === 0
+    ) {
+        yield EMPTY(0, "pairs");
+        return;
+    }
     let step = 0;
     const show: E3[] = d.men.flatMap((m, i) =>
-        (d.menPref[i] as string[]).map((w) => ({ a: m, b: w, w: 1 })),
+        (d.menPref[i] ?? []).map((w) => ({ a: m, b: w, w: 1 })),
     );
     yield FR(
         step++,
@@ -76,45 +85,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         "Gale-Shapley with men proposing: 3 rounds to stability.",
         0,
     );
-    const mp = new Map(d.men.map((m, i) => [m, d.menPref[i] as string[]]));
+    const mp = new Map(d.men.map((m, i) => [m, d.menPref[i] ?? []]));
     const wr = new Map<string, Map<string, number>>(
-        d.women.map((w, i) => [w, new Map((d.womenPref[i] as string[]).map((m, r) => [m, r]))]),
+        d.women.map((w, i) => [w, new Map((d.womenPref[i] ?? []).map((m, r) => [m, r]))]),
     );
     const next = new Map<string, number>(d.men.map((m) => [m, 0]));
     const engaged = new Map<string, string>();
     const free: string[] = [...d.men];
-    yield FR(
-        step++,
-        N([...d.men, ...d.women]),
-        ME(
-            show,
-            new Map([
-                [0, "highlight"],
-                [4, "highlight"],
-            ] as [number, EntityState][]),
-            true,
-        ),
-        "Round 1: m0->w0 accepted, m1->w1 accepted (both first choices).",
-        1,
-    );
-    engaged.set("w0", "m0");
-    engaged.set("w1", "m1");
-    next.set("m0", 1);
-    next.set("m1", 1);
-    next.set("m2", 0);
+    const rank = (w: string, m: string): number => wr.get(w)?.get(m) ?? Number.MAX_SAFE_INTEGER;
     const tryMarry = (m: string): string => {
-        const pref = mp.get(m) as string[];
-        const w = pref[next.get(m) as number] as string;
+        const pref = mp.get(m) ?? [];
+        const w = pref[next.get(m) as number];
+        if (w === undefined) {
+            free.push(m);
+            return `${m} exhausted list`;
+        }
         next.set(m, (next.get(m) as number) + 1);
         const cur = engaged.get(w);
         if (!cur) {
             engaged.set(w, m);
             return `${m}->${w} accepted`;
         }
-        if (
-            ((wr.get(w) as Map<string, number>).get(m) as number) <
-            ((wr.get(w) as Map<string, number>).get(cur) as number)
-        ) {
+        if (rank(w, m) < rank(w, cur)) {
             engaged.set(w, m);
             free.push(cur);
             return `${m}->${w} accepted, ${cur} dumped`;
@@ -122,8 +114,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         free.push(m);
         return `${m}->${w} rejected (she prefers ${cur})`;
     };
-    free.length = 0;
-    free.push("m2");
     let guard = 0;
     while (free.length > 0 && guard++ < 10) {
         const m = free.shift() as string;
@@ -140,14 +130,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let blocking = 0;
     for (const m of d.men) {
         const cur = [...engaged.entries()].find((e) => e[1] === m)?.[0] as string;
-        for (const w of mp.get(m) as string[]) {
+        for (const w of mp.get(m) ?? []) {
             if (w === cur) break;
             const wCur = engaged.get(w) as string;
-            if (
-                ((wr.get(w) as Map<string, number>).get(m) as number) <
-                ((wr.get(w) as Map<string, number>).get(wCur) as number)
-            )
-                blocking += 1;
+            if (rank(w, m) < rank(w, wCur)) blocking += 1;
         }
     }
     yield FR(
@@ -173,26 +159,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Gale-Shapley finds a stable matching between two equally sized sets with ranked preferences. Proposers apply to their next choice; each receiver keeps the best proposal so far and rejects the rest, and rejected proposers move down their lists. The process always ends with no blocking pair, meaning no two unmatched-to-each-other participants would both prefer each other.",
-        "invariants": [
+        intuition:
+            "Gale-Shapley finds a stable matching between two equally sized sets with ranked preferences. Proposers apply to their next choice; each receiver keeps the best proposal so far and rejects the rest, and rejected proposers move down their lists. The process always ends with no blocking pair, meaning no two unmatched-to-each-other participants would both prefer each other.",
+        invariants: [
             "A receiver's current hold is always its favorite among all proposals received so far.",
             "Each proposer applies to candidates in strictly descending preference order.",
-            "Once a receiver rejects a proposer, that pair can never be matched."
+            "Once a receiver rejects a proposer, that pair can never be matched.",
         ],
-        "correctness": "The algorithm terminates because each of the finite ordered pairs is proposed at most once. The result is a perfect matching because a free proposer always has someone left to approach. No blocking pair exists: if a man prefers a woman to his match, he proposed to her earlier and she rejected or later upgraded him, so she prefers her final match.",
-        "complexityRationale": "There are at most n squared proposals for n men and n women, and each proposal is handled in constant time, giving O(n^2). Preference tables and current matches use O(n^2) space.",
-        "uses": [
+        correctness:
+            "The algorithm terminates because each of the finite ordered pairs is proposed at most once. The result is a perfect matching because a free proposer always has someone left to approach. No blocking pair exists: if a man prefers a woman to his match, he proposed to her earlier and she rejected or later upgraded him, so she prefers her final match.",
+        complexityRationale:
+            "There are at most n squared proposals for n men and n women, and each proposal is handled in constant time, giving O(n^2). Preference tables and current matches use O(n^2) space.",
+        uses: [
             "Medical residency and school choice matching markets",
             "Assigning users to servers or tasks to machines with preferences",
-            "Stable assignment in two-sided markets"
+            "Stable assignment in two-sided markets",
         ],
-        "references": [
+        references: [
             "Gale and Shapley, College Admissions and the Stability of Marriage (1962)",
-            "Kleinberg and Tardos, Algorithm Design, matching markets chapter"
+            "Kleinberg and Tardos, Algorithm Design, matching markets chapter",
         ],
-        "workedExample": "Men m0,m1,m2 propose in order; m0 goes to w0 and m1 to w1, both held. m2 proposes to w0, who already holds a better-ranked m0, so m2 is rejected, then w1 rejects him too, and he settles at w2. The result m0-w0, m1-w1, m2-w2 has no blocking pair."
+        workedExample:
+            "Men m0,m1,m2 propose in order; m0 goes to w0 and m1 to w1, both held. m2 proposes to w0, who already holds a better-ranked m0, so m2 is rejected, then w1 rejects him too, and he settles at w2. The result m0-w0, m1-w1, m2-w2 has no blocking pair.",
     },
     id: "gale-shapley-stable-marriage",
     name: "Gale-Shapley Stable Marriage",

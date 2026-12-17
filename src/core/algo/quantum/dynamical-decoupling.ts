@@ -60,7 +60,13 @@ function makeBars(values: number[], active: number, done: boolean): VisualEntity
 }
 
 /** Trapezoidal integral of 2 delta(t) s(t); s flips at each CPMG pulse midpoint window. */
-function phaseFor(n: number, delta0: number, amplitude: number, omega: number, total: number): number {
+function phaseFor(
+    n: number,
+    delta0: number,
+    amplitude: number,
+    omega: number,
+    total: number,
+): number {
     const dt = total / STEPS;
     const pulseTimes = Array.from({ length: n }, (_, k) => ((k + 0.5) * total) / n);
     let phase = 0;
@@ -78,7 +84,13 @@ function phaseFor(n: number, delta0: number, amplitude: number, omega: number, t
 }
 
 /** Ensemble coherence magnitude for a pulse count. */
-function coherenceFor(n: number, delta0: number, amplitude: number, omega: number, total: number): number {
+function coherenceFor(
+    n: number,
+    delta0: number,
+    amplitude: number,
+    omega: number,
+    total: number,
+): number {
     let re = 0;
     let im = 0;
     for (const scale of SCALES) {
@@ -93,35 +105,80 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as DecouplingInput | null) ?? {};
     const delta0 = Number(task.delta0 ?? 0.4);
     const amplitude = Number(task.amplitude ?? 1);
-    const omega = Number(task.omega ?? (2 * Math.PI));
+    const omega = Number(task.omega ?? 2 * Math.PI);
     const total = Math.max(0.01, Number(task.totalTime ?? 1));
     const coherence: number[] = [];
     const phases: number[] = [];
 
     yield {
         stepNumber: 0,
-        entities: makeBars(COUNTS.map(() => 0), -1, false),
+        entities: makeBars(
+            COUNTS.map(() => 0),
+            -1,
+            false,
+        ),
         edges: [],
         description: `Comparing CPMG pulse trains under detuning delta0 + amplitude cos(omega t) over time ${total.toFixed(3)}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { delta0, amplitude, omega, total, coherences: [...coherence], bestCount: 0, ensembleSize: SCALES.length },
+        meta: {
+            delta0,
+            amplitude,
+            omega,
+            total,
+            coherences: [...coherence],
+            bestCount: 0,
+            ensembleSize: SCALES.length,
+        },
     };
 
     for (let i = 0; i < COUNTS.length; i += 1) {
         const n = COUNTS[i] ?? 0;
         const phase = phaseFor(n, delta0, amplitude, omega, total);
+        yield {
+            stepNumber: 2 * i + 1,
+            entities: makeBars(
+                [...coherence, ...COUNTS.slice(coherence.length).map(() => 0)],
+                i,
+                false,
+            ),
+            edges: [],
+            description: `With ${n} pi pulses the toggling sign splits time into ${n + 1} windows and the central phase is ${phase.toFixed(4)}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: {
+                delta0,
+                amplitude,
+                omega,
+                total,
+                coherences: [...coherence],
+                phases: [...phases, phase],
+                currentCount: n,
+            },
+        };
         const value = coherenceFor(n, delta0, amplitude, omega, total);
         phases.push(phase);
         coherence.push(value);
         yield {
-            stepNumber: i + 1,
-            entities: makeBars([...coherence, ...COUNTS.slice(coherence.length).map(() => 0)], i, false),
+            stepNumber: 2 * i + 2,
+            entities: makeBars(
+                [...coherence, ...COUNTS.slice(coherence.length).map(() => 0)],
+                i,
+                false,
+            ),
             edges: [],
-            description: `With ${n} pi pulses the central phase is ${phase.toFixed(4)} and ensemble coherence is ${value.toFixed(4)}.`,
-            codeLineNumber: 1,
+            description: `Averaging exp(i phase) over the amplitude ensemble gives coherence ${value.toFixed(4)} for ${n} pulses.`,
+            codeLineNumber: 2,
             layout: "array",
-            meta: { delta0, amplitude, omega, total, coherences: [...coherence], phases: [...phases], currentCount: n },
+            meta: {
+                delta0,
+                amplitude,
+                omega,
+                total,
+                coherences: [...coherence],
+                phases: [...phases],
+                currentCount: n,
+            },
         };
     }
 
@@ -130,12 +187,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if ((coherence[i] ?? 0) > (coherence[bestIndex] ?? 0)) bestIndex = i;
     }
 
+    const finalStep = 2 * COUNTS.length + 1;
     yield {
-        stepNumber: COUNTS.length + 1,
+        stepNumber: finalStep,
         entities: makeBars(coherence, -1, true),
         edges: [],
         description: `Best coherence ${(coherence[bestIndex] ?? 0).toFixed(4)} occurs with ${COUNTS[bestIndex] ?? 0} pulses; central phases are ${phases.map((value) => value.toFixed(3)).join(", ")}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            delta0,
+            amplitude,
+            omega,
+            total,
+            coherences: [...coherence],
+            phases: [...phases],
+            bestCount: COUNTS[bestIndex] ?? 0,
+            ensembleSize: SCALES.length,
+            steps: STEPS,
+        },
+    };
+
+    yield {
+        stepNumber: finalStep + 1,
+        entities: makeBars(coherence, bestIndex, true),
+        edges: [],
+        description: `Done: ${COUNTS[bestIndex] ?? 0} pulses give the highest coherence, ${(coherence[bestIndex] ?? 0).toFixed(4)}, across all ${COUNTS.length} pulse counts.`,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             delta0,
@@ -185,10 +263,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "define the slow deterministic detuning function",
-        "choose the set of CPMG pulse counts",
-        "divide the evolution into uniform time slices",
-        "integrate twice the detuning times the toggling sign",
-        "flip the sign at each scheduled pi pulse",
+        "choose a CPMG pulse count and integrate twice the detuning times the toggling sign",
+        "flip the sign at each scheduled pi pulse while integrating",
         "average exp of i phase over the amplitude ensemble",
         "done: report coherence for every pulse count",
     ],

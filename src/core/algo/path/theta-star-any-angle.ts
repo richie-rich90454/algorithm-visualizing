@@ -224,7 +224,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         closed.has(gkk)
             ? `Any-angle path ${path.join(" → ")} costs ${(g.get(gkk) as number).toFixed(1)} as a straight line with no grid zigzag.`
             : "Goal cell is unreachable on this grid.",
-        6,
+        4,
         {
             cost: closed.has(gkk) ? (g.get(gkk) as number) : -1,
             distance: closed.has(gkk) ? (g.get(gkk) as number) : -1,

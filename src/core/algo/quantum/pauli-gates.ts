@@ -40,14 +40,26 @@ const S = Math.SQRT1_2;
 function initialState(name: StateName): Complex[] {
     switch (name) {
         case "1":
-            return [[0, 0], [1, 0]];
+            return [
+                [0, 0],
+                [1, 0],
+            ];
         case "+":
-            return [[S, 0], [S, 0]];
+            return [
+                [S, 0],
+                [S, 0],
+            ];
         case "-":
-            return [[S, 0], [-S, 0]];
+            return [
+                [S, 0],
+                [-S, 0],
+            ];
         case "0":
         default:
-            return [[1, 0], [0, 0]];
+            return [
+                [1, 0],
+                [0, 0],
+            ];
     }
 }
 
@@ -87,7 +99,13 @@ function makeBars(state: Complex[], active: boolean, done: boolean): VisualEntit
             y: 0,
             width: 0,
             height: 0,
-            metadata: { index, basis: index, probability: p, re: state[index]![0], im: state[index]![1] },
+            metadata: {
+                index,
+                basis: index,
+                probability: p,
+                re: state[index]![0],
+                im: state[index]![1],
+            },
         };
     });
 }
@@ -107,9 +125,10 @@ function snapshot(state: Complex[], gate: string, count: number) {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as PauliInput | null) ?? {};
     const name: StateName = task.state ?? "0";
-    const gates: Gate[] = Array.isArray(task.gates) && task.gates.length > 0
-        ? task.gates.map((g) => (g === "X" || g === "Y" || g === "Z" ? g : "X"))
-        : ["X", "Y", "Z"];
+    const gates: Gate[] =
+        Array.isArray(task.gates) && task.gates.length > 0
+            ? task.gates.map((g) => (g === "X" || g === "Y" || g === "Z" ? g : "X"))
+            : ["X", "Y", "Z"];
     const state = initialState(name);
 
     yield {
@@ -130,7 +149,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(state, true, false),
             edges: [],
             description: `Applied ${gate}: amplitudes are ${state.map(([re, im]) => `(${re.toFixed(3)}, ${im.toFixed(3)})`).join(", ")}.`,
-            codeLineNumber: gate === "X" ? 2 : gate === "Y" ? 3 : 4,
+            codeLineNumber: gate === "X" ? 1 : gate === "Y" ? 2 : 3,
             layout: "array",
             meta: { state: name, gates: [...gates], ...snapshot(state, gate, i + 1) },
         };
@@ -141,9 +160,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(state, false, true),
         edges: [],
         description: `Circuit complete: ${gates.length} Pauli gate(s); measurement probability of |0> is ${probabilities(state)[0]!.toFixed(3)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { state: name, gates: [...gates], ...snapshot(state, "done", gates.length), done: true },
+        meta: {
+            state: name,
+            gates: [...gates],
+            ...snapshot(state, "done", gates.length),
+            done: true,
+        },
     };
 }
 
@@ -181,13 +205,11 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "load the two complex amplitudes of the input state",
-        "for each gate in the circuit",
+        "load the two complex amplitudes of the input state; for each gate in the circuit",
         "X swaps the two amplitudes",
         "Z negates the amplitude of the one state",
         "Y maps the pair through its two-by-two matrix",
-        "record the amplitudes and probabilities",
-        "done: report the final state",
+        "record amplitudes and probabilities, then report the final state",
     ],
 };
 

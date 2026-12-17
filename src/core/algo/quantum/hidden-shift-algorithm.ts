@@ -77,7 +77,9 @@ function solveGF2(matrix: number[][], rhs: number[], n: number): number[] | null
         for (let r = 0; r < rows.length; r += 1) {
             if (r !== pivotRow && ((rows[r] as number[])[col] as number) === 1) {
                 for (let c = col; c <= n; c += 1) {
-                    (rows[r] as number[])[c] = ((rows[r] as number[])[c] as number) ^ ((rows[pivotRow] as number[])[c] as number);
+                    (rows[r] as number[])[c] =
+                        ((rows[r] as number[])[c] as number) ^
+                        ((rows[pivotRow] as number[])[c] as number);
                 }
             }
         }
@@ -107,7 +109,8 @@ function makeSampler(seed: number, n: number) {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { bits?: number; secret?: number; seed?: number } | null) ?? {};
     const n = Math.max(1, Math.min(8, Math.floor(Number(task.bits ?? 4)) || 4));
-    const secret = typeof task.secret === "number" ? task.secret & ((1 << n) - 1) : 0b1011 & ((1 << n) - 1);
+    const secret =
+        typeof task.secret === "number" ? task.secret & ((1 << n) - 1) : 0b1011 & ((1 << n) - 1);
     const seed = Math.floor(Number(task.seed ?? 12345)) || 12345;
     const nextSample = makeSampler(seed, n);
     let step = 0;
@@ -159,7 +162,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(rows, rows.length, rows.length - 1),
             edges: [],
             description: `Sample ${rows.length}: measured y=${y.toString(2).padStart(n, "0")} with phase bit ${phases[phases.length - 1]}.`,
-            codeLineNumber: 2,
+            codeLineNumber: rows.length % 2 === 1 ? 1 : 2,
             layout: "grid",
             meta: {
                 sample: y,
@@ -176,29 +179,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(rows, rows.length, -1),
             edges: [],
-            description: "Too few independent samples were produced; the linear system is underdetermined.",
-            codeLineNumber: 6,
+            description:
+                "Too few independent samples were produced; the linear system is underdetermined.",
+            codeLineNumber: 3,
             layout: "grid",
             meta: { found: false, samples: rows.length, needed: n },
         };
         return;
     }
 
-    const solution = solveGF2(rows.map((y) => {
-        const bits = new Array<number>(n).fill(0);
-        for (let b = 0; b < n; b += 1) {
-            bits[b] = (y >> b) & 1;
-        }
-        return bits;
-    }), phases, n);
+    const solution = solveGF2(
+        rows.map((y) => {
+            const bits = new Array<number>(n).fill(0);
+            for (let b = 0; b < n; b += 1) {
+                bits[b] = (y >> b) & 1;
+            }
+            return bits;
+        }),
+        phases,
+        n,
+    );
 
     if (!solution) {
         yield {
             stepNumber: step,
             entities: makeCells(rows, rows.length, -1),
             edges: [],
-            description: "The sampled equations were linearly dependent, so no unique shift was determined.",
-            codeLineNumber: 6,
+            description:
+                "The sampled equations were linearly dependent, so no unique shift was determined.",
+            codeLineNumber: 3,
             layout: "grid",
             meta: { found: false, singular: true },
         };
@@ -212,13 +221,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(rows, rows.length, -1),
         edges: [],
         description: `Solved the parity system: recovered shift ${recovered.toString(2).padStart(n, "0")} (expected ${secret.toString(2).padStart(n, "0")}).`,
-        codeLineNumber: 6,
+        codeLineNumber: 3,
         layout: "grid",
         meta: {
             found: recovered === secret,
             recovered,
             secret,
             samples: rows.length,
+            allParitiesConsistent: consistent,
+        },
+    };
+    yield {
+        stepNumber: step + 1,
+        entities: makeCells(rows, rows.length, -1),
+        edges: [],
+        description: `Verification: ${consistent && recovered === secret ? "the recovered shift reproduces every measured phase bit" : "the recovered shift is inconsistent"}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            found: recovered === secret,
+            recovered,
+            secret,
+            consistent,
             allParitiesConsistent: consistent,
         },
     };
@@ -258,9 +282,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the number of bits, secret shift and sampler seed",
-        "repeat until n independent samples are collected",
-        "draw a random nonzero frequency vector y",
-        "measure the phase bit parity of y and the hidden shift",
+        "repeat until n independent samples: draw random y and measure the phase bit",
         "form one linear equation over GF(2) from y and the bit",
         "solve the collected system by binary Gaussian elimination",
         "verify the recovered shift against the secret",

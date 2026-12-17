@@ -39,7 +39,12 @@ interface Position {
     stores: [number, number];
 }
 
-function makeCells(position: Position, p: number, current: number, lastPos: number): VisualEntity[] {
+function makeCells(
+    position: Position,
+    p: number,
+    current: number,
+    lastPos: number,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let row = 0; row < 2; row += 1) {
         for (let col = 0; col <= p; col += 1) {
@@ -72,7 +77,17 @@ function makeCells(position: Position, p: number, current: number, lastPos: numb
                 type: "cell",
                 label,
                 value,
-                state: active ? "active" : isStore ? (row === 0 ? (current === 1 ? "highlight" : "sorted") : current === 0 ? "highlight" : "sorted") : "idle",
+                state: active
+                    ? "active"
+                    : isStore
+                      ? row === 0
+                          ? current === 1
+                              ? "highlight"
+                              : "sorted"
+                          : current === 0
+                            ? "highlight"
+                            : "sorted"
+                      : "idle",
                 x: 0,
                 y: 0,
                 width: 0,
@@ -100,7 +115,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let hand = 0;
     let step = 0;
 
-    const frame = (description: string, codeLineNumber: number, extra: Record<string, number | string | boolean | number[]> = {}): VisualFrame => ({
+    const frame = (
+        description: string,
+        codeLineNumber: number,
+        extra: Record<string, number | string | boolean | number[]> = {},
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: makeCells(position, p, current, lastPos),
         edges: [],
@@ -127,9 +146,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(`Kalah board: ${p} pits per player with ${stones} stones each and two stores.`, 0);
 
-    while (moves < maxMoves && position.pits.some((s, i) => (i < p ? s > 0 : false)) && position.pits.some((s, i) => (i >= p ? s > 0 : false))) {
+    while (
+        moves < maxMoves &&
+        position.pits.some((s, i) => (i < p ? s > 0 : false)) &&
+        position.pits.some((s, i) => (i >= p ? s > 0 : false))
+    ) {
         yield frame(`Player ${current} to move.`, 1);
-        const own = current === 0 ? Array.from({ length: p }, (_, i) => i) : Array.from({ length: p }, (_, i) => p + i);
+        const own =
+            current === 0
+                ? Array.from({ length: p }, (_, i) => i)
+                : Array.from({ length: p }, (_, i) => p + i);
         let chosen = -1;
         let best = -1;
         for (const i of own) {
@@ -143,7 +169,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let stones = position.pits[chosen] ?? 0;
         position.pits[chosen] = 0;
         hand = stones;
-        yield frame(`Player ${current} lifts ${hand} stone(s) from pit ${chosen}.`, 2);
+        yield frame(`Player ${current} lifts ${hand} stone(s) from pit ${chosen}.`, 1);
 
         const ownStore = current === 0 ? 2 * p : 2 * p + 1;
         const oppStore = current === 0 ? 2 * p + 1 : 2 * p;
@@ -155,12 +181,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             else position.pits[pos] = (position.pits[pos] ?? 0) + 1;
             hand -= 1;
             lastPos = pos;
-            yield frame(`Sow one stone into ${pos === ownStore ? "own store" : `pit ${pos}`}; ${hand} left.`, 3);
+            yield frame(
+                `Sow one stone into ${pos === ownStore ? "own store" : `pit ${pos}`}; ${hand} left.`,
+                2,
+            );
         }
 
         const inStore = pos === ownStore;
         if (inStore) freeTurns += 1;
-        yield frame(inStore ? "The last stone landed in the player's store, so the player moves again." : "The last stone landed in a pit, so the turn will pass.", 4);
+        yield frame(
+            inStore
+                ? "The last stone landed in the player's store, so the player moves again."
+                : "The last stone landed in a pit, so the turn will pass.",
+            3,
+        );
 
         const isOwnPit = current === 0 ? pos < p : pos >= p && pos < 2 * p;
         const captured = !inStore && isOwnPit && position.pits[pos] === 1;
@@ -171,9 +205,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             position.pits[opposite] = 0;
             position.stores[current] += gained;
             captures += gained;
-            yield frame(`Capture: pit ${pos} and opposite pit ${opposite} add ${gained} stone(s) to the store.`, 5);
+            yield frame(
+                `Capture: pit ${pos} and opposite pit ${opposite} add ${gained} stone(s) to the store.`,
+                4,
+            );
         } else {
-            yield frame("No capture: the last pit was not an empty pit of the mover.", 5);
+            yield frame("No capture: the last pit was not an empty pit of the mover.", 4);
         }
 
         moves += 1;
@@ -188,14 +225,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             position.pits[i] = 0;
         }
     }
-    yield frame("One side is empty, so every remaining stone is swept into its owner's store.", 6);
+    yield frame("One side is empty, so every remaining stone is swept into its owner's store.", 5);
 
-    const winner = position.stores[0] === position.stores[1] ? -1 : position.stores[0] > position.stores[1] ? 0 : 1;
+    const winner =
+        position.stores[0] === position.stores[1]
+            ? -1
+            : position.stores[0] > position.stores[1]
+              ? 0
+              : 1;
     yield frame(
         winner === -1
             ? `Done: the stores tie at ${position.stores[0]} each.`
             : `Done: player ${winner} wins with stores ${position.stores[0]} to ${position.stores[1]}.`,
-        7,
+        6,
         { gameOver: true, winner },
     );
 }
@@ -210,8 +252,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set up two rows of pits and a store for each player",
-        "while both players still have stones: take the current player's turn",
-        "the player chooses a non-empty pit and lifts its stones",
+        "while both players still have stones: take a non-empty pit and lift its stones",
         "sow one stone into each following pit, skipping the opponent store",
         "if the last stone lands in the player's own store, take another turn",
         "if it lands in an empty own pit, capture it with the opposite pit",

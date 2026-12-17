@@ -95,22 +95,47 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let round = 1; round <= rounds && pairs >= 2; round += 1) {
+        yield {
+            stepNumber: step++,
+            entities: makeBars(history, false),
+            edges: [],
+            description: `Round ${round}: bilateral XOR on two pairs, keeping the target only when both sides measure the same outcome.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: {
+                fidelity,
+                pairs,
+                round,
+                probability: successProbability(fidelity),
+                converged: false,
+            },
+        };
+
         const probability = successProbability(fidelity);
         const next = nextFidelity(fidelity);
+        yield {
+            stepNumber: step++,
+            entities: makeBars(history, false),
+            edges: [],
+            description: `From F = ${fidelity.toFixed(6)} the success probability is ${probability.toFixed(6)} and the next fidelity is ${next.toFixed(6)}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { fidelity: next, pairs, round, probability, converged: false },
+        };
+
         pairs = Math.floor((pairs * probability) / 2);
         fidelity = next;
         history.push(fidelity);
         const converged = fidelity > 1 - 1e-12;
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars(history, false),
             edges: [],
-            description: `Round ${round}: bilateral XOR keeps ${(probability * 100).toFixed(1)}% of pairs, raising fidelity to ${fidelity.toFixed(6)} with ${pairs} pair(s) left.`,
-            codeLineNumber: converged ? 6 : 4,
+            description: `Halving the survivors leaves ${pairs} pair(s) at fidelity ${fidelity.toFixed(6)}.`,
+            codeLineNumber: 3,
             layout: "array",
             meta: { fidelity, pairs, round, probability, converged },
         };
-        step += 1;
         if (converged) break;
     }
 
@@ -118,10 +143,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(history, true),
         edges: [],
-        description: `After ${history.length - 1} round(s), fidelity is ${fidelity.toFixed(6)} from ${pairs} remaining pair(s).`,
-        codeLineNumber: 7,
+        description: `Done: after ${history.length - 1} round(s), fidelity is ${fidelity.toFixed(6)} with ${pairs} pair(s) remaining.`,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { fidelity, pairs, round: history.length - 1, probability: successProbability(fidelity), converged: true },
+        meta: {
+            fidelity,
+            pairs,
+            round: history.length - 1,
+            probability: successProbability(fidelity),
+            converged: true,
+        },
     };
 }
 
@@ -159,13 +190,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with an ensemble of Werner pairs of fidelity F",
-        "for each purification round while at least two pairs remain",
-        "apply a bilateral XOR between two pairs",
-        "measure the target pair on both sides and keep it only on agreement",
-        "compute the success probability from F",
-        "replace F by the BBPSSW output fidelity formula",
+        "bilateral XOR the two pairs and keep the target only on measurement agreement",
+        "compute the success probability and the next fidelity from F",
         "halve the pair count using the success probability",
-        "stop when fidelity is essentially one or pairs run out",
         "done: report the final fidelity and surviving pair count",
     ],
 };

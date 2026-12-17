@@ -106,9 +106,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             sourceId: `node-${e.u}`,
             targetId: `node-${e.v}`,
             label: String(e.w),
-            state:
-                overrides.get(position) ??
-                (tree.includes(position) ? "sorted" : "idle"),
+            state: overrides.get(position) ?? (tree.includes(position) ? "sorted" : "idle"),
             directed: false,
         }));
 
@@ -139,19 +137,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const dfs = function* (pos: number): Generator<VisualFrame, void, unknown> {
         if (weight >= bestWeight) {
-            yield frame(`Weight ${weight} cannot beat the best ${bestWeight} – pruning.`, 2);
+            yield frame(`Weight ${weight} cannot beat the best ${bestWeight} – pruning.`, 1);
             step += 1;
             return;
         }
         if (selected.length === n - 1) {
             bestWeight = weight;
             bestEdges = [...selected];
-            yield frame(`Complete spanning tree of weight ${weight} – new best under the degree bound.`, 6);
+            yield frame(
+                `Complete spanning tree of weight ${weight} – new best under the degree bound.`,
+                4,
+            );
             step += 1;
             return;
         }
         if (pos >= sorted.length || selected.length + (sorted.length - pos) < n - 1) {
-            yield frame("Not enough edges remain to span every vertex – pruning.", 2);
+            yield frame("Not enough edges remain to span every vertex – pruning.", 1);
             step += 1;
             return;
         }
@@ -160,7 +161,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const iu = index.get(e.u) ?? 0;
         const iv = index.get(e.v) ?? 0;
 
-        yield frame(`Considering edge ${e.u}–${e.v} (weight ${e.w}).`, 1, new Map([[pos, "comparing"]]));
+        yield frame(
+            `Considering edge ${e.u}–${e.v} (weight ${e.w}).`,
+            1,
+            new Map([[pos, "comparing"]]),
+        );
         step += 1;
 
         const ru = find(e.u);
@@ -174,7 +179,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             selected.push(pos);
             weight += e.w;
 
-            yield frame(`Including ${e.u}–${e.v} – degrees stay within ${maxDegree}, no cycle.`, 4);
+            yield frame(`Including ${e.u}–${e.v} – degrees stay within ${maxDegree}, no cycle.`, 2);
             step += 1;
             yield* dfs(pos + 1);
 
@@ -186,13 +191,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } else {
             yield frame(
                 `Skipping ${e.u}–${e.v} – it would close a cycle or exceed the degree bound.`,
-                3,
+                1,
                 new Map([[pos, "swapped"]]),
             );
             step += 1;
         }
 
-        yield frame(`Excluding ${e.u}–${e.v} and continuing.`, 5, new Map([[pos, "swapped"]]));
+        yield frame(`Excluding ${e.u}–${e.v} and continuing.`, 3, new Map([[pos, "swapped"]]));
         step += 1;
         yield* dfs(pos + 1);
     };
@@ -206,7 +211,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 return `${e.u}–${e.v}(${e.w})`;
             })
             .join(", ")}.`,
-        7,
+        5,
         new Map(),
         bestEdges,
     );
@@ -261,9 +266,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "sort edges by weight and start with an empty tree",
-        "take the next edge in sorted order",
-        "if the current weight cannot beat the best, or too few edges remain, prune",
-        "if the edge closes a cycle or exceeds a degree bound, skip it",
+        "take the next edge; prune if the weight cannot beat the best or too few edges remain; skip cycles or degree violations",
         "otherwise include it and recurse",
         "exclude it and recurse",
         "when the tree spans every vertex, record it if it is the best so far",

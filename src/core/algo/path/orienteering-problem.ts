@@ -71,10 +71,7 @@ function makeNodes(
 }
 
 /** Build undirected edge entities with state overrides. */
-function makeEdges(
-    edges: Edge[],
-    states: Map<number, EntityState> = new Map(),
-): VisualEdge[] {
+function makeEdges(edges: Edge[], states: Map<number, EntityState> = new Map()): VisualEdge[] {
     return edges.map(([a, b, weight], index) => ({
         id: `edge-${index}`,
         sourceId: `node-${a}`,
@@ -110,13 +107,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ["B", "E", 6],
     ];
     const prizes = task.prizes ?? { A: 0, B: 10, C: 8, D: 12, E: 6, F: 15 };
-    const start = task.start && vertices.includes(task.start) ? task.start : (vertices[0] as string);
+    const start =
+        task.start && vertices.includes(task.start) ? task.start : (vertices[0] as string);
     const end =
-        task.end && vertices.includes(task.end) ? task.end : (vertices[vertices.length - 1] as string);
+        task.end && vertices.includes(task.end)
+            ? task.end
+            : (vertices[vertices.length - 1] as string);
     const budget = task.budget ?? 12;
 
     const index = new Map(vertices.map((v, i) => [v, i]));
     const n = vertices.length;
+    if (n === 0) {
+        yield {
+            stepNumber: 0,
+            entities: [],
+            edges: [],
+            description: "Empty vertex set - nothing to explore.",
+            codeLineNumber: 0,
+            layout: "graph",
+            meta: { budget, bestPrize: 0, vertices: 0 },
+        };
+        return;
+    }
     const startIndex = index.get(start) as number;
     const endIndex = index.get(end) as number;
 

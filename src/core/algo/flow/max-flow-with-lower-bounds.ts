@@ -41,9 +41,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const all = [...vertices, SS, TT];
 
     const adj = new Map<string, Arc[]>(all.map((v) => [v, []]));
-    const addArc = (u: string, v: string, cap: number, kind: Arc["kind"], edge?: number, owner?: string): Arc => {
-        const listU = adj.get(u) as Arc[];
-        const listV = adj.get(v) as Arc[];
+    const arcsOf = (v: string): Arc[] => {
+        let list = adj.get(v);
+        if (!list) {
+            list = [];
+            adj.set(v, list);
+        }
+        return list;
+    };
+    const addArc = (
+        u: string,
+        v: string,
+        cap: number,
+        kind: Arc["kind"],
+        edge?: number,
+        owner?: string,
+    ): Arc => {
+        const listU = arcsOf(u);
+        const listV = arcsOf(v);
         const forward: Arc = { to: v, cap, rev: listV.length, kind, edge, owner };
         const backward: Arc = { to: u, cap: 0, rev: listU.length, kind: "rev" };
         listU.push(forward);
@@ -221,14 +236,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return seen.has(to) ? parent : null;
     };
 
-    const augment = function* (from: string, to: string, line: number): Generator<VisualFrame, number, unknown> {
+    const augment = function* (
+        from: string,
+        to: string,
+        line: number,
+    ): Generator<VisualFrame, number, unknown> {
         let total = 0;
         const forwardOf = (arc: Arc): Arc =>
             arc.kind === "rev" ? ((adj.get(arc.to) as Arc[])[arc.rev] as Arc) : arc;
         for (;;) {
             const parent = bfs(from, to);
             if (!parent) {
-                yield frame(`No augmenting path from ${from} to ${to} remains.`, line, { augmented: total });
+                yield frame(`No augmenting path from ${from} to ${to} remains.`, line, {
+                    augmented: total,
+                });
                 step += 1;
                 return total;
             }
@@ -246,8 +267,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             highlight.clear();
             for (const arc of path) {
                 const forward = forwardOf(arc);
-                if (forward.kind === "orig" && forward.edge !== undefined) highlight.add(`orig-${forward.edge}`);
-                if (forward.kind === "super" && forward.owner) highlight.add(`super-${forward.owner}`);
+                if (forward.kind === "orig" && forward.edge !== undefined)
+                    highlight.add(`orig-${forward.edge}`);
+                if (forward.kind === "super" && forward.owner)
+                    highlight.add(`super-${forward.owner}`);
                 if (forward.kind === "return") highlight.add("return");
             }
             for (const arc of path) {
@@ -306,11 +329,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     additional = yield* augment(source, sink, 5);
 
     const finalFlows = edgeList.map((_, index) => lower[index]! + flowOf(index));
-    yield frame(
-        `Maximum flow is ${feasible} + ${additional} = ${feasible + additional}.`,
-        6,
-        { feasible, additional, value: feasible + additional },
-    );
+    yield frame(`Maximum flow is ${feasible} + ${additional} = ${feasible + additional}.`, 6, {
+        feasible,
+        additional,
+        value: feasible + additional,
+    });
     step += 1;
 
     yield frame(

@@ -102,19 +102,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const idx = new Map(verts.map((v, i) => [v, i]));
     const L: number[][] = Array.from({ length: n }, () => Array(n).fill(0));
     for (const e of list) {
-        const a = idx.get(e.a) as number;
-        const b = idx.get(e.b) as number;
+        const a = idx.get(e.a);
+        const b = idx.get(e.b);
+        if (a === undefined || b === undefined) continue;
         L[a]![a]! += 1;
         L[b]![b]! += 1;
         L[a]![b]! -= 1;
         L[b]![a]! -= 1;
+    }
+    if (n < 2) {
+        const count = n === 1 ? 1 : 0;
+        yield {
+            ...FR(step++, N(verts), ME(list), `Minor is empty: ${count} spanning tree(s).`, 3),
+            meta: { count, accepted: 0, totalWeight: count },
+        };
+        return;
     }
     yield {
         ...FR(
             step++,
             N(verts),
             ME(list),
-            `Laplacian rows from edges A–B(1), B–C(1), A–C(1): [${(L[0] as number[]).join(",")}] / [${(L[1] as number[]).join(",")}] / [${(L[2] as number[]).join(",")}].`,
+            `Laplacian rows from edges A–B(1), B–C(1), A–C(1): [${(L[0] ?? []).join(",")}] / [${(L[1] ?? []).join(",")}] / [${(L[2] ?? []).join(",")}].`,
             1,
         ),
         meta: { count: 0, accepted: 0, totalWeight: 0 },
@@ -125,14 +134,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step++,
             N(verts),
             ME(list),
-            `Delete the last row and column: 2x2 minor [[${(M[0] as number[]).join(",")}], [${(M[1] as number[]).join(",")}]].`,
+            `Delete the last row and column: 2x2 minor [[${(M[0] ?? []).join(",")}], [${(M[1] ?? []).join(",")}]].`,
             2,
         ),
         meta: { count: 0, accepted: 0, totalWeight: 0 },
     };
     const det =
-        (M[0] as number[])[0]! * (M[1] as number[])[1]! -
-        (M[0] as number[])[1]! * (M[1] as number[])[0]!;
+        ((M[0] as number[])?.[0] ?? 0) * ((M[1] as number[])?.[1] ?? 0) -
+        ((M[0] as number[])?.[1] ?? 0) * ((M[1] as number[])?.[0] ?? 0);
     yield {
         ...FR(
             step++,
@@ -156,26 +165,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Kirchhoff's Matrix-Tree theorem counts spanning trees without enumerating them. Build the Laplacian as degree matrix minus adjacency, delete any one row and column, and take the determinant of the remaining minor. That determinant equals the number of spanning trees.",
-        "invariants": [
+        intuition:
+            "Kirchhoff's Matrix-Tree theorem counts spanning trees without enumerating them. Build the Laplacian as degree matrix minus adjacency, delete any one row and column, and take the determinant of the remaining minor. That determinant equals the number of spanning trees.",
+        invariants: [
             "Each row of the Laplacian sums to zero.",
             "All cofactors of the Laplacian are equal.",
-            "The cofactor determinant is a nonnegative integer equal to the tree count."
+            "The cofactor determinant is a nonnegative integer equal to the tree count.",
         ],
-        "correctness": "The Laplacian encodes incidence structure so that its determinant minor expands as a sum over subsets of edges, and a subset contributes one exactly when it forms a spanning tree. Hence the cofactor counts spanning trees exactly, and fraction-free elimination preserves the integer result.",
-        "complexityRationale": "Computing a determinant of a (V-1) by (V-1) matrix costs O(V^3), and the Laplacian plus working matrix use O(V^2) space.",
-        "uses": [
+        correctness:
+            "The Laplacian encodes incidence structure so that its determinant minor expands as a sum over subsets of edges, and a subset contributes one exactly when it forms a spanning tree. Hence the cofactor counts spanning trees exactly, and fraction-free elimination preserves the integer result.",
+        complexityRationale:
+            "Computing a determinant of a (V-1) by (V-1) matrix costs O(V^3), and the Laplacian plus working matrix use O(V^2) space.",
+        uses: [
             "Counting spanning trees in networks and electrical circuits",
             "Analyzing random walk and network reliability quantities",
-            "Checking enumeration algorithms on small graphs"
+            "Checking enumeration algorithms on small graphs",
         ],
-        "references": [
+        references: [
             "Kirchhoff, Uber die Auflosung der Gleichungen, auf welche man bei der Untersuchung der linearen Vertheilung galvanischer Strome gefuhrt wird (1847)",
-            "Stanley, Enumerative Combinatorics, matrix-tree theorem"
+            "Stanley, Enumerative Combinatorics, matrix-tree theorem",
         ],
-        "workedExample": "For the triangle A-B-C with unit edges, the Laplacian has degree 2 on the diagonal and minus one for each neighbor. Deleting one row and column leaves a 2 by 2 matrix with determinant 3, so the triangle has three spanning trees, one for each choice of two edges."
+        workedExample:
+            "For the triangle A-B-C with unit edges, the Laplacian has degree 2 on the diagonal and minus one for each neighbor. Deleting one row and column leaves a 2 by 2 matrix with determinant 3, so the triangle has three spanning trees, one for each choice of two edges.",
     },
     id: "matrix-tree-theorem-counting",
     name: "Matrix-Tree Theorem Counting",

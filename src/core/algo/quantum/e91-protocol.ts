@@ -61,7 +61,13 @@ const CHSH: Setting[] = [
 const EVE_BASES = [0, Math.PI / 8, Math.PI / 4, -Math.PI / 8];
 
 /** Sample the product of two ±1 outcomes for Phi-plus with measurement angles a and b. */
-function sampleProduct(a: number, b: number, random: () => number, eavesdrop: boolean, delta: number): number {
+function sampleProduct(
+    a: number,
+    b: number,
+    random: () => number,
+    eavesdrop: boolean,
+    delta: number,
+): number {
     if (!eavesdrop) {
         return random() < Math.cos(a - b) ** 2 ? 1 : -1;
     }
@@ -97,7 +103,14 @@ function makeCells(
                 y: 0,
                 width: 0,
                 height: 0,
-                metadata: { row: r, col, setting: row.label, same: row.same, diff: row.diff, E: row.E },
+                metadata: {
+                    row: r,
+                    col,
+                    setting: row.label,
+                    same: row.same,
+                    diff: row.diff,
+                    E: row.E,
+                },
             });
         }
     }
@@ -106,8 +119,17 @@ function makeCells(
 
 /** The E91 generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { trialsPerSetting?: number; keyBits?: number; seed?: number; eavesdropper?: boolean } | null) ?? {};
-    const trialsPerSetting = Math.min(20000, Math.max(20, Math.floor(Number(task.trialsPerSetting ?? 2000)) || 2000));
+    const task =
+        (input as {
+            trialsPerSetting?: number;
+            keyBits?: number;
+            seed?: number;
+            eavesdropper?: boolean;
+        } | null) ?? {};
+    const trialsPerSetting = Math.min(
+        20000,
+        Math.max(20, Math.floor(Number(task.trialsPerSetting ?? 2000)) || 2000),
+    );
     const keyBits = Math.min(20000, Math.max(8, Math.floor(Number(task.keyBits ?? 64)) || 64));
     const seed = Math.floor(Number(task.seed ?? 11)) || 11;
     const eavesdropper = task.eavesdropper === true;
@@ -132,7 +154,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         rows.push({ label: setting.label, same, diff, E });
     }
     const S = Math.abs(
-        (correlations[0] ?? 0) + (correlations[1] ?? 0) + (correlations[2] ?? 0) - (correlations[3] ?? 0),
+        (correlations[0] ?? 0) +
+            (correlations[1] ?? 0) +
+            (correlations[2] ?? 0) -
+            (correlations[3] ?? 0),
     );
 
     let keySame = 0;
@@ -192,7 +217,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(rows, i + 1),
             edges: [],
             description: `Setting ${row.label}: ${row.same} equal and ${row.diff} opposite outcomes, giving E = ${row.E.toFixed(4)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
             meta: meta(i + 1, false),
         };
@@ -201,10 +226,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: makeCells(rows, 3),
+        edges: [],
+        description: `Combined the four correlations into S = ${S.toFixed(4)}.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: meta(4, false),
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: makeCells(rows, 5),
         edges: [],
         description: `Shared basis: ${keySame} agreeing and ${keyErrors} disagreeing key bit(s), agreement ${(keyAgreement * 100).toFixed(1)} percent.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: meta(5, false),
     };
@@ -214,8 +250,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(rows, 5),
         edges: [],
-        description: `CHSH S = ${S.toFixed(4)} versus classical bound 2; Bell inequality ${violated ? "violated, channel looks quantum" : "not violated, eavesdropping suspected"}.`,
-        codeLineNumber: 6,
+        description: `Done: CHSH S = ${S.toFixed(4)} versus classical bound 2; Bell inequality ${violated ? "violated, channel looks quantum" : "not violated, eavesdropping suspected"}.`,
+        codeLineNumber: 4,
         layout: "grid",
         meta: meta(5, true),
     };
@@ -256,12 +292,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "a source distributes entangled Bell pairs to Alice and Bob",
-        "for each CHSH setting measure both sides in the chosen angles",
-        "count equal and opposite outcomes to estimate that correlation E",
+        "for each CHSH setting measure both sides and estimate the correlation E",
         "combine the four correlations into S equals E11 plus E12 plus E21 minus E22",
-        "measure a shared-basis subset to obtain secret key bits",
-        "if S exceeds two accept the channel and keep the key",
-        "otherwise suspect eavesdropping and discard the run",
+        "measure a shared-basis subset to obtain key bits and compare them",
         "done: report S, the Bell verdict, and the key agreement rate",
     ],
 };

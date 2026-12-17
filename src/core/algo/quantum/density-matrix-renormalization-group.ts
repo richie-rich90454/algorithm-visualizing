@@ -175,7 +175,9 @@ export function dmrgTruncate(
         }
         const norm = Math.sqrt(flattened.reduce((sum, value) => sum + value * value, 0));
         const normalized = flattened.map((value) => value / norm);
-        const hTimes = hamiltonian.map((row) => row.reduce((sum, value, j) => sum + value * (normalized[j] ?? 0), 0));
+        const hTimes = hamiltonian.map((row) =>
+            row.reduce((sum, value, j) => sum + value * (normalized[j] ?? 0), 0),
+        );
         const levelEnergy = normalized.reduce((sum, value, i) => sum + value * (hTimes[i] ?? 0), 0);
         const keptWeight = spectrum.slice(0, m).reduce((sum, value) => sum + value, 0) / trace;
         levels.push({
@@ -207,7 +209,10 @@ function makeBars(spectrum: number[], kept: number): VisualEntity[] {
 /** The DMRG generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { length?: number; field?: number; keptStates?: number } | null) ?? {};
-    const length = Math.max(2, Math.min(6, typeof task.length === "number" ? Math.floor(task.length) : 4));
+    const length = Math.max(
+        2,
+        Math.min(6, typeof task.length === "number" ? Math.floor(task.length) : 4),
+    );
     const evenLength = length % 2 === 0 ? length : length - 1;
     const g = typeof task.field === "number" ? task.field : 1;
     const hamiltonian = isingHamiltonian(evenLength, g);
@@ -215,16 +220,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const leftDim = 1 << (evenLength / 2);
     const rightDim = leftDim;
     const result = dmrgTruncate(hamiltonian, ground.vector, leftDim, rightDim);
-    const maxKept = typeof task.keptStates === "number"
-        ? Math.max(1, Math.min(leftDim, Math.floor(task.keptStates)))
-        : leftDim;
+    const maxKept =
+        typeof task.keptStates === "number"
+            ? Math.max(1, Math.min(leftDim, Math.floor(task.keptStates)))
+            : leftDim;
 
     let step = 0;
     yield {
         stepNumber: step++,
         entities: makeBars(result.spectrum, 0),
         edges: [],
-        description: `Splitting a ${evenLength}-spin Ising chain into two blocks of ${leftDim} states each.`,
+        description: `Built the Hamiltonian of the ${evenLength}-spin Ising chain with field ${g}.`,
         codeLineNumber: 0,
         layout: "array",
         meta: {
@@ -238,6 +244,61 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     };
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(result.spectrum, 0),
+        edges: [],
+        description: `Diagonalized it exactly: the ground-state energy is ${result.exactEnergy.toFixed(6)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            spins: evenLength,
+            field: g,
+            exactEnergy: result.exactEnergy,
+            dmrgEnergy: result.exactEnergy,
+            keptStates: 0,
+            keptWeight: 0,
+            truncationError: 1,
+        },
+    };
+
+    yield {
+        stepNumber: step++,
+        entities: makeBars(result.spectrum, 0),
+        edges: [],
+        description: `Reshaped the ground state into a ${leftDim}-by-${rightDim} left-block by environment matrix.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            spins: evenLength,
+            field: g,
+            exactEnergy: result.exactEnergy,
+            dmrgEnergy: result.exactEnergy,
+            keptStates: leftDim,
+            keptWeight: 1,
+            truncationError: 0,
+        },
+    };
+
+    yield {
+        stepNumber: step++,
+        entities: makeBars(result.spectrum, 0),
+        edges: [],
+        description:
+            "Formed the reduced density matrix of the left block; the bar heights are its eigenvalues.",
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            spins: evenLength,
+            field: g,
+            exactEnergy: result.exactEnergy,
+            dmrgEnergy: result.exactEnergy,
+            keptStates: leftDim,
+            keptWeight: 1,
+            truncationError: 0,
+        },
+    };
+
     for (const level of result.levels) {
         if (level.keptStates > maxKept) break;
         yield {
@@ -245,7 +306,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(result.spectrum, level.keptStates),
             edges: [],
             description: `Keeping ${level.keptStates} state(s): energy ${level.energy.toFixed(6)}, kept weight ${level.keptWeight.toFixed(6)}, truncation error ${level.truncationError.toExponential(2)}.`,
-            codeLineNumber: level.keptStates === leftDim ? 5 : 3,
+            codeLineNumber: 4,
             layout: "array",
             meta: {
                 spins: evenLength,
@@ -265,7 +326,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(result.spectrum, final.keptStates),
         edges: [],
         description: `DMRG complete: energy ${final.energy.toFixed(6)} with ${final.keptStates} kept state(s); exact energy is ${result.exactEnergy.toFixed(6)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: {
             spins: evenLength,
@@ -319,8 +380,6 @@ const module: AlgorithmModule = {
         "reshape the ground state into a left-block by environment matrix",
         "form the reduced density matrix of the left block",
         "diagonalize it and keep the largest eigenvalues",
-        "project the ground state onto the retained eigenvectors",
-        "compute the variational energy of the truncated state",
         "done: report the energy and the kept weight at each level",
     ],
 };

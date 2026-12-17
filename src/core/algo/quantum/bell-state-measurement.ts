@@ -71,7 +71,14 @@ function hadamardFirst(state: number[]): number[] {
 
 function makeBars(amplitudes: number[], stage: number, outcome: number): VisualEntity[] {
     return amplitudes.map((amplitude, index) => {
-        const state: EntityState = stage < 3 ? (stage === 0 ? "idle" : "comparing") : index === outcome ? "sorted" : "idle";
+        const state: EntityState =
+            stage < 3
+                ? stage === 0
+                    ? "idle"
+                    : "comparing"
+                : index === outcome
+                  ? "sorted"
+                  : "idle";
         return {
             id: `bar-${index}`,
             type: "bar" as const,
@@ -89,12 +96,20 @@ function makeBars(amplitudes: number[], stage: number, outcome: number): VisualE
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { bell?: string } | null) ?? {};
-    const bell: BellState = STATES.includes(task.bell as BellState) ? (task.bell as BellState) : "phi-plus";
+    const bell: BellState = STATES.includes(task.bell as BellState)
+        ? (task.bell as BellState)
+        : "phi-plus";
     const expected = OUTCOMES[bell];
     let state = initialState(bell);
     const probabilities = () => state.map((a) => a * a);
 
-    function* emit(stage: number, step: number, line: number, description: string, outcome: number): Generator<VisualFrame, void, unknown> {
+    function* emit(
+        stage: number,
+        step: number,
+        line: number,
+        description: string,
+        outcome: number,
+    ): Generator<VisualFrame, void, unknown> {
         const probs = probabilities();
         const peak = probs.indexOf(Math.max(...probs));
         yield {
@@ -121,10 +136,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield* emit(0, 0, 0, `Starting from the ${bell} Bell state with four amplitudes.`, -1);
     state = cnot(state);
-    yield* emit(1, 1, 2, "Controlled-NOT maps the Bell pair onto an intermediate superposition.", -1);
+    yield* emit(
+        1,
+        1,
+        1,
+        "Controlled-NOT maps the Bell pair onto an intermediate superposition.",
+        -1,
+    );
     state = hadamardFirst(state);
-    yield* emit(2, 2, 4, "Hadamard on the first qubit completes the change to the computational basis.", -1);
-    yield* emit(3, 3, 6, `Measurement outcome ${LABELS[OUTCOMES[bell]]} identifies the ${bell} state.`, OUTCOMES[bell]);
+    yield* emit(
+        2,
+        2,
+        2,
+        "Hadamard on the first qubit completes the change to the computational basis.",
+        -1,
+    );
+    yield* emit(3, 3, 3, `Measure both qubits: outcome ${LABELS[OUTCOMES[bell]]}.`, OUTCOMES[bell]);
+    yield* emit(
+        3,
+        4,
+        4,
+        `Outcome bits ${LABELS[OUTCOMES[bell]]} identify the ${bell} state.`,
+        OUTCOMES[bell],
+    );
 }
 
 const module: AlgorithmModule = {
@@ -161,12 +195,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "prepare one of the four Bell states as a four-amplitude vector",
-        "apply controlled-NOT from the first qubit to the second",
-        "swap the amplitudes of states 10 and 11",
-        "apply Hadamard to the first qubit",
-        "combine amplitude pairs that differ in the first bit",
+        "apply controlled-NOT and swap the amplitudes of states 10 and 11",
+        "apply Hadamard, combining pairs that differ in the first bit",
         "measure both qubits in the computational basis",
-        "done: map the two outcome bits to the Bell state label",
+        "map the two outcome bits to the Bell state label",
     ],
 };
 

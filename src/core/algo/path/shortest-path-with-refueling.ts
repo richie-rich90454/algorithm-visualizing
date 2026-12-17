@@ -23,14 +23,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             initialFuel?: number;
         } | null) ?? {};
     const vertices = task.vertices ?? ["A", "B", "C", "D"];
-    const edgeList = task.edges ?? [
-        ["A", "B", 4],
-        ["B", "C", 3],
-        ["A", "C", 7],
-        ["C", "D", 2],
-        ["B", "D", 6],
-    ];
-    const prices = task.prices ?? { A: 2, B: 5, C: 1, D: 0 };
+    const edgeList: Edge[] = (
+        task.edges ?? [
+            ["A", "B", 4],
+            ["B", "C", 3],
+            ["A", "C", 7],
+            ["C", "D", 2],
+            ["B", "D", 6],
+        ]
+    ).map(([a, b, distance]) => [a, b, Math.max(0, distance)]);
+    const rawPrices = task.prices ?? { A: 2, B: 5, C: 1, D: 0 };
+    const prices: Record<string, number> = Object.fromEntries(
+        Object.entries(rawPrices).map(([vertex, value]) => [vertex, Math.max(0, value)]),
+    );
     const capacity = Math.max(1, task.capacity ?? 8);
     const start = task.start ?? "A";
     const target = task.target ?? "D";
@@ -121,7 +126,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield snap(0, `Graph with ${vertices.length} vertices; tank holds ${capacity}, start ${start}, target ${target}.`);
+    yield snap(
+        0,
+        `Graph with ${vertices.length} vertices; tank holds ${capacity}, start ${start}, target ${target}.`,
+    );
     dist.set(stateKey(start, initialFuel), 0);
     frontier.push({ key: stateKey(start, initialFuel), cost: 0 });
     yield snap(1, `Initialized (${start}, fuel ${initialFuel}) at cost 0; all other states are ∞.`);
@@ -131,7 +139,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let index = 1; index < frontier.length; index += 1) {
             const candidate = frontier[index] as { key: string; cost: number };
             const best = frontier[bestIndex] as { key: string; cost: number };
-            if (candidate.cost < best.cost || (candidate.cost === best.cost && candidate.key < best.key)) {
+            if (
+                candidate.cost < best.cost ||
+                (candidate.cost === best.cost && candidate.key < best.key)
+            ) {
                 bestIndex = index;
             }
         }

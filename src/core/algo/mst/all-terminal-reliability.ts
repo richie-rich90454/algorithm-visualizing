@@ -122,8 +122,11 @@ function keyOf(graph: MultiGraph): string {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
-        (input as { vertices?: string[]; edges?: Array<[string, string]>; probability?: number } | null) ??
-        {};
+        (input as {
+            vertices?: string[];
+            edges?: Array<[string, string]>;
+            probability?: number;
+        } | null) ?? {};
     const vertices = task.vertices ?? ["A", "B", "C", "D"];
     const edgeList: Array<[string, string]> = task.edges ?? [
         ["A", "B"],
@@ -132,7 +135,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ["A", "C"],
         ["B", "D"],
     ];
-    const probability = typeof task.probability === "number" ? Math.min(1, Math.max(0, task.probability)) : 0.8;
+    const probability =
+        typeof task.probability === "number" ? Math.min(1, Math.max(0, task.probability)) : 0.8;
     const index = new Map(vertices.map((vertex, position) => [vertex, position]));
     const start: MultiGraph = {
         n: vertices.length,
@@ -231,7 +235,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         calls.push(call);
 
-        yield* maybe(`Factoring subgraph ${id}: ${graph.n} vertices, ${graph.edges.length} edges.`, 0);
+        yield* maybe(
+            `Factoring subgraph ${id}: ${graph.n} vertices, ${graph.edges.length} edges.`,
+            0,
+        );
 
         if (graph.n <= 1) {
             call.state = "sorted";
@@ -242,7 +249,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (!connected(graph)) {
             call.state = "error";
             call.label = `${call.label}=0`;
-            yield* maybe(`Subgraph ${id} is disconnected – R = 0.`, 2);
+            yield* maybe(`Subgraph ${id} is disconnected – R = 0.`, 1);
             return 0;
         }
 
@@ -252,22 +259,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             memoHits += 1;
             call.state = "pivot";
             call.label = `${call.label}=${cached.toFixed(3)}`;
-            yield* maybe(`Memo hit for ${id}: reuse R = ${cached.toFixed(3)}.`, 7, { memoValue: cached });
+            yield* maybe(`Memo hit for ${id}: reuse R = ${cached.toFixed(3)}.`, 5, {
+                memoValue: cached,
+            });
             return cached;
         }
 
         const edgeIndex = 0;
         const [u, v] = graph.edges[edgeIndex] ?? [0, 1];
-        yield* maybe(`Pick edge ${u}–${v} of ${id} and split on whether it survives.`, 3);
+        yield* maybe(`Pick edge ${u}–${v} of ${id} and split on whether it survives.`, 1);
 
         call.state = "comparing";
         const contracted = contract(graph, edgeIndex);
-        yield* maybe(`Contract branch: edge ${u}–${v} survives with probability ${probability}.`, 4);
+        yield* maybe(
+            `Contract branch: edge ${u}–${v} survives with probability ${probability}.`,
+            2,
+        );
         const withEdge = yield* solve(contracted, id);
 
         call.state = "active";
         const deleted = deleteEdge(graph, edgeIndex);
-        yield* maybe(`Delete branch: edge ${u}–${v} fails with probability ${(1 - probability).toFixed(2)}.`, 5);
+        yield* maybe(
+            `Delete branch: edge ${u}–${v} fails with probability ${(1 - probability).toFixed(2)}.`,
+            3,
+        );
         const withoutEdge = yield* solve(deleted, id);
 
         const value = probability * withEdge + (1 - probability) * withoutEdge;
@@ -276,17 +291,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         call.label = `${call.label}=${value.toFixed(3)}`;
         yield* maybe(
             `Combine ${id}: R = ${probability}·${withEdge.toFixed(3)} + ${(1 - probability).toFixed(2)}·${withoutEdge.toFixed(3)} = ${value.toFixed(3)}.`,
-            6,
+            4,
             { value },
         );
-        yield* maybe(`Store ${id} in the memo table for reuse.`, 7, { memoValue: value });
+        yield* maybe(`Store ${id} in the memo table for reuse.`, 5, { memoValue: value });
         return value;
     };
 
     result = yield* solve(start, null);
     yield render(
         `Done: all-terminal reliability is ${result.toFixed(4)} with edge probability ${probability}.`,
-        8,
+        6,
         { reliability: Number(result.toFixed(6)) },
     );
 }
@@ -336,9 +351,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with the original graph and edge probability p",
-        "if one vertex remains, reliability is 1",
-        "if the graph is disconnected, reliability is 0",
-        "pick an edge e",
+        "pick an edge e (one vertex left → R = 1, disconnected → R = 0)",
         "with probability p, contract e and recurse",
         "with probability 1 − p, delete e and recurse",
         "combine R = p·R(contract) + (1 − p)·R(delete)",

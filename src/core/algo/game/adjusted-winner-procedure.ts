@@ -79,13 +79,25 @@ function solve(rawBob: number[], rawCarol: number[]): Solution {
         gap = Math.abs(bobPoints - carolPoints);
     }
 
-    return { bobShare, carolShare, bobPoints, carolPoints, leader, initialBob, initialCarol, steps };
+    return {
+        bobShare,
+        carolShare,
+        bobPoints,
+        carolPoints,
+        leader,
+        initialBob,
+        initialCarol,
+        steps,
+    };
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { bob?: number[]; carol?: number[] } | null) ?? {};
     const rawBob = Array.isArray(task.bob) && task.bob.length >= 2 ? task.bob : [50, 30, 20];
-    const rawCarol = Array.isArray(task.carol) && task.carol.length === rawBob.length ? task.carol : [20, 40, 40];
+    const rawCarol =
+        Array.isArray(task.carol) && task.carol.length === rawBob.length
+            ? task.carol
+            : [20, 40, 40];
     const bob = normalize(rawBob);
     const carol = normalize(rawCarol);
     const k = bob.length;
@@ -103,7 +115,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 label: `B item${i} ${bv.toFixed(1)}`,
                 value: bv,
                 state: (active.has(i) ? "comparing" : bv > 0 ? "sorted" : "idle") as EntityState,
-                x: 0, y: 0, width: 0, height: 0,
+                x: 0,
+                y: 0,
+                width: 0,
+                height: 0,
                 metadata: { party: "bob", item: i, share: sol.bobShare[i] ?? 0 },
             });
             out.push({
@@ -112,7 +127,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 label: `C item${i} ${cv.toFixed(1)}`,
                 value: cv,
                 state: (active.has(i) ? "comparing" : cv > 0 ? "sorted" : "idle") as EntityState,
-                x: 0, y: 0, width: 0, height: 0,
+                x: 0,
+                y: 0,
+                width: 0,
+                height: 0,
                 metadata: { party: "carol", item: i, share: sol.carolShare[i] ?? 0 },
             });
         }
@@ -128,10 +146,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         codeLineNumber: 0,
         layout: "array",
         meta: {
-            items: k, bob: [...bob], carol: [...carol], leader: sol.leader,
-            initialBob: sol.initialBob, initialCarol: sol.initialCarol,
-            bobShare: [...sol.bobShare], carolShare: [...sol.carolShare],
+            items: k,
+            bob: [...bob],
+            carol: [...carol],
+            leader: sol.leader,
+            initialBob: sol.initialBob,
+            initialCarol: sol.initialCarol,
+            bobShare: [...sol.bobShare],
+            carolShare: [...sol.carolShare],
         },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(),
+        edges: [],
+        description: `Items awarded to the higher valuer; leader ${sol.leader} with initial points ${sol.initialBob} vs ${sol.initialCarol}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { leader: sol.leader, initialBob: sol.initialBob, initialCarol: sol.initialCarol },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(),
+        edges: [],
+        description: `Leader's ${sol.steps.length} transfer item(s) sorted by increasing leader-to-follower value ratio.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { steps: sol.steps.length },
     };
     step += 1;
 
@@ -146,8 +191,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             codeLineNumber: 3,
             layout: "array",
             meta: {
-                item: s.item, fraction: s.fraction, whole: s.whole, gap: s.gap,
-                bobShare: [...sol.bobShare], carolShare: [...sol.carolShare],
+                item: s.item,
+                fraction: s.fraction,
+                whole: s.whole,
+                gap: s.gap,
+                bobShare: [...sol.bobShare],
+                carolShare: [...sol.carolShare],
             },
         };
         step += 1;
@@ -164,14 +213,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(),
         edges: [],
         description: `Both parties receive ${sol.bobPoints.toFixed(2)} of their own points; the split is equitable and ${envyFree ? "envy-free" : "contested"}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
-            bob: [...bob], carol: [...carol], leader: sol.leader,
-            initialBob: sol.initialBob, initialCarol: sol.initialCarol,
-            bobPoints: sol.bobPoints, carolPoints: sol.carolPoints,
-            bobBundle, carolBundle, bobOfCarol, carolOfBob, envyFree,
-            bobShare: [...sol.bobShare], carolShare: [...sol.carolShare],
+            bob: [...bob],
+            carol: [...carol],
+            leader: sol.leader,
+            initialBob: sol.initialBob,
+            initialCarol: sol.initialCarol,
+            bobPoints: sol.bobPoints,
+            carolPoints: sol.carolPoints,
+            bobBundle,
+            carolBundle,
+            bobOfCarol,
+            carolOfBob,
+            envyFree,
+            bobShare: [...sol.bobShare],
+            carolShare: [...sol.carolShare],
         },
     };
 }
@@ -210,11 +268,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "normalize each party's marks to 100 points",
-        "award each item to the party who valued it more",
-        "identify the leader and the current point gap",
+        "award each item to the party who valued it more; identify the leader and gap",
         "sort the leader's items by increasing leader-to-follower value ratio",
-        "transfer whole items while the gap exceeds an item's combined value",
-        "split the next item by the gap over its combined value",
+        "transfer whole items, then split the next item by the gap over its combined value",
         "report the equitable, envy-free allocation",
     ],
 };

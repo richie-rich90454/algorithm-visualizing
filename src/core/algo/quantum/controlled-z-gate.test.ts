@@ -7,11 +7,14 @@ import mod from "./controlled-z-gate";
 import type { VisualFrame } from "@/types";
 
 function toPairs(flat: number[]): Array<[number, number]> {
-    return Array.from({ length: flat.length / 2 }, (_, i) => [flat[2 * i] ?? 0, flat[2 * i + 1] ?? 0]);
+    return Array.from({ length: flat.length / 2 }, (_, i) => [
+        flat[2 * i] ?? 0,
+        flat[2 * i + 1] ?? 0,
+    ]);
 }
 
 function checkFrames(frames: VisualFrame[]): void {
-    expect(frames.length).toBe(4);
+    expect(frames.length).toBe(5);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -31,13 +34,20 @@ function checkFrames(frames: VisualFrame[]): void {
 type Matrix = number[][];
 
 function multiply(a: Matrix, b: Matrix): Matrix {
-    return a.map((row) => b[0]!.map((_, col) => row.reduce((sum, value, k) => sum + value * (b[k]![col] ?? 0), 0)));
+    return a.map((row) =>
+        b[0]!.map((_, col) => row.reduce((sum, value, k) => sum + value * (b[k]![col] ?? 0), 0)),
+    );
 }
 
 describe("ControlledZGate", () => {
     it("negates only the |11> amplitude for each basis state", () => {
         for (let index = 0; index < 4; index += 1) {
-            const amplitudes: Array<[number, number]> = [[0, 0], [0, 0], [0, 0], [0, 0]];
+            const amplitudes: Array<[number, number]> = [
+                [0, 0],
+                [0, 0],
+                [0, 0],
+                [0, 0],
+            ];
             amplitudes[index] = [1, 0];
             const frames = [...mod.run({ amplitudes })];
             checkFrames(frames);
@@ -53,8 +63,14 @@ describe("ControlledZGate", () => {
 
     it("matches the Hadamard-conjugated CNOT matrix computed independently", () => {
         const s = Math.SQRT1_2;
-        const h = [[s, s], [s, -s]];
-        const identity2 = [[1, 0], [0, 1]];
+        const h = [
+            [s, s],
+            [s, -s],
+        ];
+        const identity2 = [
+            [1, 0],
+            [0, 1],
+        ];
         const kron = (a: Matrix, b: Matrix): Matrix => {
             const result: Matrix = [];
             for (const ar of a) {
@@ -74,7 +90,12 @@ describe("ControlledZGate", () => {
             [0, 0, 1, 0],
         ];
         const decomposition = multiply(hadamardTarget, multiply(cnot, hadamardTarget));
-        const expected = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, -1]];
+        const expected = [
+            [1, 0, 0, 0],
+            [0, 1, 0, 0],
+            [0, 0, 1, 0],
+            [0, 0, 0, -1],
+        ];
         for (let row = 0; row < 4; row += 1) {
             for (let col = 0; col < 4; col += 1) {
                 expect(decomposition[row]?.[col]).toBeCloseTo(expected[row]?.[col] ?? 0, 12);
@@ -83,10 +104,17 @@ describe("ControlledZGate", () => {
     });
 
     it("preserves probabilities and is self-inverse", () => {
-        const amplitudes: Array<[number, number]> = [[0.5, 0], [0.5, 0], [0.5, 0], [0.5, 0]];
+        const amplitudes: Array<[number, number]> = [
+            [0.5, 0],
+            [0.5, 0],
+            [0.5, 0],
+            [0.5, 0],
+        ];
         const frames = [...mod.run({ amplitudes })];
         checkFrames(frames);
-        const before = toPairs(frames[0]?.meta["amplitudes"] as number[]).map((z) => z[0] ** 2 + z[1] ** 2);
+        const before = toPairs(frames[0]?.meta["amplitudes"] as number[]).map(
+            (z) => z[0] ** 2 + z[1] ** 2,
+        );
         const after = frames[frames.length - 1]?.meta["probabilities"] as number[];
         for (let i = 0; i < 4; i += 1) expect(after[i]).toBeCloseTo(before?.[i] ?? 0, 12);
         expect(frames[frames.length - 1]?.meta["selfInverse"]).toBe(true);
@@ -96,7 +124,7 @@ describe("ControlledZGate", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(4);
+        expect(count).toBe(5);
         expect(generator.next().done).toBe(true);
     });
 });

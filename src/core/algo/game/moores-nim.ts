@@ -85,6 +85,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { piles, k, sums },
     };
     step += 1;
+    if (!losing) {
+        yield {
+            stepNumber: step,
+            entities: pileCells(piles),
+            edges: [],
+            description: `Digit sums [${sums.join(", ")}] are not all zero mod ${mod}, so the position is not a P-position.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { piles, k, sums, losing: false },
+        };
+        step += 1;
+    }
     // ponytail: brute-force winning move; closed-form bit rule when input grows.
     let move: number[] | null = null;
     if (!losing) {
@@ -157,7 +169,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             .map((t, i) => (t > 0 ? `${t} from pile ${i + 1}` : ""))
             .filter(Boolean)
             .join(", ")} -> [${(move as number[]).join(", ")}].`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { piles: [...piles], k, sums, after: move, winning: true },
     };
@@ -167,7 +179,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: pileCells(move),
         edges: [],
         description: `Result piles [${move.join(", ")}] have digit sums [${bitSums(move, mod).join(", ")}] – a P-position.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { piles: [...move], k, sums: bitSums(move, mod), winning: true },
     };
@@ -177,33 +189,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: pileCells(move),
         edges: [],
         description: `First player wins Moore's Nim_${k} [${piles.join(", ")}] by moving to [${move.join(", ")}].`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { piles: [...move], k, from: [...piles], winning: true },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Moore's Nim_k allows a move to touch at most k piles. The xor rule of ordinary Nim is replaced by a modulo rule: a position is losing exactly when every binary digit column sums to a multiple of k+1 across all piles.",
-        "invariants": [
+        intuition:
+            "Moore's Nim_k allows a move to touch at most k piles. The xor rule of ordinary Nim is replaced by a modulo rule: a position is losing exactly when every binary digit column sums to a multiple of k+1 across all piles.",
+        invariants: [
             "A move changes at most k pile sizes.",
             "A position is a P-position when all binary digit sums are zero modulo k+1.",
-            "A winning move leaves every digit sum a multiple of k+1."
+            "A winning move leaves every digit sum a multiple of k+1.",
         ],
-        "correctness": "Reducing at most k piles can be analyzed column by column using mod k+1 arithmetic, generalizing the mod 2 xor argument of Nim. The zero-sum condition characterizes positions from which no move can return to the same class, and any nonzero column sum admits a reduction of at most k piles that restores all sums to zero, so the classification is correct.",
-        "complexityRationale": "The demo brute-forces reductions on tiny piles, exploring up to O(m^p) combinations for pile magnitude m and p piles, using O(p) space for the pile vector.",
-        "uses": [
+        correctness:
+            "Reducing at most k piles can be analyzed column by column using mod k+1 arithmetic, generalizing the mod 2 xor argument of Nim. The zero-sum condition characterizes positions from which no move can return to the same class, and any nonzero column sum admits a reduction of at most k piles that restores all sums to zero, so the classification is correct.",
+        complexityRationale:
+            "The demo brute-forces reductions on tiny piles, exploring up to O(m^p) combinations for pile magnitude m and p piles, using O(p) space for the pile vector.",
+        uses: [
             "A generalization of Nim for teaching modular invariants",
             "Studying Moore's nimbers and their difference from Sprague-Grundy values",
-            "A small exhaustive-search verification example"
+            "A small exhaustive-search verification example",
         ],
-        "references": [
+        references: [
             "Moore, A Generalization of the Game Called Nim (1910)",
-            "Berlekamp, Conway, and Guy, Winning Ways for Your Mathematical Plays"
+            "Berlekamp, Conway, and Guy, Winning Ways for Your Mathematical Plays",
         ],
-        "workedExample": "Piles [3,4,5] with k=2 have digit sums that are not all zero modulo 3, so the position is winning. Reducing piles 4 and 5 to 3 leaves [3,3,3]; each binary column now sums to three, which is zero modulo 3, handing the opponent a P-position."
+        workedExample:
+            "Piles [3,4,5] with k=2 have digit sums that are not all zero modulo 3, so the position is winning. Reducing piles 4 and 5 to 3 leaves [3,3,3]; each binary column now sums to three, which is zero modulo 3, handing the opponent a P-position.",
     },
     id: "moores-nim",
     name: "Moore's Nim",
@@ -213,10 +228,9 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "start from piles [p0, p1, p2] with limit k piles per move",
-        "compute binary digit sums of all piles modulo (k+1)",
+        "start from piles [p0, p1, p2] with limit k piles per move and compute binary digit sums mod (k+1)",
         "if every digit sum is 0: losing P-position to move",
-        "else search takes on at most k piles zeroing every digit sum",
+        "else search a take on at most k piles that zeroes every digit sum",
         "play the verified take and show resulting piles with sums 0",
         "winner is first player except from zero-sum piles where second wins",
     ],

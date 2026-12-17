@@ -126,7 +126,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: "A Hadamard gate on qubit 0 creates a superposition before the swap.",
             codeLineNumber: 1,
             layout: "array",
-            meta: { amplitudes: [...state], probabilities: state.map((a) => a * a), swapped: false },
+            meta: {
+                amplitudes: [...state],
+                probabilities: state.map((a) => a * a),
+                swapped: false,
+            },
         };
     }
 
@@ -135,8 +139,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: stepOffset,
         entities: makeBars(state, changed, false),
         edges: [],
-        description: "The basis states with different bits at the two qubits have their amplitudes exchanged.",
-        codeLineNumber: 2,
+        description:
+            "The basis states with different bits at the two qubits have their amplitudes exchanged.",
+        codeLineNumber: 1,
         layout: "array",
         meta: { amplitudes: [...state], probabilities: state.map((a) => a * a), swapped: false },
     };
@@ -146,24 +151,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: stepOffset + 1,
         entities: makeBars(swapped, changed, false),
         edges: [],
-        description: "SWAP exchanges those amplitudes and leaves the matching-bit states unchanged.",
-        codeLineNumber: 3,
+        description:
+            "SWAP exchanges those amplitudes and leaves the matching-bit states unchanged.",
+        codeLineNumber: 2,
         layout: "array",
         meta: { amplitudes: [...swapped], probabilities: swapped.map((a) => a * a), swapped: true },
     };
 
     yield {
         stepNumber: stepOffset + 2,
+        entities: makeBars(swapped, new Set(), false),
+        edges: [],
+        description: `Resulting amplitudes ${swapped.map((a) => a.toFixed(3)).join("/")} with probabilities ${swapped.map((a) => (a * a).toFixed(3)).join("/")}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { amplitudes: [...swapped], probabilities: swapped.map((a) => a * a), swapped: true },
+    };
+
+    yield {
+        stepNumber: stepOffset + 3,
         entities: makeBars(swapped, new Set(), true),
         edges: [],
-        description: "Applying SWAP twice would restore the original state; the gate is its own inverse.",
+        description:
+            "Applying SWAP twice would restore the original state; the gate is its own inverse.",
         codeLineNumber: 4,
         layout: "array",
         meta: {
             amplitudes: [...swapped],
             probabilities: swapped.map((a) => a * a),
             swapped: true,
-            doubleSwapReturnsToStart: JSON.stringify(applySwap(swapped, qubitA, qubitB)) === JSON.stringify(state),
+            doubleSwapReturnsToStart:
+                JSON.stringify(applySwap(swapped, qubitA, qubitB)) === JSON.stringify(state),
             start: start,
         },
     };
@@ -203,11 +221,9 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "initialize the state vector from the input basis state",
-        "optionally apply a Hadamard gate to the first qubit",
+        "initialize the state vector from the input basis state, optionally after a Hadamard on qubit 0",
         "identify basis states whose two target bits differ",
-        "send each amplitude to the state with those bits flipped",
-        "leave the amplitudes of matching-bit states in place",
+        "send each amplitude to the state with those bits flipped, leaving matching-bit states in place",
         "report the resulting amplitudes and probabilities",
         "done: verify that applying SWAP twice is the identity",
     ],

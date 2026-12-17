@@ -105,7 +105,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description,
             codeLineNumber,
             layout: "graph",
-            meta: { flow: Math.max(0, excess[sink] ?? 0), vertices: n, edges: edgeList.length, ...extra },
+            meta: {
+                flow: Math.max(0, excess[sink] ?? 0),
+                vertices: n,
+                edges: edgeList.length,
+                ...extra,
+            },
         });
     };
 
@@ -196,7 +201,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     u,
                     original,
                     `Pushed ${amount} from ${vertices[u]} to ${vertices[arc.to]} along an admissible arc.`,
-                    3,
+                    2,
                     { pushes, relabels, gaps },
                 );
                 pushed = true;
@@ -214,8 +219,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             }
             const oldHeight = height[u] ?? 0;
-            const newHeight =
-                minNeighborHeight === Infinity ? 2 * n : minNeighborHeight + 1;
+            const newHeight = minNeighborHeight === Infinity ? 2 * n : minNeighborHeight + 1;
             height[u] = newHeight;
             currentArc[u] = 0;
             relabels += 1;
@@ -227,7 +231,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 u,
                 -1,
                 `No admissible arc from ${vertices[u]}: relabeled ${oldHeight} to ${newHeight}.`,
-                4,
+                3,
                 { pushes, relabels, gaps },
             );
 
@@ -239,13 +243,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
                 counts = recount();
                 gaps += 1;
-                emit(
-                    -1,
-                    -1,
-                    `Gap at height ${oldHeight}: raised all higher labels to ${n}.`,
-                    5,
-                    { pushes, relabels, gaps },
-                );
+                emit(-1, -1, `Gap at height ${oldHeight}: raised all higher labels to ${n}.`, 3, {
+                    pushes,
+                    relabels,
+                    gaps,
+                });
             }
         }
         return (excess[u] ?? 0) === 0;
@@ -268,7 +270,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const maxFlow = Math.max(0, excess[sink] ?? 0);
-    emit(-1, -1, `Maximum flow from ${sourceLabel} to ${sinkLabel} is ${maxFlow}.`, 6, {
+    emit(-1, -1, `Maximum flow from ${sourceLabel} to ${sinkLabel} is ${maxFlow}.`, 4, {
         maxFlow,
         pushes,
         relabels,
@@ -325,11 +327,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize heights with the source at vertex count",
         "saturate every arc leaving the source into a preflow",
-        "while an active vertex has positive excess",
-        "choose the active vertex with the largest height",
-        "push along an arc to a neighbor one level lower",
-        "if no admissible arc exists, relabel above the lowest neighbor",
-        "if a height level empties, raise all labels above it",
+        "while an active vertex has excess, choose the largest height and push downhill",
+        "if no admissible arc exists, relabel; if a level empties, raise all labels above it",
         "when excess is drained, report the sink's received flow",
     ],
 };

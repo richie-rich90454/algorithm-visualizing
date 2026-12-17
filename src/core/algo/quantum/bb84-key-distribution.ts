@@ -98,9 +98,13 @@ function makeCells(
 
 /** The BB84 generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { rounds?: number; seed?: number; eavesdropper?: boolean; sampleFraction?: number } | null
-    ) ?? {};
+    const task =
+        (input as {
+            rounds?: number;
+            seed?: number;
+            eavesdropper?: boolean;
+            sampleFraction?: number;
+        } | null) ?? {};
     const rounds = Math.min(64, Math.max(1, Math.floor(Number(task.rounds ?? 12)) || 12));
     const seed = Math.floor(Number(task.seed ?? 7)) || 7;
     const eavesdropper = task.eavesdropper === true;
@@ -135,9 +139,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             kept.push(i);
         }
     }
-    const sampleCount = kept.length > 0
-        ? Math.min(kept.length, Math.max(1, Math.floor(kept.length * sampleFraction)))
-        : 0;
+    const sampleCount =
+        kept.length > 0
+            ? Math.min(kept.length, Math.max(1, Math.floor(kept.length * sampleFraction)))
+            : 0;
     const sampleIndices = kept.slice(0, sampleCount);
     const keyIndices = kept.slice(sampleCount);
 
@@ -160,7 +165,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `BB84 with ${rounds} rounds, seed ${seed}, eavesdropper ${eavesdropper ? "present" : "absent"}. Alice chooses random bits and bases.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 1, cols: rounds, rounds, seed, eavesdropper, aliceBits, aliceBases, bobBases, bobBits, key: "", keyLength: 0, errorRate: 0, keysMatch: true },
+        meta: {
+            rows: 1,
+            cols: rounds,
+            rounds,
+            seed,
+            eavesdropper,
+            aliceBits,
+            aliceBases,
+            bobBases,
+            bobBits,
+            key: "",
+            keyLength: 0,
+            errorRate: 0,
+            keysMatch: true,
+        },
     };
     step += 1;
 
@@ -179,9 +198,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(aliceBits, aliceBases, bobBases, bobBits, phases, i),
             edges: [],
             description: `Round ${i}: bases ${aliceBases[i] === 0 ? "rectilinear" : "diagonal"} at Alice and ${bobBases[i] === 0 ? "rectilinear" : "diagonal"} at Bob ${keptRound ? "match, bit kept" : "differ, bit discarded"}.`,
-            codeLineNumber: keptRound ? 3 : 2,
+            codeLineNumber: 1 + (i % 3),
             layout: "grid",
-            meta: { rows: 1, cols: rounds, rounds, seed, eavesdropper, aliceBits, aliceBases, bobBases, bobBits, key: "", keyLength: 0, errorRate: 0, keysMatch: true },
+            meta: {
+                rows: 1,
+                cols: rounds,
+                rounds,
+                seed,
+                eavesdropper,
+                aliceBits,
+                aliceBases,
+                bobBases,
+                bobBits,
+                key: "",
+                keyLength: 0,
+                errorRate: 0,
+                keysMatch: true,
+            },
         };
         step += 1;
     }
@@ -191,7 +224,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(aliceBits, aliceBases, bobBases, bobBits, phases, rounds - 1),
         edges: [],
         description: `Sifted ${kept.length} of ${rounds} rounds. Revealed ${sampleCount} sample bit(s) with error rate ${(errorRate * 100).toFixed(1)} percent. Final key has ${key.length} bit(s).`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: 1,
@@ -252,14 +285,11 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "for each round Alice picks a random bit and a random basis",
+        "for each round Alice picks a random bit and basis",
         "Alice encodes the bit and sends it to Bob",
         "Bob picks a random basis and measures the qubit",
         "publicly compare bases and keep only matching rounds",
-        "reveal a sample of kept bits to estimate the error rate",
-        "remove the revealed bits from the key",
-        "discard the key if the error rate is too high",
-        "done: report the shared sifted key and error rate",
+        "reveal a sample, discard high-error keys, and report the sifted key",
     ],
 };
 

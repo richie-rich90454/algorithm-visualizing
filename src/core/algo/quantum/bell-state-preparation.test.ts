@@ -7,7 +7,7 @@ import mod from "./bell-state-preparation";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[]): void {
-    expect(frames.length).toBe(3);
+    expect(frames.length).toBe(8);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -41,9 +41,7 @@ function reference(initial: string): number[] {
     const afterHadamard = h0.map((row) =>
         row.reduce((sum, entry, j) => sum + entry * input[j]!, 0),
     );
-    return cnot.map((row) =>
-        row.reduce((sum, entry, j) => sum + entry * afterHadamard[j]!, 0),
-    );
+    return cnot.map((row) => row.reduce((sum, entry, j) => sum + entry * afterHadamard[j]!, 0));
 }
 
 describe("BellStatePreparation", () => {
@@ -88,7 +86,7 @@ describe("BellStatePreparation", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(3);
+        expect(count).toBe(8);
         expect(generator.next().done).toBe(true);
     });
 });

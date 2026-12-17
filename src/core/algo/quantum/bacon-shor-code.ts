@@ -35,8 +35,16 @@ export interface Syndrome {
 
 /** Measure the Z row-pair parities and X column-pair parities of an error frame. */
 export function baconShorSyndrome(errors: PauliError[]): Syndrome {
-    const zRowFlips = [[false, false], [false, false], [false, false]];
-    const xColFlips = [[false, false], [false, false], [false, false]];
+    const zRowFlips = [
+        [false, false],
+        [false, false],
+        [false, false],
+    ];
+    const xColFlips = [
+        [false, false],
+        [false, false],
+        [false, false],
+    ];
     for (const error of errors) {
         const row = Math.floor(error.index / 3);
         const col = error.index % 3;
@@ -60,7 +68,8 @@ export function baconShorSyndrome(errors: PauliError[]): Syndrome {
             }
         }
     }
-    const decode = (flips: boolean[]) => flips[0] && flips[1] ? 1 : flips[0] ? 0 : flips[1] ? 2 : null;
+    const decode = (flips: boolean[]) =>
+        flips[0] && flips[1] ? 1 : flips[0] ? 0 : flips[1] ? 2 : null;
     const rows = zRowFlips.map((entry) => decode(entry as boolean[]));
     const cols = xColFlips.map((entry) => decode(entry as boolean[]));
     const xRows = rows.filter((value) => value !== null);
@@ -68,8 +77,8 @@ export function baconShorSyndrome(errors: PauliError[]): Syndrome {
     return {
         zRowFlips,
         xColFlips,
-        xRow: xRows.length === 1 ? xRows[0] as number : null,
-        zColumn: zCols.length === 1 ? zCols[0] as number : null,
+        xRow: xRows.length === 1 ? (xRows[0] as number) : null,
+        zColumn: zCols.length === 1 ? (zCols[0] as number) : null,
     };
 }
 
@@ -131,18 +140,25 @@ function makeCells(errors: PauliError[], syndrome: Syndrome, active: number): Vi
         y: 0,
         width: 0,
         height: 0,
-        metadata: { index, row: Math.floor(index / 3), col: index % 3, error: types.get(index) ?? "I" },
+        metadata: {
+            index,
+            row: Math.floor(index / 3),
+            col: index % 3,
+            error: types.get(index) ?? "I",
+        },
     }));
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { xError?: number; zError?: number } | null) ?? {};
-    const xIndex = typeof task.xError === "number" && task.xError >= 0 && task.xError < 9
-        ? Math.floor(task.xError)
-        : 5;
-    const zIndex = typeof task.zError === "number" && task.zError >= 0 && task.zError < 9
-        ? Math.floor(task.zError)
-        : 3;
+    const xIndex =
+        typeof task.xError === "number" && task.xError >= 0 && task.xError < 9
+            ? Math.floor(task.xError)
+            : 5;
+    const zIndex =
+        typeof task.zError === "number" && task.zError >= 0 && task.zError < 9
+            ? Math.floor(task.zError)
+            : 3;
     const errors: PauliError[] = [
         { type: "X", index: xIndex },
         { type: "Z", index: zIndex },
@@ -161,9 +177,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         codeLineNumber: 0,
         layout: "grid",
         meta: {
-            xError: xIndex, zError: zIndex,
-            zRowFlips: syndrome.zRowFlips.map((row) => [...row]), xColFlips: syndrome.xColFlips.map((col) => [...col]),
-            syndrome: syndromeMeta(syndrome), correction: errorsMeta(result.correction),
+            xError: xIndex,
+            zError: zIndex,
+            zRowFlips: syndrome.zRowFlips.map((row) => [...row]),
+            xColFlips: syndrome.xColFlips.map((col) => [...col]),
+            syndrome: syndromeMeta(syndrome),
+            correction: errorsMeta(result.correction),
         },
     };
     step += 1;
@@ -174,13 +193,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(errors, syndrome, active),
             edges: [],
-            description: `Z-type row-pair checks for row ${row}: ${(syndrome.zRowFlips[row] as boolean[]).map((v) => v ? 1 : 0).join(" ")}.`,
-            codeLineNumber: 2,
+            description: `Z-type row-pair checks for row ${row}: ${(syndrome.zRowFlips[row] as boolean[]).map((v) => (v ? 1 : 0)).join(" ")}.`,
+            codeLineNumber: 1,
             layout: "grid",
             meta: {
-                xError: xIndex, zError: zIndex, activeRow: row,
-                zRowFlips: syndrome.zRowFlips.map((row) => [...row]), xColFlips: syndrome.xColFlips.map((col) => [...col]),
-                syndrome: syndromeMeta(syndrome), correction: errorsMeta(result.correction),
+                xError: xIndex,
+                zError: zIndex,
+                activeRow: row,
+                zRowFlips: syndrome.zRowFlips.map((row) => [...row]),
+                xColFlips: syndrome.xColFlips.map((col) => [...col]),
+                syndrome: syndromeMeta(syndrome),
+                correction: errorsMeta(result.correction),
             },
         };
         step += 1;
@@ -192,13 +215,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(errors, syndrome, active),
             edges: [],
-            description: `X-type column-pair checks for column ${col}: ${(syndrome.xColFlips[col] as boolean[]).map((v) => v ? 1 : 0).join(" ")}.`,
-            codeLineNumber: 3,
+            description: `X-type column-pair checks for column ${col}: ${(syndrome.xColFlips[col] as boolean[]).map((v) => (v ? 1 : 0)).join(" ")}.`,
+            codeLineNumber: col === 2 ? 3 : 2,
             layout: "grid",
             meta: {
-                xError: xIndex, zError: zIndex, activeCol: col,
-                zRowFlips: syndrome.zRowFlips.map((row) => [...row]), xColFlips: syndrome.xColFlips.map((col) => [...col]),
-                syndrome: syndromeMeta(syndrome), correction: errorsMeta(result.correction),
+                xError: xIndex,
+                zError: zIndex,
+                activeCol: col,
+                zRowFlips: syndrome.zRowFlips.map((row) => [...row]),
+                xColFlips: syndrome.xColFlips.map((col) => [...col]),
+                syndrome: syndromeMeta(syndrome),
+                correction: errorsMeta(result.correction),
             },
         };
         step += 1;
@@ -209,13 +236,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(result.cleared ? [] : errors, syndrome, -1),
         edges: [],
         description: `Decoded X row ${syndrome.xRow} (true ${trueXRow}) and Z column ${syndrome.zColumn} (true ${trueZColumn}); syndrome cleared: ${result.cleared}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
-            xError: xIndex, zError: zIndex,
-            trueXRow, trueZColumn,
-            syndrome: syndromeMeta(syndrome), correction: errorsMeta(result.correction), residual: syndromeMeta(result.residual),
-            cleared: result.cleared, logicalPreserved: result.logicalPreserved,
+            xError: xIndex,
+            zError: zIndex,
+            trueXRow,
+            trueZColumn,
+            syndrome: syndromeMeta(syndrome),
+            correction: errorsMeta(result.correction),
+            residual: syndromeMeta(result.residual),
+            cleared: result.cleared,
+            logicalPreserved: result.logicalPreserved,
         },
     };
 }
@@ -253,14 +285,11 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "place the nine qubits in a three by three grid",
-        "inject one X error and one Z error",
+        "place the nine qubits in a three by three grid and inject one X and one Z error",
         "measure horizontal Z parity pairs in every row",
         "measure vertical X parity pairs in every column",
-        "decode the X row and the Z column from the parity patterns",
-        "apply X in the decoded row and Z in the decoded column",
-        "recompute the syndrome to confirm it is cleared",
-        "done: report the decoded positions and logical status",
+        "decode the X row and the Z column and apply the corrections",
+        "recompute the syndrome and report the logical status",
     ],
 };
 

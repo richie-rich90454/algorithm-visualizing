@@ -22,7 +22,8 @@ function lcg(seed: number): () => number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { sims?: number; c?: number; seed?: number } | null) ?? {};
-    const sims = typeof task.sims === "number" ? Math.max(2, Math.min(24, Math.floor(task.sims))) : 12;
+    const sims =
+        typeof task.sims === "number" ? Math.max(2, Math.min(24, Math.floor(task.sims))) : 12;
     const c = typeof task.c === "number" && Number.isFinite(task.c) ? task.c : 1.5;
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 7;
     const rand = lcg(seed);
@@ -48,13 +49,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
         ...names.map((nm, i) => {
             const q = visits[i] === 0 ? 0 : (sums[i] ?? 0) / (visits[i] ?? 1);
-            const score = q + c * (priors[i] ?? 0) * Math.sqrt(parentN) / (1 + (visits[i] ?? 0));
+            const score = q + (c * (priors[i] ?? 0) * Math.sqrt(parentN)) / (1 + (visits[i] ?? 0));
             return {
                 id: `move-${nm}`,
                 type: "node" as const,
                 label: `${nm} P=${priors[i]} N=${visits[i]} Q=${q.toFixed(2)}`,
                 value: q,
-                state: (i === hot ? "comparing" : (visits[i] ?? 0) > 0 ? "highlight" : "idle") as EntityState,
+                state: (i === hot
+                    ? "comparing"
+                    : (visits[i] ?? 0) > 0
+                      ? "highlight"
+                      : "idle") as EntityState,
                 x: 0,
                 y: 0,
                 width: 0,
@@ -87,7 +92,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let s = 0; s < sims; s += 1) {
         const q = visits.map((v, i) => (v === 0 ? 0 : (sums[i] ?? 0) / v));
-        const scores = visits.map((v, i) => (q[i] ?? 0) + c * (priors[i] ?? 0) * Math.sqrt(parentN) / (1 + v));
+        const scores = visits.map(
+            (v, i) => (q[i] ?? 0) + (c * (priors[i] ?? 0) * Math.sqrt(parentN)) / (1 + v),
+        );
         let chosen = 0;
         for (let i = 1; i < scores.length; i += 1) {
             if ((scores[i] ?? 0) > (scores[chosen] ?? 0)) chosen = i;
@@ -100,31 +107,60 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         sums[chosen] = (sums[chosen] ?? 0) + value;
         parentN += 1;
 
-        if ((s + 1) % 3 === 0 || s === sims - 1) {
-            yield {
-                stepNumber: step,
-                entities: view(chosen),
-                edges,
-                description: `Simulation ${s + 1}/${sims}: PUCT selected ${names[chosen]} with score ${(scores[chosen] ?? 0).toFixed(3)}; backed up value ${value.toFixed(3)}.`,
-                codeLineNumber: 3,
-                layout: "tree",
-                meta: {
-                    simulation: s + 1,
-                    parentN,
-                    parentNBefore,
-                    n: [...visits],
-                    nBefore,
-                    q: [...q],
-                    p: [...priors],
-                    scores: [...scores],
-                    chosen,
-                    c,
-                    value,
-                },
-            };
-            step += 1;
-        }
+        yield {
+            stepNumber: step++,
+            entities: view(chosen),
+            edges,
+            description: `Simulation ${s + 1}/${sims}: PUCT scores computed; ${names[chosen]} leads with ${(scores[chosen] ?? 0).toFixed(3)}.`,
+            codeLineNumber: 1,
+            layout: "tree",
+            meta: {
+                simulation: s + 1,
+                parentN,
+                parentNBefore,
+                n: [...visits],
+                nBefore,
+                q: [...q],
+                p: [...priors],
+                scores: [...scores],
+                chosen,
+                c,
+                value,
+            },
+        };
+
+        yield {
+            stepNumber: step++,
+            entities: view(chosen),
+            edges,
+            description: `Evaluated ${names[chosen]} at ${value.toFixed(3)} and backed it up: N=${visits[chosen]}, sum=${(sums[chosen] ?? 0).toFixed(3)}.`,
+            codeLineNumber: 2,
+            layout: "tree",
+            meta: {
+                simulation: s + 1,
+                parentN,
+                parentNBefore,
+                n: [...visits],
+                nBefore,
+                q: [...q],
+                p: [...priors],
+                scores: [...scores],
+                chosen,
+                c,
+                value,
+            },
+        };
     }
+
+    yield {
+        stepNumber: step++,
+        entities: view(-1),
+        edges,
+        description: `The simulation budget of ${sims} is exhausted; ${parentN} backups were distributed over ${names.length} actions.`,
+        codeLineNumber: 3,
+        layout: "tree",
+        meta: { sims, n: [...visits], parentN },
+    };
 
     let best = 0;
     for (let i = 1; i < visits.length; i += 1) {
@@ -132,12 +168,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield {
         stepNumber: step,
-        entities: view(best).map((n) => (n.id === `move-${names[best]}` ? { ...n, state: "sorted" as EntityState } : n)),
+        entities: view(best).map((n) =>
+            n.id === `move-${names[best]}` ? { ...n, state: "sorted" as EntityState } : n,
+        ),
         edges,
         description: `Search complete: most-visited move ${names[best]} (${visits[best]}/${parentN}) is the recommended move.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "tree",
-        meta: { n: [...visits], visits: [...visits], best: names[best], winner: names[best], parentN, totalVisits: parentN, value: sums[best] === 0 ? 0 : (sums[best] ?? 0) / (visits[best] ?? 1) },
+        meta: {
+            n: [...visits],
+            visits: [...visits],
+            best: names[best],
+            winner: names[best],
+            parentN,
+            totalVisits: parentN,
+            value: sums[best] === 0 ? 0 : (sums[best] ?? 0) / (visits[best] ?? 1),
+        },
     };
 }
 
@@ -175,12 +221,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize per-action visit counts N and value sums to zero",
-        "for each simulation compute PUCT score for every action",
-        "select the action with the largest PUCT score",
-        "evaluate the selected action with the value oracle",
-        "increment its visit count and add the value to its sum",
+        "for each simulation compute PUCT for every action and select the largest",
+        "evaluate the selected action and back up the value into N and the sum",
         "repeat until the simulation budget is exhausted",
-        "recommend the most-visited action as the best move",
+        "done: recommend the most-visited action as the best move",
     ],
 };
 

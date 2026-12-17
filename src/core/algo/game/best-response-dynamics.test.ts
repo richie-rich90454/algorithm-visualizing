@@ -64,7 +64,7 @@ describe("BestResponseDynamics", () => {
             const finalProfile = last?.meta.profile as number[];
             expect(Boolean(last?.meta.equilibrium)).toBe(isNash(A, B, finalProfile[0] ?? 0, finalProfile[1] ?? 0));
 
-            for (const f of fs.slice(1, -1)) {
+            for (const f of fs.slice(1, -1).filter((frame) => frame.meta.from !== undefined)) {
                 const from = f.meta.from as number[];
                 const to = f.meta.to as number[];
                 const mover = Number(f.meta.mover);

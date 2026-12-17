@@ -49,7 +49,9 @@ function invert(matrix: number[][]): number[][] | null {
     for (let column = 0; column < n; column += 1) {
         let pivot = column;
         for (let row = column + 1; row < n; row += 1) {
-            if (Math.abs(augmented[row]?.[column] ?? 0) > Math.abs(augmented[pivot]?.[column] ?? 0)) {
+            if (
+                Math.abs(augmented[row]?.[column] ?? 0) > Math.abs(augmented[pivot]?.[column] ?? 0)
+            ) {
                 pivot = row;
             }
         }
@@ -129,12 +131,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const laplacian: number[][] = Array.from({ length: n }, () => new Array<number>(n).fill(0));
     for (const [u, v, w] of rawEdges) {
-        const a = index.get(u) ?? 0;
-        const b = index.get(v) ?? 0;
-        laplacian[a]![a] = (laplacian[a]?.[a] ?? 0) + w;
-        laplacian[b]![b] = (laplacian[b]?.[b] ?? 0) + w;
-        laplacian[a]![b] = (laplacian[a]?.[b] ?? 0) - w;
-        laplacian[b]![a] = (laplacian[b]?.[a] ?? 0) - w;
+        const a = index.get(u);
+        const b = index.get(v);
+        if (a === undefined || b === undefined) continue;
+        laplacian[a]![a] = (laplacian[a]![a] ?? 0) + w;
+        laplacian[b]![b] = (laplacian[b]![b] ?? 0) + w;
+        laplacian[a]![b] = (laplacian[a]![b] ?? 0) - w;
+        laplacian[b]![a] = (laplacian[b]![a] ?? 0) - w;
     }
 
     const reduced = laplacian.slice(1).map((row) => row.slice(1));
@@ -149,9 +152,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (a === b) {
             return 0;
         }
-        const aa = a === 0 ? 0 : inverse[a - 1]?.[a - 1] ?? 0;
-        const bb = b === 0 ? 0 : inverse[b - 1]?.[b - 1] ?? 0;
-        const ab = a === 0 || b === 0 ? 0 : inverse[a - 1]?.[b - 1] ?? 0;
+        const aa = a === 0 ? 0 : (inverse[a - 1]?.[a - 1] ?? 0);
+        const bb = b === 0 ? 0 : (inverse[b - 1]?.[b - 1] ?? 0);
+        const ab = a === 0 || b === 0 ? 0 : (inverse[a - 1]?.[b - 1] ?? 0);
         return Math.max(0, aa + bb - 2 * ab);
     });
 
@@ -224,7 +227,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         rawEdges.map(([, , w]) => String(w)),
     );
 
-    const leverageText = resistance.map((r, i) => `${(rawEdges[i]?.[2] ?? 0).toFixed(1)} R${r.toFixed(3)}`);
+    const leverageText = resistance.map(
+        (r, i) => `${(rawEdges[i]?.[2] ?? 0).toFixed(1)} R${r.toFixed(3)}`,
+    );
     yield frame(
         1,
         `Effective resistance of every edge from the grounded Laplacian pseudoinverse.`,
@@ -266,7 +271,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         `Rescaled each sampled edge by its sampling probability to keep expectation.`,
         sparsified.map((w, i) => ((counts[i] ?? 0) > 0 ? `w'=${w.toFixed(2)}` : "dropped")),
         { kept: counts.filter((count) => count > 0).length },
-        new Map(counts.map((count, i) => [i, count > 0 ? "sorted" : "unvisited"] as [number, EntityState])),
+        new Map(
+            counts.map(
+                (count, i) => [i, count > 0 ? "sorted" : "unvisited"] as [number, EntityState],
+            ),
+        ),
     );
 
     // Report the worst cut ratio as a built-in sanity check.
@@ -302,7 +311,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             cutMax: Number(cutMax.toFixed(4)),
             sparsifiedWeights: sparsified.map((w) => w.toFixed(4)).join(","),
         },
-        new Map(counts.map((count, i) => [i, count > 0 ? "sorted" : "unvisited"] as [number, EntityState])),
+        new Map(
+            counts.map(
+                (count, i) => [i, count > 0 ? "sorted" : "unvisited"] as [number, EntityState],
+            ),
+        ),
     );
 }
 

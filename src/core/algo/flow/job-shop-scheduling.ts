@@ -62,7 +62,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             [0, 2],
         ],
     ];
-    const machineCount = jobs.reduce((m, job) => Math.max(m, ...job.map(([machine]) => machine + 1)), 0);
+    const machineCount = jobs.reduce(
+        (m, job) => Math.max(m, ...job.map(([machine]) => machine + 1)),
+        0,
+    );
 
     const nextOp = jobs.map(() => 0);
     const jobReady = jobs.map(() => 0);
@@ -188,7 +191,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (makespan < best) {
                 best = makespan;
                 bestSchedule = schedule.map((entry) => ({ ...entry }));
-                yield frame(5, `Complete schedule with makespan ${makespan} - new best.`);
+                yield frame(2, `Complete schedule with makespan ${makespan} - new best.`);
                 step += 1;
             }
             return;
@@ -203,7 +206,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const [machine, duration] = entry;
             const start = Math.max(jobReady[job] ?? 0, machineReady[machine] ?? 0);
 
-            yield frame(1, `Branch on job ${job + 1}, operation ${op + 1} (machine ${machine + 1}).`);
+            yield frame(
+                1,
+                `Branch on job ${job + 1}, operation ${op + 1} (machine ${machine + 1}).`,
+            );
             step += 1;
 
             const placed: Placed = { job, op, machine, start, duration };
@@ -213,10 +219,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             jobReady[job] = start + duration;
             machineReady[machine] = start + duration;
 
-            yield frame(2, `Schedule J${job + 1}O${op + 1} on machine ${machine + 1} at time ${start}.`);
+            yield frame(
+                1,
+                `Schedule J${job + 1}O${op + 1} on machine ${machine + 1} at time ${start}.`,
+            );
             step += 1;
             yield frame(
-                3,
+                1,
                 `Machine ${machine + 1} and job ${job + 1} are ready at ${start + duration}.`,
             );
             step += 1;
@@ -225,7 +234,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (bound >= best) {
                 pruned += 1;
                 yield frame(
-                    4,
+                    1,
                     `Lower bound ${bound} cannot beat the best ${best} - prune this branch.`,
                 );
                 step += 1;
@@ -238,8 +247,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             nextOp[job] = op;
             const previous = schedule.reduce(
                 (ready, item) => {
-                    const machineEnd = item.machine === machine ? Math.max(ready.machine, item.start + item.duration) : ready.machine;
-                    const jobEnd = item.job === job ? Math.max(ready.job, item.start + item.duration) : ready.job;
+                    const machineEnd =
+                        item.machine === machine
+                            ? Math.max(ready.machine, item.start + item.duration)
+                            : ready.machine;
+                    const jobEnd =
+                        item.job === job
+                            ? Math.max(ready.job, item.start + item.duration)
+                            : ready.job;
                     return { machine: machineEnd, job: jobEnd };
                 },
                 { machine: 0, job: 0 },
@@ -247,7 +262,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             machineReady[machine] = previous.machine;
             jobReady[job] = previous.job;
             active = null;
-            yield frame(6, `Backtrack from J${job + 1}O${op + 1}.`);
+            yield frame(3, `Backtrack from J${job + 1}O${op + 1}.`);
             step += 1;
         }
     }
@@ -255,7 +270,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield* dfs();
 
     yield frame(
-        7,
+        4,
         `Optimal makespan ${best} after ${nodes} node(s) and ${pruned} prune(s).`,
         bestSchedule,
     );
@@ -281,7 +296,7 @@ const module: AlgorithmModule = {
             "Exact benchmarks for scheduling heuristics",
         ],
         references: [
-            "Giffler and Thompson, \"Algorithms for Solving Production-Scheduling Problems\", Operations Research 1960",
+            'Giffler and Thompson, "Algorithms for Solving Production-Scheduling Problems", Operations Research 1960',
             "Pinedo, Scheduling: Theory, Algorithms, and Systems, 2016",
         ],
         workedExample:
@@ -314,10 +329,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize machine and job ready times to zero",
-        "branch: pick a job whose next operation is ready",
-        "schedule that operation at max(machine ready, job ready)",
-        "update machine and job ready times",
-        "bound: prune when the partial makespan cannot beat the best",
+        "branch on a ready job: schedule at max(machine, job), update times, prune if bound",
         "when every operation is scheduled, record the makespan",
         "backtrack and try the next job choice",
         "done: return the schedule with the smallest makespan",

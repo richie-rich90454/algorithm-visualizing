@@ -29,23 +29,63 @@ const strategyOf = (r: Vec): Vec => {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { iterations?: number } | null) ?? {};
-    const iterations = typeof task.iterations === "number" ? Math.max(20, Math.min(1500, Math.floor(task.iterations))) : 300;
+    const iterations =
+        typeof task.iterations === "number"
+            ? Math.max(20, Math.min(1500, Math.floor(task.iterations)))
+            : 300;
     // Player 1 payoff, player 2 payoff for (first action, second action).
-    const u1: Vec[] = [[3, 1], [0, 2]];
-    const u2: Vec[] = [[-3, -1], [0, -2]];
+    const u1: Vec[] = [
+        [3, 1],
+        [0, 2],
+    ];
+    const u2: Vec[] = [
+        [-3, -1],
+        [0, -2],
+    ];
     const regrets: Record<InfoId, Vec> = { I1: [0, 0], I2a: [0, 0], I2b: [0, 0] };
     const cum: Record<InfoId, Vec> = { I1: [0, 0], I2a: [0, 0], I2b: [0, 0] };
 
     const base = (strategyI1: Vec, strategyA: Vec, strategyB: Vec): VisualEntity[] => {
-        const node = (id: string, label: string, parent: string | null, state: EntityState, value: number): VisualEntity => ({
-            id, type: "node" as const, label, value, state,
-            x: 0, y: 0, width: 0, height: 0,
+        const node = (
+            id: string,
+            label: string,
+            parent: string | null,
+            state: EntityState,
+            value: number,
+        ): VisualEntity => ({
+            id,
+            type: "node" as const,
+            label,
+            value,
+            state,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
             metadata: { parentId: parent ?? "root" },
         });
         return [
-            node("I1", `P1 ${strategyI1.map((x) => x.toFixed(2)).join("/")}`, null, "comparing", strategyI1[0]),
-            node("I2a", `P2a ${strategyA.map((x) => x.toFixed(2)).join("/")}`, "I1", "highlight", strategyA[0]),
-            node("I2b", `P2b ${strategyB.map((x) => x.toFixed(2)).join("/")}`, "I1", "highlight", strategyB[0]),
+            node(
+                "I1",
+                `P1 ${strategyI1.map((x) => x.toFixed(2)).join("/")}`,
+                null,
+                "comparing",
+                strategyI1[0],
+            ),
+            node(
+                "I2a",
+                `P2a ${strategyA.map((x) => x.toFixed(2)).join("/")}`,
+                "I1",
+                "highlight",
+                strategyA[0],
+            ),
+            node(
+                "I2b",
+                `P2b ${strategyB.map((x) => x.toFixed(2)).join("/")}`,
+                "I1",
+                "highlight",
+                strategyB[0],
+            ),
             node("t00", `(${u1[0]?.[0]},${u2[0]?.[0]})`, "I2a", "idle", u1[0]?.[0] ?? 0),
             node("t01", `(${u1[0]?.[1]},${u2[0]?.[1]})`, "I2a", "idle", u1[0]?.[1] ?? 0),
             node("t10", `(${u1[1]?.[0]},${u2[1]?.[0]})`, "I2b", "idle", u1[1]?.[0] ?? 0),
@@ -53,9 +93,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ];
     };
     const edges = [
-        ["I1", "I2a"], ["I1", "I2b"],
-        ["I2a", "t00"], ["I2a", "t01"], ["I2b", "t10"], ["I2b", "t11"],
-    ].map(([s, t]) => ({ id: `edge-${s}-${t}`, sourceId: s, targetId: t, label: "", state: "idle" as EntityState, directed: false }));
+        ["I1", "I2a"],
+        ["I1", "I2b"],
+        ["I2a", "t00"],
+        ["I2a", "t01"],
+        ["I2b", "t10"],
+        ["I2b", "t11"],
+    ].map(([s, t]) => ({
+        id: `edge-${s}-${t}`,
+        sourceId: s,
+        targetId: t,
+        label: "",
+        state: "idle" as EntityState,
+        directed: false,
+    }));
 
     const avg = (id: InfoId): Vec => {
         const total = cum[id][0] + cum[id][1];
@@ -64,12 +115,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let step = 0;
     yield {
-        stepNumber: step, entities: base([0.5, 0.5], [0.5, 0.5], [0.5, 0.5]), edges,
+        stepNumber: step,
+        entities: base([0.5, 0.5], [0.5, 0.5], [0.5, 0.5]),
+        edges,
         description: `Counterfactual regret minimization for ${iterations} iterations on a two-level game with three information sets.`,
-        codeLineNumber: 0, layout: "tree",
-        meta: { iterations, strategyI1: [0.5, 0.5], strategyI2a: [0.5, 0.5], strategyI2b: [0.5, 0.5], avgI1: [0.5, 0.5], avgI2a: [0.5, 0.5], avgI2b: [0.5, 0.5] },
+        codeLineNumber: 0,
+        layout: "tree",
+        meta: {
+            iterations,
+            strategyI1: [0.5, 0.5],
+            strategyI2a: [0.5, 0.5],
+            strategyI2b: [0.5, 0.5],
+            avgI1: [0.5, 0.5],
+            avgI2a: [0.5, 0.5],
+            avgI2b: [0.5, 0.5],
+        },
     };
     step += 1;
+
+    yield {
+        stepNumber: step++,
+        entities: base([0.5, 0.5], [0.5, 0.5], [0.5, 0.5]),
+        edges,
+        description: "Formed the first strategies from the all-zero regrets, which are uniform.",
+        codeLineNumber: 1,
+        layout: "tree",
+        meta: {
+            iterations,
+            strategyI1: [0.5, 0.5],
+            strategyI2a: [0.5, 0.5],
+            strategyI2b: [0.5, 0.5],
+            avgI1: [0.5, 0.5],
+            avgI2a: [0.5, 0.5],
+            avgI2b: [0.5, 0.5],
+        },
+    };
 
     for (let t = 1; t <= iterations; t += 1) {
         const s1 = strategyOf(regrets.I1);
@@ -104,24 +184,70 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         if (t % Math.max(1, Math.floor(iterations / 6)) === 0 || t === iterations) {
             yield {
-                stepNumber: step, entities: base(s1, s2a, s2b), edges,
-                description: `Iteration ${t}: current strategies P1 ${s1.map((x) => x.toFixed(2)).join("/")}, P2a ${s2a.map((x) => x.toFixed(2)).join("/")}, P2b ${s2b.map((x) => x.toFixed(2)).join("/")}.`,
-                codeLineNumber: 4, layout: "tree",
+                stepNumber: step++,
+                entities: base(s1, s2a, s2b),
+                edges,
+                description: `Iteration ${t}: updated regrets from the counterfactual gap at every set.`,
+                codeLineNumber: 2,
+                layout: "tree",
                 meta: {
-                    iteration: t, strategyI1: [...s1], strategyI2a: [...s2a], strategyI2b: [...s2b],
-                    avgI1: avg("I1"), avgI2a: avg("I2a"), avgI2b: avg("I2b"),
-                    regretI1: [...regrets.I1], regretI2a: [...regrets.I2a], regretI2b: [...regrets.I2b],
+                    iteration: t,
+                    strategyI1: [...s1],
+                    strategyI2a: [...s2a],
+                    strategyI2b: [...s2b],
+                    avgI1: avg("I1"),
+                    avgI2a: avg("I2a"),
+                    avgI2b: avg("I2b"),
+                    regretI1: [...regrets.I1],
+                    regretI2a: [...regrets.I2a],
+                    regretI2b: [...regrets.I2b],
                 },
             };
-            step += 1;
+            yield {
+                stepNumber: step++,
+                entities: base(s1, s2a, s2b),
+                edges,
+                description: `Iteration ${t}: accumulated the reach-weighted strategy P1 ${s1.map((x) => x.toFixed(2)).join("/")}, P2a ${s2a.map((x) => x.toFixed(2)).join("/")}, P2b ${s2b.map((x) => x.toFixed(2)).join("/")}.`,
+                codeLineNumber: 3,
+                layout: "tree",
+                meta: {
+                    iteration: t,
+                    strategyI1: [...s1],
+                    strategyI2a: [...s2a],
+                    strategyI2b: [...s2b],
+                    avgI1: avg("I1"),
+                    avgI2a: avg("I2a"),
+                    avgI2b: avg("I2b"),
+                    regretI1: [...regrets.I1],
+                    regretI2a: [...regrets.I2a],
+                    regretI2b: [...regrets.I2b],
+                },
+            };
         }
     }
 
     yield {
-        stepNumber: step, entities: base(avg("I1"), avg("I2a"), avg("I2b")).map((n) => n.id === "I1" ? { ...n, state: "sorted" as EntityState } : n), edges,
-        description: `Average strategies converged: P1 ${avg("I1").map((x) => x.toFixed(2)).join("/")}, P2a ${avg("I2a").map((x) => x.toFixed(2)).join("/")}, P2b ${avg("I2b").map((x) => x.toFixed(2)).join("/")}.`,
-        codeLineNumber: 6, layout: "tree",
-        meta: { avgI1: avg("I1"), avgI2a: avg("I2a"), avgI2b: avg("I2b"), iterations, converged: true },
+        stepNumber: step,
+        entities: base(avg("I1"), avg("I2a"), avg("I2b")).map((n) =>
+            n.id === "I1" ? { ...n, state: "sorted" as EntityState } : n,
+        ),
+        edges,
+        description: `Done: average strategies converged to P1 ${avg("I1")
+            .map((x) => x.toFixed(2))
+            .join("/")}, P2a ${avg("I2a")
+            .map((x) => x.toFixed(2))
+            .join("/")}, P2b ${avg("I2b")
+            .map((x) => x.toFixed(2))
+            .join("/")}.`,
+        codeLineNumber: 4,
+        layout: "tree",
+        meta: {
+            avgI1: avg("I1"),
+            avgI2a: avg("I2a"),
+            avgI2b: avg("I2b"),
+            iterations,
+            converged: true,
+        },
     };
 }
 
@@ -160,11 +286,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize regrets and cumulative strategies at each information set",
         "form a strategy from positive regrets at every set",
-        "compute counterfactual action utilities weighted by reach probability",
-        "update regrets by each action's gap to the mean payoff",
+        "compute counterfactual utilities and update regrets by the payoff gap",
         "accumulate the current strategy weighted by reach probability",
-        "repeat for the iteration budget",
-        "normalize cumulative strategies and report the equilibrium profile",
+        "done: normalize cumulative strategies and report the equilibrium profile",
     ],
 };
 

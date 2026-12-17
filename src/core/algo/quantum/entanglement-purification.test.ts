@@ -36,7 +36,8 @@ describe("Entanglement Purification", () => {
         const frames = [...mod.run({ fidelity: 0.8, rounds: 6, pairs: 1000 })];
         checkFrames(frames);
         let f = 0.8;
-        const history = frames.slice(1, -1);
+        const history = frames.filter((frame) => frame.description.startsWith("Halving"));
+        expect(history.length).toBeGreaterThan(0);
         for (const frame of history) {
             f = nextFidelity(f);
             expect(Number(frame.meta["fidelity"])).toBeCloseTo(f, 10);

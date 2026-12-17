@@ -112,11 +112,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         adjacency.get(u)?.push({ to: v, index });
     });
 
-    const lengths: number[] = edgeList.map(([, , capacity]) => delta / capacity);
+    const capOf = (index: number): number => Math.max(1e-9, edgeList[index]?.[2] ?? 0);
+    const lengths: number[] = edgeList.map((_, index) => delta / capOf(index));
     const loads: number[] = edgeList.map(() => 0);
     const paths: PathRecord[] = [];
     let step = 0;
-    let best = { value: 0, congestion: 0, scale: 0, phase: -1, loads: [...loads], paths: [] as PathRecord[] };
+    let best = {
+        value: 0,
+        congestion: 0,
+        scale: 0,
+        phase: -1,
+        loads: [...loads],
+        paths: [] as PathRecord[],
+    };
 
     const resetStates = (): void => {
         for (const node of nodes) node.state = "unvisited";
@@ -132,7 +140,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
     };
 
-    const snap = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => ({
+    const snap = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
@@ -237,8 +249,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step += 1;
 
             for (const index of pathEdges) {
-                const capacity = edgeList[index]![2];
-                lengths[index] = (lengths[index] as number) * (1 + (epsilon * commodity.demand) / capacity);
+                lengths[index] =
+                    (lengths[index] as number) * (1 + (epsilon * commodity.demand) / capOf(index));
             }
             yield snap(
                 `Lengths on the used edges grew by (1 + ε·flow/capacity), penalizing congestion.`,
@@ -250,7 +262,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         let congestion = 0;
         loads.forEach((load, index) => {
-            congestion = Math.max(congestion, load / edgeList[index]![2]);
+            congestion = Math.max(congestion, load / capOf(index));
         });
         const scale = congestion > 1 ? 1 / congestion : 1;
         const total = paths.reduce((sum, p) => sum + p.flow, 0) * scale;

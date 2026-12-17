@@ -24,7 +24,8 @@ type Pair = [number, number];
 
 function makeCells(values: number[], highlighted: Pair | null): VisualEntity[] {
     return values.map((value, index) => {
-        const isPair = highlighted !== null && (index === highlighted[0] || index === highlighted[1]);
+        const isPair =
+            highlighted !== null && (index === highlighted[0] || index === highlighted[1]);
         return {
             id: `cell-${index}`,
             type: "cell" as const,
@@ -63,7 +64,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(values, null),
             edges: [],
             description: "At least two inputs are needed to form a collision pair.",
-            codeLineNumber: 3,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { found: false, pairSpace: 0 },
         };
@@ -85,7 +86,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(values, null),
         edges: [],
         description: `Oracle marks ${marked} colliding pair(s) among ${pairSpace} possible pairs.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { pairSpace, marked, goodPairs: good },
     };
@@ -97,7 +98,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(values, null),
             edges: [],
             description: "No marked pair exists, so the function is injective on this table.",
-            codeLineNumber: 3,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { found: false, pairSpace, marked: 0 },
         };
@@ -105,7 +106,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const sinTheta = Math.sqrt(marked / pairSpace);
-    const iterations = Math.max(0, Math.floor((Math.PI / (4 * sinTheta)) - 0.5));
+    const iterations = Math.max(0, Math.floor(Math.PI / (4 * sinTheta) - 0.5));
     const angle = (2 * iterations + 1) * Math.asin(Math.min(1, sinTheta));
     const probability = Math.min(1, Math.sin(angle) ** 2);
     yield {
@@ -113,7 +114,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(values, null),
         edges: [],
         description: `Grover amplification uses ${iterations} iteration(s); success probability ${(probability * 100).toFixed(1)} percent.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "grid",
         meta: {
             iterations,
@@ -124,13 +125,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(values, null),
+        edges: [],
+        description: `After amplification the marked pair subspace carries ${(probability * 100).toFixed(1)} percent of the probability.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { marked, iterations, probability },
+    };
+    step += 1;
+
     const pair = good[0] as Pair;
     yield {
         stepNumber: step,
         entities: makeCells(values, pair),
         edges: [],
         description: `Measured inputs ${pair[0]} and ${pair[1]}, both mapping to output ${values[pair[0]]}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             found: true,
@@ -178,11 +190,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the function table with n inputs",
-        "enumerate every unordered pair of inputs",
-        "mark pairs whose two outputs are equal",
-        "if no pair is marked report that the function is injective",
+        "enumerate every unordered pair of inputs, marking equal-output pairs (none marked means injective)",
         "compute the Grover iteration count from the marked fraction",
-        "amplify the marked subspace with that many iterations",
+        "amplify the marked subspace",
         "measure and output a colliding pair",
     ],
 };

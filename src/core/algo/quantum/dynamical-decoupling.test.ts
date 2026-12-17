@@ -7,7 +7,7 @@ import mod from "./dynamical-decoupling";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[]): void {
-    expect(frames.length).toBe(7);
+    expect(frames.length).toBe(13);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -73,7 +73,7 @@ describe("DynamicalDecoupling", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(7);
+        expect(count).toBe(13);
         expect(generator.next().done).toBe(true);
     });
 });

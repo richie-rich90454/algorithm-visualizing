@@ -25,7 +25,11 @@ function makeBars(values: number[], chosen: number[], active: number): VisualEnt
         type: "bar" as const,
         label: `w${index}=${value}${chosen.includes(index) ? "*" : ""}`,
         value,
-        state: chosen.includes(index) ? ("sorted" as const) : (index === active ? ("active" as const) : ("idle" as const)),
+        state: chosen.includes(index)
+            ? ("sorted" as const)
+            : index === active
+              ? ("active" as const)
+              : ("idle" as const),
         x: 0,
         y: 0,
         width: 0,
@@ -75,7 +79,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(values, [], -1),
         edges: [],
         description: `The oracle marks ${marked} subset(s) out of ${space} whose weights sum to the target.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "array",
         meta: { space, marked, solutionMasks: solutions },
     };
@@ -87,7 +91,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(values, [], -1),
             edges: [],
             description: "No subset sums to the target; the oracle marks nothing.",
-            codeLineNumber: 6,
+            codeLineNumber: 1,
             layout: "array",
             meta: { found: false, space, marked: 0 },
         };
@@ -95,7 +99,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const sinTheta = Math.sqrt(marked / space);
-    const iterations = Math.max(0, Math.floor((Math.PI / (4 * sinTheta)) - 0.5));
+    const iterations = Math.max(0, Math.floor(Math.PI / (4 * sinTheta) - 0.5));
     const angle = (2 * iterations + 1) * Math.asin(Math.min(1, sinTheta));
     const probability = Math.min(1, Math.sin(angle) ** 2);
     yield {
@@ -103,9 +107,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(values, [], -1),
         edges: [],
         description: `Grover uses ${iterations} iteration(s) for success probability ${(probability * 100).toFixed(1)} percent.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "array",
         meta: { iterations, sinTheta, probability, idealQueries: Math.ceil(Math.sqrt(space)) },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(values, [], -1),
+        edges: [],
+        description: `After amplification the marked subsets carry ${(probability * 100).toFixed(1)} percent of the probability.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { marked, iterations, probability },
     };
     step += 1;
 
@@ -121,7 +136,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(values, chosen, -1),
         edges: [],
         description: `Measured subset with indices [${chosen.join(", ")}] summing to ${subsetSum(values, mask)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             found: true,
@@ -171,9 +186,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the weights and the target sum",
-        "enumerate every subset as a bit mask",
-        "mark masks whose selected weights add to the target",
-        "if none is marked report that no solution exists",
+        "enumerate every subset as a bit mask, marking masks whose weights add to the target (none marked means no solution)",
         "compute the Grover iteration count from the marked fraction",
         "amplify the marked subset states",
         "measure a marked subset and report its weights",

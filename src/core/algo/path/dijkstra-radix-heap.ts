@@ -58,13 +58,14 @@ class RadixHeap {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        graph?: WAdj;
-        vertices?: string[];
-        edges?: Array<[string, string, number]>;
-        start?: string;
-        target?: string;
-    } | null) ?? {};
+    const task =
+        (input as {
+            graph?: WAdj;
+            vertices?: string[];
+            edges?: Array<[string, string, number]>;
+            start?: string;
+            target?: string;
+        } | null) ?? {};
     const wadj: WAdj = {};
     let edgeList: Array<[string, string, number]>;
     if (task.graph) {
@@ -78,8 +79,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     } else {
         edgeList = task.edges ?? [
-            ["A", "B", 4], ["A", "C", 2], ["B", "C", 1], ["B", "D", 5],
-            ["C", "D", 8], ["C", "E", 10], ["D", "E", 2], ["D", "F", 6], ["E", "F", 3],
+            ["A", "B", 4],
+            ["A", "C", 2],
+            ["B", "C", 1],
+            ["B", "D", 5],
+            ["C", "D", 8],
+            ["C", "E", 10],
+            ["D", "E", 2],
+            ["D", "F", 6],
+            ["E", "F", 3],
         ];
         for (const [u, v, w] of edgeList) {
             if (!wadj[u]) wadj[u] = [];
@@ -89,13 +97,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
     const labels = task.vertices ?? Object.keys(wadj);
+    for (const adj of Object.values(wadj)) {
+        for (const row of adj) if (!(row[1] >= 0)) row[1] = 0;
+    }
     const start = task.start ?? "A";
     const target = task.target ?? "F";
     const nodes = makeGraphNodes(labels);
     const edges = makeWeightedEdges(
-        task.graph ?? Object.fromEntries(
-            labels.map((u) => [u, edgeList.filter(([a]) => a === u).map(([, v, w]) => [v, w] as [string, number])]),
-        ),
+        task.graph ??
+            Object.fromEntries(
+                labels.map((u) => [
+                    u,
+                    edgeList.filter(([a]) => a === u).map(([, v, w]) => [v, w] as [string, number]),
+                ]),
+            ),
     );
     const byLabel = new Map(nodes.map((n) => [n.label, n]));
     const dist = new Map<string, number>(labels.map((v) => [v, Infinity]));
@@ -108,7 +123,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const n of nodes) n.state = "unvisited";
         for (const e of edges) e.state = "idle";
     };
-    const snap = (description: string, codeLineNumber: number, meta: VisualFrame["meta"]): VisualFrame => ({
+    const snap = (
+        description: string,
+        codeLineNumber: number,
+        meta: VisualFrame["meta"],
+    ): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
@@ -228,8 +247,15 @@ const module: AlgorithmModule = {
     defaultInput: {
         vertices: ["A", "B", "C", "D", "E", "F"],
         edges: [
-            ["A", "B", 4], ["A", "C", 2], ["B", "C", 1], ["B", "D", 5],
-            ["C", "D", 8], ["C", "E", 10], ["D", "E", 2], ["D", "F", 6], ["E", "F", 3],
+            ["A", "B", 4],
+            ["A", "C", 2],
+            ["B", "C", 1],
+            ["B", "D", 5],
+            ["C", "D", 8],
+            ["C", "E", 10],
+            ["D", "E", 2],
+            ["D", "F", 6],
+            ["E", "F", 3],
         ],
         start: "A",
         target: "F",

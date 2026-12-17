@@ -45,12 +45,18 @@ function payoffFromBid(valuations: number[], bids: number[], bidder: number, bid
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { valuations?: number[]; bids?: number[] } | null) ?? {};
-    const valuations = Array.isArray(task.valuations) && task.valuations.length >= 2
-        ? task.valuations.map((v) => (typeof v === "number" && Number.isFinite(v) ? Math.max(0, v) : 0))
-        : [10, 10];
-    const bids = Array.isArray(task.bids) && task.bids.length === valuations.length
-        ? task.bids.map((b) => (typeof b === "number" && Number.isFinite(b) ? Math.max(0, b) : 0))
-        : [...valuations].map((v) => v * 0.7);
+    const valuations =
+        Array.isArray(task.valuations) && task.valuations.length >= 2
+            ? task.valuations.map((v) =>
+                  typeof v === "number" && Number.isFinite(v) ? Math.max(0, v) : 0,
+              )
+            : [10, 10];
+    const bids =
+        Array.isArray(task.bids) && task.bids.length === valuations.length
+            ? task.bids.map((b) =>
+                  typeof b === "number" && Number.isFinite(b) ? Math.max(0, b) : 0,
+              )
+            : [...valuations].map((v) => v * 0.7);
     const n = valuations.length;
     const result = outcomeOf(valuations, bids);
     const active = new Set<number>();
@@ -64,7 +70,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 label: `V${i}=${(valuations[i] ?? 0).toFixed(1)}`,
                 value: valuations[i] ?? 0,
                 state: (active.has(i) ? "comparing" : "idle") as EntityState,
-                x: 0, y: 0, width: 0, height: 0,
+                x: 0,
+                y: 0,
+                width: 0,
+                height: 0,
                 metadata: { kind: "valuation", bidder: i },
             });
             out.push({
@@ -72,9 +81,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 type: "bar",
                 label: `b${i}=${(bids[i] ?? 0).toFixed(1)} pay ${(result.payoffs[i] ?? 0).toFixed(1)}`,
                 value: bids[i] ?? 0,
-                state: (i === result.winner ? "sorted" : active.has(i) ? "comparing" : "idle") as EntityState,
-                x: 0, y: 0, width: 0, height: 0,
-                metadata: { kind: "bid", bidder: i, payment: bids[i] ?? 0, payoff: result.payoffs[i] ?? 0 },
+                state: (i === result.winner
+                    ? "sorted"
+                    : active.has(i)
+                      ? "comparing"
+                      : "idle") as EntityState,
+                x: 0,
+                y: 0,
+                width: 0,
+                height: 0,
+                metadata: {
+                    kind: "bid",
+                    bidder: i,
+                    payment: bids[i] ?? 0,
+                    payoff: result.payoffs[i] ?? 0,
+                },
             });
         }
         return out;
@@ -100,11 +121,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: bars(),
             edges: [],
             description: `Bidder ${i} pays the full bid ${(bids[i] ?? 0).toFixed(2)} and earns payoff ${(result.payoffs[i] ?? 0).toFixed(2)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: i === 0 ? 1 : 2,
             layout: "array",
             meta: {
-                bidder: i, payment: result.payments[i] ?? 0, payoff: result.payoffs[i] ?? 0,
-                winner: result.winner, revenue: result.revenue,
+                bidder: i,
+                payment: result.payments[i] ?? 0,
+                payoff: result.payoffs[i] ?? 0,
+                winner: result.winner,
+                revenue: result.revenue,
             },
         };
         step += 1;
@@ -127,7 +151,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(),
         edges: [],
         description: `Deviation scan for bidder 0: best bid ${bestBid.toFixed(1)} yields ${bestPayoff.toFixed(2)} versus ${currentPayoff.toFixed(2)} now, so no single pure bid dominates.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "array",
         meta: { bidder: 0, bestBid, bestPayoff, currentPayoff, winner: result.winner },
     };
@@ -138,11 +162,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(),
         edges: [],
         description: `Bidder ${result.winner} wins the prize; total payments ${result.revenue.toFixed(2)} equal the sum of all bids and payoffs sum to ${result.totalSurplus.toFixed(2)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
-            winner: result.winner, payments: [...result.payments], payoffs: [...result.payoffs],
-            revenue: result.revenue, totalSurplus: result.totalSurplus, valuations: [...valuations],
+            winner: result.winner,
+            payments: [...result.payments],
+            payoffs: [...result.payoffs],
+            revenue: result.revenue,
+            totalSurplus: result.totalSurplus,
+            valuations: [...valuations],
         },
     };
 }
@@ -182,9 +210,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read each bidder's private valuation and bid",
         "find the highest bid and award the prize to that bidder",
-        "charge every bidder the full amount of her bid",
-        "compute payoff as prize value minus bid for the winner",
-        "compute payoff as negative bid for every loser",
+        "charge every bidder the full bid and compute winner/loser payoffs",
         "scan alternative bids to show no pure bid dominates",
         "report the winner, revenue, and payoff vector",
     ],

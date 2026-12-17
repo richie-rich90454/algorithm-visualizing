@@ -62,7 +62,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const forwardArc = new Map<string, Arc>();
     const edgeOrder: string[] = [];
 
-    const addArc = (u: number, v: number, capacity: number, edgeId: string, group: "cap" | "inf"): void => {
+    const addArc = (
+        u: number,
+        v: number,
+        capacity: number,
+        edgeId: string,
+        group: "cap" | "inf",
+    ): void => {
         const forward: Arc = { to: v, cap: capacity, rev: graph[v]!.length, edgeId };
         const backward: Arc = { to: u, cap: 0, rev: graph[u]!.length, edgeId };
         graph[u]!.push(forward);
@@ -120,7 +126,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             if (phase === "cut" || phase === "done") {
                 for (let index2 = 0; index2 < hyperedges.length; index2 += 1) {
-                    if (cutLabels.includes(`e${index2}`) && (label === `e${index2}.in` || label === `e${index2}.out`)) {
+                    if (
+                        cutLabels.includes(`e${index2}`) &&
+                        (label === `e${index2}.in` || label === `e${index2}.out`)
+                    ) {
                         state = "error";
                     }
                 }
@@ -189,19 +198,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         `Hypergraph with ${vertexLabels.length} vertices and ${hyperedges.length} hyperedge(s); source ${source}, sink ${sink}.`,
     );
 
-    yield frame(1, `Created ${hyperedges.length * 2} auxiliary node(s), one in-node and one out-node per hyperedge.`);
+    yield frame(
+        1,
+        `Created ${hyperedges.length * 2} auxiliary node(s), one in-node and one out-node per hyperedge.`,
+    );
 
     for (let i = 0; i < hyperedges.length; i += 1) {
         visible.add(`cap-${i}`);
     }
-    yield frame(2, "Added the capacity arc from each in-node to its out-node, weighted by the hyperedge.");
+    yield frame(
+        2,
+        "Added the capacity arc from each in-node to its out-node, weighted by the hyperedge.",
+    );
 
     for (const id of edgeOrder) {
         if (edgeInfo.get(id)?.group === "inf") {
             visible.add(id);
         }
     }
-    yield frame(3, "Added infinite-capacity arcs between every hyperedge node pair and its vertices.");
+    yield frame(
+        3,
+        "Added infinite-capacity arcs between every hyperedge node pair and its vertices.",
+    );
 
     phase = "flow";
     const pointer = new Array<number>(nodeCount).fill(0);
@@ -240,7 +258,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return 0;
     };
 
-    while (bfs()) {
+    while (s !== t && bfs()) {
         pointer.fill(0);
         for (;;) {
             const path: Arc[] = [];
@@ -253,7 +271,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (const arc of path) {
                 currentPath.add(arc.edgeId);
             }
-            yield frame(4, `Augmented ${sent} unit(s) along an auxiliary path; max flow is now ${flow}.`);
+            yield frame(
+                4,
+                `Augmented ${sent} unit(s) along an auxiliary path; max flow is now ${flow}.`,
+            );
         }
     }
     currentPath.clear();
@@ -272,13 +293,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
     }
-    yield frame(5, `Source side S is reachable through residual arcs: ${labels.filter((_, i) => reachable[i]).join(", ")}.`);
+    yield frame(
+        5,
+        `Source side S is reachable through residual arcs: ${labels.filter((_, i) => reachable[i]).join(", ")}.`,
+    );
 
     phase = "cut";
     cutLabels = [];
     cutWeight = 0;
     hyperedges.forEach((edge, index) => {
-        const split = edge.vertices.some((v) => reachable[indexOf.get(v) ?? -1] === true) &&
+        const split =
+            edge.vertices.some((v) => reachable[indexOf.get(v) ?? -1] === true) &&
             edge.vertices.some((v) => reachable[indexOf.get(v) ?? -1] !== true);
         if (split) {
             cutLabels.push(`e${index}`);
@@ -292,7 +317,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
 
     phase = "done";
-    yield frame(7, `Done - minimum hyperedge cut has weight ${cutWeight}, equal to the maximum flow ${flow}.`);
+    yield frame(
+        7,
+        `Done - minimum hyperedge cut has weight ${cutWeight}, equal to the maximum flow ${flow}.`,
+    );
 }
 
 const module: AlgorithmModule = {
