@@ -144,7 +144,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             return { ok: false, proof: [] };
         }
         const proof: string[] = [id];
-        let ok = children.length > 0;
+        let ok = true;
         for (const c of children) {
             const r = yield* solve(c);
             if (r.ok) proof.push(...r.proof);

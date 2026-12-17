@@ -88,8 +88,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const top = stack[stack.length - 1] as { v: string; next: number[] };
         if (top.next.length === 0) {
             stack.pop();
-            const prev = stack.length > 0 ? (stack[stack.length - 1] as { v: string }).v : null;
-            if (prev !== null) assign.delete(top.v);
+            assign.delete(top.v);
             backtracks += 1;
             yield {
                 stepNumber: step,
@@ -165,7 +164,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(assign),
         edges: [],
-        description: "No solution exists for these domains.",
+        description:
+            stack.length === 0
+                ? "No solution exists for these domains."
+                : "Search stopped after the step cap – result undecided.",
         codeLineNumber: 4,
         layout: "grid",
         meta: { backtracks },

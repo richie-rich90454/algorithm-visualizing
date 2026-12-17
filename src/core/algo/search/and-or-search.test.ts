@@ -117,4 +117,10 @@ describe("AND/OR Search", () => {
             );
         }
     });
+
+    it("treats an AND node with no subgoals as solved (empty conjunction)", () => {
+        const frames = [...mod.run({ root: "r", nodes: [{ id: "r", op: "AND", children: [] }] })];
+        const last = frames[frames.length - 1];
+        expect(last?.meta["solved"]).toBe(true);
+    });
 });

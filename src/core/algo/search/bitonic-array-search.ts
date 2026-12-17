@@ -121,7 +121,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const [s, e] of [...asc, ...desc]) {
         let l = s;
         let h = e;
-        const rising = s === 0;
+        const rising = e <= peak;
         while (l <= h && step < 12) {
             const mid = Math.floor((l + h) / 2);
             const v = arr[mid];

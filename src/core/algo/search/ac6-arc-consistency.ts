@@ -187,7 +187,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (!set) continue;
                 let stillValid = false;
                 for (const candidate of set) {
-                    if (!removedSet.has(candidate)) {
+                    if ((domains.get(xi) ?? []).includes(candidate)) {
                         stillValid = true;
                         break;
                     }

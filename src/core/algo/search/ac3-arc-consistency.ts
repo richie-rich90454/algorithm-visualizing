@@ -93,7 +93,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         return;
     }
-    while (queue.length > 0 && step < 12) {
+    while (queue.length > 0) {
         const [xi, xj] = queue.shift() as [string, string];
         const di = domains.get(xi) as number[];
         const dj = domains.get(xj) as number[];
@@ -198,7 +198,7 @@ const module: AlgorithmModule = {
             "Russell and Norvig, Artificial Intelligence: A Modern Approach, Chapter 6",
         ],
         workedExample:
-            "With domains X {1,2}, Y {1}, Z {1,2} and constraints X != Y and Y < Z, revising Z against Y deletes 1 from Z because Y is fixed at 1; X keeps 2 only. The reduced domains guide the search.",
+            "With domains X {1,2}, Y {1}, Z {1,2} and constraints X != Y and Y != Z, revising X against Y deletes 1 from X because Y is fixed at 1; revising Z against Y likewise deletes 1 from Z. The reduced domains guide the search.",
     },
     id: "ac3-arc-consistency",
     name: "AC-3 Arc Consistency",

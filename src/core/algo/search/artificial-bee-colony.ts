@@ -228,6 +228,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const fresh = Math.floor(rand() * SIZE);
                 sources[bee] = fresh;
                 trials[bee] = 0;
+                if (objective(fresh) < objective(best)) {
+                    best = fresh;
+                }
                 yield emit(
                     fresh,
                     `Scout bee ${bee} replaces it with a random source x=${fresh}.`,

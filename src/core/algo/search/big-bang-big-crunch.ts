@@ -184,7 +184,7 @@ const module: AlgorithmModule = {
         invariants: [
             "Every point stays inside [0, 10] after clamping.",
             "The radius is strictly decreasing across cycles.",
-            "The best objective reported never increases.",
+            "The center is a convex combination of the points, so it lies within their span.",
         ],
         correctness:
             "BBBC is a stochastic metaheuristic without an optimality guarantee. The center is a convex combination of the points, so it always lies inside their span, and every re-scattered point is clamped back into the feasible interval. As the radius tends to zero the population collapses onto the center, so the method terminates at a single point whose quality depends on where the center drifted.",

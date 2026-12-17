@@ -222,16 +222,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         queryIndex += 1;
     }
 
+    const undecided = activeCount() > 1;
     const survivor = lies.findIndex((count) => count <= 1);
-    const found = survivor >= 0 && arr[survivor] === target;
+    const found = !undecided && survivor >= 0 && arr[survivor] === target;
 
     yield frame(
-        survivor >= 0 ? new Map<number, EntityState>([[survivor, "sorted"]]) : new Map(),
-        found
-            ? `Found ${target} at index ${survivor} after ${comparisons} comparisons.`
-            : `${target} is not in the array after ${comparisons} comparisons.`,
+        !undecided && survivor >= 0
+            ? new Map<number, EntityState>([[survivor, "sorted"]])
+            : new Map(),
+        undecided
+            ? `Query cap reached with ${activeCount()} candidates still possible – result undecided.`
+            : found
+              ? `Found ${target} at index ${survivor} after ${comparisons} comparisons.`
+              : `${target} is not in the array after ${comparisons} comparisons.`,
         6,
-        { found, foundIndex: found ? survivor : -1 },
+        { found, foundIndex: found ? survivor : -1, undecided },
     );
 }
 

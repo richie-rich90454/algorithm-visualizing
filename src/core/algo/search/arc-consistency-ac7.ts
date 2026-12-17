@@ -83,8 +83,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const arcKey = (a: string, b: string): string => `${a}>${b}`;
 
-    // For each directed arc and each value a in the tail domain, the index of
-    // the last position examined in the head domain. It only moves forward.
+    // For each directed arc and each value a in the tail domain, the index in
+    // the head's ORIGINAL ordered domain of the last confirmed support. Domains
+    // only shrink, so indices stay meaningful and the pointer only moves forward.
+    const originalDomains = new Map<string, number[]>();
+    for (const variable of vars) originalDomains.set(variable, [...(domains.get(variable) ?? [])]);
     const pointers = new Map<string, Map<number, number>>();
     for (const [xi, xj] of arcs) {
         const table = new Map<number, number>();
@@ -137,15 +140,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const table = pointers.get(arcKey(xi, xj)) as Map<number, number>;
         const removed: number[] = [];
 
+        const full = originalDomains.get(xj) ?? [];
+        const present = new Set(dj);
         for (const a of di) {
-            const from = (table.get(a) ?? -1) + 1;
+            // Resume at the saved support, skipping values that are gone or equal a.
+            let k = Math.max(table.get(a) ?? 0, 0);
             let supportIndex = -1;
-            for (let k = from; k < dj.length; k += 1) {
+            while (k < full.length) {
+                const b = full[k];
+                if (!present.has(b)) {
+                    k += 1;
+                    continue;
+                }
                 supportChecks += 1;
-                if (dj[k] !== a) {
+                if (b !== a) {
                     supportIndex = k;
                     break;
                 }
+                k += 1;
             }
             if (supportIndex >= 0) {
                 table.set(a, supportIndex);
@@ -229,7 +241,7 @@ const module: AlgorithmModule = {
         intuition:
             "Arc consistency means every remaining value of a variable has a supporting value in each neighbor. AC-7 orders every domain and remembers how far each value already searched for support on an arc. When a neighbor loses values, the affected arcs are revisited, but each resumed search continues past the positions already ruled out, so the same value pair is never retested unnecessarily.",
         invariants: [
-            "The stored pointer for a value on an arc is the index of a confirmed support, or -1 before any was found.",
+            "The stored pointer for a value on an arc is the index of a confirmed support, or 0 before any was found.",
             "A value is deleted from a domain only when no later neighbor value can support it.",
             "Whenever a domain shrinks, every other arc pointing into it is re-queued.",
         ],

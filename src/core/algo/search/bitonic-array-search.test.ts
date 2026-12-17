@@ -22,4 +22,17 @@ describe("BitonicArraySearch", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("matches a linear scan on rising, falling and mixed arrays", () => {
+        const arrays = [[1, 3, 8, 12, 9, 5, 2], [5, 4, 3, 2, 1], [1, 2, 3, 4, 5], [7]];
+        for (const array of arrays) {
+            for (const target of [...array, 0, 6, 100]) {
+                const frames = [...bitonicArraySearch.run({ array, target })];
+                const last = frames[frames.length - 1];
+                expect(last?.meta.foundIndex ?? -1, `${array} / ${target}`).toBe(
+                    array.indexOf(target),
+                );
+            }
+        }
+    });
 });

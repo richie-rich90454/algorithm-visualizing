@@ -82,6 +82,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     let beam = [start];
     const seen = new Set<string>([start]);
+    if (start === goal) {
+        yield {
+            stepNumber: step,
+            entities: makeNodes(new Map([[goal, "sorted"]])),
+            edges: [],
+            description: `Goal ${goal} is the start node.`,
+            codeLineNumber: 3,
+            layout: "graph",
+            meta: { level, start, goal, width },
+        };
+        return;
+    }
     while (beam.length > 0 && step < 13) {
         const candidates = [
             ...new Set(beam.flatMap((n) => neighbors(n)).filter((n) => !seen.has(n))),
@@ -146,7 +158,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeNodes(),
         edges: [],
-        description: `Goal ${goal} was pruned from the beam after ${level} level(s).`,
+        description:
+            beam.length > 0
+                ? "Stopped after the step cap – result undecided."
+                : `Goal ${goal} was pruned from the beam after ${level} level(s).`,
         codeLineNumber: 3,
         layout: "graph",
         meta: { level, start, goal, width },
