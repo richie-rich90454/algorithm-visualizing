@@ -292,6 +292,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const badState = bad.find((state) => frameStates[k]?.has(state));
         if (badState !== undefined) {
+            if (init.includes(badState)) {
+                verdict = "UNSAFE";
+                counterexample = [badState];
+                focus = -1;
+                yield snap(
+                    `State ${badState} is both initial and bad: it is reachable in zero steps.`,
+                    3,
+                    { pathLength: 1 },
+                );
+                break;
+            }
             const result = yield* block(badState, k);
             if (result.unsafe) {
                 verdict = "UNSAFE";

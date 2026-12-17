@@ -109,6 +109,7 @@ describe("IC3 / PDR", () => {
                 ],
             },
             { variables: 2, init: [0], bad: [3], transitions: [[0, 0]] },
+            { variables: 2, init: [0], bad: [0], transitions: [] },
         ];
         for (const instance of instances) {
             const oracle = reachable(instance);

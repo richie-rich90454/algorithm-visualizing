@@ -82,12 +82,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { threshold, start, goal },
     };
     step += 1;
+    let rounds = 0;
+    let unreachable = false;
     for (let round = 0; round < 3 && step < 12; round += 1) {
+        rounds = round + 1;
         let nextThreshold = Number.POSITIVE_INFINITY;
-        const stack: Array<[string, number]> = [[start, 0]];
-        const path: string[] = [];
+        const stack: Array<[string, number, string[]]> = [[start, 0, []]];
         while (stack.length > 0 && step < 12) {
-            const [current, g] = stack.pop() as [string, number];
+            const [current, g, path] = stack.pop() as [string, number, string[]];
             const f = g + (H[current] as number);
             if (f > threshold) {
                 nextThreshold = Math.min(nextThreshold, f);
@@ -103,16 +105,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 step += 1;
                 continue;
             }
-            path.push(current);
+            const nextPath = [...path, current];
             if (current === goal) {
                 yield {
                     stepNumber: step,
                     entities: makeNodes(new Map([[goal, "sorted"]])),
                     edges: [],
-                    description: `Goal ${goal} reached with cost ${g} at threshold ${threshold}. Path: ${[...path].join("→")}.`,
+                    description: `Goal ${goal} reached with cost ${g} at threshold ${threshold}. Path: ${nextPath.join("→")}.`,
                     codeLineNumber: 2,
                     layout: "graph",
-                    meta: { threshold, start, goal, cost: g },
+                    meta: { threshold, start, goal, cost: g, path: nextPath },
                 };
                 return;
             }
@@ -129,10 +131,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const nbs = neighbors(current);
             for (let i = nbs.length - 1; i >= 0; i -= 1) {
                 const [nb, cost] = nbs[i] as [string, number];
-                stack.push([nb, g + cost]);
+                stack.push([nb, g + cost, nextPath]);
             }
         }
-        if (nextThreshold === Number.POSITIVE_INFINITY) break;
+        if (nextThreshold === Number.POSITIVE_INFINITY) {
+            unreachable = true;
+            break;
+        }
         threshold = nextThreshold;
         yield {
             stepNumber: step,
@@ -149,7 +154,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeNodes(),
         edges: [],
-        description: `Goal ${goal} stayed beyond 3 threshold rounds ending at ${threshold}.`,
+        description: unreachable
+            ? `No path from ${start} to ${goal} exists in the graph.`
+            : `Undecided: the search stopped after ${rounds} threshold round(s) at threshold ${threshold}.`,
         codeLineNumber: 2,
         layout: "graph",
         meta: { threshold, start, goal },
