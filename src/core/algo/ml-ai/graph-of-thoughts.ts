@@ -98,7 +98,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const bestScore: number[] = Array(scores.length).fill(-Infinity);
     const bestParent: number[] = Array(scores.length).fill(-1);
     bestScore[0] = scores[0] ?? 0;
-    for (let i = 0; i < scores.length; i += 1) {
+    // Kahn's order: a parent's score must be final before its children read it.
+    const indegree = scores.map((_, i) => (parents.get(i) ?? []).length);
+    const topo: number[] = indegree.flatMap((d, i) => (d === 0 ? [i] : []));
+    for (let qi = 0; qi < topo.length; qi += 1) {
+        for (const child of children.get(topo[qi] as number) ?? []) {
+            indegree[child] = (indegree[child] ?? 0) - 1;
+            if (indegree[child] === 0) topo.push(child);
+        }
+    }
+    for (const i of topo) {
         if (i === 0) {
             continue;
         }

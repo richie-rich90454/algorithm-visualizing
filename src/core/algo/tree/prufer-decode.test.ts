@@ -16,4 +16,11 @@ describe("PruferDecode", () => {
         }
         expect(n).toBeGreaterThan(0);
     });
+    it("decodes code [1,3] into the tree a manual encode produces", () => {
+        const final = [...mod.run(mod.defaultInput)].at(-1)!;
+        const pairs = final.edges
+            .map((e) => [e.sourceId.slice(5), e.targetId.slice(5)].sort().join("-"))
+            .sort();
+        expect(pairs).toEqual(["1-2", "1-3", "3-4"]);
+    });
 });

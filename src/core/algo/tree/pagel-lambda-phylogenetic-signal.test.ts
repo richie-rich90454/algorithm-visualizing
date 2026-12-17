@@ -111,13 +111,13 @@ function reference(task: Task): { lambda: number; logLik: number } {
     const tips = task.ids.filter((id) => (children.get(id) ?? []).length === 0);
     const n = tips.length;
     const x = tips.map((id) => task.trait[id] ?? 0);
-    const cov = tips.map((u) =>
-        tips.map((v) => dist.get(lca(u, v)) ?? 0),
-    );
+    const cov = tips.map((u) => tips.map((v) => dist.get(lca(u, v)) ?? 0));
     let best = { lambda: 0, logLik: Number.NEGATIVE_INFINITY };
     for (let gi = 0; gi <= 10; gi += 1) {
         const lambda = gi / 10;
-        const scaled = cov.map((row, i) => row.map((value, j) => (i === j ? value : lambda * value)));
+        const scaled = cov.map((row, i) =>
+            row.map((value, j) => (i === j ? value : lambda * value)),
+        );
         const l = cholesky(scaled);
         if (!l) {
             continue;
@@ -189,7 +189,9 @@ describe("Pagel's Lambda", () => {
     });
 
     it("references every pseudocode line", () => {
-        const referenced = new Set([...mod.run(mod.defaultInput)].map((frame) => frame.codeLineNumber));
+        const referenced = new Set(
+            [...mod.run(mod.defaultInput)].map((frame) => frame.codeLineNumber),
+        );
         for (let line = 0; line < (mod.pseudocode?.length ?? 0); line += 1) {
             expect(referenced.has(line)).toBe(true);
         }
@@ -201,5 +203,11 @@ describe("Pagel's Lambda", () => {
         const second = [...mod.run(mod.defaultInput)];
         expect(JSON.stringify(first)).toBe(JSON.stringify(second));
         expect(first.length).toBeLessThan(300);
+    });
+
+    it("terminates on a cyclic parent map instead of looping forever", () => {
+        const frames = [...mod.run({ parentMap: { A: "B", B: "A" }, ids: ["A", "B"] })];
+        expect(frames.length).toBeGreaterThan(0);
+        expect(frames.at(-1)?.meta.bestLambda).toBe(0);
     });
 });

@@ -77,7 +77,8 @@ function solve(matrix: number[][], rhs: number[]): { x: number[]; logDet: number
                 continue;
             }
             for (let c = col; c <= n; c += 1) {
-                (m[row] as number[])[c] = ((m[row] as number[])[c] ?? 0) - factor * ((m[col] as number[])[c] ?? 0);
+                (m[row] as number[])[c] =
+                    ((m[row] as number[])[c] ?? 0) - factor * ((m[col] as number[])[c] ?? 0);
             }
         }
     }
@@ -138,6 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let i = 0; i < queue.length; i += 1) {
             const u = queue[i] as string;
             for (const child of children.get(u) ?? []) {
+                if (depth.has(child)) continue; // guard: a cyclic parent map would loop forever
                 depth.set(child, (depth.get(u) ?? 0) + 1);
                 rootDist.set(child, (rootDist.get(u) ?? 0) + (branchLengths[child] ?? 1));
                 queue.push(child);
@@ -147,15 +149,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const lca = (u: string, v: string): string => {
         let a = u;
         let b = v;
-        while ((depth.get(a) ?? 0) > (depth.get(b) ?? 0)) {
-            a = parentMap.get(a) ?? a;
-        }
-        while ((depth.get(b) ?? 0) > (depth.get(a) ?? 0)) {
-            b = parentMap.get(b) ?? b;
-        }
-        while (a !== b) {
-            a = parentMap.get(a) ?? a;
-            b = parentMap.get(b) ?? b;
+        for (let guard = 2 * ids.length + 2; guard > 0 && a !== b; guard -= 1) {
+            const da = depth.get(a) ?? 0;
+            const db = depth.get(b) ?? 0;
+            if (da > db) a = parentMap.get(a) ?? a;
+            else if (db > da) b = parentMap.get(b) ?? b;
+            else {
+                a = parentMap.get(a) ?? a;
+                b = parentMap.get(b) ?? b;
+            }
         }
         return a;
     };
@@ -163,9 +165,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const tips = ids.filter((id) => (children.get(id) ?? []).length === 0);
     const n = tips.length;
     const x = tips.map((id) => trait[id] ?? 0);
-    const covariance = tips.map((u) =>
-        tips.map((v) => rootDist.get(lca(u, v)) ?? 0),
-    );
+    const covariance = tips.map((u) => tips.map((v) => rootDist.get(lca(u, v)) ?? 0));
 
     let step = 0;
     let bestLambda = 0;
@@ -213,12 +213,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap("Build the phylogenetic covariance from shared path lengths.", 0, 0, {
         tips: n,
     });
-    yield snap(
-        `Trait values: ${tips.map((id, i) => `${id}=${x[i]}`).join(", ")}.`,
-        1,
-        0,
-        { tips: n },
-    );
+    yield snap(`Trait values: ${tips.map((id, i) => `${id}=${x[i]}`).join(", ")}.`, 1, 0, {
+        tips: n,
+    });
 
     if (n < 2) {
         yield snap("Fewer than two tips: lambda cannot be estimated.", 6, 0, { lambda: 0 });
@@ -230,7 +227,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const scaled = covariance.map((row, i) =>
             row.map((value, j) => (i === j ? value : lambda * value)),
         );
-        yield snap(`Scale the off-diagonal covariance by lambda = ${lambda.toFixed(1)}.`, 2, lambda);
+        yield snap(
+            `Scale the off-diagonal covariance by lambda = ${lambda.toFixed(1)}.`,
+            2,
+            lambda,
+        );
 
         const ones = new Array<number>(n).fill(1);
         const z = solve(scaled, ones);
@@ -261,8 +262,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield snap("Nonpositive variance at this lambda; skip it.", 4, lambda);
             continue;
         }
-        const logLik =
-            -0.5 * (n * Math.log(2 * Math.PI) + n * Math.log(sigma2) + logDet);
+        const logLik = -0.5 * (n * Math.log(2 * Math.PI) + n * Math.log(sigma2) + logDet);
         yield snap(
             `Log-likelihood at lambda = ${lambda.toFixed(1)} is ${logLik.toFixed(4)}.`,
             4,
@@ -282,12 +282,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    yield snap(
-        `The grid search selects lambda = ${bestLambda.toFixed(1)}.`,
-        6,
-        bestLambda,
-        { lambda: bestLambda, logLik: bestLogLik },
-    );
+    yield snap(`The grid search selects lambda = ${bestLambda.toFixed(1)}.`, 6, bestLambda, {
+        lambda: bestLambda,
+        logLik: bestLogLik,
+    });
 }
 
 const module: AlgorithmModule = {

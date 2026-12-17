@@ -16,4 +16,8 @@ describe("PruferEncode", () => {
         }
         expect(n).toBeGreaterThan(0);
     });
+    it("encodes the default tree as the hand-derived code [1,3]", () => {
+        const final = [...mod.run(mod.defaultInput)].at(-1)!;
+        expect(final.meta["code"]).toEqual(["1", "3"]);
+    });
 });
