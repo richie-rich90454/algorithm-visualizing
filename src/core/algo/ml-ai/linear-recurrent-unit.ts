@@ -88,7 +88,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     yield {
         stepNumber: step,
-        entities: bars(sequence, sequence.map(() => "unvisited")),
+        entities: bars(
+            sequence,
+            sequence.map(() => "unvisited"),
+        ),
         edges: [],
         description: `Read a length-${sequence.length} sequence with decay a=${a} and drive b=${b}.`,
         codeLineNumber: 0,
@@ -97,25 +100,98 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: bars(
+            sequence,
+            sequence.map(() => "unvisited"),
+        ),
+        edges: [],
+        description: `Hidden state initialized to zero before the first token.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { phase: "init", a, b, c, d, states: [], outputs: [] },
+    };
+    step += 1;
+
     for (let t = 0; t < sequence.length; t += 1) {
         yield {
             stepNumber: step,
-            entities: bars(states.slice(0, t + 1), states.slice(0, t + 1).map((_v, i) => i === t ? "active" : "sorted")),
+            entities: bars(
+                states.slice(0, t + 1),
+                states.slice(0, t + 1).map((_v, i) => (i === t ? "active" : "sorted")),
+            ),
             edges: [],
-            description: `Step ${t}: state h = a*h + b*x = ${(states[t] ?? 0).toFixed(4)}; output y = ${(outputs[t] ?? 0).toFixed(4)}.`,
-            codeLineNumber: 1,
+            description: `Step ${t}: update state h = a*h + b*x = ${(states[t] ?? 0).toFixed(4)}.`,
+            codeLineNumber: 2,
             layout: "array",
-            meta: { phase: "step", a, b, c, d, t, states: states.slice(0, t + 1), outputs: outputs.slice(0, t + 1) },
+            meta: {
+                phase: "state",
+                a,
+                b,
+                c,
+                d,
+                t,
+                states: states.slice(0, t + 1),
+                outputs: outputs.slice(0, t),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: bars(
+                outputs.slice(0, t + 1),
+                outputs.slice(0, t + 1).map(() => "active"),
+            ),
+            edges: [],
+            description: `Step ${t}: output y = c*h + d*x = ${(outputs[t] ?? 0).toFixed(4)}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                phase: "output",
+                a,
+                b,
+                c,
+                d,
+                t,
+                states: states.slice(0, t + 1),
+                outputs: outputs.slice(0, t + 1),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: bars(
+                outputs.slice(0, t + 1),
+                outputs.slice(0, t + 1).map(() => "sorted"),
+            ),
+            edges: [],
+            description: `Step ${t}: recorded state and output for this token.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: {
+                phase: "record",
+                a,
+                b,
+                c,
+                d,
+                t,
+                states: states.slice(0, t + 1),
+                outputs: outputs.slice(0, t + 1),
+            },
         };
         step += 1;
     }
 
     yield {
         stepNumber: step,
-        entities: bars(outputs, outputs.map(() => "sorted")),
+        entities: bars(
+            outputs,
+            outputs.map(() => "sorted"),
+        ),
         edges: [],
         description: `Done: the LRU produced one output per input token.`,
-        codeLineNumber: 2,
+        codeLineNumber: 5,
         layout: "array",
         meta: { phase: "done", a, b, c, d, states, outputs },
     };
@@ -156,9 +232,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the input sequence and the four scalar parameters",
         "initialize the hidden state to zero",
-        "for each input token update state to a times state plus b times input; then report the full output sequence",
-        "compute output as c times state plus d times input",
+        "for each input token update the state to a times state plus b times input",
+        "compute the output as c times state plus d times input",
         "record the state and output for this step",
+        "done: report the full output sequence",
     ],
 };
 

@@ -51,7 +51,13 @@ export function computeMse(predictions: number[], targets: number[], weights?: n
 
 const COLUMNS = ["prediction", "target", "residual", "squared", "gradient"];
 
-function makeCells(stats: MseStats, predictions: number[], targets: number[], revealed: number, active: number): VisualEntity[] {
+function makeCells(
+    stats: MseStats,
+    predictions: number[],
+    targets: number[],
+    revealed: number,
+    active: number,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let row = 0; row < stats.n; row += 1) {
         const values = [
@@ -83,15 +89,25 @@ function makeCells(stats: MseStats, predictions: number[], targets: number[], re
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as MseInput | null) ?? {};
-    const predictions: number[] = Array.isArray(task.predictions) && task.predictions.length > 0
-        ? task.predictions
-        : [1.2, 2.1, -0.4, 3.3, 5.1];
-    const targets: number[] = Array.isArray(task.targets) && task.targets.length === predictions.length
-        ? task.targets
-        : [1, 2, 0, 3, 5];
-    const weights = Array.isArray(task.weights) && task.weights.length === predictions.length ? task.weights : undefined;
+    const predictions: number[] =
+        Array.isArray(task.predictions) && task.predictions.length > 0
+            ? task.predictions
+            : [1.2, 2.1, -0.4, 3.3, 5.1];
+    const targets: number[] =
+        Array.isArray(task.targets) && task.targets.length === predictions.length
+            ? task.targets
+            : [1, 2, 0, 3, 5];
+    const weights =
+        Array.isArray(task.weights) && task.weights.length === predictions.length
+            ? task.weights
+            : undefined;
     const stats = computeMse(predictions, targets, weights);
-    const base = { rows: stats.n, cols: COLUMNS.length, loss: stats.loss, weighted: Boolean(weights) };
+    const base = {
+        rows: stats.n,
+        cols: COLUMNS.length,
+        loss: stats.loss,
+        weighted: Boolean(weights),
+    };
 
     let step = 0;
     yield {
@@ -107,17 +123,49 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let i = 0; i < stats.n; i += 1) {
         const gradient = stats.gradients[i] ?? 0;
+        const sampleMeta = { ...base, active: i, gradients: stats.gradients };
         yield {
             stepNumber: step,
             entities: makeCells(stats, predictions, targets, i, i),
             edges: [],
-            description: `Sample ${i}: residual ${(stats.residuals[i] ?? 0).toFixed(3)}, squared ${(stats.squared[i] ?? 0).toFixed(3)}, gradient ${gradient.toFixed(3)}.`,
+            description: `Sample ${i}: residual ${(stats.residuals[i] ?? 0).toFixed(3)} = prediction minus target.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: sampleMeta,
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(stats, predictions, targets, i, i),
+            edges: [],
+            description: `Sample ${i}: added weighted squared residual ${(stats.squared[i] ?? 0).toFixed(3)} to the sum.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: sampleMeta,
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(stats, predictions, targets, i, i),
+            edges: [],
+            description: `Sample ${i}: gradient ${gradient.toFixed(3)} ${gradient >= 0 ? "is positive and pushes the prediction down" : "is negative and pushes the prediction up"}.`,
             codeLineNumber: gradient >= 0 ? 3 : 4,
             layout: "grid",
-            meta: { ...base, active: i, gradients: stats.gradients },
+            meta: sampleMeta,
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(stats, predictions, targets, stats.n - 1, -1),
+        edges: [],
+        description: `Divided the squared-error sum by the total weight; mean is ${stats.loss.toFixed(4)}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { ...base, loss: stats.loss, gradients: stats.gradients },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

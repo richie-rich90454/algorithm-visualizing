@@ -93,9 +93,13 @@ function makePoints(knots: number[], row: number[], x: number, phi: number): Vis
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as KanInput | null) ?? {};
     const knots = Array.isArray(task.knots) && task.knots.length > 0 ? task.knots : [0, 0.5, 1];
-    const values = Array.isArray(task.values) && task.values.length > 0
-        ? task.values
-        : [[0, 1, 0], [1, 0, 1]];
+    const values =
+        Array.isArray(task.values) && task.values.length > 0
+            ? task.values
+            : [
+                  [0, 1, 0],
+                  [1, 0, 1],
+              ];
     const x = Array.isArray(task.x) && task.x.length > 0 ? task.x : [0.25, 0.75];
     let output = 0;
     let step = 0;
@@ -115,21 +119,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(`One KAN layer sums ${values.length} learned spline(s) over ${x.length} input feature(s).`, 0, 0);
+    yield frame(
+        `One KAN layer sums ${values.length} learned spline(s) over ${x.length} input feature(s).`,
+        0,
+        0,
+    );
 
     for (let i = 0; i < Math.min(values.length, x.length); i += 1) {
         edge = i;
         const row = values[i] ?? [];
+        yield frame(`Edge ${i}: locating the knot segment for x = ${x[i]}.`, 1, 0);
         const phi = interpolate(knots, row, x[i] ?? 0);
+        yield frame(
+            `Edge ${i}: interpolated spline value phi = ${phi.toFixed(3)} at x = ${x[i]}.`,
+            2,
+            phi,
+        );
         output += phi;
         yield frame(
-            `Edge ${i}: spline at x = ${x[i]} gives phi = ${phi.toFixed(3)}; running layer sum = ${output.toFixed(3)}.`,
-            2,
+            `Edge ${i}: added phi to the layer sum, which is now ${output.toFixed(3)}.`,
+            3,
             phi,
         );
     }
 
-    yield frame(`KAN layer output = ${output.toFixed(3)} after summing every edge spline.`, 5, 0);
+    yield frame(`KAN layer output = ${output.toFixed(3)} after summing every edge spline.`, 4, 0);
 }
 
 /** The KAN teaching-core module. */
@@ -162,16 +176,22 @@ const module: AlgorithmModule = {
     name: "Kolmogorov-Arnold Network (Spline Core)",
     category: "ml-ai",
     complexity: { time: "O(edges * knots)", space: "O(knots)" },
-    defaultInput: { knots: [0, 0.5, 1], values: [[0, 1, 0], [1, 0, 1]], x: [0.25, 0.75] },
+    defaultInput: {
+        knots: [0, 0.5, 1],
+        values: [
+            [0, 1, 0],
+            [1, 0, 1],
+        ],
+        x: [0.25, 0.75],
+    },
     visualType: "point",
     run,
     pseudocode: [
-        "store knots and learned values for every edge spline",
-        "initialize the layer output to zero",
+        "store knots and learned values for every edge spline and initialize the layer output to zero",
         "for each input feature and its edge",
-        "find the knot segment containing the feature value",
-        "linearly interpolate the spline value inside that segment",
-        "add the spline value to the layer output; then report the summed layer output",
+        "find the knot segment and interpolate the spline value",
+        "add the spline value to the layer output",
+        "done: report the summed layer output",
     ],
 };
 

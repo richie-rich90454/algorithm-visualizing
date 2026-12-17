@@ -112,21 +112,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const scale = Math.sqrt(dk);
 
     const maps: number[][][] = [];
+    const scoreMaps: number[][][] = [];
     const concat: number[][] = Array.from({ length: n }, () => Array(heads * dk).fill(0));
     for (let h = 0; h < heads; h += 1) {
         const scores: number[][] = [];
         for (let i = 0; i < n; i += 1) {
             scores.push(
-                Array.from({ length: n }, (_v, j) =>
-                    (Q[h]?.[i] ?? []).reduce(
-                        (sum, q, k) => sum + q * (K[j]?.[k] ?? 0),
-                        0,
-                    ) / scale,
+                Array.from(
+                    { length: n },
+                    (_v, j) =>
+                        (Q[h]?.[i] ?? []).reduce((sum, q, k) => sum + q * (K[j]?.[k] ?? 0), 0) /
+                        scale,
                 ),
             );
         }
         const attention = scores.map(softmax);
         maps.push(attention);
+        scoreMaps.push(scores);
         for (let i = 0; i < n; i += 1) {
             for (let k = 0; k < dk; k += 1) {
                 concat[i][h * dk + k] = attention[i].reduce(
@@ -149,7 +151,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     yield {
         stepNumber: step,
-        entities: makeCells(Array.from({ length: n }, () => Array(n).fill(0)), false),
+        entities: makeCells(
+            Array.from({ length: n }, () => Array(n).fill(0)),
+            false,
+        ),
         edges: [],
         description: `Preparing ${heads} query heads over ${n} tokens with one shared key/value head of dimension ${dk}.`,
         codeLineNumber: 0,
@@ -158,15 +163,49 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(
+            Array.from({ length: n }, () => Array(n).fill(0)),
+            false,
+        ),
+        edges: [],
+        description: `Projected one shared key and value vector per token: KV cache holds ${n * dk} entries.`,
+        codeLineNumber: 1,
+        layout: "matrix",
+        meta: { rows: n, cols: n, heads, dk, weights, k: flatten(K), v: flatten(V) },
+    };
+    step += 1;
+
     for (let h = 0; h < heads; h += 1) {
         const attention = maps[h] ?? [];
+        const scores = scoreMaps[h] ?? [];
         const sums = attention.map((row) => row.reduce((a, b) => a + b, 0));
+        yield {
+            stepNumber: step,
+            entities: makeCells(scores, false),
+            edges: [],
+            description: `Query head ${h}: scored every query against the shared keys.`,
+            codeLineNumber: 2,
+            layout: "matrix",
+            meta: {
+                rows: n,
+                cols: n,
+                heads,
+                head: h,
+                dk,
+                weights,
+                scores: flatten(scores),
+                k: flatten(K),
+            },
+        };
+        step += 1;
         yield {
             stepNumber: step,
             entities: makeCells(attention, true),
             edges: [],
-            description: `Query head ${h}: attention rows sum to ${sums.map((s) => s.toFixed(3)).join(", ")}; keys and values are shared with every other head.`,
-            codeLineNumber: h === heads - 1 ? 4 : 3,
+            description: `Query head ${h}: scaled and softmaxed rows sum to ${sums.map((s) => s.toFixed(3)).join(", ")}.`,
+            codeLineNumber: 3,
             layout: "matrix",
             meta: {
                 rows: n,
@@ -183,11 +222,47 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(attention, true),
+            edges: [],
+            description: `Query head ${h}: averaged the shared values with its weights.`,
+            codeLineNumber: 4,
+            layout: "matrix",
+            meta: {
+                rows: n,
+                cols: n,
+                heads,
+                head: h,
+                dk,
+                weights,
+                attention: flatten(attention),
+                concat: flatten(concat),
+            },
+        };
+        step += 1;
     }
 
     yield {
         stepNumber: step,
-        entities: makeCells(output.map((row) => row.slice(0, n)), true),
+        entities: makeCells(
+            output.map((row) => row.slice(0, n)),
+            true,
+        ),
+        edges: [],
+        description: `Concatenated ${heads} head outputs into ${heads * dk} dimensions.`,
+        codeLineNumber: 5,
+        layout: "matrix",
+        meta: { rows: n, cols: n, heads, dk, weights, concat: flatten(concat) },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(
+            output.map((row) => row.slice(0, n)),
+            true,
+        ),
         edges: [],
         description: `Concatenated ${heads} heads and projected to ${dModel} dimensions; the KV cache holds only n by ${dk} values instead of heads times that size.`,
         codeLineNumber: 6,

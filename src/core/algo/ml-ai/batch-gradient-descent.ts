@@ -133,8 +133,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let epoch = 1; epoch <= epochs; epoch += 1) {
         const grad = gradient(points, w, b);
-        w -= learningRate * grad.dw;
-        b -= learningRate * grad.db;
+        w = Math.max(-1e6, Math.min(1e6, w - learningRate * grad.dw));
+        b = Math.max(-1e6, Math.min(1e6, b - learningRate * grad.db));
         loss = gradient(points, w, b).loss;
         yield {
             stepNumber: step,

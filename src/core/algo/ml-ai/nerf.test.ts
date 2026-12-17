@@ -28,9 +28,13 @@ describe("NeRF Volume Rendering", () => {
         const color = [0, 0, 0];
         let T = 1;
         samples.forEach((sample, i) => {
-            const delta = i + 1 < samples.length ? samples[i + 1]!.t - sample.t : sample.t - samples[i - 1]!.t;
+            const delta =
+                i + 1 < samples.length
+                    ? samples[i + 1]!.t - sample.t
+                    : sample.t - samples[i - 1]!.t;
             const alpha = 1 - Math.exp(-sample.sigma * delta);
-            for (let c = 0; c < 3; c += 1) color[c] = (color[c] ?? 0) + T * alpha * (sample.color[c] ?? 0);
+            for (let c = 0; c < 3; c += 1)
+                color[c] = (color[c] ?? 0) + T * alpha * (sample.color[c] ?? 0);
             T *= 1 - alpha;
         });
         got.color.forEach((v, c) => expect(v).toBeCloseTo(color[c] ?? 0, 12));
@@ -45,12 +49,16 @@ describe("NeRF Volume Rendering", () => {
     });
 
     it("emits well-formed frames whose final color matches the reference", () => {
-        const input = mod.defaultInput as { samples: Array<{ t: number; sigma: number; color: number[] }> };
+        const input = mod.defaultInput as {
+            samples: Array<{ t: number; sigma: number; color: number[] }>;
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames);
         const expected = volumeRender(input.samples);
         const final = frames[frames.length - 1]?.meta;
-        (final?.["color"] as number[]).forEach((v, i) => expect(v).toBeCloseTo(expected.color[i] ?? 0, 10));
+        (final?.["color"] as number[]).forEach((v, i) =>
+            expect(v).toBeCloseTo(expected.color[i] ?? 0, 10),
+        );
         expect(final?.["transmittance"]).toBeCloseTo(expected.transmittance, 10);
     });
 
@@ -58,7 +66,7 @@ describe("NeRF Volume Rendering", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(5);
+        expect(count).toBe(3 * (mod.defaultInput as { samples: unknown[] }).samples.length + 3);
         expect(generator.next().done).toBe(true);
     });
 });

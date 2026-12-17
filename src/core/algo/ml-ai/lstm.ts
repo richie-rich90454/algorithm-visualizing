@@ -105,22 +105,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let t = 0; t < sequence.length; t += 1) {
         const x = sequence[t] ?? 0;
         const combined = h + x;
+        yield frame(
+            `Step ${t}: combine previous hidden state h with input x = ${x} to get ${combined.toFixed(3)}.`,
+            1,
+        );
         const f = sigmoid((weights[0] ?? 0) * combined + (biases[0] ?? 0));
         const i = sigmoid((weights[1] ?? 0) * combined + (biases[1] ?? 0));
         const o = sigmoid((weights[2] ?? 0) * combined + (biases[2] ?? 0));
-        const g = Math.tanh((weights[3] ?? 0) * combined + (biases[3] ?? 0));
-        c = f * c + i * g;
-        h = o * Math.tanh(c);
-        gates = { f, i, o, g };
-        outputs[t] = h;
-        count = t + 1;
+        gates = { f, i, o, g: 0 };
         yield frame(
-            `Step ${t}: forget ${f.toFixed(3)}, input ${i.toFixed(3)}, output ${o.toFixed(3)}, candidate ${g.toFixed(3)}; h = ${h.toFixed(3)}.`,
+            `Step ${t}: forget gate ${f.toFixed(3)}, input gate ${i.toFixed(3)}, output gate ${o.toFixed(3)}.`,
             2,
         );
+        const g = Math.tanh((weights[3] ?? 0) * combined + (biases[3] ?? 0));
+        gates = { f, i, o, g };
+        yield frame(`Step ${t}: candidate cell value tanh = ${g.toFixed(3)}.`, 3);
+        c = f * c + i * g;
+        yield frame(`Step ${t}: cell state c = f*c + i*g = ${c.toFixed(3)}.`, 4);
+        h = o * Math.tanh(c);
+        outputs[t] = h;
+        count = t + 1;
+        yield frame(`Step ${t}: hidden state h = o * tanh(c) = ${h.toFixed(3)}.`, 5);
     }
 
-    yield frame(`Sequence finished with cell state ${c.toFixed(3)} and hidden state ${h.toFixed(3)}.`, 6);
+    yield frame(
+        `Sequence finished with cell state ${c.toFixed(3)} and hidden state ${h.toFixed(3)}.`,
+        6,
+    );
 }
 
 /** The LSTM cell module. */
@@ -153,7 +164,13 @@ const module: AlgorithmModule = {
     name: "LSTM Cell Step",
     category: "ml-ai",
     complexity: { time: "O(n)", space: "O(1)" },
-    defaultInput: { sequence: [0.5, 1, -0.5], weights: [1, 1, 1, 1], biases: [0, 0, 0, 0], h0: 0, c0: 0 },
+    defaultInput: {
+        sequence: [0.5, 1, -0.5],
+        weights: [1, 1, 1, 1],
+        biases: [0, 0, 0, 0],
+        h0: 0,
+        c0: 0,
+    },
     visualType: "array",
     run,
     pseudocode: [

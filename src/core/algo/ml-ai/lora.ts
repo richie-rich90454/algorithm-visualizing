@@ -41,10 +41,7 @@ function matrix(value: number[][] | undefined, fallback: number[][]): number[][]
 }
 
 /** Build the matrix cells for a frame. */
-function makeCells(
-    merged: number[][],
-    processed: number,
-): VisualEntity[] {
+function makeCells(merged: number[][], processed: number): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let i = 0; i < merged.length; i += 1) {
         const row = merged[i] ?? [];
@@ -76,9 +73,18 @@ function makeCells(
 /** Run the LoRA merge generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as LoraInput | null) ?? {};
-    const W = matrix(task.W, [[1, 2, 3], [4, 5, 6]]);
-    const B = matrix(task.B, [[1, 0], [0, 1]]);
-    const A = matrix(task.A, [[1, 2, 3], [0, 1, 1]]);
+    const W = matrix(task.W, [
+        [1, 2, 3],
+        [4, 5, 6],
+    ]);
+    const B = matrix(task.B, [
+        [1, 0],
+        [0, 1],
+    ]);
+    const A = matrix(task.A, [
+        [1, 2, 3],
+        [0, 1, 1],
+    ]);
     const rows = W.length;
     const cols = W[0]?.length ?? 0;
     const rank = B[0]?.length ?? 0;
@@ -121,12 +127,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let i = 0; i < rows; i += 1) {
         for (let j = 0; j < cols; j += 1) {
+            yield frame(
+                `Cell (${i}, ${j}): merge the frozen weight with the rank-${rank} update.`,
+                1,
+            );
             const delta = (merged[i]?.[j] ?? 0) - (W[i]?.[j] ?? 0);
+            yield frame(`Cell (${i}, ${j}): sum over k of B times A gives delta ${delta}.`, 2);
             yield frame(
                 `Cell (${i}, ${j}) = W ${W[i]?.[j] ?? 0} + delta ${delta} = ${merged[i]?.[j] ?? 0}.`,
-                2,
+                3,
             );
             processed += 1;
+            yield frame(`Cell (${i}, ${j}) merged; ${processed} of ${rows * cols} cells done.`, 4);
         }
     }
 
@@ -166,7 +178,20 @@ const module: AlgorithmModule = {
     name: "LoRA (Low-Rank Adaptation Merge)",
     category: "ml-ai",
     complexity: { time: "O(rows * cols * rank)", space: "O(rows * cols)" },
-    defaultInput: { W: [[1, 2, 3], [4, 5, 6]], B: [[1, 0], [0, 1]], A: [[1, 2, 3], [0, 1, 1]] },
+    defaultInput: {
+        W: [
+            [1, 2, 3],
+            [4, 5, 6],
+        ],
+        B: [
+            [1, 0],
+            [0, 1],
+        ],
+        A: [
+            [1, 2, 3],
+            [0, 1, 1],
+        ],
+    },
     visualType: "grid",
     run,
     pseudocode: [

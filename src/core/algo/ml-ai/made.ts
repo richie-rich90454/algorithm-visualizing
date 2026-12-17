@@ -56,7 +56,9 @@ function compose(left: number[][], right: number[][]): number[][] {
 
 function maskFor(targetDegrees: number[], sourceDegrees: number[], strict: boolean): number[][] {
     return targetDegrees.map((target) =>
-        sourceDegrees.map((source) => (strict ? (target > source ? 1 : 0) : (target >= source ? 1 : 0))),
+        sourceDegrees.map((source) =>
+            strict ? (target > source ? 1 : 0) : target >= source ? 1 : 0,
+        ),
     );
 }
 
@@ -84,11 +86,15 @@ function cells(matrix: number[][], layer: number): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as MadeInput | null) ?? {};
-    const order: number[] = Array.isArray(task.order) && task.order.length > 0 ? task.order.slice() : [3, 1, 4, 2];
+    const order: number[] =
+        Array.isArray(task.order) && task.order.length > 0 ? task.order.slice() : [3, 1, 4, 2];
     const dim = order.length;
-    const degrees: number[][] = Array.isArray(task.degrees) && task.degrees.length > 0
-        ? task.degrees.map((row) => row.slice())
-        : [0, 1].map(() => Array.from({ length: dim }, (_, i) => 1 + (i % Math.max(1, dim - 1))));
+    const degrees: number[][] =
+        Array.isArray(task.degrees) && task.degrees.length > 0
+            ? task.degrees.map((row) => row.slice())
+            : [0, 1].map(() =>
+                  Array.from({ length: dim }, (_, i) => 1 + (i % Math.max(1, dim - 1))),
+              );
 
     const masks: number[][][] = [];
     let sourceDegrees = order.slice();
@@ -112,7 +118,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Build ${masks.length} degree masks over ${dim} ordered units.`,
         codeLineNumber: 0,
         layout: "matrix",
-        meta: { phase: "setup", order, degrees, dim, rows: (masks[0] ?? []).length, cols: (masks[0]?.[0] ?? []).length, masks: [masks[0] ?? []], dependency: [] },
+        meta: {
+            phase: "setup",
+            order,
+            degrees,
+            dim,
+            rows: (masks[0] ?? []).length,
+            cols: (masks[0]?.[0] ?? []).length,
+            masks: [masks[0] ?? []],
+            dependency: [],
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: cells(dependency, masks.length),
+        edges: [],
+        description: "Composed the degree masks with boolean matrix multiplication.",
+        codeLineNumber: 3,
+        layout: "matrix",
+        meta: {
+            phase: "compose",
+            order,
+            degrees,
+            dim,
+            rows: dependency.length,
+            cols: (dependency[0] ?? []).length,
+            masks,
+            dependency,
+        },
     };
     step += 1;
 
@@ -128,7 +163,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 : `Hidden layer ${layer + 1} permits an edge when the target degree reaches the source.`,
             codeLineNumber: isOutput ? 2 : 1,
             layout: "matrix",
-            meta: { phase: isOutput ? "output-mask" : "hidden-mask", order, degrees, dim, rows: matrix.length, cols: (matrix[0] ?? []).length, masks: masks.slice(0, layer + 1), dependency: [] },
+            meta: {
+                phase: isOutput ? "output-mask" : "hidden-mask",
+                order,
+                degrees,
+                dim,
+                rows: matrix.length,
+                cols: (matrix[0] ?? []).length,
+                masks: masks.slice(0, layer + 1),
+                dependency: [],
+            },
         };
         step += 1;
     }
@@ -140,10 +184,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: cells(dependency, masks.length),
         edges: [],
+        description: `Compared the composition with the order greater-than matrix: ${valid ? "match" : "mismatch"}.`,
+        codeLineNumber: 4,
+        layout: "matrix",
+        meta: {
+            phase: "compare",
+            order,
+            degrees,
+            dim,
+            rows: dependency.length,
+            cols: (dependency[0] ?? []).length,
+            masks,
+            dependency,
+            valid,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: cells(dependency, masks.length),
+        edges: [],
         description: `Done: composed dependency matches the ordering: ${valid ? "yes" : "no"}.`,
         codeLineNumber: 5,
         layout: "matrix",
-        meta: { phase: "done", order, degrees, dim, rows: dependency.length, cols: (dependency[0] ?? []).length, masks, dependency, expected: order.map((a) => order.map((b) => (a > b ? 1 : 0))), valid },
+        meta: {
+            phase: "done",
+            order,
+            degrees,
+            dim,
+            rows: dependency.length,
+            cols: (dependency[0] ?? []).length,
+            masks,
+            dependency,
+            expected: order.map((a) => order.map((b) => (a > b ? 1 : 0))),
+            valid,
+        },
     };
 }
 
@@ -176,7 +252,13 @@ const module: AlgorithmModule = {
     name: "MADE Masked Autoregressive Model",
     category: "ml-ai",
     complexity: { time: "O(L * D^3)", space: "O(L * D^2)" },
-    defaultInput: { order: [3, 1, 4, 2], degrees: [[1, 2, 3, 1], [2, 3, 1, 2]] },
+    defaultInput: {
+        order: [3, 1, 4, 2],
+        degrees: [
+            [1, 2, 3, 1],
+            [2, 3, 1, 2],
+        ],
+    },
     visualType: "matrix",
     run,
     pseudocode: [

@@ -31,7 +31,14 @@ describe("Longformer", () => {
     });
 
     it("normalizes each attention row and zeros masked weights", () => {
-        const tokens = [[1, 0], [0, 1], [1, 1], [0.5, 0.5], [1, 0.2], [0.2, 1]];
+        const tokens = [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+            [0.5, 0.5],
+            [1, 0.2],
+            [0.2, 1],
+        ];
         const { mask, weights, output } = longformerAttention(tokens, 1, [0, 5]);
         weights.forEach((row, i) => {
             expect(row.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 10);
@@ -47,19 +54,27 @@ describe("Longformer", () => {
         const input = mod.defaultInput as { tokens: number[][]; window: number; globals: number[] };
         const frames = [...mod.run(input)];
         checkFrames(frames);
-        const { mask, weights, output } = longformerAttention(input.tokens, input.window, input.globals);
+        const { mask, weights, output } = longformerAttention(
+            input.tokens,
+            input.window,
+            input.globals,
+        );
         const final = frames[frames.length - 1]?.meta;
-        (final?.["mask"] as boolean[][]).forEach((row, i) => row.forEach((v, j) => expect(v).toBe(mask[i]?.[j])));
+        (final?.["mask"] as boolean[][]).forEach((row, i) =>
+            row.forEach((v, j) => expect(v).toBe(mask[i]?.[j])),
+        );
         const gotOutput = final?.["output"] as number[];
         output.flat().forEach((v, i) => expect(gotOutput[i]).toBeCloseTo(v, 10));
-        weights.flat().forEach((v, i) => expect((final?.["weights"] as number[])[i]).toBeCloseTo(v, 10));
+        weights
+            .flat()
+            .forEach((v, i) => expect((final?.["weights"] as number[])[i]).toBeCloseTo(v, 10));
     });
 
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(4);
+        expect(count).toBe(5);
         expect(generator.next().done).toBe(true);
     });
 });

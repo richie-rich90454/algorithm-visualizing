@@ -30,7 +30,7 @@ function reference(start: number, draft: number[], vocab: number, a: number, b: 
 }
 
 function checkFrames(frames: VisualFrame[], window: number): void {
-    expect(frames.length).toBe(4);
+    expect(frames.length).toBe(6);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -77,7 +77,7 @@ describe("LookaheadDecoding", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(4);
+        expect(count).toBe(6);
         expect(generator.next().done).toBe(true);
     });
 });

@@ -153,12 +153,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: grid(tokenMixed, "comparing"),
+        edges: [],
+        description: "Store the token-mixed table before the channel mixing.",
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { rows: S, cols: C, phase: "token-mixed-stored", x: X, tokenMixed },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: grid(output, "sorted"),
         edges: [],
         description: "Apply the token-shared channel MLP to each row and add the residual.",
-        codeLineNumber: 2,
+        codeLineNumber: 3,
         layout: "grid",
-        meta: { rows: S, cols: C, phase: "output", x: X, tokenMixed, output, converged: true },
+        meta: { rows: S, cols: C, phase: "channel-mixed", x: X, tokenMixed, output },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: grid(output, "sorted"),
+        edges: [],
+        description: "Store the output table.",
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { rows: S, cols: C, phase: "output", x: X, tokenMixed, output },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: grid(output, "sorted"),
+        edges: [],
+        description: "Done: report the mixed table.",
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { rows: S, cols: C, phase: "done", x: X, tokenMixed, output, converged: true },
     };
 }
 

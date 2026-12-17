@@ -148,6 +148,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(result.weights, -1),
         edges: [],
+        description: `Solved weighted regularized least squares for the policy; theta = ${Array.isArray(result.theta) ? result.theta.map((v) => v.toFixed(4)).join(", ") : Number(result.theta).toFixed(4)}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { ...baseMeta, weights: result.weights },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(result.predictions, -1),
+        edges: [],
+        description: `Predicted an action for each state: [${result.predictions.map((v) => v.toFixed(3)).join(", ")}].`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { ...baseMeta, weights: result.weights, predictions: result.predictions },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(result.weights, -1),
+        edges: [],
         description: "Done: the KL-constrained M-step yields a conservative improved policy.",
         codeLineNumber: 5,
         layout: "array",

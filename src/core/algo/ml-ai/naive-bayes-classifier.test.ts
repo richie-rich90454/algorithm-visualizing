@@ -28,7 +28,7 @@ function reference(samples: Sample[], query: [number, number], eps: number) {
         );
         const prior = Math.log(Math.max(1e-15, members.length / n));
         const term = (v: number, m: number, vr: number) =>
-            -0.5 * Math.log(2 * Math.PI * vr) - ((v - m) ** 2) / (2 * vr);
+            -0.5 * Math.log(2 * Math.PI * vr) - (v - m) ** 2 / (2 * vr);
         const score = prior + term(query[0], meanX, varX) + term(query[1], meanY, varY);
         scores.push(score);
         if (score > bestScore) {
@@ -40,7 +40,7 @@ function reference(samples: Sample[], query: [number, number], eps: number) {
 }
 
 function checkFrames(frames: VisualFrame[], sampleCount: number, classCount: number): void {
-    expect(frames.length).toBe(classCount + 2);
+    expect(frames.length).toBe(4 * classCount + 2);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("point");
@@ -56,7 +56,11 @@ function checkFrames(frames: VisualFrame[], sampleCount: number, classCount: num
 
 describe("NaiveBayesClassifier", () => {
     it("matches an independent posterior computation on the default input", () => {
-        const input = mod.defaultInput as { samples: Sample[]; query: [number, number]; epsilon: number };
+        const input = mod.defaultInput as {
+            samples: Sample[];
+            query: [number, number];
+            epsilon: number;
+        };
         const frames = [...mod.run(input)];
         const expected = reference(input.samples, input.query, input.epsilon);
         checkFrames(frames, input.samples.length, expected.labels.length);

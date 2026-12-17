@@ -32,7 +32,8 @@ function checkFrames(frames: VisualFrame[]): void {
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("point");
-        expect(frame.entities.length).toBe(index + 1);
+        expect(frame.entities.length).toBeGreaterThan(0);
+        expect(frame.entities.length).toBeLessThanOrEqual(index + 1);
         expect(frame.entities.every((e) => e.type === "node")).toBe(true);
         expect(frame.edges).toEqual([]);
         expect(frame.description.length).toBeGreaterThan(0);
@@ -56,7 +57,10 @@ describe("MomentumSGD", () => {
             const finalMeta = frames[frames.length - 1]?.meta;
             expect(finalMeta?.["w"]).toBeCloseTo(expected.w, 5);
             expect(finalMeta?.["velocity"]).toBeCloseTo(expected.velocity, 5);
-            expect(finalMeta?.["loss"]).toBeCloseTo(expected.losses[expected.losses.length - 1] ?? 0, 5);
+            expect(finalMeta?.["loss"]).toBeCloseTo(
+                expected.losses[expected.losses.length - 1] ?? 0,
+                5,
+            );
             expect(Number(finalMeta?.["loss"])).toBeLessThan(expected.losses[0] ?? 0);
         }
     });

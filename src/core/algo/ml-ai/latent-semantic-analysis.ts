@@ -122,7 +122,11 @@ function makeCells(matrix: number[][], vocab: string[], highlighted: number): Vi
                 type: "cell",
                 label: `${vocab[j] ?? "?"}: ${value.toFixed(2)}`,
                 value,
-                state: (i === highlighted ? "comparing" : value > 0 ? "visited" : "idle") as EntityState,
+                state: (i === highlighted
+                    ? "comparing"
+                    : value > 0
+                      ? "visited"
+                      : "idle") as EntityState,
                 x: 0,
                 y: 0,
                 width: 0,
@@ -135,9 +139,9 @@ function makeCells(matrix: number[][], vocab: string[], highlighted: number): Vi
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { documents?: string[][]; k?: number; iters?: number; seed?: number } | null
-    ) ?? {};
+    const task =
+        (input as { documents?: string[][]; k?: number; iters?: number; seed?: number } | null) ??
+        {};
     const documents: string[][] = task.documents ?? [
         ["cat", "cat", "dog", "pet"],
         ["dog", "dog", "pet", "animal"],
@@ -166,6 +170,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(tfidf.matrix, tfidf.vocab, -1),
+        edges: [],
+        description: `Extracted ${basis.length} latent direction(s) by orthogonal power iteration.`,
+        codeLineNumber: 1,
+        layout: "matrix",
+        meta: { ...metaBase, k, basis: JSON.stringify(basis), sim01, sim02 },
+    };
+    step += 1;
+
     for (let d = 0; d < documents.length; d += 1) {
         yield {
             stepNumber: step,
@@ -184,9 +199,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(tfidf.matrix, tfidf.vocab, -1),
         edges: [],
         description: `Latent cosine similarity: documents 0 and 1 score ${sim01.toFixed(3)}, while documents 0 and 2 score ${sim02.toFixed(3)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "matrix",
-        meta: { ...metaBase, converged: true, sim01, sim02, documentVectors: JSON.stringify(vectors) },
+        meta: { ...metaBase, sim01, sim02 },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(tfidf.matrix, tfidf.vocab, -1),
+        edges: [],
+        description: `Done: compared documents by cosine similarity in the reduced space.`,
+        codeLineNumber: 4,
+        layout: "matrix",
+        meta: {
+            ...metaBase,
+            converged: true,
+            sim01,
+            sim02,
+            documentVectors: JSON.stringify(vectors),
+        },
     };
 }
 
@@ -233,12 +265,11 @@ const module: AlgorithmModule = {
     visualType: "matrix",
     run,
     pseudocode: [
-        "build the vocabulary and count term frequency per document",
-        "compute smoothed inverse document frequency for each term",
-        "form the TF-IDF document by term matrix",
+        "build the vocabulary, count terms, compute inverse document frequency, and form the TF-IDF matrix",
         "extract the leading latent directions by orthogonal power iteration",
         "project each document onto those directions",
-        "done: compare documents by cosine similarity in the reduced space",
+        "compare documents by cosine similarity in the reduced space",
+        "done: report the latent vectors and similarities",
     ],
 };
 

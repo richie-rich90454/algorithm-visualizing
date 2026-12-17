@@ -33,24 +33,38 @@ describe("Linear Recurrent Unit", () => {
     it("computes the correct outputs from states and inputs", () => {
         const seq = [1, 0.5, -0.5];
         const { states, outputs } = lruRun(seq, 0.8, 1, 2, -0.3);
-        outputs.forEach((value, i) => expect(value).toBeCloseTo(2 * (states[i] ?? 0) - 0.3 * (seq[i] ?? 0), 12));
+        outputs.forEach((value, i) =>
+            expect(value).toBeCloseTo(2 * (states[i] ?? 0) - 0.3 * (seq[i] ?? 0), 12),
+        );
     });
 
     it("emits well-formed frames whose final meta matches the reference", () => {
-        const input = mod.defaultInput as { sequence: number[]; a: number; b: number; c: number; d: number };
+        const input = mod.defaultInput as {
+            sequence: number[];
+            a: number;
+            b: number;
+            c: number;
+            d: number;
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames);
         const expected = lruRun(input.sequence, input.a, input.b, input.c, input.d);
         const final = frames[frames.length - 1]?.meta;
-        (final?.["states"] as number[]).forEach((v, i) => expect(v).toBeCloseTo(expected.states[i] ?? 0, 10));
-        (final?.["outputs"] as number[]).forEach((v, i) => expect(v).toBeCloseTo(expected.outputs[i] ?? 0, 10));
+        (final?.["states"] as number[]).forEach((v, i) =>
+            expect(v).toBeCloseTo(expected.states[i] ?? 0, 10),
+        );
+        (final?.["outputs"] as number[]).forEach((v, i) =>
+            expect(v).toBeCloseTo(expected.outputs[i] ?? 0, 10),
+        );
     });
 
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(7);
+        expect(count).toBe(
+            2 + 3 * (mod.defaultInput as { sequence: number[] }).sequence.length + 1,
+        );
         expect(generator.next().done).toBe(true);
     });
 });

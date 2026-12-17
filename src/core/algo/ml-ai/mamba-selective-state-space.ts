@@ -63,9 +63,10 @@ function makeCells(steps: ScanStep[], revealed: number, current: number): Visual
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { sequence?: number[] } | null) ?? {};
-    const xs: number[] = Array.isArray(task.sequence) && task.sequence.length > 0
-        ? task.sequence
-        : [1, -0.5, 2, -1.5, 0.5, -2];
+    const xs: number[] =
+        Array.isArray(task.sequence) && task.sequence.length > 0
+            ? task.sequence
+            : [1, -0.5, 2, -1.5, 0.5, -2];
     const steps = selectiveScan(xs);
     const metaBase = { rows: steps.length, cols: FIELDS.length };
 
@@ -87,10 +88,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(steps, t, t),
             edges: [],
-            description: `t=${t}: x=${(s?.x ?? 0).toFixed(2)}, delta=sigmoid(x)=${(s?.delta ?? 0).toFixed(3)}, decay=exp(-delta)=${(s?.decay ?? 0).toFixed(3)}, new state=${(s?.h ?? 0).toFixed(3)}.`,
+            description: `t=${t}: x=${(s?.x ?? 0).toFixed(2)}, delta=sigmoid(x)=${(s?.delta ?? 0).toFixed(3)}.`,
             codeLineNumber: t === 0 ? 1 : 2,
             layout: "grid",
-            meta: { ...metaBase, sequence: xs, delta: s?.delta, decay: s?.decay, state: s?.h, output: s?.y },
+            meta: { ...metaBase, sequence: xs, delta: s?.delta, decay: s?.decay },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(steps, t, t),
+            edges: [],
+            description: `t=${t}: decay=exp(-delta)=${(s?.decay ?? 0).toFixed(3)}, new state h=${(s?.h ?? 0).toFixed(3)}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { ...metaBase, sequence: xs, decay: s?.decay, state: s?.h },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(steps, t, t),
+            edges: [],
+            description: `t=${t}: emit output y = new state = ${(s?.y ?? 0).toFixed(3)}.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: { ...metaBase, sequence: xs, output: s?.y },
         };
         step += 1;
     }
@@ -100,7 +121,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(steps, steps.length - 1, -1),
         edges: [],
         description: `Done: emitted ${steps.length} outputs from the selective recurrence.`,
-        codeLineNumber: 4,
+        codeLineNumber: 5,
         layout: "grid",
         meta: { ...metaBase, sequence: xs, outputs: steps.map((s) => s.y), done: true },
     };
@@ -142,9 +163,9 @@ const module: AlgorithmModule = {
         "initialize hidden state h to zero",
         "for the first input compute delta as sigmoid of x",
         "for later inputs recompute delta from the current x",
-        "set the decay to exp of negative delta",
-        "update h to decay times h plus delta times x; then report all emitted outputs",
+        "set the decay to exp of negative delta and update h to decay times h plus delta times x",
         "emit the output y equal to the new state h",
+        "done: report all emitted outputs",
     ],
 };
 

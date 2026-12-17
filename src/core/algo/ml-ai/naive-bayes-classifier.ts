@@ -74,8 +74,12 @@ function fit(samples: Sample[], labels: number[], epsilon: number): ClassStats[]
 /** Log of the naive Bayes posterior score for one class. */
 function logScore(stats: ClassStats, x: number, y: number): number {
     const term = (value: number, mean: number, variance: number) =>
-        -0.5 * Math.log(2 * Math.PI * variance) - ((value - mean) ** 2) / (2 * variance);
-    return stats.logPrior + term(x, stats.mean[0], stats.variance[0]) + term(y, stats.mean[1], stats.variance[1]);
+        -0.5 * Math.log(2 * Math.PI * variance) - (value - mean) ** 2 / (2 * variance);
+    return (
+        stats.logPrior +
+        term(x, stats.mean[0], stats.variance[0]) +
+        term(y, stats.mean[1], stats.variance[1])
+    );
 }
 
 function makeEntities(
@@ -128,9 +132,8 @@ function makeEntities(
 
 /** The Gaussian naive Bayes generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { samples?: Sample[]; query?: [number, number]; epsilon?: number } | null
-    ) ?? {};
+    const task =
+        (input as { samples?: Sample[]; query?: [number, number]; epsilon?: number } | null) ?? {};
     const samples: Sample[] = task.samples ?? [
         [0, 0, 0],
         [0.5, 0.3, 0],
@@ -143,8 +146,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [0.3, 4.6, 2],
     ];
     const query: [number, number] = task.query ?? [0.2, 4.8];
-    const epsilon =
-        typeof task.epsilon === "number" && task.epsilon > 0 ? task.epsilon : 1e-6;
+    const epsilon = typeof task.epsilon === "number" && task.epsilon > 0 ? task.epsilon : 1e-6;
     const labels = Array.from(new Set(samples.map((sample) => sample[2]))).sort((a, b) => a - b);
     const stats = fit(samples, labels, epsilon);
 
@@ -156,12 +158,49 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Fitted Gaussian naive Bayes on ${samples.length} points across ${labels.length} classes; classifying query (${query[0]}, ${query[1]}).`,
         codeLineNumber: 0,
         layout: "point",
-        meta: { sampleCount: samples.length, classCount: labels.length, scores: [], prediction: -1 },
+        meta: {
+            sampleCount: samples.length,
+            classCount: labels.length,
+            scores: [],
+            prediction: -1,
+        },
     };
     step += 1;
 
     const scores: number[] = [];
     for (const classStats of stats) {
+        yield {
+            stepNumber: step,
+            entities: makeEntities(samples, query, stats, classStats.label, -1),
+            edges: [],
+            description: `Class ${classStats.label}: prior ${Math.exp(classStats.logPrior).toFixed(2)}, mean (${classStats.mean[0].toFixed(2)}, ${classStats.mean[1].toFixed(2)}).`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: {
+                sampleCount: samples.length,
+                classCount: labels.length,
+                scores: [...scores],
+                activeClass: classStats.label,
+                mean: classStats.mean,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeEntities(samples, query, stats, classStats.label, -1),
+            edges: [],
+            description: `Class ${classStats.label}: variance (${classStats.variance[0].toFixed(3)}, ${classStats.variance[1].toFixed(3)}) with the floor applied.`,
+            codeLineNumber: 2,
+            layout: "point",
+            meta: {
+                sampleCount: samples.length,
+                classCount: labels.length,
+                scores: [...scores],
+                activeClass: classStats.label,
+                variance: classStats.variance,
+            },
+        };
+        step += 1;
         const score = logScore(classStats, query[0], query[1]);
         scores.push(Number(score.toFixed(6)));
         yield {
@@ -176,6 +215,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 classCount: labels.length,
                 scores: [...scores],
                 activeClass: classStats.label,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeEntities(samples, query, stats, classStats.label, -1),
+            edges: [],
+            description: `Class ${classStats.label}: log prior ${classStats.logPrior.toFixed(3)} plus Gaussian terms ${(score - classStats.logPrior).toFixed(3)}.`,
+            codeLineNumber: 4,
+            layout: "point",
+            meta: {
+                sampleCount: samples.length,
+                classCount: labels.length,
+                scores: [...scores],
+                activeClass: classStats.label,
+                logPrior: classStats.logPrior,
+                logLikelihood: score - classStats.logPrior,
             },
         };
         step += 1;

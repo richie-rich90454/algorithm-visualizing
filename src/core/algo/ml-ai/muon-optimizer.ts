@@ -159,9 +159,65 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (!gradient) {
             continue;
         }
+        yield {
+            stepNumber: step,
+            entities: makeBars(theta, "active"),
+            edges: [],
+            description: `Step ${t + 1}: start from the current parameters and the scheduled gradient.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { step: t + 1, loss: lossAt(theta), learningRate: lr, gradient: gradient.flat() },
+        };
+        step += 1;
         m = add(scale(m, momentum), gradient);
+        yield {
+            stepNumber: step,
+            entities: makeBars(m.flat(), "active"),
+            edges: [],
+            description: `Step ${t + 1}: M = mu * M + G with mu = ${momentum}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { step: t + 1, loss: lossAt(theta), learningRate: lr, momentumMatrix: m.flat() },
+        };
+        step += 1;
+        const frobenius = Math.sqrt(m.flat().reduce((sum, value) => sum + value * value, 0));
+        const normalized = m.map((row) =>
+            row.map((value) => (frobenius > 0 ? value / frobenius : 0)),
+        );
+        yield {
+            stepNumber: step,
+            entities: makeBars(normalized.flat(), "active"),
+            edges: [],
+            description: `Step ${t + 1}: X = M / Frobenius norm ${frobenius.toFixed(4)}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                step: t + 1,
+                loss: lossAt(theta),
+                learningRate: lr,
+                frobenius,
+                normalized: normalized.flat(),
+            },
+        };
+        step += 1;
         const orthogonal = orthogonalize(m, iterations);
         const error = residual(orthogonal);
+        yield {
+            stepNumber: step,
+            entities: makeBars(orthogonal.flat(), "active"),
+            edges: [],
+            description: `Step ${t + 1}: ${iterations} Newton-Schulz iterations give orthogonality residual ${error.toFixed(4)}.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: {
+                step: t + 1,
+                loss: lossAt(theta),
+                learningRate: lr,
+                orthogonal: orthogonal.flat(),
+                orthogonalResidual: error,
+            },
+        };
+        step += 1;
         for (let i = 0; i < theta.length; i += 1) {
             for (let j = 0; j < (theta[i]?.length ?? 0); j += 1) {
                 theta[i]![j] = (theta[i]?.[j] ?? 0) - lr * (orthogonal[i]?.[j] ?? 0);
@@ -172,7 +228,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(theta, "active"),
             edges: [],
             description: `Step ${t + 1}: subtracted a learning-rate multiple of the orthogonalized momentum (residual ${error.toFixed(4)}).`,
-            codeLineNumber: 4,
+            codeLineNumber: 5,
             layout: "array",
             meta: { step: t + 1, loss: lossAt(theta), orthogonalResidual: error },
         };

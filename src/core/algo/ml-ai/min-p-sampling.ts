@@ -105,12 +105,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     yield {
         stepNumber: step,
-        entities: bars(probability, probability.map(() => "idle")),
+        entities: bars(
+            probability,
+            probability.map(() => "idle"),
+        ),
         edges: [],
         description: `Convert ${logits.length} logits into a probability distribution with softmax.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { phase: "softmax", pBase, seed, probability, truncated: [], kept: keptList, cutoff, pMax },
+        meta: {
+            phase: "softmax",
+            pBase,
+            seed,
+            probability,
+            truncated: [],
+            kept: keptList,
+            cutoff,
+            pMax,
+        },
     };
     step += 1;
 
@@ -124,7 +136,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Cutoff is ${cutoff.toFixed(4)} = ${pBase} times the max probability ${pMax.toFixed(4)}.`,
         codeLineNumber: 1,
         layout: "array",
-        meta: { phase: "threshold", pBase, seed, probability, truncated: [], kept: keptList, cutoff, pMax },
+        meta: {
+            phase: "threshold",
+            pBase,
+            seed,
+            probability,
+            truncated: [],
+            kept: keptList,
+            cutoff,
+            pMax,
+        },
     };
     step += 1;
 
@@ -138,7 +159,53 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: "Discard tokens below the cutoff and renormalize the survivors.",
         codeLineNumber: 2,
         layout: "array",
-        meta: { phase: "truncate", pBase, seed, probability, truncated, kept: keptList, cutoff, pMax },
+        meta: {
+            phase: "truncate",
+            pBase,
+            seed,
+            probability,
+            truncated,
+            kept: keptList,
+            cutoff,
+            pMax,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(
+            truncated,
+            truncated.map((_, i) => (kept.has(i) ? "sorted" : "error")),
+        ),
+        edges: [],
+        description: `Kept ${keptList.length} token(s) at or above the cutoff.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { phase: "keep", pBase, seed, probability, truncated, kept: keptList, cutoff, pMax },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(
+            truncated,
+            truncated.map((_, i) => (kept.has(i) ? "sorted" : "error")),
+        ),
+        edges: [],
+        description: "Renormalized the kept probabilities so they sum to one.",
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            phase: "renormalize",
+            pBase,
+            seed,
+            probability,
+            truncated,
+            kept: keptList,
+            cutoff,
+            pMax,
+        },
     };
     step += 1;
 
@@ -150,9 +217,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         edges: [],
         description: `Done: seeded draw selected token ${drawn} from the min-p distribution.`,
-        codeLineNumber: 3,
+        codeLineNumber: 5,
         layout: "array",
-        meta: { phase: "done", pBase, seed, probability, truncated, kept: keptList, cutoff, pMax, drawn },
+        meta: {
+            phase: "done",
+            pBase,
+            seed,
+            probability,
+            truncated,
+            kept: keptList,
+            cutoff,
+            pMax,
+            drawn,
+        },
     };
 }
 
@@ -192,9 +269,9 @@ const module: AlgorithmModule = {
         "read the logits, the base fraction p and a random seed",
         "compute the softmax probabilities of all tokens",
         "set the cutoff to p times the maximum probability",
-        "keep every token whose probability reaches the cutoff; then report the selected token",
+        "keep every token whose probability reaches the cutoff",
         "divide the kept probabilities by their total to renormalize",
-        "draw a uniform number and walk the cumulative distribution",
+        "draw a uniform number and walk the cumulative distribution; then report the selected token",
     ],
 };
 

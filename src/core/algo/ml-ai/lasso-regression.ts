@@ -67,7 +67,11 @@ function bars(w: number[], current: number): VisualEntity[] {
         label: value.toFixed(3),
         value: Number(value.toFixed(6)),
         state:
-            index === current ? ("active" as const) : index < current ? ("sorted" as const) : ("idle" as const),
+            index === current
+                ? ("active" as const)
+                : index < current
+                  ? ("sorted" as const)
+                  : ("idle" as const),
         x: 0,
         y: 0,
         width: 0,
@@ -80,7 +84,14 @@ function bars(w: number[], current: number): VisualEntity[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as LassoInput | null) ?? {};
     const X: number[][] =
-        Array.isArray(task.X) && task.X.length > 0 ? task.X.map((row) => (Array.isArray(row) ? row.slice() : [])) : [[1, 0], [0, 1], [1, 1], [2, 1]];
+        Array.isArray(task.X) && task.X.length > 0
+            ? task.X.map((row) => (Array.isArray(row) ? row.slice() : []))
+            : [
+                  [1, 0],
+                  [0, 1],
+                  [1, 1],
+                  [2, 1],
+              ];
     const y: number[] = Array.isArray(task.y) && task.y.length > 0 ? task.y.slice() : [1, 2, 3, 5];
     const lambda = typeof task.lambda === "number" && task.lambda >= 0 ? task.lambda : 0.5;
     const sweeps = Math.max(1, Math.min(typeof task.sweeps === "number" ? task.sweeps : 4, 50));
@@ -95,7 +106,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Fitting lasso on ${y.length} samples with ${d} features and lambda = ${lambda}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { w: w.slice(), lambda, sweep: 0, feature: -1, objective: Number(objective(X, y, w, lambda).toFixed(6)) },
+        meta: {
+            w: w.slice(),
+            lambda,
+            sweep: 0,
+            feature: -1,
+            objective: Number(objective(X, y, w, lambda).toFixed(6)),
+        },
     };
     step += 1;
 
@@ -114,14 +131,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 rho += xij * ((y[i] ?? 0) - partial);
                 z += xij * xij;
             }
-            w[j] = z > 0 ? softThreshold(rho, lambda) / z : 0;
-            const last = sweep === sweeps - 1 && j === d - 1;
+            const objectiveBefore = Number(objective(X, y, w, lambda).toFixed(6));
             yield {
                 stepNumber: step,
                 entities: bars(w, j),
                 edges: [],
-                description: `Sweep ${sweep + 1}, feature ${j}: rho ${rho.toFixed(3)}, z ${z.toFixed(3)}, new coefficient ${w[j]!.toFixed(3)}.`,
-                codeLineNumber: last ? 6 : 5,
+                description: `Sweep ${sweep + 1}, feature ${j}: correlation rho ${rho.toFixed(3)} with the residual.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: {
+                    w: w.map((v) => Number(v.toFixed(6))),
+                    lambda,
+                    sweep: sweep + 1,
+                    feature: j,
+                    rho: Number(rho.toFixed(6)),
+                    z: 0,
+                    objective: objectiveBefore,
+                },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: bars(w, j),
+                edges: [],
+                description: `Sweep ${sweep + 1}, feature ${j}: feature energy z ${z.toFixed(3)}.`,
+                codeLineNumber: 2,
                 layout: "array",
                 meta: {
                     w: w.map((v) => Number(v.toFixed(6))),
@@ -130,12 +164,66 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     feature: j,
                     rho: Number(rho.toFixed(6)),
                     z: Number(z.toFixed(6)),
-                    objective: Number(objective(X, y, w, lambda).toFixed(6)),
+                    objective: objectiveBefore,
+                },
+            };
+            step += 1;
+            w[j] = z > 0 ? softThreshold(rho, lambda) / z : 0;
+            const objectiveAfter = Number(objective(X, y, w, lambda).toFixed(6));
+            yield {
+                stepNumber: step,
+                entities: bars(w, j),
+                edges: [],
+                description: `Sweep ${sweep + 1}, feature ${j}: soft-thresholded coefficient ${w[j]!.toFixed(3)}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    w: w.map((v) => Number(v.toFixed(6))),
+                    lambda,
+                    sweep: sweep + 1,
+                    feature: j,
+                    rho: Number(rho.toFixed(6)),
+                    z: Number(z.toFixed(6)),
+                    objective: objectiveAfter,
+                },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: bars(w, j),
+                edges: [],
+                description: `Sweep ${sweep + 1}, feature ${j}: objective now ${objectiveAfter.toFixed(6)}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: {
+                    w: w.map((v) => Number(v.toFixed(6))),
+                    lambda,
+                    sweep: sweep + 1,
+                    feature: j,
+                    rho: Number(rho.toFixed(6)),
+                    z: Number(z.toFixed(6)),
+                    objective: objectiveAfter,
                 },
             };
             step += 1;
         }
     }
+
+    yield {
+        stepNumber: step,
+        entities: bars(w, -1),
+        edges: [],
+        description: `Done: fitted coefficients ${w.map((v) => v.toFixed(3)).join(", ")} with objective ${objective(X, y, w, lambda).toFixed(6)}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            w: w.map((v) => Number(v.toFixed(6))),
+            lambda,
+            sweep: sweeps,
+            feature: -1,
+            objective: Number(objective(X, y, w, lambda).toFixed(6)),
+        },
+    };
 }
 
 /** The lasso regression module. */
@@ -169,7 +257,12 @@ const module: AlgorithmModule = {
     category: "ml-ai",
     complexity: { time: "O(sweeps * d^2 * n)", space: "O(d)" },
     defaultInput: {
-        X: [[1, 0], [0, 1], [1, 1], [2, 1]],
+        X: [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+            [2, 1],
+        ],
         y: [1, 2, 3, 5],
         lambda: 0.5,
         sweeps: 4,
@@ -178,9 +271,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize all coefficients to zero",
-        "repeat for a fixed number of sweeps",
-        "for each feature j compute correlation rho with the residual",
-        "compute feature energy z as the sum of squared values",
+        "repeat for sweeps and for each feature compute rho with the residual",
+        "compute z as the sum of squared feature values",
         "set weight j to soft threshold of rho by lambda divided by z",
         "record the objective after each update",
         "done: report the fitted coefficients",

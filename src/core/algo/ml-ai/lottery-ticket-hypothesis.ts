@@ -60,14 +60,20 @@ export function iterativeMagnitudePruning(weights: number[], pruneRate: number, 
         const magnitudes = active.map((i) => Math.abs(weights[i] ?? 0));
         const rate = Math.max(0, Math.min(1, pruneRate));
         const k = Math.min(active.length - 1, Math.max(1, Math.floor(active.length * rate)));
-        const localOrder = magnitudes.map((m, j) => ({ j, m })).sort((a, b) => a.m - b.m || a.j - b.j);
+        const localOrder = magnitudes
+            .map((m, j) => ({ j, m }))
+            .sort((a, b) => a.m - b.m || a.j - b.j);
         const dropLocal = new Set(localOrder.slice(0, k).map((item) => item.j));
         active = active.filter((_, j) => !dropLocal.has(j));
         const alive = new Set(active);
         masks.push(weights.map((_, i) => alive.has(i)));
     }
     const alive = new Set(active);
-    return { masks, survivors: weights.map((w, i) => (alive.has(i) ? w : 0)), active: active.length };
+    return {
+        masks,
+        survivors: weights.map((w, i) => (alive.has(i) ? w : 0)),
+        active: active.length,
+    };
 }
 
 function bars(weights: number[], mask: boolean[]): VisualEntity[] {
@@ -105,15 +111,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: bars(weights, allAlive),
+        edges: [],
+        description: `Mask every weight as active before pruning.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { phase: "mask", pruneRate, rounds, alive: weights.length, masks: [] },
+    };
+    step += 1;
+
     for (let r = 0; r < masks.length; r += 1) {
         const mask = masks[r] ?? [];
         const aliveCount = mask.filter(Boolean).length;
+        const previous = r === 0 ? allAlive : (masks[r - 1] ?? allAlive);
+        yield {
+            stepNumber: step,
+            entities: bars(weights, previous),
+            edges: [],
+            description: `Round ${r + 1}: rank the ${previous.filter(Boolean).length} active weights by magnitude.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                phase: "rank",
+                pruneRate,
+                rounds,
+                alive: previous.filter(Boolean).length,
+                masks,
+            },
+        };
+        step += 1;
         yield {
             stepNumber: step,
             entities: bars(weights, mask),
             edges: [],
             description: `Round ${r + 1}: prune the smallest magnitudes; ${aliveCount} weights remain.`,
-            codeLineNumber: 1,
+            codeLineNumber: 3,
             layout: "array",
             meta: { phase: "prune", pruneRate, rounds, alive: aliveCount, masks },
         };
@@ -122,10 +156,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(survivors, survivors.map((_, i) => (survivors[i] === 0 ? false : true))),
+        entities: bars(
+            survivors,
+            survivors.map((_, i) => (survivors[i] === 0 ? false : true)),
+        ),
         edges: [],
         description: `Done: winning ticket keeps ${active} of ${weights.length} weights at their initial values.`,
-        codeLineNumber: 2,
+        codeLineNumber: 4,
         layout: "array",
         meta: { phase: "done", pruneRate, rounds, alive: active, masks, survivors },
     };
@@ -160,15 +197,19 @@ const module: AlgorithmModule = {
     name: "Lottery Ticket Hypothesis (Magnitude Pruning)",
     category: "ml-ai",
     complexity: { time: "O(rounds * n log n)", space: "O(n)" },
-    defaultInput: { weights: [-0.9, 0.2, 1.3, -0.05, 0.6, -1.1, 0.35, 0.02], pruneRate: 0.3, rounds: 2 },
+    defaultInput: {
+        weights: [-0.9, 0.2, 1.3, -0.05, 0.6, -1.1, 0.35, 0.02],
+        pruneRate: 0.3,
+        rounds: 2,
+    },
     visualType: "array",
     run,
     pseudocode: [
         "read the weights, prune rate and number of rounds",
         "mark every weight as active in a mask",
-        "for each round rank active weights by magnitude; then report the sparse winning ticket",
+        "for each round rank active weights by magnitude",
         "set the smallest-magnitude fraction to inactive",
-        "keep surviving weights at their initial values",
+        "done: keep surviving weights at their initial values and report the winning ticket",
     ],
 };
 

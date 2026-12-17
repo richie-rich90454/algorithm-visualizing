@@ -106,7 +106,7 @@ function makeCells(weights: number[][], revealed: number, current: number): Visu
                 id: `cell-${row}-${col}`,
                 type: "cell" as const,
                 label: shown ? (weights[row]?.[col] ?? 0).toFixed(3) : "?",
-                value: shown ? weights[row]?.[col] ?? 0 : 0,
+                value: shown ? (weights[row]?.[col] ?? 0) : 0,
                 state,
                 x: 0,
                 y: 0,
@@ -128,21 +128,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [0, -1],
     ];
     const queries: number[][] = task.queries ?? tokens;
-    const down: number[][] = task.down ?? [
-        [1],
-        [1],
-    ];
-    const upKeys: number[][] = task.upKeys ?? [
-        [1],
-        [0],
-    ];
-    const upValues: number[][] = task.upValues ?? [
-        [0],
-        [1],
-    ];
+    const down: number[][] = task.down ?? [[1], [1]];
+    const upKeys: number[][] = task.upKeys ?? [[1], [0]];
+    const upValues: number[][] = task.upValues ?? [[0], [1]];
     const r = latentAttention(tokens, queries, down, upKeys, upValues);
     const { n, c, d, dv, latent, weights, output } = r;
-    const flatten = (m: number[][]): number[] => m.reduce<number[]>((acc, row) => acc.concat(row), []);
+    const flatten = (m: number[][]): number[] =>
+        m.reduce<number[]>((acc, row) => acc.concat(row), []);
 
     let step = 0;
     yield {
@@ -156,12 +148,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(weights, 0, -1),
+        edges: [],
+        description: `Reconstruct keys and values from the shared latent cache of width ${c}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: n, cols: n, n, c, d, dv, phase: "reconstruct", latent: flatten(latent) },
+    };
+    step += 1;
+
     for (let i = 0; i < n; i += 1) {
         yield {
             stepNumber: step,
             entities: makeCells(weights, i + 1, i),
             edges: [],
-            description: `Query ${i} attends over keys and values reconstructed from the shared latent cache.`,
+            description: `Query ${i} scores against the keys reconstructed from the latent cache.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                rows: n,
+                cols: n,
+                n,
+                c,
+                d,
+                dv,
+                phase: "scores",
+                current: i,
+                latent: flatten(latent),
+                attention: flatten(weights.slice(0, i + 1)),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(weights, i + 1, i),
+            edges: [],
+            description: `Query ${i}: softmaxed the scores and mixed the reconstructed values.`,
             codeLineNumber: 3,
             layout: "grid",
             meta: {
@@ -171,10 +195,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 c,
                 d,
                 dv,
-                phase: "weights",
+                phase: "mix",
                 current: i,
                 latent: flatten(latent),
                 attention: flatten(weights.slice(0, i + 1)),
+                output: flatten(output.slice(0, i + 1)),
             },
         };
         step += 1;
@@ -185,7 +210,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(output, n, -1),
         edges: [],
         description: `Done: ${n} outputs from a cache of ${n} by ${c} latent codes instead of ${n} by ${d}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: n,
@@ -233,8 +258,18 @@ const module: AlgorithmModule = {
     category: "ml-ai",
     complexity: { time: "O(n * d * c + n^2 * d)", space: "O(n * c)" },
     defaultInput: {
-        tokens: [[1, 0], [0, 1], [1, 1], [0, -1]],
-        queries: [[1, 0], [0, 1], [1, 1], [0, -1]],
+        tokens: [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+            [0, -1],
+        ],
+        queries: [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+            [0, -1],
+        ],
         down: [[1], [1]],
         upKeys: [[1], [0]],
         upValues: [[0], [1]],
@@ -243,8 +278,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "compress each token with the down-projection into a latent code",
-        "reconstruct keys from the latent with the key up-projection",
-        "reconstruct values from the latent with the value up-projection",
+        "reconstruct keys and values from the latent with the up-projections",
         "for each query score against the reconstructed keys",
         "apply softmax and mix the reconstructed values",
         "done: report outputs and the compressed cache",

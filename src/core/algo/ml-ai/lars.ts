@@ -97,14 +97,13 @@ const fitEdge: VisualEdge = {
 
 /** The LARS generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             points?: Point[];
             learningRate?: number;
             weightDecay?: number;
             epochs?: number;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const points: Point[] = task.points ?? [
         [0, 1],
         [1, 3],
@@ -141,8 +140,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const grad = gradient(points, w, b);
         const paramNorm = Math.hypot(w, b);
         const gradNorm = Math.hypot(grad.dw, grad.db);
-        localLR =
-            (learningRate * paramNorm) / (gradNorm + weightDecay * paramNorm + epsilon);
+        localLR = (learningRate * paramNorm) / (gradNorm + weightDecay * paramNorm + epsilon);
+        yield {
+            stepNumber: step,
+            entities: makeEntities(points, w, b),
+            edges: [fitEdge],
+            description: `Epoch ${epoch}: local rate ${localLR.toFixed(4)} from weight norm ${paramNorm.toFixed(3)} and gradient norm ${gradNorm.toFixed(3)}.`,
+            codeLineNumber: 2,
+            layout: "point",
+            meta: { epoch, w, b, loss, localLR, paramNorm, gradNorm, initialLoss },
+        };
+        step += 1;
         w -= localLR * (grad.dw + weightDecay * w);
         b -= localLR * (grad.db + weightDecay * b);
         loss = gradient(points, w, b).loss;
@@ -150,7 +158,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeEntities(points, w, b),
             edges: [fitEdge],
-            description: `Epoch ${epoch}: local rate ${localLR.toFixed(4)} from weight norm ${paramNorm.toFixed(3)} and gradient norm ${gradNorm.toFixed(3)}, loss ${loss.toFixed(4)}.`,
+            description: `Epoch ${epoch}: applied the trust-scaled step, loss ${loss.toFixed(4)}.`,
             codeLineNumber: 3,
             layout: "point",
             meta: { epoch, w, b, loss, localLR, paramNorm, gradNorm, initialLoss },
@@ -163,7 +171,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(points, w, b),
         edges: [fitEdge],
         description: `After ${epochs} LARS updates the line is y = ${w.toFixed(3)}x + ${b.toFixed(3)} with loss ${loss.toFixed(4)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "point",
         meta: { converged: loss < initialLoss, w, b, loss, localLR, initialLoss },
     };
@@ -215,10 +223,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize parameters to small nonzero values",
-        "repeat for a fixed number of epochs",
-        "compute the mean gradient over all points",
-        "compute the norm of the parameters and the norm of the gradient",
-        "set local rate to global rate times parameter norm over gradient norm plus decay",
+        "repeat for a fixed number of epochs and compute the mean gradient over all points",
+        "compute the norms and set the local rate from their ratio",
         "subtract local rate times gradient plus decay times parameter from each parameter",
         "done: report the fitted line and final loss",
     ],

@@ -87,10 +87,59 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (!gradient) {
             continue;
         }
+        yield {
+            stepNumber: step,
+            entities: makeBars(theta, "active"),
+            edges: [],
+            description: `Step ${t + 1}: read scheduled gradient [${gradient.map((v) => v.toFixed(2)).join(", ")}].`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: {
+                step: t + 1,
+                loss: lossAt(theta),
+                learningRate: lr,
+                gradient: gradient.slice(),
+            },
+        };
+        step += 1;
         for (let i = 0; i < theta.length; i += 1) {
             const g = gradient[i] ?? 0;
             const c = beta1 * (moment[i] ?? 0) + (1 - beta1) * g;
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, "comparing"),
+                edges: [],
+                description: `Parameter ${i}: sign candidate c = ${c.toFixed(4)} from momentum and gradient.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    step: t + 1,
+                    param: i,
+                    c,
+                    momentum: moment[i] ?? 0,
+                    loss: lossAt(theta),
+                    learningRate: lr,
+                },
+            };
+            step += 1;
             moment[i] = beta2 * (moment[i] ?? 0) + (1 - beta2) * g;
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, "comparing"),
+                edges: [],
+                description: `Parameter ${i}: updated moment m = ${(moment[i] ?? 0).toFixed(4)}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    step: t + 1,
+                    param: i,
+                    c,
+                    moment: moment[i] ?? 0,
+                    loss: lossAt(theta),
+                    learningRate: lr,
+                },
+            };
+            step += 1;
             const decayed = (1 - lr * weightDecay) * (theta[i] ?? 0);
             theta[i] = decayed - lr * Math.sign(c);
         }
@@ -98,10 +147,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeBars(theta, "active"),
             edges: [],
-            description: `Step ${t + 1}: formed sign candidate c, moved each parameter by ${lr} toward sign(c).`,
+            description: `Step ${t + 1}: moved each parameter by ${lr} toward sign(c) with decay, recorded the vector and loss.`,
             codeLineNumber: 4,
             layout: "array",
-            meta: { step: t + 1, loss: lossAt(theta), learningRate: lr, gradient: gradient.slice() },
+            meta: {
+                step: t + 1,
+                loss: lossAt(theta),
+                learningRate: lr,
+                gradient: gradient.slice(),
+            },
         };
         step += 1;
     }
@@ -111,7 +165,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(theta, "sorted"),
         edges: [],
         description: `Finished ${gradients.length} Lion steps; final loss ${lossAt(theta).toFixed(6)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: { step: gradients.length, loss: lossAt(theta), parameters: theta.slice() },
     };
@@ -162,9 +216,8 @@ const module: AlgorithmModule = {
         "for each scheduled gradient g do",
         "c = beta1 * m + (1 - beta1) * g",
         "m = beta2 * m + (1 - beta2) * g",
-        "theta = theta - lr * sign(c) - lr * weightDecay * theta",
-        "record the parameter vector and current loss",
-        "repeat until all gradients are consumed; then report the final parameters",
+        "theta = theta - lr * sign(c) - lr * weightDecay * theta; record the parameter vector and current loss",
+        "done: report the final parameters",
     ],
 };
 

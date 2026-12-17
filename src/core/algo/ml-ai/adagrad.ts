@@ -89,6 +89,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             iterations?: number;
         } | null) ?? {};
     const w: number[] = (task.start ?? [0, 0]).slice();
+    while (w.length < 2) {
+        w.push(0);
+    }
     const a = task.target?.[0] ?? 3;
     const b = task.target?.[1] ?? -2;
     const k = typeof task.curvature === "number" ? task.curvature : 4;

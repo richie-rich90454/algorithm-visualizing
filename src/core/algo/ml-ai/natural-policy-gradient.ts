@@ -46,7 +46,8 @@ function solve(A: number[][], b: number[]): number[] {
             if (r === col) continue;
             const factor = m[r]?.[col] ?? 0;
             if (factor === 0) continue;
-            for (let c = col; c <= n; c += 1) m[r]![c] = (m[r]![c] ?? 0) - factor * (m[col]![c] ?? 0);
+            for (let c = col; c <= n; c += 1)
+                m[r]![c] = (m[r]![c] ?? 0) - factor * (m[col]![c] ?? 0);
         }
     }
     return m.map((row) => row[n] ?? 0);
@@ -68,7 +69,8 @@ export function naturalPolicyGradient(input: NpgInput): NpgResult {
     const probs = expScores.map((e) => e / sumExp);
     const mean = new Array(d).fill(0);
     for (let a = 0; a < A; a += 1) {
-        for (let i = 0; i < d; i += 1) mean[i] = (mean[i] ?? 0) + (probs[a] ?? 0) * (features[a]?.[i] ?? 0);
+        for (let i = 0; i < d; i += 1)
+            mean[i] = (mean[i] ?? 0) + (probs[a] ?? 0) * (features[a]?.[i] ?? 0);
     }
     const scoreFunction = features.map((f) => f.map((v, i) => v - (mean[i] ?? 0)));
     const fisher = Array.from({ length: d }, () => new Array(d).fill(0));
@@ -92,7 +94,12 @@ export function naturalPolicyGradient(input: NpgInput): NpgResult {
 function makeCells(result: NpgResult, advantages: number[]): VisualEntity[] {
     const entities: VisualEntity[] = [];
     result.probs.forEach((p, a) => {
-        const values = [p, advantages[a] ?? 0, result.scoreFunction[a]?.[0] ?? 0, result.scoreFunction[a]?.[1] ?? 0];
+        const values = [
+            p,
+            advantages[a] ?? 0,
+            result.scoreFunction[a]?.[0] ?? 0,
+            result.scoreFunction[a]?.[1] ?? 0,
+        ];
         values.forEach((v, c) => {
             entities.push({
                 id: `cell-${a}-${c}`,
@@ -113,7 +120,11 @@ function makeCells(result: NpgResult, advantages: number[]): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<NpgInput> | null) ?? {};
-    const features = task.features ?? [[1, 0], [0, 1], [-1, -1]];
+    const features = task.features ?? [
+        [1, 0],
+        [0, 1],
+        [-1, -1],
+    ];
     const theta = task.theta ?? [0.2, -0.1];
     const advantages = task.advantages ?? [1, -0.5, 0.25];
     const stepSize = typeof task.stepSize === "number" ? task.stepSize : 0.1;
@@ -130,7 +141,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Natural policy gradient over ${rows} actions: compute the softmax policy and Fisher matrix.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows, cols, step: result.step, fisher: result.fisher.flat(), fisherDim: d, gradient: result.gradient },
+        meta: {
+            rows,
+            cols,
+            step: result.step,
+            fisher: result.fisher.flat(),
+            fisherDim: d,
+            gradient: result.gradient,
+        },
     };
     step += 1;
     for (let a = 0; a < rows; a += 1) {
@@ -138,21 +156,74 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(result, advantages),
             edges: [],
-            description: `Action ${a}: probability ${(result.probs[a] ?? 0).toFixed(3)}, advantage ${(advantages[a] ?? 0).toFixed(3)}, score function [${(result.scoreFunction[a] ?? []).map((v) => v.toFixed(2)).join(", ")}].`,
-            codeLineNumber: a === 0 ? 2 : 4,
+            description: `Action ${a}: probability ${(result.probs[a] ?? 0).toFixed(3)}, score function [${(result.scoreFunction[a] ?? []).map((v) => v.toFixed(2)).join(", ")}].`,
+            codeLineNumber: 1,
             layout: "grid",
-            meta: { rows, cols, current: a, step: result.step, fisher: result.fisher.flat(), fisherDim: d, gradient: result.gradient },
+            meta: {
+                rows,
+                cols,
+                current: a,
+                step: result.step,
+                fisher: result.fisher.flat(),
+                fisherDim: d,
+                gradient: result.gradient,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(result, advantages),
+            edges: [],
+            description: `Action ${a}: accumulates its weighted outer product into the Fisher matrix and its weighted score into the gradient.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                rows,
+                cols,
+                current: a,
+                step: result.step,
+                fisher: result.fisher.flat(),
+                fisherDim: d,
+                gradient: result.gradient,
+            },
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(result, advantages),
+        edges: [],
+        description: `Added damping ${damping} and solved Fisher times step equals gradient.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            rows,
+            cols,
+            step: result.step,
+            fisher: result.fisher.flat(),
+            fisherDim: d,
+            gradient: result.gradient,
+        },
+    };
+    step += 1;
+
     yield {
         stepNumber: step,
         entities: makeCells(result, advantages),
         edges: [],
         description: `Done: natural step [${result.step.map((v) => v.toFixed(3)).join(", ")}] = step size times inverse Fisher times gradient.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
-        meta: { rows, cols, step: result.step, fisher: result.fisher.flat(), fisherDim: d, gradient: result.gradient, done: true },
+        meta: {
+            rows,
+            cols,
+            step: result.step,
+            fisher: result.fisher.flat(),
+            fisherDim: d,
+            gradient: result.gradient,
+            done: true,
+        },
     };
 }
 
@@ -186,7 +257,11 @@ const module: AlgorithmModule = {
     category: "ml-ai",
     complexity: { time: "O(A * d^2 + d^3)", space: "O(d^2)" },
     defaultInput: {
-        features: [[1, 0], [0, 1], [-1, -1]],
+        features: [
+            [1, 0],
+            [0, 1],
+            [-1, -1],
+        ],
         theta: [0.2, -0.1],
         advantages: [1, -0.5, 0.25],
         stepSize: 0.1,
@@ -195,10 +270,8 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "compute action scores as theta dot each feature vector",
-        "form softmax action probabilities from the scores",
-        "compute the mean feature under the policy",
-        "form each score function as feature minus mean feature",
+        "compute action scores and softmax action probabilities",
+        "compute the mean feature under the policy and each score function",
         "assemble Fisher as weighted outer products and gradient as weighted scores",
         "add damping and solve Fisher times step equals gradient",
         "done: scale the solution by the step size",

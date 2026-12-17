@@ -34,13 +34,14 @@ function makeCurve(steps: Step[], count: number): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        target?: number;
-        start?: number;
-        lr?: number;
-        momentum?: number;
-        steps?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            target?: number;
+            start?: number;
+            lr?: number;
+            momentum?: number;
+            steps?: number;
+        } | null) ?? {};
     const target = typeof task.target === "number" ? task.target : 1;
     const lr = typeof task.lr === "number" && task.lr > 0 ? task.lr : 0.05;
     const momentum = typeof task.momentum === "number" ? task.momentum : 0.9;
@@ -57,21 +58,91 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         trace.push({ w, velocity, loss: loss(w, target) });
     }
 
+    let frameNo = 0;
     for (let count = 1; count <= trace.length; count += 1) {
         const current = trace[count - 1];
-        const done = count === trace.length;
+        const previous = trace[count - 2];
+        if (count === 1 || !previous) {
+            yield {
+                stepNumber: frameNo++,
+                entities: makeCurve(trace, 1),
+                edges: [],
+                description: `Initialize w = ${start} and velocity = 0.`,
+                codeLineNumber: 0,
+                layout: "point",
+                meta: {
+                    step: frameNo - 1,
+                    w: start,
+                    velocity: 0,
+                    loss: loss(start, target),
+                    target,
+                    lr,
+                    momentum,
+                },
+            };
+            continue;
+        }
+        const gradient = 2 * (previous.w - target);
         yield {
-            stepNumber: count - 1,
-            entities: makeCurve(trace, count),
+            stepNumber: frameNo++,
+            entities: makeCurve(trace, Math.min(trace.length, frameNo)),
             edges: [],
-            description: done
-                ? `After ${steps} step(s), w = ${w.toFixed(4)} and loss = ${current?.loss.toFixed(4)}.`
-                : `Step ${count - 1}: gradient descent with momentum moved w to ${current?.w.toFixed(4)} (loss ${current?.loss.toFixed(4)}).`,
-            codeLineNumber: done ? 5 : count === 1 ? 0 : 4,
+            description: `Step ${count - 1}: begin from w = ${previous.w.toFixed(4)} with velocity ${previous.velocity.toFixed(4)}.`,
+            codeLineNumber: 1,
             layout: "point",
             meta: {
-                step: count - 1,
-                w: Number(w.toFixed(6)),
+                step: frameNo - 1,
+                w: Number(previous.w.toFixed(6)),
+                velocity: Number(previous.velocity.toFixed(6)),
+                loss: Number(previous.loss.toFixed(6)),
+                target,
+                lr,
+                momentum,
+            },
+        };
+        yield {
+            stepNumber: frameNo++,
+            entities: makeCurve(trace, Math.min(trace.length, frameNo)),
+            edges: [],
+            description: `Step ${count - 1}: gradient of the loss at w is ${gradient.toFixed(4)}.`,
+            codeLineNumber: 2,
+            layout: "point",
+            meta: {
+                step: frameNo - 1,
+                w: Number(previous.w.toFixed(6)),
+                gradient,
+                target,
+                lr,
+                momentum,
+            },
+        };
+        yield {
+            stepNumber: frameNo++,
+            entities: makeCurve(trace, Math.min(trace.length, frameNo)),
+            edges: [],
+            description: `Step ${count - 1}: velocity = momentum * v + gradient = ${current?.velocity.toFixed(4)}.`,
+            codeLineNumber: 3,
+            layout: "point",
+            meta: {
+                step: frameNo - 1,
+                w: Number(previous.w.toFixed(6)),
+                velocity: Number((current?.velocity ?? 0).toFixed(6)),
+                gradient,
+                target,
+                lr,
+                momentum,
+            },
+        };
+        yield {
+            stepNumber: frameNo++,
+            entities: makeCurve(trace, Math.min(trace.length, frameNo)),
+            edges: [],
+            description: `Step ${count - 1}: moved w to ${current?.w.toFixed(4)} (loss ${current?.loss.toFixed(4)}).`,
+            codeLineNumber: 4,
+            layout: "point",
+            meta: {
+                step: frameNo - 1,
+                w: Number((current?.w ?? 0).toFixed(6)),
                 velocity: Number((current?.velocity ?? 0).toFixed(6)),
                 loss: Number((current?.loss ?? 0).toFixed(6)),
                 target,
@@ -79,6 +150,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 momentum,
             },
         };
+        if (count === trace.length) {
+            yield {
+                stepNumber: frameNo++,
+                entities: makeCurve(trace, Math.min(trace.length, frameNo)),
+                edges: [],
+                description: `After ${steps} step(s), w = ${w.toFixed(4)} and loss = ${current?.loss.toFixed(4)}.`,
+                codeLineNumber: 5,
+                layout: "point",
+                meta: {
+                    step: frameNo - 1,
+                    w: Number(w.toFixed(6)),
+                    velocity: Number((current?.velocity ?? 0).toFixed(6)),
+                    loss: Number((current?.loss ?? 0).toFixed(6)),
+                    target,
+                    lr,
+                    momentum,
+                    converged: true,
+                },
+            };
+        }
     }
 }
 

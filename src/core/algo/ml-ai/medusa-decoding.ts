@@ -169,6 +169,47 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeEntities(nodes, initialStates, null),
+        edges: [],
+        description: `Target model greedy continuation: ${greedy.join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "tree",
+        meta: {
+            nodes: nodes.length,
+            vocab,
+            depth,
+            branch,
+            output,
+            greedy,
+            acceptedLen,
+            targetCalls,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(nodes, initialStates, null),
+        edges: [],
+        description: `Enumerated ${leaves.length} root-to-leaf candidate path(s) to verify.`,
+        codeLineNumber: 2,
+        layout: "tree",
+        meta: {
+            nodes: nodes.length,
+            vocab,
+            depth,
+            branch,
+            leaves: leaves.length,
+            output,
+            greedy,
+            acceptedLen,
+            targetCalls,
+        },
+    };
+    step += 1;
+
     // Reveal verification level by level.
     for (let level = 1; level <= depth; level += 1) {
         const states = new Map<string, EntityState>([["n0", "pivot"]]);
@@ -195,7 +236,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     sourceId: node.parentId,
                     targetId: node.id,
                     label: String(node.token),
-                    state: (bestPath.some((chosen) => chosen.id === node.id) ? "path" : "idle") as EntityState,
+                    state: (bestPath.some((chosen) => chosen.id === node.id)
+                        ? "path"
+                        : "idle") as EntityState,
                     directed: true,
                 })),
             description: `Verifying level ${level}: ${bestPath.filter((node) => node.level <= acceptedLen).length} token(s) accepted so far on the longest matching path.`,
@@ -229,6 +272,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield {
         stepNumber: step,
+        entities: makeEntities(nodes, finalStates, null),
+        edges: [],
+        description: `Rejected the first mismatching node; correction token is ${correctedToken}.`,
+        codeLineNumber: 5,
+        layout: "tree",
+        meta: {
+            nodes: nodes.length,
+            vocab,
+            depth,
+            branch,
+            output,
+            greedy,
+            acceptedLen,
+            targetCalls,
+            correctedToken,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
         entities: makeEntities(nodes, finalStates, correctedToken),
         edges: nodes
             .filter((node) => node.parentId !== "")
@@ -237,7 +300,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 sourceId: node.parentId,
                 targetId: node.id,
                 label: String(node.token),
-                state: (bestPath.some((chosen) => chosen.id === node.id) ? "path" : "idle") as EntityState,
+                state: (bestPath.some((chosen) => chosen.id === node.id)
+                    ? "path"
+                    : "idle") as EntityState,
                 directed: true,
             })),
         description: `Accepted ${acceptedLen} proposed token(s) plus corrected token ${correctedToken}; ${targetCalls} target-model call(s) instead of ${depth + 1}.`,

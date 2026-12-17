@@ -27,7 +27,11 @@ function makeCells(matrix: number[][], pivotRow: number, solved: boolean): Visua
                 type: "cell",
                 label: (matrix[r]?.[c] ?? 0).toFixed(2),
                 value: matrix[r]?.[c] ?? 0,
-                state: (solved ? "sorted" : r === pivotRow && c === 0 ? "comparing" : "idle") as EntityState,
+                state: (solved
+                    ? "sorted"
+                    : r === pivotRow && c === 0
+                      ? "comparing"
+                      : "idle") as EntityState,
                 x: 0,
                 y: 0,
                 width: 0,
@@ -73,19 +77,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(augmented, -1, false),
+        edges: [],
+        description: `Formed the augmented normal matrix [[n, sum x, sum y], [sum x, sum x^2, sum x y]].`,
+        codeLineNumber: 1,
+        layout: "matrix",
+        meta: { rows: 2, cols: 3, sx, sy, sxx, sxy },
+    };
+    step += 1;
+
     const det = n * sxx - sx * sx;
     if (Math.abs(det) < 1e-12) {
         yield {
             stepNumber: step,
             entities: makeCells(augmented, 0, false),
             edges: [],
-            description: "The normal matrix is singular (all x values identical); no unique line exists.",
+            description:
+                "The normal matrix is singular (all x values identical); no unique line exists.",
             codeLineNumber: 2,
             layout: "matrix",
             meta: { rows: 2, cols: 3, singular: true, sx, sy, sxx, sxy },
         };
         return;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(augmented, -1, false),
+        edges: [],
+        description: `Determinant ${det.toFixed(3)} is nonzero, so a unique least-squares line exists.`,
+        codeLineNumber: 2,
+        layout: "matrix",
+        meta: { rows: 2, cols: 3, det, sx, sy, sxx, sxy },
+    };
+    step += 1;
 
     // Gaussian elimination with partial pivoting on the 2x3 augmented matrix.
     const M = augmented.map((row) => [...row]);
@@ -156,6 +183,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         mse += residual * residual;
     }
     mse = n > 0 ? mse / n : 0;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(M, -1, false),
+        edges: [],
+        description: `Back-substitution gives intercept ${w0.toFixed(4)} and slope ${w1.toFixed(4)}.`,
+        codeLineNumber: 5,
+        layout: "matrix",
+        meta: { rows: 2, cols: 3, w0, w1 },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

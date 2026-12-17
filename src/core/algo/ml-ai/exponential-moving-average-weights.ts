@@ -126,13 +126,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let t = 1; t <= steps; t += 1) {
         theta = liveAt(t);
+        yield {
+            stepNumber: step,
+            entities: makeBars(theta, shadow, target),
+            edges: [],
+            description: `Step ${t}: live weights move along the trajectory.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                step: t,
+                decay,
+                mseLive: mse(theta, target),
+                mseShadow: mse(shadow, target),
+                live: theta.slice(),
+                shadow: shadow.slice(),
+                target: target.slice(),
+            },
+        };
+        step += 1;
         shadow = shadow.map((value, i) => decay * value + (1 - decay) * (theta[i] ?? 0));
         yield {
             stepNumber: step,
             entities: makeBars(theta, shadow, target),
             edges: [],
             description: `Step ${t}: shadow = ${decay} times shadow + ${(1 - decay).toFixed(2)} times live.`,
-            codeLineNumber: 2,
+            codeLineNumber: 3,
             layout: "array",
             meta: {
                 step: t,
@@ -150,7 +168,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(theta, shadow, target),
             edges: [],
             description: `Step ${t}: live error ${mse(theta, target).toFixed(4)}, smoothed error ${mse(shadow, target).toFixed(4)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 4,
             layout: "array",
             meta: {
                 step: t,
@@ -170,7 +188,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(theta, shadow, target),
         edges: [],
         description: `Done: the smoothed weights have error ${mse(shadow, target).toFixed(4)} versus ${mse(theta, target).toFixed(4)} for the raw iterate.`,
-        codeLineNumber: 4,
+        codeLineNumber: 5,
         layout: "array",
         meta: {
             step,

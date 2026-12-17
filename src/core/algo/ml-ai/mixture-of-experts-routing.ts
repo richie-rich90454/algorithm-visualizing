@@ -44,7 +44,12 @@ export function softmax(row: number[]): number[] {
 }
 
 /** Route tokens to top-k experts under a shared capacity budget. */
-export function moeRoute(tokens: number[][], routerW: number[][], topK: number, capacityFactor: number) {
+export function moeRoute(
+    tokens: number[][],
+    routerW: number[][],
+    topK: number,
+    capacityFactor: number,
+) {
     const E = routerW.length;
     const d = tokens[0]?.length ?? 0;
     const k = Math.max(1, Math.min(E, Math.floor(topK)));
@@ -58,9 +63,7 @@ export function moeRoute(tokens: number[][], routerW: number[][], topK: number, 
     const chosen: number[][] = tokens.map(() => []);
     let dropped = 0;
     for (let i = 0; i < tokens.length; i += 1) {
-        const ranked = probs[i]!
-            .map((p, e) => ({ p, e }))
-            .sort((a, b) => b.p - a.p || a.e - b.e);
+        const ranked = probs[i]!.map((p, e) => ({ p, e })).sort((a, b) => b.p - a.p || a.e - b.e);
         for (let t = 0; t < k; t += 1) {
             const e = ranked[t]?.e ?? 0;
             chosen[i]!.push(e);
@@ -90,10 +93,18 @@ export function moeForward(tokens: number[][], route: ReturnType<typeof moeRoute
     });
 }
 
-const flatten = (matrix: number[][]): number[] => matrix.reduce<number[]>((acc, row) => acc.concat(row), []);
+const flatten = (matrix: number[][]): number[] =>
+    matrix.reduce<number[]>((acc, row) => acc.concat(row), []);
 
 const padChosen = (chosen: number[][], k: number): number[] =>
-    chosen.reduce<number[]>((acc, row) => acc.concat(row, Array.from({ length: k - row.length }, () => -1)), []);
+    chosen.reduce<number[]>(
+        (acc, row) =>
+            acc.concat(
+                row,
+                Array.from({ length: k - row.length }, () => -1),
+            ),
+        [],
+    );
 
 /** The mixture-of-experts routing generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
@@ -121,7 +132,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const chosen = (route.chosen[i] ?? []).includes(e);
                 const kept = (route.assignments[i] ?? []).includes(e);
                 const state: EntityState =
-                    i === focusToken && kept ? "active" : i === focusToken && chosen ? "comparing" : chosen ? "visited" : "idle";
+                    i === focusToken && kept
+                        ? "active"
+                        : i === focusToken && chosen
+                          ? "comparing"
+                          : chosen
+                            ? "visited"
+                            : "idle";
                 result.push({
                     id: `cell-${i}-${e}`,
                     type: "cell",
@@ -163,6 +180,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: cells(-1),
+        edges: [],
+        description: `Softmaxed router logits into expert probabilities for ${n} tokens.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { ...base, phase: "softmax", output: flatten(output) },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: cells(-1),
+        edges: [],
+        description: `Set capacity to ${route.capacity} per expert from the capacity factor.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { ...base, phase: "capacity", output: flatten(output) },
+    };
+    step += 1;
+
     for (let i = 0; i < n; i += 1) {
         const chosen = route.chosen[i] ?? [];
         yield {
@@ -173,6 +212,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             codeLineNumber: 2,
             layout: "grid",
             meta: { ...base, phase: "route", focusToken: i, output: flatten(output) },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: cells(i),
+            edges: [],
+            description: `Token ${i}: applied ${(route.assignments[i] ?? []).length} accepted expert(s).`,
+            codeLineNumber: 5,
+            layout: "grid",
+            meta: { ...base, phase: "apply", focusToken: i, output: flatten(output) },
         };
         step += 1;
     }

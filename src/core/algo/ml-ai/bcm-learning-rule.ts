@@ -51,7 +51,10 @@ function norm(w: number[]): number {
 }
 
 /** Build the weight trajectory nodes plus connecting edges. */
-function makeEntities(path: number[][], states: Map<number, EntityState>): {
+function makeEntities(
+    path: number[][],
+    states: Map<number, EntityState>,
+): {
     entities: VisualEntity[];
     edges: VisualEdge[];
 } {
@@ -84,9 +87,16 @@ function makeEntities(path: number[][], states: Map<number, EntityState>): {
 /** The BCM learning generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BcmInput | null) ?? {};
-    const inputs = Array.isArray(task.inputs) && task.inputs.length > 0
-        ? task.inputs
-        : [[1, 0.5], [0.5, 1], [-1, 0.2], [0.2, -1], [1, -1]];
+    const inputs =
+        Array.isArray(task.inputs) && task.inputs.length > 0
+            ? task.inputs
+            : [
+                  [1, 0.5],
+                  [0.5, 1],
+                  [-1, 0.2],
+                  [0.2, -1],
+                  [1, -1],
+              ];
     const w: number[] = (task.initialWeights ?? [0.2, -0.1]).slice();
     let theta = typeof task.initialThreshold === "number" ? task.initialThreshold : 0.5;
     const lr = typeof task.lr === "number" ? task.lr : 0.05;
@@ -109,7 +119,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let t = 0; t < inputs.length; t += 1) {
         const x = inputs[t] ?? [0, 0];
-        const stateFor = (): Map<number, EntityState> => new Map([[path.length - 1, "active" as EntityState]]);
+        const stateFor = (): Map<number, EntityState> =>
+            new Map([[path.length - 1, "active" as EntityState]]);
         const view = (): ReturnType<typeof makeEntities> => makeEntities(path, stateFor());
 
         yield {
@@ -119,7 +130,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Sample ${t + 1}: input (${x[0]}, ${x[1]}).`,
             codeLineNumber: 1,
             layout: "point",
-            meta: { w0: w[0], w1: w[1], norm: norm(w), theta, y: 0, phi: 0, sample: t, x0: x[0], x1: x[1] },
+            meta: {
+                w0: w[0],
+                w1: w[1],
+                norm: norm(w),
+                theta,
+                y: 0,
+                phi: 0,
+                sample: t,
+                x0: x[0],
+                x1: x[1],
+            },
         };
         step += 1;
 
@@ -160,7 +181,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
 
         for (let d = 0; d < w.length; d += 1) {
-            w[d] = (w[d] ?? 0) + lr * phi * (x[d] ?? 0);
+            const next = (w[d] ?? 0) + lr * phi * (x[d] ?? 0);
+            w[d] = Math.max(-1e6, Math.min(1e6, Number.isFinite(next) ? next : 0));
         }
         path.push(w.slice());
         const updated = makeEntities(path, new Map([[path.length - 1, "active" as EntityState]]));
@@ -219,7 +241,13 @@ const module: AlgorithmModule = {
     category: "ml-ai",
     complexity: { time: "O(samples * d)", space: "O(d)" },
     defaultInput: {
-        inputs: [[1, 0.5], [0.5, 1], [-1, 0.2], [0.2, -1], [1, -1]],
+        inputs: [
+            [1, 0.5],
+            [0.5, 1],
+            [-1, 0.2],
+            [0.2, -1],
+            [1, -1],
+        ],
         initialWeights: [0.2, -0.1],
         initialThreshold: 0.5,
         lr: 0.05,

@@ -70,7 +70,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Point ${i}: accumulated sum(x*y) = ${sumXY.toFixed(3)} and sum(x^2) = ${sumX2.toFixed(3)}.`,
             codeLineNumber: 2,
             layout: "point",
-            meta: { processed: i + 1, sumXY: Number(sumXY.toFixed(6)), sumX2: Number(sumX2.toFixed(6)), slope: 0, objective: 0 },
+            meta: {
+                processed: i + 1,
+                sumXY: Number(sumXY.toFixed(6)),
+                sumX2: Number(sumX2.toFixed(6)),
+                slope: 0,
+                objective: 0,
+            },
         };
         step += 1;
     }
@@ -82,8 +88,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const xs = samples.map((sample) => sample.x);
-    const minX = Math.min(...xs);
-    const maxX = Math.max(...xs);
+    const minX = xs.length > 0 ? Math.min(...xs) : 0;
+    const maxX = xs.length > 0 ? Math.max(...xs) : 1;
     const range = Math.max(1, maxX - minX);
     const leftX = minX - 0.5 * range;
     const rightX = maxX + 0.5 * range;
@@ -113,7 +119,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         metadata: { line: true },
     });
     const edges: VisualEdge[] = [
-        { id: "fit-line", sourceId: "line-left", targetId: "line-right", label: `w=${slope.toFixed(3)}`, state: "path", directed: false },
+        {
+            id: "fit-line",
+            sourceId: "line-left",
+            targetId: "line-right",
+            label: `w=${slope.toFixed(3)}`,
+            state: "path",
+            directed: false,
+        },
     ];
 
     yield {

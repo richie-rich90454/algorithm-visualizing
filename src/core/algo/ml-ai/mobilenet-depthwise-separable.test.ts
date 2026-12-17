@@ -20,7 +20,9 @@ function reference(cfg: MobileInput): { depth: number[]; output: number[] } {
     });
     const output = cfg.pointwise.map((row, index) => {
         let sum = cfg.bias[index] ?? 0;
-        row.forEach((weight, j) => { sum += weight * (depth[j] ?? 0); });
+        row.forEach((weight, j) => {
+            sum += weight * (depth[j] ?? 0);
+        });
         return Math.max(0, sum);
     });
     return { depth, output };
@@ -44,15 +46,26 @@ function checkFrames(frames: VisualFrame[]): void {
 describe("MobileNet depthwise separable convolution", () => {
     it("matches an independent two-stage reference", () => {
         const cfg: MobileInput = {
-            channels: [[1, 2], [3, 0.5]],
-            depthwise: [[0.5, -0.2], [0.3, 0.4]],
-            pointwise: [[1, -0.5], [0.2, 0.8]],
+            channels: [
+                [1, 2],
+                [3, 0.5],
+            ],
+            depthwise: [
+                [0.5, -0.2],
+                [0.3, 0.4],
+            ],
+            pointwise: [
+                [1, -0.5],
+                [0.2, 0.8],
+            ],
             bias: [0.1, -0.1],
         };
         const frames = [...mod.run(cfg)];
         checkFrames(frames);
         const expected = reference(cfg);
-        const depthValues = frames[1]?.meta["values"] as number[];
+        const depthValues = frames.find((f) => f.meta["stage"] === "depthwise")?.meta[
+            "values"
+        ] as number[];
         const finalValues = frames[frames.length - 1]?.meta["values"] as number[];
         expect(depthValues.length).toBe(cfg.channels.length);
         expected.depth.forEach((value, i) => expect(depthValues[i]).toBeCloseTo(value, 6));
@@ -61,9 +74,18 @@ describe("MobileNet depthwise separable convolution", () => {
 
     it("produces identical output on a second configuration", () => {
         const cfg: MobileInput = {
-            channels: [[2, 1], [-1, 3]],
-            depthwise: [[0.1, 0.9], [0.4, -0.2]],
-            pointwise: [[0.7, 0.3], [-0.5, 0.6]],
+            channels: [
+                [2, 1],
+                [-1, 3],
+            ],
+            depthwise: [
+                [0.1, 0.9],
+                [0.4, -0.2],
+            ],
+            pointwise: [
+                [0.7, 0.3],
+                [-0.5, 0.6],
+            ],
             bias: [0.0, 0.2],
         };
         const frames = [...mod.run(cfg)];
